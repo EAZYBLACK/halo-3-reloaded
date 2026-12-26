@@ -5,6 +5,13 @@
 
 #include "interface/c_gui_screen_widget.h"
 
+// values of c_gui_screen_campaign_select_level::m_campaign_setup_mode
+enum e_gui_campaign_level_setup_mode
+{
+    _campaign_level_setup_mode_replay_level = 0,
+    _campaign_level_setup_mode_lobby
+};
+
 class c_gui_screen_campaign_select_level : public c_gui_screen_widget
 {
 public:

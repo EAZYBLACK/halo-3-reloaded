@@ -140,7 +140,7 @@ void c_saved_film_control_pad::post_initialize()
 
 static __forceinline void saved_film_control_pad_close(c_gui_screen_widget *screen)
 {
-    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+    screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
 }
 
 // @address 0x4f7360 ?handle_controller_input_message@c_saved_film_control_pad@@UAA_NPBVc_controller_input_message@@@Z
@@ -150,8 +150,8 @@ bool c_saved_film_control_pad::handle_controller_input_message(const c_controlle
     bool suppress = false;
     switch (message->m_component)
     {
-    case 1:
-    case 2:
+    case _controller_component_button_b:
+    case _controller_component_button_x:
         if (saved_film_manager_get_snippet_state() == _saved_film_snippet_state_none)
             saved_film_control_pad_close(this);
         handled = true;
@@ -201,10 +201,10 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
             switch (selected[0])
             {
             case _string_id_gui__skip_back:
-                saved_film_manager_request_revert(1);
+                saved_film_manager_request_revert(_saved_film_revert_backwards);
                 break;
             case _string_id_gui__skip_forward:
-                saved_film_manager_request_revert(2);
+                saved_film_manager_request_revert(_saved_film_revert_forwards);
                 break;
             case _string_id_gui__take_screenshot:
             case _string_id_gui__take_screenshot_upload:
@@ -382,7 +382,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
             case _saved_film_snippet_state_none:
                 if (button_name == _string_id_gui__take_screenshot)
                 {
-                    if (saved_film_control_pad_playback() && saved_film_control_pad_playback()->m_screenshots_uploader_task != 0)
+                    if (saved_film_control_pad_playback() && saved_film_control_pad_playback()->m_screenshots_uploader_task != _screenshots_uploader_task_none)
                         item->set_enabled(false);
                     else
                         item->set_enabled(true);

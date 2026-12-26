@@ -93,6 +93,7 @@
 #include "game/game.h"
 #include "tag_files/string_ids.h"
 #include "scenario/scenario_resource_registry.h"
+#include "physics/collision_result_types.h"
 
 // @address 0x76b844 g_runtime_state_allocation
 // @address 0xa09f50 g_visibility_globals
@@ -387,7 +388,7 @@ void __tls_set_g_decal_counts_allocator(void *new_address)
 // @address 0x23deb8 ?create_buffer@c_vertex_allocator@c_decal@@UAAXXZ
 void c_decal::c_vertex_allocator::create_buffer()
 {
-    m_buffer.create((c_rasterizer_vertex_buffer::e_vertex_buffer_declaration)1, m_maximum_count);
+    m_buffer.create(c_rasterizer_vertex_buffer::_vertex_buffer_declaration_world, m_maximum_count);
 }
 
 // @address 0x23dec8 ?create_buffer@c_index_allocator@c_decal@@UAAXXZ
@@ -524,7 +525,7 @@ static __forceinline collision_bsp *decals_surface_query_collision_bsp(const s_d
 extern "C" bool decals_query_has_valid_surface(const s_decal_collision_result *query)
 {
     collision_bsp *collision_bsp;
-    return query->type != 4
+    return query->type != _collision_result_object
         && (collision_bsp = decals_surface_query_collision_bsp(query)) != 0
         && decals_collision_surface_valid(TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, query->surface_index, collision_surface));
 }
@@ -2295,7 +2296,7 @@ extern "C" bool decal_build_mesh_fragment(c_decal *decal, s_decals_weld_buffers 
     fold->normal = *collision->get_normal();
     fold->point = *collision->get_point();
     real_plane3d plane = *collision->get_plane();
-    if (collision->get_type() == 3)
+    if (collision->get_type() == _collision_result_instanced_geometry)
     {
         structure_bsp *structure = global_structure_bsp_get(collision->get_structure_bsp_index());
         const structure_instanced_geometry_instance *instance = TAG_BLOCK_GET_ELEMENT(
@@ -2450,7 +2451,7 @@ bool c_decal_system::collide(const real_point3d *origin, const real_vector3d *ve
     tester.set_length(1.0f);
     tester.offset_by(&tester.vector, -0.01f);
     s_decal_collision_result *collision = collisions->end();
-    if (tester.test_vector(collision) && (collision->get_type() == 1 || collision->get_type() == 3) && check_overlap(collision->get_point()))
+    if (tester.test_vector(collision) && (collision->get_type() == _collision_result_structure || collision->get_type() == _collision_result_instanced_geometry) && check_overlap(collision->get_point()))
     {
         collisions->add_element();
         set_center(collision->get_point());
@@ -2466,7 +2467,7 @@ bool c_decal_system::collide(const real_point3d *origin, const real_vector3d *ve
         const unsigned long &first_collision_only = definition->get_first_collision_only();
         if (!first_collision_only && !definition->get_no_secondary_collisions() && !definition->get_no_instance_secondary_collisions())
         {
-            if (collision->get_type() == 3)
+            if (collision->get_type() == _collision_result_instanced_geometry)
             {
                 s_decal_collision_result *secondary = collisions->end();
                 s_collision_tester back_tester = {tester.flags, *collision->get_point(), *collision->get_normal(), tester.radius,
@@ -2485,7 +2486,7 @@ bool c_decal_system::collide(const real_point3d *origin, const real_vector3d *ve
             instance_tester.flags.collision_flags &= ~(FLAG(_collision_test_structure_bit) | FLAG(_collision_test_media_bit));
             instance_tester.set_length(-cylinder.height);
             instance_tester.offset_by(&instance_tester.vector, -0.5f);
-            long ignore_instance_index = collision->get_type() == 3 ? collision->get_instanced_geometry_instance_index() : NONE;
+            long ignore_instance_index = collision->get_type() == _collision_result_instanced_geometry ? collision->get_instanced_geometry_instance_index() : NONE;
             const structure_instanced_geometry_instance *instance;
             for (c_instanced_geometry_iterator iterator(&cylinder, m_cluster_refs.begin(), ignore_instance_index);
                 (instance = iterator.get_datum()) != 0; iterator.next())

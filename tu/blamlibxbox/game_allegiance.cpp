@@ -250,8 +250,8 @@ bool game_allegiance_incident(e_game_team aggressor_team_index, e_game_team vict
 
 extern "C" void game_allegiance_propogate_broken(long team1_index, long team2_index, bool currently_broken, bool permanently_broken)
 {
-    if (team1_index != 1 && team2_index != 1) return;
-    long other = team1_index == 1 ? team2_index : team1_index;
+    if (team1_index != _campaign_team_player && team2_index != _campaign_team_player) return;
+    long other = team1_index == _campaign_team_player ? team2_index : team1_index;
     short index = 0;
     game_allegiance *entry = &tls_game_allegiance_globals()->allegiances[0];
     for (; index < tls_game_allegiance_globals()->allegiance_count; index++, entry++) {

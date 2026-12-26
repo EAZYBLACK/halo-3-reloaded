@@ -398,10 +398,10 @@ static __forceinline bool actor_firing_position_perch(c_destination_orders *orde
 {
  bool result = false;
  if (orders->m_destination_type != 0) {
-  orders->m_destination_action.m_ai_action = 0;
+  orders->m_destination_action.m_ai_action = _ai_action_none;
   c_path_destination destination;
   if (orders->to_raw(actor_index, &destination, 0)) {
-   orders->m_destination_action.m_ai_action = 3;
+   orders->m_destination_action.m_ai_action = _ai_action_perch;
    orders->m_destination_action.m_point_valid = true;
    orders->m_destination_action.m_point = destination.m_point;
    orders->m_destination_action.m_alignment.direction_type = 5;

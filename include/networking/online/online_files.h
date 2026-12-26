@@ -4,6 +4,15 @@
 #include "shell/shell.h"
 #include "memory/data_compress_encrypted_writer_types.h"
 
+// values of s_file_share_slot::file_state
+enum e_file_share_slot_state
+{
+    _file_share_slot_state_none = 0,
+    _file_share_slot_state_partial,
+    _file_share_slot_state_ready,
+    _file_share_slot_state_invalid
+};
+
 // Functions defined in tu/networkinglibxbox/online_files.cpp.
 
 struct c_aligned_buffered_file_writer;

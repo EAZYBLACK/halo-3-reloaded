@@ -9,6 +9,35 @@
 // The nonce sets the object's eight-byte alignment; security identifiers remain
 // byte-aligned within the four-byte-packed record (identifier at +0x1c).
 #pragma pack(push, 4)
+// values of s_network_session_remote_session_join_data::join_target, s_networking_join_data::requested_group_to_leave
+enum e_networking_join_destination_squad
+{
+    _join_destination_target = 0,
+    _join_destination_group,
+    k_join_destination_count
+};
+
+// values of s_network_session_remote_session_join_data::join_to, s_network_session_remote_session_join_data::join_from
+enum e_networking_join_type
+{
+    _join_type_squad = 0,
+    _join_type_group,
+    k_join_type_count
+};
+
+// values of s_network_session_remote_session_join_data::join_state
+enum e_networking_join_remote_state
+{
+    _join_remote_state_none = 0,
+    _join_remote_state_party_start_join,
+    _join_remote_state_party_join_host,
+    _join_remote_state_party_join_clients,
+    _join_remote_state_party_leave_old_squad,
+    _join_remote_state_party_join_complete,
+    _join_remote_state_leave_group,
+    k_join_remote_state_count
+};
+
 struct __declspec(align(8)) s_network_session_remote_session_join_data
 {
     long join_state;

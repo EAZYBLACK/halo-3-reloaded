@@ -2047,7 +2047,7 @@ extern "C" bool ai_vehicle_reserve(long vehicle_index, bool reserve)
   for(short seat_index=0;seat_index<seat_count;seat_index++) {
    unit_seat_source *seat=&seats[seat_index];
    if(last_unit_index!=seat->unit_index) {
-    if(object_get_type(seat->unit_index)==1) {
+    if(object_get_type(seat->unit_index)==_object_type_vehicle) {
      vehicle_datum *unit=(vehicle_datum *)object_get_and_verify_type(seat->unit_index,2);
      if(reserve) memset(unit->vehicle.disallowed_seats,-1,sizeof(unit->vehicle.disallowed_seats));
      else memset(unit->vehicle.disallowed_seats,0,sizeof(unit->vehicle.disallowed_seats));

@@ -42,6 +42,8 @@ bool g_checkpoint_protected, g_resume_menu_pending;
 bool g_game_state_checkpoint_autosave_armed, g_game_state_autosave_rollback_pending;
 int g_main_save_map_enabled = 1, g_game_state_loading_optional_cache_callback;
 enum { GUIDE_TOAST_NOTICE };
+enum { _async_category_saved_games = 8, _async_priority_blocking_generic = 9 };
+enum { _saved_film_open_for_read, _saved_film_open_for_write };
 enum { _optional_cache_user_game_state_loading, _optional_cache_user_cant_fail_blocking };
 enum { _game_state_revert_by_scripting_bit, _game_state_revert_keep_playing_cinematic_outros_bit };
 enum Fault { none, missing, incompatible, mismatch, short_read, mixed_pair, bad_digest,

@@ -263,6 +263,9 @@
 #include "math/random_math_range.h"
 #include "hs/object_list_inlines.h"
 #include "interface/first_person_weapon_runtime_types.h"
+#include "game/director_perspective_types.h"
+#include "text/draw_string.h"
+#include "text/font_id_types.h"
 // @address 0x8c3f2c g_active_designer_zone_mask
 // @address 0x8c3f30 g_active_cinematic_zone_mask
 // @address 0x119cb88 g_controller_globals
@@ -607,7 +610,7 @@ static __forceinline void scripted_camera_set_first_person(long unit_index)
 {
     if (unit_index != -1) {
         s_scripted_camera_globals *state = g_camera_script_globals;
-        state->mode = 4;
+        state->mode = _camera_script_mode_first_person;
         state->first_update = true;
         state->relative_object_index = unit_index;
     }
@@ -759,8 +762,8 @@ static __forceinline void user_interface_primary_objectives_show_up_to(long obje
     if (objective_index >= 0 && objective_index < 10) {
         for (long i = 0; i <= objective_index; ++i) {
             s_current_objective_state *objectives = g_objectives;
-            if (objectives->primary_objective_states[i] == 0)
-                objectives->primary_objective_states[i] = 2;
+            if (objectives->primary_objective_states[i] == _objective_state_hidden)
+                objectives->primary_objective_states[i] = _objective_state_shown;
         }
     }
 }
@@ -768,23 +771,23 @@ static __forceinline void user_interface_primary_objectives_finish_up_to(long ob
 {
     if (objective_index >= 0 && objective_index < 10) {
         for (long i = 0; i <= objective_index; ++i)
-            g_objectives->primary_objective_states[i] = 3;
+            g_objectives->primary_objective_states[i] = _objective_state_completed;
     }
 }
 static __forceinline void user_interface_secondary_objective_show(long objective_index)
 {
     if (objective_index >= 0 && objective_index < 10)
-        g_objectives->secondary_objective_states[objective_index] = 2;
+        g_objectives->secondary_objective_states[objective_index] = _objective_state_shown;
 }
 static __forceinline void user_interface_secondary_objective_finish(long objective_index)
 {
     if (objective_index >= 0 && objective_index < 10)
-        g_objectives->secondary_objective_states[objective_index] = 3;
+        g_objectives->secondary_objective_states[objective_index] = _objective_state_completed;
 }
 static __forceinline void user_interface_secondary_objective_make_unavailable(long objective_index)
 {
     if (objective_index >= 0 && objective_index < 10)
-        g_objectives->secondary_objective_states[objective_index] = 1;
+        g_objectives->secondary_objective_states[objective_index] = _objective_state_unavailable;
 }
 }
 
@@ -960,7 +963,7 @@ static __forceinline bool ai_scripting_flock_delete(long flock_name)
 namespace {
 static __forceinline void render_texture_camera_render_mode(long mode)
 {
-    g_render_texture_camera_globals->render_mode = (mode > 0 ? mode : 0) < 1 ? (mode > 0 ? mode : 0) : 1;
+    g_render_texture_camera_globals->render_mode = (mode > 0 ? mode : 0) < 1 ? (mode > 0 ? mode : _texture_camera_render_default) : _texture_camera_render_target_only;
 }
 static __forceinline bool scripted_player_control_set_camera_control(bool enabled)
 {
@@ -2579,7 +2582,7 @@ static __forceinline real_point3d *hs_function_set_point(real_point3d *point, fl
 static __forceinline void render_texture_camera_set_position(float position_x, float position_y, float position_z)
 {
     s_render_texture_camera_globals *globals = g_render_texture_camera_globals;
-    globals->position_type = 1;
+    globals->position_type = _texture_camera_type_position;
     hs_function_set_point(&globals->position, position_x, position_y, position_z);
     globals->position_offset.i = 0.0f;
     globals->position_offset.j = 0.0f;
@@ -2588,7 +2591,7 @@ static __forceinline void render_texture_camera_set_position(float position_x, f
 static __forceinline void render_texture_camera_set_target(float position_x, float position_y, float position_z)
 {
     s_render_texture_camera_globals *globals = g_render_texture_camera_globals;
-    globals->target_type = 1;
+    globals->target_type = _texture_camera_type_position;
     hs_function_set_point(&globals->target, position_x, position_y, position_z);
 }
 }
@@ -2633,7 +2636,7 @@ static __forceinline void render_texture_camera_target_object(long object_index,
 {
     if (object_try_and_get_and_verify_type(object_index, 0xffffffff)) {
         s_render_texture_camera_globals *globals = g_render_texture_camera_globals;
-        globals->target_type = 0;
+        globals->target_type = _texture_camera_type_marker_id;
         globals->target_object_index = object_index;
         globals->target_marker_id = marker_id;
     }
@@ -2764,7 +2767,7 @@ extern "C" void render_texture_camera_set_fov_frame_target_evaluate(short functi
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         float field_of_view = arguments[0].real_value;
-        g_render_texture_camera_globals->fov_type = 1;
+        g_render_texture_camera_globals->fov_type = _texture_camera_fov_frame_target;
         g_render_texture_camera_globals->vertical_fov_radians = field_of_view;
         hs_return(thread_index, 0);
     }
@@ -3502,7 +3505,7 @@ static __forceinline bool unit_scripting_in_vehicle(long unit_index)
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if ((unsigned short)unit->unit.parent_seat_index != 0xffff) {
             long vehicle_index = ai_get_root_vehicle(object_get(unit_index)->parent_object_index);
-            if (((1 << object_header_get(vehicle_index)->object_type) & _object_mask_vehicle) && vehicle_get_type(vehicle_index) != 5)
+            if (((1 << object_header_get(vehicle_index)->object_type) & _object_mask_vehicle) && vehicle_get_type(vehicle_index) != _vehicle_type_turret)
                 in_vehicle = true;
         }
     }
@@ -10870,7 +10873,7 @@ void scripted_camera_set_cinematic_evaluate(short function_index, long thread_in
 {
     g_camera_script_globals->camera_track.animation_start_tick = -1;
     g_camera_script_globals->camera_track.cinematic_time = 0;
-    g_camera_script_globals->mode = 5;
+    g_camera_script_globals->mode = _camera_script_mode_cinematic;
     g_camera_script_globals->first_update = true;
     g_camera_script_globals->camera_track.cinematic_transition = false;
     g_camera_script_globals->camera_track.render_main_camera_to_texture = false;
@@ -10882,10 +10885,10 @@ void scripted_camera_set_cinematic_evaluate(short function_index, long thread_in
 namespace {
 static __forceinline void scripted_camera_set_cinematic_scene(long cinematic_scene_index, long shot_index, short flag_index)
 {
-    if (cinematic_scene_index != -1 && g_camera_script_globals->mode == 5) {
+    if (cinematic_scene_index != -1 && g_camera_script_globals->mode == _camera_script_mode_cinematic) {
         s_cinematic_scene *definition = (s_cinematic_scene *)tag_get(0, cinematic_scene_index);
         if (definition->shots.count > 0 && ((s_scene_shot *)definition->shots.address)[shot_index].frames_count > 0) {
-            g_camera_script_globals->mode = 5;
+            g_camera_script_globals->mode = _camera_script_mode_cinematic;
             g_camera_script_globals->first_update = true;
             g_camera_script_globals->camera_track.cinematic_transition = false;
             g_camera_script_globals->camera_track.render_main_camera_to_texture = false;
@@ -12073,7 +12076,7 @@ extern "C" void cinematic_scripting_object_coop_flags_valid_evaluate(short funct
 namespace {
 static __forceinline void cinematic_scripting_fade_out(float fade_red, float fade_green, float fade_blue, short ticks)
 {
-    if (cinematic_new_globals->early_exit != 2)
+    if (cinematic_new_globals->early_exit != _cinematic_early_exit_state_script_done)
         scripted_player_effect_screen_fade_out(fade_red, fade_green, fade_blue, ticks);
 }
 }
@@ -12498,13 +12501,13 @@ void scripted_looping_sound_set_alternate_evaluate(short function_index, long th
 namespace {
 static __forceinline void scripting_sound_class_set_gain(const char *substring, float gain, short hs_ticks)
 {
-    sound_class_set_gain_db(substring, real_gain_to_decibels(gain), hs_ticks_to_seconds(hs_ticks), 0);
+    sound_class_set_gain_db(substring, real_gain_to_decibels(gain), hs_ticks_to_seconds(hs_ticks), _sound_class_gain_modifier_scripting);
 }
 static __forceinline void scripting_sound_class_set_gain_db(const char *substring, float gain_in_decibels, short hs_ticks)
 {
     real_decibel decibels;
     decibels.value = gain_in_decibels;
-    sound_class_set_gain_db(substring, decibels, hs_ticks_to_seconds(hs_ticks), 0);
+    sound_class_set_gain_db(substring, decibels, hs_ticks_to_seconds(hs_ticks), _sound_class_gain_modifier_scripting);
 }
 }
 
@@ -13093,8 +13096,8 @@ namespace {
 static __forceinline void closed_caption_enable(bool enable)
 {
     if (!enable) {
-        g_closed_caption_globals.font = 9;
-        g_closed_caption_globals.justification = 0;
+        g_closed_caption_globals.font = _subtitle_font;
+        g_closed_caption_globals.justification = _text_justification_left;
         memset(g_closed_caption_globals.entries, 0, sizeof(g_closed_caption_globals.entries));
     }
     if (enable)
@@ -13120,9 +13123,9 @@ void user_interface_objectives_clear_evaluate(short function_index, long thread_
 {
     s_current_objective_state *objectives = g_objectives;
     for (long index = 0; index < 10; ++index)
-        objectives->primary_objective_states[index] = 0;
+        objectives->primary_objective_states[index] = _objective_state_hidden;
     for (long index = 0; index < 10; ++index)
-        objectives->secondary_objective_states[index] = 0;
+        objectives->secondary_objective_states[index] = _objective_state_hidden;
     hs_return(thread_index, 0);
 }
 
@@ -14055,7 +14058,7 @@ void game_engine_give_object_ownership_to_team_evaluate(short function_index, lo
 namespace {
 static __forceinline bool director_get_camera_third_person(long user_index)
 {
-    return g_director_globals->director_info[user_index].perspective == 1;
+    return g_director_globals->director_info[user_index].perspective == _director_perspective_third_person;
 }
 }
 
@@ -14165,7 +14168,7 @@ void runtime_platform_on_target_platform_evaluate(short function_index, long thr
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = active_type != 1;
+    result.boolean_value = active_type != _runtime_platform_not_xbox;
     hs_return(thread_index, result.long_value);
 }
 

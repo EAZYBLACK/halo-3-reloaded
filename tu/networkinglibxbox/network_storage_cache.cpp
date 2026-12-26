@@ -222,7 +222,7 @@ bool c_network_storage_cache::add_buffer(
    GetSystemTimeAsFileTime(&m_storage.entries[index].file_time);
    m_storage.entries[index].memory_token=m_next_token;
    m_next_token++;
-   m_storage.entries[index].task_id=async_write_buffer_to_file(path, buffer, buffer_size, 1, 9,
+   m_storage.entries[index].task_id=async_write_buffer_to_file(path, buffer, buffer_size, _async_category_background_copy, _async_priority_blocking_generic,
        (void *)5, &m_storage.entries[index].io_success, &m_storage.entries[index].io_done);
    m_storage.entries[index].state=3;
    if(m_storage.entries[index].task_id!=-1) {
@@ -627,7 +627,7 @@ extern "C" int load_image_from_buffer_callback(s_load_image_from_buffer_task *ta
     if (g_gui_custom_bitmap_storage_manager.load_bitmap_from_buffer(task->storage_item_index, task->buffer, task->buffer_length,
         task->desired_aspect_ratio))
         network_storage_cache_synchronized_set(task->success, 1);
-    return 1;
+    return _async_completion_done;
 }
 
 // @address 0x3c3e70 ?network_blf_buffer_reader_find_chunk@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z

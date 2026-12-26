@@ -757,7 +757,7 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
                                 gui_screen_pregame_lobby_set_reload_from_persistent_storage(k_no_controller);
                             }
                         } else {
-                            ::user_interface_play_sound(e_user_interface_sound_effect(0), this->m_definition.sound_override_reference_index);
+                            ::user_interface_play_sound(e_user_interface_sound_effect(_ui_global_sound_effect_failure), this->m_definition.sound_override_reference_index);
                         }
                     } else {
                         break;
@@ -794,7 +794,7 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
                             handled = true;
                         }
                     } else {
-                        ::user_interface_play_sound(e_user_interface_sound_effect(0), this->m_definition.sound_override_reference_index);
+                        ::user_interface_play_sound(e_user_interface_sound_effect(_ui_global_sound_effect_failure), this->m_definition.sound_override_reference_index);
                     }
                 }
             }
@@ -1422,7 +1422,7 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
     bool bypass_base = false;
     bool handled = false;
     bool in_countdown = ::user_interface_squad_in_or_after_countdown();
-    if (message->m_event_type == 2 || message->m_event_type == 4) {
+    if (message->m_event_type == _event_type_tab_left || message->m_event_type == _event_type_tab_right) {
         if (!in_countdown) {
             c_gui_widget *player_list = this->get_child_widget(_gui_list, _string_id_gui__lobby_list);
             c_gui_widget *roster_list = this->get_child_widget(_gui_list, _string_id_gui__roster);
@@ -1431,11 +1431,11 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
             if (player_list != 0 && roster_list != 0 && focused != 0 && focused->m_type == _gui_list_item) {
                 bool in_player_list = gui_widget_get_parent_list(focused) == player_list;
                 long handle;
-                if (message->m_event_type == 4 && in_player_list) {
+                if (message->m_event_type == _event_type_tab_right && in_player_list) {
                     handle = ((c_gui_list_widget *)roster_list)->get_focused_element_handle();
                     transfer_focus_to_list((c_gui_list_widget *)roster_list, handle, true, true);
                     handled = true;
-                } else if (message->m_event_type == 2 && !in_player_list && ::network_life_cycle_squad_local_peer_is_leader()) {
+                } else if (message->m_event_type == _event_type_tab_left && !in_player_list && ::network_life_cycle_squad_local_peer_is_leader()) {
                     handle = ((c_gui_list_widget *)player_list)->get_focused_element_handle();
                     transfer_focus_to_list((c_gui_list_widget *)player_list, handle, true, true);
                     handled = true;
@@ -1444,7 +1444,7 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
         }
     } else if (message->m_event_type == _event_type_button_press) {
         switch (message->m_component) {
-        case 0:
+        case _controller_component_button_a:
             if (in_countdown) {
                 ::user_interface_squad_start_countdown_timer(message->m_controller, 6, 4);
                 bypass_base = true;
@@ -1462,7 +1462,7 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
                 }
             }
             break;
-        case 1:
+        case _controller_component_button_b:
             if (!in_countdown && team_switching_allowed()) {
                 c_gui_widget *roster = this->get_child_widget(_gui_list, _string_id_gui__roster);
                 if (roster != 0) {
@@ -1483,12 +1483,12 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
                 handled = true;
             }
             break;
-        case 2:
+        case _controller_component_button_x:
             if (in_countdown)
                 ::user_interface_squad_stop_countdown_timer(message->m_controller, -1, false);
             handled = true;
             break;
-        case 3:
+        case _controller_component_button_y:
             if (::online_is_connected_to_live())
                 online_guide_show_friends_ui(message->m_controller);
             handled = true;
@@ -1506,8 +1506,8 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
                 handled = true;
             }
             break;
-        case 4:
-        case 5:
+        case _controller_component_button_right_shoulder:
+        case _controller_component_button_left_shoulder:
             if (!in_countdown && team_switching_allowed()) {
                 c_gui_widget *roster = this->get_child_widget(_gui_list, _string_id_gui__roster);
                 const c_game_variant *variant = gui_pregame_lobby_get_current_variant();
@@ -1541,7 +1541,7 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
                             }
                         }
                         long selected_team = (team_index > 0 ? team_index : 0) < max_teams - 1 ? (team_index > 0 ? team_index : 0) : max_teams - 1;
-                        long delta = message->m_component == 5 ? -1 : 1;
+                        long delta = message->m_component == _controller_component_button_left_shoulder ? -1 : 1;
                         long desired_team = delta + selected_team;
                         if (desired_team == -1) desired_team = max_teams - 1;
                         else if (desired_team == max_teams) desired_team = 0;
@@ -1578,7 +1578,7 @@ extern "C" bool parse_xml_lobby_percent_loaded(void *context, wchar_t *buffer, l
         }
         if (in_squad_session && gui_screen_pregame_lobby_session_in_game(session)) {
             const s_network_session_parameter_game_start_status *value = session->get_session_parameters()->m_parameters.game_start_status.get();
-            if (value && value->game_start_error == 13) {
+            if (value && value->game_start_error == _session_game_start_error_map_load_precaching) {
                 long percent = value->map_load_progress;
                 if (percent != -1) {
                     if (percent == 0)

@@ -5,6 +5,20 @@
 #include "game/map_variant_object_properties_types.h"
 
 class c_map_variant;
+// values of s_simulation_queue_sandbox_event_data::type
+enum e_sandbox_queue_event_type
+{
+    _sandbox_event_create_object = 0,
+    _sandbox_event_delete_object,
+    _sandbox_event_switch_mode,
+    _sandbox_event_grab_object,
+    _sandbox_event_drop_object,
+    _sandbox_event_edit_properties,
+    _sandbox_event_edit_budget,
+    _sandbox_event_change_gametype,
+    k_number_of_sandbox_event_types
+};
+
 struct s_simulation_queue_sandbox_event_data {
   long type;
   long object_definition_index;

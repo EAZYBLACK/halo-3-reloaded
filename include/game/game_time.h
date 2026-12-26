@@ -1,6 +1,21 @@
 #ifndef GAME_GAME_TIME_H
 #define GAME_GAME_TIME_H
 
+enum e_game_time_holiday
+{
+    _game_time_holiday_none = 0,
+    _game_time_holiday_new_years,
+    _game_time_holiday_earth_day,
+    _game_time_cinco_de_mayo,
+    _game_time_holiday_american_independence,
+    _game_time_holiday_bungie_day,
+    _game_time_holiday_american_halloween,
+    _game_time_holiday_veterans_day,
+    _game_time_holiday_kenyan_independence,
+    _game_time_holiday_christmas,
+    k_game_time_holiday_count
+};
+
 // Functions defined in tu/blamlibxbox/game_time.cpp.
 
 enum e_game_time_holiday;

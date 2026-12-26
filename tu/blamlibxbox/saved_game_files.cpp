@@ -133,6 +133,7 @@
 #include "game/game_state_accessors.h"
 #include "interface/user_interface_session.h"
 #include "saved_games/campaign_autosave.h"
+#include "interface/user_interface_timespan_format_types.h"
 
 // @flags /TP /O2 /Oc
 // @address 0x1c6f80 ?in_use@c_controller_interface@@QBA_NXZ
@@ -448,7 +449,7 @@ void saved_game_files_initialize_for_new_map(void)
     g_saved_game_files_globals.saved_game_file_text_parse_data.map_variant_name = 0;
     g_saved_game_files_globals.saved_game_file_text_parse_data.game_variant_name = 0;
     g_saved_game_files_globals.saved_game_file_text_parse_data.campaign_map_name = 0;
-    g_saved_game_files_globals.saved_game_file_text_parse_data.difficulty = 0;
+    g_saved_game_files_globals.saved_game_file_text_parse_data.difficulty = _campaign_difficulty_level_easy;
     saved_film_manager_initialize_for_new_map();
 }
 
@@ -498,7 +499,7 @@ void saved_film_manager_initialize_for_new_map(void)
         if (((unsigned char)map_digest_valid) == 0) {
             if (((unsigned int)(signed char)saved_films_get_globals().playback_aborted == 0)) {
                 saved_films_get_globals().playback_aborted = 1;
-                saved_films_get_globals().playback_abort_reason = 15;
+                saved_films_get_globals().playback_abort_reason = _saved_film_playback_map_signature_failed;
             }
         }
     }
@@ -1106,16 +1107,16 @@ bool saved_game_files_get_default_film_save_description(long controller_index, u
 
     long string_id;
     switch (game_mode) {
-    case 2:
+    case _gui_game_setup_mode_multiplayer:
         string_id = _string_id_saved_game__default_film_save_description_format_custom_game;
         break;
-    case 1:
+    case _gui_game_setup_mode_matchmaking:
         string_id = _string_id_saved_game__default_film_save_description_format_matchmaking;
         break;
-    case 0:
+    case _gui_game_setup_mode_campaign:
         string_id = _string_id_saved_game__default_film_save_description_format_campaign;
         break;
-    case 3:
+    case _gui_game_setup_mode_mapeditor:
         string_id = _string_id_saved_game__default_film_save_description_format_editor;
         break;
     default:
@@ -1210,7 +1211,7 @@ void saved_game_item_metadata_initialize(s_saved_game_item_metadata *out, unsign
     out->size_in_bytes = size_in_bytes;
     out->date = _time64(0);
     out->length_seconds = 0;
-    out->game_engine_index = 0;
+    out->game_engine_index = _game_engine_type_none;
     out->pad = 0;
     out->game_id = 0;
     out->campaign_id = -1;
@@ -1253,14 +1254,14 @@ bool saved_game_metadata_is_valid(const s_saved_game_item_metadata *metadata)
         valid = valid && metadata->author[index] == 0;
     valid = valid && memcmp(metadata->pad0, zero, sizeof(zero)) == 0;
     valid = valid && metadata->pad == 0;
-    valid = valid && metadata->game_engine_index >= 0 && metadata->game_engine_index < 11;
-    valid = valid && metadata->file_type >= 0 && metadata->file_type < 14;
-    valid = valid && metadata->campaign_difficulty >= 0 && metadata->campaign_difficulty < 4 || metadata->campaign_difficulty == -1;
+    valid = valid && metadata->game_engine_index >= 0 && metadata->game_engine_index < k_number_of_game_engine_types;
+    valid = valid && metadata->file_type >= 0 && metadata->file_type < k_saved_game_file_type_count;
+    valid = valid && metadata->campaign_difficulty >= 0 && metadata->campaign_difficulty < k_campaign_difficulty_levels_count || metadata->campaign_difficulty == -1;
     switch (saved_game_files_file_type_category((e_saved_game_file_type)metadata->file_type)) {
     case _saved_game_file_category_film:
     case _saved_game_file_category_clip:
         if (metadata->campaign_id != -1) {
-            valid = valid && metadata->game_engine_index == 0;
+            valid = valid && metadata->game_engine_index == _game_engine_type_none;
             valid = valid && metadata->campaign_difficulty != -1;
         }
         break;
@@ -1270,12 +1271,12 @@ bool saved_game_metadata_is_valid(const s_saved_game_item_metadata *metadata)
         break;
     case _saved_game_file_category_screenshot:
         if (metadata->campaign_id != -1) {
-            valid = valid && metadata->game_engine_index == 0;
+            valid = valid && metadata->game_engine_index == _game_engine_type_none;
             valid = valid && metadata->campaign_difficulty != -1;
         }
         break;
     case _saved_game_file_category_game_variant:
-        valid = valid && metadata->game_engine_index != 0;
+        valid = valid && metadata->game_engine_index != _game_engine_type_none;
         valid = valid && metadata->campaign_difficulty == -1;
         valid = valid && metadata->hopper_id == static_cast<unsigned short>(NONE);
         break;
@@ -1341,7 +1342,7 @@ long saved_game_files_compute_film_type(const s_saved_game_item_metadata *metada
 {
     long result = -1;
     if (metadata->campaign_id != -1) {
-        if (metadata->campaign_difficulty >= 0 && metadata->campaign_difficulty < 4) {
+        if (metadata->campaign_difficulty >= 0 && metadata->campaign_difficulty < k_campaign_difficulty_levels_count) {
             return 0;
         }
     }
@@ -1468,7 +1469,7 @@ long saved_games_async_work_slice_finish(unsigned char success, long unused, vol
     }
     __lwsync();
     _InterlockedExchange(complete, 1);
-    return 1;
+    return _async_completion_done;
 }
 
 
@@ -1557,7 +1558,7 @@ void saved_game_files_unregister_text_parsers(void)
     g_saved_game_files_globals.saved_game_file_text_parse_data.map_variant_name = 0;
     g_saved_game_files_globals.saved_game_file_text_parse_data.game_variant_name = 0;
     g_saved_game_files_globals.saved_game_file_text_parse_data.campaign_map_name = 0;
-    g_saved_game_files_globals.saved_game_file_text_parse_data.difficulty = 0;
+    g_saved_game_files_globals.saved_game_file_text_parse_data.difficulty = _campaign_difficulty_level_easy;
 }
 // 0x1eaea0
 // @address 0x1fb368 saved_game_files_parse_map_variant_name
@@ -1605,16 +1606,16 @@ bool saved_game_files_parse_campaign_difficulty(void *text_parser_input, wchar_t
     const s_saved_game_file_text_parser_input *files_context = static_cast<const s_saved_game_file_text_parser_input *>(text_parser_input);
     long string_id;
     switch (files_context->difficulty) {
-    case 0:
+    case _campaign_difficulty_level_easy:
         string_id = _string_id_global__easy;
         break;
-    case 1:
+    case _campaign_difficulty_level_normal:
         string_id = _string_id_global__normal;
         break;
-    case 2:
+    case _campaign_difficulty_level_hard:
         string_id = _string_id_global__heroic;
         break;
-    case 3:
+    case _campaign_difficulty_level_impossible:
         string_id = _string_id_global__legendary;
         break;
     default:
@@ -1704,26 +1705,26 @@ bool get_saved_game_metadata_text(unsigned __int64 unique_id, const wchar_t *dis
                         global_string_id = _string_id_gui__metadata_date;
                     else if (line_name == _string_id_gui__metadata_line_3_label)
                         global_string_id = _string_id_gui__metadata_size;
-                } else if (file_type == 10) {
+                } else if (file_type == _saved_game_map_variant) {
                     if (line_name == _string_id_gui__metadata_line_2_label)
                         global_string_id = _string_id_gui__metadata_date;
                     else if (line_name == _string_id_gui__metadata_line_3_label)
                         global_string_id = _string_id_gui__metadata_size;
-                } else if (file_type == 11) {
-                    if (line_name == _string_id_gui__metadata_line_2_label)
-                        global_string_id = _string_id_gui__metadata_date;
-                    else if (line_name == _string_id_gui__metadata_line_3_label)
-                        global_string_id = _string_id_gui__metadata_length;
-                    else if (line_name == _string_id_gui__metadata_line_4_label)
-                        global_string_id = _string_id_gui__metadata_size;
-                } else if (file_type == 12) {
+                } else if (file_type == _saved_game_film) {
                     if (line_name == _string_id_gui__metadata_line_2_label)
                         global_string_id = _string_id_gui__metadata_date;
                     else if (line_name == _string_id_gui__metadata_line_3_label)
                         global_string_id = _string_id_gui__metadata_length;
                     else if (line_name == _string_id_gui__metadata_line_4_label)
                         global_string_id = _string_id_gui__metadata_size;
-                } else if (file_type == 13) {
+                } else if (file_type == _saved_game_film_clip) {
+                    if (line_name == _string_id_gui__metadata_line_2_label)
+                        global_string_id = _string_id_gui__metadata_date;
+                    else if (line_name == _string_id_gui__metadata_line_3_label)
+                        global_string_id = _string_id_gui__metadata_length;
+                    else if (line_name == _string_id_gui__metadata_line_4_label)
+                        global_string_id = _string_id_gui__metadata_size;
+                } else if (file_type == _saved_game_screen_shot) {
                     if (line_name == _string_id_gui__metadata_line_2_label)
                         global_string_id = _string_id_gui__metadata_date;
                     else if (line_name == _string_id_gui__metadata_line_3_label)
@@ -1743,26 +1744,26 @@ bool get_saved_game_metadata_text(unsigned __int64 unique_id, const wchar_t *dis
                         result = user_interface_get_date_string(date, text);
                     else if (line_name == _string_id_gui__metadata_line_3)
                         result = user_interface_get_bytes_size_string((long)size_in_bytes, text);
-                } else if (file_type == 10) {
+                } else if (file_type == _saved_game_map_variant) {
                     if (line_name == _string_id_gui__metadata_line_2)
                         result = user_interface_get_date_string(date, text);
                     else if (line_name == _string_id_gui__metadata_line_3)
                         result = user_interface_get_bytes_size_string((long)size_in_bytes, text);
-                } else if (file_type == 11) {
+                } else if (file_type == _saved_game_film) {
                     if (line_name == _string_id_gui__metadata_line_2)
                         result = user_interface_get_date_string(date, text);
                     else if (line_name == _string_id_gui__metadata_line_3)
-                        result = user_interface_get_timespan_string(length_seconds, 0, false, text);
+                        result = user_interface_get_timespan_string(length_seconds, _user_interface_timespan_format_days_hours_minutes_seconds, false, text);
                     else if (line_name == _string_id_gui__metadata_line_4)
                         result = user_interface_get_bytes_size_string((long)size_in_bytes, text);
-                } else if (file_type == 12) {
+                } else if (file_type == _saved_game_film_clip) {
                     if (line_name == _string_id_gui__metadata_line_2)
                         result = user_interface_get_date_string(date, text);
                     else if (line_name == _string_id_gui__metadata_line_3)
-                        result = user_interface_get_timespan_string(length_seconds, 0, false, text);
+                        result = user_interface_get_timespan_string(length_seconds, _user_interface_timespan_format_days_hours_minutes_seconds, false, text);
                     else if (line_name == _string_id_gui__metadata_line_4)
                         result = user_interface_get_bytes_size_string((long)size_in_bytes, text);
-                } else if (file_type == 13) {
+                } else if (file_type == _saved_game_screen_shot) {
                     if (line_name == _string_id_gui__metadata_line_2)
                         result = user_interface_get_date_string(date, text);
                     else if (line_name == _string_id_gui__metadata_line_3)
@@ -2046,7 +2047,7 @@ extern "C" int saved_game_synchronize_contents_from_metadata(s_file_reference *f
     int size = 0;
     int result = size;
     unsigned long file_size;
-    if (content_type != 1) {
+    if (content_type != _game_content_map_variant) {
         if (!saved_game_files_file_type_is_special(content_type)) {
             if (file_set_position(file, 0, false)) {
                 buffer = ::overlapped_malloc_tracked(0x3bc, (char const *)(0), 0);
@@ -2284,7 +2285,7 @@ static bool saved_game_files_container_has_any_save(
     e_controller_index controller_index,
     const char *container_root)
 {
-    if ((unsigned long)controller_index >= 4 || !container_root)
+    if ((unsigned long)controller_index >= k_number_of_controllers || !container_root)
         return false;
     for (long slot = 1; slot <= 4; ++slot) {
         const char *header_name = 0;
@@ -2551,7 +2552,7 @@ static e_async_completion saved_game_files_commit_async_autosave_callback(s_asyn
     __lwsync();
     _InterlockedExchange(&g_saved_game_async_autosave_state.done.value, 1);
 #endif
-    return (e_async_completion)1;
+    return _async_completion_done;
 }
 
 extern "C" void saved_game_files_wait_for_async_autosave(long controller_index)
@@ -2757,7 +2758,7 @@ static bool saved_game_files_get_game_state_options_for_player_count(
     long buffer_size)
 {
     const long max_coop_players = saved_game_files_get_max_coop_players();
-    if ((unsigned long)controller_index >= 4 || player_count < 1 || player_count > max_coop_players ||
+    if ((unsigned long)controller_index >= k_number_of_controllers || player_count < 1 || player_count > max_coop_players ||
         !buffer || buffer_size < (long)sizeof(game_state_header))
     {
         return false;
@@ -2852,7 +2853,7 @@ bool saved_game_files_get_saved_game_state_header_blocking(e_controller_index co
 bool saved_game_files_get_saved_game_state_header(e_controller_index controller_index, game_state_header *header, long header_size)
 {
     const long max_coop_players = saved_game_files_get_max_coop_players();
-    if ((unsigned long)controller_index >= 4 || !header || header_size < 0x7e0000)
+    if ((unsigned long)controller_index >= k_number_of_controllers || !header || header_size < 0x7e0000)
         return false;
     saved_game_files_wait_for_async_autosave((long)controller_index);
     long player_count = saved_game_files_get_active_player_count();
@@ -3019,7 +3020,7 @@ extern "C" long saved_game_files_write(long controller_index, long content_item_
                 game_file_type == _saved_game_map_variant ?
                 saved_game_forge_io(path, (void *)buffer, buffer_size, true, success, (c_synchronized_long *)done) :
 #endif
-                async_write_buffer_to_file(path, buffer, buffer_size, 0, 8, (void *)5, success, done)) == -1) {
+                async_write_buffer_to_file(path, buffer, buffer_size, _async_category_none, _async_priority_very_important_non_blocking, (void *)5, success, done)) == -1) {
             content_catalogue_content_item_unmount(catalogue, content_item_index, true);
         }
     }
@@ -3603,7 +3604,7 @@ e_async_completion saved_game_files_copy_file_into_content_item_callback(s_async
     bool validate = validate_flag != 0;
     if (enumerate_task->state >= 0 && enumerate_task->state < 5) {
         result = async_copy_file_callback(task);
-        if (result == 1) {
+        if (result == _async_completion_done) {
             long success = enumerate_task->done->value;
             __lwsync();
             if (success == 1) {
@@ -3651,7 +3652,7 @@ e_async_completion saved_game_files_copy_file_into_content_item_callback(s_async
         enumerate_task->done->set(!failed);
         result = _async_completion_done;
     }
-    if (result == 1 && enumerate_task->buffer)
+    if (result == _async_completion_done && enumerate_task->buffer)
         overlapped_free(enumerate_task->buffer);
     return result;
 }
@@ -3668,7 +3669,7 @@ extern "C" bool saved_game_files_create_saved_game_file_reference(long controlle
     long maximum_size = 0;
     wchar_t name[128];
     saved_game_files_get_extra_metadata_display_name_string(game_content_type_to_saved_game_file_type(content_type), name, 128);
-    if (content_type == 2) {
+    if (content_type == _game_content_personal_files) {
         unknown_flag = true;
         maximum_size = 0xa00000;
     }
@@ -3753,7 +3754,7 @@ extern "C" long create_and_copy_to_content_item_callback(s_saved_game_files_writ
         c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
         if (content_catalogue_has_storage_device(catalogue))
         {
-            saved_game_files_uniquify_name(controller_index, 13, task->display_name, 16);
+            saved_game_files_uniquify_name(controller_index, _saved_game_screen_shot, task->display_name, 16);
             if (saved_game_files_create_saved_game_file_reference(task->controller_index, _game_content_saved_screen_shot, task->display_name,
                 (const char *)::saved_game_files_get_saved_game_file_name(_saved_game_screen_shot), task->file, task->content_item_index) &&
                     *task->content_item_index != -1 &&
@@ -3852,7 +3853,7 @@ extern "C" void autosave_queue_save_current_map_to_queue(bool)
 
     long count = 0;
     s_saved_game_item_enumeration_data items[25];
-    if (!enumerate_synchronously(1, items, 0, 25, &count, 0))
+    if (!enumerate_synchronously(_autosave_queue_type_map_variant, items, 0, 25, &count, 0))
         return;
 
     long newest_index = -1;

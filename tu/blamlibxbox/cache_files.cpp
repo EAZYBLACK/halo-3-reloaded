@@ -285,7 +285,7 @@ extern "C" inline s_cache_file_security_globals *cache_file_get_security_globals
 {
     const void *section_address = 0;
     unsigned long section_size = 0;
-    security_get_working_memory(0, &section_address, &section_size);
+    security_get_working_memory(_secure_memory_region_cache_files, &section_address, &section_size);
     if (section_size >= sizeof(s_cache_file_security_globals))
         return (s_cache_file_security_globals *)section_address;
     return 0;
@@ -560,7 +560,7 @@ bool cache_file_blocking_read(long section, long offset, long size, void *buffer
     bool success = false;
 #if !defined(_XBOX) || defined(__clang__)
     // A missing section or rejected submission has no worker to signal done.
-    if (cache_file_read_ex(section, offset, size, buffer, &size_read, &done, 2, 9) == -1)
+    if (cache_file_read_ex(section, offset, size, buffer, &size_read, &done, _async_category_cache_misc, _async_priority_blocking_generic) == -1)
         return false;
 #else
     cache_file_read_ex(section, offset, size, buffer, &size_read, &done, 2, 9);
@@ -858,6 +858,15 @@ static bool cache_files_has_scenario_globals(const s_cache_file_tags_header *hea
 }
 #endif
 
+enum e_basic_loading_phase
+{
+    _basic_loading_phase_none = -1,
+    _basic_loading_phase_map_copy,
+    _basic_loading_phase_tag_load,
+    _basic_loading_phase_resource_load,
+    k_basic_loading_phase_count
+};
+
 // @address 0x1b1140 ?scenario_tags_load@@YA_NPBD@Z
 bool scenario_tags_load(const char *scenario_path)
 {
@@ -870,7 +879,7 @@ bool scenario_tags_load(const char *scenario_path)
         file_opened = true;
         if (cache_file_header_verify_and_version(cache_file_globals_get_header(), scenario_path, false))
         {
-            g_cache_file_globals.tag_cache_base_address = _physical_memory_malloc((memory_stage)5, (const char *)0,
+            g_cache_file_globals.tag_cache_base_address = _physical_memory_malloc(_memory_stage_level_initialize, (const char *)0,
                 cache_file_globals_get_header()->total_tags_size, 4, (const char *)0, -1);
             success = g_cache_file_globals.tag_cache_base_address != 0;
 #if !defined(_XBOX) || defined(__clang__)
@@ -879,8 +888,8 @@ bool scenario_tags_load(const char *scenario_path)
                 XPhysicalProtect(g_cache_file_globals.tag_cache_base_address, cache_file_globals_get_header()->total_tags_size, 4);
             if (success)
             {
-                loading_basic_progress_phase_begin(1, (unsigned int)cache_file_round_up_read_size(cache_file_globals_get_header()->total_tags_size));
-                success = cache_file_blocking_read(2, cache_file_globals_get_header()->tags_offset,
+                loading_basic_progress_phase_begin(_basic_loading_phase_tag_load, (unsigned int)cache_file_round_up_read_size(cache_file_globals_get_header()->total_tags_size));
+                success = cache_file_blocking_read(_cache_file_tag_section, cache_file_globals_get_header()->tags_offset,
                     cache_file_round_up_read_size(cache_file_globals_get_header()->total_tags_size), g_cache_file_globals.tag_cache_base_address);
                 loading_basic_progress_phase_end();
             }

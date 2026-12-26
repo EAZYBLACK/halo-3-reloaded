@@ -162,6 +162,7 @@
 #include "objects/object_node_matrices_inline.h"
 #include "tag_files/tag_groups.h"
 #include "interface/chud/chud_user_data_types.h"
+#include "game/director_perspective_types.h"
 
 struct s_shield_impact_parameters
 {
@@ -810,7 +811,7 @@ short first_person_get_markers_by_string_id(long user_index, long marker_name, o
 {
     long count = 0;
     s_render_object_first_person_globals *globals = &render_object_globals;
-    if (user_index != -1 && g_director_globals->director_info[user_index].perspective == 0) {
+    if (user_index != -1 && g_director_globals->director_info[user_index].perspective == _director_perspective_first_person) {
         for (long instance_index = 0; instance_index < globals->first_person_model_count - 1; instance_index++) {
             render_first_person_model *instance = &globals->first_person_models[instance_index];
             if (instance->render_model_index != -1) {
@@ -1891,7 +1892,7 @@ void c_object_renderer::submit_object_hierarchy(long visibility_object_index, lo
     s_visible_object_render_visibility *root_object = &c_visible_items::m_items.objects.data[visibility_object_index];
     long remaining_count = visibility_object_count;
     unsigned long object_flags;
-    if (object_get(root_object->object_index)->object_identifier.get_source() == 4)
+    if (object_get(root_object->object_index)->object_identifier.get_source() == _object_source_sky)
         object_flags = render_mask_flags | 64;
     else
         object_flags = render_mask_flags & ~64;
@@ -2070,7 +2071,7 @@ void c_object_renderer::render_object_context_instances(
     {
         s_render_geometry *geometry = &model->render_geometry;
         s_mesh *mesh = &((s_mesh *)geometry->meshes.address)[model->instance_mesh_index];
-        if (entry_point == 8)
+        if (entry_point == _entry_point_static_lighting_prt_quadratic)
             entry_point = _entry_point_static_lighting_sh;
         render_mesh_submit_compression((const s_compression_info *)geometry->compression_infos.address);
         render_method_submit_data(31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)),

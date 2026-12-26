@@ -100,14 +100,14 @@ bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_me
         switch (dialog_result_message->get_dialog_name())
         {
         case _string_id_gui_dialog__in_game_exit_film_playback:
-            if (dialog_result_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             {
                 saved_film_manager_request_end_film();
                 close_start_menu();
             }
             break;
         case _string_id_gui_dialog__screenshot_uploading_end_session:
-            if (dialog_result_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             {
                 screenshots_uploader_end_screenshot_upload(g_screenshots_uploader);
                 saved_film_manager_request_end_film();
@@ -125,14 +125,14 @@ bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_me
                 {
                     if ((unsigned int)advertisement_choice < 3)
                     {
-                        user_interface_networking_set_session_advertisement(2);
+                        user_interface_networking_set_session_advertisement(_network_advertise_xbox_live_invite_only);
                         handled = true;
                         break;
                     }
                 }
                 else
                 {
-                    user_interface_networking_set_session_advertisement(1);
+                    user_interface_networking_set_session_advertisement(_network_advertise_xbox_live_friends_only);
                     handled = true;
                     break;
                 }
@@ -151,7 +151,7 @@ bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_me
         result = false;
         if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save)
         {
-            if (dialog_result_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
                 content_catalogue_display_device_selection_guide_interface(
                     (e_controller_index)dialog_result_message->get_controller());
             return true;

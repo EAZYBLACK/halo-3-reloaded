@@ -227,9 +227,9 @@ long find_worst_object_in_group(long filter_flags,s_recycling_group *recycling_g
    long score=object->recycling_time;
    if(score<worst_score) {
     if(!(object->recycling_flags & 8)) {
-     object->m_recycling_flags.set(static_cast<e_object_recycling_flags>(3), true);
-     object->m_recycling_flags.set(static_cast<e_object_recycling_flags>(4), score >= current_time);
-     object->m_recycling_flags.set(static_cast<e_object_recycling_flags>(5), ::object_visible_to_any_player(index));
+     object->m_recycling_flags.set(_object_recycling_filtered, true);
+     object->m_recycling_flags.set(_object_recycling_filter_waiting, score >= current_time);
+     object->m_recycling_flags.set(_object_recycling_filter_visible, ::object_visible_to_any_player(index));
     }
     if((!(filter_flags&4) || (header->flags&FLAG(_object_header_active_bit))) && ((filter_flags&1) || !(object->recycling_flags&FLAG(_object_recycling_filter_waiting))) && ((filter_flags&2) || !(object->recycling_flags&FLAG(_object_recycling_filter_visible)))) {
      worst_score=score;
@@ -614,7 +614,7 @@ void objects_recycling_update_membership(s_recycling_workspace *recycling_worksp
                 const game_globals_storage *game = tls_game_globals();
                 do {
                     object_datum *object = object_get(index);
-                    object->m_recycling_flags.set(static_cast<e_object_recycling_flags>(3), false);
+                    object->m_recycling_flags.set(_object_recycling_filtered, false);
                     object->parent_recycling_group = -1;
                     object->next_recycling_group_member = -1;
                     if (!object_recycling_is_distributed(index, game) && object->parent_object_index == -1) {

@@ -56,8 +56,8 @@ struct s_game_engine_sandbox_variant_definition {
 void c_game_engine_miscellaneous_options::set(const s_game_engine_miscellaneous_options_definition *definition)
 {
     m_flags.set(_teams_enabled_bit, (definition->flags & 1) != 0);
-    m_flags.set(_round_reset_players_bit, definition->round_reset == 1 || definition->round_reset == 2);
-    m_flags.set(_round_reset_map_bit, definition->round_reset == 2);
+    m_flags.set(_round_reset_players_bit, definition->round_reset == _reset_players_only || definition->round_reset == _reset_everything);
+    m_flags.set(_round_reset_map_bit, definition->round_reset == _reset_everything);
     set_round_time_limit_minutes(definition->round_time_limit_minutes);
     set_round_limit(definition->round_limit);
     set_early_victory_win_count(definition->early_victory_win_count);
@@ -369,7 +369,7 @@ void game_engine_base_variant_set(c_game_engine_base_variant *variant, const s_g
         variant->m_map_override_options.set(definition->map_override_options.begin());
     else
         variant->m_map_override_options.initialize();
-    variant->m_team_scoring_method = 0;
+    variant->m_team_scoring_method = _team_scoring_method_sum;
 }
 
 // @address 0x276190 ?initialize@c_game_engine_base_variant@@UAAXXZ
@@ -385,7 +385,7 @@ void c_game_engine_base_variant::initialize()
     m_social_options.m_team_change_setting = _team_changing_enabled;
     m_map_override_options.initialize();
     m_flags.m_storage = 0;
-    m_team_scoring_method = 0;
+    m_team_scoring_method = _team_scoring_method_sum;
 }
 
 // @address 0x276218 ?validate@c_game_engine_base_variant@@UAAXXZ
@@ -476,7 +476,7 @@ void c_game_engine_base_variant::decode(c_bitstream *packet)
     if ((unsigned long)team_scoring <= 3)
         m_team_scoring_method = (short)team_scoring;
     else
-        m_team_scoring_method = 0;
+        m_team_scoring_method = _team_scoring_method_sum;
 }
 
 static __forceinline void game_results_encode_statistics(c_bitstream *packet, const char *name, const s_integer_statistic *statistics,
@@ -637,7 +637,7 @@ void c_game_engine_sandbox_variant::set(const s_game_engine_sandbox_variant_defi
     game_engine_base_variant_set(this, (const s_game_engine_base_variant_definition *)variant_definition, _game_engine_type_sandbox);
     long count = variant_definition->edit_mode;
     if ((unsigned long)count > 1)
-        m_edit_mode.m_storage = 0;
+        m_edit_mode.m_storage = _sandbox_edit_mode_all_players;
     else
         m_edit_mode.m_storage = (char)count;
 

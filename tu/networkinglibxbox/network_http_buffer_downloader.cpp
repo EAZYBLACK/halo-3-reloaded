@@ -36,6 +36,7 @@
 // @address 0x3c3e70 ?network_blf_buffer_reader_find_chunk@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
 
 #include "networking/logic/storage/network_http_request_queue.h"
+#include "networking/online/online_service_record.h"
 
 
 // @address 0x41cc78 ??0c_network_http_request_description@@QAA@PBDW4e_http_request_type@@@Z
@@ -58,18 +59,18 @@ static __forceinline float network_http_buffer_downloader_random_scale()
 
 void c_http_buffer_downloader::update()
 {
-    if (m_url.m_url_string.m_string[0] != 0 && (game_in_progress() || m_internal_status != 0))
+    if (m_url.m_url_string.m_string[0] != 0 && (game_in_progress() || m_internal_status != _internal_status_none))
     {
         long now = (long)GetTickCount();
         s_network_storage_cache_key key;
         online_url_make_cache_key(&m_url, &key);
         if (does_cache_entry_need_to_be_updated(&key))
             reset();
-        if (m_internal_status == 0)
+        if (m_internal_status == _internal_status_none)
         {
             bool cache_unavailable = false;
             bool have_hash = false;
-            if (m_url.m_cachable_type != 0)
+            if (m_url.m_cachable_type != c_url_string::_cachable_type_no)
             {
                 c_network_storage_manifest *manifest = (c_network_storage_manifest *)network_storage_manifest_get();
                 long state = 4;
@@ -101,7 +102,7 @@ void c_http_buffer_downloader::update()
                     }
                 }
             }
-            if (!cache_unavailable && m_internal_status == 0)
+            if (!cache_unavailable && m_internal_status == _internal_status_none)
             {
                 if (have_hash && g_network_storage_cache.contains(&key, &m_hash))
                 {
@@ -129,20 +130,20 @@ void c_http_buffer_downloader::update()
             m_next_retry_milliseconds = -1;
             m_next_retry_backoff_milliseconds = (int)(network_http_buffer_downloader_random_scale() * 2e+03f);
         }
-        else if (m_automatic_retry_mode == 1 && m_internal_status == _internal_status_failed)
+        else if (m_automatic_retry_mode == _automatic_retry_mode_failed && m_internal_status == _internal_status_failed)
         {
             m_next_retry_milliseconds = (int)(network_http_buffer_downloader_random_scale() * (float)m_next_retry_backoff_milliseconds + (float)now);
             long next = m_next_retry_backoff_milliseconds * 2;
             m_next_retry_backoff_milliseconds = next > 300000 ? 300000 : next;
-            m_internal_status = 0;
+            m_internal_status = _internal_status_none;
             return;
         }
-        else if (m_automatic_retry_mode == 2 && (m_internal_status == _internal_status_failed || m_internal_status == _internal_status_failed_file_not_found))
+        else if (m_automatic_retry_mode == _automatic_retry_mode_failed_or_file_not_found && (m_internal_status == _internal_status_failed || m_internal_status == _internal_status_failed_file_not_found))
         {
             m_next_retry_milliseconds = (int)(network_http_buffer_downloader_random_scale() * (float)m_next_retry_backoff_milliseconds + (float)now);
             long next = m_next_retry_backoff_milliseconds * 2;
             m_next_retry_backoff_milliseconds = next > 300000 ? 300000 : next;
-            m_internal_status = 0;
+            m_internal_status = _internal_status_none;
             return;
         }
     }
@@ -331,26 +332,26 @@ void c_http_buffer_downloader::update_cache_submit()
 // @address 0xa31e0 ?get_download_status_from_internal_status@c_http_buffer_downloader@@SAJK@Z
 long c_http_buffer_downloader::get_download_status_from_internal_status(unsigned long internal_status)
 {
-    long result = 0;
+    long result = _http_download_status_none;
     switch (internal_status)
     {
-    case 0:
-        result = 0;
+    case _internal_status_none:
+        result = _http_download_status_none;
         break;
-    case 1:
-    case 2:
-    case 3:
-        result = 1;
+    case _internal_status_cache_retrieving:
+    case _internal_status_download_started:
+    case _internal_status_download_pending:
+        result = _http_download_status_pending;
         break;
-    case 4:
-    case 5:
-        result = 2;
+    case _internal_status_cache_submitting:
+    case _internal_status_succeeded:
+        result = _http_download_status_succeeded;
         break;
-    case 6:
-        result = 3;
+    case _internal_status_failed:
+        result = _http_download_status_failed;
         break;
-    case 7:
-        result = 4;
+    case _internal_status_failed_file_not_found:
+        result = _http_download_status_failed_file_not_found;
         break;
     }
     return result;
@@ -375,7 +376,7 @@ bool c_http_buffer_downloader::does_cache_entry_need_to_be_updated(const s_netwo
 {
     c_network_storage_manifest *manifest = (c_network_storage_manifest *)network_storage_manifest_get();
     bool result = false;
-    if (manifest != 0 && m_use_specified_hash == 0 && m_url.m_cachable_type != 0)
+    if (manifest != 0 && m_use_specified_hash == 0 && m_url.m_cachable_type != c_url_string::_cachable_type_no)
     {
         long state = manifest->get_entry_state(cache_key);
         if (state == 1)
@@ -408,9 +409,9 @@ bool c_http_buffer_downloader::does_cache_entry_need_to_be_updated(const s_netwo
         }
         else if (state == 0)
         {
-            if (m_url.m_cachable_type == 1)
+            if (m_url.m_cachable_type == c_url_string::_cachable_type_on_success)
                 result = m_internal_status == c_http_buffer_downloader::_internal_status_succeeded;
-            else if (m_url.m_cachable_type == 2)
+            else if (m_url.m_cachable_type == c_url_string::_cachable_type_on_success_and_failure)
                 result = m_internal_status == c_http_buffer_downloader::_internal_status_succeeded
                     || m_internal_status == c_http_buffer_downloader::_internal_status_failed_file_not_found;
         }
@@ -467,12 +468,12 @@ void c_http_buffer_downloader::update_download()
         s_network_storage_cache_key key;
         online_url_make_cache_key(&m_url, &key);
         bool invalid_hash = false;
-        if (result == 1)
+        if (result == _network_http_request_result_succeeded)
         {
             this->m_request_cookie = 0;
             this->m_internal_status = _internal_status_succeeded;
             ++this->m_attempt_index;
-            if (this->m_url.m_cachable_type != 0)
+            if (this->m_url.m_cachable_type != c_url_string::_cachable_type_no)
             {
                 s_network_http_request_hash hash;
                 if (security_calculate_hash(this->m_download_buffer, this->m_download_buffer_count, true, &hash))
@@ -489,7 +490,7 @@ void c_http_buffer_downloader::update_download()
                         c_network_storage_manifest *manifest = (c_network_storage_manifest *)network_storage_manifest_get();
                         if (manifest != 0)
                         {
-                            if (manifest->get_entry_state(&key) == 1)
+                            if (manifest->get_entry_state(&key) == c_network_storage_manifest::_entry_state_tracked)
                             {
                                 s_network_http_request_hash expected_hash;
                                 if (!network_storage_manifest_get_hash(manifest, &key, &expected_hash) ||
@@ -511,12 +512,12 @@ void c_http_buffer_downloader::update_download()
                     invalid_hash = true;
             }
         }
-        if (invalid_hash || result == 2)
+        if (invalid_hash || result == _network_http_request_result_failed)
         {
             this->m_request_cookie = 0;
             this->m_internal_status = !invalid_hash && failure_reason == _network_http_request_queue_failure_reason_file_not_found ? _internal_status_failed_file_not_found : _internal_status_failed;
             ++this->m_attempt_index;
-            if (failure_reason == _network_http_request_queue_failure_reason_file_not_found && this->m_url.m_cachable_type == 2)
+            if (failure_reason == _network_http_request_queue_failure_reason_file_not_found && this->m_url.m_cachable_type == c_url_string::_cachable_type_on_success_and_failure)
             {
                 c_network_storage_manifest *manifest = (c_network_storage_manifest *)network_storage_manifest_get();
                 if (manifest != 0)

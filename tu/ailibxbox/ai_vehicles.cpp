@@ -303,7 +303,7 @@ void actor_handle_seat_exit(long actor_index, long vehicle_index, short seat_ind
         *motor_program = _motor_program_none;
     if (object_header_get(vehicle_index)->object_type == 1) {
         actor_unit_control_crouch(actor_index, false);
-        if (motor_program && vehicle_get_type(vehicle_index) == 2) {
+        if (motor_program && vehicle_get_type(vehicle_index) == _vehicle_type_human_plane) {
             character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
             if (movement && actor->unit_index != -1
                 && object_header_get(actor->unit_index)->object_type == 0
@@ -350,7 +350,7 @@ void actor_handle_vehicle_detach(long actor_index, long vehicle_index, long pare
         return;
     vehicle_datum *vehicle = (vehicle_datum *)entry->datum;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    if (vehicle_get_type(vehicle_index) != 5 || vehicle->object.parent_object_index != -1) {
+    if (vehicle_get_type(vehicle_index) != _vehicle_type_turret || vehicle->object.parent_object_index != -1) {
         character_vehicle_properties *properties =
             (character_vehicle_properties *)character_vehicle_properties_get(actor_index, vehicle->object.definition_index);
         if (properties != 0 && actor->prevehicle_squad_index != -1
@@ -829,7 +829,7 @@ bool ai_vehicle_turret_valid_angle(long actor_index, long vehicle_index, long pr
     vehicle_datum *vehicle = ai_vehicle_unit_get(vehicle_index);
     const unit_definition *definition = ai_vehicle_definition_get(vehicle->object.definition_index);
     bool result = false;
-    if (prop_ref_index != -1 && vehicle_get_type(vehicle_index) == 5) {
+    if (prop_ref_index != -1 && vehicle_get_type(vehicle_index) == _vehicle_type_turret) {
         if (ai_vehicle_flag_test(definition->flags, _unit_has_circular_aiming_angles_bit))
             result = true;
         else if (vehicle->object.parent_object_index != -1) {
@@ -935,7 +935,7 @@ bool ai_vehicle_desirable(long actor_index, long vehicle_index, bool check_turre
         result = false;
     } else if (check_seats && !ai_vehicle_seats_available(actor_index, vehicle_index)) {
         result = false;
-    } else if (check_turret && vehicle_get_type(vehicle_index) == 5
+    } else if (check_turret && vehicle_get_type(vehicle_index) == _vehicle_type_turret
                && !ai_vehicle_turret_valid_angle(actor_index, vehicle_index, actor->target_prop_index)) {
         result = false;
     } else if (actor->squad_index != -1) {
@@ -964,7 +964,7 @@ bool actor_handle_seat_attach(long actor_index, long parent_unit_index, short pa
             actor->prevehicle_squad_index = actor->squad_index;
         }
         if (actor->squad_index != vehicle->vehicle.squad_index) {
-            if (vehicle_get_type(root_vehicle_index) != 5 || vehicle->object.parent_object_index != -1) {
+            if (vehicle_get_type(root_vehicle_index) != _vehicle_type_turret || vehicle->object.parent_object_index != -1) {
                 bool compatible = is_driver;
                 bool other_flag = false;
                 if (!compatible) {

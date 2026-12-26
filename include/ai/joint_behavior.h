@@ -51,8 +51,10 @@ struct joint_state_datum;
 struct child_entry;
 enum e_joint_type
 {
-    _joint_type_invitation = 1,
-    _joint_type_blackboard = 2
+    _joint_type_undefined = 0,
+    _joint_type_invitation,
+    _joint_type_blackboard,
+    k_joint_type_count
 };
 
 bool joint_primitive_behavior_activate(long actor_index, c_behavior_state *data);

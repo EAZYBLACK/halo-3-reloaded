@@ -471,7 +471,7 @@ bool c_game_engine_sandbox_variant::can_be_cast_to(e_game_engine_type engine_typ
 void c_game_variant::encode(c_bitstream *packet) const
 {
     packet->write_integer("variant-game-engine-index", m_game_engine_index, 4);
-    if (m_game_engine_index != 0) ((const c_game_engine_base_variant *)variant_storage)->encode(packet);
+    if (m_game_engine_index != _game_engine_type_none) ((const c_game_engine_base_variant *)variant_storage)->encode(packet);
 }
 
 // 0x1c28d8: the variant read back from a packet (c_game_variant::encode writes it)
@@ -519,17 +519,17 @@ extern "C" long game_variant_get_variant_size_for_game_engine_index(const c_game
     const long vptr_extra = 0;
 #endif
     switch (variant->m_game_engine_index) {
-    case 0: return 0x1b0 + vptr_extra;
-    case 1:
-    case 4: return 0x1d8 + vptr_extra;
-    case 2:
-    case 3:
-    case 7: return 0x1e0 + vptr_extra;
+    case _game_engine_type_none: return 0x1b0 + vptr_extra;
+    case _game_engine_type_ctf:
+    case _game_engine_type_king: return 0x1d8 + vptr_extra;
+    case _game_engine_type_slayer:
+    case _game_engine_type_oddball:
+    case _game_engine_type_juggernaut: return 0x1e0 + vptr_extra;
     case _game_engine_type_infection: return 0x230 + vptr_extra;
-    case 8: return 0x1f0 + vptr_extra;
-    case 9: return 0x200 + vptr_extra;
-    case 6: return 0x218 + vptr_extra;
-    case 5: return 0x1d0 + vptr_extra;
+    case _game_engine_type_territories: return 0x1f0 + vptr_extra;
+    case _game_engine_type_assault: return 0x200 + vptr_extra;
+    case _game_engine_type_vip: return 0x218 + vptr_extra;
+    case _game_engine_type_sandbox: return 0x1d0 + vptr_extra;
     // match: 0x1d2b58: unreachable hint omits dead branch check
     default: __assume(0);
     }
@@ -538,16 +538,16 @@ extern "C" long game_variant_get_variant_size_for_game_engine_index(const c_game
 bool c_game_variant::get_rules_are_symmetric() const
 {
   switch (m_game_engine_index) {
-  case 9:
-    return ((const c_game_engine_assault_variant *)variant_storage)->m_game_type != 1;
-  case 1:
-    return ((const c_game_engine_ctf_variant *)variant_storage)->m_game_type != 1;
-  case 7:
+  case _game_engine_type_assault:
+    return ((const c_game_engine_assault_variant *)variant_storage)->m_game_type.get() != _game_type_single;
+  case _game_engine_type_ctf:
+    return ((const c_game_engine_ctf_variant *)variant_storage)->m_game_type.get() != _game_type_single_flag;
+  case _game_engine_type_juggernaut:
   case _game_engine_type_infection:
     return false;
-  case 8:
+  case _game_engine_type_territories:
     return (static_cast<short>(((const c_game_engine_territories_variant *)variant_storage)->flags) & FLAG(c_game_engine_territories_variant::_territories_one_sided_bit)) == 0;
-  case 6:
+  case _game_engine_type_vip:
     return (((const c_game_engine_vip_variant *)variant_storage)->m_variant_flags & 1) == 0;
   default:
     return true;

@@ -23,6 +23,7 @@ struct s_logic_matchmaking_composition_skill_limits { long minimum, maximum; };
 #include "networking/network_team_picker_player_types.h"
 #include "cseries/cseries.h"
 #include "networking/logic/logic_matchmaking_seeker.h"
+#include "networking/online/online_service_record.h"
 struct c_logic_matchmaking_composition_team_players {
     s_network_team_picker_player elements[16];
     __forceinline s_network_team_picker_player &operator[](long index) { return elements[index]; }
@@ -36,7 +37,7 @@ extern "C" long network_session_matchmaking_composition_build_player_party_indic
  long result=_network_session_matchmaking_composition_build_result_success;
  unsigned __int64 party_ids[16];
  for (long i=0;i<16;i++) party_ids[i]=0;
- if (session_membership->session_type()==1) composition_out->party_count=1;
+ if (session_membership->session_type()==_network_session_type_squad) composition_out->party_count=1;
  for (long player_index=0;player_index<16;player_index++) {
   if (((composition_out->session_properties.player_valid_flags[player_index >> 5] & (1 << (player_index & 31))) != 0)) {
    s_matchmaking_session_player_properties *properties_player=&composition_out->session_properties.players[player_index];
@@ -44,7 +45,7 @@ extern "C" long network_session_matchmaking_composition_build_player_party_indic
    const s_network_session_peer *peer=session_membership->get_peer(player->peer_index);
    properties_player->party_index=-1;
    properties_player->peer_index=player->peer_index;
-   if (session_membership->session_type()==1) properties_player->party_index=0;
+   if (session_membership->session_type()==_network_session_type_squad) properties_player->party_index=0;
    else {
     for (long party_index=0;party_index<composition_out->party_count;party_index++) {
      if (peer->party_nonce==party_ids[party_index]) { properties_player->party_index=party_index; break; }
@@ -221,7 +222,7 @@ extern "C" int multiplayer_game_hopper_game_set_load_status(void)
     } else if (multiplayer_game_hopper_globals.game_set_valid != 0) {
         result = 2;
     } else {
-        if (multiplayer_game_hopper_globals.game_set_downloader.get_download_status() == 1) {
+        if (multiplayer_game_hopper_globals.game_set_downloader.get_download_status() == _http_download_status_pending) {
             result = 1;
         }
     }
@@ -400,8 +401,8 @@ static __forceinline long logic_matchmaking_composition_team_count(const c_hoppe
 {
     long result = 0;
     switch (hopper->get_hopper_type()) {
-    case 0: case 1: result = hopper->m_universal.team_configuration.minimum_team_size; break;
-    case 2: case 3: result = hopper->m_universal.team_configuration.team_count; break;
+    case _hopper_type_unranked_ffa: case _hopper_type_ranked_ffa: result = hopper->m_universal.team_configuration.minimum_team_size; break;
+    case _hopper_type_unranked_teams: case _hopper_type_ranked_teams: result = hopper->m_universal.team_configuration.team_count; break;
     }
     return result;
 }
@@ -409,8 +410,8 @@ static __forceinline long logic_matchmaking_composition_team_size(const c_hopper
 {
     long result = 1;
     switch (hopper->get_hopper_type()) {
-    case 2: result = hopper->m_universal.team_configuration.maximum_team_size; break;
-    case 3: result = hopper->m_universal.team_configuration.maximum_team_size; break;
+    case _hopper_type_unranked_teams: result = hopper->m_universal.team_configuration.maximum_team_size; break;
+    case _hopper_type_ranked_teams: result = hopper->m_universal.team_configuration.maximum_team_size; break;
     }
     return result;
 }
@@ -418,37 +419,37 @@ static __forceinline long logic_matchmaking_composition_team_imbalance(const c_h
 {
     long result = 0;
     switch (hopper->get_hopper_type()) {
-    case 2: if (hopper->m_universal.team_configuration.configuration.unranked.allow_uneven_teams) result = 15; break;
-    case 3: result = hopper->m_universal.team_configuration.configuration.ranked.maximum_team_imbalance; break;
+    case _hopper_type_unranked_teams: if (hopper->m_universal.team_configuration.configuration.unranked.allow_uneven_teams) result = 15; break;
+    case _hopper_type_ranked_teams: result = hopper->m_universal.team_configuration.configuration.ranked.maximum_team_imbalance; break;
     }
     return result;
 }
 static __forceinline long logic_matchmaking_composition_big_squad_imbalance(const c_hopper_configuration *hopper)
 {
     long result = 0;
-    if (hopper->get_hopper_type() == 3) result = hopper->m_universal.team_configuration.configuration.ranked.maximum_big_squad_imbalance;
+    if (hopper->get_hopper_type() == _hopper_type_ranked_teams) result = hopper->m_universal.team_configuration.configuration.ranked.maximum_big_squad_imbalance;
     return result;
 }
 static __forceinline bool logic_matchmaking_composition_big_squad_mixed_skill(const c_hopper_configuration *hopper)
 {
     bool result = false;
-    if (hopper->get_hopper_type() == 3) result = hopper->m_universal.team_configuration.configuration.ranked.enable_big_squad_mixed_skill_restrictions;
+    if (hopper->get_hopper_type() == _hopper_type_ranked_teams) result = hopper->m_universal.team_configuration.configuration.ranked.enable_big_squad_mixed_skill_restrictions;
     return result;
 }
 static __forceinline bool logic_matchmaking_composition_has_teams(const c_hopper_configuration *hopper)
 {
-    return hopper->get_hopper_type() == 2 || hopper->get_hopper_type() == 3;
+    return hopper->get_hopper_type() == _hopper_type_unranked_teams || hopper->get_hopper_type() == _hopper_type_ranked_teams;
 }
 static __forceinline bool logic_matchmaking_composition_ranked(const c_hopper_configuration *hopper)
 {
-    return hopper->get_hopper_type() == 1 || hopper->get_hopper_type() == 3;
+    return hopper->get_hopper_type() == _hopper_type_ranked_ffa || hopper->get_hopper_type() == _hopper_type_ranked_teams;
 }
 static __forceinline bool logic_matchmaking_composition_teams_equal(const c_hopper_configuration *hopper)
 {
     bool result = false;
     switch (hopper->get_hopper_type()) {
-    case 1: case 3: result = false; break;
-    case 0: case 2: result = true; break;
+    case _hopper_type_ranked_ffa: case _hopper_type_ranked_teams: result = false; break;
+    case _hopper_type_unranked_ffa: case _hopper_type_unranked_teams: result = true; break;
     }
     return result;
 }
@@ -468,13 +469,13 @@ static __forceinline long logic_matchmaking_composition_maximum_players(const c_
 {
     long result = 0;
     switch (hopper->get_hopper_type()) {
-    case 0: case 1: result = hopper->m_universal.team_configuration.minimum_team_size; if (result >= 16) result = 16; break;
-    case 2:
+    case _hopper_type_unranked_ffa: case _hopper_type_ranked_ffa: result = hopper->m_universal.team_configuration.minimum_team_size; if (result >= 16) result = 16; break;
+    case _hopper_type_unranked_teams:
     result = hopper->m_universal.team_configuration.team_count * hopper->m_universal.team_configuration.maximum_team_size;
     if (result >= 16)
         result = 16;
     break;
-    case 3:
+    case _hopper_type_ranked_teams:
     result = hopper->m_universal.team_configuration.team_count * hopper->m_universal.team_configuration.maximum_team_size;
     if (result >= 16)
         result = 16;
@@ -485,7 +486,7 @@ static __forceinline long logic_matchmaking_composition_maximum_players(const c_
 static __forceinline long logic_matchmaking_composition_big_squad_threshold(const c_hopper_configuration *hopper)
 {
     long result = 16;
-    if (hopper->get_hopper_type() == 3) result = hopper->m_universal.team_configuration.configuration.ranked.big_squad_size_threshold;
+    if (hopper->get_hopper_type() == _hopper_type_ranked_teams) result = hopper->m_universal.team_configuration.configuration.ranked.big_squad_size_threshold;
     return result;
 }
 static __forceinline void logic_matchmaking_composition_add_party_size(c_flags_no_init<long, unsigned long, 32> *mask, long party_size)
@@ -499,7 +500,7 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
 {
     e_network_session_matchmaking_composition_build_result result = _network_session_matchmaking_composition_build_result_success;
     bool big_squads_only = false;
-    if (hopper_configuration->get_hopper_type() == 3 && hopper_configuration->m_universal.team_configuration.configuration.ranked.big_squad_size_threshold != 16) {
+    if (hopper_configuration->get_hopper_type() == _hopper_type_ranked_teams && hopper_configuration->m_universal.team_configuration.configuration.ranked.big_squad_size_threshold != 16) {
         long maximum_big_squad_size = 0;
         long minimum_big_squad_size = 16;
         for (long party_index = 0; party_index < composition_out->party_count; party_index++) {
@@ -564,7 +565,7 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
             if (logic_matchmaking_composition_has_teams(hopper_configuration)) {
                 long party_size = hopper_configuration->get_minimum_party_size();
                 long maximum_party_size = hopper_configuration->get_maximum_party_size();
-                if (hopper_configuration->get_hopper_type() == 3
+                if (hopper_configuration->get_hopper_type() == _hopper_type_ranked_teams
                     && hopper_configuration->m_universal.team_configuration.configuration.ranked.big_squad_size_threshold != 16)
                     maximum_party_size = hopper_configuration->m_universal.team_configuration.configuration.ranked.big_squad_size_threshold - 1;
                 for (; party_size <= maximum_party_size; party_size++) {
@@ -582,7 +583,7 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
 inline long c_hopper_configuration::get_big_squad_size_threshold() const
 {
     long threshold = 16;
-    if (get_hopper_type() == 3)
+    if (get_hopper_type() == _hopper_type_ranked_teams)
         threshold = m_universal.team_configuration.configuration.ranked.big_squad_size_threshold;
     return threshold;
 }

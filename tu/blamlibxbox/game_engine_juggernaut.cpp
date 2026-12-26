@@ -213,7 +213,7 @@ bool c_juggernaut_engine::initialize_for_new_round() const
         simulation_is_4 = true;
     if (!simulation_is_4)
     {
-        if (juggernaut_variant->get_initial_juggernaut() == 0)
+        if (juggernaut_variant->get_initial_juggernaut() == _juggernaut_initial_juggernaut_random)
         {
             ((void (*)(long))randomly_choose_juggernaut)(-1);
         }
@@ -424,7 +424,7 @@ void c_juggernaut_engine::update() const
         }
     }
 
-    if (-1 == tls_game_engine_globals()->juggernaut().juggernaut_player_index && juggernaut_variant->get_initial_juggernaut() == 0)
+    if (-1 == tls_game_engine_globals()->juggernaut().juggernaut_player_index && juggernaut_variant->get_initial_juggernaut() == _juggernaut_initial_juggernaut_random)
         ((void (*)(long))randomly_choose_juggernaut)(-1);
     juggernaut_update_active_player_index();
 
@@ -723,7 +723,7 @@ void player_became_juggernaut(long player_index)
 {
     if (game_engine_in_round())
     {
-        if (player_index != -1 && juggernaut_variant->m_zone_movement.m_storage == 10)
+        if (player_index != -1 && juggernaut_variant->m_zone_movement.m_storage == _juggernaut_zone_movement_on_switch)
             cycle_zones(true);
     }
     if (player_index != -1)
@@ -771,12 +771,12 @@ void c_juggernaut_engine::player_killed_player(
 
         if (get_juggernaut_spawn_state()->juggernaut_player_index == -1)
         {
-            if (juggernaut_variant->get_initial_juggernaut() == 1)
+            if (juggernaut_variant->get_initial_juggernaut() == _juggernaut_initial_juggernaut_first_kill)
             {
                 if (killing_player_index != dead_player_index)
                     set_new_juggernaut(killing_player_index);
             }
-            else if (juggernaut_variant->get_initial_juggernaut() == 2)
+            else if (juggernaut_variant->get_initial_juggernaut() == _juggernaut_initial_juggernaut_first_death)
             {
                 if (!game_engine_player_is_out_of_lives(dead_player_index))
                     set_new_juggernaut(dead_player_index);
@@ -798,18 +798,18 @@ void c_juggernaut_engine::player_killed_player(
                 case k_juggernaut_spree_kills:
                 {
                     long event = 0;
-                    ::game_engine_award_medal(25, killer_absolute_index, killing_player_index, dead_player_index, (int *)(&event));
+                    ::game_engine_award_medal(_game_results_medal_juggernaut_kill_5, killer_absolute_index, killing_player_index, dead_player_index, (int *)(&event));
                     break;
                 }
                 case k_juggernaut_frenzy_kills:
                 {
                     long event = 0;
-                    ::game_engine_award_medal(26, killer_absolute_index, killing_player_index, dead_player_index, (int *)(&event));
+                    ::game_engine_award_medal(_game_results_medal_juggernaut_kill_10, killer_absolute_index, killing_player_index, dead_player_index, (int *)(&event));
                     break;
                 }
                 }
             }
-            if (juggernaut_variant->get_next_juggernaut() == 1 && !game_engine_player_is_out_of_lives(dead_player_index))
+            if (juggernaut_variant->get_next_juggernaut() == _juggernaut_next_juggernaut_tag && !game_engine_player_is_out_of_lives(dead_player_index))
                 set_new_juggernaut(dead_player_index);
         }
         else if (victim_is_juggernaut)
@@ -820,7 +820,7 @@ void c_juggernaut_engine::player_killed_player(
                 game_results_statistic_increment(killer_absolute_index,
             _game_team_none, _game_results_statistic_juggernaut_juggernaut_kills, 1);
                 long event = 0;
-                ::game_engine_award_medal(49, killer_absolute_index, killing_player_index, dead_player_index, (int *)(&event));
+                ::game_engine_award_medal(_game_results_medal_juggernaut_player_kill_juggernaut, killer_absolute_index, killing_player_index, dead_player_index, (int *)(&event));
                 if (juggernaut_game_is_authoritative())
                 {
                     s_game_engine_event_data event_data;
@@ -831,10 +831,10 @@ void c_juggernaut_engine::player_killed_player(
                     event_data.effect_team_index = datum_get_typed<player_datum>(tls_player_data(), dead_player_index)->configuration.host.team;
                     game_engine_send_event(&event_data);
                 }
-                if (juggernaut_variant->get_next_juggernaut() == 0)
+                if (juggernaut_variant->get_next_juggernaut() == _juggernaut_next_juggernaut_kill)
                     set_new_juggernaut(killing_player_index);
             }
-            else if (juggernaut_variant->get_next_juggernaut() == 0)
+            else if (juggernaut_variant->get_next_juggernaut() == _juggernaut_next_juggernaut_kill)
                 ((void (*)(long))randomly_choose_juggernaut)(-1);
 
             unsigned char next_juggernaut = juggernaut_variant->get_next_juggernaut();
@@ -866,7 +866,7 @@ bool player_is_juggernaut(long player_index)
 void cycle_zones(bool emit_event)
 {
     get_juggernaut_spawn_state()->zones.select_area(
-        juggernaut_variant->m_zone_order.m_storage != 0 ? _area_cycle_sequential : _area_cycle_random);
+        juggernaut_variant->m_zone_order.m_storage != _juggernaut_zone_order_random ? _area_cycle_sequential : _area_cycle_random);
     if (get_juggernaut_spawn_state()->zones.m_area_count > 1)
     {
         if (emit_event)

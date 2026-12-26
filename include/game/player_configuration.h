@@ -92,6 +92,21 @@ enum e_network_banhammer_ban_flags
     _network_banhammer_disallow_experience_adjustment_bit
 };
 
+// values of s_player_configuration_from_client::campaign_difficulty_completed
+enum e_campaign_progress
+{
+    _campaign_progress_complete_easy = 0,
+    _campaign_progress_complete_normal,
+    _campaign_progress_complete_hard,
+    _campaign_progress_complete_impossible,
+    _campaign_progress_none,
+    _campaign_progress_partial_easy,
+    _campaign_progress_partial_normal,
+    _campaign_progress_partial_hard,
+    _campaign_progress_partial_impossible,
+    k_campaign_progress_complete_count
+};
+
 struct s_player_configuration_from_client {
     s_player_configuration_from_client() { memset(this, 0, sizeof(*this)); }
 

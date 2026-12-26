@@ -33,7 +33,7 @@ void *tag_get(int,long) { return &defaults; }
 struct game { struct { long index; } rasterizer_globals_ref; } globals;
 game *global_game_globals=&globals;
 struct c_rasterizer {
-    enum { _alpha_blend_opaque, _stencil_mode_off, _sampler_filter_point };
+    enum { _alpha_blend_opaque, _stencil_mode_off, _sampler_filter_point, _sampler_address_clamp, _z_buffer_mode_off };
     enum e_surface { _surface_none=-1, target=8 };
     using e_z_buffer_mode=int;
     using e_sampler_address_mode=int;

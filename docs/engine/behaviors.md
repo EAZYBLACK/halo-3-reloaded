@@ -11,7 +11,7 @@ python -B port/tools/tests/test_behavior_index.py
 python -B port/tools/tests/behavior_decisions.py
 ```
 
-[`global_behavior_info`](../../tu/ailibxbox/behavior.cpp#L17217) has 197 positions. The [index](../../port/tools/behavior_index.py) checks the constructor ID against every populated slot across the AI source files. It records the supplied selection and execution callbacks, source line and state size. Joint constructors pass through shared wrappers before reaching the supplied callbacks, as in [Joint_primitive_behavior](../../include/ai/joint_behavior.h#L71). An empty cell means the field does not apply. A literal `0` is an explicit null argument.
+[`global_behavior_info`](../../tu/ailibxbox/behavior.cpp#L17217) has 197 positions. The [index](../../port/tools/behavior_index.py) checks the constructor ID against every populated slot across the AI source files. It records the supplied selection and execution callbacks, source line and state size. Joint constructors pass through shared wrappers before reaching the supplied callbacks, as in [Joint_primitive_behavior](../../include/ai/joint_behavior.h#L73). An empty cell means the field does not apply. A literal `0` is an explicit null argument.
 
 | Header | Count | Role |
 | --- | ---: | --- |

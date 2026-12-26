@@ -100,12 +100,12 @@ void c_gui_alert_screen_widget::update(unsigned long current_milliseconds)
         if (delay != -1 && current_milliseconds - m_creation_time_milliseconds > (unsigned long)delay && !queued_error->requires_resolution)
         {
             g_gui_error_manager.clear_error(m_error.error_name, m_error.controller_index, m_error.get_custom_message());
-            transition_out_with_transition_type(1, _screen_transition_type_normal);
+            transition_out_with_transition_type(_transition_out_back_out, _screen_transition_type_normal);
         }
     }
     else
     {
-        transition_out_with_transition_type(1, _screen_transition_type_normal);
+        transition_out_with_transition_type(_transition_out_back_out, _screen_transition_type_normal);
     }
     c_gui_screen_widget::update(current_milliseconds);
     if (m_name == _string_id_gui__gui_alert_nonblocking)
@@ -131,7 +131,7 @@ bool c_gui_alert_screen_widget::handle_controller_input_message(const c_controll
                 if (resolved)
                 {
                     g_gui_error_manager.clear_error(m_error.error_name, m_error.controller_index, m_error.get_custom_message());
-                    transition_out_with_transition_type(1, _screen_transition_type_normal);
+                    transition_out_with_transition_type(_transition_out_back_out, _screen_transition_type_normal);
                 }
                 handled = true;
                 if (message->get_component() == _controller_component_button_start && resolved)

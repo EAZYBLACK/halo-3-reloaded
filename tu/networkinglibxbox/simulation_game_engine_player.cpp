@@ -713,7 +713,7 @@ void c_simulation_player_editor_request_event_definition::event_payload_encode(
     packet->write_integer("editor-player-index", data->requesting_player_absolute_index, 5);
     packet->write_integer("editor-request-type", data->type, 5);
     switch (data->type) {
-    case 0:
+    case _player_editor_request_change_mode:
         packet->write_bool("editor-desired-mode", data->player_in_edit_mode);
         if (!data->player_in_edit_mode) {
             simulation_write_quantized_position(packet, &data->player_location, 16, true, 0);
@@ -722,21 +722,21 @@ void c_simulation_player_editor_request_event_definition::event_payload_encode(
             simulation_game_engine_player_write_optional_axes(packet, &data->placement_forward, &data->placement_up);
         }
         break;
-    case 2:
+    case _player_editor_place_object:
         simulation_write_quantized_position(packet, &data->placement_location, 16, true, 0);
         packet->write_axes("placement-axes", &data->placement_forward, &data->placement_up);
         packet->write_quantized_real("distance", data->throw_force, k_player_editor_minimum_distance, 1.0f, 8, false, false);
         break;
-    case 4:
+    case _player_editor_reset_map:
         packet->write_integer("edited-object-id", data->selected_gametype, 32);
         break;
-    case 5:
+    case _player_editor_create_object:
         simulation_write_quantized_position(packet, &data->placement_location, 16, true, 0);
-    case 1:
-    case 3:
+    case _player_editor_request_edit_object:
+    case _player_editor_delete_object_at_variant_index:
         packet->write_integer("variant-index", data->edit_object_id, 32);
         break;
-    case 6:
+    case _player_editor_edit_object_properties:
         {
             packet->write_integer("variant-index", data->edit_object_id, 32);
             s_variant_object_datum object;
@@ -774,7 +774,7 @@ void c_simulation_player_editor_request_event_definition::event_payload_encode(
             } else packet->write_bool("team-affiliation-exists", false);
         }
         break;
-    case 7:
+    case _player_editor_edit_budget:
         packet->write_integer("variant-index", data->edit_object_id, 32);
         packet->write_integer("minimum-count", data->minimum, 8);
         packet->write_integer("maximum-count", data->maximum, 8);
@@ -791,7 +791,7 @@ bool c_simulation_player_editor_request_event_definition::event_payload_decode(
     data->requesting_player_absolute_index = (short)packet->read_integer("editor-player-index", 5);
     data->type = packet->read_integer("editor-request-type", 5);
     switch (data->type) {
-    case 0:
+    case _player_editor_request_change_mode:
         data->player_in_edit_mode = packet->read_bool("editor-desired-mode");
         if (!data->player_in_edit_mode) {
             ::simulation_read_quantized_position(packet, &data->player_location, 16, 0);
@@ -805,22 +805,22 @@ bool c_simulation_player_editor_request_event_definition::event_payload_decode(
             }
         }
         break;
-    case 2:
+    case _player_editor_place_object:
         ::simulation_read_quantized_position(packet, &data->placement_location, 16, 0);
         packet->read_axes("placement-axes", &data->placement_forward, &data->placement_up);
         data->throw_force = packet->read_quantized_real(
             "distance", k_player_editor_minimum_distance, 1.0f, 8, false);
         break;
-    case 4:
+    case _player_editor_reset_map:
         data->selected_gametype = packet->read_integer("edited-object-id", 32);
         break;
-    case 5:
+    case _player_editor_create_object:
         ::simulation_read_quantized_position(packet, &data->placement_location, 16, 0);
-    case 1:
-    case 3:
+    case _player_editor_request_edit_object:
+    case _player_editor_delete_object_at_variant_index:
         data->edit_object_id = packet->read_integer("variant-index", 32);
         break;
-    case 6:
+    case _player_editor_edit_object_properties:
         {
             data->edit_object_id = packet->read_integer("variant-index", 32);
             s_variant_object_datum object;
@@ -852,7 +852,7 @@ bool c_simulation_player_editor_request_event_definition::event_payload_decode(
                 data->object_properties.team_affiliation = (e_variant_team_designator)packet->read_integer("team-affiliation", 8);
         }
         break;
-    case 7:
+    case _player_editor_edit_budget:
         data->edit_object_id = packet->read_integer("variant-index", 32);
         data->minimum = (unsigned char)packet->read_integer("minimum-count", 8);
         data->maximum = (unsigned char)packet->read_integer("maximum-count", 8);

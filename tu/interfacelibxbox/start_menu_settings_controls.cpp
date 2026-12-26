@@ -280,7 +280,7 @@ static bool parse_xml_button_layout(void *widget, wchar_t *buffer, long buffer_l
 {
     e_controller_index controller_index = ((c_gui_widget *)widget)->get_any_responding_controller();
     bool result = false;
-    if (controller_index >= 0 && controller_index < 4 && controller_get(controller_index)->in_use())
+    if (controller_index >= 0 && controller_index < k_number_of_controllers && controller_get(controller_index)->in_use())
     {
         c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
         result = parse_xml_controller_setting((c_gui_screen_widget *)widget, buffer, buffer_length, _string_id_gui__button_layout, profile->get_button_preset());
@@ -294,7 +294,7 @@ static bool parse_xml_joystick_layout(void *widget, wchar_t *buffer, long buffer
 {
     e_controller_index controller_index = ((c_gui_widget *)widget)->get_any_responding_controller();
     bool result = false;
-    if (controller_index >= 0 && controller_index < 4 && controller_get(controller_index)->in_use())
+    if (controller_index >= 0 && controller_index < k_number_of_controllers && controller_get(controller_index)->in_use())
     {
         c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
         result = parse_xml_controller_setting((c_gui_screen_widget *)widget, buffer, buffer_length, _string_id_gui__joystick_layout, profile->get_joystick_preset());
@@ -615,9 +615,9 @@ void c_start_menu_settings_voice::update(unsigned long current_milliseconds)
     c_player_profile_interface *profile = (c_player_profile_interface *)controller_get(
         get_any_responding_controller())
                                                         ->get_player_profile_interface();
-    bool muted_visible = profile->voice.guide_voice_muted && profile->voice.mute_setting == 0;
+    bool muted_visible = profile->voice.guide_voice_muted && profile->voice.mute_setting == _voice_mute_setting_off;
     long output_setting = profile->voice.guide_voice_through_speakers;
-    bool mask_visible = output_setting == 2 || (output_setting == 1 && profile->voice.output_setting == 1);
+    bool mask_visible = output_setting == 2 || (output_setting == 1 && profile->voice.output_setting == _voice_output_setting_headset);
     c_gui_widget *muted_text = get_child_widget(_gui_text, _string_id_gui__voice_guide_mismatch_muted);
     if (muted_text != 0)
         muted_text->set_visible(muted_visible);

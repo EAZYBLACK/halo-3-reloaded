@@ -501,10 +501,10 @@ bool render_method_submit_test_geometry_keys(const unsigned __int64 *keys, int c
 __forceinline void render_method_submit_invalidate_cache()
 {
     ++g_binding_plan_epoch.generation;
-    c_rasterizer::g_current_alpha_blend_mode = (c_rasterizer::e_alpha_blend_mode)13;
-    c_rasterizer::g_current_separate_alpha_blend_mode = (c_rasterizer::e_separate_alpha_blend_mode)5;
-    c_rasterizer::g_current_z_buffer_mode = (c_rasterizer::e_z_buffer_mode)8;
-    c_rasterizer::g_current_stencil_mode = (c_rasterizer::e_stencil_mode)17;
+    c_rasterizer::g_current_alpha_blend_mode = c_rasterizer::k_number_of_alpha_blend_modes;
+    c_rasterizer::g_current_separate_alpha_blend_mode = c_rasterizer::k_number_of_separate_alpha_blend_modes;
+    c_rasterizer::g_current_z_buffer_mode = c_rasterizer::k_number_of_z_buffer_modes;
+    c_rasterizer::g_current_stencil_mode = c_rasterizer::_stencil_mode_tron_read_pc;
     XMemSet(c_rasterizer::x_last_sampler_textures, 0, sizeof(c_rasterizer::x_last_sampler_textures));
 }
 // @address 0x83d74c c_rasterizer::g_current_stencil_mode
@@ -1616,7 +1616,7 @@ extern "C" bool set_extern_texture(D3DDevice *device, long sampler, long texture
     case 1:
         {
             s_frame_texture_camera camera;
-            if (frame_texture_get_source(1, &camera, 0))
+            if (frame_texture_get_source(_dynamic_render_target_type_texture_camera, &camera, 0))
             {
                 target_type = 1;
                 c_render_flags::g_this_frame |= FLAG(c_render_flags::_texture_camera_sourced_bit);
@@ -2200,7 +2200,7 @@ extern "C" void get_extern_constant(long extern_index, real_vector4d *constant)
         {
             render_method_submit_constant(constant->n, 1.0f, 0.0f, 0.0f, 0.0f);
             s_frame_texture_camera camera;
-            if (frame_texture_get_source(1, &camera, 0))
+            if (frame_texture_get_source(_dynamic_render_target_type_texture_camera, &camera, 0))
             {
                 real_vector3d right;
                 render_method_submit_cross(&camera.forward, &camera.up, &right);
@@ -2212,7 +2212,7 @@ extern "C" void get_extern_constant(long extern_index, real_vector4d *constant)
         {
             render_method_submit_constant(constant->n, 0.0f, 0.0f, 1.0f, 0.0f);
             s_frame_texture_camera camera;
-            if (frame_texture_get_source(1, &camera, 0))
+            if (frame_texture_get_source(_dynamic_render_target_type_texture_camera, &camera, 0))
                 render_method_submit_constant(constant->n, -camera.up.n[0], -camera.up.n[1], -camera.up.n[2], 0.0f);
         }
         break;
@@ -2220,7 +2220,7 @@ extern "C" void get_extern_constant(long extern_index, real_vector4d *constant)
         {
             render_method_submit_constant(constant->n, 0.0f, 1.0f, 0.0f, 0.0f);
             s_frame_texture_camera camera;
-            if (frame_texture_get_source(1, &camera, 0))
+            if (frame_texture_get_source(_dynamic_render_target_type_texture_camera, &camera, 0))
                 render_method_submit_constant(constant->n, -camera.forward.n[0], -camera.forward.n[1], -camera.forward.n[2], 0.0f);
         }
         break;

@@ -439,8 +439,8 @@ void c_lights_view::submit_visibility_and_render(long light_index, float light_i
         c_view::begin(this);
         render_setup_window((const render_camera *)&state->rasterizer_camera, (const render_projection *)&state->rasterizer_projection);
         rasterizer_setup_targets_shadow_generate(1, c_rasterizer::render_globals.k_shadow_resolution, c_rasterizer::render_globals.k_shadow_resolution);
-        c_object_renderer::render_shadows_generate((c_rasterizer::e_z_buffer_mode)4);
-        structure_renderer_render_shadows_generate((c_rasterizer::e_z_buffer_mode)4);
+        c_object_renderer::render_shadows_generate(c_rasterizer::_z_buffer_mode_shadow_generate_dynamic_lights);
+        structure_renderer_render_shadows_generate(c_rasterizer::_z_buffer_mode_shadow_generate_dynamic_lights);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)2, 4, 0, 0, 0);
         rasterizer_setup_targets_dynamic_light(state->render_target0, state->render_target1, state->depth_stencil);
         c_view::end();
@@ -457,7 +457,7 @@ void c_lights_view::submit_visibility_and_render(long light_index, float light_i
         D3DDevice_SetRenderState_SrcBlend(device, 1);
         D3DDevice_SetRenderState_DestBlend(device, 1);
     }
-    c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)5);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_shadow_apply);
     c_rasterizer::set_viewport(g_rasterizer_last_rectangles.viewport, 0.0f, 1.0f);
     c_rasterizer::set_scissor_rect(&g_rasterizer_last_rectangles.scissor);
 
@@ -493,8 +493,8 @@ void c_lights_view::submit_visibility_and_render(long light_index, float light_i
     c_lights_view::g_gel_bitmap_index = definition->gel_bitmap_index;
     BOOL has_shadows = shadows != false;
     D3DDevice_SetPixelShaderConstantB(c_rasterizer::get_device(), 13, &has_shadows, 1);
-    structure_renderer_render_lights((e_entry_point)(render_lights_cinematic_in_progress() ? 17 : 9));
-    c_object_renderer::render_lights((e_entry_point)(render_lights_cinematic_in_progress() ? 17 : 9));
+    structure_renderer_render_lights((e_entry_point)(render_lights_cinematic_in_progress() ? _entry_point_dynamic_lighting_cinematic : _entry_point_dynamic_lighting));
+    c_object_renderer::render_lights((e_entry_point)(render_lights_cinematic_in_progress() ? _entry_point_dynamic_lighting_cinematic : _entry_point_dynamic_lighting));
     D3DDevice_SetRenderState_ClipPlaneEnable(c_rasterizer::get_device(), 0);
     c_lights_view::g_gel_bitmap_index = -1;
     c_structure_renderer::pop_marker();

@@ -109,6 +109,7 @@
 
 #include "interface/gui_screens/scoreboard/gui_screen_scoreboard_types.h"
 #include "tag_files/string_ids.h"
+#include "cache/cache_file_progress_types.h"
 
 
 extern "C" {
@@ -236,7 +237,7 @@ void user_interface_update(float shell_seconds_elapsed)
                     user_interface_update_toast_position();
                 if (!user_interface_squad_exists())
                     break;
-                if (network_life_cycle_squad_session_get_ui_game_mode() != 0)
+                if (network_life_cycle_squad_session_get_ui_game_mode() != _gui_game_setup_mode_campaign)
                     break;
             }
             else if (tls_game_globals()->options.game_mode != 1)
@@ -270,13 +271,13 @@ const s_user_interface_tag_globals *user_interface_tag_globals_try_and_get(void)
         if (interface_tags) {
             int index = -1;
             switch (global_scenario->type) {
-            case 0:
+            case _scenario_type_solo:
                 index = interface_tags->singleplayer_scenario_user_interface_globals.index;
                 break;
-            case 1:
+            case _scenario_type_multiplayer:
                 index = interface_tags->multiplayer_scenario_user_interface_globals.index;
                 break;
-            case 2:
+            case _scenario_type_main_menu:
                 index = interface_tags->mainmenu_scenario_user_interface_globals.index;
                 break;
             }
@@ -357,7 +358,7 @@ void c_user_interface_main_menu_music::change_state_update()
     if (now - m_last_music_state_set_time <= delay)
       return;
   }
-  if (m_next_music_state == 1)
+  if (m_next_music_state == _music_state_playing)
   {
     const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
     if (globals != 0 && globals->main_menu_music.index != -1)
@@ -379,8 +380,8 @@ void c_user_interface_main_menu_music::change_state_update()
 // @address 0x9df90 ?update_game_shell_music_state@c_user_interface_main_menu_music@@AAAXXZ
 void c_user_interface_main_menu_music::update_game_shell_music_state()
 {
-  if (global_scenario == 0 || global_scenario->type != 2) {
-    m_game_shell_music_state = 0;
+  if (global_scenario == 0 || global_scenario->type != _scenario_type_main_menu) {
+    m_game_shell_music_state = _music_state_stopped;
     return;
   }
   c_gui_screen_widget *screen = c_gui_location_manager::get_location_screen();
@@ -388,18 +389,18 @@ void c_user_interface_main_menu_music::update_game_shell_music_state()
     return;
   e_gui_location state = screen->get_gui_location();
   switch (state) {
-  case 0:
+  case _gui_location_main_menu:
     if (g_user_interface_globals.user_interface_shutdown_start_time != -1)
       return;
-    m_game_shell_music_state = 1;
+    m_game_shell_music_state = _music_state_playing;
     return;
-  case 1:
+  case _gui_location_pregame_lobby:
     break;
-  case 2:
-  case 3:
-  case 4:
-  case 5:
-    m_game_shell_music_state = 0;
+  case _gui_location_matchmaking_searching:
+  case _gui_location_matchmaking_match_found:
+  case _gui_location_in_game:
+  case _gui_location_postgame_lobby:
+    m_game_shell_music_state = _music_state_stopped;
     return;
   default:
     return;
@@ -413,7 +414,7 @@ void c_user_interface_main_menu_music::update_game_shell_music_state()
     any = true;
   if (!any)
     return;
-  m_game_shell_music_state = 0;
+  m_game_shell_music_state = _music_state_stopped;
 }
 
 
@@ -801,7 +802,7 @@ void user_interface_dispose(void)
   if (network_life_cycle_globals_get()->initialized != 0) {
     c_network_session *session = network_life_cycle_globals_get()->manager.m_target_session;
     if (session != 0 && !session->disconnected()) {
-      session->m_disconnection_policy = 1;
+      session->m_disconnection_policy = _network_session_disconnection_allow;
       session->disconnect();
     }
   }
@@ -855,7 +856,7 @@ extern "C" void user_interface_render(
     if (window == _console_window)
         lobby_friends_render(user_index, viewport_bounds, is_screenshot);
 #endif
-    if (window == 4 && TEST_BIT((unsigned long)g_user_interface_globals.flags.peek(), 0))
+    if (window == _console_window && TEST_BIT((unsigned long)g_user_interface_globals.flags.peek(), 0))
     {
         struct user_interface_safe_area
         {

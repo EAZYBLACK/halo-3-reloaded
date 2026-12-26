@@ -58,6 +58,16 @@ extern "C" bool parse_quota_total(void *context, wchar_t *buffer, unsigned long 
 class c_gui_start_menu_hq_service_record_file_share_choose_item : public c_gui_screen_widget
 {
 public:
+    // values of c_gui_start_menu_hq_service_record_file_share_choose_item::m_preparing_to_upload_state
+    enum e_preparing_to_upload_state
+    {
+        _preparing_to_upload_state_none = 0,
+        _preparing_to_upload_state_verifying_string,
+        _preparing_to_upload_state_edit_name,
+        _preparing_to_upload_state_edit_description,
+        _preparing_to_upload_state_async_edit_operation_running
+    };
+
     __forceinline c_gui_start_menu_hq_service_record_file_share_choose_item(long name) :
         c_gui_screen_widget(name),
         m_content_item_datasource(0),

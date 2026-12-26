@@ -4,6 +4,16 @@
 #include "math/real_math_types.h"
 #include "tag_files/tag_types.h"
 
+// values of bitmap_data::type and s_render_texture_format::bitmap_type
+enum e_bitmap_type
+{
+    _bitmap_type_2d = 0,
+    _bitmap_type_3d,
+    _bitmap_type_cube_map,
+    _bitmap_type_array,
+    k_bitmap_type_count
+};
+
 // bits of bitmap_data::more_flags
 enum
 {

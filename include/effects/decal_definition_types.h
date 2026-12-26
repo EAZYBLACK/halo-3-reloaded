@@ -31,7 +31,12 @@ struct c_decal_definition
     union { long m_pass; long pass; };
     union { long specular_multiplier; float m_specular_multiplier; };
     float bitmap_aspect;
-    enum e_pass { _pass_post_albedo = 0 };
+    enum e_pass
+    {
+        _pass_post_albedo = 0,
+        _pass_post_static_lighting,
+        k_max_pass
+    };
     __forceinline bool get_has_sprite() const { return ((flags >> _has_sprite_bit) & 1) != 0; }
 };
 

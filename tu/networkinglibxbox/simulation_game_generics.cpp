@@ -85,7 +85,7 @@ bool c_simulation_generic_entity_definition::object_required_to_join_game(long g
  long root_object_index=object_get_root_object(generic_index);
  object_datum *object=(object_datum *)object_get_and_verify_type(root_object_index,~0);
  bool result=false;
- if(object->identifier.get_source()!=2 || object->map_variant_index!=-1) result=true;
+ if(object->identifier.get_source()!=_object_source_dynamic || object->map_variant_index!=-1) result=true;
  return result;
 }
 

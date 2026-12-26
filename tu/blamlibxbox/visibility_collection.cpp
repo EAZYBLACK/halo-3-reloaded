@@ -123,12 +123,12 @@ e_collection_shape c_visibility_collection::prepare_collection_for_build(long fl
         scenario_location_from_point(&location, sphere_center);
         this->m_input->cluster_reference = location.cluster_reference;
     }
-    if (this->m_input->collection_type == 0 && (this->m_input->flags & 64))
-        this->m_input->collection_shape = 2;
+    if (this->m_input->collection_type == _visibility_collection_type_camera && (this->m_input->flags & 64))
+        this->m_input->collection_shape = _visibility_collection_shape_pvs;
     else if (projection_count == 0 || (sphere_radius < 3.0f && !(this->m_input->flags & 128)))
-        this->m_input->collection_shape = 1;
+        this->m_input->collection_shape = _visibility_collection_shape_sphere;
     else
-        this->m_input->collection_shape = 0;
+        this->m_input->collection_shape = _visibility_collection_shape_projections;
     return (e_collection_shape)this->m_input->collection_shape;
 }
 // @address 0x167af8 ?get_part_bitvector_space@c_visibility_collection@@SAPAKJ@Z
@@ -301,7 +301,7 @@ c_visibility_collection *c_visibility_collection::compute(e_collection_type coll
     switch (shape)
     {
     case 0:
-        visibility_build_region_from_projections(projection_count, projections, m_input->cluster_reference, m_input->collection_type == 0,
+        visibility_build_region_from_projections(projection_count, projections, m_input->cluster_reference, m_input->collection_type == _visibility_collection_type_camera,
             &m_input->region, ((unsigned long)m_input->flags >> _visibility_collection_single_cluster_only_bit) & 1);
         break;
     case 2:

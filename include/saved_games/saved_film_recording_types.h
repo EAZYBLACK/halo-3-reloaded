@@ -152,6 +152,15 @@ void saved_film_manager_memory_initialize(e_map_memory_configuration memory_conf
 void saved_film_manager_write_simulation_update(const simulation_update *update);
 }
 
+// values of c_saved_film::m_film_state
+enum e_saved_film_state
+{
+    k_saved_film_state_none = -1,
+    _saved_film_open_for_read,
+    _saved_film_open_for_write,
+    k_saved_film_state_count
+};
+
 class c_saved_film
 {
 public:
@@ -174,7 +183,7 @@ public:
     long get_ticks_remaining() const
     {
         long tick = 0;
-        if (m_film_state == 0)
+        if (m_film_state == _saved_film_open_for_read)
             tick = m_film_header.film_header.length_in_ticks - m_current_tick;
         return tick;
     }

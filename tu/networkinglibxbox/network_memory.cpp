@@ -87,6 +87,7 @@ class c_network_message_type_collection;
 #include "simulation/simulation_view.h"
 
 #include "networking/session/network_session.h"
+#include "cache/map_memory_configuration.h"
 
 class c_fixed_memory_rockall_heap : public c_rockall_heap {
 public:
@@ -132,7 +133,7 @@ inline c_network_channel_simulation_gatekeeper::~c_network_channel_simulation_ga
     __forceinline void c_network_observer::destroy_channels() {
         for (long observer_index = 0; observer_index < 32; observer_index++) {
             s_channel_observer *observer = &m_channel_observers[observer_index];
-            if (observer->state != 0) {
+            if (observer->state != _observer_state_none) {
                 c_network_channel *channel = &observer->channel;
                 if (!channel->closed()) {
                     channel->close(_network_channel_reason_channel_deleted);
@@ -146,7 +147,7 @@ inline c_network_channel_simulation_gatekeeper::~c_network_channel_simulation_ga
         c_network_channel *result = 0;
         s_channel_observer *observer = channel == 0 ? m_channel_observers : find_observer_by_channel(channel) + 1;
         while (observer < m_channel_observers + 32) {
-            if (observer->state != 0) {
+            if (observer->state != _observer_state_none) {
                 result = &observer->channel;
                 break;
             } else {
@@ -260,7 +261,7 @@ typedef char network_memory_world_size[(sizeof(void *) != 4 || ((sizeof(c_simula
 s_network_shared_memory_globals network_shared_memory_globals;
 
 static __forceinline bool map_memory_configuration_is_campaign(e_map_memory_configuration configuration) {
-    return configuration == 4 || configuration == 5 || configuration == 6;
+    return configuration == _map_memory_configuration_campaign || configuration == _map_memory_configuration_campaign_saved_film || configuration == _map_memory_configuration_campaign_epilogue;
 }
 // 0x3b6a30
 // @address 0x3cce48 ?network_memory_base_dispose@@YAXXZ
@@ -293,12 +294,12 @@ extern "C" void network_memory_shared_initialize(e_map_memory_configuration memo
     if (network_shared_memory_globals.distributed_simulation_available) {
         long size = sizeof(c_simulation_distributed_world);
         network_shared_memory_globals.simulation_distributed_world = (c_simulation_distributed_world *)::_physical_memory_malloc(
-            (memory_stage)4, (char const *)(0), size, 0, (char const *)(0), -1);
+            _memory_stage_map_configuration, (char const *)(0), size, 0, (char const *)(0), -1);
         network_memory_track_physical_allocation(size, network_shared_memory_globals.simulation_distributed_world);
         new (network_shared_memory_globals.simulation_distributed_world) c_simulation_distributed_world;
         long view_size = data_allocation_size(15, sizeof(c_simulation_distributed_view), 0);
         network_shared_memory_globals.simulation_distributed_view_data_array = (s_data_array *)::_physical_memory_malloc(
-            (memory_stage)4, (char const *)(0), view_size, 0, (char const *)(0), -1);
+            _memory_stage_map_configuration, (char const *)(0), view_size, 0, (char const *)(0), -1);
         network_memory_track_physical_allocation(view_size, network_shared_memory_globals.simulation_distributed_view_data_array);
         data_initialize(network_shared_memory_globals.simulation_distributed_view_data_array, "simulation distributed view", 15, sizeof(c_simulation_distributed_view), 0,
             &g_no_allocation_storage);
@@ -527,12 +528,12 @@ extern "C" bool network_memory_base_initialize(c_network_link **, c_network_mess
 #endif
     long view_size = data_allocation_size(15, sizeof(c_simulation_view), 0);
     network_shared_memory_globals.simulation_view_data_array = static_cast<s_data_array *>(
-        _physical_memory_malloc((memory_stage)1, 0, view_size, 0, 0, -1));
+        _physical_memory_malloc(_memory_stage_game_initialize, 0, view_size, 0, 0, -1));
     network_memory_track_allocation(view_size, network_shared_memory_globals.simulation_view_data_array);
     data_initialize(network_shared_memory_globals.simulation_view_data_array, "simulation view", 15, sizeof(c_simulation_view), 0,
         &g_no_allocation_storage);
     data_make_valid(network_shared_memory_globals.simulation_view_data_array);
-    network_shared_memory_globals.heap_buffer = _physical_memory_malloc((memory_stage)1, 0,
+    network_shared_memory_globals.heap_buffer = _physical_memory_malloc(_memory_stage_game_initialize, 0,
         network_shared_memory_globals.heap_size, 0, 0, -1);
     network_memory_track_allocation(network_shared_memory_globals.heap_size,
         network_shared_memory_globals.heap_buffer);

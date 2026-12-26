@@ -106,7 +106,6 @@
 #include "ai/prop_ref_flags.h"
 
 #include "ai/prop_view.h"
-enum e_ai_posture { _ai_posture_none = 0 };
 
 
 #include "scenario/scenario_zone_set_audibility.h"
@@ -205,7 +204,7 @@ void actor_perception_find_target_data(long object_index, struct actor_position_
     target_data->body_location = root->location;
     if ((1 << object->object_identifier.get_type()) & _object_mask_unit) {
         unit_get_head_position(object_index, &target_data->head_position);
-    } else if (object->object_identifier.get_type() == 11) {
+    } else if (object->object_identifier.get_type() == _object_type_creature) {
         object_marker marker;
         if (internal_object_get_markers_by_string_id(object_index, 157, &marker, 1, false) > 0)
             target_data->head_position = marker.matrix.position;
@@ -302,7 +301,7 @@ short actor_visibility_at_point(long actor_index, actor_position_data *sense_pos
                     }
                     if (line_of_sight == 0 && distance_squared < peripheral_distance * peripheral_distance)
                     {
-                        float close_distance = actor_get_perception_mode(actor_index) == 3 ? k_actor_perception_idle_close_distance
+                        float close_distance = actor_get_perception_mode(actor_index) == _perception_mode_idle ? k_actor_perception_idle_close_distance
                                                                                            : k_actor_perception_close_distance;
                         result = distance_squared < close_distance * close_distance ? 3 : 2;
                     }
@@ -435,7 +434,7 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
             && (!state->dead || (state->death_time != -1
                 && game_time_get() - state->death_time < actor_perception_salience_seconds_to_ticks_round()))
             && !(state->dead && TEST_BIT(3, object->object_identifier.m_source));
-        if (salient && state->posture != 0 && k_behavior_posture_info[state->posture].disallow_targeting)
+        if (salient && state->posture != _ai_posture_none && k_behavior_posture_info[state->posture].disallow_targeting)
             salient = false;
         if (salient && !actor->carrying_player) {
             if (prop->actor_index != -1) {
@@ -498,9 +497,9 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
 #endif
             } else {
                 unsigned long dead = actor->swarm;
-                if (!dead && stimulus == 3 && !actor_is_giant(actor))
+                if (!dead && stimulus == _prop_stimulus_damage && !actor_is_giant(actor))
                 status_weight = one;
-            else if (stimulus == 2 && !actor_is_giant(actor))
+            else if (stimulus == _prop_stimulus_bump && !actor_is_giant(actor))
                 status_weight = one;
             else if (prop_ref->status >= 1) {
                 if (dead) {
@@ -511,7 +510,7 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
                         float distance = prop_ref->distance * 0.25f;
                         close_weight = one - distance * distance;
                     }
-                    if (stimulus == 1)
+                    if (stimulus == _prop_stimulus_shooting)
                     {
                         if (view && view->quantized_facing <= 1)
                             status_weight = k_actor_perception_defending_status_weight;
@@ -1057,7 +1056,7 @@ void actor_perception_forget_recent_damage(long actor_index)
     prop_ref_datum *prop_ref;
     actor_prop_ref_iterator_new(&iterator, actor_index);
     while ((prop_ref = actor_prop_ref_iterator_next(&iterator)) != 0) {
-        if (prop_ref->stimulus == 3) {
+        if (prop_ref->stimulus == _prop_stimulus_damage) {
             prop_ref->stimulus = -1;
             prop_ref->stimulus_decay_ticks = 0;
         }
@@ -1076,7 +1075,7 @@ short calculate_prop_class(long actor_index, e_ai_posture my_posture, prop_ref_d
         prop_class = 0;
     } else if (prop_state_get(prop_ref)->dead) {
         prop_class = 1;
-    } else if (prop_ref->stimulus == 3) {
+    } else if (prop_ref->stimulus == _prop_stimulus_damage) {
         prop_class = 13;
     } else if (prop_ref->status >= 1 && prop_ref->status <= 2) {
         bool unattended = false;
@@ -1272,7 +1271,7 @@ void calculate_awareness(prop_ref_datum *prop_ref, prop_view *view) {
   float one=k_actor_perception_real_one;
   if(view->awareness_of_me > one) view->awareness_of_me=one;
   float awareness;
-  if(prop_ref->stimulus == 3) awareness=one;
+  if(prop_ref->stimulus == _prop_stimulus_damage) awareness=one;
   else if(prop_ref->line_of_sight >= 2) {
    if(view->quantized_facing == 4) awareness=k_actor_perception_real_zero;
    else if(view->quantized_facing == 3) awareness=k_actor_perception_real_0_3;
@@ -1485,7 +1484,7 @@ float actor_get_inherent_scariness(long object_index)
             long secondary_weapon_index = scariness_inventory_get_weapon(unit, unit->unit.secondary_weapon_index);
             if (unit->object.parent_object_index != -1) {
                 unit_datum *parent = scariness_object_get(unit->object.parent_object_index);
-                if (parent->object.identifier.get_type() == 1) {
+                if (parent->object.identifier.get_type() == _object_type_vehicle) {
                     unit_definition *vehicle = (unit_definition *)scariness_tag_get(parent->object.definition_index);
                     short seat_index = unit->unit.parent_seat_index;
                     if (seat_index != -1)

@@ -293,6 +293,8 @@ typedef char weapons_create_projectile_shot_offset[(sizeof(void *) != 4 || ((off
 #include "items/weapon_control_flags.h"
 #include "units/unit_seat_flags.h"
 #include "motor/state_change_flag_bits_types.h"
+#include "effects/effect_deterministic_types.h"
+#include "game/director_perspective_types.h"
 
 // match: 0x364a78: the owner player/actor/targeting reads before the gunner walk and the primary-weapon
 // lookup read through this view; spelling all of them through unit_datum::unit recolors fr0/fr10-fr13 in the
@@ -2350,7 +2352,7 @@ long weapon_effect_new(long weapon_index, long old_effect_index, long effect_def
             {
                 long effect_storage;
                 c_tag_index *effect = new (&effect_storage) c_tag_index(effect_definition_index);
-                effect_index = effect_new_from_object(*effect, 0, 0, effect_object_index, effect_scale, effect_error, 0, 0, 1);
+                effect_index = effect_new_from_object(*effect, 0, 0, effect_object_index, effect_scale, effect_error, 0, 0, _effect_deterministic);
             }
             break;
         case 'snd!':
@@ -2726,11 +2728,11 @@ void emulated_first_person_animation_callback(const s_animation_event_data *even
             perspective = player_mapping_get_next_output_user(player_index, perspective);
         if (perspective == -1)
             break;
-        if (tls_director_globals()->director_info[perspective].perspective == 0) {
+        if (tls_director_globals()->director_info[perspective].perspective == _director_perspective_first_person) {
             in_first_person = true;
             break;
         }
-    } while (tls_director_globals()->director_info[perspective].perspective != 0);
+    } while (tls_director_globals()->director_info[perspective].perspective != _director_perspective_first_person);
     if (in_first_person)
         return;
     if (event_data->event_type == 1 && event_data->event_tag_index != -1) {
@@ -2765,10 +2767,10 @@ void emulated_first_person_animation_callback(const s_animation_event_data *even
         if (marker_name != -1 && marker_name != 0) {
             ::effect_new_attached_from_marker_name(event_data->event_tag_index, &damage_owner, 104,
                 user_param, (unsigned short)-1, marker_name, 0.0f, 0.0f, 0,
-                0, 0, 0);
+                0, 0, _effect_not_deterministic);
             return;
         }
-        effect_new_from_object(event_data->event_tag_index, &damage_owner, 104, user_param, 0.0f, 0.0f, 0, 0, 0);
+        effect_new_from_object(event_data->event_tag_index, &damage_owner, 104, user_param, 0.0f, 0.0f, 0, 0, _effect_not_deterministic);
     }
 }
 
@@ -4020,7 +4022,7 @@ static __forceinline bool weapons_weapon_is_stowed(long object_index)
 
 static __forceinline float game_engine_bomb_get_arming_theta(long weapon_index)
 {
-    if (current_game_variant()->m_game_engine_index == 9)
+    if (current_game_variant()->m_game_engine_index == _game_engine_type_assault)
         return assault_bomb_get_arming_theta(weapon_index);
     return 0.0f;
 }
@@ -4690,7 +4692,7 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool simulated)
             unit_create_reflexive_damage(control_unit_index, damage_effect_index, 1.0f);
             long parent_index;
             if (rider_damage_effect_index != -1 && (parent_index = object_ultimate_parent_get(control_unit_index)) != -1 &&
-                object_get_type(parent_index) == 1)
+                object_get_type(parent_index) == _object_type_vehicle)
             {
                 c_multi_unit_passenger_iterator iterator;
                 iterator.begin(parent_index);
@@ -5176,12 +5178,12 @@ void weapon_barrel_create_projectiles(
                         s_object_header *target_header = object_header_get(targeting.object_index);
                         e_object_type type = (e_object_type)target_header->object_type;
                         bool remove_tracking = false;
-                        if (type == 0)
+                        if (type == _object_type_biped)
                         {
                             if ((unsigned short)((unit_datum *)target_header->datum)->unit.parent_seat_index == 0xffff)
                                 remove_tracking = true;
                         }
-                        else if (type != 1)
+                        else if (type != _object_type_vehicle)
                             remove_tracking = true;
                         if (remove_tracking)
                         {

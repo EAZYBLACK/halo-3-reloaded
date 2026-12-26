@@ -397,8 +397,8 @@ static const float game_engine_teleporters_player_boundary_expansion = 0.5f;
 extern "C" void teleporter_area_update_players(c_teleporter_area *area)
 {
     unit_datum *object = teleporter_get_area_object_datum(area);
-    bool update = ((s_multiplayer_object_properties *)((char *)object + object->object.multiplayer_data_offset))->type.get() == 9 ||
-        ((s_multiplayer_object_properties *)((char *)object + object->object.multiplayer_data_offset))->type.get() == 10;
+    bool update = ((s_multiplayer_object_properties *)((char *)object + object->object.multiplayer_data_offset))->type.get() == _teleporter_2way ||
+        ((s_multiplayer_object_properties *)((char *)object + object->object.multiplayer_data_offset))->type.get() == _teleporter_sender;
     if (update)
     {
         float half = game_engine_teleporters_player_boundary_expansion;
@@ -471,7 +471,7 @@ extern "C" void teleporter_area_update_players(c_teleporter_area *area)
 void c_teleporter_area::update_projectiles()
 {
     s_multiplayer_object_properties *area_properties = (s_multiplayer_object_properties *)get_multiplayer_properties();
-    bool update = area_properties->type.get() == 9 || area_properties->type.get() == 10;
+    bool update = area_properties->type.get() == _teleporter_2way || area_properties->type.get() == _teleporter_sender;
     if (update)
     {
         c_teleporter_object_iterator objects;
@@ -500,7 +500,7 @@ void c_teleporter_area::update_projectiles()
 void c_teleporter_area::update_vehicles()
 {
     s_multiplayer_object_properties *area_properties = (s_multiplayer_object_properties *)get_multiplayer_properties();
-    bool update = area_properties->type.get() == 9 || area_properties->type.get() == 10;
+    bool update = area_properties->type.get() == _teleporter_2way || area_properties->type.get() == _teleporter_sender;
     if (update)
     {
         c_teleporter_object_iterator objects;
@@ -539,7 +539,7 @@ void c_teleporter_area::update_vehicles()
 extern "C" bool teleporter_is_sender(const c_teleporter_area *entry)
 {
     s_multiplayer_object_properties *multiplayer = teleporter_entry_get_multiplayer(entry);
-    return multiplayer->type.get() == 9 || multiplayer->type.get() == 10;
+    return multiplayer->type.get() == _teleporter_2way || multiplayer->type.get() == _teleporter_sender;
 }
 
 
@@ -598,7 +598,7 @@ class c_teleporter_area * teleporter_try_and_get_random_available_receiver(class
         if (area != sender)
         {
             const s_multiplayer_object_properties *properties = (const s_multiplayer_object_properties *)area->get_multiplayer_properties();
-            bool is_receiver = properties->type.get() == 9 || properties->type.get() == 11;
+            bool is_receiver = properties->type.get() == _teleporter_2way || properties->type.get() == _teleporter_receiver;
             if (is_receiver &&
                 properties->teleporter_channel.get() ==
                     sender->get_multiplayer_properties()->teleporter_channel.get() &&
@@ -623,7 +623,7 @@ extern "C" bool teleporter_receiver_has_connected_sender(c_teleporter_area *area
         if (other != area)
         {
             const s_multiplayer_object_properties *properties = (const s_multiplayer_object_properties *)other->get_multiplayer_properties();
-            bool is_sender = properties->type.get() == 9 || properties->type.get() == 10;
+            bool is_sender = properties->type.get() == _teleporter_2way || properties->type.get() == _teleporter_sender;
             if (is_sender &&
             properties->teleporter_channel.get() == ((const s_multiplayer_object_properties *)area->get_multiplayer_properties())->teleporter_channel.get())
             {
@@ -644,7 +644,7 @@ extern "C" bool teleporter_sender_has_connected_receiver(c_teleporter_area *area
         if (other != area)
         {
             const s_multiplayer_object_properties *properties = (const s_multiplayer_object_properties *)other->get_multiplayer_properties();
-            bool is_receiver = properties->type.get() == 9 || properties->type.get() == 11;
+            bool is_receiver = properties->type.get() == _teleporter_2way || properties->type.get() == _teleporter_receiver;
             if (is_receiver &&
             properties->teleporter_channel.get() == ((const s_multiplayer_object_properties *)area->get_multiplayer_properties())->teleporter_channel.get())
             {
@@ -669,9 +669,9 @@ bool teleporter_can_pass_object(c_teleporter_area *teleporter, long teleported_o
             {
                 switch (multiplayer->type.get())
                 {
-                case 6: result = teleporter->can_teleport_light_land_vehicles(); break;
-                case 7: result = teleporter->can_teleport_heavy_land_vehicles(); break;
-                case 8: result = teleporter->can_teleport_flying_vehicles(); break;
+                case _light_land_vehicle: result = teleporter->can_teleport_light_land_vehicles(); break;
+                case _heavy_land_vehicle: result = teleporter->can_teleport_heavy_land_vehicles(); break;
+                case _flying_vehicle: result = teleporter->can_teleport_flying_vehicles(); break;
                 }
             }
         }
@@ -684,7 +684,7 @@ bool teleporter_can_pass_object(c_teleporter_area *teleporter, long teleported_o
     }
     else if (multiplayer)
     {
-        if (multiplayer->type.get() == 2 || multiplayer->type.get() == 3)
+        if (multiplayer->type.get() == _grenade_object || multiplayer->type.get() == _projectile_object)
             result = teleporter->can_teleport_projectiles();
     }
     return result;
@@ -1001,7 +1001,7 @@ extern "C" bool game_engine_teleporters_check_teleport_feasibility(const real_po
     for (c_teleporter_area *sender = teleporter_get_area_set()->begin(); sender != teleporter_get_area_set()->end() && !result; ++sender)
     {
         const s_multiplayer_object_properties *sender_properties = (const s_multiplayer_object_properties *)sender->get_multiplayer_properties();
-        bool is_sender = sender_properties->type.get() == 9 || sender_properties->type.get() == 10;
+        bool is_sender = sender_properties->type.get() == _teleporter_2way || sender_properties->type.get() == _teleporter_sender;
         if (is_sender)
         {
             float dx = origin->x - sender->m_boundary_data.boundary_transform.position.x;
@@ -1015,7 +1015,7 @@ extern "C" bool game_engine_teleporters_check_teleport_feasibility(const real_po
                     {
                         const s_multiplayer_object_properties *receiver_properties =
                             (const s_multiplayer_object_properties *)receiver->get_multiplayer_properties();
-                        bool is_receiver = receiver_properties->type.get() == 9 || receiver_properties->type.get() == 11;
+                        bool is_receiver = receiver_properties->type.get() == _teleporter_2way || receiver_properties->type.get() == _teleporter_receiver;
                         if (is_receiver && receiver_properties->teleporter_channel.get() == sender_properties->teleporter_channel.get())
                         {
                             float rx = receiver_point->x - receiver->m_boundary_data.boundary_transform.position.x;

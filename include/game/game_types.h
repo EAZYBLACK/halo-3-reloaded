@@ -1,25 +1,57 @@
 #ifndef GAME_GAME_TYPES_H
 #define GAME_GAME_TYPES_H
 
-enum e_game_team {
+enum e_game_team
+{
     _game_team_none = -1,
+
+    // the sides of a campaign level
     _campaign_team_default = 0,
-    _campaign_team_player = 1,
-    _campaign_team_human = 2,
-    _campaign_team_covenant = 3,
-    _campaign_team_flood = 4,
-    _campaign_team_sentinel = 5,
-    _campaign_team_heretic = 6,
-    _campaign_team_prophet = 7,
-    k_multiplayer_team_count = 8
+    _campaign_team_player,
+    _campaign_team_human,
+    _campaign_team_covenant,
+    _campaign_team_flood,
+    _campaign_team_sentinel,
+    _campaign_team_heretic,
+    _campaign_team_prophet,
+    _campaign_team_guilty,
+    _campaign_team_unused9,
+    _campaign_team_unused10,
+    _campaign_team_unused11,
+    _campaign_team_unused12,
+    _campaign_team_unused13,
+    _campaign_team_unused14,
+    _campaign_team_unused15,
+    k_campaign_team_count,
+
+    // the teams of a multiplayer game
+    _multiplayer_team_first = 0,
+    _multiplayer_team_red = _multiplayer_team_first,
+    _multiplayer_team_blue,
+    _multiplayer_team_green,
+    _multiplayer_team_yellow,
+    _multiplayer_team_purple,
+    _multiplayer_team_orange,
+    _multiplayer_team_brown,
+    _multiplayer_team_grey,
+    k_multiplayer_team_count,
+    _multiplayer_team_last = k_multiplayer_team_count - 1,
+
+    k_maximum_teams = k_campaign_team_count
 };
 
 enum e_multiplayer_team_designator {
     _multiplayer_team_designator_first = 0,
     _multiplayer_team_designator_defender = 0,
     _multiplayer_team_designator_attacker = 1,
-    k_multiplayer_team_designator_count = 8,
+    _multiplayer_team_designator_third_party = 2,
+    _multiplayer_team_designator_fourth_party = 3,
+    _multiplayer_team_designator_fifth_party = 4,
+    _multiplayer_team_designator_sixth_party = 5,
+    _multiplayer_team_designator_seventh_party = 6,
+    _multiplayer_team_designator_eighth_party = 7,
     _multiplayer_team_designator_neutral = 8,
+    k_multiplayer_team_designator_count = 9,
     _multiplayer_team_designator_invalid = 9
 };
 

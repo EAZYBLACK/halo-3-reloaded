@@ -49,6 +49,7 @@
 #include "render/render_objects_globals.h"
 #include "math/projection_math.h"
 #include "objects/object_header_access.h"
+#include "physics/collision_result_types.h"
 // @address 0x12d7e0 ?pathfinding_test_line@@YA_NPBTreal_point3d@@Vc_sector_ref@@01PBUpath_error_info@@PAUpath_collision_result@@@Z
 // @address 0x535430 ?pill2d_verify_collision_helper@@YA_NPBTreal_point3d@@Vc_sector_ref@@01PBUpath_error_info@@@Z
 // @address 0x535758 ?giant_sector_from_point@@YA?AVc_sector_ref@@PBTreal_point3d@@@Z
@@ -264,15 +265,15 @@ c_sector_ref collision_surface_get_sector(short structure_bsp_index, long surfac
     long sector_index = -1;
     long type;
     if (object_index != -1) {
-        type = 4;
+        type = _collision_result_object;
         if (structure_bsp_index == -1) structure_bsp_index = datum_get<s_object_header>(tls_object_header_data(), object_index)[0].cluster_reference.bsp_index;
-    } else { if (instanced_geometry_index != -1) type = 3; else type = 1; }
+    } else { if (instanced_geometry_index != -1) type = _collision_result_instanced_geometry; else type = _collision_result_structure; }
     if (structure_bsp_index != -1) {
         pathfinding_data *data = pathfinding_data_get(structure_bsp_index);
         if (data) {
             pathfinding_data *view = data;
             switch (type) {
-            case 1: {
+            case _collision_result_structure: {
 #ifdef HALO3_64BIT
                 const collision_bsp *bsp_data = ((const TAG_POINTER(const collision_bsp) *)(&g_collision_bsp_cache))[get_current_thread_index() * 64 + structure_bsp_index];
 #else
@@ -280,7 +281,7 @@ c_sector_ref collision_surface_get_sector(short structure_bsp_index, long surfac
 #endif
                 if (bsp_data && surface_index != -1) sector_index = sector_bsp2d_traverse(data, bsp_data, surface_index, &data->bsp2d_refs, point, 0);
             break; }
-            case 3: {
+            case _collision_result_instanced_geometry: {
                 if (instanced_geometry_index >= 0 && instanced_geometry_index < view->instanced_geometry_refs.count) {
                     short index = ((short *)view->instanced_geometry_refs.address)[instanced_geometry_index * 2];
                     if (index >= 0 && index < view->object_refs.count) {
@@ -298,7 +299,7 @@ c_sector_ref collision_surface_get_sector(short structure_bsp_index, long surfac
                     }
                 }
             break; }
-            case 4: {
+            case _collision_result_object: {
                 short index = pathfinding_object_get_object_ref_index(object_index, structure_bsp_index);
                 if (index >= 0 && index < view->object_refs.count) {
                     pathfinding_object_reference *ref = &((pathfinding_object_reference *)view->object_refs.address)[index];

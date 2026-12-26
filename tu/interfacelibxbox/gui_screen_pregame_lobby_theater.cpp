@@ -31,6 +31,7 @@
 #include <new>
 #include "interface/game_tag_parser.h"
 #include "interface/gui_widget.h"
+#include "interface/user_interface_timespan_format_types.h"
 
 // @address 0x4ded58 ?initialize@c_gui_screen_pregame_lobby_theater@@UAAXXZ
 // @address 0x4df2d0 ?handle_list_item_chosen@c_gui_screen_pregame_lobby_theater@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
@@ -155,7 +156,7 @@ bool parse_xml_lobby_theater_film(void *context, wchar_t *buffer, long buffer_le
     (void)context;
     c_static_wchar_string<1024> string;
     const s_saved_film_description *film = user_interface_game_settings_get_film();
-    if (film && film->category != 0 && film->category != 6)
+    if (film && film->category != _saved_film_category_none && film->category != _saved_film_category_invalid)
     {
         string.set(film->film_name);
     }
@@ -170,7 +171,7 @@ bool parse_xml_lobby_theater_game(void *context, wchar_t *buffer, long buffer_le
     const s_saved_film_description *film = user_interface_game_settings_get_film();
     if (film)
     {
-        if (film->category != 0 && film->category != 6)
+        if (film->category != _saved_film_category_none && film->category != _saved_film_category_invalid)
         {
             c_static_wchar_string<1024> string;
             const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
@@ -193,10 +194,10 @@ bool parse_xml_lobby_theater_film_length(void *context, wchar_t *buffer, long bu
     const s_saved_film_description *film = user_interface_game_settings_get_film();
     if (film)
     {
-        if (film->category != 0 && film->category != 6)
+        if (film->category != _saved_film_category_none && film->category != _saved_film_category_invalid)
         {
             c_static_wchar_string<1024> string;
-            if (user_interface_get_timespan_string(film->length_seconds, 0, false, &string))
+            if (user_interface_get_timespan_string(film->length_seconds, _user_interface_timespan_format_days_hours_minutes_seconds, false, &string))
             {
                 long copy_size = buffer_length;
                 if ((unsigned long)copy_size > 0x400)
@@ -269,11 +270,11 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long current_millisecon
         if (film != 0)
         {
             long text_name;
-            if (film->category == 0)
+            if (film->category == _saved_film_category_none)
             {
                 text_name = _string_id_gui__theater_no_film;
             }
-            else if (film->category == 6)
+            else if (film->category == _saved_film_category_invalid)
             {
                 text_name = _string_id_gui__theater_invalid_film;
             }
@@ -309,7 +310,7 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long current_millisecon
     if (!m_recent_film_set)
     {
         const s_saved_film_description *film = user_interface_game_settings_get_film();
-        if (film == 0 || film->category == 0)
+        if (film == 0 || film->category == _saved_film_category_none)
         {
             if (film_data == 0 || film_data->is_busy())
                 return;

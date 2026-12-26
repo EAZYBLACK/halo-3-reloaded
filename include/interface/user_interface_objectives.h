@@ -18,6 +18,16 @@ class t_restricted_allocation_manager;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_objectives_allocator> g_objectives_allocator;
 
+// values of s_current_objective_state::primary_objective_states, s_current_objective_state::secondary_objective_states
+enum e_objective_state
+{
+    _objective_state_hidden = 0,
+    _objective_state_unavailable,
+    _objective_state_shown,
+    _objective_state_completed,
+    k_objective_state_count
+};
+
 // How far along each campaign objective is, for the list in the pause menu (0 hidden, 1 unavailable, 2 shown, 3 done).
 struct s_current_objective_state
 {

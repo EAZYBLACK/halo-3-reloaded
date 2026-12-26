@@ -115,6 +115,7 @@ typedef char carnage_player_score_offset[(offsetof(s_game_results_player_data, s
 #include "saved_games/saved_game_files_globals.h"
 
 #include "game/game_globals_storage.h"
+#include "interface/user_interface_timespan_format_types.h"
 
 
 
@@ -260,7 +261,7 @@ static __forceinline void carnage_add_or_delete(c_gui_screen_carnage_report *scr
 void c_gui_screen_carnage_report::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
-    if (m_mode == 1)
+    if (m_mode == _mode_multiplayer)
     {
         c_gui_data *game_results = new(0, 0, _ui_allocation_marker_dummy) c_gui_game_results_data();
         if (game_results)
@@ -272,7 +273,7 @@ void c_gui_screen_carnage_report::initialize_datasource()
         if (top_medals)
             carnage_add_or_delete(this, top_medals, _string_id_gui__top_medals);
     }
-    else if (m_mode == 2)
+    else if (m_mode == _mode_campaign)
     {
         c_gui_data *subtitle = new(0, 0, _ui_allocation_marker_dummy) c_gui_campaign_results_data();
         if (subtitle)
@@ -310,7 +311,7 @@ void c_gui_screen_carnage_report::setup_pages(const c_game_results *game_results
             _string_id_gui__campaign_enemies, _string_id_gui__campaign_vehicles,
             _string_id_gui__campaign_field_stats
         };
-        if (m_mode == 1) {
+        if (m_mode == _mode_multiplayer) {
             long game_engine = 2;
             if (game_results)
                 game_engine = game_results->game_variant.get_game_engine_index();
@@ -321,7 +322,7 @@ void c_gui_screen_carnage_report::setup_pages(const c_game_results *game_results
             }
             for (short index = 0; (unsigned short)index < 5; ++index)
                 pages->set_disabled_element(_string_id_global__name, player_pages[index]);
-        } else if (m_mode == 2) {
+        } else if (m_mode == _mode_campaign) {
             for (short index = 0; (unsigned short)index < 9; ++index)
                 pages->set_disabled_element(_string_id_global__name, engine_pages[index].name);
             for (short index = 0; (unsigned short)index < 4; ++index)
@@ -717,7 +718,7 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                 }
                 break;
             case _string_id_gui__objectives_4:
-                if (results->game_variant.get_game_engine_index() == 1) {
+                if (results->game_variant.get_game_engine_index() == _game_engine_type_ctf) {
                     *value = statistics->statistics[17].value;
                     result = true;
                 }
@@ -768,7 +769,7 @@ bool c_gui_game_results_data::get_text_value(long element_handle, long value_nam
                         result = true;
                     }
                 } else {
-                    return user_interface_get_timespan_string((statistics->values[14] >> 1) / ((statistics->values[10] >> 1) + 1), 1, false, buffer);
+                    return user_interface_get_timespan_string((statistics->values[14] >> 1) / ((statistics->values[10] >> 1) + 1), _user_interface_timespan_format_hours_minutes_seconds, false, buffer);
                 }
             } else {
                 long game_engine_index;
@@ -778,22 +779,22 @@ bool c_gui_game_results_data::get_text_value(long element_handle, long value_nam
                     if (game_engine_index != 3) {
                         if (game_engine_index != 4) {
                             if (game_engine_index == 10) {
-                                user_interface_get_timespan_string(statistics->values[50] >> 1, 1, false, buffer);
+                                user_interface_get_timespan_string(statistics->values[50] >> 1, _user_interface_timespan_format_hours_minutes_seconds, false, buffer);
                                 result = true;
                             }
                         } else {
-                            user_interface_get_timespan_string(statistics->values[29] >> 1, 1, false, buffer);
+                            user_interface_get_timespan_string(statistics->values[29] >> 1, _user_interface_timespan_format_hours_minutes_seconds, false, buffer);
                             result = true;
                         }
                     } else {
-                        user_interface_get_timespan_string(statistics->values[23] >> 1, 1, false, buffer);
+                        user_interface_get_timespan_string(statistics->values[23] >> 1, _user_interface_timespan_format_hours_minutes_seconds, false, buffer);
                         result = true;
                     }
                     break;
                 case 1:
                     game_engine_index = results->game_variant.get_game_engine_index();
                     if (game_engine_index == 4) {
-                        user_interface_get_timespan_string(statistics->values[30] >> 1, 1, false, buffer);
+                        user_interface_get_timespan_string(statistics->values[30] >> 1, _user_interface_timespan_format_hours_minutes_seconds, false, buffer);
                         result = true;
                     }
                     break;
@@ -804,15 +805,15 @@ bool c_gui_game_results_data::get_text_value(long element_handle, long value_nam
                         buffer->set(text.m_string);
                         return true;
                     case 2:
-                        user_interface_get_timespan_string(statistics->values[37] >> 1, 1, false, buffer);
+                        user_interface_get_timespan_string(statistics->values[37] >> 1, _user_interface_timespan_format_hours_minutes_seconds, false, buffer);
                         result = true;
                         break;
                     case 4:
-                        user_interface_get_timespan_string(statistics->values[47] >> 1, 1, false, buffer);
+                        user_interface_get_timespan_string(statistics->values[47] >> 1, _user_interface_timespan_format_hours_minutes_seconds, false, buffer);
                         result = true;
                         break;
                     case 3:
-                        user_interface_get_timespan_string(statistics->values[41] >> 1, 1, false, buffer);
+                        user_interface_get_timespan_string(statistics->values[41] >> 1, _user_interface_timespan_format_hours_minutes_seconds, false, buffer);
                         result = true;
                         break;
                     }
@@ -1376,7 +1377,7 @@ void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget
     c_gui_widget *next;
     long current_page = get_current_page_name();
     bool team_game = false;
-    if (m_mode == 1) {
+    if (m_mode == _mode_multiplayer) {
         const c_game_results *results = user_interface_networking_get_final_game_results();
         if (results != 0)
             team_game = results->teams_enabled;
@@ -1472,7 +1473,7 @@ bool c_gui_screen_carnage_report::handle_controller_input_message(const c_contro
     c_gui_data *pages = find_data(_string_id_gui__page, 0);
     if (pages && message->get_event_type() == _event_type_button_press) {
         switch (message->get_component()) {
-        case 5:
+        case _controller_component_button_left_shoulder:
             if (m_current_page_element_handle == pages->get_first_element_handle()) {
                 while (pages->get_next_element_handle(m_current_page_element_handle) != -1)
                     m_current_page_element_handle = pages->get_next_element_handle(m_current_page_element_handle);
@@ -1481,14 +1482,14 @@ bool c_gui_screen_carnage_report::handle_controller_input_message(const c_contro
             }
             handled = true;
             break;
-        case 4:
+        case _controller_component_button_right_shoulder:
             if (pages->get_next_element_handle(m_current_page_element_handle) == -1)
                 m_current_page_element_handle = pages->get_first_element_handle();
             else
                 m_current_page_element_handle = pages->get_next_element_handle(m_current_page_element_handle);
             handled = true;
             break;
-        case 1:
+        case _controller_component_button_b:
             if (game_globals->options.game_mode == 1 && !gui_screen_carnage_report_is_playback()) {
                 metagame_postgame_end();
                 handled = true;
@@ -1607,7 +1608,7 @@ bool c_gui_screen_carnage_report::handle_list_item_chosen(
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (this->m_mode == 2) {
+    if (this->m_mode == _mode_campaign) {
         if (list_name == _string_id_gui__player_list) {
             c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_string_id_gui__player_list, 0);
             if (results_data) {
@@ -1713,7 +1714,7 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
         long current_report_type = m_mode;
         if (current_report_type == 0)
         {
-            transition_out_with_transition_type(0, _screen_transition_type_normal);
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         }
         else if (current_report_type == 1)
         {
@@ -1724,7 +1725,7 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
             c_gui_model_widget *model_widget = (c_gui_model_widget *)get_child_widget(_gui_model, _string_id_gui__player_model);
             if (results == 0)
             {
-                transition_out_with_transition_type(0, _screen_transition_type_normal);
+                transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             }
             else if (players_list != 0 && teams_list != 0 && columns_data != 0)
             {

@@ -130,7 +130,7 @@ void c_screenshots_viewer_screen_widget::dispose()
 bool c_screenshots_viewer_screen_widget::handle_controller_input_message(const c_controller_input_message *message)
 {
     bool handled = false;
-    if (message->get_event_type() == 13)
+    if (message->get_event_type() == _event_type_button_press)
     {
         switch (message->get_component() - 1)
         {
@@ -166,7 +166,7 @@ bool c_screenshots_viewer_screen_widget::handle_controller_input_message(const c
             break;
         }
         case 0:
-            transition_out_with_transition_type(1, _screen_transition_type_normal);
+            transition_out_with_transition_type(_transition_out_back_out, _screen_transition_type_normal);
             handled = true;
             break;
         case 1:
@@ -314,7 +314,7 @@ void c_screenshots_file_share_previewer_screen_widget::update(unsigned long curr
     c_gui_screen_widget::update(current_milliseconds);
     screenshots_file_share_previewer_screen_widget_update_download(this);
     bool visible;
-    if (m_state == 3 && (!bitmap || bitmap->m_async_task_id == -1))
+    if (m_state == _preview_state_done && (!bitmap || bitmap->m_async_task_id == -1))
         visible = false;
     else
         visible = true;
@@ -371,7 +371,7 @@ void c_screenshots_viewer_screen_widget::update(unsigned long current_millisecon
                 } else {
                     e_controller_index controller = get_any_responding_controller();
                     g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__content_item_corrupt, 0, 0, controller, false, true);
-                    transition_out_with_transition_type(0, _screen_transition_type_normal);
+                    transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
                     m_desired_screenshot_index = -1;
                 }
             } else {
@@ -380,6 +380,6 @@ void c_screenshots_viewer_screen_widget::update(unsigned long current_millisecon
             }
         }
     } else {
-        transition_out_with_transition_type(0, _screen_transition_type_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
     }
 }

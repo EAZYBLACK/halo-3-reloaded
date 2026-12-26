@@ -104,34 +104,34 @@ bool c_vehicle_type_component::kills_riders_at_terminal_velocity(long vehicle_in
     bool kills_riders = false;
     e_vehicle_type type = vehicle_get_type(vehicle_index);
     switch (type) {
-    case 0:
+    case _vehicle_type_human_tank:
         kills_riders = get_type_human_tank()->kills_riders_at_terminal_velocity(vehicle_index);
         break;
-    case 1:
+    case _vehicle_type_human_jeep:
         kills_riders = get_type_human_jeep()->kills_riders_at_terminal_velocity(vehicle_index);
         break;
-    case 2:
+    case _vehicle_type_human_plane:
         kills_riders = get_type_human_plane()->kills_riders_at_terminal_velocity(vehicle_index);
         break;
-    case 3:
+    case _vehicle_type_alien_scout:
         kills_riders = get_type_alien_scout()->kills_riders_at_terminal_velocity(vehicle_index);
         break;
-    case 4:
+    case _vehicle_type_alien_fighter:
         kills_riders = get_type_alien_fighter()->kills_riders_at_terminal_velocity(vehicle_index);
         break;
-    case 5:
+    case _vehicle_type_turret:
         kills_riders = get_type_turret()->kills_riders_at_terminal_velocity(vehicle_index);
         break;
-    case 6:
+    case _vehicle_type_mantis:
         kills_riders = get_type_mantis()->kills_riders_at_terminal_velocity(vehicle_index);
         break;
-    case 9:
+    case _vehicle_type_guardian:
         kills_riders = get_type_guardian()->kills_riders_at_terminal_velocity(vehicle_index);
         break;
-    case 7:
+    case _vehicle_type_vtol:
         kills_riders = get_type_vtol()->kills_riders_at_terminal_velocity(vehicle_index);
         break;
-    case 8:
+    case _vehicle_type_chopper:
         kills_riders = get_type_chopper()->kills_riders_at_terminal_velocity(vehicle_index);
         break;
     default:
@@ -146,33 +146,33 @@ void c_vehicle_type_component::update_physics(long vehicle_index, s_havok_vehicl
 {
     e_vehicle_type type = vehicle_get_type(vehicle_index);
     switch (type) {
-    case 0:
+    case _vehicle_type_human_tank:
         get_type_human_tank()->update_physics(vehicle_index, instance);
         break;
-    case 1:
+    case _vehicle_type_human_jeep:
         get_type_human_jeep()->update_physics(vehicle_index, instance);
         break;
-    case 2:
+    case _vehicle_type_human_plane:
         get_type_human_plane()->update_physics(vehicle_index, instance);
         break;
-    case 3:
+    case _vehicle_type_alien_scout:
         get_type_alien_scout()->update_physics(vehicle_index, instance);
         break;
-    case 4:
+    case _vehicle_type_alien_fighter:
         get_type_alien_fighter()->update_physics(vehicle_index, instance);
         break;
-    case 5:
+    case _vehicle_type_turret:
         break;
-    case 6:
+    case _vehicle_type_mantis:
         get_type_mantis()->update_physics(vehicle_index, instance);
         break;
-    case 9:
+    case _vehicle_type_guardian:
         get_type_guardian()->update_physics(vehicle_index, instance);
         break;
-    case 7:
+    case _vehicle_type_vtol:
         get_type_vtol()->update_physics(vehicle_index, instance);
         break;
-    case 8:
+    case _vehicle_type_chopper:
         get_type_chopper()->update_physics(vehicle_index, instance);
         break;
     default:
@@ -188,34 +188,34 @@ bool c_vehicle_type_component::compute_function_value(long vehicle_index, long f
     bool result = false;
     e_vehicle_type type = vehicle_get_type(vehicle_index);
     switch (type) {
-    case 0:
+    case _vehicle_type_human_tank:
         result = get_type_human_tank()->compute_function_value(vehicle_index, function, magnitude, force_active);
         break;
-    case 1:
+    case _vehicle_type_human_jeep:
         result = get_type_human_jeep()->compute_function_value(vehicle_index, function, magnitude, force_active);
         break;
-    case 2:
+    case _vehicle_type_human_plane:
         result = get_type_human_plane()->compute_function_value(vehicle_index, function, magnitude, force_active);
         break;
-    case 3:
+    case _vehicle_type_alien_scout:
         result = get_type_alien_scout()->compute_function_value(vehicle_index, function, magnitude, force_active);
         break;
-    case 4:
+    case _vehicle_type_alien_fighter:
         result = get_type_alien_fighter()->compute_function_value(vehicle_index, function, magnitude, force_active);
         break;
-    case 5:
+    case _vehicle_type_turret:
         result = get_type_turret()->compute_function_value(vehicle_index, function, magnitude, force_active);
         break;
-    case 6:
+    case _vehicle_type_mantis:
         result = get_type_mantis()->compute_function_value(vehicle_index, function, magnitude, force_active);
         break;
-    case 9:
+    case _vehicle_type_guardian:
         result = get_type_guardian()->compute_function_value(vehicle_index, function, magnitude, force_active);
         break;
-    case 7:
+    case _vehicle_type_vtol:
         result = get_type_vtol()->compute_function_value(vehicle_index, function, magnitude, force_active);
         break;
-    case 8:
+    case _vehicle_type_chopper:
         result = get_type_chopper()->compute_function_value(vehicle_index, function, magnitude, force_active);
         break;
     default:
@@ -228,7 +228,7 @@ bool c_vehicle_type_component::compute_function_value(long vehicle_index, long f
 // Reports the emergency brake flag for the supported vehicle type.
 bool c_vehicle_type_component::is_e_braking(long vehicle_index)
 {
-  if (vehicle_get_type(vehicle_index) != 1)
+  if (vehicle_get_type(vehicle_index) != _vehicle_type_human_jeep)
     return false;
   vehicle_datum *object =
     (vehicle_datum *)object_get_and_verify_type(vehicle_index, NONE);
@@ -240,34 +240,34 @@ bool c_vehicle_type_component::should_override_deactivation(long vehicle_index)
     bool should_override;
     e_vehicle_type type = vehicle_get_type(vehicle_index);
     switch (type) {
-    case 0:
+    case _vehicle_type_human_tank:
         should_override = get_type_human_tank()->should_override_deactivation(vehicle_index);
         break;
-    case 1:
+    case _vehicle_type_human_jeep:
         should_override = get_type_human_jeep()->should_override_deactivation(vehicle_index);
         break;
-    case 2:
+    case _vehicle_type_human_plane:
         should_override = get_type_human_plane()->should_override_deactivation(vehicle_index);
         break;
-    case 3:
+    case _vehicle_type_alien_scout:
         should_override = get_type_alien_scout()->should_override_deactivation(vehicle_index);
         break;
-    case 4:
+    case _vehicle_type_alien_fighter:
         should_override = get_type_alien_fighter()->should_override_deactivation(vehicle_index);
         break;
-    case 5:
+    case _vehicle_type_turret:
         should_override = get_type_turret()->should_override_deactivation(vehicle_index);
         break;
-    case 6:
+    case _vehicle_type_mantis:
         should_override = get_type_mantis()->should_override_deactivation(vehicle_index);
         break;
-    case 9:
+    case _vehicle_type_guardian:
         should_override = get_type_guardian()->should_override_deactivation(vehicle_index);
         break;
-    case 7:
+    case _vehicle_type_vtol:
         should_override = get_type_vtol()->should_override_deactivation(vehicle_index);
         break;
-    case 8:
+    case _vehicle_type_chopper:
         should_override = get_type_chopper()->should_override_deactivation(vehicle_index);
         break;
     default:
@@ -394,10 +394,10 @@ c_vehicle_auto_turret *c_vehicle_type_component::get_auto_turret(long vehicle_in
 {
     c_vehicle_auto_turret *result = 0;
     switch (vehicle_get_type(vehicle_index)) {
-    case 5:
+    case _vehicle_type_turret:
         result = &get_type_turret()->m_auto_turret;
         break;
-    case 9:
+    case _vehicle_type_guardian:
         result = &get_type_guardian()->m_auto_turret;
         break;
     }
@@ -477,34 +477,34 @@ void c_vehicle_type_component::update_control(long vehicle_index)
 {
     e_vehicle_type type = vehicle_get_type(vehicle_index);
     switch (type) {
-    case 0:
+    case _vehicle_type_human_tank:
         get_type_human_tank()->update_control(vehicle_index);
         break;
-    case 1:
+    case _vehicle_type_human_jeep:
         get_type_human_jeep()->update_control(vehicle_index);
         break;
-    case 2:
+    case _vehicle_type_human_plane:
         get_type_human_plane()->update_control(vehicle_index);
         break;
-    case 3:
+    case _vehicle_type_alien_scout:
         get_type_alien_scout()->update_control(vehicle_index);
         break;
-    case 4:
+    case _vehicle_type_alien_fighter:
         get_type_alien_fighter()->update_control(vehicle_index);
         break;
-    case 5:
+    case _vehicle_type_turret:
         get_type_turret()->update_control(vehicle_index);
         break;
-    case 6:
+    case _vehicle_type_mantis:
         get_type_mantis()->update_control(vehicle_index);
         break;
-    case 9:
+    case _vehicle_type_guardian:
         get_type_guardian()->update_control(vehicle_index);
         break;
-    case 7:
+    case _vehicle_type_vtol:
         get_type_vtol()->update_control(vehicle_index);
         break;
-    case 8:
+    case _vehicle_type_chopper:
         get_type_chopper()->update_control(vehicle_index);
         break;
     default:
@@ -530,7 +530,7 @@ void c_vehicle_type_component::reset(long vehicle_index)
     memset(m_vehicle_type_buffer, 0, sizeof(m_vehicle_type_buffer));
     switch (vehicle_get_type(vehicle_index))
     {
-    case 0:
+    case _vehicle_type_human_tank:
     {
         c_vehicle_type_human_tank *w = get_type_human_tank();
         memset(&w->m_engine, 0, sizeof(w->m_engine));
@@ -540,7 +540,7 @@ void c_vehicle_type_component::reset(long vehicle_index)
         w->m_stop_counter.m_stop_ticks = 254;
         return;
     }
-    case 1:
+    case _vehicle_type_human_jeep:
     {
         c_vehicle_type_human_jeep *w = get_type_human_jeep();
         memset(&w->engine, 0, sizeof(w->engine));
@@ -554,7 +554,7 @@ void c_vehicle_type_component::reset(long vehicle_index)
         w->m_grounded_up_vector = *global_up3d;
         return;
     }
-    case 2:
+    case _vehicle_type_human_plane:
     {
         float zero = vehicle_type_component_reset_zero();
         get_type_human_plane()->m_steering = zero;
@@ -562,7 +562,7 @@ void c_vehicle_type_component::reset(long vehicle_index)
         get_type_human_plane()->m_turn_animation_id.clear();
         return;
     }
-    case 3:
+    case _vehicle_type_alien_scout:
     {
         float zero = vehicle_type_component_reset_zero();
         get_type_alien_scout()->m_turn_animation_id.clear();
@@ -571,7 +571,7 @@ void c_vehicle_type_component::reset(long vehicle_index)
         get_type_alien_scout()->m_turn_animation_position = zero;
         return;
     }
-    case 4:
+    case _vehicle_type_alien_fighter:
     {
         float zero = vehicle_type_component_reset_zero();
         get_type_alien_fighter()->m_speed_anti_gravity_fraction = zero;
@@ -580,7 +580,7 @@ void c_vehicle_type_component::reset(long vehicle_index)
         get_type_alien_fighter()->m_trick_tick = 255;
         return;
     }
-    case 5:
+    case _vehicle_type_turret:
     {
         float zero = vehicle_type_component_reset_zero();
         c_vehicle_auto_turret *d = &get_type_turret()->m_auto_turret;
@@ -597,12 +597,12 @@ void c_vehicle_type_component::reset(long vehicle_index)
         d->m_lost_time = -1;
         return;
     }
-    case 6:
+    case _vehicle_type_mantis:
         get_type_mantis()->m_jump_time = -1;
         get_type_mantis()->m_planted_leg_group = false;
         get_type_mantis()->m_last_up_vector = *global_up3d;
         return;
-    case 9:
+    case _vehicle_type_guardian:
     {
         float zero = vehicle_type_component_reset_zero();
         c_vehicle_auto_turret *d = &get_type_guardian()->m_auto_turret;
@@ -620,7 +620,7 @@ void c_vehicle_type_component::reset(long vehicle_index)
         d->m_lost_time = -1;
         return;
     }
-    case 7:
+    case _vehicle_type_vtol:
     {
         float zero = vehicle_type_component_reset_zero();
         get_type_vtol()->animation_ids[0].clear();
@@ -628,7 +628,7 @@ void c_vehicle_type_component::reset(long vehicle_index)
         get_type_vtol()->m_gear_position = zero;
         return;
     }
-    case 8:
+    case _vehicle_type_chopper:
     {
         c_vehicle_type_chopper *w = get_type_chopper();
         memset(&w->engine, 0, sizeof(w->engine));

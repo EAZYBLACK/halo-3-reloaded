@@ -369,7 +369,7 @@ void xenon_player_profile_storage_dispose()
 void read_player_profile_interface_from_xenon_profile(e_controller_index controller_index,
     c_player_profile_interface *profile)
 {
-    if (controller_index >= 0 && controller_index < 4) {
+    if (controller_index >= 0 && controller_index < k_number_of_controllers) {
         if (!profile_io_storage(controller_index).read_results_buffer) {
             unsigned long title_id = 0;
             unsigned long buffer_size = get_profile_read_buffer_size(controller_index, 15, g_xenon_profile_setting_ids);

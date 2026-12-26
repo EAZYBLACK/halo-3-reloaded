@@ -520,7 +520,7 @@ void c_sandbox_object_properties_screen_widget::update(unsigned long current_mil
         tls_game_engine_globals()->runtime_map_variant.get_variant_object_datum(map_variant_index, &variant_object);
         show_only_necessary_fields(&variant_object);
         if (variant_object.flags.is_empty() || variant_object.flags.test(_map_variant_scenario_object_removed))
-            transition_out_with_transition_type(0, _screen_transition_type_normal);
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
     }
     c_gui_screen_widget::update(current_milliseconds);
 }

@@ -99,10 +99,10 @@ __forceinline phys_job_queue::job_status phys_job_queue::find_next_job(worker_th
             queue->dequeue(src_job);
             if (m_job_pop_func(*this, data, src_job, found_job) == 1) queue->enqueue_front(src_job);
             data->m_active_job_count++;
-            return (job_status)0;
+            return JOB_QUEUE_HAS_WORK;
         }
     }
-    return (job_status)1;
+    return JOB_STATUS_NONE_READY;
 }
 
 typedef char phys_job_queue_data_size[(sizeof(void *) != 4 || ((sizeof(phys_job_queue::job_queue_dynamic_data) == 96) )) ? 1 : -1];

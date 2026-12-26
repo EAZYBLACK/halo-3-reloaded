@@ -188,7 +188,7 @@ e_motor_result biped_perch_submit(long unit_index, const c_motor_request *reques
     }
     if (animation != -1) {
         long movement_type = ((biped_datum *)object_get_and_verify_type(unit_index, _object_mask_biped))->biped.physics.m_mode;
-        long mode = movement_type == 5 || movement_type == 4 ? 12 : 84;
+        long mode = movement_type == c_character_physics_component::_mode_climbing || movement_type == c_character_physics_component::_mode_posture ? 12 : 84;
         bool immediate;
         if (motor_task_set_posture(unit_index, _motor_task_perch, (e_action)request->m_action, mode, animation, true,
                 &request->m_perch.point, &request->m_perch.alignment, 15, request->force(), &immediate))
@@ -257,9 +257,9 @@ void biped_update_perch_animation(long object_index, e_animation_state animation
         switch (animation_state) {
         case s_character_physics_update_output_datum::_state_climb_down: *perch_state = 30; break;
         case s_character_physics_update_output_datum::_state_climb_up: *perch_state = 29; break;
-        case 1: *perch_state = 12; break;
+        case _unfocused_ambient: *perch_state = 12; break;
         }
-        if (animation_state != 0) *perch_flag = value;
+        if (animation_state != _focused_ambient) *perch_flag = value;
     }
 }
 
@@ -270,7 +270,7 @@ static __forceinline bool biped_perch_transition_underway(const c_animation_chan
 
 e_motor_result biped_bunker_close_submit(long unit_index, const c_motor_request *request)
 {
-    long result = 0;
+    long result = _motor_failed;
     biped_datum *unit = ((biped_datum *)object_get_and_verify_type(unit_index, _object_mask_biped));
     c_biped_bunker_state *block = (c_biped_bunker_state *)((char *)unit + unit->unit.motor_offset);
     if (block->m_bunker_state != 1) {
@@ -299,7 +299,7 @@ e_motor_result biped_bunker_close_submit(long unit_index, const c_motor_request 
 
 e_motor_result biped_bunker_open_submit(long unit_index, const c_motor_request *request)
 {
-    long result = 0;
+    long result = _motor_failed;
     biped_datum *unit = ((biped_datum *)object_get_and_verify_type(unit_index, _object_mask_biped));
     c_biped_bunker_state *block = (c_biped_bunker_state *)((char *)unit + unit->unit.motor_offset);
     if (block->m_bunker_state) {

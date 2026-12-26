@@ -5,6 +5,15 @@
 #include "effects/effect_array_globals.h"
 #include "math/matrix_math_types.h"
 
+enum e_effect_pass
+{
+    _effect_pass_opaque = 0,
+    _effect_pass_transparent,
+    _effect_pass_distortion,
+    _effect_pass_first_person,
+    k_max_effect_pass
+};
+
 class c_contrail_system {
 public:
     // bits of c_contrail_system::m_flags

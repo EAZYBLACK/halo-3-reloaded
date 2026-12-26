@@ -142,11 +142,11 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                 break;
             case 5:
                 switch (((long)::ai_hint_get_best_hoist_height(actor->unit_index, point.z - actor->position.body_position.z))) {
-                case 1:
+                case _action_hoist_crouch:
                     animation = 0x1cd;
                     fallback_animation = 0x1cc;
                     break;
-                case 2:
+                case _action_hoist_stand:
                     animation = 0x1ce;
                     fallback_animation = 0x1cc;
                     break;

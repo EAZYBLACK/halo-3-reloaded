@@ -195,10 +195,10 @@ bool c_language_pack::load_data()
         char digest_strings[4][256];
     } scratch;
 
-    strings = (s_language_pack_string_reference *)_physical_memory_malloc((memory_stage)5, NULL, m_num_of_strings * sizeof(s_language_pack_string_reference), 0, NULL, -1);
-    cache_file_blocking_read(3, m_string_reference_cache_offset, text_group_round_up_read_size(m_num_of_strings * sizeof(s_language_pack_string_reference)), strings);
-    data = (char *)_physical_memory_malloc((memory_stage)5, NULL, m_string_data_size, 0, NULL, -1);
-    cache_file_blocking_read(3, m_string_data_cache_offset, text_group_round_up_read_size(m_string_data_size), data);
+    strings = (s_language_pack_string_reference *)_physical_memory_malloc(_memory_stage_level_initialize, NULL, m_num_of_strings * sizeof(s_language_pack_string_reference), 0, NULL, -1);
+    cache_file_blocking_read(_cache_file_language_pack_section, m_string_reference_cache_offset, text_group_round_up_read_size(m_num_of_strings * sizeof(s_language_pack_string_reference)), strings);
+    data = (char *)_physical_memory_malloc(_memory_stage_level_initialize, NULL, m_string_data_size, 0, NULL, -1);
+    cache_file_blocking_read(_cache_file_language_pack_section, m_string_data_cache_offset, text_group_round_up_read_size(m_string_data_size), data);
 
     bool digests_valid = true;
     long string_references_size = m_num_of_strings * sizeof(s_language_pack_string_reference);

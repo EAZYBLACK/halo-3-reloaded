@@ -93,41 +93,41 @@ bool prop_dialogue_event_play_allowed(long clump_index,long prop_index,e_prop_di
  bool special=false;
  if(prop) special=prop_dialogue_object_is_special(prop->object_index);
  switch(event) {
- case 5:
+ case _prop_dialogue_event_sighted:
   if(prop) {
    if(!(prop->dialogue_ability_flags&16)) prop_calculate_dialogue_flags(clump_index,prop_index);
    if((prop->dialogue_ability_flags&FLAG(_prop_anounce_bit)) && !(prop->dialogue_completed_flags&FLAG(_prop_anounce_bit))) {
     dialogue_index=3;
-   } else if(clump->dialogue_state==1 || clump->dialogue_state==2) {
+   } else if(clump->dialogue_state==_prop_dialogue_state_unacknowledged || clump->dialogue_state==_prop_dialogue_state_never_seen) {
     if(prop->type==1) {
      if(!clump->enemy_sighted_vocalized) dialogue_index=6;
      else if(valid && (!initial || !friendly || clump->behavior_current_state<3)) dialogue_index=4;
     }
-   } else if(clump->dialogue_state==4 || clump->dialogue_state==5) {
+   } else if(clump->dialogue_state==_prop_dialogue_state_hidden || clump->dialogue_state==_prop_dialogue_state_abandoned) {
     if(valid && (!initial || !friendly || clump->behavior_current_state<3)) {
      if(prop->prop_class==0) dialogue_index=4;
      else if(prop->prop_class>1 && !special) {
-      if(clump->dialogue_state==5) dialogue_index=12;
+      if(clump->dialogue_state==_prop_dialogue_state_abandoned) dialogue_index=12;
       else dialogue_index=11;
      }
     }
    }
   }
   break;
- case 2:
+ case _prop_dialogue_event_heard:
   if(prop && valid && clump->behavior_current_state<3) {
    allowed=true;
-   if(clump->dialogue_state==1) dialogue_index=8;
+   if(clump->dialogue_state==_prop_dialogue_state_unacknowledged) dialogue_index=8;
    else dialogue_index=9;
   }
   break;
- case 3:
+ case _prop_dialogue_event_lost_contact:
   if(prop && valid && !special && (initial || (prop->prop_class<7 && (!friendly || clump->behavior_current_state<3)))) dialogue_index=20;
   break;
- case 4:
+ case _prop_dialogue_event_abandoned:
   if(prop && valid && !special && (!friendly || clump->behavior_current_state<3)) dialogue_index=27;
   break;
- case 1:
+ case _prop_dialogue_event_postcombat:
   if(clump->behavior_current_state==1) dialogue_index=54;
   break;
  }
@@ -205,7 +205,7 @@ void prop_dialogue_event_internal(long actor_index,long prop_ref_index,e_prop_di
 // @address 0x57eae8 ?clump_dialogue_allowed@@YA_NJJW4e_dialogue_state@@@Z
 bool clump_dialogue_allowed(long clump_index,long prop_index,e_dialogue_state state) {
  bool allowed=false;
- if(state==0) allowed=true;
+ if(state==_prop_dialogue_state_none) allowed=true;
  else if(clump_index!=-1) {
   clump_datum *clump=datum_get<clump_datum>(tls_clump_data(),clump_index);
   prop_datum *prop=0;
@@ -217,8 +217,8 @@ bool clump_dialogue_allowed(long clump_index,long prop_index,e_dialogue_state st
    allowed=true;
    if(friendly) {
     switch(state) {
-    case 1: case 2: case 4: case 5: allowed=clump->behavior_current_state<3; break;
-    case 3: allowed=clump->behavior_current_state>=3; break;
+    case _prop_dialogue_state_unacknowledged: case _prop_dialogue_state_never_seen: case _prop_dialogue_state_hidden: case _prop_dialogue_state_abandoned: allowed=clump->behavior_current_state<3; break;
+    case _prop_dialogue_state_acknowledged: allowed=clump->behavior_current_state>=3; break;
     }
    }
   }
@@ -346,7 +346,7 @@ void clump_dialogue_update(long clump_index) {
   }
   if(option_count>0) {
    short selected=ai_dialogue_event(options,option_count);
-   if(selected!=-1 && event==5) {
+   if(selected!=-1 && event==_prop_dialogue_event_sighted) {
     c_dialogue_option *option=&options[selected];
     if(option->event.subject_actor && option->event.cause_object_index!=-1) {
      long prop_index=clump_get_clump_prop(clump_index,option->event.cause_object_index);

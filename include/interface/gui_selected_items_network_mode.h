@@ -18,7 +18,7 @@ enum e_network_mode_choice
     _network_mode_choice_xbox_live_advertise_invite_only,
     _network_mode_choice_system_link_advertise,
     _network_mode_choice_system_link_browse,
-    k_network_mode_choice_count
+    _network_mode_choice_offline
 };
 #include "interface/gui_selected_items.h"
 #include "interface/gui_data.h"
@@ -35,7 +35,7 @@ public:
             _gui_stored_item_location_none, 0, 0)
     {
         m_network_mode = _network_mode_offline;
-        m_network_choice = k_network_mode_choice_count;
+        m_network_choice = _network_mode_choice_offline;
     }
 
     c_gui_network_mode_selected_item(const wchar_t *name, const wchar_t *description, e_network_mode_category network_mode,

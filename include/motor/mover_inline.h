@@ -4,6 +4,7 @@
 #include "units/unit_types.h"
 #include "objects/object_header.h"
 #include "memory/tls_globals.h"
+#include "units/motor_enums.h"
 
 static __forceinline long mover_get_motor_program(long mover_index)
 {
@@ -15,7 +16,7 @@ static __forceinline bool mover_has_variable_camera_up(long mover_index)
 {
     bool result = false;
     long program = mover_get_motor_program(mover_index);
-    if (program == 7 || program == 8)
+    if (program == _motor_program_biped_climb || program == _motor_program_biped_leap)
         result = true;
     return result;
 }

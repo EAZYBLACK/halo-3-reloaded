@@ -145,6 +145,15 @@ enum
     _bink_prediction_message_none = 0,
     _bink_prediction_message_queued = 2,
 };
+// values of s_bink_prediction_message::state
+enum e_bink_prediction_state
+{
+    _bink_prediction_state_available = 0,
+    _bink_prediction_state_queued,
+    _bink_prediction_state_in_progress,
+    k_number_of_bink_prediction_states
+};
+
 struct s_bink_prediction_message
 {
     c_static_string<256> bink_path;

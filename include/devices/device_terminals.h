@@ -22,6 +22,18 @@ enum e_terminal_flags
     _terminal_disallow_error_bit
 };
 
+// values of _terminal_datum::screen_state
+enum e_terminal_screen_state
+{
+    _terminal_screen_inactive = 0,
+    _terminal_screen_intro,
+    _terminal_screen_dummy,
+    _terminal_screen_error,
+    _terminal_screen_seek,
+    _terminal_screen_story,
+    k_terminal_screen_state_count
+};
+
 struct _terminal_datum : _device_datum
 {
     union { short flags; c_flags_no_init<long, short, 4> screen_flags; };

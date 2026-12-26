@@ -5,14 +5,22 @@
 class c_user_interface_main_menu_music
 {
 public:
+    // values of c_user_interface_main_menu_music::m_game_shell_music_state, c_user_interface_main_menu_music::m_next_music_state, c_user_interface_main_menu_music::m_music_state
+    enum e_music_state
+    {
+        _music_state_stopped = 0,
+        _music_state_playing,
+        k_number_of_music_states
+    };
+
     c_user_interface_main_menu_music() : m_looping_sound_index(-1) {}
     void update();
     __forceinline void reset()
     {
-        m_music_state = 0;
-        m_next_music_state = 0;
+        m_music_state = _music_state_stopped;
+        m_next_music_state = _music_state_stopped;
         m_last_music_state_set_time = 0;
-        m_game_shell_music_state = 0;
+        m_game_shell_music_state = _music_state_stopped;
         m_looping_sound_index = -1;
     }
 

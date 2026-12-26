@@ -86,7 +86,7 @@ void c_gui_spartan_milestone::update(unsigned long current_milliseconds)
                         ((c_gui_bitmap_widget *)sprite)->set_sprite_frame(title);
                         // TU2 (12070): flag 0x400 draws the icon with explicit shader -2 (see c_gui_bitmap_widget::
                         // assemble_render_data); set for the first milestone, cleared for the others.
-                        if (m_player_milestone == 1)
+                        if (m_player_milestone == _experience_milestone_recruit)
                             ((c_gui_bitmap_widget *)sprite)->m_definition.flags |= 0x400;
                         else
                             ((c_gui_bitmap_widget *)sprite)->m_definition.flags &= ~0x400;
@@ -127,7 +127,7 @@ void c_gui_spartan_milestone::update_player_strip()
         (index = ::user_interface_session_get_player_at_local_controller((e_controller_index)index)) == -1 ||
         (info = user_interface_session_get_player_data(index)) == 0)
     {
-        transition_out_with_transition_type(0, _screen_transition_type_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         return;
     }
     // TU2 (12070): the rank, its text and the experience shown are the player's rank in their current playlist.
@@ -135,15 +135,15 @@ void c_gui_spartan_milestone::update_player_strip()
     long global_rank = 0;
     long global_grade = 0;
     long hopper_experience = 0;
-    long hopper_rank = 0;
-    long hopper_grade = 0;
+    long hopper_rank = _experience_rank_none;
+    long hopper_grade = _experience_grade_one;
     multiplayer_game_hopper_compute_player_experience_rank_and_grade(info, &global_experience, &global_rank, &global_grade,
         &hopper_experience, &hopper_rank, &hopper_grade);
     widget = get_child_widget(_gui_text, _string_id_global__player_name);
     if (widget)
         ((c_gui_text_widget *)widget)->set_text(info->host.name);
     text[0] = 0;
-    if (info->client.appearance.player_model_choice == 1)
+    if (info->client.appearance.player_model_choice == _player_model_choice_elite)
         found = user_interface_global_string_get_unchecked(198, text);
     else
         found = user_interface_global_string_get_unchecked(197, text);
@@ -211,7 +211,7 @@ bool c_gui_spartan_milestone::handle_controller_input_message(const c_controller
     if (message->get_event_type() == _event_type_button_press && message->get_component() == _controller_component_button_a &&
         GetTickCount() > m_allow_dismiss_time)
     {
-        transition_out_with_transition_type(0, _screen_transition_type_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         handled = true;
     }
     if (!handled)
@@ -240,7 +240,7 @@ void c_gui_spartan_rank::update(unsigned long current_milliseconds)
     if (second_widget != 0)
         update_medal((c_gui_group_widget *)second_widget, m_new_player_rank, m_new_player_grade);
     if (current_milliseconds - m_creation_time_milliseconds > timeout)
-        transition_out_with_transition_type(0, _screen_transition_type_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
 }
 
 // @address 0x4d95e8 ?update_render_state@c_gui_screen_spartan_dialog@@UAAXK@Z
@@ -278,14 +278,14 @@ void c_gui_spartan_rank::update_player_strip()
         (index = ::user_interface_session_get_player_at_local_controller((e_controller_index)index)) == -1 ||
         (info = user_interface_session_get_player_data(index)) == 0)
     {
-        transition_out_with_transition_type(0, _screen_transition_type_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         return;
     }
     widget = get_child_widget(_gui_text, _string_id_global__player_name);
     if (widget)
         ((c_gui_text_widget *)widget)->set_text(info->host.name);
     text[0] = 0;
-    if (info->client.appearance.player_model_choice == 1)
+    if (info->client.appearance.player_model_choice == _player_model_choice_elite)
         found = user_interface_global_string_get_unchecked(198, text);
     else
         found = user_interface_global_string_get_unchecked(197, text);

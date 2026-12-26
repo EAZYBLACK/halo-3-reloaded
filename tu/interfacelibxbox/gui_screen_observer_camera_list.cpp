@@ -68,7 +68,7 @@ void c_observer_camera_list_screen::update(unsigned long current_milliseconds)
         m_camera_list_datasource->populate(player_index);
     if ((!game_is_playback() || player_index == -1)
         && ((m_user_index != -1 && tls_player_mapping_globals()->output_user_unit_mapping[m_user_index] != -1) || player_index == -1))
-        transition_out_with_transition_type(0, _screen_transition_type_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
 }
 
 bool c_camera_list_datasource::initialize(long name, long player_index)

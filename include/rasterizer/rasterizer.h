@@ -6,6 +6,13 @@
 #include "rasterizer/rasterizer_vertex_definitions.h"
 #include "render_methods/render_method_definitions.h"
 
+enum e_lens_flare_occlusion_rendering_types
+{
+    _lens_flare_occlusion_type_occlusion = 0,
+    _lens_flare_occlusion_type_conditional,
+    k_number_of_lens_flare_occlusion_types
+};
+
 // Static rasterizer interface.
 
 struct D3DDevice;
@@ -103,6 +110,7 @@ public:
         _alpha_blend_inv_alpha_blend,
         _alpha_blend_motion_blur_static,
         _alpha_blend_motion_blur_inhibit,
+        k_number_of_alpha_blend_modes
     };
 
     enum e_separate_alpha_blend_mode
@@ -112,6 +120,7 @@ public:
         _separate_alpha_blend_additive,
         _separate_alpha_blend_multiply,
         _separate_alpha_blend_to_constant,
+        k_number_of_separate_alpha_blend_modes
     };
 
     enum e_z_buffer_mode
@@ -124,6 +133,7 @@ public:
         _z_buffer_mode_shadow_apply,
         _z_buffer_mode_decals,
         _z_buffer_mode_debug_geometry,
+        k_number_of_z_buffer_modes
     };
 
     enum e_stencil_mode
@@ -145,6 +155,8 @@ public:
         _stencil_mode_glass_decals_write,
         _stencil_mode_glass_decals_read,
         _stencil_mode_object_rendering,
+        _stencil_mode_tron_read_pc,
+        k_number_of_stencil_modes
     };
     static e_stencil_mode g_current_stencil_mode;
 

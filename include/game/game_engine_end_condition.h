@@ -6,25 +6,32 @@
 enum e_game_engine_end_condition
 {
     _game_engine_end_default = 0,
-    _game_engine_game_end_scripting = 1,
-    _game_engine_round_end_team_scoring = 5,
-    _game_engine_round_end_scoring = 6,
-    _game_engine_game_end_rounds = 7,
-    _game_engine_game_end_rounds_team_early_victory = 8,
-    _game_engine_game_end_rounds_early_victory = 9,
-    _game_engine_game_end_rounds_exceeded = 10,
-    _game_engine_round_end_time_ran_out = 11,
-    _game_engine_game_end_external = 12,
-    _game_engine_game_end_invalid_team_mapping = 13,
-    _game_engine_game_end_exceeded_maximum_rounds = 15,
-    game_engine_end_condition_juggernaut_out_of_lives = 17,
-    game_engine_end_condition_lone_juggernaut = 18,
+    _game_engine_game_end_scripting,
+    _game_engine_should_end_not_enough_living,
+    _game_engine_should_end_all_dead,
+    _game_engine_should_end_current_engine_override,
+    _game_engine_round_end_team_scoring,
+    _game_engine_round_end_scoring,
+    _game_engine_game_end_rounds,
+    _game_engine_game_end_rounds_team_early_victory,
+    _game_engine_game_end_rounds_early_victory,
+    _game_engine_game_end_rounds_exceeded,
+    _game_engine_round_end_time_ran_out,
+    _game_engine_game_end_external,
+    _game_engine_game_end_invalid_team_mapping,
+    _game_engine_game_end_due_to_automation,
+    _game_engine_game_end_exceeded_maximum_rounds,
+    _game_engine_round_end_juggernaut_left,
+    game_engine_end_condition_juggernaut_out_of_lives,
+    game_engine_end_condition_lone_juggernaut,
     // March k_game_engine_end_conditions[20] "round_end_infection" (Sept drops March [19], shifting 19+ down one).
-    _game_engine_round_end_infection = 19,
+    _game_engine_round_end_infection,
     // Side-switch CTF ends the round when the defending team is eliminated (c_ctf_engine::update).
-    _game_engine_round_end_ctf_sides = 20,
-    _game_engine_round_end_editor_change_mode = 22,
-    _game_engine_round_end_vip_killed = 23
+    _game_engine_round_end_ctf_sides,
+    _game_engine_round_end_editor_reset,
+    _game_engine_round_end_editor_change_mode,
+    _game_engine_round_end_vip_killed,
+    k_game_engine_game_end_condition_count
 };
 
 #endif

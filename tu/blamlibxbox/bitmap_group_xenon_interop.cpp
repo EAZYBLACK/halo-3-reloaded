@@ -4,6 +4,7 @@
 #include <xgraphics.h>
 #include <ppcintrinsics.h>
 #include <stdlib.h>
+#include "bitmaps/bitmap_data.h"
 #include "tag_files/tag_types.h"
 #include "tag_files/tag_api_interop.h"
 
@@ -55,20 +56,20 @@ void bitmap_xenon_texture_build_header(const s_render_texture_format *texture,D3
  UINT base_size=0;
  UINT mip_size=0;
  switch(texture->bitmap_type) {
- case 0:
+ case _bitmap_type_2d:
   XGSetTextureHeader(texture->width >> first_level, texture->height >> first_level, texture->mipmap_count_including_highest - first_level, 4, format, D3DPOOL_DEFAULT, 0,
       mip_offset, 0, (D3DTexture *)header, &base_size, &mip_size);
   break;
- case 1:
+ case _bitmap_type_3d:
   XGSetVolumeTextureHeader(texture->width >> first_level, texture->height >> first_level,
       (texture->depth >> first_level) > 1 ? (texture->depth >> first_level) : 1, texture->mipmap_count_including_highest - first_level, 4, format, D3DPOOL_DEFAULT, 0, mip_offset,
       (D3DVolumeTexture *)header, &base_size, &mip_size);
   break;
- case 2:
+ case _bitmap_type_cube_map:
   XGSetCubeTextureHeader(texture->width >> first_level, texture->mipmap_count_including_highest - first_level, 4, format, D3DPOOL_DEFAULT, 0,
       mip_offset, (D3DCubeTexture *)header, &base_size, &mip_size);
   break;
- case 3:
+ case _bitmap_type_array:
   XGSetArrayTextureHeader(texture->width >> first_level, texture->height >> first_level, texture->depth, texture->mipmap_count_including_highest - first_level, 4,
       format, D3DPOOL_DEFAULT, 0, mip_offset, 0, (D3DArrayTexture *)header, &base_size, &mip_size);
   break;
@@ -103,8 +104,8 @@ void initialize_xenon_texture_interleaved_header_internal(const s_render_texture
  long mip_offset=tiled ? (long)0x80000000 : -1;
  UINT base_size;
  UINT mip_size;
- if(texture->bitmap_type!=0) {
-  if(texture->bitmap_type!=2) {
+ if(texture->bitmap_type!=_bitmap_type_2d) {
+  if(texture->bitmap_type!=_bitmap_type_cube_map) {
    XGSetArrayTextureHeaderPair(0, mip_offset, width, texture->height, texture->depth, texture->mipmap_count_including_highest, 4, format, 0, 0, 0, (D3DTexture *)header,
        texture2->width, texture2->height, texture2->depth, texture2->mipmap_count_including_highest, 4, format2, 0, 0, 0, (D3DTexture *)header2, &base_size, &mip_size);
   } else {

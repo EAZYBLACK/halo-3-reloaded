@@ -265,19 +265,19 @@ e_network_read_result c_replication_event_manager_view::read_from_packet(
     s_replication_incoming_request *requests,
     long *out_number_of_requests)
 {
-    long result = 0;
+    long result = _network_read_result_ok;
     long count = 0;
 
     if (m_fatal_error)
     {
-        result = 2;
+        result = _network_read_result_discard;
     }
 
-    while (result == 0 && packet->read_bool("event-exists"))
+    while (result == _network_read_result_ok && packet->read_bool("event-exists"))
     {
         if (count >= maximum_number_of_requests)
         {
-            result = 3;
+            result = _network_read_result_corrupt;
             break;
         }
 
@@ -302,7 +302,7 @@ e_network_read_result c_replication_event_manager_view::read_from_packet(
 
             result = m_event_manager->m_client->c_simulation_event_handler::read_incoming_event(
                 event_type, entity_reference_indices, 1, &block_count, blocks, packet);
-            if (result == 0)
+            if (result == _network_read_result_ok)
             {
                 s_replication_incoming_request *request = &requests[count];
                 count++;
@@ -318,7 +318,7 @@ e_network_read_result c_replication_event_manager_view::read_from_packet(
         }
         else
         {
-            result = 3;
+            result = _network_read_result_corrupt;
         }
     }
 

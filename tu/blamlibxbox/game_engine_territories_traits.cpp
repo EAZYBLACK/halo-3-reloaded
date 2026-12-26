@@ -56,7 +56,7 @@ void c_game_engine_king_variant::set(const c_game_engine_king_variant *variant)
     if (moving_hill_order <= 1)
         m_moving_hill_order = (signed char)moving_hill_order;
     else
-        m_moving_hill_order = 1;
+        m_moving_hill_order = _koth_moving_hill_order_sequential;
     signed char points = variant->m_inside_hill_points;
     if (points < -10 || points > 10)
         m_inside_hill_points = 1;
@@ -87,7 +87,7 @@ void c_game_engine_king_variant::set(const s_game_engine_king_variant_definition
     if ((unsigned long)team_scoring <= 3)
         m_team_scoring_method = (short)team_scoring;
     else
-        m_team_scoring_method = 0;
+        m_team_scoring_method = _team_scoring_method_sum;
     m_flags.set(_king_opaque_hill, (definition->flags & 1) != 0);
     short score_to_win = definition->score_to_win;
     if (score_to_win < 0 || score_to_win > 1000)
@@ -101,7 +101,7 @@ void c_game_engine_king_variant::set(const s_game_engine_king_variant_definition
     if ((unsigned long)moving_hill_order <= 1)
         m_moving_hill_order = (signed char)moving_hill_order;
     else
-        m_moving_hill_order = 1;
+        m_moving_hill_order = _koth_moving_hill_order_sequential;
     signed char points = definition->inside_hill_points;
     if (points < -10 || points > 10)
         m_inside_hill_points = 1;

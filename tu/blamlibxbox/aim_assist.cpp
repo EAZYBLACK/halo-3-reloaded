@@ -642,7 +642,7 @@ void aim_assist_object_get_translational_velocity(long object_index, bool shared
             object_get_center_of_mass(object_index,&origin);
             if (object_get_early_mover_local_space_velocity(object_index,&origin,&inherited_velocity,&inherited_angular_velocity,false,false))
                 *early_mover_index=object_early_mover_local_space_index(object_index);
-            else if (biped->biped.physics.get_mode()==1)
+            else if (biped->biped.physics.get_mode()==c_character_physics_component::_mode_ground)
             {
                 long local_object_index=biped->biped.physics.get_mode_ground()->get_support_object_index();
                 if (local_object_index!=-1)
@@ -666,7 +666,7 @@ void aim_assist_object_get_translational_velocity(long object_index, bool shared
                 }
             }
             object_get_velocities(object_index,translational_velocity,0);
-            if (biped->biped.physics.get_mode()==1 && !motor_system_in_airborne_state(object_index))
+            if (biped->biped.physics.get_mode()==c_character_physics_component::_mode_ground && !motor_system_in_airborne_state(object_index))
             {
                 const real_vector3d *ground_plane=biped->biped.physics.get_mode_ground()->get_ground_plane();
                 real_vector3d normal_velocity;
@@ -913,7 +913,7 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
     weapon_definition *definition = (weapon_definition *)tag_get('weap', weapon->definition_index);
     query->flags = flags;
     query->melee_only = weapon_is_melee_only(primary_weapon_index);
-    if (object_get_type(unit_index) != 1
+    if (object_get_type(unit_index) != _object_type_vehicle
         || !weapon_get_trigger_position(primary_weapon_index, 0, &query->position))
         object_get_origin(unit_index, &query->position);
     if (query->melee_only)

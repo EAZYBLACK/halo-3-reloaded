@@ -78,6 +78,7 @@
 #include "interface/list_widget_definition.h"
 #include "interface/gui_screens/player_select/player_select_screen_message.h"
 #include "tag_files/string_ids.h"
+#include "interface/user_interface_timespan_format_types.h"
 
 struct utf8;
 enum e_matchmaking_search_preference;
@@ -389,7 +390,7 @@ bool parse_xml_give_up_timer(void *context, wchar_t *buffer, long buffer_length)
     if (screen) {
         c_static_wchar_string<1024> text;
         if (screen->m_current_progress.type == 2) {
-            user_interface_get_timespan_string(screen->m_current_progress.give_up_time, 2, false, &text);
+            user_interface_get_timespan_string(screen->m_current_progress.give_up_time, _user_interface_timespan_format_minutes_seconds, false, &text);
         }
         if (text.length() > 0) {
             text.copy_to(buffer, buffer_length);
@@ -515,10 +516,10 @@ void c_gui_screen_matchmaking_searching::update_status()
             _string_id_gui__status_search_stage_setting_up_match);
         set_text_widget_string_id(_string_id_gui__status, _string_id_gui__status_setting_up_match);
     }
-    text_visible = (::user_interface_matchmaking_squad_get_search_preference() != 0);
+    text_visible = (::user_interface_matchmaking_squad_get_search_preference() != _matchmaking_search_preference_none);
     h = get_child_widget(_gui_text, _string_id_gui__search_preference);
     if (h != 0) h->set_visible(text_visible);
-    bitmap_visible = (::user_interface_matchmaking_squad_get_search_preference() != 0);
+    bitmap_visible = (::user_interface_matchmaking_squad_get_search_preference() != _matchmaking_search_preference_none);
     h = get_child_widget(_gui_bitmap, _string_id_gui__search_preference);
     if (h != 0) h->set_visible(bitmap_visible);
 }
@@ -817,12 +818,12 @@ bool c_gui_screen_matchmaking_searching::handle_dialog_result(const c_dialog_res
     bool dialog_handled = false;
     switch (dialog_result_message->get_dialog_name()) {
     case k_matchmaking_back_out_member_dialog:
-        if (dialog_result_message->get_dialog_result() == 0)
+        if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             user_interface_leave_squad(dialog_handled);
         dialog_handled = true;
         break;
     case k_matchmaking_back_out_leader_dialog:
-        if (dialog_result_message->get_dialog_result() == 0)
+        if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             network_life_cycle_abort_matchmaking();
         dialog_handled = true;
         break;
@@ -830,7 +831,7 @@ bool c_gui_screen_matchmaking_searching::handle_dialog_result(const c_dialog_res
     if (!dialog_handled) {
         dialog_handled = false;
         if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
-            if (dialog_result_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
                 content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
             dialog_handled = true;
         }
@@ -961,7 +962,7 @@ bool parse_xml_matchmaking_searching_callback(e_parse_xml_stat parse_xml_stat, v
             break;
         case _xml_stat_give_up_timer:
             if (progress->type == 2)
-                user_interface_get_timespan_string(progress->give_up_time, 2, false, &text);
+                user_interface_get_timespan_string(progress->give_up_time, _user_interface_timespan_format_minutes_seconds, false, &text);
             break;
         case _xml_stat_search_preference:
             if (progress->search_preference != 1) {
@@ -1014,9 +1015,9 @@ bool c_gui_screen_matchmaking_searching::handle_controller_input_message(const c
     s_life_cycle_matchmaking_progress progress;
     network_life_cycle_get_matchmaking_progress(&progress);
     g_user_interface_matchmaking_progress = progress;
-    if (message->get_event_type() == 13) {
+    if (message->get_event_type() == _event_type_button_press) {
         switch (message->get_component()) {
-        case 1:
+        case _controller_component_button_b:
             if (progress.type == 1 || progress.type == 2) {
                 long dialog = ::network_life_cycle_squad_local_peer_is_leader() ? k_matchmaking_back_out_leader_dialog : k_matchmaking_back_out_member_dialog;
                 c_load_dialog_screen_message *load = (c_load_dialog_screen_message *)::user_interface_malloc_tracked(
@@ -1033,7 +1034,7 @@ bool c_gui_screen_matchmaking_searching::handle_controller_input_message(const c
                 handled = true;
             }
             break;
-        case 3:
+        case _controller_component_button_y:
             if ((progress.type == 1 || progress.type == 2) && online_is_connected_to_live())
                 online_guide_show_friends_ui(message->get_controller());
             break;

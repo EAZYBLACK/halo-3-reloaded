@@ -217,7 +217,7 @@ unsigned short teams_in_hill_from_players_in_hill(unsigned short players_in_hill
     for (long player_index = 0; player_index < 16; ++player_index) {
         if (players_in_hill & (1 << player_index)) {
             player_datum *player = (player_datum *)datum_try_and_get_absolute(player_data, player_index);
-            if (player && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 16)
+            if (player && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_maximum_teams)
                 teams_in_hill |= 1 << player->configuration.host.team_index;
         }
     }
@@ -506,7 +506,7 @@ static __forceinline long king_nav_player_index(long user_index)
 static __forceinline float king_nav_height(const c_area *area)
 {
     float result = 0.0f;
-    if (area->m_boundary_data.shape == 2 || area->m_boundary_data.shape == 3)
+    if (area->m_boundary_data.shape == _shape_cylinder || area->m_boundary_data.shape == _shape_box)
         result = area->m_boundary_data.positive_height;
     return result;
 }
@@ -642,7 +642,7 @@ void king_engine_handle_hill_messages(long old_players_in_hill, long new_players
         king_engine_player_iterator_begin(&iterator);
         while (iterator.next()) {
             player_datum *player = (player_datum *)iterator.datum;
-            if (player->ticks_on_hill != 0 && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 16
+            if (player->ticks_on_hill != 0 && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_maximum_teams
                 && (new_teams & (1 << player->configuration.host.team_index)) != 0) {
                 player_index = iterator.iterator.index;
                 break;
@@ -661,7 +661,7 @@ void king_engine_handle_hill_messages(long old_players_in_hill, long new_players
         king_engine_player_iterator_begin(&iterator);
         while (iterator.next()) {
             player_datum *player = (player_datum *)iterator.datum;
-            if (player->ticks_on_hill != 0 && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 16) {
+            if (player->ticks_on_hill != 0 && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_maximum_teams) {
                 s_game_engine_event_data event;
                 king_engine_initialize_event(6, ((game_engine_has_teams() ? -1 : 0) & 4) + 2, &event);
                 king_engine_set_event_cause_player_and_team(iterator.iterator.index, &event);
@@ -744,7 +744,7 @@ void c_king_engine::player_killed_player(
             ++king_globals_get()->hill_kills[absolute_index];
             if (king_globals_get()->hill_kills[absolute_index] == 5) {
                 long event = 0;
-                ::game_engine_award_medal(32, absolute_index, killing_player_index, dead_player_index, (int *)(&event));
+                ::game_engine_award_medal(_game_results_medal_koth_kill_defence_5, absolute_index, killing_player_index, dead_player_index, (int *)(&event));
             }
         } else {
             king_globals_get()->hill_kills[absolute_index] = 0;
@@ -770,7 +770,7 @@ void king_engine_update_scoring(void)
             player_datum *player = (player_datum *)iterator.datum;
             if (player->ticks_on_hill != 0) {
                 players_in_hill |= 1 << (unsigned char)iterator.iterator.index;
-                if (has_teams && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 8)
+                if (has_teams && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_multiplayer_team_count)
                     teams_in_hill |= 1 << player->configuration.host.team_index;
             }
         }
@@ -808,7 +808,7 @@ void king_engine_update_scoring(void)
                     if (player->configuration.host.team_index == team && *ticks != 0) {
                         bool best = true;
                         long player_index = player_iterator.iterator.index;
-                        if (king_variant->m_team_scoring_method == 3) {
+                        if (king_variant->m_team_scoring_method == _team_scoring_method_custom) {
                             c_player_with_unit_iterator other;
                             king_engine_player_iterator_begin(&other);
                             while (other.next()) {
@@ -824,7 +824,7 @@ void king_engine_update_scoring(void)
                         }
                         if (best) {
                             game_engine_adjust_player_score(player_index, points);
-                            if (king_variant->m_team_scoring_method == 3) {
+                            if (king_variant->m_team_scoring_method == _team_scoring_method_custom) {
                                 *ticks = 1;
                                 break;
                             }

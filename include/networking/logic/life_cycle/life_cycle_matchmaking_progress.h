@@ -6,7 +6,13 @@
 
 enum e_life_cycle_matchmaking_progress_type
 {
-    _life_cycle_matchmaking_progress_configuring_match = 4,
+    _life_cycle_matchmaking_progress_none = 0,
+    _life_cycle_matchmaking_progress_searching_for_match,
+    _life_cycle_matchmaking_progress_assembling_match,
+    _life_cycle_matchmaking_progress_setting_up_match,
+    _life_cycle_matchmaking_progress_configuring_match,
+    _life_cycle_matchmaking_progress_post_match,
+    k_life_cycle_matchmaking_progress_type_count
 };
 
 

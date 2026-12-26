@@ -191,7 +191,7 @@ static __forceinline bool motor_task_conflicts(const c_motor_task *task, short r
 }
 static __forceinline bool motor_task_program_default(const c_motor_task *task)
 {
-    return motor_task_valid(task) && task->task == 0;
+    return motor_task_valid(task) && task->task == _motor_task_default;
 }
 static __forceinline bool animation_manager_validate_mode(const c_animation_manager *manager, long mode_name)
 {
@@ -233,18 +233,18 @@ c_animation_channel *motor_animation_resource_get_channel(long mover_index, e_mo
         count = (short)layout->m_component_data[1].count;
     }
     switch (resource) {
-    case 0:
+    case _motor_resource_state:
         result = object_get_block(object);
         break;
-    case 1:
+    case _motor_resource_overlay:
         if (count > 2)
             result = &((short *)object_get_block(object)->get_mixing_board_animation_channel(0))[g_mixing_board_component_sizes[1]];
         break;
-    case 2:
+    case _motor_resource_primary_impulse:
         if (count > 0)
             result = object_get_block(object)->get_mixing_board_animation_channel(0);
         break;
-    case 3:
+    case _motor_resource_secondary_impulse:
         if (count > 1)
             result = &((char *)object_get_block(object)->get_mixing_board_animation_channel(0))[g_mixing_board_component_sizes[1]];
         break;
@@ -1481,7 +1481,7 @@ c_motor_task *motor_task_execute_state_change_settings(long mover_index, e_motor
         motor_animation_execute_state_change_settings(mover_index, state_change_settings, force))
     {
         result = motor_task_new(mover_index, _motor_resource_state, 1, resource_mask, task_type, action_type);
-        if (result != 0 && task_type == 0)
+        if (result != 0 && task_type == _motor_task_default)
             motor_animation_system_event(mover_index, result, _motor_event_started_animation);
     }
     return result;

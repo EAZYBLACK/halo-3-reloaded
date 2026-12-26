@@ -49,7 +49,7 @@ public:
     e_window_index get_render_window_for_screen(c_gui_screen_widget *screen)
     {
         e_window_index result = k_no_window;
-        for (long window_index = 0; window_index < 5; ++window_index)
+        for (long window_index = 0; window_index < k_number_of_render_windows; ++window_index)
             for (long screen_index = 0; screen_index < m_current_channel_count[window_index]; ++screen_index)
                 if (screen == m_channels[window_index][screen_index])
                 {

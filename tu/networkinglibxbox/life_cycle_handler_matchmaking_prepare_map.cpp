@@ -187,7 +187,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::exit(c_life_cycle_state
         c_matchmaking_quality *quality = manager->get_matchmaking_quality();
         long prepare_map_time = prepare_map_network_time_since(m_prepare_map_start_time) / 1000;
         quality->set_prepare_map_time(prepare_map_time);
-        if (next_handler->get_state() != 15)
+        if (next_handler->get_state() != _life_cycle_state_in_match)
         {
             c_network_session_parameters *parameters = session->get_session_parameters();
             if (parameters->m_parameters.matchmaking_abort_requested.get_allowed() && *parameters->m_parameters.matchmaking_abort_requested.get())
@@ -297,7 +297,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_veto(s_replicate
                     progress->current_game_map_index = next_game_index;
                     m_flags.m_storage = (unsigned char)(m_flags.m_storage | 1);
                 }
-                progress->state = 2;
+                progress->state = _matchmaking_configuring_match_vetoed_loading;
             }
             else
             {
@@ -307,7 +307,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_veto(s_replicate
                 else
                     value = GetTickCount();
                 m_countdown_start_time = value;
-                progress->state = 4;
+                progress->state = _matchmaking_configuring_match_veto_failed_countdown;
             }
         }
     }
@@ -334,19 +334,19 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_countdown(s_repl
     {
         switch (progress->state)
         {
-        case 5:
+        case _matchmaking_configuring_match_vetoed_countdown:
         {
             unsigned long start_time = m_countdown_start_time;
             progress->countdown_timer = prepare_map_countdown_remaining(start_time, g_network_configuration.prepare_map_vetoed_countdown_timer_seconds);
             break;
         }
-        case 4:
+        case _matchmaking_configuring_match_veto_failed_countdown:
         {
             unsigned long start_time = m_countdown_start_time;
             progress->countdown_timer = prepare_map_countdown_remaining(start_time, g_network_configuration.prepare_map_veto_failed_countdown_timer_seconds);
             break;
         }
-        case 3:
+        case _matchmaking_configuring_match_countdown:
         {
             unsigned long start_time = m_countdown_start_time;
             progress->countdown_timer = prepare_map_countdown_remaining(start_time, g_network_configuration.prepare_map_countdown_timer_seconds);
@@ -424,7 +424,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::enter(c_life_cycle_stat
         m_flags.set(_matchmaking_prepare_map_request_next_game_and_map_bit, true);
     }
     ::network_group_session_set_disable_host_election(3);
-    if (g_network_join_data.join_queue_mode != 4)
+    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_match)
         network_join_flush_join_queue();
     g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
 }
@@ -496,19 +496,19 @@ static __forceinline void prepare_map_start_loading_countdown(
         if (hopper_map->veto_allowed)
         {
             if (progress->current_game_map_index >= 3)
-                progress->state = 3;
+                progress->state = _matchmaking_configuring_match_countdown;
             else
             {
-                progress->state = 1;
+                progress->state = _matchmaking_configuring_match_veto;
                 progress->current_veto_count = 0;
                 progress->max_veto_count = membership->get_player_count();
             }
         }
         else
-            progress->state = 3;
+            progress->state = _matchmaking_configuring_match_countdown;
     }
     else
-        progress->state = 5;
+        progress->state = _matchmaking_configuring_match_vetoed_countdown;
 }
 
 // @address 0x402678 ?update_loading@c_life_cycle_state_handler_matchmaking_prepare_map@@AAAXPAUs_replicated_life_cycle_matchmaking_progress_configuring_match@@@Z
@@ -554,14 +554,14 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_loading(s_replic
                 }
                 switch (peer->properties.peer_map_status)
                 {
-                case 0:
+                case _network_session_map_status_none:
                     percent = 0;
                     loaded = false;
                     break;
-                case 1:
+                case _network_session_map_status_failed:
                     failed_peers |= 1 << peer_index;
                     break;
-                case 2:
+                case _network_session_map_status_precaching:
                     if (percent > peer->properties.peer_map_progress_percentage)
                         percent = peer->properties.peer_map_progress_percentage;
                     loaded = false;
@@ -718,16 +718,16 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update()
             }
             switch (progress.state)
             {
-            case 0:
-            case 2:
+            case _matchmaking_configuring_match_loading:
+            case _matchmaking_configuring_match_vetoed_loading:
                 update_loading(&progress);
                 break;
-            case 1:
+            case _matchmaking_configuring_match_veto:
                 update_veto(&progress);
                 break;
-            case 3:
-            case 4:
-            case 5:
+            case _matchmaking_configuring_match_countdown:
+            case _matchmaking_configuring_match_veto_failed_countdown:
+            case _matchmaking_configuring_match_vetoed_countdown:
                 update_countdown(&progress);
                 break;
             default:

@@ -13,7 +13,9 @@ enum e_pureform
 
 enum e_morph_priority
 {
-    _morph_priority_behavior = 0
+    _morph_priority_behavior = 0,
+    _morph_priority_order_change,
+    k_morph_priority_count
 };
 
 #endif // AI_PUREFORM_TYPES_H

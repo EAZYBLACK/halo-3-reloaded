@@ -12,6 +12,22 @@ extern const real_point3d *global_origin3d;      // math/real_math.h
 
 enum e_ai_action_result { _ai_action_in_progress, _ai_action_finished, _ai_action_failed };
 
+// values of c_ai_action::m_ai_action
+enum e_ai_action
+{
+    _ai_action_none = 0,
+    _ai_action_posture,
+    _ai_action_corner,
+    _ai_action_perch,
+    _ai_action_land,
+    _ai_action_animation,
+    _ai_action_stow,
+    _ai_action_draw,
+    _ai_action_berserk,
+    _ai_action_face,
+    k_ai_action_count
+};
+
 // 0x30-byte pending unit action (actor_datum + 0x688, c_destination_orders + 0x38). Methods as in the March 2007
 // debug build (asserts name ai\ai_actions.cpp); execute and get_entry_point are out of line in ai_actions.cpp.
 // type selects the action: 1 posture, 2 corner, 3 perch, 4 land, 5 animation, 9 ticks countdown.
@@ -20,7 +36,7 @@ class c_ai_action
 public:
     __forceinline void clear()
     {
-        m_ai_action = 0;
+        m_ai_action = _ai_action_none;
         m_point_valid = false;
         m_pad0 = false;
         m_ticks = 0;
@@ -29,10 +45,10 @@ public:
         m_point.set(global_origin3d, -1, -1);
         m_alignment.clear();
     }
-    __forceinline bool valid() { return m_ai_action != 0; }
+    __forceinline bool valid() { return m_ai_action != _ai_action_none; }
     __forceinline bool setup_corner(const c_ai_point3d *anchor_point, const c_ai_direction *anchor_alignment, short corner_type, bool corner_open)
     {
-        m_ai_action = 2;
+        m_ai_action = _ai_action_corner;
         m_point_valid = anchor_point != 0;
         if (anchor_point)
             m_point = *anchor_point;
@@ -46,7 +62,7 @@ public:
     }
     __forceinline bool setup_posture(const c_ai_point3d *anchor_point, const c_ai_direction *anchor_alignment, long posture_name)
     {
-        m_ai_action = 1;
+        m_ai_action = _ai_action_posture;
         m_point_valid = anchor_point != 0;
         if (anchor_point)
             m_point = *anchor_point;
@@ -62,7 +78,7 @@ public:
         bool result = false;
         if (anchor_point && anchor_normal)
         {
-            m_ai_action = 3;
+            m_ai_action = _ai_action_perch;
             m_point_valid = true;
             m_point = *anchor_point;
             m_alignment.to_vector(anchor_normal);
@@ -75,7 +91,7 @@ public:
         bool result = false;
         if (anchor_point)
         {
-            m_ai_action = 4;
+            m_ai_action = _ai_action_land;
             m_point_valid = true;
             m_point = *anchor_point;
             m_alignment.clear();
@@ -85,7 +101,7 @@ public:
     }
     __forceinline bool setup_animation(const c_ai_direction *alignment, long animation_name)
     {
-        m_ai_action = 5;
+        m_ai_action = _ai_action_animation;
         m_point_valid = false;
         if (alignment)
             m_alignment = *alignment;

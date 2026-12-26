@@ -149,6 +149,7 @@ class c_rasterizer;
 #include "rasterizer/rasterizer_textures_cache.h"
 #include "rasterizer/rasterizer.h"
 #include "rasterizer/rasterizer_sampler_texture_calls.h"
+#include "game/director_perspective_types.h"
 
 
 
@@ -249,7 +250,7 @@ extern "C" void particle_system_begin_view(int user_index)
     for (long list_index = 0; list_index < 4; list_index++)
         g_particle_system_lists[list_index].count = 0;
     valid_user = 0;
-    if (user_index != -1 && g_director_globals->director_info[user_index].perspective == 0)
+    if (user_index != -1 && g_director_globals->director_info[user_index].perspective == _director_perspective_first_person)
         valid_user = 1;
     filtered_user = valid_user ? user_index : -1;
     iteration_state.iterator.absolute_index = -1;
@@ -551,7 +552,7 @@ void render_texture_camera_dispose(void)
 void render_texture_camera_attach_to_object(long object_index, long marker_id)
 {
     if (object_try_and_get_and_verify_type(object_index, (unsigned long)-1)) {
-        g_render_texture_camera_globals->position_type = 0;
+        g_render_texture_camera_globals->position_type = _texture_camera_type_marker_id;
         g_render_texture_camera_globals->object_index = object_index;
         g_render_texture_camera_globals->marker_index = marker_id;
         g_render_texture_camera_globals->position_offset_point.x = 0.0f;
@@ -565,7 +566,7 @@ static const float render_player_view_radians_per_degree = 0.017453292f;
 // @address 0x464188 render_texture_camera_set_fov
 void render_texture_camera_set_fov(float vertical_field_of_view_degrees)
 {
-    g_render_texture_camera_globals->fov_type = 0;
+    g_render_texture_camera_globals->fov_type = _texture_camera_fov_fixed;
     float clamped = 1.0f;
     if (vertical_field_of_view_degrees > clamped) {
         clamped = 179.9f;
@@ -592,10 +593,10 @@ void render_texture_camera_set_object_marker(long object_index, long marker_id, 
         internal_object_get_markers_by_string_id(object_index, marker_id, &marker, 1, false))
     {
         g_render_texture_camera_globals->active = true;
-        g_render_texture_camera_globals->position_type = 0;
-        g_render_texture_camera_globals->target_type = 1;
-        g_render_texture_camera_globals->orientation_type = 1;
-        g_render_texture_camera_globals->projection_type = 0;
+        g_render_texture_camera_globals->position_type = _texture_camera_type_marker_id;
+        g_render_texture_camera_globals->target_type = _texture_camera_type_position;
+        g_render_texture_camera_globals->orientation_type = _texture_camera_orientation_position_marker;
+        g_render_texture_camera_globals->projection_type = _texture_camera_projection_projective;
         g_render_texture_camera_globals->object_index = object_index;
         g_render_texture_camera_globals->marker_index = marker_id;
         g_render_texture_camera_globals->position_offset_point.x = 0.0f;
@@ -617,11 +618,11 @@ void render_texture_camera_set_position_and_direction(bool enable, const real_po
     real_vector3d *camera_forward = &texture_camera_globals->camera_forward;
     real_vector3d *camera_up = &texture_camera_globals->camera_up;
     // match: 0x4642c8: the first store goes through the thread-local global to keep the address-register order
-    g_render_texture_camera_globals->position_type = 1;
-    texture_camera_globals->target_type = 1;
+    g_render_texture_camera_globals->position_type = _texture_camera_type_position;
+    texture_camera_globals->target_type = _texture_camera_type_position;
     real_point3d *camera_position = &texture_camera_globals->position;
-    texture_camera_globals->orientation_type = 3;
-    texture_camera_globals->projection_type = 0;
+    texture_camera_globals->orientation_type = _texture_camera_orientation_explicit;
+    texture_camera_globals->projection_type = _texture_camera_projection_projective;
     *camera_position = *position;
     texture_camera_globals->position_offset_point.x = 0.0f;
     texture_camera_globals->position_offset_point.y = 0.0f;
@@ -742,7 +743,7 @@ static __forceinline void render_player_view_object_pop()
 
 void c_player_view::render_albedo_decals(bool render_object_decals, bool render_structure_decals)
 {
-    ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)1);
+    ::c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     c_rasterizer::begin_high_quality_blend();
     if (render_object_decals) {
         int enabled = 1;
@@ -777,7 +778,7 @@ extern "C" bool rasterizer_end_albedo(const rectangle2d *resolve_rectangle)
 void c_player_view::submit_occlusion_tests(bool occlusion, bool conditional)
 {
     if (screenshot_globals_get()->in_progress) return;
-    ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)1);
+    ::c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
     c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
@@ -785,8 +786,8 @@ void c_player_view::submit_occlusion_tests(bool occlusion, bool conditional)
     c_rasterizer::set_render_target(3, (c_rasterizer::e_surface)0);
     c_rasterizer::set_viewport(g_rasterizer_last_rectangles.viewport, 0.0f, 1.0f);
     c_rasterizer::set_scissor_rect(&g_rasterizer_last_rectangles.scissor);
-    if (occlusion) lens_flares_submit_occlusions(user_index, 0);
-    if (conditional) lens_flares_submit_occlusions(user_index, 1);
+    if (occlusion) lens_flares_submit_occlusions(user_index, _lens_flare_occlusion_type_occlusion);
+    if (conditional) lens_flares_submit_occlusions(user_index, _lens_flare_occlusion_type_conditional);
 }
 
 // the render view state the shadow-map pass and the static lighting pass read
@@ -809,18 +810,18 @@ extern "C" void player_view_draw_static_lighting_composite(const c_player_view *
             D3DDevice_SetRenderState_AlphaBlendEnable(g_rasterizer_device, 0);
         }
         c_rasterizer::end_high_quality_blend();
-        ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)2);
+        ::c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_off);
         c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)13);
-        c_rasterizer::set_sampler_address_mode(0, (c_rasterizer::e_sampler_address_mode)(1), (c_rasterizer::e_sampler_address_mode)(1),
-            (c_rasterizer::e_sampler_address_mode)(1));
+        c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp,
+            c_rasterizer::_sampler_address_clamp);
         c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_point);
         c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)14);
-        c_rasterizer::set_sampler_address_mode(1, (c_rasterizer::e_sampler_address_mode)(1), (c_rasterizer::e_sampler_address_mode)(1),
-            (c_rasterizer::e_sampler_address_mode)(1));
+        c_rasterizer::set_sampler_address_mode(1, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp,
+            c_rasterizer::_sampler_address_clamp);
         c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_point);
         c_rasterizer::set_aliased_surface_as_texture(2, (c_rasterizer::e_surface)8);
-        c_rasterizer::set_sampler_address_mode(2, (c_rasterizer::e_sampler_address_mode)(1), (c_rasterizer::e_sampler_address_mode)(1),
-            (c_rasterizer::e_sampler_address_mode)(1));
+        c_rasterizer::set_sampler_address_mode(2, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp,
+            c_rasterizer::_sampler_address_clamp);
         c_rasterizer::set_sampler_filter_mode(2, c_rasterizer::_sampler_filter_point);
         c_rasterizer::draw_fullscreen_quad();
         // match: 0x463cb0: preserve accepted sampler temporary lifetimes through the canonical ABI adapter.
@@ -837,7 +838,7 @@ extern "C" void player_view_draw_static_lighting_composite(const c_player_view *
     }
     bool hdr_alpha_blend = c_screen_postprocess::x_editable_settings.m_postprocess || screenshot_globals_get()->in_progress;
     c_rasterizer::setup_targets_static_lighting(params->m_render_exposure, params->m_illum_render_scale, hdr_alpha_blend, c_camera_fx_values::g_HDR_target_stops, false);
-    ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)0);
+    ::c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
 }
 
 struct structure_camera_fx_palette_entry;
@@ -1104,12 +1105,12 @@ void render_texture_camera_initialize_for_new_map()
     g_render_texture_camera_globals->active = false;
     g_render_texture_camera_globals->bink_is_active = false;
     g_render_texture_camera_globals->dynamic_lights = false;
-    g_render_texture_camera_globals->render_mode = 0;
-    g_render_texture_camera_globals->position_type = 1;
-    g_render_texture_camera_globals->target_type = 1;
-    g_render_texture_camera_globals->orientation_type = 0;
-    g_render_texture_camera_globals->projection_type = 0;
-    g_render_texture_camera_globals->fov_type = 1;
+    g_render_texture_camera_globals->render_mode = _texture_camera_render_default;
+    g_render_texture_camera_globals->position_type = _texture_camera_type_position;
+    g_render_texture_camera_globals->target_type = _texture_camera_type_position;
+    g_render_texture_camera_globals->orientation_type = _texture_camera_orientation_target_auto;
+    g_render_texture_camera_globals->projection_type = _texture_camera_projection_projective;
+    g_render_texture_camera_globals->fov_type = _texture_camera_fov_frame_target;
     set_real_point3d(&g_render_texture_camera_globals->position, 0.0f, 0.0f, 0.0f);
     set_real_point3d(&g_render_texture_camera_globals->position_offset_point, 0.0f, 0.0f, 0.0f);
     set_real_point3d(&g_render_texture_camera_globals->target, 1.0f, 0.0f, 0.0f);
@@ -1287,7 +1288,7 @@ extern "C" bool frame_texture_get_source(long frame_texture_index, s_frame_textu
     out_camera->vertical_field_of_view = globals->vertical_fov_radians;
     bool result;
     switch (frame_texture_index) {
-    case 1: {
+    case _dynamic_render_target_type_texture_camera: {
         result = globals->active;
         if (result) {
             object_datum *position_object = NULL;
@@ -1299,7 +1300,7 @@ extern "C" bool frame_texture_get_source(long frame_texture_index, s_frame_textu
             object_marker target_marker;
 
             switch (globals->position_type) {
-            case 0: {
+            case _texture_camera_type_marker_id: {
                 long object_index = globals->object_index;
                 position_object = (object_datum *)object_try_and_get_and_verify_type(object_index, (unsigned long)-1);
                 if (position_object) {
@@ -1315,13 +1316,13 @@ extern "C" bool frame_texture_get_source(long frame_texture_index, s_frame_textu
                 }
                 break;
             }
-            case 1:
+            case _texture_camera_type_position:
                 add_points3d(&globals->position, &globals->position_offset_point, &out_camera->position);
                 break;
             }
 
             switch (globals->target_type) {
-            case 0: {
+            case _texture_camera_type_marker_id: {
                 long object_index = globals->target_object_index;
                 target_object = (object_datum *)object_try_and_get_and_verify_type(object_index, (unsigned long)-1);
                 if (target_object) {
@@ -1337,7 +1338,7 @@ extern "C" bool frame_texture_get_source(long frame_texture_index, s_frame_textu
                 }
                 break;
             }
-            case 1:
+            case _texture_camera_type_position:
                 target_point = &globals->target;
                 break;
             }
@@ -1345,10 +1346,10 @@ extern "C" bool frame_texture_get_source(long frame_texture_index, s_frame_textu
             if (result) {
                 bool look_at_target = false;
                 switch (globals->orientation_type) {
-                case 0:
+                case _texture_camera_orientation_target_auto:
                     look_at_target = true;
                     break;
-                case 1:
+                case _texture_camera_orientation_position_marker:
                     if (position_marker_valid) {
                         out_camera->forward = position_marker.matrix.forward;
                         out_camera->up = position_marker.matrix.up;
@@ -1356,7 +1357,7 @@ extern "C" bool frame_texture_get_source(long frame_texture_index, s_frame_textu
                         look_at_target = true;
                     }
                     break;
-                case 2:
+                case _texture_camera_orientation_target_marker:
                     if (target_marker_valid) {
                         out_camera->forward = target_marker.matrix.forward;
                         out_camera->up = target_marker.matrix.up;
@@ -1364,11 +1365,11 @@ extern "C" bool frame_texture_get_source(long frame_texture_index, s_frame_textu
                         look_at_target = true;
                     }
                     break;
-                case 3:
+                case _texture_camera_orientation_explicit:
                     out_camera->forward = globals->camera_forward;
                     out_camera->up = globals->camera_up;
                     break;
-                case 4:
+                case _texture_camera_orientation_attached_object_orient:
                     if (position_object) {
                         out_camera->forward = position_object->forward;
                         out_camera->up = position_object->up;
@@ -1393,10 +1394,10 @@ extern "C" bool frame_texture_get_source(long frame_texture_index, s_frame_textu
                 }
 
                 switch (globals->fov_type) {
-                case 0:
+                case _texture_camera_fov_fixed:
                     out_camera->vertical_field_of_view = globals->vertical_fov_radians;
                     break;
-                case 1:
+                case _texture_camera_fov_frame_target:
                     if (target_point && target_object) {
                         float radius = target_object->bounding_sphere_radius * globals->vertical_fov_radians;
                         float distance = render_player_view_distance3d(&out_camera->position, &target_object->bounding_sphere_center);
@@ -1410,7 +1411,7 @@ extern "C" bool frame_texture_get_source(long frame_texture_index, s_frame_textu
         }
         break;
     }
-    case 2:
+    case _dynamic_render_target_type_mirror:
         if (globals->active) {
             result = false;
             break;
@@ -1452,7 +1453,7 @@ extern "C" void player_view_render_lightmap_shadows(c_player_view *p0)
         long r = p0->user_index;
         long unit_index = -1;
         s_director_globals *g = g_director_globals;
-        if (g->director_info[r].perspective == 0)
+        if (g->director_info[r].perspective == _director_perspective_first_person)
         {
             long first_person_unit_index = -1;
             if (r != -1)
@@ -1933,7 +1934,7 @@ void c_player_view::render_first_person()
 
         long user = user_index;
         s_director_globals *g = g_director_globals;
-        if (user != -1 && g->director_info[user].perspective == 0)
+        if (user != -1 && g->director_info[user].perspective == _director_perspective_first_person)
         {
             long unit = player_mapping_globals->output_user_unit_mapping[user];
             if (unit != -1)
@@ -2129,8 +2130,8 @@ extern "C" void tron_effect_resolve_and_process_z_camera(long player_window_inde
     real_rectangle2d texcoords = { x_offset * 0.003125f, x_extent * 0.003125f, y_offset * 0.0052083335f, y_extent * 0.0052083335f };
 #endif
     c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_none);
-    c_screen_postprocess::copy(60, (c_rasterizer::e_surface)53, (c_rasterizer::e_surface)55, (c_rasterizer::e_sampler_filter_mode)1,
-        (c_rasterizer::e_sampler_address_mode)1, global_invalid_dead_point.z, 1000.0f, global_invalid_dead_point.z, 1.0f, &texcoords);
+    c_screen_postprocess::copy(60, (c_rasterizer::e_surface)53, (c_rasterizer::e_surface)55, c_rasterizer::_sampler_filter_point,
+        c_rasterizer::_sampler_address_clamp, global_invalid_dead_point.z, 1000.0f, global_invalid_dead_point.z, 1.0f, &texcoords);
     c_rasterizer::resolve_surface((c_rasterizer::e_surface)55, 0, 0, 0, 0);
 }
 
@@ -2248,8 +2249,8 @@ static __forceinline c_director *render_player_view_get_director(long user)
 static __forceinline bool render_player_view_clear_cooperative_albedo(c_player_view *view)
 {
     return game_is_playback() && game_globals->options.game_mode == 1 &&
-        render_player_view_get_director(view->user_index)->get_type() == 1 &&
-        render_player_view_get_director(view->user_index)->get_camera()->get_type() == 2;
+        render_player_view_get_director(view->user_index)->get_type() == _director_mode_saved_film &&
+        render_player_view_get_director(view->user_index)->get_camera()->get_type() == _camera_mode_flying;
 }
 
 static __forceinline void render_player_view_set_vertex_shader_constant_owned(long start_register, long count, const float *constants)
@@ -2448,8 +2449,8 @@ void c_player_view::render_static_lighting()
         if (c_rasterizer::set_explicit_shaders(shader, _vertex_type_screen, _transfer_vertex_none, _entry_point_default))
         {
             c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)3);
-            c_rasterizer::set_sampler_address_mode(0, (c_rasterizer::e_sampler_address_mode)1, (c_rasterizer::e_sampler_address_mode)1,
-                (c_rasterizer::e_sampler_address_mode)1);
+            c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp,
+                c_rasterizer::_sampler_address_clamp);
             c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_point);
             real_vector4d constants;
             constants.n[0] = (float)pow(2.0, (double)render_debug_depth_render_scale_r);
@@ -2464,7 +2465,7 @@ void c_player_view::render_static_lighting()
     }
     c_rasterizer::disown_vertex_shader_constants(16, 212);
     c_render_globals::set_skinning_constants_owned(false);
-    c_decal_system::render_all((c_decal_definition::e_pass)1);
+    c_decal_system::render_all(c_decal_definition::_pass_post_static_lighting);
     c_rasterizer::begin_high_quality_blend();
 }
 
@@ -2523,7 +2524,7 @@ extern "C" void player_view_render_first_person_effects(c_player_view *view, uns
 
     long user_index = view->user_index;
     s_director_globals *director_globals = (s_director_globals *)g_director_globals;
-    if (user_index != -1 && director_globals->director_info[user_index].perspective == 0)
+    if (user_index != -1 && director_globals->director_info[user_index].perspective == _director_perspective_first_person)
     {
         long player_index = player_mapping_globals->output_user_unit_mapping[user_index];
         if (player_index != -1)

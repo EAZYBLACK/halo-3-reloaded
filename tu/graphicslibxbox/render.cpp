@@ -182,7 +182,7 @@ void render_initialize()
     const unsigned long k_restricted_render_bytes = 0x80000;
     const long k_cached_object_render_state_count = 384;
 #endif
-    g_restricted_render_memory=::_physical_memory_malloc((memory_stage)1, (char const *)(0), k_restricted_render_bytes, 0, (char const *)(0), -1);
+    g_restricted_render_memory=::_physical_memory_malloc(_memory_stage_game_initialize, (char const *)(0), k_restricted_render_bytes, 0, (char const *)(0), -1);
     g_restricted_render_memory_section.initialize(g_restricted_render_memory,k_restricted_render_bytes,32);
     g_restricted_regions[4].initialize(4,&g_restricted_render_memory_section,31,0);
     ::restricted_region_lock_primary(4);

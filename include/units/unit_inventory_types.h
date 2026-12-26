@@ -4,9 +4,11 @@
 enum e_unit_drop_type
 {
     _unit_drop_type_default = 0,
-    _unit_drop_type_delete = 1,
-    _unit_drop_type_dual_primary = 2,
-    _unit_drop_type_dual_secondary = 3
+    _unit_drop_type_delete,
+    _unit_drop_type_dual_primary,
+    _unit_drop_type_dual_secondary,
+    _unit_drop_type_response_to_deletion,
+    k_unit_drop_type_count
 };
 
 enum e_unit_hand

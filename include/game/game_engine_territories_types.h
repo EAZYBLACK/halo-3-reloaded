@@ -4,6 +4,16 @@
 #include "game/game_engine_area_types.h"
 #include "game/game_engine_scoring_globals.h"
 
+// values of s_territory_data::state
+enum e_territory_state
+{
+    _territory_state_normal = 0,
+    _territory_state_locked,
+    _territory_state_contested,
+    _territory_state_capturing,
+    k_number_of_territory_states
+};
+
 struct s_territory_data : c_area
 {
     unsigned short team_capture_time[8];
@@ -12,12 +22,12 @@ struct s_territory_data : c_area
     long state;
     __forceinline s_territory_data()
     {
-        controlling_team_designator = 8;
+        controlling_team_designator = _multiplayer_team_designator_neutral;
         for (long index = 0; index < 8; ++index)
             team_capture_time_in_seconds[index] = 0;
         for (long index = 0; index < 8; ++index)
             team_capture_time[index] = 0;
-        state = 0;
+        state = _territory_state_normal;
     }
     long get_object_index() const { return m_object_index; }
 };

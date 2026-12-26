@@ -6,6 +6,23 @@
 struct s_posture_info;
 s_posture_info *posture_info_get_by_name(int key);
 
+// values of s_activity_info::default_behavior
+enum e_default_behavior
+{
+    _activity_default_stand = 0,
+    _activity_default_crouch,
+    k_activity_default_count
+};
+
+// values of s_activity_info::type
+enum e_activity_type
+{
+    _activity_type_none = 0,
+    _activity_type_behavior,
+    _activity_type_posture,
+    k_activity_type_count
+};
+
 struct s_activity_info {
     long type;
     long default_behavior;

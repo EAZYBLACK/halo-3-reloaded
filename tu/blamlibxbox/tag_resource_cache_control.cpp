@@ -245,12 +245,12 @@ void c_cache_file_tag_resource_runtime_manager::shrink_for_buyback(c_basic_buffe
  {
      if (old_state < new_state)
      {
-         if (new_state == 4)
+         if (new_state == _tag_resource_control_state_valid)
              set_bit(resource_handle & 65535, true);
      }
      else if (new_state < old_state)
      {
-         if (old_state == 4)
+         if (old_state == _tag_resource_control_state_valid)
              set_bit(resource_handle & 65535, false);
      }
  }
@@ -460,12 +460,12 @@ void c_tag_resource_cache_controller::adopt_necessary_resources()
         s_tag_resource_control_datum *datum = (s_tag_resource_control_datum *)(m_resource_control_data->data
             + (((unsigned long)index << 3) & 0x7fff8));
         if ((datum->m_flags & 2) != 0) {
-            if (datum->m_state == 0)
-                datum->m_state = 1;
+            if (datum->m_state == _tag_resource_control_state_unready)
+                datum->m_state = _tag_resource_control_state_reserved;
         } else {
             bool should_adopt = ((unsigned char)optional == 0) && ((datum->m_flags & 8) != 0);
-            if (should_adopt && datum->m_state == 0)
-                datum->m_state = 1;
+            if (should_adopt && datum->m_state == _tag_resource_control_state_unready)
+                datum->m_state = _tag_resource_control_state_reserved;
         }
     }
 }
@@ -728,7 +728,7 @@ void c_tag_resource_cache_controller::update_required_resources(class c_tag_reso
 void c_tag_resource_cache_controller::resource_prepare_for_unloading(long resource_handle)
 {
     c_tag_resource_control_datum resource = this->get_resource_control_from_handle(resource_handle);
-    if (resource.m_resource_datum->m_state == 4) {
+    if (resource.m_resource_datum->m_state == _tag_resource_control_state_valid) {
         void *root = ((c_tag_resource_control_datum *)&resource)->get_root_address();
         if (!resource.test_flag(_tag_resource_control_tracked_externally_bit)) {
             c_tag_resource_cache_file_datum_handler *resource_handler = (c_tag_resource_cache_file_datum_handler *)resource.m_resource_datum_handler;
@@ -797,7 +797,7 @@ void c_tag_resource_cache_controller::resource_tear_down_references(long resourc
         c_tag_resource_cache_file_datum_handler *handler = (c_tag_resource_cache_file_datum_handler *)resource.m_resource_datum_handler;
         long external_handle = resource.m_external_resource_handle;
         bool optional = resource.m_is_optional;
-        if (resource.m_resource_datum->m_state == 3) {
+        if (resource.m_resource_datum->m_state == _tag_resource_control_state_fixupped) {
             if ((resource.m_resource_datum->m_flags & 0x10) == 0) {
                 s_tag_resource_interop_fixup_setup interop_setup = {
                     handler->get_control_data(external_handle, optional),
@@ -814,14 +814,14 @@ void c_tag_resource_cache_controller::resource_tear_down_references(long resourc
             }
             {
                 long old_state = resource.m_resource_datum->m_state;
-                resource.m_resource_datum->m_state = 2;
-                resource.m_datum_info->m_cache_controller->record_new_resource_state(resource.m_internal_resource_handle, old_state, 2);
+                resource.m_resource_datum->m_state = _tag_resource_control_state_ready_to_fixup;
+                resource.m_datum_info->m_cache_controller->record_new_resource_state(resource.m_internal_resource_handle, old_state, _tag_resource_control_state_ready_to_fixup);
             }
             tag_resource_cache_control_unpin_resource_pages(this, resource_handle_loc);
             {
                 short old_state = resource.m_resource_datum->m_state;
-                resource.m_resource_datum->m_state = 1;
-                resource.m_datum_info->m_cache_controller->record_new_resource_state(resource.m_internal_resource_handle, old_state, 1);
+                resource.m_resource_datum->m_state = _tag_resource_control_state_reserved;
+                resource.m_datum_info->m_cache_controller->record_new_resource_state(resource.m_internal_resource_handle, old_state, _tag_resource_control_state_reserved);
             }
         }
     }
@@ -847,7 +847,7 @@ static __forceinline void tag_resource_cache_control_pin_resource_pages(
 static __forceinline void tag_resource_cache_control_rebuild_set_state(c_tag_resource_control_datum *resource, s_tag_resource_control_datum *datum_data)
 {
     long old_state = datum_data->m_state;
-    datum_data->m_state = 3;
+    datum_data->m_state = _tag_resource_control_state_fixupped;
     if (old_state < 3)
         return;
     if (old_state > 3)
@@ -872,7 +872,7 @@ bool c_tag_resource_cache_controller::resource_rebuild_references(long resource_
         s_tag_resource_control_datum *datum_data = (s_tag_resource_control_datum *)m_resource_control_data->data + (resource_handle & 0xffff);
         c_tag_resource_control_datum resource(cache_enabled, resource_handle, &m_control_datum_info, datum_data,
             (c_resource_buffer_handler *)m_resource_datum_handler);
-        if (datum_data->m_state == 2) {
+        if (datum_data->m_state == _tag_resource_control_state_ready_to_fixup) {
             if (datum_data->m_flags & 0x20)
                 tag_resource_cache_control_pin_resource_pages(this, resource_handle, datum_data);
             if (!(datum_data->m_flags & 0x10)) {
@@ -920,9 +920,9 @@ void c_tag_resource_cache_controller::resource_update_state_to_valid(long resour
         (c_resource_buffer_handler *)m_resource_datum_handler);
     if ((resource.m_resource_datum->m_flags & 1) != 0)
         return;
-    if (resource.m_resource_datum->m_state == 2)
+    if (resource.m_resource_datum->m_state == _tag_resource_control_state_ready_to_fixup)
         resource_rebuild_references(resource_handle);
-    if (resource.m_resource_datum->m_state != 3)
+    if (resource.m_resource_datum->m_state != _tag_resource_control_state_fixupped)
         return;
     void *root = resource.get_root_address();
     bool valid = (resource.m_resource_datum->m_flags & 0x10) != 0 || tag_resource_cache_register_resource(this, resource, root);
@@ -948,9 +948,9 @@ extern "C" void tag_resource_cache_controller_fixup_resource(c_tag_resource_cach
         (c_resource_buffer_handler *)controller->m_resource_datum_handler);
     if (is_demanded)
     {
-        if (resource.m_resource_datum->m_state == 1 && c_tag_resource_cache_controller::_symfix_all_pages_loaded(controller, resource_handle))
-            resource.m_resource_datum->m_state = 2;
-        if (resource.m_resource_datum->m_state == 2 || resource.m_resource_datum->m_state == 3)
+        if (resource.m_resource_datum->m_state == _tag_resource_control_state_reserved && c_tag_resource_cache_controller::_symfix_all_pages_loaded(controller, resource_handle))
+            resource.m_resource_datum->m_state = _tag_resource_control_state_ready_to_fixup;
+        if (resource.m_resource_datum->m_state == _tag_resource_control_state_ready_to_fixup || resource.m_resource_datum->m_state == _tag_resource_control_state_fixupped)
             c_tag_resource_cache_controller::_symfix_resource_update_state_to_valid(controller, resource_handle);
         if (tag_resource_cache_control_valid_state(&resource) && !resource.pending())
         {

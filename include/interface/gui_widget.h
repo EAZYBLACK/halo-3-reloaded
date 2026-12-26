@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "interface/gui_widget_types.h"
 #include "interface/gui_animation_transform.h"
+#include "text/font_id_types.h"
 
 template<long k_maximum_count> class c_static_wchar_string;
 struct s_tag_block;
@@ -133,7 +134,7 @@ public:
         c_gui_widget_set_real_point2d(&transform->texture_uv, 0.0f, 0.0f);
         transform->bitmap_sprite_sequence = 0;
         transform->bitmap_sprite_frame = 0;
-        transform->font = 0;
+        transform->font = _terminal_font;
     }
     virtual void assemble_render_data(s_gui_widget_render_data *render_data, const rectangle2d *window_bounds,
         e_controller_index local_controller_index, bool apply_translation, bool apply_scale, bool apply_rotation); // slot 26

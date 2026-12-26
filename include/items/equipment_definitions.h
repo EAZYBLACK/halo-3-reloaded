@@ -42,7 +42,16 @@ typedef char equipment_spawner_object_index_offset[
 enum e_equipment_type
 {
     _equipment_type_none = -1,
-    k_equipment_type_count = 9
+    _equipment_type_super_shield,
+    _equipment_type_multiplayer_powerup,
+    _equipment_type_spawner,
+    _equipment_type_proximity_mine,
+    _equipment_type_motion_tracker_noise,
+    _equipment_type_showme,
+    _equipment_type_invisibility_mode,
+    _equipment_type_invincibility,
+    _equipment_type_treeoflife,
+    k_equipment_type_count
 };
 
 struct s_equipment_type_invincibility

@@ -14,7 +14,7 @@ Slow jobs such as reading files are given to one worker thread, so that the game
 
 ### Reading and writing files in steps
 
-**Understood** · [`async_compare_tasks`](../../tu/blamlibxbox/async_helpers.cpp#L1373)
+**Understood** · [`async_compare_tasks`](../../tu/blamlibxbox/async_helpers.cpp#L1391)
 
 The jobs themselves: read, write, copy, create, delete, and ask for a size. A copy reads up to 128 KB at a time and uses two buffers, so one can be filled while the other is written. Reads that wait at the same importance are kept in the order in which they lie in their files, so a new one goes in between its neighbours. This saved a DVD drive a lot of moving about.
 
@@ -34,13 +34,13 @@ The requests share one block of memory of a fixed size. Optional stores have sep
 
 ### Which map to fetch next
 
-**Understood** · [`main_loading_get_action`](../../tu/blamlibxbox/loading.cpp#L101)
+**Understood** · [`main_loading_get_action`](../../tu/blamlibxbox/loading.cpp#L102)
 
-While you are in the menu or play, the game prepares what probably comes next. The main shared file comes first, then the menu. Next comes the opening mission if it is the one set to start, then the shared campaign file, and at last the next mission or the chosen map. While matchmaking is searching it names no map. In the same file [`main_load_map_with_insertion_point`](../../tu/blamlibxbox/loading.cpp#L207) loads a map while the loading screen stays on.
+While you are in the menu or play, the game prepares what probably comes next. The main shared file comes first, then the menu. Next comes the opening mission if it is the one set to start, then the shared campaign file, and at last the next mission or the chosen map. While matchmaking is searching it names no map. In the same file [`main_load_map_with_insertion_point`](../../tu/blamlibxbox/loading.cpp#L208) loads a map while the loading screen stays on.
 
 ### Opening a map file
 
-**Understood** · [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L862)
+**Understood** · [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L871)
 
 A map is checked before it is used. The beginning must be correct, the build must be one of those accepted and the size may not be over the limit for that kind of map: about 150 MB for multiplayer and 500 MB for campaign. After that the definitions are read to a fixed place in memory, and Bungie's signature over them is checked. If anything is wrong the map is not used. The game then also clears its note of which version its stored map copies belong to. On PC the setting for modded maps lifts the size limit and the signature check.
 
@@ -120,7 +120,7 @@ Makes a list with the address of everything that can be used now. If the fine ve
 
 ### How large that list is
 
-**Understood** · [`get_total_unaligned_raw_size`](../../tu/blamlibxbox/tag_resource_cache_access_cache.cpp#L21)
+**Understood** · [`get_total_unaligned_raw_size`](../../tu/blamlibxbox/tag_resource_cache_access_cache.cpp#L17)
 
 Small helpers that calculate how much memory the list of ready data needs and give each part of the list its place in that memory.
 
@@ -150,7 +150,7 @@ After model data is loaded, or moved, the graphics side is told where the points
 
 ### Making textures ready to draw
 
-**Understood** · [`tag_d3d_texture_fixup`](../../tu/blamlibxbox/bitmap_group_xenon_interop.cpp#L145)
+**Understood** · [`tag_d3d_texture_fixup`](../../tu/blamlibxbox/bitmap_group_xenon_interop.cpp#L146)
 
 The same for textures. Two small textures can be packed together into one block on the console; this takes them apart again.
 
@@ -226,7 +226,7 @@ Many threads may read at the same time, but someone who wants to change somethin
 
 ### One frame from start to finish
 
-**Understood** · [`main_render`](../../tu/blamlibxbox/main_render.cpp#L1377)
+**Understood** · [`main_render`](../../tu/blamlibxbox/main_render.cpp#L1378)
 
 Draws a crash message, the loading screen or the game. For the game it goes through each player's part of the screen, and then the picture waits for the right moment to be shown on the television. The ring that fills up while a mission loads is drawn here too. It is smoothed, so it does not jump when a large part is finished.
 
@@ -258,7 +258,7 @@ Measures how long something takes. It can be paused and started again, and then 
 
 ### Playing films
 
-**Understood** · [`bink_playback_start_internal`](../../tu/blamlibxbox/bink_playback.cpp#L760)
+**Understood** · [`bink_playback_start_internal`](../../tu/blamlibxbox/bink_playback.cpp#L772)
 
 Plays the films of the menu and the story, and draws them over the screen. A film can be opened ahead of time so that it starts at once. It has its own part of the memory. When nobody touches the menu for a while, one of three films is played.
 

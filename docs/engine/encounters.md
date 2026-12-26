@@ -4,7 +4,7 @@ A script request, a chosen starting location, an actor and an active squad are f
 
 ## Which tick runs the AI?
 
-In [`game_tick`](../../tu/blamlibxbox/game.cpp#L2247), [`ai_update`](../../tu/blamlibxbox/game.cpp#L2280) precedes recorded animations, the game engine, [`hs_runtime_update`](../../tu/blamlibxbox/game.cpp#L2294) and the PVS update. An ordinary script placement during this HS pass can perform work immediately. The next regular squad and objective passes are still ahead of it on a later eligible tick.
+In [`game_tick`](../../tu/blamlibxbox/game.cpp#L2234), [`ai_update`](../../tu/blamlibxbox/game.cpp#L2267) precedes recorded animations, the game engine, [`hs_runtime_update`](../../tu/blamlibxbox/game.cpp#L2281) and the PVS update. An ordinary script placement during this HS pass can perform work immediately. The next regular squad and objective passes are still ahead of it on a later eligible tick.
 
 [`ai_update`](../../tu/ailibxbox/ai.cpp#L2405) requires the AI gate and a non-predicted simulation for the main pass. [`u_ai_game_is_predicted`](../../tu/ailibxbox/ai.cpp#L2368) tests simulation type 4. With the AI active, player and globals updates precede squads, [objectives](objectives.md), clumps, joint states, swarm spawners, actors, dialogue and flocks. With the gate open on a non-predicted machine, switching from initialized to inactive freezes actors once. Predicted simulation still has a flock path. Check the separate `enabled` test at creation too.
 
@@ -12,8 +12,8 @@ In [`game_tick`](../../tu/blamlibxbox/game.cpp#L2247), [`ai_update`](../../tu/bl
 
 | HS entry | Input and side effects |
 | --- | --- |
-| 329 [`ai_scripting_place_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L4575) | [`ai_scripting_place_internal`](../../tu/ailibxbox/ai_script.cpp#L2204) decodes the high three bits. Squad (1) and group (2) expand via [`ai_index_squad_iterator_new`](../../tu/ailibxbox/ai_script.cpp#L550) with count −1. Starting location (4) validates squad bits 16–28, fire team bits 8–15 and location bits 0–7, requests one actor and remembers the containing squad. |
-| 330 [`ai_scripting_place2_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L4586) | [`ai_scripting_place2_internal`](../../tu/ailibxbox/ai_script.cpp#L2234) calls creation only for type 1 and positive count. Every argument except −1 still updates `current_squad`, including a group or count zero. Neither HS entry returns a spawn count. |
+| 329 [`ai_scripting_place_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L4578) | [`ai_scripting_place_internal`](../../tu/ailibxbox/ai_script.cpp#L2204) decodes the high three bits. Squad (1) and group (2) expand via [`ai_index_squad_iterator_new`](../../tu/ailibxbox/ai_script.cpp#L550) with count −1. Starting location (4) validates squad bits 16–28, fire team bits 8–15 and location bits 0–7, requests one actor and remembers the containing squad. |
+| 330 [`ai_scripting_place2_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L4589) | [`ai_scripting_place2_internal`](../../tu/ailibxbox/ai_script.cpp#L2234) calls creation only for type 1 and positive count. Every argument except −1 still updates `current_squad`, including a group or count zero. Neither HS entry returns a spawn count. |
 
 1. [`squad_create`](../../tu/ailibxbox/squads.cpp#L2453) requires AI enabled. An explicit team and location take a direct branch. The general branch filters by difficulty and, for explicit counts, allocates across teams using the always, normal and total location pools. A positive count is a request.
 2. [`fire_team_create`](../../tu/ailibxbox/squads.cpp#L2291) increments [`placed_count`](../../tu/ailibxbox/squads.cpp#L2326) for an in-range location **before** trying an emitter action or creating an actor. A successful emitter submission skips direct placement. Even on the direct path, seat type 6 bypasses the actor call and actor creation can fail. The outer loop subtracts this location count from its budget.
@@ -23,13 +23,13 @@ In [`game_tick`](../../tu/blamlibxbox/game.cpp#L2247), [`ai_update`](../../tu/bl
 
 ## Count the same thing as the consumer
 
-[`ai_scripting_living_count_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5113) uses count type 0 through [`ai_scripting_living_count`](../../tu/blamlibxbox/hs_function.cpp#L5079). In [`ai_scripting_count_internal`](../../tu/ailibxbox/ai_script.cpp#L1207), actor and location inputs use a single actor lookup. For types 0–2 of the **count selector**, a resolved actor contributes one on this branch. Squad iteration uses the counts starting with [`current_count`](../../include/ai/squad_types.h#L50) rebuilt by [`squad_update_status`](../../tu/ailibxbox/squads.cpp#L1957).
+[`ai_scripting_living_count_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5116) uses count type 0 through [`ai_scripting_living_count`](../../tu/blamlibxbox/hs_function.cpp#L5082). In [`ai_scripting_count_internal`](../../tu/ailibxbox/ai_script.cpp#L1207), actor and location inputs use a single actor lookup. For types 0–2 of the **count selector**, a resolved actor contributes one on this branch. Squad iteration uses the counts starting with [`current_count`](../../include/ai/squad_types.h#L50) rebuilt by [`squad_update_status`](../../tu/ailibxbox/squads.cpp#L1957).
 
 | Squad query | Stored field | Contribution |
 | --- | --- | --- |
 | HS 378 living | `current_count` | One per unit plus creature count for swarm actors without a unit |
-| HS 383 [`ai_scripting_swarm_count_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5177) | `current_swarm_count` | Creature count on the swarm branch |
-| HS 384 [`ai_scripting_nonswarm_count_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5190) | `current_non_swarm_count` | One per unit. The objective task accumulation reads this field. |
+| HS 383 [`ai_scripting_swarm_count_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5180) | `current_swarm_count` | Creature count on the swarm branch |
+| HS 384 [`ai_scripting_nonswarm_count_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5193) | `current_non_swarm_count` | One per unit. The objective task accumulation reads this field. |
 
 For example, with two unit actors and a swarm of five creatures the refreshed squad living query gives seven. The same assigned squad contributes two when [`objective_update`](../../tu/ailibxbox/objectives.cpp#L2739) rebuilds the task count. Capture the refresh tick as well as the raw fields.
 

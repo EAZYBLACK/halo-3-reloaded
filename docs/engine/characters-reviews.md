@@ -32,9 +32,9 @@ Getting in and out, staggering, drawing a weapon, throwing, dying and being push
 
 ### Switching, reloading, dropping and throwing
 
-**Understood** · [`throw_grenade_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L1410)
+**Understood** · [`throw_grenade_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L1412)
 
-Switching is two actions: put one weapon away, then take the other out. Reloading combines the weapon's own state with an animation and ends zoom. When one of two equal weapons is dropped, the other takes its ammunition. An ally can refuse to trade weapons. A thrown grenade is created in the hand on the second step and leaves the hand at a marked moment. The count goes down when it is created. If the throw of a computer-controlled character is interrupted, it falls with only part of its speed; a player's grenade keeps its full speed. The grenade also gets the thrower's own speed along the direction of the throw. A machine that only predicts asks the host to release it ([`grenade_throw_release`](../../tu/objectslibxbox/weapon_actions.cpp#L877)).
+Switching is two actions: put one weapon away, then take the other out. Reloading combines the weapon's own state with an animation and ends zoom. When one of two equal weapons is dropped, the other takes its ammunition. An ally can refuse to trade weapons. A thrown grenade is created in the hand on the second step and leaves the hand at a marked moment. The count goes down when it is created. If the throw of a computer-controlled character is interrupted, it falls with only part of its speed; a player's grenade keeps its full speed. The grenade also gets the thrower's own speed along the direction of the throw. A machine that only predicts asks the host to release it ([`grenade_throw_release`](../../tu/objectslibxbox/weapon_actions.cpp#L879)).
 
 ### Aiming, looking and holding a weapon
 
@@ -98,13 +98,13 @@ Some enemies can shift to another place. The physics is switched off, the body s
 
 **Understood** · [`biped_update_relaxation`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L993)
 
-A dead body is in one of three states: playing a death animation, limp, or frozen. It freezes once it is at rest and is woken when something disturbs it. A headshot or a melee kill makes it limp straight away. A headshot also adds a random spin around the middle of the body, strongest when the victim was running towards the shot. Only four limp bodies from ordinary deaths may move at the same time; headshot and melee kills may use a fifth place. When the places are full, the body stays in its animation. This is a fixed number in the code ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1823)), not a setting. The file also brings bodies back that left the map and lets the Flood or an ally revive them ([`biped_dead_resurrect_submit`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L1664)).
+A dead body is in one of three states: playing a death animation, limp, or frozen. It freezes once it is at rest and is woken when something disturbs it. A headshot or a melee kill makes it limp straight away. A headshot also adds a random spin around the middle of the body, strongest when the victim was running towards the shot. Only four limp bodies from ordinary deaths may move at the same time; headshot and melee kills may use a fifth place. When the places are full, the body stays in its animation. This is a fixed number in the code ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1810)), not a setting. The file also brings bodies back that left the map and lets the Flood or an ally revive them ([`biped_dead_resurrect_submit`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L1664)).
 
 ## Small creatures
 
 ### Creatures that hurt by touch
 
-**Understood** · [`creature_try_to_impact`](../../tu/objectslibxbox/creatures.cpp#L304)
+**Understood** · [`creature_try_to_impact`](../../tu/objectslibxbox/creatures.cpp#L305)
 
 Small creatures, such as the infection form of the Flood, have no detailed health and carry no weapon. When one hits an enemy in a jump it does damage, more or less depending on the shield. It may burst on the shield, hold on and hurt every 0.2 seconds, or bounce off. Those run by the AI belong to a swarm or to a flock.
 

@@ -30,6 +30,8 @@
 
 #include "game/hopper_configuration.h"
 #include "networking/logic/logic_matchmaking_seeker.h"
+#include "cseries/language_types.h"
+#include "networking/online/online_gamer_region_types.h"
 
 
 template<typename t_type> inline const t_type &PIN(const t_type &value, const t_type &lower, const t_type &upper)
@@ -65,7 +67,7 @@ extern "C" void network_matchmaking_build_gather_party_properties(
     memcpy(&gather_party_properties_out->session_properties, composition, sizeof(gather_party_properties_out->session_properties));
     gather_party_properties_out->gather_time_seconds = (gather_time_seconds > 0 ? gather_time_seconds : 0) < 0x1fff ? (gather_time_seconds > 0 ? gather_time_seconds : 0) : 0x1fff;
     gather_party_properties_out->preferences.preference = preference;
-    if (preference == 1)
+    if (preference == _matchmaking_search_preference_skill)
     {
         network_matchmaking_build_allowed_skill_range(composition, g_network_configuration.search_stage_strict_skill_final_desired_skill_range,
             (long *)&gather_party_properties_out->preferences.minimum_skill_level, (long *)&gather_party_properties_out->preferences.maximum_skill_level);
@@ -82,7 +84,7 @@ extern "C" void network_matchmaking_build_search_party_properties(
     memcpy(&search_party_properties_out->session_properties, composition, sizeof(search_party_properties_out->session_properties));
     search_party_properties_out->searching_time_seconds = (search_time_seconds > 0 ? search_time_seconds : 0) < 0x3ff ? (search_time_seconds > 0 ? search_time_seconds : 0) : 0x3ff;
     search_party_properties_out->preferences.preference = preference;
-    if (preference == 1)
+    if (preference == _matchmaking_search_preference_skill)
     {
         network_matchmaking_build_allowed_skill_range(composition, g_network_configuration.search_stage_strict_skill_final_desired_skill_range,
             (long *)&search_party_properties_out->preferences.minimum_skill_level, (long *)&search_party_properties_out->preferences.maximum_skill_level);
@@ -118,8 +120,8 @@ bool network_matchmaking_session_properties_valid(const s_matchmaking_session_pr
 bool network_matchmaking_session_preferences_valid(const s_matchmaking_search_party_preferences *preferences)
 {
     bool valid = true;
-    valid = valid && preferences->preference >= 0 && preferences->preference < 4;
-    if (valid && preferences->preference == 1) {
+    valid = valid && preferences->preference >= 0 && preferences->preference < k_matchmaking_search_preference_count;
+    if (valid && preferences->preference == _matchmaking_search_preference_skill) {
         valid = valid && preferences->minimum_skill_level >= 1 && preferences->minimum_skill_level <= 50;
         valid = valid && preferences->maximum_skill_level >= 1 && preferences->maximum_skill_level <= 50;
         valid = valid && preferences->minimum_skill_level <= preferences->maximum_skill_level;
@@ -131,7 +133,7 @@ bool network_matchmaking_session_preferences_valid(const s_matchmaking_search_pa
 bool network_matchmaking_search_party_preferences_decode(c_bitstream *bitstream, s_matchmaking_search_party_preferences *search_party_preferences_out)
 {
     search_party_preferences_out->preference = bitstream->read_integer("skill-preference", 2);
-    if (search_party_preferences_out->preference == 1)
+    if (search_party_preferences_out->preference == _matchmaking_search_preference_skill)
     {
         search_party_preferences_out->minimum_skill_level = bitstream->read_integer("skill-minimum", 6);
         search_party_preferences_out->maximum_skill_level = bitstream->read_integer("skill-maximum", 6);
@@ -246,11 +248,11 @@ bool network_matchmaking_session_properties_decode(c_bitstream *bitstream, s_mat
     valid = valid && session_properties_out->minimum_adjusted_skill_level >= 1 && session_properties_out->minimum_adjusted_skill_level <= 50;
     valid = valid && session_properties_out->average_experience_rank >= 0 && session_properties_out->average_experience_rank < 14;
     valid = valid && session_properties_out->good_host_count >= 0 && session_properties_out->good_host_count < 16;
-    valid = valid && session_properties_out->most_restrictive_nat_type >= 0 && session_properties_out->most_restrictive_nat_type < 4;
-    valid = valid && session_properties_out->nat_type >= 0 && session_properties_out->nat_type < 4;
-    valid = valid && session_properties_out->gamer_zone >= 0 && session_properties_out->gamer_zone < 5;
-    valid = valid && session_properties_out->gamer_region >= 0 && session_properties_out->gamer_region < 108;
-    valid = valid && session_properties_out->language >= 0 && session_properties_out->language < 12;
+    valid = valid && session_properties_out->most_restrictive_nat_type >= 0 && session_properties_out->most_restrictive_nat_type < k_online_nat_type_count;
+    valid = valid && session_properties_out->nat_type >= 0 && session_properties_out->nat_type < k_online_nat_type_count;
+    valid = valid && session_properties_out->gamer_zone >= 0 && session_properties_out->gamer_zone < k_gamer_zone_count;
+    valid = valid && session_properties_out->gamer_region >= 0 && session_properties_out->gamer_region < k_gamer_region_count;
+    valid = valid && session_properties_out->language >= 0 && session_properties_out->language < k_language_count;
     return valid;
 }
 
@@ -298,12 +300,12 @@ static __forceinline long logic_matchmaking_desirability_hopper_type(const c_hop
 
 static __forceinline bool logic_matchmaking_desirability_hopper_is_team_based(const c_hopper_configuration *hopper)
 {
-    return hopper->m_universal.hopper_type == 2 || hopper->m_universal.hopper_type == 3;
+    return hopper->m_universal.hopper_type == _hopper_type_unranked_teams || hopper->m_universal.hopper_type == _hopper_type_ranked_teams;
 }
 
 static __forceinline bool logic_matchmaking_desirability_hopper_is_ranked(const c_hopper_configuration *hopper)
 {
-    return hopper->m_universal.hopper_type == 1 || hopper->m_universal.hopper_type == 3;
+    return hopper->m_universal.hopper_type == _hopper_type_ranked_ffa || hopper->m_universal.hopper_type == _hopper_type_ranked_teams;
 }
 
 static __forceinline bool logic_matchmaking_desirability_hopper_is_unranked(const c_hopper_configuration *hopper)
@@ -402,11 +404,11 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
         result = _matchmaking_desirability_temporarily_undesirable;
 
     if (result == _matchmaking_desirability_desirable) {
-        if (gather_party_properties->preferences.preference == 1 &&
+        if (gather_party_properties->preferences.preference == _matchmaking_search_preference_skill &&
             (search_party_properties->session_properties.minimum_adjusted_skill_level < gather_party_properties->preferences.minimum_skill_level ||
              search_party_properties->session_properties.maximum_skill_level > gather_party_properties->preferences.maximum_skill_level))
             result = _matchmaking_desirability_undesirable;
-        if (search_party_properties->preferences.preference == 1 &&
+        if (search_party_properties->preferences.preference == _matchmaking_search_preference_skill &&
             (gather_party_properties->session_properties.minimum_adjusted_skill_level < search_party_properties->preferences.minimum_skill_level ||
              gather_party_properties->session_properties.maximum_skill_level > search_party_properties->preferences.maximum_skill_level))
             result = _matchmaking_desirability_undesirable;
@@ -415,15 +417,15 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
         // applies the latency limit.
         bool latency_check;
         if (g_network_configuration.disable_prefer_good_connection_changes) {
-            latency_check = gather_party_properties->preferences.preference == 2 || search_party_properties->preferences.preference == 2;
+            latency_check = gather_party_properties->preferences.preference == _matchmaking_search_preference_good_connection || search_party_properties->preferences.preference == _matchmaking_search_preference_good_connection;
         } else {
-            if (search_party_properties->preferences.preference == 2 && gather_party_properties->preferences.preference != 2)
+            if (search_party_properties->preferences.preference == _matchmaking_search_preference_good_connection && gather_party_properties->preferences.preference != _matchmaking_search_preference_good_connection)
                 result = _matchmaking_desirability_undesirable;
-            latency_check = gather_party_properties->preferences.preference == 2;
+            latency_check = gather_party_properties->preferences.preference == _matchmaking_search_preference_good_connection;
         }
         if (latency_check && search_party_properties->connection_latency_ms > g_network_configuration.search_stage_strict_skill_connection_threshold_ms)
             result = _matchmaking_desirability_undesirable;
-        if ((gather_party_properties->preferences.preference == 3 || search_party_properties->preferences.preference == 3) &&
+        if ((gather_party_properties->preferences.preference == _matchmaking_search_preference_language || search_party_properties->preferences.preference == _matchmaking_search_preference_language) &&
             gather_party_properties->session_properties.language != search_party_properties->session_properties.language)
             result = _matchmaking_desirability_undesirable;
     }

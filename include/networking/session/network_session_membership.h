@@ -19,9 +19,9 @@
 #include "cseries/cseries_wrapped.h"
 #include "memory/static_arrays.h"
 #include "networking/session/network_session_membership_types.h"
+#include "networking/session/network_session_peer_state_types.h"
 #include "networking/transport/transport_security.h"
 
-enum e_network_session_peer_state;
 enum e_network_session_peer_properties_status_flags;
 enum e_network_session_type;
 enum e_peer_property_flag_test_type;
@@ -88,7 +88,7 @@ public:
     void set_peer_connection_state(long peer_index, e_network_session_peer_state connection_state)
     {
         m_shared_network_membership.peers[peer_index].peer_connection_state = connection_state;
-        if (connection_state == 8) // established
+        if (connection_state == _network_session_peer_state_established) // established
             set_join_nonce(peer_index, 0);
         increment_update();
     }
@@ -182,7 +182,7 @@ public:
     bool is_peer_a_bad_client(long peer_index) const;
     bool is_peer_connected(long peer_index) const;
     // True when the peer's connection state is established.
-    bool is_peer_established(long peer_index) const { return m_shared_network_membership.peers[peer_index].peer_connection_state == 8; }
+    bool is_peer_established(long peer_index) const { return m_shared_network_membership.peers[peer_index].peer_connection_state == _network_session_peer_state_established; }
     bool is_peer_joined(long peer_index) const;
     bool is_peer_valid(long peer_index) const { return m_shared_network_membership.peer_valid_flags.test(peer_index); }
     bool is_peer_visible_in_roster(long peer_index) const;

@@ -61,6 +61,7 @@ struct s_network_globals;
 #include "simulation/simulation_world_types.h"
 #include "networking/session/network_session_parameters.h"
 #include "simulation/simulation_services.h"
+#include "networking/session/network_session_peer_state_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/network_time_access.h"
 extern "C" void port_write_error(const char *text);
@@ -117,7 +118,7 @@ static __forceinline bool watcher_network_life_cycle_game_is_in_progress()
         for (long channel_index = 0; channel_index < 32; channel_index++)
         {
             const s_channel_observer *observer = &m_channel_observers[channel_index];
-            if (observer->state != 0 && (observer->owner_flags & (1 << owner_type)) != 0)
+            if (observer->state != _observer_state_none && (observer->owner_flags & (1 << owner_type)) != 0)
             {
                 const s_transport_secure_address *secure_address = &observer->remote_secure_address;
                 s_transport_unique_identifier remote_identifier = *(const s_transport_unique_identifier *)secure_address->identifier;
@@ -136,7 +137,7 @@ bool c_simulation_watcher::in_online_networked_session() const
 {
   c_network_session *session = m_session;
   bool result = false;
-  if (session && session->m_session_class == 2 && session->m_local_state != 0 &&
+  if (session && session->m_session_class == _network_session_class_xbox_live && session->m_local_state != _network_session_state_none &&
       session->m_session_membership.m_shared_network_membership.update_number != -1) {
     c_network_session_membership *membership = &session->m_session_membership;
     if (membership && membership->m_shared_network_membership.peer_count > 1)
@@ -148,7 +149,7 @@ bool c_simulation_watcher::in_online_networked_session() const
 // match: 0x3ed738: the shared get_world_type() form shrinks this by 20B (SW3 check-4.log).
 static __forceinline bool simulation_watcher_world_is_synchronous(const c_simulation_world *world)
 {
-    return world->m_world_type == 3 || world->m_world_type == 4 || world->m_world_type == 5 || world->m_world_type == 6;
+    return world->m_world_type == _simulation_world_type_synchronous_game_authority || world->m_world_type == _simulation_world_type_synchronous_game_client || world->m_world_type == _simulation_world_type_synchronous_playback_authority || world->m_world_type == _simulation_world_type_synchronous_playback_client;
 }
 
 // 0x3d4a78
@@ -157,7 +158,7 @@ bool c_simulation_world::can_generate_updates() const
     bool can_generate = true;
     if (simulation_watcher_world_is_synchronous(this) && is_authority())
     {
-        if (m_world_state != 4)
+        if (m_world_state != _simulation_world_state_active)
             can_generate = false;
         if (can_generate)
         {
@@ -392,7 +393,7 @@ void c_simulation_watcher::handle_player_leave_game(long player_index)
 {
     if (m_world->is_authority() && simulation_watcher_world_player_exists(m_world, player_index))
     {
-        if (m_world->get_world_type() == 3 && watcher_game_is_campaign())
+        if (m_world->get_world_type() == _simulation_world_type_synchronous_game_authority && watcher_game_is_campaign())
         {
             if (m_session && simulation_watcher_session_established(m_session))
             {
@@ -413,7 +414,7 @@ void c_simulation_watcher::handle_player_leave_game(long player_index)
                     m_world->m_next_update_number, network_time_get());
                 port_write_error(text);
 #endif
-                ::network_squad_session_request_campaign_quit(3, observer_channel_index);
+                ::network_squad_session_request_campaign_quit(_campaign_quit_reason_player_left, observer_channel_index);
             }
         }
         simulation_watcher_world_mark_player_pending_deletion(m_world, player_index);
@@ -440,7 +441,7 @@ bool c_simulation_watcher::need_to_generate_updates(void) const
         if (m_session && m_session->established())
         {
             const c_network_session_parameter_session_mode *parameters = &m_session->get_session_parameters()->m_parameters.session_mode;
-            if (parameters->get() == 3)
+            if (parameters->get() == _network_session_mode_in_game)
             {
                 const c_network_session_membership *membership = m_session->get_session_membership();
                 const s_network_session_peer *host = membership->get_host_peer();
@@ -582,7 +583,7 @@ void c_simulation_watcher::player_update_find_swap_location(struct s_player_coll
 
 static __forceinline bool watcher_view_disconnected(const c_simulation_view *view)
 {
-    return view->m_view_type == 3 || view->m_view_type == 4;
+    return view->m_view_type == _simulation_view_type_distributed_to_remote_authority || view->m_view_type == _simulation_view_type_distributed_to_remote_client;
 }
 
 static __forceinline c_simulation_view *watcher_find_view_by_observer_channel(c_simulation_world *world, long observer_channel_index)
@@ -665,7 +666,7 @@ bool c_simulation_watcher::maintain_simulation_authority(c_network_session *, lo
             live_machine_mask |= 1 << view->get_machine_index();
     }
 
-    if (m_world->get_state() != 1)
+    if (m_world->get_state() != _simulation_world_state_dead)
     {
         const c_network_session_membership *membership = m_session->get_session_membership();
         local_peer_index = membership->local_peer_index();
@@ -678,7 +679,7 @@ bool c_simulation_watcher::maintain_simulation_authority(c_network_session *, lo
             if (port_is_virtual_bot_address(&membership->m_shared_network_membership.peers[peer_index].secure_address))
                 continue;
 #endif
-            if (membership->m_shared_network_membership.peers[peer_index].peer_connection_state != 8)
+            if (membership->m_shared_network_membership.peers[peer_index].peer_connection_state != _network_session_peer_state_established)
                 continue;
             if (((1 << peer_index) & live_machine_mask) != 0)
                 continue;
@@ -711,7 +712,7 @@ bool c_simulation_watcher::maintain_simulation_client(long host_peer_index)
     {
         world->disconnect();
     }
-    if (m_world->get_state() != 1)
+    if (m_world->get_state() != _simulation_world_state_dead)
     {
         if (!m_world->get_authority_view())
         {
@@ -745,17 +746,17 @@ bool c_simulation_watcher::setup_view(long machine_index, const s_network_sessio
             {
             case _network_session_state_peer_join_abort:
             case _network_session_state_peer_leaving:
-                view_type = 2;
+                view_type = _simulation_view_type_synchronous_to_remote_client;
                 break;
             case _network_session_state_host_disband:
-                view_type = 4;
+                view_type = _simulation_view_type_distributed_to_remote_client;
                 break;
             case _network_session_state_peer_established:
             case _network_session_state_host_established:
-                view_type = 1;
+                view_type = _simulation_view_type_synchronous_to_remote_authority;
                 break;
             case _network_session_state_host_handoff:
-                view_type = 3;
+                view_type = _simulation_view_type_distributed_to_remote_authority;
                 break;
             default:
                 // match: 0x3ef338: unreachable hint omits dead branch check
@@ -1086,7 +1087,7 @@ void c_simulation_watcher::generate_player_updates(
 {
     long previous_update_count = *player_update_count;
     if (m_session && m_session->established() &&
-        m_session->get_session_parameters()->m_parameters.session_mode.get() == 3)
+        m_session->get_session_parameters()->m_parameters.session_mode.get() == _network_session_mode_in_game)
     {
         const c_network_session_membership *membership = m_session->get_session_membership();
         if (m_player_last_local_membership_update_number != m_session->get_local_session_membership_update_number())

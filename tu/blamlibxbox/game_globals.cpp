@@ -100,13 +100,13 @@ extern "C" int player_get_character_type(long player_index)
     long state = player->configuration.client.appearance.player_model_choice;
     if (game_in_progress_inline(globals) && globals->options.game_mode == 1) {
         switch (player->campaign_player_slot) {
-        case 0: return 0;
-        case 1: return 1;
-        default: return 4;
+        case 0: return _player_character_type_masterchief;
+        case 1: return _player_character_type_dervish;
+        default: return _player_character_type_elite_coop;
         }
     }
     if (game_engine_is_player_in_edit_mode(player_index, 0, 0))
-        return 5;
+        return _player_character_type_monitor;
     int result = 2;
     switch (state) {
     case 0: result = 2; break;

@@ -24,11 +24,21 @@ typedef char terminal_difficulty_definition_size[(sizeof(terminal_difficulty_set
 
 class c_gui_screen_terminal : public c_gui_screen_widget {
 public:
+    // values of c_gui_screen_terminal::m_state
+    enum e_screen_state
+    {
+        _clear = 0,
+        _dummy,
+        _error,
+        _story,
+        k_screen_state_count
+    };
+
     __forceinline c_gui_screen_terminal(long name) : c_gui_screen_widget(name)
     {
         m_terminal_index = NONE;
         m_screen_index = 0;
-        m_state = 1;
+        m_state = _dummy;
         m_state_timer = 0;
         m_screen_timer = 0;
         m_reset = false;

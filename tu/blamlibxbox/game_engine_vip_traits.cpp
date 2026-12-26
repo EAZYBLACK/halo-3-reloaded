@@ -263,8 +263,8 @@ void c_game_engine_vip_variant::initialize()
     m_suicide_points = 0;
     m_vip_suicide_points = 0;
     m_betrayal_points = 0;
-    m_vip_selection = 0;
-    m_zone_movement = 0;
+    m_vip_selection = _vip_selection_random;
+    m_zone_movement = _vip_zone_movement_off;
     m_zone_order = _vip_zone_order_sequence;
     m_influence_radius = 0;
     game_engine_vip_traits_initialize_player(&m_vip_team_traits);

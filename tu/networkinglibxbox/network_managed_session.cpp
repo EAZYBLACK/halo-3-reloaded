@@ -205,14 +205,14 @@ const char *c_managed_session_overlapped_task::get_context_string() const
 {
     const char *context = "unknown";
     switch (m_overlapped_task) {
-    case 0: context = "session create"; break;
-    case 1: context = "session delete"; break;
-    case 3: context = "session modify"; break;
-    case 4: context = "session add players"; break;
-    case 5: context = "session remove players"; break;
-    case 6: context = "session start"; break;
-    case 7: context = "session end"; break;
-    case 2:
+    case _process_create: context = "session create"; break;
+    case _process_delete: context = "session delete"; break;
+    case _process_modify: context = "session modify"; break;
+    case _process_add_players: context = "session add players"; break;
+    case _process_remove_players: context = "session remove players"; break;
+    case _process_start: context = "session start"; break;
+    case _process_end: context = "session end"; break;
+    case _process_session_host_migrate:
     default: break;
     }
     return context;
@@ -244,9 +244,9 @@ bool managed_session_can_create_session(enum e_network_session_class session_cla
     bool session_available = g_transport_security_globals.local_address_valid;
     bool online_available = ::online_is_connected_to_live();
 
-    if (((int)session_class) == 2)
+    if (((int)session_class) == _network_session_class_xbox_live)
         return has_controller && session_available && online_available;
-    if (((int)session_class) == 1)
+    if (((int)session_class) == _network_session_class_system_link)
         return session_available;
     return true;
 }
@@ -283,7 +283,7 @@ extern "C" long managed_session_create_host(long session_class, s_managed_sessio
     if (index != -1) {
         s_online_managed_session *session = online_session_get(index);
         session->session_class = session_class;
-        session->secure_key_platform = 0;
+        session->secure_key_platform = _transport_platform_xenon;
         session->desired_online_session_state.private_slot_count = 0;
         session->desired_online_session_state.public_slot_count = 0;
         session_flag_set(session->flags, _online_managed_session_master_bit, creation_flags.test(_managed_session_creation_master_session_bit));
@@ -458,7 +458,7 @@ bool managed_session_synchronize_to_player_list(long managed_session_index, c_ne
     }
     if (::managed_session_build_removal_xuid_list(managed_session_index))
     {
-        if (session->session_class == 2)
+        if (session->session_class == _network_session_class_xbox_live)
         {
             c_managed_session_overlapped_task *task = &session->overlapped_task;
             bool remove_ok = true;
@@ -491,7 +491,7 @@ bool managed_session_synchronize_to_player_list(long managed_session_index, c_ne
         session->session_player_operation_count = 0;
     }
     bool success = result;
-    if (success && session->session_class == 2 && session->desired_online_session_state.handle != 0)
+    if (success && session->session_class == _network_session_class_xbox_live && session->desired_online_session_state.handle != 0)
     {
         if (!online_managed_session_test_bit(session->flags, _online_managed_session_flags_locked_bit))
         {
@@ -512,7 +512,7 @@ bool managed_session_synchronize_to_player_list(long managed_session_index, c_ne
     }
     if (success && ::managed_session_build_add_xuid_list(managed_session_index))
     {
-        if (session->session_class == 2)
+        if (session->session_class == _network_session_class_xbox_live)
         {
             c_managed_session_overlapped_task *task = &session->overlapped_task;
             success = true;
@@ -785,7 +785,7 @@ void managed_session_cancel_new_host(long managed_session_index)
 {
     s_online_managed_session *session = online_session_get(managed_session_index);
     operation_flag_set(session->secondary_flags, _online_managed_session_create_host_migration_bit, false);
-    if (session->session_class == 2 && online_managed_session_test_bit(session->flags, _online_managed_session_host_migration_session_created_bit)) {
+    if (session->session_class == _network_session_class_xbox_live && online_managed_session_test_bit(session->flags, _online_managed_session_host_migration_session_created_bit)) {
         if (!online_managed_session_test_bit(session->flags, _online_managed_session_host_migration_using_new_session_bit))
             restore_previous_description(session);
         operation_flag_set(session->secondary_flags, _online_managed_session_delete_host_migration_bit, true);
@@ -823,7 +823,7 @@ static __forceinline void network_managed_session_process_host_migration(c_manag
     long context, void (*callback)(long, bool, unsigned long), s_online_session *session,
     bool is_host, s_transport_session_description *description)
 {
-    task->m_overlapped_task = 2;
+    task->m_overlapped_task = c_managed_session_overlapped_task::_process_session_host_migrate;
     task->m_session = session;
     task->m_host_migration_description = description;
     task->m_managed_session_index = context;
@@ -855,7 +855,7 @@ static __forceinline void network_managed_session_free(long index)
 static __forceinline void network_managed_session_process_delete(c_managed_session_overlapped_task *task,
     long managed_session_index, void (*completion_routine)(long, bool, unsigned long), s_online_session *session)
 {
-    task->m_overlapped_task = 1;
+    task->m_overlapped_task = c_managed_session_overlapped_task::_process_delete;
     task->m_session = session;
     task->m_managed_session_index = managed_session_index;
     task->m_completion_routine = completion_routine;
@@ -867,7 +867,7 @@ static __forceinline void network_managed_session_process_delete(c_managed_sessi
 static __forceinline void network_managed_session_process_create(c_managed_session_overlapped_task *task,
     long context, void (*callback)(long, bool, unsigned long), s_online_session *session, unsigned short creation_flags)
 {
-    task->m_overlapped_task = 0;
+    task->m_overlapped_task = c_managed_session_overlapped_task::_process_create;
     task->m_session = session;
     task->m_managed_session_index = context;
     task->m_completion_routine = callback;
@@ -889,13 +889,13 @@ void managed_session_delete_session_internal(long managed_session_index, s_onlin
         }
         return;
     }
-    if (managed_session->session_class == 0) {
+    if (managed_session->session_class == _network_session_class_offline) {
         managed_session_successful_delete_complete(managed_session_index);
     } else {
         if (transport_qos_globals.initialized)
             XNetQosListen((const s_transport_secure_identifier *)&managed_session->actual_online_session_state.session_description, 0, 0, 0, 16);
-        if (managed_session->session_class == 1) {
-            if (managed_session->secure_key_platform == 0)
+        if (managed_session->session_class == _network_session_class_system_link) {
+            if (managed_session->secure_key_platform == _transport_platform_xenon)
                 XNetUnregisterKey(&managed_session->transitory_online_session_state.session_description);
             managed_session_successful_delete_complete(managed_session_index);
         } else {
@@ -919,16 +919,16 @@ void managed_session_create_session_internal(long managed_session_index, s_onlin
     managed_session->not_connected_to_live = false;
     managed_session->desired_online_session_state.controller_index = get_first_signed_in_controller_index();
     if (online_managed_session_test_bit(managed_session->flags, _online_managed_session_force_create_offline_bit)) {
-        managed_session->session_class = 0;
+        managed_session->session_class = _network_session_class_offline;
         session_flag_set(managed_session->flags, _online_managed_session_force_create_offline_bit, false);
     }
-    if (managed_session->desired_online_session_state.controller_index == k_no_controller && managed_session->session_class == 2) {
+    if (managed_session->desired_online_session_state.controller_index == k_no_controller && managed_session->session_class == _network_session_class_xbox_live) {
         failed = true;
-    } else if (managed_session->session_class != 0 &&
+    } else if (managed_session->session_class != _network_session_class_offline &&
         !(transport_available() && g_transport_security_globals.local_address_valid)) {
         failed = true;
         managed_session->has_no_valid_address = true;
-    } else if (managed_session->session_class == 2 && !::online_is_connected_to_live()) {
+    } else if (managed_session->session_class == _network_session_class_xbox_live && !::online_is_connected_to_live()) {
         failed = true;
         managed_session->not_connected_to_live = true;
     } else {
@@ -948,9 +948,9 @@ void managed_session_create_session_internal(long managed_session_index, s_onlin
             managed_session->transitory_online_session_state.nonce = managed_session->desired_online_session_state.nonce;
             managed_session->transitory_online_session_state.session_description = managed_session->desired_online_session_state.session_description;
             managed_session->transitory_online_session_state.handle = managed_session->desired_online_session_state.handle;
-            if (managed_session->session_class == 0) {
+            if (managed_session->session_class == _network_session_class_offline) {
                 managed_session_successful_creation_complete(managed_session_index);
-            } else if (managed_session->session_class == 1) {
+            } else if (managed_session->session_class == _network_session_class_system_link) {
                 if (nms_is_master(nms_make_flags(desired_flags)))
                     failed = !transport_secure_key_create(&managed_session->transitory_online_session_state.session_description, (e_transport_platform)managed_session->secure_key_platform);
                 if (!failed)
@@ -972,7 +972,7 @@ void managed_session_create_session_internal(long managed_session_index, s_onlin
                     XUserSetContextEx(user_index, map_id, map_value, 0);
                 }
                 unsigned short creation_flags = 0x3fd;
-                if (managed_session->session_class != 1)
+                if (managed_session->session_class != _network_session_class_system_link)
                     creation_flags = 0x3ff;
                 operation_flag_set(managed_session->primary_flags, _online_managed_session_create_bit, true);
                 operation_flag_set(online_session_manager_globals.current_operation_flags, _online_managed_session_create_bit, true);
@@ -1011,9 +1011,9 @@ void managed_session_create_host_migration_internal(long managed_session_index, 
         managed_session_successful_host_migration_creation_complete(managed_session_index);
         return;
     }
-    if (managed_session->session_class == 0) {
+    if (managed_session->session_class == _network_session_class_offline) {
         managed_session_successful_host_migration_creation_complete(managed_session_index);
-    } else if (managed_session->session_class == 1) {
+    } else if (managed_session->session_class == _network_session_class_system_link) {
         bool failed = false;
         if (managed_session->we_are_the_new_host)
             failed = !transport_secure_key_create(&managed_session->host_migration_description, (e_transport_platform)managed_session->secure_key_platform);
@@ -1038,7 +1038,7 @@ void managed_session_delete_host_migration_internal(long managed_session_index, 
 {
     if (online_managed_session_test_bit(managed_session->flags, _online_managed_session_host_migration_must_delete_session_bit))
     {
-        if (managed_session->session_class != 0 && managed_session->session_class == 1 && managed_session->secure_key_platform == 0)
+        if (managed_session->session_class != _network_session_class_offline && managed_session->session_class == _network_session_class_system_link && managed_session->secure_key_platform == _transport_platform_xenon)
             XNetUnregisterKey(&managed_session->host_migration_description);
     }
     managed_session_successful_delete_host_migration_complete(managed_session_index);
@@ -1264,8 +1264,8 @@ void managed_session_successful_creation_complete(long managed_session_index)
         operation_flag_set(session->secondary_flags, _online_managed_session_modify_session_bit, true);
         operation_flag_set(session->secondary_flags, _online_managed_session_players_add_bit, true);
     }
-    if (session->session_class != 0) {
-        bool online = session->session_class == 2;
+    if (session->session_class != _network_session_class_offline) {
+        bool online = session->session_class == _network_session_class_xbox_live;
         network_bandwidth_set_online_network_environment(online);
         network_managed_session_qos_listener_initiate(&session->actual_online_session_state.session_description.id);
     }
@@ -1332,7 +1332,7 @@ void managed_session_successful_host_migration_creation_complete(long managed_se
     operation_flag_set(session->desired_online_session_state.flags.m_storage, _online_session_create_as_host_bit, session->we_are_the_new_host);
     operation_flag_set(session->transitory_online_session_state.flags.m_storage, _online_session_create_as_host_bit, session->we_are_the_new_host);
     operation_flag_set(session->actual_online_session_state.flags.m_storage, _online_session_create_as_host_bit, session->we_are_the_new_host);
-    if (session->session_class == 1)
+    if (session->session_class == _network_session_class_system_link)
         transport_qos_listener_initiate(&session->actual_online_session_state.session_description.id);
 }
 
@@ -1522,7 +1522,7 @@ extern "C" const char *managed_session_get_context_string(void)
 __forceinline void c_managed_session_overlapped_task::process_modify(long managed_session_index, void (*completion_routine)(long, bool, unsigned long),
     s_online_session *session, s_online_session *desired_session, s_online_session *actual_session)
 {
-    m_overlapped_task = 3;
+    m_overlapped_task = _process_modify;
     m_session = session;
     m_desired_session = desired_session;
     m_actual_session = actual_session;
@@ -1537,7 +1537,7 @@ __forceinline void c_managed_session_overlapped_task::process_modify(long manage
 __forceinline void c_managed_session_overlapped_task::process_add_players(long managed_session_index, void (*completion_routine)(long, bool, unsigned long),
     s_online_session *session, const qword *player_xuids, const bool *online_enabled, const bool *player_private_slots, long player_count)
 {
-    m_overlapped_task = 4;
+    m_overlapped_task = _process_add_players;
     m_session = session;
     m_managed_session_index = managed_session_index;
     m_completion_routine = completion_routine;
@@ -1558,7 +1558,7 @@ __forceinline void c_managed_session_overlapped_task::process_add_players(long m
 __forceinline void c_managed_session_overlapped_task::process_game_start(long managed_session_index, void (*completion_routine)(long, bool, unsigned long),
     s_online_session *session)
 {
-    m_overlapped_task = 6;
+    m_overlapped_task = _process_start;
     m_session = session;
     m_managed_session_index = managed_session_index;
     m_completion_routine = completion_routine;
@@ -1571,7 +1571,7 @@ __forceinline void c_managed_session_overlapped_task::process_game_start(long ma
 __forceinline void c_managed_session_overlapped_task::process_game_end(long managed_session_index, void (*completion_routine)(long, bool, unsigned long),
     s_online_session *session)
 {
-    m_overlapped_task = 7;
+    m_overlapped_task = _process_end;
     m_session = session;
     m_managed_session_index = managed_session_index;
     m_completion_routine = completion_routine;
@@ -1693,7 +1693,7 @@ void managed_session_process_pending_operations(long managed_session_index)
             {
                 if (managed_session_build_removal_xuid_list(managed_session_index))
                 {
-                    if (session->session_class == 0 || session->session_class == 1)
+                    if (session->session_class == _network_session_class_offline || session->session_class == _network_session_class_system_link)
                     {
                         managed_session_successful_players_remove_complete(managed_session_index);
                     }
@@ -1711,7 +1711,7 @@ void managed_session_process_pending_operations(long managed_session_index)
                 session->transitory_online_session_state.flags.m_storage = session->desired_online_session_state.flags.m_storage;
                 session->transitory_online_session_state.public_slot_count = session->desired_online_session_state.public_slot_count;
                 session->transitory_online_session_state.private_slot_count = session->desired_online_session_state.private_slot_count;
-                if (session->session_class == 0 || session->session_class == 1)
+                if (session->session_class == _network_session_class_offline || session->session_class == _network_session_class_system_link)
                 {
                     network_managed_session_successful_modify_complete(managed_session_index);
                 }
@@ -1733,7 +1733,7 @@ void managed_session_process_pending_operations(long managed_session_index)
             {
                 if (managed_session_build_add_xuid_list(managed_session_index))
                 {
-                    if (session->session_class == 0 || session->session_class == 1)
+                    if (session->session_class == _network_session_class_offline || session->session_class == _network_session_class_system_link)
                     {
                         managed_session_successful_players_add_complete(managed_session_index);
                     }
@@ -1753,7 +1753,7 @@ void managed_session_process_pending_operations(long managed_session_index)
             }
             else if (managed_session_test_flags(operation, _online_managed_session_game_end_bit))
             {
-                if (session->session_class == 0 || session->session_class == 1)
+                if (session->session_class == _network_session_class_offline || session->session_class == _network_session_class_system_link)
                 {
                     managed_session_successful_game_end_complete(managed_session_index);
                 }
@@ -1767,7 +1767,7 @@ void managed_session_process_pending_operations(long managed_session_index)
             }
             else
             {
-                if (session->session_class == 0 || session->session_class == 1)
+                if (session->session_class == _network_session_class_offline || session->session_class == _network_session_class_system_link)
                 {
                     managed_session_successful_game_start_complete(managed_session_index);
                 }

@@ -56,11 +56,11 @@ bool c_gui_network_mode_category_datasource::initialize(long name)
 {
     m_name = name;
     add_category(_string_id_gui__network_mode_xbox_live_private, _string_id_gui__network_mode_xbox_live_private_description,
-        _network_mode_xbox_live_private, k_network_mode_choice_count, true);
+        _network_mode_xbox_live_private, _network_mode_choice_offline, true);
     add_category(_string_id_gui__network_mode_system_link, _string_id_gui__network_mode_system_link_description,
-        _network_mode_system_link, k_network_mode_choice_count, true);
+        _network_mode_system_link, _network_mode_choice_offline, true);
     add_category(_string_id_gui__network_mode_offline, _string_id_gui__network_mode_offline_description,
-        _network_mode_offline, k_network_mode_choice_count, false);
+        _network_mode_offline, _network_mode_choice_offline, false);
     return true;
 }
 
@@ -95,8 +95,8 @@ void c_gui_network_mode_category_datasource::add_category(
     if (m_screen->get_string_by_string_id(name_handle, &name) && m_screen->get_string_by_string_id(description_handle, &description))
     {
         ustrnzcpy(m_network_mode_text[m_network_mode_count], name.m_string, 48);
-        c_gui_network_mode_selected_item item(L" ", description.m_string, category, k_network_mode_choice_count,
-            (c_gui_selected_item::e_special_item_type)(is_category ? 2 : -1));
+        c_gui_network_mode_selected_item item(L" ", description.m_string, category, _network_mode_choice_offline,
+            (c_gui_selected_item::e_special_item_type)(is_category ? c_gui_selected_item::_special_item_type_category : -1));
         m_network_mode_selected_items[m_network_mode_count] = item;
         m_network_mode_count++;
     }

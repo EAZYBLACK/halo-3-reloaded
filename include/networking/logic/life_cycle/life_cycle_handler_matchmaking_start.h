@@ -6,6 +6,13 @@
 enum e_life_cycle_matchmaking_find_match_role;
 struct s_matchmaking_start_event;
 
+// values of s_matchmaking_start_data::start_mode
+enum e_matchmaking_start_mode
+{
+    _matchmaking_start_mode_default = 0,
+    _matchmaking_start_mode_force_gather
+};
+
 struct s_matchmaking_start_data { long start_mode; long initial_desperation_sessions_found_count; long initial_session_search_count; };
 
 // bits of c_life_cycle_state_handler_matchmaking_start::m_flags

@@ -74,7 +74,7 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
     {
         s_simulation_camera_update metadata = saved_film_manager_globals.camera_updates;
         long unit_index = -1;
-        if (saved_film_manager_globals.camera_updates.camera_type != 0)
+        if (saved_film_manager_globals.camera_updates.camera_type != _simulation_update_camera_none)
         {
             long absolute_player_index = saved_film_manager_globals.camera_updates.target_absolute_player_index;
             player_datum *player = authored_camera_player_try_and_get_absolute(absolute_player_index);
@@ -84,13 +84,13 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
                 unit_index = player->unit_index;
             }
         }
-        if (metadata.camera_type == 1)
+        if (metadata.camera_type == _simulation_update_camera_first_person)
         {
             m_first_person_camera.set_target(unit_index);
             m_first_person_camera.update(user_index, elapsed_time, command);
             sub_camera_active = true;
         }
-        else if (metadata.camera_type == 2)
+        else if (metadata.camera_type == _simulation_update_camera_third_person_or_flying)
         {
             m_target_object_index = unit_index;
             m_position = metadata.position;

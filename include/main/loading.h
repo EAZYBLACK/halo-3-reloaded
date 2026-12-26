@@ -1,6 +1,14 @@
 #ifndef MAIN_LOADING_H
 #define MAIN_LOADING_H
 
+enum e_map_load_type
+{
+    _map_load_type_precache = 0,
+    _map_load_type_pending,
+    _map_load_type_immediate,
+    k_map_load_type_count
+};
+
 // Functions defined in tu/blamlibxbox/loading.cpp that other units call.
 
 extern "C" void loading_get_campaign_map(int *campaign_id, int *map_id);

@@ -16,6 +16,13 @@ extern "C" bool water_physics_object_material_physics_drag_class_get(long object
 #include "objects/object_header_data.h"
 #include "physics/impact.h"
 #include "physics/physics_constants_globals.h"
+
+enum e_material_physics_drag_class
+{
+    _material_physics_drag_default = 0,
+    _material_physics_drag_unit,
+    k_material_physics_drag_count
+};
 struct s_data_array;
 extern "C" {
 extern __declspec(thread) s_data_array *g_impact_data;

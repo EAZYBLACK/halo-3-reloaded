@@ -213,7 +213,7 @@ extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(
             task.load.desired_aspect_ratio = aspect_ratio;
             task.load.success = &widget->m_async_task_success;
             widget->m_async_task_success.set(0);
-            widget->m_async_task_id = async_task_add_ex(_async_priority_important_non_blocking, &task.storage, static_cast<e_async_category>(9),
+            widget->m_async_task_id = async_task_add_ex(_async_priority_important_non_blocking, &task.storage, _async_category_online_files,
                 reinterpret_cast<e_async_completion (*)(s_async_task *)>(load_image_from_buffer_callback), &widget->m_async_task_signal, true);
             success = widget->m_async_task_id != -1;
         }
@@ -295,7 +295,7 @@ void c_gui_custom_bitmap_widget::set_map_image(e_custom_map_image_type type, e_m
         strncpy(m_desired_async_file_to_display, path.m_string, sizeof(m_desired_async_file_to_display));
         loaded = true;
         m_use_compressed_format = loading;
-        m_desired_aspect_ratio = 0;
+        m_desired_aspect_ratio = _custom_bitmap_desired_aspect_ratio_stretch_to_fit;
     }
     if (!loaded)
         memset(m_desired_async_file_to_display, 0, sizeof(m_desired_async_file_to_display));
@@ -373,7 +373,7 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                             task.file_load.desired_aspect_ratio = m_desired_aspect_ratio;
                             task.file_load.image_source_was_dlc = false;
                             m_async_task_cancelled.set(0);
-                            m_async_task_id = async_task_add_ex(_async_priority_important_non_blocking, &task.storage, static_cast<e_async_category>(9),
+                            m_async_task_id = async_task_add_ex(_async_priority_important_non_blocking, &task.storage, _async_category_online_files,
                                 reinterpret_cast<e_async_completion (*)(s_async_task *)>(load_image_from_blf_file_callback), &m_async_task_signal, true);
                             started = m_async_task_id != -1;
                         }

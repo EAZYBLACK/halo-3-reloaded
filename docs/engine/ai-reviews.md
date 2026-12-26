@@ -8,9 +8,9 @@ One entry per file for the 66 AI files that no other page rates. [How the AI wor
 
 ### How an actor notices, scores and forgets others
 
-**Understood** · [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2396)
+**Understood** · [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2395)
 
-Runs once per active actor from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3884). It allows at most one sight check per tick, refreshes the present target every tick and the others in turn, fills the noticing meter, and moves each known object between unnoticed, seen, just lost and remembered. [`calculate_prop_class`](../../tu/ailibxbox/actor_perception.cpp#L1069) rates the threat. [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1648) picks the target with a separate score, mostly from distance and what the enemy is doing. Sight distances and angles come from character data.
+Runs once per active actor from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3884). It allows at most one sight check per tick, refreshes the present target every tick and the others in turn, fills the noticing meter, and moves each known object between unnoticed, seen, just lost and remembered. [`calculate_prop_class`](../../tu/ailibxbox/actor_perception.cpp#L1068) rates the threat. [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1647) picks the target with a separate score, mostly from distance and what the enemy is doing. Sight distances and angles come from character data.
 
 ### What a group and its members remember
 
@@ -20,15 +20,15 @@ Noises, bumps, damage and tips from others call this to create or refresh a reco
 
 ### How nearby actors become a group
 
-**Understood** · [`clumps_update`](../../tu/ailibxbox/clump.cpp#L1495)
+**Understood** · [`clumps_update`](../../tu/ailibxbox/clump.cpp#L1496)
 
-Called from [`ai_update`](../../tu/ailibxbox/ai.cpp#L2405). Membership follows distance to the group's centre, within 5 units (15 for giants) or by a score further out. [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1297) keeps 20 objects within 50 units, or further if a member can see further, [`clump_actor_berserk_allowed`](../../tu/ailibxbox/clump.cpp#L2120) limits who may rage, and [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1798) decides when the fight is over.
+Called from [`ai_update`](../../tu/ailibxbox/ai.cpp#L2405). Membership follows distance to the group's centre, within 5 units (15 for giants) or by a score further out. [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1298) keeps 20 objects within 50 units, or further if a member can see further, [`clump_actor_berserk_allowed`](../../tu/ailibxbox/clump.cpp#L2121) limits who may rage, and [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1799) decides when the fight is over.
 
 ### Who hears a noise
 
 **Understood** · [`handle_sound`](../../tu/ailibxbox/event_handling.cpp#L264)
 
-Offers a sound to the maker's own group or to every group in range, 30 or 40 units beyond the group's radius. [`calculate_pas`](../../tu/ailibxbox/event_handling.cpp#L202) caches which map clusters can hear the source. [`actor_handle_bump`](../../tu/ailibxbox/event_handling.cpp#L341) treats contact as certain notice. Whether one actor reacts is decided later in [`actor_audibility_at_point`](../../tu/ailibxbox/actor_perception.cpp#L706).
+Offers a sound to the maker's own group or to every group in range, 30 or 40 units beyond the group's radius. [`calculate_pas`](../../tu/ailibxbox/event_handling.cpp#L202) caches which map clusters can hear the source. [`actor_handle_bump`](../../tu/ailibxbox/event_handling.cpp#L341) treats contact as certain notice. Whether one actor reacts is decided later in [`actor_audibility_at_point`](../../tu/ailibxbox/actor_perception.cpp#L705).
 
 ### Short events that trigger special reactions
 
@@ -192,7 +192,7 @@ Searches between the edges of discs that stand for objects, added in [`obstacle_
 
 ### Paths for flyers
 
-**Understood** · [`path_3d_build_path`](../../tu/ailibxbox/path_flying.cpp#L413)
+**Understood** · [`path_3d_build_path`](../../tu/ailibxbox/path_flying.cpp#L414)
 
 Called from [`actor_path_refresh`](../../tu/ailibxbox/actor_moving.cpp#L2742). It takes the straight line if that is clear. Otherwise it searches between the flight hints and firing positions of the area it is heading for. A flyer going to a free point, with something in the way and no firing position as its goal, gets no path.
 
@@ -210,15 +210,15 @@ Checks whether the breakable surface under a sector still exists. The path searc
 
 ### From a point to walkable ground
 
-**Understood** · [`sector_from_point`](../../tu/ailibxbox/sector_geometry.cpp#L338)
+**Understood** · [`sector_from_point`](../../tu/ailibxbox/sector_geometry.cpp#L339)
 
-Finds the sector below a point and tests whether a straight walk is possible in [`pathfinding_test_vector`](../../tu/ailibxbox/sector_geometry.cpp#L159). Nearly all position and path code depends on it. It uses walkable data, which may differ from what the eye sees.
+Finds the sector below a point and tests whether a straight walk is possible in [`pathfinding_test_vector`](../../tu/ailibxbox/sector_geometry.cpp#L160). Nearly all position and path code depends on it. It uses walkable data, which may differ from what the eye sees.
 
 ### Fast lookup of a sector
 
 **Understood** · [`recursive_traverse_sector_bsp2d_node`](../../tu/ailibxbox/sector_surface_bsp.cpp#L54)
 
-Walks the map's two-dimensional tree down to the sector under a point. Only [`collision_surface_get_sector`](../../tu/ailibxbox/sector_geometry.cpp#L262) and its neighbours call it. It has no side effects.
+Walks the map's two-dimensional tree down to the sector under a point. Only [`collision_surface_get_sector`](../../tu/ailibxbox/sector_geometry.cpp#L263) and its neighbours call it. It has no side effects.
 
 ### Which objects carry walkable ground
 
@@ -332,7 +332,7 @@ Friends of the players share one queue and everyone else shares the other. [`que
 
 **Understood** · [`clump_dialogue_event_allowed`](../../tu/ailibxbox/prop_dialogue.cpp#L140)
 
-Keeps a group's calls about its enemies in order. Most kinds of call are allowed only from certain earlier states, so a group does not start again from the beginning in the middle of a fight. [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1798) and its neighbours ask before raising a line. It only blocks or allows speech.
+Keeps a group's calls about its enemies in order. Most kinds of call are allowed only from certain earlier states, so a group does not start again from the beginning in the middle of a fight. [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1799) and its neighbours ask before raising a line. It only blocks or allows speech.
 
 ## Characters with their own rules
 
@@ -374,9 +374,9 @@ Creeps at 3 to 10 units. After three seconds without a way forward it plans to b
 
 ### The tank form
 
-**Understood** · [`tank_morph_perform`](../../tu/ailibxbox/actor_type_flood_tank.cpp#L84)
+**Understood** · [`tank_morph_perform`](../../tu/ailibxbox/actor_type_flood_tank.cpp#L85)
 
-Walks when near and runs when far. A player who keeps hurting it from out of reach makes it change to the ranged form on the spot, in [`pureform_tank_distance_damage_morph_get_impulse`](../../tu/ailibxbox/actor_type_flood_tank.cpp#L178). Changes planned elsewhere wait for a suitable place.
+Walks when near and runs when far. A player who keeps hurting it from out of reach makes it change to the ranged form on the spot, in [`pureform_tank_distance_damage_morph_get_impulse`](../../tu/ailibxbox/actor_type_flood_tank.cpp#L179). Changes planned elsewhere wait for a suitable place.
 
 ### The ranged form
 

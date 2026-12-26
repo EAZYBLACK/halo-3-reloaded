@@ -96,13 +96,6 @@ union s_banhammer_identifier_bytes
 };
 
 
-enum e_download_status
-{
-    _http_download_status_none = 0,
-    _http_download_status_pending = 1,
-    _http_download_status_succeeded = 2,
-    _http_download_status_failed_file_not_found = 4
-};
 
 
 enum e_network_banhammer_download_state
@@ -1162,11 +1155,11 @@ extern "C" void network_banhammer_update_map_file_manifest()
     {
         const s_map_file_manifest *manifest;
         long status = g_network_banhammer_globals.map_file_manifest_downloader.get_data(&manifest, 0);
-        if (status == 2 && manifest)
+        if (status == _http_download_status_succeeded && manifest)
         {
             network_banhammer_apply_map_manifest(manifest, retry_count);
         }
-        else if (status != 1)
+        else if (status != _http_download_status_pending)
         {
             g_network_banhammer_globals.current_map_file_manifest.map_file_manifest_failed = true;
             g_network_banhammer_globals.current_map_file_manifest.map_file_manifest_attempt_index = retry_count;

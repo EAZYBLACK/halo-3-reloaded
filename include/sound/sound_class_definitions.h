@@ -50,6 +50,14 @@ enum e_sound_class_external_flag
     _sound_class_dont_promote_priority_bit
 };
 
+// values of sound_class_definition::stereo_playback_type
+enum e_sound_class_stereo_playback_type
+{
+    _sound_class_stereo_first_person = 0,
+    _sound_class_stereo_ambient,
+    k_number_of_sound_class_stereo_playback_types
+};
+
 struct sound_class_definition
 {
     short maximum_number_per_definition;

@@ -20,6 +20,15 @@ struct s_local_state_data_host_handoff
     unsigned long handoff_transition_timestamp;
 };
 
+// values of s_local_state_data_host_reestablish::reestablish_state
+enum e_host_reestablish_state
+{
+    _host_reestablish_state_none = 0,
+    _host_reestablish_state_waiting_for_old_migration_to_destroy,
+    _host_reestablish_state_creating_host_migration,
+    k_host_reestablish_state_count
+};
+
 struct s_local_state_data_host_reestablish
 {
     long reestablish_state;

@@ -12,6 +12,12 @@
 #include "interface/gui_data.h"
 #include "interface/gui_location_manager.h"
 
+enum e_transition_out_type
+{
+    _transition_out_normal = 0,
+    _transition_out_back_out
+};
+
 class c_gui_data;
 class c_gui_group_widget;
 class c_gui_list_widget;

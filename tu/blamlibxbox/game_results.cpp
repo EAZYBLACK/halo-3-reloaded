@@ -941,7 +941,7 @@ extern "C" void game_results_respond_to_single_achievement_update(long game_resu
             long index = game_options_get_game_options_player_index_from_player_identifier(player->identifier, game_results_player_machine_key(player));
             if (index >= 0 && (unsigned long)index < 16) {
                 game_player_options *options_player = &tls_game_globals()->options.players[index];
-                if (options_player->valid && options_player->controller_index >= 0 && options_player->controller_index < 4) {
+                if (options_player->valid && options_player->controller_index >= 0 && options_player->controller_index < k_number_of_controllers) {
                     if (memcmp(options_player->machine_identifier.data,
                         &g_transport_security_globals.local_unique_identifier, sizeof(options_player->machine_identifier.data)) == 0)
                         game_grant_achievement_to_local_player((e_controller_index)options_player->controller_index, achievement, false);
@@ -1182,7 +1182,7 @@ extern "C" void award_last_human_bonus(long player_index)
     game_engine_adjust_player_score(player_index, infection_variant->m_last_man_bonus_points);
     if (player_index != -1) {
         medal_data[0] = 0;
-        ::game_engine_award_medal(0x36, (unsigned short)player_index, (int)player_index, -1, (int *)(medal_data));
+        ::game_engine_award_medal(_game_results_medal_infection_survive, (unsigned short)player_index, (int)player_index, -1, (int *)(medal_data));
     }
 }
 
@@ -1541,7 +1541,7 @@ void game_results_initialize_for_new_map()
                 if (player->exists)
                 {
                     long team_index = ((const s_game_results_player_data *)player)->configuration.host.team_index;
-                    if (team_index >= 0 && (unsigned long)team_index < 16 && !game_results->teams.team[team_index].exists)
+                    if (team_index >= 0 && (unsigned long)team_index < k_maximum_teams && !game_results->teams.team[team_index].exists)
                     {
                         game_results->teams.team[team_index].exists = true;
                         game_results->teams.team[team_index].standing = '\xff';

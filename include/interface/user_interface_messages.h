@@ -44,27 +44,39 @@ enum e_event_type {
     _event_type_button_press = 13,
 };
 
-enum e_controller_component {
+enum e_controller_component
+{
     _controller_component_button_a = 0,
-    _controller_component_button_b = 1,
-    _controller_component_button_x = 2,
-    _controller_component_button_y = 3,
-    _controller_component_button_dpad_up = 8,
-    _controller_component_button_dpad_down = 9,
-    _controller_component_button_dpad_left = 10,
-    _controller_component_button_dpad_right = 11,
-    _controller_component_button_start = 12,
-    _controller_component_button_back = 13,
-    _controller_component_button_left_thumb = 14,
-    _controller_component_button_right_thumb = 15,
-    _controller_component_stick_left_thumb = 16,
-    _controller_component_stick_right_thumb = 17,
+    _controller_component_button_b,
+    _controller_component_button_x,
+    _controller_component_button_y,
+    _controller_component_button_black,
+    _controller_component_button_right_shoulder = 4,
+    _controller_component_button_white,
+    _controller_component_button_left_shoulder = 5,
+    _controller_component_button_left_trigger,
+    _controller_component_button_right_trigger,
+    _controller_component_button_dpad_up,
+    _controller_component_button_dpad_down,
+    _controller_component_button_dpad_left,
+    _controller_component_button_dpad_right,
+    _controller_component_button_start,
+    _controller_component_button_back,
+    _controller_component_button_left_thumb,
+    _controller_component_button_right_thumb,
+    _controller_component_stick_left_thumb,
+    _controller_component_stick_right_thumb,
+    k_number_of_controller_components
 };
 
-enum e_gui_dialog_choice {
+enum e_gui_dialog_choice
+{
     _gui_dialog_choice_none = -1,
-    _gui_dialog_choice_first = 0,
-    _gui_dialog_choice_second = 1,
+    _gui_dialog_choice_first,
+    _gui_dialog_choice_second,
+    _gui_dialog_choice_third,
+    _gui_dialog_choice_fourth,
+    k_gui_dialog_choice_count
 };
 
 #include "interface/screen_transition_types.h"

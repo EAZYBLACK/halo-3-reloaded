@@ -1,6 +1,15 @@
 #ifndef AI_OBJECTIVES_H
 #define AI_OBJECTIVES_H
 
+enum e_task_movement
+{
+    _task_movement_default = 0,
+    _task_movement_run,
+    _task_movement_walk,
+    _task_movement_crouch,
+    k_task_movement_count
+};
+
 extern "C" short g_record_count;
 
 // Functions defined in tu/ailibxbox/objectives.cpp.

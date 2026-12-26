@@ -85,6 +85,7 @@ typedef char file_share_slot_transfer_state_offset[(offsetof(s_gui_file_share_sl
 
 
 #include "networking/online/online_files_enumerator.h"
+#include "networking/logic/storage/network_http_request_queue.h"
 typedef s_file_share_slot s_file_share_enumerator_slot;
 
 
@@ -169,7 +170,7 @@ static __forceinline void gui_start_menu_hq_service_record_file_share_start_enum
     s_file_share_enumerator_state *enumerator, unsigned __int64 owner_xuid, unsigned __int64 target_xuid)
 {
     enumerator->m_user_xuid = owner_xuid;
-    enumerator->m_request_result = 0;
+    enumerator->m_request_result = _network_http_request_result_pending;
     enumerator->m_quota_bytes = 0;
     enumerator->m_quota_slots = 0;
     enumerator->m_share_xuid = target_xuid;
@@ -331,7 +332,7 @@ void c_gui_file_share_slots_datasource::update()
             {
                 m_slots[m_slot_count].state = 1;
             }
-            else if (enumerator_slot && enumerator_slot->file_state == 2)
+            else if (enumerator_slot && enumerator_slot->file_state == _file_share_slot_state_ready)
             {
                 m_slots[m_slot_count].state = 2;
                 m_slots[m_slot_count].file = enumerator_slot->description;
@@ -432,14 +433,14 @@ bool c_gui_file_share_slots_datasource::get_string_id_value(long element_handle,
                 *value = -1;
                 switch (slot->transfer.status_state)
                 {
-                case 1: *value = _string_id_gui__upload_pending; break;
-                case 2: *value = _string_id_gui__preparing_before_upload; break;
-                case 3:
-                case 4: *value = _string_id_gui__uploading; break;
-                case 5: *value = _string_id_gui__download_pending; break;
-                case 6: *value = _string_id_gui__downloading; break;
-                case 7:
-                case 8: *value = _string_id_gui__preparing_after_download; break;
+                case _queued_work_item_status_state_upload_queued: *value = _string_id_gui__upload_pending; break;
+                case _queued_work_item_status_state_upload_compressing: *value = _string_id_gui__preparing_before_upload; break;
+                case _queued_work_item_status_state_upload_compressed:
+                case _queued_work_item_status_state_upload_uploading: *value = _string_id_gui__uploading; break;
+                case _queued_work_item_status_state_download_queued: *value = _string_id_gui__download_pending; break;
+                case _queued_work_item_status_state_download_downloading: *value = _string_id_gui__downloading; break;
+                case _queued_work_item_status_state_download_downloaded:
+                case _queued_work_item_status_state_download_decompressing: *value = _string_id_gui__preparing_after_download; break;
                 }
                 result = *value != -1;
             }
@@ -528,7 +529,7 @@ void c_gui_start_menu_hq_service_record_file_share::initialize()
     }
     else
     {
-        transition_out_with_transition_type(0, _screen_transition_type_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
     }
 
     c_online_file_manager *manager = (c_online_file_manager *)(&g_online_file_manager);
@@ -552,7 +553,7 @@ static __forceinline void gui_start_menu_hq_service_record_file_share_update_res
     s_file_share_enumerator_state *enumerator, unsigned __int64 owner_xuid, unsigned __int64 target_xuid)
 {
     enumerator->m_user_xuid = owner_xuid;
-    enumerator->m_request_result = 0;
+    enumerator->m_request_result = _network_http_request_result_pending;
     enumerator->m_quota_bytes = 0;
     enumerator->m_quota_slots = 0;
     enumerator->m_share_xuid = target_xuid;
@@ -667,7 +668,7 @@ void c_gui_start_menu_hq_service_record_file_share::update_slots()
         bool transferring = slot &&
             (&((c_online_file_manager *)&g_online_file_manager)->m_active_transfer_tracker)
                 ->get_transfer_status_by_slot(m_share_xuid, element_handle, &status);
-        bool occupied = !transferring && slot && slot->file_state == 2;
+        bool occupied = !transferring && slot && slot->file_state == _file_share_slot_state_ready;
         bool has_first = false;
         bool has_second = false;
         get_bnet_status_for_slot((c_gui_list_widget *)list, element_handle, &has_first, &has_second);
@@ -681,7 +682,7 @@ void c_gui_start_menu_hq_service_record_file_share::update_slots()
         if (icon)
             icon->m_override_sprite_frame = frame;
         gui_start_menu_hq_service_record_file_share_set_child_flag(item, _gui_bitmap,
-            _string_id_gui__transfers, transferring && status.status_state != 1 && status.status_state != 5);
+            _string_id_gui__transfers, transferring && status.status_state != _queued_work_item_status_state_upload_queued && status.status_state != _queued_work_item_status_state_download_queued);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap,
             _string_id_gui__background_color, !occupied && !transferring && !has_first);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap, _string_id_gui__empty, !occupied && !transferring && !has_first);
@@ -720,7 +721,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_update_quota(c_gui_s
         if (slot_count > 0) {
             const s_file_share_enumerator_slot *file_share_slot = ((const c_online_files_enumerator *)&screen->m_enumerator)->m_online_files;
             do {
-                if (slot_index >= 0 && (unsigned int)slot_index < 25 && file_share_slot != 0 && file_share_slot->file_state == 2) {
+                if (slot_index >= 0 && (unsigned int)slot_index < 25 && file_share_slot != 0 && file_share_slot->file_state == _file_share_slot_state_ready) {
                     screen->m_quota_used = (&file_share_slot->description.metadata)->size_in_bytes + (unsigned long)screen->m_quota_used;
                     screen->m_slots_used = screen->m_slots_used + 1;
                 }
@@ -962,7 +963,7 @@ void c_gui_start_menu_hq_service_record_file_share::update_info_pane()
         bool transferring = slot &&
             (&((c_online_file_manager *)&g_online_file_manager)->m_active_transfer_tracker)
                 ->get_transfer_status_by_slot(m_share_xuid, element_handle, &status);
-        bool occupied = !transferring && slot && slot->file_state == 2;
+        bool occupied = !transferring && slot && slot->file_state == _file_share_slot_state_ready;
         get_bnet_status_for_slot(list, element_handle, &has_first, 0);
         empty_slot = !occupied && !transferring && !has_first;
     }
@@ -1054,7 +1055,7 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
                     user_interface_messaging_post(load_message);
                 }
             }
-            else if (slot && slot->file_state == 2)
+            else if (slot && slot->file_state == _file_share_slot_state_ready)
             {
                 c_load_file_share_item_selected_screen_message *load_message = new(NULL, 0, _ui_allocation_marker_dummy)
                     c_load_file_share_item_selected_screen_message(message->get_controller(), get_render_window(), get_name(),

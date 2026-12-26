@@ -39,6 +39,18 @@ typedef char dialog_items_datasource_size[(sizeof(void *) != 4 || ((sizeof(c_dia
 typedef char dialog_items_datasource_values_offset[
     (sizeof(void *) != 4 || ((offsetof(c_dialog_screen_widget_dialog_items_datasource, m_item_names) == 0x10c))) ? 1 : -1];
 
+// values of c_gui_dialog_screen_widget::m_b_button_action
+enum e_gui_dialog_b_button_action
+{
+    _gui_dialog_b_button_action_dismiss_dialog = 0,
+    _gui_dialog_b_button_action_button_ignored,
+    _gui_dialog_b_button_action_first_activates,
+    _gui_dialog_b_button_action_second_activates,
+    _gui_dialog_b_button_action_third_activates,
+    _gui_dialog_b_button_action_fourth_activates,
+    k_gui_dialog_b_button_action_count
+};
+
 class c_gui_dialog_screen_widget : public c_gui_screen_widget {
 public:
     c_gui_dialog_screen_widget(long name);

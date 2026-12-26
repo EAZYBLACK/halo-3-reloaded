@@ -23,39 +23,50 @@ enum e_multiplayer_object_data_flags
     _object_tracked_in_sandbox,
     k_multiplayer_object_data_flags_count
 };
-enum e_multiplayer_object_type
+
+enum e_multiplayer_object_remapping_policy
 {
-    _ordinary_object = 0,
-    _weapon_object = 1,
-    _grenade_object = 2,
-    _powerup_object = 4,
-    _equipment_object = 5,
-    _light_land_vehicle = 6,
-    _heavy_land_vehicle = 7,
-    _flying_vehicle = 8,
-    _teleporter_2way = 9,
-    _teleporter_sender = 10,
-    _teleporter_receiver = 11,
-    _player_spawn_location = 12,
-    _player_respawn_zone = 13,
-    _oddball_spawn_location = 14,
-    _ctf_flag_spawn_location = 15,
-    _target_spawn_location = 16,
-    _ctf_flag_return_area = 17,
-    _koth_hill_area = 18,
-    _infection_safe_area = 19,
-    _territory_area = 20,
-    _vip_influence_area = 21,
-    _vip_destination_zone = 22,
-    _juggernaut_destination_zone = 23,
-    k_multiplayer_object_type_count = 24
+    _object_remapping_default = 0,
+    _object_remapping_do_not_replace,
+    _object_remapping_only_replace,
+    k_number_of_multiplayer_object_remapping_policies
 };
-enum e_multiplayer_object_remapping_policy { _object_remapping_default = 0 };
-enum e_teleporter_channel { _channel_alpha = 0 };
-enum e_game_engine_symmetric_placement {
+enum e_teleporter_channel
+{
+    _channel_alpha = 0,
+    _channel_bravo,
+    _channel_charlie,
+    _channel_delta,
+    _channel_echo,
+    _channel_foxtrot,
+    _channel_golf,
+    _channel_hotel,
+    _channel_india,
+    _channel_juliet,
+    _channel_kilo,
+    _channel_lima,
+    _channel_mike,
+    _channel_november,
+    _channel_oscar,
+    _channel_papa,
+    _channel_quebec,
+    _channel_romeo,
+    _channel_sierra,
+    _channel_tango,
+    _channel_uniform,
+    _channel_victor,
+    _channel_whiskey,
+    _channel_xray,
+    _channel_yankee,
+    _channel_zulu,
+    k_teleporter_channel_count
+};
+enum e_game_engine_symmetric_placement
+{
     _game_engine_disregard_symmetry_for_placement = 0,
-    _game_engine_symmetric_placement = 1,
-    _game_engine_asymmetric_placement = 2
+    _game_engine_symmetric_placement,
+    _game_engine_asymmetric_placement,
+    k_number_of_game_engine_symmetric_placement_settings
 };
 enum e_teleporter_passability {
     _teleporter_disallow_players_bit = 0,
@@ -65,7 +76,12 @@ enum e_teleporter_passability {
     _teleporter_allow_projectiles_bit = 4,
     k_teleporter_passability_count = 5
 };
-enum e_multiplayer_object_spawn_timer_type { _timer_starts_on_death = 0 };
+enum e_multiplayer_object_spawn_timer_type
+{
+    _timer_starts_on_death = 0,
+    _timer_starts_on_disturbance,
+    k_number_of_multiplayer_object_spawn_timer_types
+};
 enum e_multiplayer_object_placement_spawn_flags
 {
     _placement_unique_spawn_bit = 0,
@@ -112,7 +128,6 @@ struct s_multiplayer_object_properties
         const s_scenario_multiplayer_object_properties *placement_data);
     void validate_and_report(long definition_index);
 };
-
 
 typedef char multiplayer_object_respawn_weight_offset[(offsetof(s_multiplayer_object_properties, respawn_weight) == 0x24) ? 1 : -1];
 typedef char multiplayer_object_spawn_adjustment_offset[(offsetof(s_multiplayer_object_properties, respawn_weight_randomness) == 0x28) ? 1 : -1];

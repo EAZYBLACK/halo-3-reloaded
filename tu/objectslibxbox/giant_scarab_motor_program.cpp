@@ -208,13 +208,13 @@ bool giant_update_movement_speed(long giant_index)
         s_giant_locomotion_cycle c;
         if (giant_build_locomotion_cycle(giant_index, &c) && c.state_animation == state && !(g->flags & 1))
         {
-            if (s->m_slider_target != 3)
+            if (s->m_slider_target.get() != _slider_target_on)
             {
                 float time = MAX(definition->acceleration_time, 0.0001f);
                 s->move_to_target(_slider_target_on, _movement_pattern_linear, time);
             }
         }
-        else if (s->m_slider_target != 1)
+        else if (s->m_slider_target.get() != _slider_target_off)
         {
             float remaining = giant_locomotion_authored_duration(m) - ((const c_animation_manager *)m)->get_authored_state_time();
             float time = MAX(definition->deceleration_time, 0.0001f);
@@ -519,7 +519,7 @@ bool giant_update_animation_desires(long giant_index, s_animation_control_data *
     bool result;
     if (manager->m_goal_settings.state != _string_id_global__idle
         && ((!giant_locomotion_use_channel(manager) && !((const c_animation_manager *)manager)->state_channel_finished())
-            || (unsigned short)giant->buckling_state != 0))
+            || (unsigned short)giant->buckling_state != k_giant_buckle_state_none))
     {
         bool moving = giant_update_movement_speed(giant_index);
         result = (bool)(moving | giant_update_buckling_state(giant_index, animation_control));
@@ -533,7 +533,7 @@ bool giant_update_animation_desires(long giant_index, s_animation_control_data *
         {
             bool filled = false;
             if (!(giant->custom_animation_recovery_time > 0.0f) && !giant_handle_buckling_desire(giant_index, animation_control)
-                && (unsigned short)giant->buckling_state == 0)
+                && (unsigned short)giant->buckling_state == k_giant_buckle_state_none)
             {
                 s_giant_locomotion_cycle cycle;
                 if (giant_build_locomotion_cycle(giant_index, &cycle))

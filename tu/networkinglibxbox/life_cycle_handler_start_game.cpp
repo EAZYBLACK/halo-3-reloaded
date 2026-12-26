@@ -75,10 +75,10 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_start_game::update
     e_network_session_mode mode = squad->get_session_parameters()->m_parameters.session_mode.get();
     switch (mode)
     {
-    case 2:
+    case _network_session_mode_setup:
         transition = _life_cycle_state_transition_unchanged;
         break;
-    case 3:
+    case _network_session_mode_in_game:
         manager->request_state_change(_life_cycle_state_in_game, 0, 0);
         transition = _life_cycle_state_transition_change_requested;
         break;
@@ -88,13 +88,13 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_start_game::update
 static __forceinline bool life_cycle_handler_start_game_delegating_host(const c_network_session *session)
 {
     bool result = false;
-    if (session->m_local_state == 8 && !session->m_local_state_data.host_handoff.host_leaving)
+    if (session->m_local_state == _network_session_state_host_handoff && !session->m_local_state_data.host_handoff.host_leaving)
         result = true;
     return result;
 }
 static __forceinline bool life_cycle_handler_start_game_host_established(const c_network_session *session)
 {
-    return session->m_local_state == 6;
+    return session->m_local_state == _network_session_state_host_established;
 }
 bool c_life_cycle_state_handler_start_game::check_host(
     c_network_session *session, bool allow_delegation,
@@ -258,7 +258,7 @@ void c_life_cycle_state_handler_start_game::enter(c_life_cycle_state_handler *pr
     session->m_enable_speculative_host_migration = false;
     if (parameters->start_mode.get_allowed() && *parameters->start_mode.get() == 3)
         m_allow_delegation = false;
-    if (session->is_host() && parameters->session_mode.get() == 2)
+    if (session->is_host() && parameters->session_mode.get() == _network_session_mode_setup)
         session->get_session_parameters()->clear_parameters_with_mask(0x100ui64);
     network_group_session_set_disable_host_election(0);
     life_cycle_handler_start_game_set_join_queue_mode(_network_join_open_to_join_squad);

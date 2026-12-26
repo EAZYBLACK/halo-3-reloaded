@@ -480,7 +480,7 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
         {
             if (event_type == _event_type_button_press)
             {
-                if (component == 0)
+                if (component == _controller_component_button_a)
                 {
                     c_gui_widget *current = get_focused_widget();
                     c_gui_widget *parent_item = current ? gui_widget_get_parent_list_item(current) : 0;
@@ -503,14 +503,14 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
                         }
                     }
                 }
-                else if (component == 1)
+                else if (component == _controller_component_button_b)
                 {
                     close_current_subpane();
                     handled = true;
                 }
             }
         }
-        else if (event_type == _event_type_button_press && (component == 0 || component == 1))
+        else if (event_type == _event_type_button_press && (component == _controller_component_button_a || component == _controller_component_button_b))
         {
             long name = parent->m_name;
             for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item); item;
@@ -524,7 +524,7 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
                     break;
                 }
             }
-            if (component == 0)
+            if (component == _controller_component_button_a)
             {
                 e_player_color_index color = (e_player_color_index)((c_gui_list_widget *)parent)->m_focused_item_index;
 #if !defined(_XBOX) || defined(__clang__)
@@ -552,7 +552,7 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
                 }
                 handled = true;
             }
-            else if (component == 1)
+            else if (component == _controller_component_button_b)
             {
                 set_color_values_from_profile();
                 handled = true;
@@ -604,7 +604,7 @@ bool c_start_menu_settings_camera::handle_controller_input_message(const c_contr
     if ((unsigned long)controller <= 3 && controller_get(controller)->in_use())
     {
         c_player_profile_interface *profile = controller_get(controller)->get_player_profile_interface();
-        if (list && data && event_type == _event_type_button_press && component == 0)
+        if (list && data && event_type == _event_type_button_press && component == _controller_component_button_a)
         {
             long value = -1;
             if (data->get_integer_value(((c_gui_list_widget *)list)->get_focused_element_handle(), _string_id_global__value, &value))

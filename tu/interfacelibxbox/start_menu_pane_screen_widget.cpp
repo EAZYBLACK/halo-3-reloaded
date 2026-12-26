@@ -124,7 +124,7 @@ bool c_start_menu_pane_screen_widget::controller_event_should_go_to_parent(const
     } else {
         c_start_menu_screen_widget *parent = (c_start_menu_screen_widget *)get_parent_screen();
         c_gui_widget *focused = get_focused_widget();
-        if (parent && focused && focused->m_type == 5 && gui_widget_get_parent_list(focused)) {
+        if (parent && focused && focused->m_type == _gui_list_item && gui_widget_get_parent_list(focused)) {
             c_gui_widget *list = (c_gui_widget *)gui_widget_get_parent_list(focused);
             if (list->name == _string_id_gui__sidebar || (unsigned long)(list->name - 0x10594) <= 1) {
                 bool handle = false;

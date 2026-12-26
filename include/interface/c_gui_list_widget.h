@@ -49,11 +49,13 @@ typedef char runtime_list_widget_definition_size[(sizeof(s_runtime_list_widget_d
 
 class c_gui_list_widget : public c_gui_widget {
 public:
-    enum e_list_scroll_direction {
-        _list_scroll_direction_forward = 1,
-        _list_scroll_direction_backward = 2,
-        _list_scroll_direction_page_next = 3,
-        _list_scroll_direction_page_previous = 4
+    enum e_list_scroll_direction
+    {
+        _list_scroll_direction_none = 0,
+        _list_scroll_direction_forward,
+        _list_scroll_direction_backward,
+        _list_scroll_direction_page_next,
+        _list_scroll_direction_page_previous
     };
 
     c_gui_list_widget();

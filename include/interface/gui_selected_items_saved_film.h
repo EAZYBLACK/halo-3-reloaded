@@ -1,6 +1,8 @@
 #ifndef INTERFACE_GUI_SELECTED_ITEMS_SAVED_FILM_H
 #define INTERFACE_GUI_SELECTED_ITEMS_SAVED_FILM_H
 
+#include "saved_games/saved_film_category_types.h"
+
 // Functions defined in tu/interfacelibxbox/gui_selected_items_saved_film.cpp.
 
 #include "interface/gui_selected_item_metadata.h"
@@ -10,17 +12,6 @@
 #include "interface/gui_simple_selected_item.h"
 #include "memory/static_arrays.h"
 #include "tag_files/string_ids.h"
-
-// Film categories, named after the title string id each category list entry shows.
-enum e_saved_film_category
-{
-    _saved_film_category_none = 0,
-    _saved_film_category_recent_films = 1,
-    _saved_film_category_film_clips = 2,
-    _saved_film_category_campaign = 3,
-    _saved_film_category_multiplayer = 4,
-    _saved_film_category_editor = 5,
-};
 
 class c_gui_saved_film_selected_item : public c_gui_simple_selected_item
 {

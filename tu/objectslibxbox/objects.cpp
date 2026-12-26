@@ -222,6 +222,8 @@
 #include "objects/object_region_information_inline.h"
 #include "objects/object_ai_properties.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "effects/effect_deterministic_types.h"
+#include "rasterizer/render_target_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/simulation_campaign_state.h"
 #endif
@@ -1895,7 +1897,7 @@ s_scenario_object_datum *c_object_identifier::find_scenario_object_from_scenario
     // (every caller passes global_scenario, so the result is the same).
     s_scenario_object_datum *result = 0;
     long source = m_source;
-    if (source == 1 || source == 0) {
+    if (source == _object_source_editor || source == _object_source_structure_object) {
         if (object_type_definitions[m_type]->placement_tag_block_offset != -1) {
             long datum_size = 0;
             s_tag_block *datums = objects_identifier_scenario_datums(scenario, m_type, &datum_size);
@@ -3474,7 +3476,7 @@ void objects_initialize_for_new_map()
         first_name_index[index] = none_by_type;
     scenario *scenario = global_scenario;
     long first_index = 0;
-    for (long object_type = 0; object_type < 14; object_type++) {
+    for (long object_type = 0; object_type < k_object_types_count; object_type++) {
         object_type_definition *definition = object_type_definitions[object_type];
         if (definition->placement_tag_block_offset != -1 && definition->palette_tag_block_offset != -1) {
             long datum_size;
@@ -4545,7 +4547,7 @@ long object_new_from_scenario_internal(long object_type, short scenario_datum_in
                     if (scenario_object->name_index != -1)
                         objects_object_name_set(object_index, (short)scenario_object->name_index);
                     if (!game_simulation::game_is_predicted() && game_globals->options.game_mode == 2 && game_engine_running())
-                        map_variant_register_object(object_index, -1, 1);
+                        map_variant_register_object(object_index, -1, _map_variant_object_created_by_engine);
                     game_engine_register_object(object_index);
                     simulation_action_object_create(object_index);
                 }
@@ -6681,14 +6683,14 @@ void object_animation_callback(const s_animation_event_data *event_data, long us
         {
             long tag_storage;
             c_tag_index *tag = new (&tag_storage) c_tag_index(event_data->event_tag_index);
-            effect_new_from_object(*tag, &owner, 104, user_param, 0.0f, 0.0f, 0, 0, 1);
+            effect_new_from_object(*tag, &owner, 104, user_param, 0.0f, 0.0f, 0, 0, _effect_deterministic);
         }
         else
         {
             long tag_storage;
             c_tag_index *tag = new (&tag_storage) c_tag_index(event_data->event_tag_index);
             ::effect_new_attached_from_marker_name(*tag, &owner, 104, user_param, -1, event_data->marker_name,
-                0.0f, 0.0f, 0, 0, 0, 1);
+                0.0f, 0.0f, 0, 0, 0, _effect_deterministic);
         }
     }
     else if (event_data->event_type == 3
@@ -6781,7 +6783,7 @@ extern "C" bool object_within_visibility_distance_of_any_camera(long object_inde
         }
     }
     objects_render_texture_camera camera;
-    if (frame_texture_get_source(1, &camera, 0))
+    if (frame_texture_get_source(_dynamic_render_target_type_texture_camera, &camera, 0))
     {
         real_vector3d delta;
         vector_from_points3d(&camera.position, &object->bounding_sphere_center, &delta);
@@ -7456,7 +7458,7 @@ long object_new(object_placement_data *data)
                 objects_flags_set(&object->flags, _object_mirrored_bit, false);
             objects_flags_set(&object->flags, _object_uses_collidable_list_bit, model && model->collision_model_index != -1);
             objects_flags_set(&object->flags, _object_is_prt_and_lightmapped_bit, false);
-            if (object->identifier.get_source() == 5)
+            if (object->identifier.get_source() == _object_source_parent)
                 objects_flags_set(&object->flags, _object_created_with_parent_bit, true);
             else
                 objects_flags_set(&object->flags, _object_created_with_parent_bit, false);
@@ -7632,7 +7634,7 @@ long object_new(object_placement_data *data)
                     c_tag_index temporary;
                     c_tag_index *effect_index = &temporary;
                     new (effect_index) c_tag_index(definition->creation_effect.index);
-                    effect_new_from_object(*effect_index, &data->damage_owner, 0, object_index, 0.0f, 0.0f, 0, 0, 1);
+                    effect_new_from_object(*effect_index, &data->damage_owner, 0, object_index, 0.0f, 0.0f, 0, 0, _effect_deterministic);
                 }
                 object_damage_new(object_index);
                 objects_flags_set(&object->flags, _object_deleted_when_deactivated_bit, temporary);

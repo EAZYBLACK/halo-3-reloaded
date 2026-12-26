@@ -50,7 +50,7 @@ void c_game_engine_oddball_variant::set(const s_game_engine_oddball_variant_defi
     if (!(((unsigned int)team_scoring_setting > 3))) {
         m_team_scoring_method = team_scoring_setting;
     } else {
-        m_team_scoring_method = 0;
+        m_team_scoring_method = _team_scoring_method_sum;
     }
     if (!(((unsigned int)(definition->flags & 1) == 0))) {
         flags_after_first_option = (m_flags.m_storage | 1);

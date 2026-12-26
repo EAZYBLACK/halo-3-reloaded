@@ -87,7 +87,7 @@ void simulation_queue_game_global_event_insert(e_simulation_queue_game_global_ev
 }
 static __forceinline bool simulation_queue_global_events_world_is_local(const c_simulation_world *world)
 {
-    return world->m_world_type != 4 && world->m_world_type != 6 && world->m_world_type != 8;
+    return world->m_world_type != _simulation_world_type_synchronous_game_client && world->m_world_type != _simulation_world_type_synchronous_playback_client && world->m_world_type != _simulation_world_type_distributed_client;
 }
 extern "C" void simulation_queue_game_global_event_apply(const s_simulation_queue_element *element)
 {
@@ -416,36 +416,36 @@ extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox
         packet.write_integer("editor-action-type", event_data->type, 4);
         switch (event_data->type)
         {
-        case 0:
+        case _sandbox_event_create_object:
             packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
             simulation_write_definition_index("object-definition-index", &packet, event_data->object_definition_index);
             simulation_write_quantized_position(&packet, &event_data->position, 16, false, 0);
             break;
-        case 6:
+        case _sandbox_event_edit_budget:
             packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
             simulation_write_definition_index("object-definition-index", &packet, event_data->object_definition_index);
             packet.write_integer("maximum-count", event_data->quota_max, 8);
             packet.write_integer("minimum-count", event_data->quota_min, 8);
             break;
-        case 1:
-        case 3:
+        case _sandbox_event_delete_object:
+        case _sandbox_event_grab_object:
             packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
             packet.write_integer("owner-index", event_data->map_variant_index, 32);
             break;
-        case 4:
+        case _sandbox_event_drop_object:
         {
             packet.write_integer("owner-index", event_data->map_variant_index, 32);
             packet.write_quantized_real("throw-force", event_data->throw_force, 0.0f, 1.0f, 8, false, false);
             break;
         }
-        case 2:
+        case _sandbox_event_switch_mode:
             packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
             break;
-        case 7:
+        case _sandbox_event_change_gametype:
             packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
             packet.write_integer("subtype", event_data->selected_gametype, 32);
             break;
-        case 5:
+        case _sandbox_event_edit_properties:
             packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
             packet.write_integer("owner-index", event_data->map_variant_index, 16);
             packet.write_integer("game-engine-flags", event_data->properties.game_engine_flags, 16);
@@ -489,39 +489,39 @@ static __forceinline void simulation_queue_sandbox_event_decode(c_bitstream *pac
     action->type = packet->read_integer("editor-action-type", 4);
     switch (action->type)
     {
-    case 0:
+    case _sandbox_event_create_object:
         encoded_player_index = packet->read_integer("player-index", 5);
         action->player_absolute_index = encoded_player_index - 1;
         action->object_definition_index = simulation_read_definition_index("object-definition-index", packet);
         simulation_read_quantized_position(packet, &action->position, 16, 0);
         break;
-    case 6:
+    case _sandbox_event_edit_budget:
         encoded_player_index = packet->read_integer("player-index", 5);
         action->player_absolute_index = encoded_player_index - 1;
         action->object_definition_index = simulation_read_definition_index("object-definition-index", packet);
         action->quota_max = (unsigned char)packet->read_integer("maximum-count", 8);
         action->quota_min = (unsigned char)packet->read_integer("minimum-count", 8);
         break;
-    case 1:
-    case 3:
+    case _sandbox_event_delete_object:
+    case _sandbox_event_grab_object:
         encoded_player_index = packet->read_integer("player-index", 5);
         action->player_absolute_index = encoded_player_index - 1;
         action->map_variant_index = packet->read_integer("owner-index", 32);
         break;
-    case 4:
+    case _sandbox_event_drop_object:
         action->map_variant_index = packet->read_integer("owner-index", 32);
         action->throw_force = simulation_queue_global_events_read_quantized_real(packet, "editing-progress", 0.0f, 1.0f, 8, false);
         break;
-    case 2:
+    case _sandbox_event_switch_mode:
         encoded_player_index = packet->read_integer("player-index", 5);
         action->player_absolute_index = encoded_player_index - 1;
         break;
-    case 7:
+    case _sandbox_event_change_gametype:
         encoded_player_index = packet->read_integer("player-index", 5);
         action->player_absolute_index = encoded_player_index - 1;
         action->selected_gametype = packet->read_integer("subtype", 32);
         break;
-    case 5:
+    case _sandbox_event_edit_properties:
         encoded_player_index = packet->read_integer("player-index", 5);
         action->player_absolute_index = encoded_player_index - 1;
         action->map_variant_index = packet->read_integer("owner-index", 16);
@@ -547,42 +547,42 @@ static __forceinline void simulation_queue_sandbox_event_execute(const s_simulat
             {
                 switch (action->type)
                 {
-                case 0:
+                case _sandbox_event_create_object:
                     game_engine_sandbox_set_object_definition_index(action->object_definition_index, player_index, &action->position);
                     break;
-                case 1:
+                case _sandbox_event_delete_object:
                     if (game_engine_is_sandbox())
                     {
                         tls_game_engine_globals()->sandbox.object_under_cursor[datum_index_to_absolute_index(player_index)] = -1;
                         c_sandbox_engine::player_delete_object(player_index, action->map_variant_index);
                     }
                     break;
-                case 3:
+                case _sandbox_event_grab_object:
                     game_engine_sandbox_start_editing_object(player_index, action->map_variant_index);
                     break;
-                case 2:
+                case _sandbox_event_switch_mode:
                     game_engine_sandbox_toggle_player_mode(player_index);
                     break;
-                case 5:
+                case _sandbox_event_edit_properties:
                     game_engine_sandbox_update_variant_object_properties(player_index, action->map_variant_index, &action->properties);
                     break;
-                case 6:
+                case _sandbox_event_edit_budget:
                     game_engine_sandbox_update_budget_quotas(player_index, action->object_definition_index, action->quota_max, action->quota_min);
                     break;
-                case 7:
+                case _sandbox_event_change_gametype:
                     break;
-                case 4:
+                case _sandbox_event_drop_object:
                     break;
                 default:
                     // match: 0x3c65e0: action is 0..7; without the hint the switch gains a range check and the 7/4 tail drops below a branch
                     __assume(0);
                 }
             }
-            if (action->type == 7)
+            if (action->type == _sandbox_event_change_gametype)
                 game_engine_sandbox_change_gametype(player_index, action->selected_gametype);
         }
     }
-    if (action->type == 4)
+    if (action->type == _sandbox_event_drop_object)
         game_engine_sandbox_stop_editing_object(action->map_variant_index, action->throw_force, 0);
 }
 void simulation_queue_sandbox_event_apply(const s_simulation_queue_element *element)

@@ -18,6 +18,8 @@
 #include "cseries/crt_xdk.h"
 #include "networking/network_globals.h"
 #include "phys/phys_thread_memory.h"
+#include "networking/logic/logic_matchmaking_seeker_search_types.h"
+#include "networking/logic/network_election_refuse_reason_types.h"
 
 static __forceinline void read_secure_address(c_bitstream *stream, const char *debug_string, s_transport_secure_address *address)
 {
@@ -60,7 +62,7 @@ static __forceinline void network_messages_session_protocol_search_party_prefere
     c_bitstream *stream, const s_matchmaking_search_party_preferences *preferences)
 {
     stream->write_integer("skill-preference", preferences->preference, 2);
-    if (preferences->preference == 1)
+    if (preferences->preference == _matchmaking_search_preference_skill)
     {
         stream->write_integer("skill-minimum", preferences->minimum_skill_level, 6);
         stream->write_integer("skill-maximum", preferences->maximum_skill_level, 6);
@@ -431,7 +433,7 @@ bool c_network_message_election_refuse::decode(c_bitstream *packet, long message
         read_secure_address(packet, "alternate-host-address", &message->alternate_host_address);
     }
     success = success && !packet->error_occurred();
-    success = success && message->refuse_reason > 0 && message->refuse_reason < 11;
+    success = success && message->refuse_reason > 0 && message->refuse_reason < k_network_election_refuse_reason_count;
     return success;
 }
 
@@ -469,7 +471,7 @@ bool c_network_message_time_synchronize::decode(c_bitstream *packet, long messag
     packet->read_raw_data("session-id", &message->session_id, 64);
     message->synchronization_stage = packet->read_integer("synchronization-stage", 1);
     success = success && !packet->error_occurred();
-    success = success && message->synchronization_stage >= 0 && message->synchronization_stage < 2;
+    success = success && message->synchronization_stage >= 0 && message->synchronization_stage < k_network_time_synchronize_stage_count;
     if (success)
     {
         if ((unsigned long)message->synchronization_stage >= 1)

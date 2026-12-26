@@ -232,7 +232,7 @@ A checkpoint is one plain copy of the whole game memory that matters: just under
 
 ### Borrowing memory for a checkpoint
 
-**Understood** · [`_optional_cache_try_to_allocate`](../../tu/blamlibxbox/game_state_procs.cpp#L231)
+**Understood** · [`_optional_cache_try_to_allocate`](../../tu/blamlibxbox/game_state_procs.cpp#L232)
 
 On the console there was no spare memory for a second copy of the game. This file borrows it from the graphics textures or other large buffers while the copy is made, and tells the owner when it is free again. If nobody can lend it, the caller has to do the work directly.
 
@@ -244,9 +244,9 @@ Opens two files of fixed size on the console's cache partition before the first 
 
 ### Playlists, votes and skill
 
-**Understood** · [`multiplayer_game_hoppers_pick_one_entry`](../../tu/blamlibxbox/multiplayer_game_hopper.cpp#L272)
+**Understood** · [`multiplayer_game_hoppers_pick_one_entry`](../../tu/blamlibxbox/multiplayer_game_hopper.cpp#L273)
 
-Holds the list of playlists that came from the server. From the chosen playlist it draws a map and game type by weight. Entries for more players than are present, or that need a map someone does not have, are left out. The player's skill level is the higher of two values: one from the skill rating and one from experience ([`multiplayer_game_hopper_compute_skill_level`](../../tu/blamlibxbox/multiplayer_game_hopper.cpp#L416)). It also works out how even two teams are, from 1 to 100, and gives less weight to a result when the same players meet again and again.
+Holds the list of playlists that came from the server. From the chosen playlist it draws a map and game type by weight. Entries for more players than are present, or that need a map someone does not have, are left out. The player's skill level is the higher of two values: one from the skill rating and one from experience ([`multiplayer_game_hopper_compute_skill_level`](../../tu/blamlibxbox/multiplayer_game_hopper.cpp#L417)). It also works out how even two teams are, from 1 to 100, and gives less weight to a result when the same players meet again and again.
 
 ### Settings of the machine
 
@@ -256,9 +256,9 @@ Keeps the last menu choices, brightness, subtitles and language in one small fil
 
 ### Files the player owns
 
-**Understood** · [`saved_game_files_write_atomic_target`](../../tu/blamlibxbox/saved_game_files.cpp#L2371)
+**Understood** · [`saved_game_files_write_atomic_target`](../../tu/blamlibxbox/saved_game_files.cpp#L2372)
 
-Everything around the files a player can keep: game types, maps, films, screenshots and campaign saves. It reads and writes their titles and authors and finds a free name by adding a number up to 999. For campaign saves the port writes a new pair of files next to the old ones and swaps them at the end; the old save stays until the new one is complete. An interrupted swap is repaired at the next load ([`saved_game_files_recover_pair`](../../tu/blamlibxbox/saved_game_files.cpp#L2258)).
+Everything around the files a player can keep: game types, maps, films, screenshots and campaign saves. It reads and writes their titles and authors and finds a free name by adding a number up to 999. For campaign saves the port writes a new pair of files next to the old ones and swaps them at the end; the old save stays until the new one is complete. An interrupted swap is repaired at the next load ([`saved_game_files_recover_pair`](../../tu/blamlibxbox/saved_game_files.cpp#L2259)).
 
 ### Recent games kept without being asked
 
@@ -268,7 +268,7 @@ The last played game types, maps and films are kept in one folder: up to 25 of e
 
 ### List of a player's saved items
 
-**Understood** · [`content_catalogue_open_dlc`](../../tu/blamlibxbox/content_catalogue.cpp#L514)
+**Understood** · [`content_catalogue_open_dlc`](../../tu/blamlibxbox/content_catalogue.cpp#L515)
 
 Holds up to 151 items for each controller. The list is built in the background when the player signs in or the storage changes. Before a file is read, its package must be opened; this function finds the package from the path and opens it.
 

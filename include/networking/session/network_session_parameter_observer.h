@@ -24,6 +24,29 @@ class c_network_message_type_collection;
 struct s_network_message_connect_request;
 
 
+// values of c_network_observer::m_expansion_state
+enum e_observer_expansion_state
+{
+    _observer_expansion_state_stable = 0,
+    _observer_expansion_state_initial,
+    _observer_expansion_state_fast,
+    _observer_expansion_state_slow,
+    _observer_expansion_state_balance,
+    k_observer_expansion_state_count
+};
+
+// values of c_network_observer::m_probe_state
+enum e_observer_probe_state
+{
+    _observer_probe_state_none = 0,
+    _observer_probe_state_start,
+    _observer_probe_state_probe,
+    _observer_probe_state_settle,
+    _observer_probe_state_recover,
+    _observer_probe_state_throttle,
+    k_observer_probe_state_count
+};
+
 class c_network_observer
 {
 public:
@@ -219,7 +242,7 @@ public:
     };
     struct s_channel_observer
     {
-        __forceinline bool is_established() const { return state != 0; }
+        __forceinline bool is_established() const { return state != _observer_state_none; }
         __forceinline bool is_connected() const { return stream.active; }
         __forceinline long get_latency_threshold() const { return stream.congest_at_rtt_msec; }
         __forceinline long get_rtt() const { return average_rtt_msec; }

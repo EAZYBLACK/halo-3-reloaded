@@ -34,6 +34,14 @@ typedef char network_message_join_refuse_size[(sizeof(s_network_message_join_ref
 typedef char network_message_peer_establish_size[(sizeof(s_network_message_peer_establish) == 48) ? 1 : -1];
 typedef char network_message_peer_establish_address[(offsetof(s_network_message_peer_establish, host_address) == 12) ? 1 : -1];
 
+// values of s_network_message_time_synchronize::synchronization_stage
+enum e_network_time_synchronize_stage
+{
+    _network_time_synchronize_stage_initiate = 0,
+    _network_time_synchronize_stage_reply,
+    k_network_time_synchronize_stage_count
+};
+
 struct s_network_message_time_synchronize
 {
     s_transport_secure_identifier session_id;

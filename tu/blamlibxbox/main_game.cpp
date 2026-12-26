@@ -315,7 +315,7 @@ void main_game_configure_map_memory(const game_options *options)
                     k_main_game_map_memory_callbacks[index].dispose();
             }
             physical_memory_stage_pop(4);
-            main_game_globals.map_memory_configuration = 0;
+            main_game_globals.map_memory_configuration = _map_memory_configuration_none;
         }
         if (stage > 0)
             main_game_configure_map_memory_push(stage);
@@ -337,7 +337,7 @@ void main_menu_build_game_options(game_options *options)
         long number = atol(probe_map);
         if (number > 0) {
             options->game_mode = 1;
-            options->campaign_id = (e_campaign_id)1;
+            options->campaign_id = _campaign_id_default;
             options->map_id = (e_map_id)(3000 + number);
             options->campaign_difficulty = 1;
             options->campaign_insertion_point = 0;
@@ -408,7 +408,7 @@ void main_menu_build_game_options(game_options *options)
     // Match retail Campaign Lobby's calculate_campaign_completion() default (4 = none)
     // instead of memset's 0 (Easy completed), which breaks 040_voi's campaign_is_finished_normal check.
     if (getenv("HALO3_PROBE_MAP") != 0)
-        options->players[0].configuration_data.client.campaign_difficulty_completed = 4;
+        options->players[0].configuration_data.client.campaign_difficulty_completed = _campaign_progress_none;
     // tmp/rumble_splitscreen + tmp/coop_4p: with HALO3_PROBE_MAP, HALO3_LOCAL_PLAYERS=2..4 adds local players 1..N-1
     // (split screen), player n on user n and controller n with its own identifier (and in multiplayer its own team), as
     // each local player who joins the lobby is: the probe's stand-in for signing in on controllers 2..4 in the lobby.
@@ -557,7 +557,7 @@ extern "C" void main_game_change(const game_options *options)
     main_game_globals.map_change_initiate_time = GetTickCount();
     if (options == 0) {
         if (!network_life_cycle_globals_get()->initialized) network_life_cycle_end();
-        else if (network_life_cycle_globals_get()->manager.m_current_state == 0) network_life_cycle_end();
+        else if (network_life_cycle_globals_get()->manager.m_current_state == _life_cycle_state_none) network_life_cycle_end();
         else user_interface_leave_squad(0);
     }
 }
@@ -567,7 +567,7 @@ extern "C" void scenario_switch_to_null_zone_set(void)
 {
     c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
     manager->m_cache_pages_for_next_map = true;
-    if (manager->m_active_game_mode == 3) {
+    if (manager->m_active_game_mode == _game_mode_ui_shell) {
         manager->m_last_ui_prefetch_state = manager->m_prefetching_state.active_prefetch;
     } else {
         manager->m_last_game_prefetch_state.insertion_point_index = -1;
@@ -879,7 +879,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
     long load_status = main_load_map_status_with_insertion_point(-1, path);
     if (load_status == 0 || load_status == 1) {
         main_game_unload_and_prepare_for_next_game(0);
-        main_game_configure_map_memory_push(1);
+        main_game_configure_map_memory_push(_map_memory_configuration_main_menu);
         main_game_physical_memory_stage_push();
         main_game_globals.game_loaded_status = 6;
     }
@@ -903,7 +903,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
             phase = 1;
     }
     else {
-        phase = main_load_map_with_insertion_point(-1, path, 2);
+        phase = main_load_map_with_insertion_point(-1, path, _map_load_type_immediate);
         if (load_status == 0 || load_status == 1) {
             physical_memory_stage_pop(5);
             main_game_globals.game_loaded_status = 0;

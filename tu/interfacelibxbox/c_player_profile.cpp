@@ -188,7 +188,7 @@ void c_player_profile_interface::set_controller_auto_center_look(bool auto_cente
 // 0x47ca38
 void c_player_profile_interface::set_button_preset(e_button_presets preset, bool set_by_user)
 {
-    if (preset < 6) {
+    if (preset < k_button_presets_count) {
         dirty_or(set_by_user && preset != get_button_preset());
         m_controls.button_preset = preset;
     }
@@ -197,7 +197,7 @@ void c_player_profile_interface::set_button_preset(e_button_presets preset, bool
 // 0x47caa0
 void c_player_profile_interface::set_joystick_preset(e_joystick_presets preset, bool set_by_user)
 {
-    if (preset < 4) {
+    if (preset < k_joystick_presets_count) {
         dirty_or(set_by_user && preset != get_joystick_preset());
         m_controls.joystick_preset = preset;
     }
@@ -213,7 +213,7 @@ void c_player_profile_interface::set_look_sensitivity(e_look_sensitivity sensiti
 
 void c_player_profile_interface::set_camera_attached_horizontal(int value, bool set_by_user)
 {
-    if (value < 2) {
+    if (value < k_number_of_camera_attached_horizontal_settings) {
         dirty_or(set_by_user && value != m_camera.attached_horizontal);
         m_camera.attached_horizontal = value;
     }
@@ -221,7 +221,7 @@ void c_player_profile_interface::set_camera_attached_horizontal(int value, bool 
 
 void c_player_profile_interface::set_camera_panning(int value, bool set_by_user)
 {
-    if (value < 2) {
+    if (value < k_number_of_camera_panning_settings) {
         dirty_or(set_by_user && value != m_camera.panning);
         m_camera.panning = value;
     }
@@ -229,7 +229,7 @@ void c_player_profile_interface::set_camera_panning(int value, bool set_by_user)
 
 void c_player_profile_interface::set_camera_look_sensitivity(int value, bool set_by_user)
 {
-    if (value < 4) {
+    if (value < k_number_of_camera_look_sensitivity_settings) {
         dirty_or(set_by_user && value != m_camera.look_sensitivity);
         m_camera.look_sensitivity = value;
     }
@@ -237,7 +237,7 @@ void c_player_profile_interface::set_camera_look_sensitivity(int value, bool set
 
 void c_player_profile_interface::set_camera_flying_movement(int value, bool set_by_user)
 {
-    if (value < 4) {
+    if (value < k_number_of_camera_flying_movement_settings) {
         dirty_or(set_by_user && value != m_camera.flying_movement);
         m_camera.flying_movement = value;
     }
@@ -246,7 +246,7 @@ void c_player_profile_interface::set_camera_flying_movement(int value, bool set_
 // 0x47cd10
 void c_player_profile_interface::set_camera_flying_thrust(int value, bool set_by_user)
 {
-    if (value < 3) {
+    if (value < k_number_of_camera_flying_thrust_settings) {
         dirty_or(set_by_user && value != m_camera.flying_thrust);
         m_camera.flying_thrust = value;
     }
@@ -255,7 +255,7 @@ void c_player_profile_interface::set_camera_flying_thrust(int value, bool set_by
 // 0x47cd78
 void c_player_profile_interface::set_campaign_difficulty(e_campaign_difficulty_level difficulty, bool set_by_user)
 {
-    if (difficulty < 4) {
+    if (difficulty < k_campaign_difficulty_levels_count) {
         dirty_or(set_by_user && difficulty != get_campaign_difficulty());
         m_campaign.current_difficulty = difficulty;
     }
@@ -273,7 +273,7 @@ void c_player_profile_interface::set_last_campaign_map_played_absolute_index(sho
 bool c_player_profile_interface::get_map_completed_at_difficulty_level(long campaign_game_mode, long absolute_map_index, e_campaign_difficulty_level difficulty) const
 {
     bool result = false;
-    if ((absolute_map_index == -1 || absolute_map_index >= 0 && absolute_map_index < sizeof(m_campaign.map_difficulties_completed[campaign_game_mode])) && difficulty >= 0 && difficulty < 4)
+    if ((absolute_map_index == -1 || absolute_map_index >= 0 && absolute_map_index < sizeof(m_campaign.map_difficulties_completed[campaign_game_mode])) && difficulty >= 0 && difficulty < k_campaign_difficulty_levels_count)
         result = absolute_map_index != -1 ? (m_campaign.map_difficulties_completed[campaign_game_mode][absolute_map_index] & (1 << difficulty)) != 0 : false;
     return result;
 }
@@ -281,7 +281,7 @@ bool c_player_profile_interface::get_map_completed_at_difficulty_level(long camp
 // 0x47ced0
 void c_player_profile_interface::set_map_completed_at_difficulty_level(long campaign_game_mode, long absolute_map_index, e_campaign_difficulty_level difficulty, bool complete, bool set_by_user)
 {
-    if (absolute_map_index >= 0 && (unsigned int)absolute_map_index < 32 && difficulty >= 0 && difficulty < 4)
+    if (absolute_map_index >= 0 && (unsigned int)absolute_map_index < 32 && difficulty >= 0 && difficulty < k_campaign_difficulty_levels_count)
     {
         dirty_or(set_by_user && complete != get_map_completed_at_difficulty_level(campaign_game_mode, absolute_map_index, difficulty));
         if (complete)
@@ -357,7 +357,7 @@ void c_player_profile_interface::set_female_voice_enabled(bool female, bool set_
 // 0x47d2f8
 void c_player_profile_interface::set_spartan_program_best_milestone(e_experience_milestone setting, bool set_by_user)
 {
-    if (setting < 5) {
+    if (setting < k_experience_milestone_count) {
         dirty_or(set_by_user && setting != get_spartan_program_best_milestone());
         m_multiplayer.spartan_program_best_milestone = setting;
     }
@@ -394,7 +394,7 @@ void c_player_profile_interface::get_player_appearance(s_player_appearance *play
         } while (index < 4);
         choice++;
     } while (choice < 2);
-    if (network_squad_session_get_session_class() == 2)
+    if (network_squad_session_get_session_class() == _network_session_class_xbox_live)
         ustrnzcpy_inline(player_appearance->service_tag, m_appearance.service_tag, 4);
     else
         ustrnzcpy_inline(player_appearance->service_tag, m_appearance.desired_service_tag, 4);
@@ -574,7 +574,7 @@ void c_player_profile_interface::set_service_tag_failed_verification(bool failed
 // 0x47dd70
 void c_player_profile_interface::set_voice_mute_setting(e_voice_mute_setting setting, bool set_by_user)
 {
-    if (setting < 2) {
+    if (setting < k_voice_mute_setting_count) {
         dirty_or(set_by_user && setting != voice.mute_setting);
         voice.mute_setting = setting;
     }
@@ -592,7 +592,7 @@ void c_player_profile_interface::set_voice_output_setting(e_voice_output_setting
 // 0x47de40
 void c_player_profile_interface::set_voice_matchmaking_setting(int setting, bool set_by_user)
 {
-    if (setting < 2) {
+    if (setting < k_voice_matchmaking_setting_count) {
         dirty_or(set_by_user && setting != voice.matchmaking_setting);
         voice.matchmaking_setting = setting;
     }
@@ -746,7 +746,7 @@ bool c_player_profile_interface::get_unlockable_unlocked(long unlockable_name, l
                 && c_player_profile_gamer_has_achievement_by_name((e_controller_index)m_controller_index, unlockable_name))
             || c_player_profile_unlock_all_hidden_unlockables();
         // TU2 (12070): permutation 4 of the elite's regions 1 and 2 is always unlocked.
-        if (!unlocked && model_choice == 1 && (area_index == 1 || area_index == 2) && model_area_selection == 4)
+        if (!unlocked && model_choice == _player_model_choice_elite && (area_index == 1 || area_index == 2) && model_area_selection == 4)
             unlocked = true;
         break;
     }
@@ -757,7 +757,7 @@ void c_player_profile_interface::dirty_or(bool force)
 {
     int update = (((m_flags >> _settings_need_written_bit) & 1) | force) & 0xff;
     if (update) {
-        if (m_controller_index >= 0 && m_controller_index < 4) {
+        if (m_controller_index >= 0 && m_controller_index < k_number_of_controllers) {
             c_controller_interface *controller = &g_controller_globals.controller[m_controller_index];
             if (controller->is_signed_in_to_machine())
                 m_flags |= FLAG(_settings_need_written_bit);
@@ -802,8 +802,8 @@ void c_player_profile_interface::initialize_to_default_settings()
     memset(&m_appearance, 0, sizeof(m_appearance));
     memset(&voice, 0, sizeof(voice));
     memset(&film_auto_save_campaign, 0, sizeof(film_auto_save_campaign) + sizeof(film_auto_save_multiplayer) + sizeof(film_auto_save_editor));
-    m_gamer_region = 100;
-    m_gamer_zone = 1;
+    m_gamer_region = _gamer_region_usa;
+    m_gamer_zone = _gamer_zone_rr;
     memset(&m_training_data, 0, sizeof(m_training_data));
 
     srand((unsigned int)time(NULL));
@@ -851,7 +851,7 @@ void c_player_profile_interface::initialize_to_default_settings()
     set_voice_mute_setting_inline(_voice_mute_setting_off, false);
     set_voice_output_setting_inline(_voice_output_setting_proximity_speakers_team_headset, false);
     set_voice_matchmaking_setting_inline(0, false);
-    set_voice_mask(0, false);
+    set_voice_mask(_voice_mask_none, false);
     set_film_auto_save_campaign(true, false);
     set_film_auto_save_multiplayer(true, false);
     set_film_auto_save_editor(true, false);

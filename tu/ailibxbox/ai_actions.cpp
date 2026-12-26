@@ -103,7 +103,7 @@ static __forceinline void ai_direction_object_get_position(long object_index, bo
 bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_point3d *estimated_actor_position, real_vector3d *direction, bool *point_valid_ref, real_point3d *point_target_ref)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    bool aiming = (mode == 3);
+    bool aiming = (mode == _ai_direction_mode_aim);
     bool success = false;
     bool has_point = false;
     real_point3d target_point;
@@ -250,7 +250,7 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
 
     if (success)
     {
-        if (mode == 3 && has_point)
+        if (mode == _ai_direction_mode_aim && has_point)
         {
             long weapon_index = actor_get_weapon(actor_index);
             real_point3d origin;
@@ -279,11 +279,11 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
                 const real_point3d *origin;
                 switch (mode)
                 {
-                case 0:
-                case 1:
+                case _ai_direction_mode_default:
+                case _ai_direction_mode_alignment:
                     origin = &actor->position.body_position;
                     break;
-                case 2:
+                case _ai_direction_mode_look:
                 default:
                     origin = &actor->position.head_position;
                     break;
@@ -292,7 +292,7 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
                 direction->j = target_point.y - origin->y;
                 direction->k = target_point.z - origin->z;
             }
-            if (mode == 1 && actor->unit_index != NONE)
+            if (mode == _ai_direction_mode_alignment && actor->unit_index != NONE)
             {
                 if (mover_has_variable_camera_up(actor->unit_index))
                 {
@@ -688,11 +688,11 @@ e_ai_action_result c_ai_action::execute(long actor_index)
     actor_datum *actor = &((actor_datum *)actor_data->data)[(unsigned short)actor_index];
     e_ai_action_result result = _ai_action_failed;
     action_request request1, request2, request3, request4;
-    if (m_ai_action != 0)
+    if (m_ai_action != _ai_action_none)
     {
         switch (m_ai_action)
         {
-        case 1:
+        case _ai_action_posture:
             if (actor->unit_index != -1)
             {
                 s_posture_info *posture = posture_info_get_by_name(m_posture_name);
@@ -717,7 +717,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
                 }
             }
             break;
-        case 2:
+        case _ai_action_corner:
             if (actor->unit_index != -1)
             {
                 memset(&request2, 0, sizeof(request2));
@@ -739,7 +739,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
                     result = _ai_action_finished;
             }
             break;
-        case 3:
+        case _ai_action_perch:
             if (m_point_valid && m_alignment.direction_type != -1)
             {
                 memset(&request3, 0, sizeof(request3));
@@ -753,7 +753,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
                 }
             }
             break;
-        case 4:
+        case _ai_action_land:
         {
             memset(&request4, 0, sizeof(request4));
             request4.type = _action_land;
@@ -763,7 +763,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
                 result = _ai_action_finished;
             break;
         }
-        case 5:
+        case _ai_action_animation:
         {
             bool ready = true;
             actor->flags |= FLAG(_actor_control_free_facing_vector_bit);
@@ -793,7 +793,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
             }
             break;
         }
-        case 9:
+        case _ai_action_face:
             if (m_alignment.direction_type != -1)
             {
             if (--m_ticks <= 0)
@@ -823,7 +823,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
 
 static __forceinline void ai_actions_action_clear(c_ai_action *action)
 {
-    action->m_ai_action = 0;
+    action->m_ai_action = _ai_action_none;
     action->m_point_valid = false;
     action->m_pad0 = false;
     action->m_ticks = 0;
@@ -914,10 +914,10 @@ bool process_pending_ground_actions(long actor_index)
             result = true;
         }
 
-        if (!result && mover_get_motor_program(actor->unit_index) == 0)
+        if (!result && mover_get_motor_program(actor->unit_index) == _motor_program_biped_ground)
         {
 
-            if (actor->actions.m_ai_action != 0 && actor->actions.execute(actor_index) != _ai_action_in_progress)
+            if (actor->actions.m_ai_action != _ai_action_none && actor->actions.execute(actor_index) != _ai_action_in_progress)
                 ai_actions_action_clear(&actor->actions);
         }
     }

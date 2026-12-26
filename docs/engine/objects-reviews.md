@@ -70,9 +70,9 @@ This handles what weapons and equipment share: being held, being dropped and lyi
 
 ### What a piece of equipment does
 
-**Understood** · [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L264)
+**Understood** · [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L265)
 
-Equipment has several slots for what it does, and a slot that is filled in is switched on. The code covers these effects: a stronger shield, creating an object, a mine that reacts to movement, jamming the motion sensor, being hard to see, being much harder to hurt, and restarting the shields of those nearby. The names here follow from what the code does. The mine and the shield restart are decided by the host only. The camera of the story terminals also sits in this file ([`terminal_start`](../../tu/objectslibxbox/equipment.cpp#L720)), although it belongs to [the terminals](#story-terminals).
+Equipment has several slots for what it does, and a slot that is filled in is switched on. The code covers these effects: a stronger shield, creating an object, a mine that reacts to movement, jamming the motion sensor, being hard to see, being much harder to hurt, and restarting the shields of those nearby. The names here follow from what the code does. The mine and the shield restart are decided by the host only. The camera of the story terminals also sits in this file ([`terminal_start`](../../tu/objectslibxbox/equipment.cpp#L721)), although it belongs to [the terminals](#story-terminals).
 
 ### Asking which effects a piece of equipment has
 
@@ -120,7 +120,7 @@ A place in the map can let leaves fall, up to 64 at a time per place. A leaf sta
 
 ### Soft lumps on a surface
 
-**Understood** · [`muffin_create`](../../tu/objectslibxbox/muffins.cpp#L427)
+**Understood** · [`muffin_create`](../../tu/objectslibxbox/muffins.cpp#L428)
 
 A muffin is a small soft lump that sits on a marked point of a model. Chance decides for each point whether one appears, which one and how large. It appears after a random delay, hangs on a spring so that it sways with the body, and goes again after a while unless it is marked to stay. When a body turns into another one, its muffins move over; those without a matching point burst.
 
@@ -154,9 +154,9 @@ Muzzle flashes, flashlights, glowing machines and similar lights come from the m
 
 ### One idea behind doors, lifts and switches
 
-**Understood** · [`device_group_set_desired_value`](../../tu/objectslibxbox/devices.cpp#L1043)
+**Understood** · [`device_group_set_desired_value`](../../tu/objectslibxbox/devices.cpp#L1044)
 
-Doors, lifts, switches and terminals are all devices. Each has two numbers between 0 and 1, one for its position and one for its power. These numbers can be shared: a switch and a door that use the same number are connected without knowing each other. A map can have up to 1,024 of them, and one can be set to change only once. A door that opens by itself looks for bodies nearby every fourth step, and only the host decides ([`machine_update`](../../tu/objectslibxbox/devices.cpp#L1098)). Doors also open and close the view between rooms, which hides what is behind them and muffles sound ([`device_update_portals`](../../tu/objectslibxbox/devices.cpp#L975)). A device can be used only from the right side, with full power and when it is not locked ([`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L915)).
+Doors, lifts, switches and terminals are all devices. Each has two numbers between 0 and 1, one for its position and one for its power. These numbers can be shared: a switch and a door that use the same number are connected without knowing each other. A map can have up to 1,024 of them, and one can be set to change only once. A door that opens by itself looks for bodies nearby every fourth step, and only the host decides ([`machine_update`](../../tu/objectslibxbox/devices.cpp#L1099)). Doors also open and close the view between rooms, which hides what is behind them and muffles sound ([`device_update_portals`](../../tu/objectslibxbox/devices.cpp#L976)). A device can be used only from the right side, with full power and when it is not locked ([`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L916)).
 
 ### Doors and lifts that move
 
@@ -174,4 +174,4 @@ A switch can change back and forth, only switch on, only switch off, or set a fi
 
 **Understood** · [`device_terminal_update`](../../tu/objectslibxbox/device_terminals.cpp#L589)
 
-A terminal can only be used from the front, and in co-op everyone must be near. The text depends on the difficulty. Reading one is remembered for each player, separately for Legendary, and reading all seven gives the achievement ([`terminal_mark_as_read`](../../tu/objectslibxbox/device_terminals.cpp#L257)). A terminal that has not been read shows a longer opening. The camera that moves to the screen is in [`terminal_start`](../../tu/objectslibxbox/equipment.cpp#L720).
+A terminal can only be used from the front, and in co-op everyone must be near. The text depends on the difficulty. Reading one is remembered for each player, separately for Legendary, and reading all seven gives the achievement ([`terminal_mark_as_read`](../../tu/objectslibxbox/device_terminals.cpp#L257)). A terminal that has not been read shows a longer opening. The camera that moves to the screen is in [`terminal_start`](../../tu/objectslibxbox/equipment.cpp#L721).

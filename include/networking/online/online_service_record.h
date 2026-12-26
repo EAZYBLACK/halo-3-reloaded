@@ -37,6 +37,16 @@ struct c_online_service_record
     long m_buffer_length;
 };
 
+// values of c_online_service_record_manager::m_last_download_status
+enum e_download_status
+{
+    _http_download_status_none = 0,
+    _http_download_status_pending,
+    _http_download_status_succeeded,
+    _http_download_status_failed,
+    _http_download_status_failed_file_not_found
+};
+
 // One service record fetch: state, stored-buffer downloader, owner xuid,
 // completion timestamp and the downloaded record view.
 class c_online_service_record_manager

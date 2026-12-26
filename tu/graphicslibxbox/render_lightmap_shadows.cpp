@@ -76,6 +76,7 @@
 #include "rasterizer/xenon/xenon_matrix.h"
 #include "render/render_camera_projection.h"
 #include "render/render_quality_settings.h"
+#include "game/director_perspective_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "platform/renderer.h"
 #endif
@@ -262,7 +263,7 @@ void render_objects_prepare_for_window(long user_index)
     globals->first_person_model_count = 0;
     long camera_object = scripted_camera_get_first_person_camera_object();
     globals->first_person_camera_object_index = camera_object;
-    if (camera_object == -1 && user_index != -1 && tls_director_globals()->director_info[user_index].perspective == 0)
+    if (camera_object == -1 && user_index != -1 && tls_director_globals()->director_info[user_index].perspective == _director_perspective_first_person)
     {
         long player = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
         globals->first_person_camera_object_index = player;
@@ -548,7 +549,7 @@ static const s_shadow_bounds_vertices render_lightmap_shadows_bounds_data =
 static __forceinline void render_lightmap_shadows_draw_bounds()
 {
     (void)&render_lightmap_shadows_bounds_prefix;
-    c_rasterizer::draw_primitive_up((c_rasterizer_index_buffer::e_primitive_type)6, 14, render_lightmap_shadows_bounds_data.vertices, 8);
+    c_rasterizer::draw_primitive_up(c_rasterizer_index_buffer::_primitive_type_quad_list, 14, render_lightmap_shadows_bounds_data.vertices, 8);
 }
 static __forceinline void render_lightmap_shadows_color_write(unsigned long mask)
 {
@@ -670,7 +671,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_alpha, float shadow_re
         (*bounds_reference)->m_projection_bounds.m_extents.j * 1.25f, (*bounds_reference)->m_projection_bounds.m_extents.k * 1.25f, 1.0f);
     render_lightmap_shadows_set_vector4d(&bounds[1], 0.0f, 0.0f, 0.0f, 0.0f);
     c_rasterizer::set_vertex_shader_constant(12, 2, bounds);
-    c_rasterizer::set_stencil_mode((c_rasterizer::e_stencil_mode)(g_debug_shadow_histencil ? 5 : 6));
+    c_rasterizer::set_stencil_mode((c_rasterizer::e_stencil_mode)(g_debug_shadow_histencil ? c_rasterizer::_stencil_mode_volume_apply_hi_stencil_only : c_rasterizer::_stencil_mode_volume_apply_and_clear));
     real_vector4d fade;
     render_lightmap_shadows_set_vector4d(&fade, shadow_alpha, shadow_alpha, shadow_alpha, shadow_alpha);
     c_rasterizer::set_pixel_shader_constant(11, 1, &fade);
@@ -989,7 +990,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_alpha, f
         c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_volume_front_planes);
         render_lightmap_shadows_draw_bounds();
     }
-    c_rasterizer::set_stencil_mode((c_rasterizer::e_stencil_mode)(g_debug_shadow_histencil ? 5 : 6));
+    c_rasterizer::set_stencil_mode((c_rasterizer::e_stencil_mode)(g_debug_shadow_histencil ? c_rasterizer::_stencil_mode_volume_apply_hi_stencil_only : c_rasterizer::_stencil_mode_volume_apply_and_clear));
     D3DDevice_FlushHiZStencil(c_rasterizer::get_device(), (D3DFHZS_FLUSHTYPE)1);
     real_vector4d fade;
     render_lightmap_shadows_set_vector4d(&fade, shadow_alpha, shadow_alpha, shadow_alpha, shadow_alpha);

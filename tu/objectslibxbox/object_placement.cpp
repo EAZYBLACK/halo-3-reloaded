@@ -188,7 +188,7 @@ scenario_object_palette_entry *scenario_object_get_palette_entry(scenario *scena
     if (scenario_object->palette_index != -1) {
         long palette_index = scenario_object->palette_index;
         e_object_type type = scenario_object->object_identifier.get_type();
-        if (type >= 0 && type < 14) {
+        if (type >= 0 && type < k_object_types_count) {
             object_type_definition *definition = object_type_definition_get(type);
             if (definition->palette_tag_block_offset != -1) {
                 s_tag_block *palette = scenario_get_object_type_scenario_palette(scenario_data, type);
@@ -203,7 +203,7 @@ scenario_object_palette_entry *scenario_object_get_palette_entry(scenario *scena
 const s_scenario_object_datum *scenario_object_try_and_get(scenario *scenario, e_object_type object_type, long scenario_datum_index)
 {
     const s_scenario_object_datum *result = 0;
-    if (object_type >= 0 && object_type < 14)
+    if (object_type >= 0 && object_type < k_object_types_count)
     {
         object_type_definition *definition = object_type_definition_get(object_type);
         s_tag_block *datums = (s_tag_block *)((char *)scenario + definition->placement_tag_block_offset);
@@ -274,7 +274,7 @@ void object_placement_initialize(void)
 {
     object_placement_globals = (s_object_placement_globals *)g_object_placement_globals_allocator.reserve_memory("object placement globals", 0, 4, 0);
     long offset = 0;
-    for (long object_type = 0; object_type < 14; object_type++)
+    for (long object_type = 0; object_type < k_object_types_count; object_type++)
     {
         const object_type_definition *definition = object_type_definition_get((e_object_type)object_type);
         if ((unsigned short)definition->placement_tag_block_offset != 0xffff && (unsigned short)definition->palette_tag_block_offset != 0xffff)
@@ -847,7 +847,7 @@ void object_placement_initialize_for_new_structure_bsp(unsigned long activating_
     if (cinematic_globals)
         cinematic_in_progress = cinematic_globals->cinematic_in_progress;
     object_placement_create_active_zone_set_objects(
-        cinematic_in_progress && object_placement_cinematic_suppressing_bsp_object_creation() ? 2 : 1);
+        cinematic_in_progress && object_placement_cinematic_suppressing_bsp_object_creation() ? _object_placement_zone_set_create_during_cinematic : _object_placement_zone_set_create_default);
     --g_havok_globals.can_modify_state;
     progress_done();
 }
@@ -1240,7 +1240,7 @@ static __forceinline bool scenario_object_is_placed_globally(scenario *scenario_
     bool placed_automatically = !test_bit(scenario_object->placement_flags, 0);
     bool placed_globally = test_bit(scenario_object->placement_flags, 11);
     // Evaluate the runtime placement policy before checking global placement flags.
-    bool global = scenario_object_managed_by_script(scenario_data, scenario_object) || scenario_object_runtime_placement_policy(scenario_object) != 1;
+    bool global = scenario_object_managed_by_script(scenario_data, scenario_object) || scenario_object_runtime_placement_policy(scenario_object) != _object_bsp_placement_policy_only_on_origin_bsp;
     bool persistent_or_global = global || placed_globally;
     return placed_automatically && placed_globally && !test_bit(scenario_object->placement_flags, 10);
 }
@@ -1356,7 +1356,7 @@ void object_placement_create_active_zone_set_objects(long create_mode)
     scenario *scenario_data = global_scenario;
     unsigned long active_structure_bsp_mask = g_active_structure_bsp_mask;
     object_placement_create_sky_objects(active_structure_bsp_mask);
-    if (create_mode != 2) {
+    if (create_mode != _object_placement_zone_set_create_during_cinematic) {
         unsigned long activating_structure_bsp_mask = active_structure_bsp_mask & ~object_placement_globals->ever_processed_structure_bsp_mask;
         c_static_flags<5888> existing_objects;
         existing_objects.clear();
@@ -1387,7 +1387,7 @@ void object_placement_create_active_zone_set_objects(long create_mode)
                     s_scenario_object_datum *scenario_object = (s_scenario_object_datum *)tag_block_get_element_with_size(datums, index, datum_size);
                     if (test_bit(scenario_object->placement_flags, 10) || scenario_object_placed_globally(scenario_object->placement_flags))
                         continue;
-                    bool persistent = create_mode == 1 && scenario_object_has_persistent_state(scenario_data, scenario_object);
+                    bool persistent = create_mode == _object_placement_zone_set_create_default && scenario_object_has_persistent_state(scenario_data, scenario_object);
                     unsigned long structure_bsp_mask = persistent ? activating_structure_bsp_mask : active_structure_bsp_mask;
                     if (!scenario_object_placed_in_structure_bsps(scenario_object, structure_bsp_mask))
                         continue;

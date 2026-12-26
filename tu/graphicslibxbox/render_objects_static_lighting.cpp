@@ -135,6 +135,7 @@
 #include "math/random_math_range.h"
 #include "objects/scenery.h"
 #include "render/render_first_person_globals_types.h"
+#include "game/director_perspective_types.h"
 
 // @address 0x7e6c64 g_render_object_time_fade_scale
 extern "C" {
@@ -181,7 +182,7 @@ bool render_object_is_first_person(long user_index, long object_index)
     bool is_first_person = false;
     long index = object_index;
     if (index != -1 && user_index != -1) {
-        if (g_director_globals->director_info[user_index].perspective == 0) {
+        if (g_director_globals->director_info[user_index].perspective == _director_perspective_first_person) {
             s_object_header *headers = (s_object_header *)object_header_data->data;
             long resolved_object_index = index;
             if (headers[datum_index_to_absolute_index(index)].object_type == 2)
@@ -1660,7 +1661,7 @@ long c_visibility_collection::add_root_object(long object_index, const real_poin
         hierarchy->lod_transparency = lod_transparency;
 
         object_datum *object = object_get(object_index);
-        bool perform_child_object_visibility = object->object_identifier.get_source() == 4;
+        bool perform_child_object_visibility = object->object_identifier.get_source() == _object_source_sky;
         float lod_distance = 0.0f;
         float screen_pixels = 1280.0f;
         if (calculate_lod)
@@ -1807,7 +1808,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
         else if (definition->type == 0)
         {
             if (((const biped_datum
-                *)object_get(object_index))->biped.physics.get_mode() == 2)
+                *)object_get(object_index))->biped.physics.get_mode() == c_character_physics_component::_mode_flying)
                 vertical_only = true;
         }
         else if (definition->type == 11)

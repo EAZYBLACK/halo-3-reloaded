@@ -154,9 +154,9 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         break;
     }
     case _hq_screenshots_options_state_getting_title: {
-        if (m_keyboard_task->m_controller_index < 0 || m_keyboard_task->m_controller_index >= 4 || m_keyboard_task->busy())
+        if (m_keyboard_task->m_controller_index < 0 || m_keyboard_task->m_controller_index >= k_number_of_controllers || m_keyboard_task->busy())
             break;
-        if (m_keyboard_task->get_task_state() == 4) {
+        if (m_keyboard_task->get_task_state() == _overlapped_task_state_succeeded) {
             c_content_catalogue *catalogue
                 = (c_content_catalogue *)&content_catalogues().user_catalogues[get_any_responding_controller()];
             c_static_wchar_string<256> name_text(m_keyboard_task->m_result_text_buffer);
@@ -220,9 +220,9 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         break;
     }
     case _hq_screenshots_options_state_getting_description: {
-        if (m_keyboard_task->m_controller_index < 0 || m_keyboard_task->m_controller_index >= 4 || m_keyboard_task->busy())
+        if (m_keyboard_task->m_controller_index < 0 || m_keyboard_task->m_controller_index >= k_number_of_controllers || m_keyboard_task->busy())
             break;
-        if (m_keyboard_task->get_task_state() == 4) {
+        if (m_keyboard_task->get_task_state() == _overlapped_task_state_succeeded) {
             ustrnzcpy_inline(m_screenshot_description, m_keyboard_task->m_result_text_buffer, 128);
             m_state = _hq_screenshots_options_state_start_write_description;
         } else
@@ -322,7 +322,7 @@ bool c_gui_start_menu_hq_screenshots_options::handle_controller_input_message(co
 {
     bool handled = false;
     if (m_state == _hq_screenshots_options_state_none) {
-        if (message->get_event_type() == _event_type_button_press && message->get_component() == 1) {
+        if (message->get_event_type() == _event_type_button_press && message->get_component() == _controller_component_button_b) {
             transition_out_with_transition_type(true, _screen_transition_type_normal);
             handled = true;
         }

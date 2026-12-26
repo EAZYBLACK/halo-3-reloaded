@@ -321,7 +321,6 @@ class c_network_session_manager;
 #include "networking/network_time_access.h"
 struct s_network_session13_time_value { unsigned long value; };
 #include "networking/online/online_managed_session_access.h"
-enum e_peer_reestablish_state { _peer_reestablish_state_none };
 #include "networking/session/network_session_parameter_observer.h"
 #include "networking/session/network_session_interface_types.h"
 #include "networking/logic/network_session_interface_globals.h"
@@ -362,7 +361,7 @@ __forceinline void c_network_session_parameters::check_parameter_registration()
 {
     for (unsigned long parameter_index = 0; parameter_index < 47; parameter_index++) {
         c_network_session_parameter_base *parameter = m_parameter_interfaces[parameter_index];
-        if (parameter->m_update_priority != 0)
+        if (parameter->m_update_priority != _parameter_update_priority_default)
             parameter->get_update_payload_size();
     }
 }
@@ -458,7 +457,7 @@ bool c_network_session::initialize_session(long session_index, e_network_session
     m_time_exists = false;
     m_managed_session_index = -1;
     m_only_use_squad_session_for_election = false;
-    m_disconnection_policy = 0;
+    m_disconnection_policy = _network_session_disconnection_allow_waiting_for_establishment;
     return success;
 }
 bool c_network_session::create_host_session(c_flags<e_session_creation_flags, unsigned char, 4> creation_flags, e_network_session_class
@@ -475,7 +474,7 @@ bool c_network_session::create_host_session(c_flags<e_session_creation_flags, un
     m_time_of_last_speculative_host_migration = 0;
     m_time_of_last_speculative_host_migration_check = 0;
     m_speculative_host_migration_disallow_mask = 0;
-    m_disconnection_policy = 0;
+    m_disconnection_policy = _network_session_disconnection_allow_waiting_for_establishment;
     memset(&m_player_we_are_adding, 0, sizeof(m_player_we_are_adding));
     memset(m_local_user_player_add, 0, sizeof(m_local_user_player_add));
     m_session_class = session_class;
@@ -658,7 +657,7 @@ void c_network_session::check_to_send_time_synchronization(void)
             s_network_message_time_synchronize message;
             memset(&message, 0, sizeof(message));
             managed_session_get_id(m_managed_session_index, &message.session_id);
-            message.synchronization_stage = 0;
+            message.synchronization_stage = _network_time_synchronize_stage_initiate;
             memset(message.client_timestamps, -1, sizeof(message.client_timestamps));
             memset(message.authority_timestamps, -1, sizeof(message.authority_timestamps));
             m_observer->observer_channel_send_message(
@@ -847,7 +846,7 @@ bool c_network_session::is_peer_joining_this_session() const {
         for (long peer_index = (membership)->get_first_peer(); peer_index != -1;
             peer_index = (membership)->get_next_peer(peer_index))
         {
-            if (peer_index != membership->m_local_peer_index && membership->m_shared_network_membership.peers[peer_index].peer_connection_state != 8) {
+            if (peer_index != membership->m_local_peer_index && membership->m_shared_network_membership.peers[peer_index].peer_connection_state != _network_session_peer_state_established) {
                 joining = true;
                 break;
             }
@@ -1060,11 +1059,11 @@ extern "C" long network_session_get_join_refuse_reason(const c_network_session *
     if (membership->m_parameters.privacy_mode.m_flags & 1)
     {
         const s_network_session_privacy_mode *status = network_session_host_peer_get_status(&membership->m_parameters.privacy_mode);
-        if (status->closed_mode == 1)
+        if (status->closed_mode == _network_session_closed_campaign)
             refuse_reason = 29;
-        else if (status->closed_mode == 2)
+        else if (status->closed_mode == _network_session_closed_theater)
             refuse_reason = 28;
-        else if (status->closed_mode == 3)
+        else if (status->closed_mode == _network_session_closed_matchmaking)
             refuse_reason = _network_join_refuse_reason_in_matchmaking;
         else if (status->is_closed_by_user)
             refuse_reason = _network_join_refuse_reason_session_full;
@@ -1170,7 +1169,7 @@ void c_network_session::disconnect()
 {
     e_network_session_state *state = &m_local_state;
     if (*state != _network_session_state_none) {
-        if (m_disconnection_policy == 2) {
+        if (m_disconnection_policy == _network_session_disconnection_reestablishes_as_host) {
             disband_and_reestablish_as_host(m_session_type == _network_session_type_group);
             return;
         }
@@ -1303,7 +1302,7 @@ void c_network_session::peer_request_player_add(long user_index, const s_player_
                     long local_peer_index = m_session_membership.m_local_peer_index;
                     e_network_join_refuse_reason refuse_reason = can_accept_player_join_request(player_identifier, local_peer_index, user_index,
                         player_data_from_client->xuid, player_data_from_client->is_online_enabled, player_data_from_client->is_user_created_content_allowed, player_data_from_client->is_friend_created_content_allowed, true);
-                    if (refuse_reason != 0) {
+                    if (refuse_reason != _network_join_refuse_reason_none) {
                         m_local_user_player_add[user_index].refuse_reason = refuse_reason;
                         m_session_membership.remove_player_from_player_add_queue(player_identifier);
                     }
@@ -1388,7 +1387,7 @@ e_network_join_refuse_reason c_network_session::can_accept_player_join_request(c
         if (peer_index != -1 && !(peer_flags & (1 << (peer_index & 31))))
             result = _network_join_refuse_reason_session_boot;
         if (!result) {
-        if (m_session_type == 2 && player_add_not_join)
+        if (m_session_type == _network_session_type_group && player_add_not_join)
             result = _network_join_refuse_reason_in_matchmaking;
         else if (player_count > g_network_configuration.maximum_multiplayer_split_screen)
             result = 8;
@@ -1403,7 +1402,7 @@ e_network_join_refuse_reason c_network_session::can_accept_player_join_request(c
             result = _network_join_refuse_reason_session_full;
         }
         if (!result) {
-            if (m_session_class == 2 && !is_online_enabled)
+            if (m_session_class == _network_session_class_xbox_live && !is_online_enabled)
                 result = _network_join_refuse_reason_player_not_online_enabled;
             else if (!(game_in_progress() && game_globals->options.game_mode == 3) && !is_user_created_content_allowed) {
                 char *session = user_interface_game_settings_get_map_variant();
@@ -1438,7 +1437,7 @@ e_network_join_refuse_reason c_network_session::peer_request_player_add_status(l
 static __forceinline bool network_session_get_local_user_configuration(long user_index, s_player_configuration *configuration)
 {
     bool result = false;
-    if (session_interface_globals.users[user_index].user_state == 1)
+    if (session_interface_globals.users[user_index].user_state == _network_session_interface_user_state_exists)
     {
         memcpy(configuration, &session_interface_globals.users[user_index].player_data, sizeof(s_player_configuration));
         result = true;
@@ -1590,7 +1589,7 @@ bool c_network_session::create_session_for_remote_join(c_flags<e_session_creatio
         m_time_of_last_speculative_host_migration = 0;
         m_time_of_last_speculative_host_migration_check = 0;
         m_speculative_host_migration_disallow_mask = 0;
-        m_disconnection_policy = 0;
+        m_disconnection_policy = _network_session_disconnection_allow_waiting_for_establishment;
         memset(&m_player_we_are_adding, 0, sizeof(m_player_we_are_adding));
         memset(m_local_user_player_add, 0, sizeof(m_local_user_player_add));
         m_observer->update_owner(observer_owner(), m_managed_session_index);
@@ -1621,7 +1620,7 @@ bool c_network_session::handle_leave_internal(long peer_index)
 {
     bool result = false;
     long observer_channel_index = m_session_membership.get_observer_channel_index(peer_index);
-    if (m_session_class == 2)
+    if (m_session_class == _network_session_class_xbox_live)
         m_observer->quality_statistics_notify_peer_left_gracefully(observer_owner(), observer_channel_index); // TU2
     long state = m_local_state;
     bool membership_locked = state == 8 || state == 7 || state == 9;
@@ -1738,7 +1737,7 @@ static __forceinline bool network_session7_join_allowed_by_privacy(const c_netwo
     bool allowed = true;
     if ((*(c_network_session_parameters *)session->m_session_parameters).m_parameters.privacy_mode.get_allowed()) {
         const s_network_session_privacy_mode *privacy = (*(c_network_session_parameters *)session->m_session_parameters).m_parameters.privacy_mode.get();
-        if (privacy->closed_mode != 0 || privacy->is_closed_by_user)
+        if (privacy->closed_mode != _network_session_closed_not_closed || privacy->is_closed_by_user)
             allowed = false;
     }
     return allowed;
@@ -1834,7 +1833,7 @@ void c_network_session::join_accept(const s_network_session_join_request *join_r
             long channel = *(const long *)((const char *)this + (peer_index + 0x638) * 12);
 #endif
             if (channel != -1) {
-                if (m_session_membership.m_shared_network_membership.peers[peer_index].peer_connection_state == 2) {
+                if (m_session_membership.m_shared_network_membership.peers[peer_index].peer_connection_state == _network_session_peer_state_reserved) {
                     membership->m_shared_network_membership.peers[peer_index].peer_connection_state = _network_session_peer_state_connected;
                     membership->m_shared_network_membership.update_number = membership->m_shared_network_membership.update_number + 1;
                     membership->m_local_membership_update_number = membership->m_local_membership_update_number + 1;
@@ -1964,7 +1963,7 @@ void c_network_session::check_to_send_peer_join_request(void)
 {
     if (m_session_membership.m_shared_network_membership.update_number != -1 || m_local_state_data.peer_joining.join_ping_from_host_timestamp != -1)
         return;
-    if (m_observer->get_secure_connection_status(m_local_state_data.peer_joining.observer_channel_index) != 2)
+    if (m_observer->get_secure_connection_status(m_local_state_data.peer_joining.observer_channel_index) != _transport_secure_connection_established)
         return;
     long last_time = m_local_state_data.peer_joining.last_join_attempt_timestamp;
     long now;
@@ -2021,10 +2020,10 @@ e_peer_reestablish_state c_network_session::check_to_send_peer_reestablish(e_pee
     unsigned short status;
     managed_session_get_status(&status, managed_session_index);
     switch (peer_reestablish_state) {
-    case 1:
+    case _peer_reestablish_state_creating_host_migration:
         if (network_session3_status_test(&status, 4)) {
             managed_session_use_new_host(managed_session_index);
-            if (m_session_class == 1) {
+            if (m_session_class == _network_session_class_system_link) {
                 c_network_session_membership *membership = &m_session_membership;
                 c_network_observer *observer = m_observer;
                 long channel_index = membership->m_local_peer_state[membership->m_shared_network_membership.host_peer_index].observer_channel_index;
@@ -2036,15 +2035,15 @@ e_peer_reestablish_state c_network_session::check_to_send_peer_reestablish(e_pee
                 }
                 m_observer->observer_channel_initiate_connection((e_network_observer_owner)m_session_index, channel_index);
             }
-            peer_reestablish_state = (e_peer_reestablish_state)2;
+            peer_reestablish_state = _peer_reestablish_state_opening_channels;
         }
         break;
-    case 2:
+    case _peer_reestablish_state_opening_channels:
         {
             c_network_session_membership *membership = &m_session_membership;
             c_network_observer *observer = m_observer;
             if (observer->m_channel_observers[
-                    membership->m_local_peer_state[membership->m_shared_network_membership.host_peer_index].observer_channel_index].state == 7) {
+                    membership->m_local_peer_state[membership->m_shared_network_membership.host_peer_index].observer_channel_index].state == _observer_state_connected) {
                 s_transport_secure_identifier message;
                 long channel;
                 memset(&message, 0, sizeof(message));
@@ -2053,11 +2052,11 @@ e_peer_reestablish_state c_network_session::check_to_send_peer_reestablish(e_pee
                 if (channel != -1)
                     observer->observer_channel_send_message((e_network_observer_owner)m_session_index, channel, false,
                         _network_message_peer_reestablish, sizeof(message), &message);
-                peer_reestablish_state = (e_peer_reestablish_state)3;
+                peer_reestablish_state = _peer_reestablish_state_waiting_for_membership_update;
             }
         }
         break;
-    case 3:
+    case _peer_reestablish_state_waiting_for_membership_update:
         if (m_session_membership.m_has_received_a_membership_update) {
             unsigned int i;
             unsigned char *flags;
@@ -2067,10 +2066,10 @@ e_peer_reestablish_state c_network_session::check_to_send_peer_reestablish(e_pee
                 *flags &= ~FLAG(c_network_observer::_observer_use_new_security_bit);
                 flags += sizeof(c_network_observer::s_channel_observer);
             }
-            peer_reestablish_state = (e_peer_reestablish_state)4;
+            peer_reestablish_state = _peer_reestablish_state_waiting_to_establish;
         }
         break;
-    case 4:
+    case _peer_reestablish_state_waiting_to_establish:
         if (m_session_membership.all_peers_established())
             peer_reestablish_state = _peer_reestablish_state_none;
         break;
@@ -2097,7 +2096,7 @@ void c_network_session::check_to_send_host_reestablish(void)
             peer_index)) == 0)) {
             long channel = m_session_membership.get_observer_channel_index(peer_index);
             if (channel != -1) {
-                if (m_observer->m_channel_observers[channel].state == 7) {
+                if (m_observer->m_channel_observers[channel].state == _observer_state_connected) {
                     s_network_message_host_reestablish message;
                     long managed_session_index;
                     memset(&message, 0, sizeof(message));
@@ -2139,7 +2138,7 @@ __forceinline void c_network_session::update_membership()
         else
             needs_update = !(!needs_update);
         needs_update = needs_update && m_session_membership.m_local_peer_state[peer_index].peer_needs_reestablishment == 0;
-        needs_update = needs_update && m_observer->m_channel_observers[observer_channel].state == 7;
+        needs_update = needs_update && m_observer->m_channel_observers[observer_channel].state == _observer_state_connected;
         needs_update = needs_update && update_number != m_session_membership.m_shared_network_membership.update_number;
         if (needs_update && m_observer->observer_channel_backlogged(observer_owner(), observer_channel, _network_message_membership_update)) {
             needs_update = false;
@@ -2172,7 +2171,7 @@ __forceinline void c_network_session::update_membership()
             message = &message2;
         else
             continue;
-        if (m_observer->m_channel_observers[observer_channel].state == 7) {
+        if (m_observer->m_channel_observers[observer_channel].state == _observer_state_connected) {
             if (m_observer->observer_channel_backlogged(observer_owner(), observer_channel, _network_message_membership_update)) {
                 m_observer->observer_channel_set_waiting_on_backlog(observer_channel, 26);
             }
@@ -2205,7 +2204,7 @@ void c_network_session::handle_disconnection()
     if (!leaving_session()) {
         bool is_established = ((unsigned long)m_local_state >= 4 && (unsigned long)m_local_state < 10);
         if (is_established && !is_host() && m_session_membership.has_membership() && m_session_membership.m_shared_network_membership.peer_count > 1
-            && m_session_membership.m_shared_network_membership.peers[m_session_membership.m_local_peer_index].peer_connection_state == 8) {
+            && m_session_membership.m_shared_network_membership.peers[m_session_membership.m_local_peer_index].peer_connection_state == _network_session_peer_state_established) {
             c_network_session_membership *membership = &m_session_membership;
             c_network_observer *observer = m_observer;
             long channel_index = membership->m_local_peer_state[membership->m_shared_network_membership.host_peer_index].observer_channel_index;
@@ -2332,7 +2331,7 @@ void c_network_session::process_pending_joins()
             for (peer_index = (membership)->get_first_peer(); peer_index != -1;
                 peer_index = (membership)->get_next_peer(peer_index))
             {
-                if (membership->get_peer_connection_state(peer_index) == 5)
+                if (membership->get_peer_connection_state(peer_index) == _network_session_peer_state_joining)
                     break;
             }
             if (peer_index != -1)
@@ -2342,7 +2341,7 @@ void c_network_session::process_pending_joins()
                 {
                     for (; peer_index != -1; peer_index = (membership)->get_next_peer(peer_index))
                     {
-                        if (membership->get_peer_connection_state(peer_index) == 5 && join_nonce == membership->get_join_nonce(peer_index))
+                        if (membership->get_peer_connection_state(peer_index) == _network_session_peer_state_joining && join_nonce == membership->get_join_nonce(peer_index))
                         {
                             if (peer_index == membership->host_peer_index())
                                 membership->set_peer_connection_state(peer_index, _network_session_peer_state_waiting);
@@ -2479,7 +2478,7 @@ void c_network_session::process_pending_joins()
                     && timeout != (unsigned long)-1
                     && network_time_since_inline(creation_timestamp) >= timeout)
                 || (join_nonce != m_host_join_nonce
-                    && membership->get_peer_connection_state(peer_index) == 3))
+                    && membership->get_peer_connection_state(peer_index) == _network_session_peer_state_disconnected))
             {
                 abort_pending_join(join_nonce);
             }
@@ -2541,8 +2540,8 @@ __forceinline void c_network_session::idle()
     {
         m_session_membership.idle();
 
-        if (established() && m_session_membership.all_peers_established() && m_disconnection_policy == 0)
-            m_disconnection_policy = 2;
+        if (established() && m_session_membership.all_peers_established() && m_disconnection_policy == _network_session_disconnection_allow_waiting_for_establishment)
+            m_disconnection_policy = _network_session_disconnection_reestablishes_as_host;
 
         switch (current_local_state())
         {
@@ -2596,7 +2595,7 @@ __forceinline void c_network_session::idle()
 #endif
                             && !network_life_cycle_in_matchmaking() // TU2: no host migration on channel death in matchmaking
                             && !network_owner_entry_is_pending(&m_session_membership, peer_index)
-                            && m_session_membership.get_peer(peer_index)->peer_connection_state == 8
+                            && m_session_membership.get_peer(peer_index)->peer_connection_state == _network_session_peer_state_established
                             && host_badness >= m_session_membership.get_peer(peer_index)->properties.client_badness_rating)
                         {
                             do
@@ -2645,7 +2644,7 @@ __forceinline void c_network_session::idle()
                     if ((*(c_network_session_parameters *)m_session_parameters).m_parameters.privacy_mode.get_allowed())
                     {
                         const s_network_session_privacy_mode *privacy = (*(c_network_session_parameters *)m_session_parameters).m_parameters.privacy_mode.get();
-                        if (privacy->closed_mode == 0 && !privacy->is_closed_by_user)
+                        if (privacy->closed_mode == _network_session_closed_not_closed && !privacy->is_closed_by_user)
                         {
                             switch (privacy->privacy_mode)
                             {
@@ -2870,7 +2869,7 @@ __forceinline void c_network_session::idle()
         if (simulation_is_initialized())
         {
             c_simulation_world *world = simulation_get_world();
-            if (world && world->m_world_type != 0 && !simulation_world_all_client_views_active(world))
+            if (world && world->m_world_type != _simulation_world_type_none && !simulation_world_all_client_views_active(world))
                 m_time_of_last_speculative_host_migration_check = network_time_get();
         }
 

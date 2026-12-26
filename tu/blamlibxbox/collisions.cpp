@@ -519,7 +519,7 @@ bool instanced_geometry_test_vector_internal(const structure_context *context, l
             (short)breakable_surface_get_surface_set_count(context->structure_bsp_index, instance_index),
             ::breakable_surface_get_first_set(context->structure_bsp_index, instance_index),
             &local_point, &local_vector, result->fraction, &bsp_result)) {
-            result->type = 3;
+            result->type = _collision_result_instanced_geometry;
             result->bsp = bsp;
             const c_global_material_type *material = (short)bsp_result.material_index != -1
                 ? &TAG_BLOCK_GET_ELEMENT(&context->structure_bsp->collision_materials, (short)bsp_result.material_index,
@@ -931,11 +931,11 @@ inline bool get_bsp_from_collision_result(
     struct collision_result *collision, struct collision_bsp const **__restrict bsp, struct real_matrix4x3 const **__restrict transform)
 {
     switch (collision->type) {
-    case 1:
+    case _collision_result_structure:
         *bsp = collisions_global_bsp_get(collision->structure_bsp_index);
         *transform = 0;
         break;
-    case 3: {
+    case _collision_result_instanced_geometry: {
         const structure_bsp *structure = global_structure_bsp_get(collision->structure_bsp_index);
         const structure_instanced_geometry_instance *instance =
             &((const structure_instanced_geometry_instance *)structure->instanced_geometry_instances.address)[collision->instanced_geometry_instance_index];
@@ -945,7 +945,7 @@ inline bool get_bsp_from_collision_result(
         *transform = &instance->world_transform;
         break;
     }
-    case 4: {
+    case _collision_result_object: {
         collision_model_instance instance;
         if (::collision_model_instance_new(&instance, collision->object_index)) {
             *bsp = collisions_model_bsp_get(&instance, collision->bsp_reference);
@@ -1511,7 +1511,7 @@ static __forceinline void collisions_structure_bsp_bounds_get(long structure_bsp
 
 static __forceinline void collisions_initialize_vector_result(collision_result *collision)
 {
-    collision->type = 0;
+    collision->type = _collision_result_none;
     collision->fraction = 1.0f;
     collision->bsp = 0;
     location_invalidate(&collision->start_location);
@@ -2009,7 +2009,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
             if (collision_bsp_test_vector(bsp_flags, bsp, materials, set_count, sets,
                 point, vector, k_real_max, bsp_result)) {
                 if (collision_flag_test(flags.collision_flags, _collision_test_structure_bit) && collision->fraction > bsp_results[structure_bsp_index].t) {
-                    collision->type = 1;
+                    collision->type = _collision_result_structure;
                     collision->bsp = bsp;
                     const c_global_material_type *material = (short)bsp_results[structure_bsp_index].material_index != -1
                         ? &TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_materials,
@@ -2103,7 +2103,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
     bool compute_location;
     if (hit) {
         c_global_material_type material;
-        compute_location = collision->type != 1 && !collision_flag_test(result_flags, _collision_test_allow_early_out_bit);
+        compute_location = collision->type != _collision_result_structure && !collision_flag_test(result_flags, _collision_test_allow_early_out_bit);
         if (test_material && collision->structure_bsp_index != -1 && collision->object_index == -1) {
             if ((material = collision_calculate_structure_global_material_type(collision->structure_bsp_index,
                 (const collision_bsp *)collision->bsp, &collision->point, collision->surface_index,
@@ -2113,7 +2113,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
         if (collision_flag_test(result_flags, _collision_test_try_to_keep_location_valid_bit)) {
             const collision_bsp *bsp = 0;
             const real_matrix4x3 *matrix = 0;
-            if (collision->type != 1)
+            if (collision->type != _collision_result_structure)
                 get_bsp_from_collision_result(collision, &bsp, &matrix);
             real_point3d local_point;
             if ((collision->structure_bsp_index != -1
@@ -2224,7 +2224,7 @@ bool object_test_vector_internal(long object_index, bool early_rejection_success
 #endif
             && !(collision->fraction <= model_result.bsp_result.t))
         {
-            collision->type = 4;
+            collision->type = _collision_result_object;
             collision->bsp = collisions_model_bsp_get(&instance, model_result.bsp_reference);
             collision->global_material_type = object_get_material(instance.object_index, (short)model_result.bsp_result.material_index);
             collision->fog_plane_index = -1;

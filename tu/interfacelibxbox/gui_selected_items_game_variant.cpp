@@ -211,7 +211,7 @@ c_gui_game_variant_selected_item::c_gui_game_variant_selected_item(const s_ui_sa
 
 bool c_gui_game_variant_selected_item::get_file_path(char *path, long maximum_characters) const
 {
-    if (get_location() != 1 && get_location() != 2)
+    if (get_location() != _gui_stored_item_location_saved_game_file && get_location() != _gui_stored_item_location_autosave_queue)
         return false;
     const s_file_reference *reference = &m_file_reference;
     file_location_get_full_path(reference->location, reference->path, path, maximum_characters);
@@ -227,17 +227,17 @@ bool c_gui_game_variant_category_datasource::initialize(long name)
     m_game_engine_count = 0;
     if (global_datasource)
     {
-        m_game_variants[0].special_item_type = 0;
+        m_game_variants[0].special_item_type = c_gui_selected_item::_special_item_type_recent;
         s_game_variant_category *categories = m_game_variants.m_storage;
-        m_game_variants[m_game_engine_count].game_engine_type = 0;
+        m_game_variants[m_game_engine_count].game_engine_type = _game_engine_type_none;
         m_game_variants[m_game_engine_count].title.set(m_recent_item_name.m_string);
         ((c_static_wchar_string<256> *)m_game_variants[m_game_engine_count].description)->set(m_recent_item_description.m_string);
         m_game_variants[m_game_engine_count].sort_order = -2;
         ++m_game_engine_count;
         if (g_utility_drive_mounted)
         {
-            m_game_variants[m_game_engine_count].special_item_type = 1;
-            m_game_variants[m_game_engine_count].game_engine_type = 0;
+            m_game_variants[m_game_engine_count].special_item_type = c_gui_selected_item::_special_item_type_my_file_share;
+            m_game_variants[m_game_engine_count].game_engine_type = _game_engine_type_none;
             m_game_variants[m_game_engine_count].title.set(m_file_share_name.m_string);
             ((c_static_wchar_string<256> *)m_game_variants[m_game_engine_count].description)->set(m_file_share_description.m_string);
             m_game_variants[m_game_engine_count].sort_order = -1;
@@ -283,7 +283,7 @@ void c_gui_game_variant_category_datasource::add_game_engine(c_gui_data *datasou
     variant.get_active_variant()->get_game_engine_description(&description);
     if (name.length() > 0 && game_engine_tag_defined_variant_get_default_variant_count(game_engine_type) > 0)
     {
-        m_game_variants[m_game_engine_count].special_item_type = 2;
+        m_game_variants[m_game_engine_count].special_item_type = c_gui_selected_item::_special_item_type_category;
         m_game_variants[m_game_engine_count].game_engine_type = game_engine_type;
         m_game_variants[m_game_engine_count].title.set(name.m_string);
         ((c_static_wchar_string<256> *)m_game_variants[m_game_engine_count].description)->set(description.m_string);
@@ -350,9 +350,9 @@ bool c_gui_game_variant_category_datasource::get_integer_value(long element_hand
             valid = true;
             break;
         case _string_id_gui__image_index:
-            if (m_game_variants[element_handle].special_item_type == 0)
+            if (m_game_variants[element_handle].special_item_type == c_gui_selected_item::_special_item_type_recent)
                 *value = 0;
-            else if (m_game_variants[element_handle].special_item_type == 1)
+            else if (m_game_variants[element_handle].special_item_type == c_gui_selected_item::_special_item_type_my_file_share)
                 *value = 11;
             else
                 *value = m_game_variants[element_handle].game_engine_type;
@@ -394,7 +394,7 @@ void c_gui_game_variant_subitem_selectable_item_datasource::dispose()
 // 0x4eda50
 void c_gui_game_variant_subitem_selectable_item_datasource::update()
 {
-    if (m_game_engine_type == 0)
+    if (m_game_engine_type == _game_engine_type_none)
         update_autosave_enumeration();
     else
         gui_game_variant_subitem_selectable_item_datasource_update_content_enumeration(this);
@@ -651,7 +651,7 @@ bool c_gui_game_variant_selected_item::get_game_variant(c_game_variant *game_var
 {
     bool result = false;
     switch (get_location()) {
-    case 0:
+    case _gui_stored_item_location_built_in:
 #if !defined(_XBOX) || defined(__clang__)
         if (m_variant_index >= custom_presets::first_id)
         {
@@ -661,7 +661,7 @@ bool c_gui_game_variant_selected_item::get_game_variant(c_game_variant *game_var
 #endif
         result = game_engine_tag_defined_variant_get_built_in_variant((e_game_engine_type)m_metadata.game_engine_index, m_variant_index, game_variant);
         break;
-    case 1:
+    case _gui_stored_item_location_saved_game_file:
         if (game_engine_index_to_saved_game_file_type((e_game_engine_type)m_metadata.game_engine_index) != k_saved_game_file_type_none) {
             c_content_catalogue *catalogue = &content_catalogues().user_catalogues[m_controller_index];
             long content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &m_file_reference);

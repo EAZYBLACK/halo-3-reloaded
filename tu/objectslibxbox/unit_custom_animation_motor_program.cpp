@@ -145,7 +145,7 @@ e_motor_result unit_custom_animation_play_animation_submit(long unit_index, cons
 
 // @address 0x3a7118 ?unit_custom_animation_play_animation_interrupted@@YA_NJPAVc_motor_task@@@Z
 bool unit_custom_animation_play_animation_interrupted(long unit_index,c_motor_task *task) {
- if(mover_get_motor_program(unit_index)==11) {
+ if(mover_get_motor_program(unit_index)==_motor_program_unit_custom_animation) {
   unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
   c_unit_custom_animation_state *state=(c_unit_custom_animation_state *)object_header_block_get(object_get(unit_index),&datum->unit.motor_state);
   state->finished=true;

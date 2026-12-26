@@ -1,6 +1,13 @@
 #ifndef CACHE_SECURITY_FUNCTIONS_H
 #define CACHE_SECURITY_FUNCTIONS_H
 
+enum e_secure_memory_region
+{
+    _secure_memory_region_cache_files = 0,
+    _secure_memory_region_signature_manifest,
+    k_secure_memory_region_count
+};
+
 // Functions defined in tu/blamlibxbox/security_functions.cpp that other units call.
 
 struct s_network_http_request_hash;

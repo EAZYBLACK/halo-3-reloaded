@@ -235,7 +235,7 @@ static void campaign_metagame_check_for_vidmaster_alpha_achievement(long control
         if (player->unit_index == -1)
             continue;
         long parent_index = object_get_ultimate_parent(player->unit_index);
-        if (object_header_get(parent_index)->object_type == _object_type_vehicle && vehicle_get_type(parent_index) == 3)
+        if (object_header_get(parent_index)->object_type == _object_type_vehicle && vehicle_get_type(parent_index) == _vehicle_type_alien_scout)
             riding_player_count++;
     }
     if (riding_player_count == 4)
@@ -344,7 +344,7 @@ c_level campaign_metagame_get_highest_level(void)
       unsigned char level = player->configuration_data.client.campaign_difficulty_completed;
       bool valid = false;
       switch (player->configuration_data.client.campaign_difficulty_completed) {
-      case 0: case 1: case 2: case 3:
+      case _campaign_progress_complete_easy: case _campaign_progress_complete_normal: case _campaign_progress_complete_hard: case _campaign_progress_complete_impossible:
         valid = true;
         break;
       }
@@ -620,7 +620,7 @@ extern "C" void metagame_postgame_end(void)
     if (simulation == 2 || simulation == 4)
         call = false;
     if (call)
-        game_time_set_paused(0, 8);
+        game_time_set_paused(0, _game_time_pause_xbox_guide_ui);
 }
 
 // @address 0x229d78 campaign_metagame_initialize_for_saved_game
@@ -1070,7 +1070,7 @@ extern "C" void metagame_postgame_start(void)
     if (simulation == 2 || simulation == 4)
         call = false;
     if (call)
-        game_time_set_paused(1, 8);
+        game_time_set_paused(1, _game_time_pause_xbox_guide_ui);
 }
 static __forceinline int campaign_metagame_progress_out_of_range(long index, long count)
 {
@@ -1102,7 +1102,7 @@ static __forceinline void campaign_metagame_progress_or_ref(unsigned long *bits,
 // @address 0x2286c0 campaign_metagame_get_highest_completed_campaign_difficulty_index
 extern "C" long campaign_metagame_get_highest_completed_campaign_difficulty_index(long controller_index)
 {
-    long last_level = (short)levels_get_campaign_level_index(1, 0xc30);
+    long last_level = (short)levels_get_campaign_level_index(_campaign_id_default, 0xc30);
     c_controller_interface *controller =
         controller_get((e_controller_index)controller_index);
     long result = -1;
@@ -1113,7 +1113,7 @@ extern "C" long campaign_metagame_get_highest_completed_campaign_difficulty_inde
             unsigned long mask = (1i64 << (last_level + 1)) - 1;
             const c_player_profile_interface *profile =
                 (const c_player_profile_interface *)controller_get((e_controller_index)controller_index)->get_player_profile_interface();
-            for (long difficulty = 0; difficulty < 4; difficulty++) {
+            for (long difficulty = 0; difficulty < k_campaign_difficulty_levels_count; difficulty++) {
                 for (long level = 0; level <= last_level; level++) {
                     bool a = campaign_metagame_progress_test(profile, 0, level, difficulty);
                     bool b = campaign_metagame_progress_test(profile, 1, level, difficulty);
@@ -1123,7 +1123,7 @@ extern "C" long campaign_metagame_get_highest_completed_campaign_difficulty_inde
                     else second[difficulty] &= ~(1UL << level);
                 }
             }
-            for (long difficulty = 3; difficulty >= 0; difficulty--) {
+            for (long difficulty = _campaign_difficulty_level_impossible; difficulty >= 0; difficulty--) {
                 unsigned long completed = 0;
                 for (long higher = difficulty; higher < 4; higher++)
                     completed = second[higher] | first[higher] | completed;

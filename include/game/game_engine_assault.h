@@ -6,6 +6,13 @@
 
 #include "game/game_engine_ctf.h"
 
+enum e_simulation_weapon_effect_type
+{
+    _simulation_weapon_effect_type_bomb_explode = 0,
+    _simulation_weapon_effect_type_bomb_defuse,
+    k_simulation_weapon_effect_type_count
+};
+
 class c_assault_engine : public c_ctf_engine {
 public:
     virtual long get_type() const;

@@ -3,6 +3,20 @@
 
 #include <stddef.h>
 
+// values of s_network_session_parameter_game_start_status::game_start_status
+enum e_session_game_start_status
+{
+    _session_game_start_status_none = 0,
+    _session_game_start_status_not_pregame,
+    _session_game_start_status_not_leader,
+    _session_game_start_status_join_in_progress,
+    _session_game_start_status_loading,
+    _session_game_start_status_ready,
+    _session_game_start_status_countdown,
+    _session_game_start_status_error,
+    k_session_game_start_status_count
+};
+
 // The player error mask and map load progress are separate halfwords.
 struct s_network_session_parameter_game_start_status
 {

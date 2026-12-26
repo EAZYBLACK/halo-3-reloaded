@@ -40,10 +40,10 @@ static __forceinline bool online_rich_presence_set_difficulty(c_online_rich_pres
 {
     bool valid = false;
     switch (network_squad_session_get_campaign_difficulty()) {
-    case _campaign_difficulty_level_easy: context->setting_campaign_difficulty = 0; valid = true; break;
-    case _campaign_difficulty_level_normal: context->setting_campaign_difficulty = 1; valid = true; break;
-    case _campaign_difficulty_level_hard: context->setting_campaign_difficulty = 2; valid = true; break;
-    case _campaign_difficulty_level_impossible: context->setting_campaign_difficulty = 3; valid = true; break;
+    case _campaign_difficulty_level_easy: context->setting_campaign_difficulty = c_online_rich_presence_manager::_context_value_presence_setting_campaign_difficulty_easy; valid = true; break;
+    case _campaign_difficulty_level_normal: context->setting_campaign_difficulty = c_online_rich_presence_manager::_context_value_presence_setting_campaign_difficulty_normal; valid = true; break;
+    case _campaign_difficulty_level_hard: context->setting_campaign_difficulty = c_online_rich_presence_manager::_context_value_presence_setting_campaign_difficulty_heroic; valid = true; break;
+    case _campaign_difficulty_level_impossible: context->setting_campaign_difficulty = c_online_rich_presence_manager::_context_value_presence_setting_campaign_difficulty_legendary; valid = true; break;
     }
     return valid;
 }
@@ -85,13 +85,13 @@ void c_online_rich_presence_manager::update()
             long game_mode = ((long)::network_life_cycle_squad_session_get_ui_game_mode());
             for (long user = 0; user < k_number_of_controllers; ++user) {
                 switch (game_mode) {
-                case _gui_game_setup_mode_campaign: m_desired_context_values[user].setting_lobby = 0; break;
-                case _gui_game_setup_mode_matchmaking: m_desired_context_values[user].setting_lobby = 1; break;
-                case _gui_game_setup_mode_multiplayer: m_desired_context_values[user].setting_lobby = 2; break;
-                case _gui_game_setup_mode_mapeditor: m_desired_context_values[user].setting_lobby = 3; break;
-                case _gui_game_setup_mode_theater: m_desired_context_values[user].setting_lobby = 4; break;
+                case _gui_game_setup_mode_campaign: m_desired_context_values[user].setting_lobby = _context_value_presence_setting_lobby_campaign; break;
+                case _gui_game_setup_mode_matchmaking: m_desired_context_values[user].setting_lobby = _context_value_presence_setting_lobby_matchmaking; break;
+                case _gui_game_setup_mode_multiplayer: m_desired_context_values[user].setting_lobby = _context_value_presence_setting_lobby_customgames; break;
+                case _gui_game_setup_mode_mapeditor: m_desired_context_values[user].setting_lobby = _context_value_presence_setting_lobby_mapeditor; break;
+                case _gui_game_setup_mode_theater: m_desired_context_values[user].setting_lobby = _context_value_presence_setting_lobby_theater; break;
                 }
-                m_desired_context_values[user].presence = 1;
+                m_desired_context_values[user].presence = _context_value_presence_presence_lobby;
             }
             break;
         }
@@ -119,9 +119,9 @@ void c_online_rich_presence_manager::update()
                     information.presence_hopper_identifier != 0)
                 {
                     m_desired_context_values[user].setting_matchmaking_hopper = information.presence_hopper_identifier;
-                    m_desired_context_values[user].presence = 2;
+                    m_desired_context_values[user].presence = _context_value_presence_presence_matchmaking_search;
                 } else {
-                    m_desired_context_values[user].presence = 10;
+                    m_desired_context_values[user].presence = _context_value_presence_presence_matchmaking_search_no_name;
                 }
             }
             break;
@@ -129,11 +129,11 @@ void c_online_rich_presence_manager::update()
         }
     } else {
         for (long user = 0; user < k_number_of_controllers; ++user)
-            m_desired_context_values[user].presence = 0;
+            m_desired_context_values[user].presence = _context_value_presence_presence_main_menu;
     }
     for (long user = 0; user < k_number_of_controllers; ++user) {
         if (online_rich_presence_user_is_guest(controller_get(static_cast<e_controller_index>(user))->m_user_index))
-            m_desired_context_values[user].presence = 11;
+            m_desired_context_values[user].presence = _context_value_presence_presence_controller_zombied;
     }
     if (GetTickCount() > m_last_change_time + 1000) {
         bool changed = false;
@@ -174,9 +174,9 @@ void c_online_rich_presence_manager::set_presence_state_to_game()
             if (online_rich_presence_set_difficulty(context)) {
                 long player_count = 0;
                 if (network_squad_session_get_membership(0, 0, 0, 0, 0, 0, 0, &player_count, 0, 0) && player_count > 1)
-                    context->presence = 4;
+                    context->presence = _context_value_presence_presence_in_game_campaign_coop;
                 else
-                    context->presence = 3;
+                    context->presence = _context_value_presence_presence_in_game_campaign;
             }
             break;
         case _gui_game_setup_mode_matchmaking: {
@@ -186,9 +186,9 @@ void c_online_rich_presence_manager::set_presence_state_to_game()
                 information.presence_hopper_identifier != 0)
             {
                 context->setting_matchmaking_hopper = information.presence_hopper_identifier;
-                context->presence = 5;
+                context->presence = _context_value_presence_presence_in_game_matchmaking;
             } else {
-                context->presence = 9;
+                context->presence = _context_value_presence_presence_in_game_matchmaking_no_name;
             }
             break;
         }
@@ -210,7 +210,7 @@ void c_online_rich_presence_manager::set_presence_state_to_game()
                 case _game_engine_type_infection: engine = 10; break;
                 }
                 context->multiplayer_game_engine = engine;
-                context->presence = 6;
+                context->presence = _context_value_presence_presence_in_game_customgames;
             }
             break;
         }
@@ -222,11 +222,11 @@ void c_online_rich_presence_manager::set_presence_state_to_game()
             if (campaign == -1 && global_scenario &&
                 online_rich_presence_get_multiplayer_level(global_scenario->map_id, &level)) {
                 context->multiplayer_map = level.presence_context_id;
-                context->presence = 7;
+                context->presence = _context_value_presence_presence_in_game_mapeditor;
             }
             break;
         }
-        case _gui_game_setup_mode_theater: context->presence = 8; break;
+        case _gui_game_setup_mode_theater: context->presence = _context_value_presence_presence_in_game_theater; break;
         }
     }
 }

@@ -393,7 +393,7 @@ bool c_start_menu_settings_appearance_model::handle_controller_input_message(con
     long event_type = message->get_event_type();
     long controller = message->get_controller();
     long component = message->get_component();
-    if (event_type == _event_type_button_press && component == 0)
+    if (event_type == _event_type_button_press && component == _controller_component_button_a)
     {
         c_gui_widget *focused = get_focused_widget();
         c_gui_widget *item = focused && focused->get_type() == _gui_list_item ? focused : 0;

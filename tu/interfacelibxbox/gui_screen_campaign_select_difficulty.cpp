@@ -127,29 +127,29 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
             if (profile && difficulty >= 0)
                 profile->set_campaign_difficulty((e_campaign_difficulty_level)difficulty, true);
             switch (m_campaign_setup_mode) {
-            case 0:
+            case _campaign_difficulty_setup_mode_start_new_campaign:
                 GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_GET_LAST_SETUP(setup);
                 campaign_settings.difficulty = difficulty;
-                campaign_settings.campaign_id = 1;
+                campaign_settings.campaign_id = _campaign_id_default;
                 campaign_settings.map_id = 3005;
                 campaign_settings.valid = true;
                 global_preferences_set_last_game_setup(&setup);
-                if (user_interface_networking_enter_pregame_location(0))
+                if (user_interface_networking_enter_pregame_location(_gui_game_setup_mode_campaign))
                     GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller_index);
                 break;
-            case 1:
+            case _campaign_difficulty_setup_mode_replay_level:
                 GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_GET_LAST_SETUP(setup);
                 campaign_settings.difficulty = difficulty;
                 campaign_settings.campaign_id = m_campaign_id;
                 campaign_settings.map_id = m_map_id;
                 campaign_settings.valid = true;
                 global_preferences_set_last_game_setup(&setup);
-                if (user_interface_networking_enter_pregame_location(0))
+                if (user_interface_networking_enter_pregame_location(_gui_game_setup_mode_campaign))
                     GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller_index);
                 break;
-            case 2:
+            case _campaign_difficulty_setup_mode_lobby:
                 g_gui_pregame_setup_manager.set_selected_item(controller_index, (c_gui_selected_item const *)item, false, -1);
-                transition_out_with_transition_type(0, _screen_transition_type_normal);
+                transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
                 break;
             }
         }
@@ -160,7 +160,7 @@ static __forceinline bool gui_screen_campaign_select_difficulty_handle_device_se
 {
     bool handled = false;
     if (message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
-        if (message->get_dialog_result() == 0)
+        if (message->get_dialog_result() == _gui_dialog_choice_first)
             content_catalogue_display_device_selection_guide_interface(message->get_controller());
         handled = true;
     }
@@ -172,7 +172,7 @@ bool c_gui_screen_campaign_select_difficulty::handle_dialog_result(const c_dialo
 {
     bool handled = false;
     if (message->get_dialog_name() == _string_id_gui_dialog__campaign_changing_setting_will_delete_saved_game) {
-        if (message->get_dialog_result() == 0) {
+        if (message->get_dialog_result() == _gui_dialog_choice_first) {
             user_interface_networking_delete_squad_saved_games(message->get_controller());
             difficulty_chosen_immediate(message->get_controller());
         }
@@ -192,7 +192,7 @@ bool c_gui_screen_campaign_select_difficulty::handle_list_item_chosen(
     bool choice_handled = false;
     if (list_name == _string_id_global__difficulty)
     {
-        bool show_overwrite_dialog = (long)m_campaign_setup_mode == 2
+        bool show_overwrite_dialog = (long)m_campaign_setup_mode == _campaign_difficulty_setup_mode_lobby
             && user_interface_squad_exists()
             && user_interface_networking_has_matching_saved_game(message->get_controller());
         if (show_overwrite_dialog != 0)

@@ -137,7 +137,7 @@ void lruv_setup(s_lruv_cache *cache, const char *name, long page_size_bits, void
     cache->first_block_index = -1;
     cache->last_block_index = -1;
     cache->frame_index = 1;
-    cache->hole_algorithm = 0;
+    cache->hole_algorithm = _lruv_hole_algorithm_age;
     cache->allocation = allocation;
 }
 
@@ -191,10 +191,10 @@ extern "C" bool lruv_cache_should_use_hole(const s_lruv_cache *cache, long unuse
     bool result;
     switch (cache->hole_algorithm)
     {
-    case 0:
+    case _lruv_hole_algorithm_age:
         result = should_use_this_hole_age(cache, hole_a, hole_b);
         break;
-    case 1:
+    case _lruv_hole_algorithm_fragmentation:
         result = should_use_this_hole_fragmentation(cache, hole_a, hole_b);
         break;
     default:

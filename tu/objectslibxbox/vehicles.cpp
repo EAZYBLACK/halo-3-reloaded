@@ -171,17 +171,17 @@ bool vehicle_physics_disabled(long vehicle_index)
     e_vehicle_type type = vehicle_get_type(vehicle_index);
     switch (type)
     {
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 9:
+    case _vehicle_type_human_plane:
+    case _vehicle_type_alien_scout:
+    case _vehicle_type_alien_fighter:
+    case _vehicle_type_turret:
+    case _vehicle_type_mantis:
+    case _vehicle_type_vtol:
+    case _vehicle_type_guardian:
         return (vehicles_get(vehicle_index)->object.damage_flags >> _object_dead_bit) & 1;
-    case 0:
-    case 1:
-    case 8:
+    case _vehicle_type_human_tank:
+    case _vehicle_type_human_jeep:
+    case _vehicle_type_chopper:
         return false;
     default:
         // match: 0xec0f8: all vehicle types are cased, so the hint omits the switch range check
@@ -200,16 +200,16 @@ extern "C" void vehicle_process_type_animation_channels(
 {
     callback = (vehicles_animation_callback)vehicle_impulse_channel_node_preprocess_callback;
     switch (vehicle_get_type(object_index)) {
-    case 1: ((c_vehicle_type_human_jeep *)state)->process_animation_channels(object_index, callback, context, channel, refresh); break;
-    case 2:
+    case _vehicle_type_human_jeep: ((c_vehicle_type_human_jeep *)state)->process_animation_channels(object_index, callback, context, channel, refresh); break;
+    case _vehicle_type_human_plane:
     vehicle_impulse_process_animation(
         (c_vehicle_type_human_plane *)state, object_index, callback, context, channel, refresh);
     break;
-    case 3: ((c_vehicle_type_alien_scout *)state)->process_animation_channels(object_index, callback, context, channel, refresh); break;
-    case 4: ((c_vehicle_type_alien_fighter *)state)->process_animation_channels(object_index, callback, context, channel, refresh); break;
-    case 7: ((c_vehicle_type_vtol *)state)->process_animation_channels(object_index, callback, context, channel, refresh); break;
-    case 8: ((c_vehicle_type_chopper *)state)->process_animation_channels(object_index, callback, context, channel, refresh); break;
-    case 0: case 5: case 6: case 9: break;
+    case _vehicle_type_alien_scout: ((c_vehicle_type_alien_scout *)state)->process_animation_channels(object_index, callback, context, channel, refresh); break;
+    case _vehicle_type_alien_fighter: ((c_vehicle_type_alien_fighter *)state)->process_animation_channels(object_index, callback, context, channel, refresh); break;
+    case _vehicle_type_vtol: ((c_vehicle_type_vtol *)state)->process_animation_channels(object_index, callback, context, channel, refresh); break;
+    case _vehicle_type_chopper: ((c_vehicle_type_chopper *)state)->process_animation_channels(object_index, callback, context, channel, refresh); break;
+    case _vehicle_type_human_tank: case _vehicle_type_turret: case _vehicle_type_mantis: case _vehicle_type_guardian: break;
     // match: 0xeb780: all vehicle types are cased, so the hint omits the switch range check
     default: __assume(0);
     }

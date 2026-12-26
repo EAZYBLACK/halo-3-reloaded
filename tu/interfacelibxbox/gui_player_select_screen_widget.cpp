@@ -929,7 +929,7 @@ bool parse_xml_target_player_rank(void *context, wchar_t *buffer, long buffer_le
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     const s_player_configuration *configuration = self && self->m_target_player_configuration_valid ? &self->m_target_player_configuration : 0;
     c_static_wchar_string<1024> string;
-    long rank = 0, grade = 0;
+    long rank = _experience_rank_none, grade = _experience_grade_one;
     if (configuration) { rank = configuration->host.global_rank; grade = configuration->host.global_grade; }
     if (user_interface_get_player_rank_string((e_experience_rank)rank, (e_experience_grade)grade, &string))
     {
@@ -946,7 +946,7 @@ bool parse_xml_target_player_grade(void *context, wchar_t *buffer, long buffer_l
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     const s_player_configuration *configuration = self && self->m_target_player_configuration_valid ? &self->m_target_player_configuration : 0;
     c_static_wchar_string<1024> string;
-    long rank = 0, grade = 0;
+    long rank = _experience_rank_none, grade = _experience_grade_one;
     if (configuration) { rank = configuration->host.global_rank; grade = configuration->host.global_grade; }
     if (user_interface_get_player_grade_string((e_experience_rank)rank, (e_experience_grade)grade, false, true, &string))
     {
@@ -1161,7 +1161,7 @@ extern "C" void gui_player_select_screen_widget_update_player_information(c_gui_
                     configuration->host.global_grade);
             c_static_wchar_string<1024> rank_name;
             bool has_rank_name;
-            if (configuration->client.appearance.player_model_choice == 1)
+            if (configuration->client.appearance.player_model_choice == _player_model_choice_elite)
                 has_rank_name = gui_player_select_screen_widget_player_string(_string_id_global__dervish, &rank_name);
             else
                 has_rank_name = gui_player_select_screen_widget_player_string(_string_id_global__masterchief, &rank_name);
@@ -1469,7 +1469,7 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
             switch (chosen)
             {
             case _string_id_global__abdicate_leadership:
-                transition_out_with_transition_type(0, _screen_transition_type_normal);
+                transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
                 if (::network_life_cycle_squad_local_peer_is_leader())
                 {
                     long squad_index = ::user_interface_squad_get_player_index(&m_target_player_id);
@@ -1490,7 +1490,7 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
                 }
                 else
                 {
-                    transition_out_with_transition_type(0, _screen_transition_type_normal);
+                    transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
                     long first_index = user_interface_session_player_get_player_index(&m_current_player_id);
                     long second_index = user_interface_session_player_get_player_index(&m_target_player_id);
                     if (first_index != -1 && second_index != -1)
@@ -1506,7 +1506,7 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
                 }
                 else
                 {
-                    transition_out_with_transition_type(0, _screen_transition_type_normal);
+                    transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
                     long first_index = user_interface_session_player_get_player_index(&m_current_player_id);
                     long second_index = user_interface_session_player_get_player_index(&m_target_player_id);
                     if (first_index != -1 && second_index != -1)
@@ -1712,7 +1712,7 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
         if (!gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
         {
             c_gui_list_item_widget *child = !m_suppress_focus && m_current_focused_widget
-                && m_current_focused_widget->type == 5 ? static_cast<c_gui_list_item_widget *>(m_current_focused_widget) : 0;
+                && m_current_focused_widget->type == _gui_list_item ? static_cast<c_gui_list_item_widget *>(m_current_focused_widget) : 0;
             short element = (short)list_item_widget->get_element_handle();
             if (element >= 0 && element < 3)
                 network_squad_session_set_campaign_metagame_scoring(element);
@@ -1798,7 +1798,7 @@ bool c_gui_screen_campaign_settings::handle_controller_input_message(const c_con
         {
             switch (message->get_event_type())
             {
-            case 1:
+            case _event_type_tab_up:
                 if (!teams)
                     continue;
                 if (players && players->get_item_count(0) > 0 && teams->within_focus_chain())
@@ -1821,7 +1821,7 @@ bool c_gui_screen_campaign_settings::handle_controller_input_message(const c_con
                     state = 2;
                 }
                 break;
-            case 3:
+            case _event_type_tab_down:
                 if (!teams)
                     continue;
                 if (players && teams->get_item_count(0) > 0 && players->within_focus_chain())
@@ -1846,7 +1846,7 @@ bool c_gui_screen_campaign_settings::handle_controller_input_message(const c_con
                 }
                 break;
             case _event_type_button_press:
-                if (players->within_focus_chain() && message->get_component() == 0 &&
+                if (players->within_focus_chain() && message->get_component() == _controller_component_button_a &&
                     gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
                     suppress = true;
                 continue;
@@ -1866,14 +1866,14 @@ bool c_gui_screen_campaign_settings::handle_dialog_result(const c_dialog_result_
 {
     bool handled = false;
     if (message->m_dialog_name == _string_id_gui_dialog__campaign_changing_setting_will_delete_saved_game) {
-        if (message->m_dialog_result == 0)
+        if (message->m_dialog_result == _gui_dialog_choice_first)
             user_interface_networking_delete_squad_saved_games((e_controller_index)message->m_controller);
         handled = true;
     }
     if ((unsigned char)handled == 0) {
         handled = false;
         if (message->m_dialog_name == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
-            if (message->m_dialog_result == 0)
+            if (message->m_dialog_result == _gui_dialog_choice_first)
                 content_catalogue_display_device_selection_guide_interface(message->m_controller);
             handled = true;
         }
@@ -2209,11 +2209,11 @@ void c_gui_player_select_screen_widget::update(unsigned long current_millisecond
         s_player_identifier controller_player_identifier;
         (controller)->get_player_identifier(&controller_player_identifier);
         if (memcmp(&controller_player_identifier, &m_current_player_id, sizeof(s_player_identifier)) != 0)
-            transition_out_with_transition_type(0, _screen_transition_type_normal);
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
     }
 
     if (!m_target_player_configuration_valid)
-        transition_out_with_transition_type(0, _screen_transition_type_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
 
     if (m_name == _string_id_gui__carnage_report_player_details && m_target_player_configuration_valid)
     {
@@ -2221,7 +2221,7 @@ void c_gui_player_select_screen_widget::update(unsigned long current_millisecond
         if (!gui_player_select_screen_widget_get_would_actions_be_available(controller_index, &m_current_player_id, &m_target_player_id, &m_target_player_configuration, false))
         {
             c_gui_list_item_widget *focused_widget = (c_gui_list_item_widget *)get_focused_widget();
-            c_gui_widget *focused_list = (focused_widget && focused_widget->type == 5) ? gui_widget_get_parent_list((c_gui_widget *)focused_widget) : 0;
+            c_gui_widget *focused_list = (focused_widget && focused_widget->type == _gui_list_item) ? gui_widget_get_parent_list((c_gui_widget *)focused_widget) : 0;
             c_gui_widget *medals_list = get_child_widget(_gui_list, _string_id_gui__medals_list);
             if (medals_list && focused_list != medals_list)
             {
@@ -2265,7 +2265,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
     bool handled = false;
     switch (message->get_event_type())
     {
-    case 2:
+    case _event_type_tab_left:
     {
         c_gui_list_widget *actions = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__player_select);
         if (actions && !actions->within_focus_chain())
@@ -2294,7 +2294,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
         }
         break;
     }
-    case 4:
+    case _event_type_tab_right:
     {
         c_gui_list_widget *medals = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__medals_list);
         if (medals && medals->get_item_count(0) != 0 && !medals->within_focus_chain())
@@ -2305,7 +2305,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
     {
         if ((unsigned int)(message->get_component() - 4) <= 1)
         {
-        bool forward = message->get_component() == 4;
+        bool forward = message->get_component() == _controller_component_button_right_shoulder;
         c_gui_screen_widget *parent = get_parent_screen();
         if (parent)
         {
@@ -2450,7 +2450,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
 bool c_gui_player_select_screen_widget::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
     bool handled = false;
-    if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__confirm_boot_from_squad && dialog_result_message->get_dialog_result() == 0)
+    if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__confirm_boot_from_squad && dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
     {
         if (network_life_cycle_squad_local_peer_is_leader())
         {
@@ -2466,7 +2466,7 @@ bool c_gui_player_select_screen_widget::handle_dialog_result(const c_dialog_resu
                     user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
             }
         }
-        transition_out_with_transition_type(0, _screen_transition_type_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         handled = true;
     }
     if (!handled)
@@ -2475,7 +2475,7 @@ bool c_gui_player_select_screen_widget::handle_dialog_result(const c_dialog_resu
         handled = false;
         if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save)
         {
-            if (dialog_result_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
                 content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
             handled = true;
         }

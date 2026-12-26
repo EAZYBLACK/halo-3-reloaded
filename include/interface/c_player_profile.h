@@ -1,6 +1,7 @@
 #ifndef INTERFACE_C_PLAYER_PROFILE_H
 #define INTERFACE_C_PLAYER_PROFILE_H
 
+#include "networking/online/online_gamer_region_types.h"
 #include "interface/look_sensitivity_types.h"
 
 #include "interface/voice_output_setting_types.h"
@@ -8,7 +9,6 @@
 #include "interface/player_model_choice.h"
 
 #include "cseries/language_types.h"
-
 
 #include "shell/shell.h"
 #include "game/game_types.h"
@@ -18,6 +18,61 @@
 
 #include "interface/player_profile_types.h"
 #include "cseries/cseries.h"
+#include "interface/voice_mute_setting_types.h"
+
+enum e_voice_mask
+{
+    _voice_mask_none = 0,
+    _voice_mask_anonymous,
+    k_voice_mask_count
+};
+
+enum e_voice_matchmaking_setting
+{
+    _voice_matchmaking_setting_everyone = 0,
+    _voice_matchmaking_setting_team_only,
+    k_voice_matchmaking_setting_count
+};
+
+enum e_camera_flying_thrust
+{
+    _camera_flying_thrust_slow = 0,
+    _camera_flying_thrust_normal,
+    _camera_flying_thrust_fast,
+    k_number_of_camera_flying_thrust_settings
+};
+
+enum e_camera_flying_movement
+{
+    _camera_flying_movement_slow = 0,
+    _camera_flying_movement_normal,
+    _camera_flying_movement_fast,
+    _camera_flying_movement_faster,
+    k_number_of_camera_flying_movement_settings
+};
+
+enum e_camera_look_sensitivity
+{
+    _camera_look_sensitivity_slow = 0,
+    _camera_look_sensitivity_normal,
+    _camera_look_sensitivity_fast,
+    _camera_look_sensitivity_very_fast,
+    k_number_of_camera_look_sensitivity_settings
+};
+
+enum e_camera_panning
+{
+    _camera_panning_hold_to_pan = 0,
+    _camera_panning_toggle,
+    k_number_of_camera_panning_settings
+};
+
+enum e_camera_attached_horizontal
+{
+    _camera_attached_horizontal_normal = 0,
+    _camera_attached_horizontal_inverted,
+    k_number_of_camera_attached_horizontal_settings
+};
 enum e_player_color_index;
 enum e_voice_mute_setting;
 enum e_campaign_game_mode;
@@ -229,7 +284,7 @@ class c_player_profile_interface { public:
     __forceinline bool get_map_completed_at_difficulty_level_inline(long table, long level, e_campaign_difficulty_level difficulty) const
     {
         bool result = false;
-        if ((level == -1 || level >= 0 && level < sizeof(m_campaign.map_difficulties_completed[table])) && difficulty >= 0 && difficulty < 4)
+        if ((level == -1 || level >= 0 && level < sizeof(m_campaign.map_difficulties_completed[table])) && difficulty >= 0 && difficulty < k_campaign_difficulty_levels_count)
             result = level != -1 ? (m_campaign.map_difficulties_completed[table][level] & (1 << difficulty)) != 0 : false;
         return result;
     }
@@ -396,7 +451,7 @@ class c_player_profile_interface { public:
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_button_preset_inline(e_button_presets value, bool dirty)
     {
-        if (value < 6) {
+        if (value < k_button_presets_count) {
             dirty_or(dirty && value != m_controls.button_preset);
             m_controls.button_preset = value;
         }
@@ -404,7 +459,7 @@ class c_player_profile_interface { public:
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_joystick_preset_inline(e_joystick_presets value, bool dirty)
     {
-        if (value < 4) {
+        if (value < k_joystick_presets_count) {
             dirty_or(dirty && value != m_controls.joystick_preset);
             m_controls.joystick_preset = value;
         }
@@ -460,7 +515,7 @@ class c_player_profile_interface { public:
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_campaign_difficulty_inline(e_campaign_difficulty_level value, bool dirty)
     {
-        if (value < 4) {
+        if (value < k_campaign_difficulty_levels_count) {
             dirty_or(dirty && value != m_campaign.current_difficulty);
             m_campaign.current_difficulty = value;
         }
@@ -492,7 +547,7 @@ class c_player_profile_interface { public:
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_voice_mute_setting_inline(e_voice_mute_setting value, bool dirty)
     {
-        if (value < 2) {
+        if (value < k_voice_mute_setting_count) {
             dirty_or(dirty && value != voice.mute_setting);
             voice.mute_setting = value;
         }
@@ -516,7 +571,7 @@ class c_player_profile_interface { public:
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_spartan_program_best_milestone_inline(e_experience_milestone value, bool dirty)
     {
-        if (value < 5) {
+        if (value < k_experience_milestone_count) {
             dirty_or(dirty && value != m_multiplayer.spartan_program_best_milestone);
             m_multiplayer.spartan_program_best_milestone = value;
         }
@@ -534,7 +589,6 @@ class c_player_profile_interface { public:
         dirty_or(dirty && choice != mode);
         m_appearance.player_model_choice = choice;
     }
-
 
     void set_look_sensitivity(e_look_sensitivity sensitivity, bool set_by_user);
     void set_camera_attached_horizontal(int value, bool set_by_user);

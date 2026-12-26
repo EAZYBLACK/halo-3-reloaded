@@ -47,6 +47,8 @@
 #include "networking/logic/life_cycle/life_cycle_session.h"
 #include "tag_files/string_ids.h"
 #include "game/game_engine_base_variant.h"
+#include "saved_games/saved_film_category_types.h"
+#include "networking/session/network_game_start_mode_types.h"
 // @address 0x4abc00 ?clear_error@c_gui_error_manager@@QAAXJW4e_controller_index@@PB_W@Z
 
 enum e_network_game_start_mode;
@@ -64,15 +66,6 @@ extern "C" int port_coop_4p_enabled(void);
 #define LIFE_CYCLE_PRE_GAME_MAXIMUM_CAMPAIGN_LOCAL_PLAYERS 2
 #endif
 
-// s_network_session_peer_properties::map_status (network_session_interface sets 0..4; "peer-map-status" is 3 bits)
-enum e_network_session_map_status
-{
-    _network_session_map_status_none = 0,
-    _network_session_map_status_failed = 1,
-    _network_session_map_status_precaching = 2,
-    _network_session_map_status_precached = 3,
-    _network_session_map_status_loaded = 4,
-};
 
 union s_pre_game_out_of_sync_storage {
     s_network_session_parameter_synchronous_out_of_sync parameter;
@@ -81,13 +74,6 @@ union s_pre_game_out_of_sync_storage {
 
 // host_update_countdown callees
 
-enum e_hopper_type
-{
-    _hopper_type_unranked_ffa = 0,
-    _hopper_type_ranked_ffa = 1,
-    _hopper_type_unranked_teams = 2,
-    _hopper_type_ranked_teams = 3,
-};
 
 static __forceinline bool life_cycle_handler_pre_game_level_hidden(const s_level_datum *level)
 {
@@ -167,7 +153,7 @@ static __forceinline e_network_session_mode life_cycle_handler_pre_game_squad_se
 void c_life_cycle_state_handler_pre_game::update()
 {
     c_network_session *squad_session = get_manager()->get_active_squad_session();
-    if (((long)::network_squad_session_get_start_mode()) == 2)
+    if (((long)::network_squad_session_get_start_mode()) == _network_game_start_mode_matchmaking)
     {
         if (squad_session->is_host())
             matchmaking_host_update();
@@ -177,7 +163,7 @@ void c_life_cycle_state_handler_pre_game::update()
         clean_disallowed_parameters();
     if (squad_session->is_host())
         squad_game_start_status_update();
-    if (squad_session->get_session_parameters()->m_parameters.session_mode.get() == 1)
+    if (squad_session->get_session_parameters()->m_parameters.session_mode.get() == _network_session_mode_idle)
     {
         if (squad_session->is_leader())
             leader_update_countdown();
@@ -194,10 +180,10 @@ void c_life_cycle_state_handler_pre_game::exit(c_life_cycle_state_handler *handl
     if (((const c_network_session *)(state))->is_host()) {
         s_network_session_parameter_game_start_status request;
         memset(&request, 0, sizeof(request));
-        request.game_start_status = 1;
+        request.game_start_status = _session_game_start_status_not_pregame;
         state->get_session_parameters()->m_parameters.game_start_status.set(&request);
     }
-    ::network_squad_session_request_campaign_quit(0, -1);
+    ::network_squad_session_request_campaign_quit(_campaign_quit_reason_none, -1);
     g_gui_error_manager.clear_error(_string_id_gui_alert__player_quit_from_campaign_error, k_any_controller, 0);
     g_gui_error_manager.clear_error(_string_id_gui_alert__player_dropped_from_campaign_error, k_any_controller, 0);
 }
@@ -207,8 +193,8 @@ struct s_networking_join_data;
 
 static __forceinline void life_cycle_handler_pre_game_network_leaderboard_refresh(c_network_session *session)
 {
-    if (session->m_local_state != 0 && session->m_session_type == 2) {
-        session->m_disconnection_policy = 1;
+    if (session->m_local_state != _network_session_state_none && session->m_session_type == _network_session_type_group) {
+        session->m_disconnection_policy = _network_session_disconnection_allow;
         session->disconnect();
     }
 }
@@ -301,7 +287,7 @@ void c_life_cycle_state_handler_pre_game::host_update_countdown()
         if (!parameters->game_start_status.get_allowed()) proceed = true;
         else {
             const s_network_session_parameter_game_start_status *slot_values = parameters->game_start_status.get();
-            if (slot_values->game_start_error != 0 || slot_values->game_start_status == 7) proceed = true;
+            if (slot_values->game_start_error != _session_game_start_error_none || slot_values->game_start_status == _session_game_start_status_error) proceed = true;
         }
     }
     if (!proceed && countdown_value != -1) {
@@ -342,7 +328,7 @@ void c_life_cycle_state_handler_pre_game::host_update_countdown()
                 if (!saved_film_manager_film_valid(film->controller_index, film->film_path)) {
                     s_saved_film_description film_desc;
                     memset(&film_desc, 0, sizeof(film_desc));
-                    film_desc.category = 6;
+                    film_desc.category = _saved_film_category_invalid;
                     film_desc.difficulty = _campaign_difficulty_level_normal;
                     film_desc.controller_index = -1;
                     network_squad_session_set_film(&film_desc);
@@ -357,7 +343,7 @@ void c_life_cycle_state_handler_pre_game::host_update_countdown()
         }
         case 2: {
             ((c_network_session_parameter_countdown_timer *)countdown)->set(false, 0, _network_game_countdown_delayed_reason_none, NULL);
-            if (squad_session->m_session_class != 2)
+            if (squad_session->m_session_class != _network_session_class_xbox_live)
                 break;
             unsigned short hopper_id = 0xffff;
             if (parameters->matchmaking_hopper.get_allowed()) {
@@ -585,7 +571,7 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
             hopper_data.xlast_index = (unsigned char)hopper->get_xlast_index();
             hopper_data.is_ranked = hopper->is_ranked();
             hopper_data.veto_allowed = hopper->is_veto_enabled();
-            hopper_data.rematch_allowed = hopper->get_rematch_group_formation() != 0;
+            hopper_data.rematch_allowed = hopper->get_rematch_group_formation() != _rematch_group_disabled;
             hopper_data.rematch_countdown_timer = hopper->get_rematch_countdown_timer() + 1;
             hopper_data.team_game = hopper->is_team_based();
             hopper_data.draw_probability = hopper->get_trueskill_draw_probability();
@@ -705,8 +691,8 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
     c_network_session_parameters::s_network_session_parameters_internal *parameters = &squad_session->get_session_parameters()->m_parameters;
     long host_peer_index = membership->m_shared_network_membership.host_peer_index;
     long leader_peer_index = membership->m_shared_network_membership.leader_peer_index;
-    bool is_live = squad_session->m_session_class == 2;
-    bool is_matchmaking = network_squad_session_get_start_mode() == 2;
+    bool is_live = squad_session->m_session_class == _network_session_class_xbox_live;
+    bool is_matchmaking = network_squad_session_get_start_mode() == _network_game_start_mode_matchmaking;
     bool map_precaching = false;
     unsigned short hopper_identifier = 0xFFFF;
     e_campaign_id campaign_id = _campaign_id_none;
@@ -740,65 +726,65 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
     if (is_matchmaking)
         hopper_identifier = life_cycle_handler_pre_game_get_current_hopper_identifier();
     if (is_live && !online_is_connected_to_live())
-        status.game_start_error = 49;
+        status.game_start_error = _session_game_start_error_must_be_connected_to_live_in_live_lobby;
 
     if (non_content_creator_mask)
     {
-        status.game_start_error = 62;
+        status.game_start_error = _session_game_start_error_user_controller_not_attached;
         status.player_error_mask = (unsigned short)non_content_creator_mask;
     }
-    else if (status.game_start_error == 0)
+    else if (status.game_start_error == _session_game_start_error_none)
     {
         status.game_start_error = multiplayer_game_is_playable(hopper_identifier, is_live, is_matchmaking, membership, &status.player_error_mask);
-        if (status.game_start_error == 0)
+        if (status.game_start_error == _session_game_start_error_none)
         {
             const s_network_session_matchmaking_hopper_list *hopper_list;
             if (is_live && is_matchmaking && ((hopper_list = parameters->matchmaking_hopper_list.get()) == NULL ||
-                hopper_list->hopper_load_status != 2))
+                hopper_list->hopper_load_status != _network_files_load_complete))
             {
-                status.game_start_error = 10;
+                status.game_start_error = _session_game_start_match_error_hopper_specific_file_pending;
             }
-            else if (network_squad_session_get_start_mode() == 0)
+            else if (network_squad_session_get_start_mode() == _network_game_start_mode_none)
             {
-                status.game_start_error = 11;
+                status.game_start_error = _session_game_start_error_no_map_selected;
             }
-            else if (network_squad_session_get_start_mode() == 3)
+            else if (network_squad_session_get_start_mode() == _network_game_start_mode_film)
             {
                 const s_saved_film_description *film = user_interface_game_settings_get_film();
                 long maximum_theater_player_count = g_network_configuration.networked_playback_maximum_player_count;
                 if (!network_join_is_any_join_in_progress() && guest_mask)
                 {
-                    status.game_start_error = 57;
+                    status.game_start_error = _session_game_start_error_user_content_not_permitted;
                     status.player_error_mask = (unsigned short)guest_mask;
                 }
                 else if (membership->m_shared_network_membership.peer_count > 1
                     && membership->m_shared_network_membership.player_count > maximum_theater_player_count)
                 {
-                    status.game_start_error = 52;
+                    status.game_start_error = _session_game_start_error_theater_too_many_players;
                 }
                 else if (!network_join_is_any_join_in_progress() && peer_mismatch_mask)
                 {
-                    status.game_start_error = 53;
+                    status.game_start_error = _session_game_start_error_theater_must_have_hard_drive;
                     status.player_error_mask = (unsigned short)peer_mismatch_mask;
                 }
                 else if (host_peer_index != leader_peer_index)
                 {
-                    status.game_start_error = 54;
+                    status.game_start_error = _session_game_start_error_theater_leader_must_be_host;
                     status.player_error_mask = (unsigned short)host_player_mask;
                 }
                 else
                 {
-                    if (film != NULL && film->category != 0)
+                    if (film != NULL && film->category != _saved_film_category_none)
                     {
-                        if (film->category == 6 ||
+                        if (film->category == _saved_film_category_invalid ||
                             !user_interface_session_parameters_are_valid_for_ui_game_mode(squad_session->get_session_parameters()))
-                            status.game_start_error = 14;
+                            status.game_start_error = _session_game_start_error_invalid_film_selected;
                     }
                     else
                     {
-                        status.game_start_error = 15;
+                        status.game_start_error = _session_game_start_error_no_film_selected;
                     }
-                    if (status.game_start_error == 0 && film->campaign_id != _campaign_id_none)
+                    if (status.game_start_error == _session_game_start_error_none && film->campaign_id != _campaign_id_none)
                     {
                         for (long peer_index = membership->get_first_peer(); peer_index != NONE; peer_index =
                             membership->get_next_peer(peer_index))
@@ -806,12 +792,12 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                             const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[peer_index];
                             if (peer->player_count > LIFE_CYCLE_PRE_GAME_MAXIMUM_CAMPAIGN_LOCAL_PLAYERS)
                             {
-                                status.game_start_error = 18;
+                                status.game_start_error = _session_game_start_error_too_many_local_players_for_coop;
                                 life_cycle_handler_pre_game_add_peer_players(peer, &status.player_error_mask);
                             }
                         }
                     }
-                    if (status.game_start_error == 0 && !network_join_is_any_join_in_progress() && parameters->saved_film_game_options.get_allowed())
+                    if (status.game_start_error == _session_game_start_error_none && !network_join_is_any_join_in_progress() && parameters->saved_film_game_options.get_allowed())
                     {
                         long determinism_version = ((const
                             c_generic_network_session_parameter<s_network_session_parameter_saved_film_game_options>
@@ -828,7 +814,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                         }
                         if (incompatible_mask)
                         {
-                            status.game_start_error = 55;
+                            status.game_start_error = _session_game_start_error_theater_all_players_not_compatible_with_film;
                             status.player_error_mask = (unsigned short)incompatible_mask;
                         }
                     }
@@ -838,7 +824,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
             {
                 if (!network_life_cycle_session_get_map(&campaign_id, &map_id))
                 {
-                    status.game_start_error = 11;
+                    status.game_start_error = _session_game_start_error_no_map_selected;
                 }
                 else
                 {
@@ -847,11 +833,11 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                         const c_map_variant *ui_map_variant = (const c_map_variant *)user_interface_game_settings_get_map_variant();
                         if (ui_map_variant != NULL && !ui_map_variant->m_built_in)
                         {
-                            status.game_start_error = 57;
+                            status.game_start_error = _session_game_start_error_user_content_not_permitted;
                             status.player_error_mask = (unsigned short)guest_mask;
                         }
                     }
-                    if (status.game_start_error == 0)
+                    if (status.game_start_error == _session_game_start_error_none)
                     {
                         if (campaign_id != _campaign_id_none)
                         {
@@ -864,12 +850,12 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                     const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[peer_index];
                                     if (!peer->properties.has_hard_drive)
                                     {
-                                        status.game_start_error = 58;
+                                        status.game_start_error = _session_game_start_error_coop_player_missing_hdd;
                                         life_cycle_handler_pre_game_add_peer_players(peer, &status.player_error_mask);
                                     }
                                 }
                             }
-                            if (status.game_start_error == 0 && !network_join_is_any_join_in_progress() &&
+                            if (status.game_start_error == _session_game_start_error_none && !network_join_is_any_join_in_progress() &&
                                 membership->m_shared_network_membership.peer_count > 1 && g_network_configuration.allow_matched_hdd_network_coop)
                             {
                                 unsigned char host_property =
@@ -881,7 +867,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                     const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[peer_index];
                                     if (peer->properties.has_hard_drive != host_property)
                                     {
-                                        status.game_start_error = 59;
+                                        status.game_start_error = _session_game_start_error_coop_player_hdd_mismatch;
                                         life_cycle_handler_pre_game_add_peer_players(peer, &status.player_error_mask);
                                     }
                                 }
@@ -893,17 +879,17 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                 const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[peer_index];
                                 if (peer->player_count > LIFE_CYCLE_PRE_GAME_MAXIMUM_CAMPAIGN_LOCAL_PLAYERS)
                                 {
-                                    status.game_start_error = 18;
+                                    status.game_start_error = _session_game_start_error_too_many_local_players_for_coop;
                                     life_cycle_handler_pre_game_add_peer_players(peer, &status.player_error_mask);
                                 }
                             }
-                            if (status.game_start_error == 0)
+                            if (status.game_start_error == _session_game_start_error_none)
                             {
                                 if (player_count < 0 || player_count > g_network_configuration.maximum_players_in_coop)
-                                    status.game_start_error = 19;
+                                    status.game_start_error = _session_game_start_error_too_many_players_for_network_coop;
                                 else if (!network_join_is_any_join_in_progress() &&
                                     network_session_membership_get_compatible_determinism_version_from_peers(membership) == NONE)
-                                    status.game_start_error = 20;
+                                    status.game_start_error = _session_game_start_error_players_incompatible_for_network_coop;
                             }
                         }
                         else
@@ -936,12 +922,12 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                     }
                                 }
                                 if (team_count > maximum_teams)
-                                    status.game_start_error = 16;
+                                    status.game_start_error = _session_game_start_error_too_many_teams;
                             }
                             if (parameters->ui_game_mode.get_allowed() && *parameters->ui_game_mode.get() == 3 &&
                                 membership->m_shared_network_membership.player_count > g_network_configuration.maximum_players_in_forge)
                             {
-                                status.game_start_error = 56;
+                                status.game_start_error = _session_game_start_error_forge_too_many_players;
                             }
                         }
                     }
@@ -950,15 +936,15 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
         }
     }
 
-    if (!is_matchmaking && status.game_start_error == 0 && !network_join_is_any_join_in_progress())
+    if (!is_matchmaking && status.game_start_error == _session_game_start_error_none && !network_join_is_any_join_in_progress())
     {
         if (!network_life_cycle_session_get_map(&campaign_id, &map_id))
         {
-            status.game_start_error = 11;
+            status.game_start_error = _session_game_start_error_no_map_selected;
         }
         else if (map_id == _map_id_none)
         {
-            status.game_start_error = 11;
+            status.game_start_error = _session_game_start_error_no_map_selected;
         }
         else
         {
@@ -966,31 +952,31 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
             unsigned long player_mask = 0;
             switch (network_life_cycle_session_get_global_map_precache_status(map_id, &progress, &player_mask, 0))
             {
-            case 1:
-                status.game_start_error = 12;
+            case _network_session_map_status_failed:
+                status.game_start_error = _session_game_start_error_map_load_failure;
                 status.player_error_mask = (unsigned short)player_mask;
                 break;
-            case 0:
-            case 2:
+            case _network_session_map_status_none:
+            case _network_session_map_status_precaching:
                 map_precaching = true;
                 status.player_error_mask = 0;
-                status.game_start_error = 13;
-            case 3:
-            case 4:
+                status.game_start_error = _session_game_start_error_map_load_precaching;
+            case _network_session_map_status_precached:
+            case _network_session_map_status_loaded:
                 status.map_load_progress = (short)PIN(progress, 0, 100);
                 break;
             }
         }
     }
 
-    if (status.game_start_error != 0)
-        status.game_start_status = 7;
+    if (status.game_start_error != _session_game_start_error_none)
+        status.game_start_status = _session_game_start_status_error;
     else if (map_precaching)
-        status.game_start_status = 4;
+        status.game_start_status = _session_game_start_status_loading;
     else if (network_join_is_any_join_in_progress())
-        status.game_start_status = 3;
+        status.game_start_status = _session_game_start_status_join_in_progress;
     else
-        status.game_start_status = network_squad_session_get_countdown_timer() >= 0 ? 6 : 5;
+        status.game_start_status = network_squad_session_get_countdown_timer() >= 0 ? _session_game_start_status_countdown : _session_game_start_status_ready;
 
     if (current_status == NULL || memcmp(current_status, &status, sizeof(status)) != 0)
         parameters->game_start_status.set(&status);

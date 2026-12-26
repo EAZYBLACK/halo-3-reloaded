@@ -112,7 +112,7 @@ extern "C" void saved_film_manager_set_director_state(s_saved_film_manager_user_
     {
         s_saved_film_snippet_player_state *saved_player = &director_state[user_index].player;
         if (saved_film_snippet_user_is_active(user_index) &&
-            saved_film_snippet_get_director(user_index)->get_type() == 1 && saved_player->valid)
+            saved_film_snippet_get_director(user_index)->get_type() == _director_mode_saved_film && saved_player->valid)
         {
             c_saved_film_director *director = saved_film_snippet_get_director(user_index);
             s_saved_film_manager_user_director_state *state = &director_state[user_index];
@@ -216,7 +216,7 @@ void saved_film_manager_perform_revert(void *set_director_state_out)
     for (long user_index = 0; user_index < 4; ++user_index)
     {
         if (saved_film_snippet_user_is_active(user_index) &&
-            g_director_globals->directors[user_index].get_director()->get_type() == 1)
+            g_director_globals->directors[user_index].get_director()->get_type() == _director_mode_saved_film)
         {
             s_director_globals *globals = g_director_globals;
             static_cast<c_saved_film_director *>(globals->directors[user_index].get_director())->m_speed_controlled_by_trigger = false;

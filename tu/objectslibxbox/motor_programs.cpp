@@ -877,7 +877,7 @@ e_motor_program mover_default_program(long mover_index)
     mover_datum *object = (mover_datum *)object_get_and_verify_type(mover_index, 0x3003);
     e_motor_program program = _motor_program_none;
     switch (object->object.identifier.get_type()) {
-    case 0: {
+    case _object_type_biped: {
         biped_definition *definition = (biped_definition *)tag_get('bipd', object->object.definition_index);
         if ((definition->physics.flags & (1UL << s_character_physics_definition::_flying_bit)) != 0)
             program = _motor_program_biped_flying;
@@ -885,7 +885,7 @@ e_motor_program mover_default_program(long mover_index)
             program = _motor_program_biped_ground;
         break;
     }
-    case 1:
+    case _object_type_vehicle:
         program = _motor_program_vehicle;
         break;
     case _object_type_giant:

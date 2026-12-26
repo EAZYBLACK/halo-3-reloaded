@@ -19,6 +19,15 @@ class c_gui_text_widget : public c_gui_widget
 public:
     struct s_text_source_data
     {
+        // values of c_gui_text_widget::s_text_source_data::type
+        enum e_text_source
+        {
+            _source_invalid = -1,
+            _source_raw,
+            _source_string_id,
+            _source_exported_data
+        };
+
         long type;
         long name;
         long element_handle;

@@ -145,7 +145,7 @@ extern "C" c_network_storage_manifest *network_storage_manifest_get(void)
     c_network_storage_manifest *result = 0;
     const void *manifest = 0;
     unsigned long size = 0;
-    security_get_working_memory(1, &manifest, &size);
+    security_get_working_memory(_secure_memory_region_signature_manifest, &manifest, &size);
     if (manifest != 0 && size >= 0x50cc)
         result = (c_network_storage_manifest *)manifest;
     return result;

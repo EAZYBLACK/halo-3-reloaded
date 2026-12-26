@@ -20,8 +20,8 @@
 #include "text/rasterizer_draw_string_types.h"
 namespace {
 static __forceinline void closed_caption_reset() {
-    g_closed_caption_globals.font = 9;
-    g_closed_caption_globals.justification = 0;
+    g_closed_caption_globals.font = _subtitle_font;
+    g_closed_caption_globals.justification = _text_justification_left;
     memset(g_closed_caption_globals.entries, 0, sizeof(g_closed_caption_globals.entries));
 }
 }

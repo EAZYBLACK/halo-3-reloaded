@@ -93,6 +93,7 @@
 #include "memory/data.h"
 #include "interface/user_interface_sound.h"
 #include "units/unit_animation.h"
+#include "game/director_perspective_types.h"
 enum { _aim_assist_compute_only_for_target_lead_vector_bit = 0, _aim_assist_compute_target_lead_vector_bit = 1 };
 struct s_player_control_aim_assist_angles
 {
@@ -1068,7 +1069,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     memset(input, 0, sizeof(*input));
     player_control_aim_assist_clear(&input->aim_assist_targeting);
 
-    if (input_controller_index >= 0 && input_controller_index < 4)
+    if (input_controller_index >= 0 && input_controller_index < k_number_of_controllers)
     {
         input_state = &input_abstraction_globals.input_state[input_controller_index];
         *out_input_state = input_state;
@@ -1476,7 +1477,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     if (state->unit_index != -1 && player_control_unit_is_dual_wielding(((unit_datum *)object_get(state->unit_index))))
     {
         c_player_profile_interface *profile = g_controller_globals.controller[input_controller_index].get_player_profile_interface();
-        if (profile && profile->get_button_preset() == 1)
+        if (profile && profile->get_button_preset() == _button_preset_south_paw)
             swap_triggers = true;
 #if !defined(_XBOX) || defined(__clang__)
         actions.swap_keyboard_triggers(input_controller_index == _controller0 && port_input_dual_wield_by_hand());
@@ -1685,7 +1686,7 @@ void player_control_update(float world_seconds_elapsed, float game_seconds_elaps
             s_player_control_input_state *user = &player_control_globals->input_state[user_index];
             player_control_state_build_action(&user->state, action);
             if (user->unit_index != -1) {
-                action->control_context = 1;
+                action->control_context = _player_action_control_context_unit;
                 action->control_context_identifier = ((unit_datum *)object_get(user->unit_index))->unit.control_context_identifier;
             }
 #if !defined(_XBOX) || defined(__clang__)
@@ -2142,7 +2143,7 @@ extern "C" void player_control_update_player(
         if (cinematic_globals)
             cinematic_active = cinematic_globals->cinematic_in_progress;
         if (!cinematic_active &&
-            tls_director_globals()->director_info[input_user_index].perspective == 0 &&
+            tls_director_globals()->director_info[input_user_index].perspective == _director_perspective_first_person &&
             unit_index != -1 &&
             unit_can_zoom(unit_index))
         {

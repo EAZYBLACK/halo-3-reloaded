@@ -103,8 +103,8 @@ void c_game_engine_vip_variant::set(const c_game_engine_vip_variant *variant)
     copy_offset(&settings->m_suicide_points, &variant->m_suicide_points);
     copy_offset(&settings->m_vip_suicide_points, &variant->m_vip_suicide_points);
     copy_offset(&settings->m_betrayal_points, &variant->m_betrayal_points);
-    if (variant->m_vip_selection <= 3) settings->m_vip_selection = variant->m_vip_selection; else settings->m_vip_selection = 0;
-    if (variant->m_zone_movement <= 10) settings->m_zone_movement = variant->m_zone_movement; else settings->m_zone_movement = 0;
+    if (variant->m_vip_selection <= 3) settings->m_vip_selection = variant->m_vip_selection; else settings->m_vip_selection = _vip_selection_random;
+    if (variant->m_zone_movement <= 10) settings->m_zone_movement = variant->m_zone_movement; else settings->m_zone_movement = _vip_zone_movement_off;
     enabled = variant->m_zone_order.m_storage;
     if (enabled > 1) {
         enabled = 1;
@@ -218,13 +218,13 @@ void c_game_engine_vip_variant::set(const s_game_engine_vip_variant_definition *
     if (!(((unsigned int)selection_mode > 3))) {
         m_vip_selection = selection_mode;
     } else {
-        m_vip_selection = 0;
+        m_vip_selection = _vip_selection_random;
     }
     movement_mode = (short)definition->zone_movement;
     if (!(((unsigned int)movement_mode > 10))) {
         m_zone_movement = movement_mode;
     } else {
-        m_zone_movement = 0;
+        m_zone_movement = _vip_zone_movement_off;
     }
     zone_order = (short)definition->zone_order;
     if (!(((unsigned int)zone_order <= 1))) {

@@ -169,31 +169,31 @@ bool parse_xml_game_engine_type(void *context, wchar_t *buffer, long buffer_leng
         const c_game_variant *variant = current_game_variant();
         switch (variant->m_game_engine_index)
         {
-        case 1:
+        case _game_engine_type_ctf:
             take_screenshot_global_string_get(233, &string);
             break;
-        case 2:
+        case _game_engine_type_slayer:
             take_screenshot_global_string_get(235, &string);
             break;
-        case 3:
+        case _game_engine_type_oddball:
             take_screenshot_global_string_get(236, &string);
             break;
-        case 4:
+        case _game_engine_type_king:
             take_screenshot_global_string_get(237, &string);
             break;
-        case 5:
+        case _game_engine_type_sandbox:
             take_screenshot_global_string_get(242, &string);
             break;
-        case 6:
+        case _game_engine_type_vip:
             take_screenshot_global_string_get(239, &string);
             break;
-        case 7:
+        case _game_engine_type_juggernaut:
             take_screenshot_global_string_get(238, &string);
             break;
-        case 8:
+        case _game_engine_type_territories:
             take_screenshot_global_string_get(240, &string);
             break;
-        case 9:
+        case _game_engine_type_assault:
             take_screenshot_global_string_get(234, &string);
             break;
         case _game_engine_type_infection:
@@ -287,7 +287,7 @@ static __forceinline void gui_screen_take_screenshot_virtual_get_string(void *sc
 
 static __forceinline void gui_screen_take_screenshot_virtual_reset(void *screen)
 {
-    static_cast<c_gui_screen_widget *>(screen)->transition_out_with_transition_type(0, _screen_transition_type_normal);
+    static_cast<c_gui_screen_widget *>(screen)->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
 }
 
 typedef char screenshot_capture_row_offset[(sizeof(void *) != 4 || ((offsetof(s_screenshot_capture_storage, row) == 0x2a) )) ? 1 : -1];
@@ -320,13 +320,13 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
     s_create_and_copy_to_content_item_task task;
     switch (m_state)
     {
-    case 2:
+    case _take_screenshot_state_idle:
         {
             c_gui_screen_widget *progress = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__in_progress);
             if (progress) gui_screen_take_screenshot_virtual_reset(progress);
         }
         break;
-    case 0:
+    case _take_screenshot_state_start_screenshot:
         {
             bool captured = false;
             long width, height;
@@ -345,10 +345,10 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
                 if (game_is_authoritative_playback()) saved_film_manager_set_playback_game_speed(0.0f);
                 captured = true;
             }
-            if (captured) m_state = 1;
+            if (captured) m_state = _take_screenshot_state_getting_screenshot;
         }
         break;
-    case 1:
+    case _take_screenshot_state_getting_screenshot:
         {
             s_screenshot_capture_storage *storage = &c_saved_film_take_screenshot::m_screenshot_storage;
             bool ready = false;
@@ -358,11 +358,11 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
             if (ready)
             {
                 saved_film_take_screenshot_start_screenshot(storage);
-                m_state = 2;
+                m_state = _take_screenshot_state_idle;
             }
         }
         break;
-    case 3:
+    case _take_screenshot_state_open_title:
         if (!m_keyboard_task->busy() && !online_guide_is_active())
         {
             c_static_wchar_string<1024> title_prompt;
@@ -378,15 +378,15 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
                 m_keyboard_task->set_maximum_input_characters(16);
                 m_keyboard_task->set_character_flags(0x4000);
                 if (overlapped_task_start_internal(m_keyboard_task, "..\\interface\\gui_screens\\director\\gui_screen_take_screenshot.cpp", 313))
-                    m_state = 4;
+                    m_state = _take_screenshot_state_getting_title;
             }
         }
         break;
-    case 4:
-        if ((long)m_keyboard_task->get_controller_index() >= 0 && (long)m_keyboard_task->get_controller_index() < 4 &&
+    case _take_screenshot_state_getting_title:
+        if ((long)m_keyboard_task->get_controller_index() >= 0 && (long)m_keyboard_task->get_controller_index() < k_number_of_controllers &&
             !m_keyboard_task->busy())
         {
-            if (m_keyboard_task->get_task_state() == 4)
+            if (m_keyboard_task->get_task_state() == _overlapped_task_state_succeeded)
             {
                 c_static_wchar_string<256> name(m_keyboard_task->get_keyboard_results());
                 content_catalogue_trim_whitespace(reinterpret_cast<unsigned short *>(name.m_string));
@@ -396,16 +396,16 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
                     && content_catalogue_verify_name_or_show_error(catalogue, m_keyboard_task->get_controller_index(), name.m_string, 14))
                 {
                     ustrnzcpy(m_screenshot_name, name.m_string, 16);
-                    m_state = 5;
+                    m_state = _take_screenshot_state_open_description;
                 }
-                else m_state = 2;
+                else m_state = _take_screenshot_state_idle;
             }
-            else m_state = 2;
+            else m_state = _take_screenshot_state_idle;
             m_keyboard_task->reset();
             m_keyboard_task->set_controller_index(k_no_controller);
         }
         break;
-    case 5:
+    case _take_screenshot_state_open_description:
         if (!m_keyboard_task->busy() && !online_guide_is_active())
         {
             c_static_wchar_string<1024> description_prompt;
@@ -421,25 +421,25 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
                 m_keyboard_task->set_maximum_input_characters(128);
                 m_keyboard_task->set_character_flags(0x4000);
                 if (overlapped_task_start_internal(m_keyboard_task, "..\\interface\\gui_screens\\director\\gui_screen_take_screenshot.cpp", 379))
-                    m_state = 6;
+                    m_state = _take_screenshot_state_getting_description;
             }
         }
         break;
-    case 6:
-        if ((long)m_keyboard_task->get_controller_index() >= 0 && (long)m_keyboard_task->get_controller_index() < 4 &&
+    case _take_screenshot_state_getting_description:
+        if ((long)m_keyboard_task->get_controller_index() >= 0 && (long)m_keyboard_task->get_controller_index() < k_number_of_controllers &&
             !m_keyboard_task->busy())
         {
-            if (m_keyboard_task->get_task_state() == 4)
+            if (m_keyboard_task->get_task_state() == _overlapped_task_state_succeeded)
             {
                 gui_screen_take_screenshot_copy_description(m_screenshot_description, m_keyboard_task->get_keyboard_results());
-                m_state = 7;
+                m_state = _take_screenshot_state_start_writing_content;
             }
-            else m_state = 3;
+            else m_state = _take_screenshot_state_open_title;
             m_keyboard_task->reset();
             m_keyboard_task->set_controller_index(k_no_controller);
         }
         break;
-    case 7:
+    case _take_screenshot_state_start_writing_content:
         if (g_screenshots_uploader->m_screenshots_uploader_task == _screenshots_uploader_task_none)
         {
             c_load_in_progress_screen_message *message = new (0, 0, _ui_allocation_marker_dummy)
@@ -460,7 +460,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
             {
                 buffer = storage->scratch_buffer;
                 // TU2 (12070): also passes the capture's camera data (the new 'scnc' chunk, 0x170 more bytes).
-                s_blf_saved_screenshot::write_into_buffer(buffer, storage->data_size, m_controller_index, 13, m_screenshot_name,
+                s_blf_saved_screenshot::write_into_buffer(buffer, storage->data_size, m_controller_index, _saved_game_screen_shot, m_screenshot_name,
                     m_screenshot_description, (__int64)(long)storage->data_size, 0, &storage->saved_camera);
             }
             task.source_buffer = reinterpret_cast<const void *>(buffer);
@@ -475,15 +475,15 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
                 (e_async_category)_async_category_saved_games,
                 (e_async_completion (*)(s_async_task *))create_and_copy_to_content_item_callback,
                 (c_synchronized_long *)&m_save_screenshot_complete, true);
-            if (m_save_screenshot_task != -1) m_state = 8;
+            if (m_save_screenshot_task != -1) m_state = _take_screenshot_state_writing_content;
             else
             {
                 g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__save_screenshot_failed, 0, 0, m_controller_index, false, true);
-                m_state = 2;
+                m_state = _take_screenshot_state_idle;
             }
         }
         break;
-    case 8:
+    case _take_screenshot_state_writing_content:
         if ((unsigned long)(gui_screen_take_screenshot_milliseconds() - m_save_screenshot_time) > 1500 && m_save_screenshot_complete.peek())
         {
             m_save_screenshot_task = -1;
@@ -502,7 +502,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
             else
             {
                 g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__save_screenshot_failed, 0, 0, m_controller_index, false, true);
-                m_state = 2;
+                m_state = _take_screenshot_state_idle;
             }
             gui_screen_take_screenshot_virtual_reset(this);
         }
@@ -532,7 +532,7 @@ bool c_saved_film_take_screenshot::handle_list_item_chosen(const c_controller_in
                     {
                         handled = false;
                     }
-                    else if (m_state == 2)
+                    else if (m_state == _take_screenshot_state_idle)
                     {
                         gui_screen_take_screenshot_virtual_reset(this);
                         long controller = message->m_controller;
@@ -543,18 +543,18 @@ bool c_saved_film_take_screenshot::handle_list_item_chosen(const c_controller_in
                         }
                     }
                 }
-                else if (m_state == 2)
+                else if (m_state == _take_screenshot_state_idle)
                 {
                     m_controller_index = message->m_controller;
                     get_default_name();
                     get_default_description();
-                    m_state = 7;
+                    m_state = _take_screenshot_state_start_writing_content;
                 }
             }
-            else if (m_state == 2)
+            else if (m_state == _take_screenshot_state_idle)
             {
                 m_controller_index = message->m_controller;
-                m_state = 3;
+                m_state = _take_screenshot_state_open_title;
             }
         }
     }
@@ -620,7 +620,7 @@ void c_saved_film_take_screenshot::get_default_name()
         if (user_interface_text_parse_xml(text, m_screenshot_name, 16, &overflowed, m_screen_index) && !overflowed &&
             string_contains_special_characters(m_screenshot_name) && user_interface_parse_string(-1, m_screenshot_name, 16))
         {
-            saved_game_files_uniquify_name(m_controller_index, 13, m_screenshot_name, 16);
+            saved_game_files_uniquify_name(m_controller_index, _saved_game_screen_shot, m_screenshot_name, 16);
             success = true;
         }
     }
@@ -816,7 +816,7 @@ bool c_saved_film_snippet_screen::handle_list_item_chosen(const c_controller_inp
                 gui_screen_take_screenshot_virtual_reset(this);
                 break;
             case _string_id_gui__snippet_preview:
-                if (saved_film_manager_snippets_available() && saved_film_snippet_globals.current_state == 4)
+                if (saved_film_manager_snippets_available() && saved_film_snippet_globals.current_state == _saved_film_snippet_state_recorded_and_ready)
                 {
                     if (!saved_film_snippet_preview_start())
                     {
@@ -824,7 +824,7 @@ bool c_saved_film_snippet_screen::handle_list_item_chosen(const c_controller_inp
                         if (!timer->playback_aborted)
                         {
                             timer->playback_aborted = true;
-                            timer->playback_abort_reason = 6;
+                            timer->playback_abort_reason = _saved_film_playback_abort_snippet_failed_to_start_preview;
                         }
                     }
                     else

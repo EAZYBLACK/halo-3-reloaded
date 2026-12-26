@@ -3,6 +3,15 @@
 
 #include "cache/cache_file_ancestor_list_types.h"
 
+enum e_cache_file_section
+{
+    _cache_file_debug_section = 0,
+    _cache_file_resource_section,
+    _cache_file_tag_section,
+    _cache_file_language_pack_section,
+    k_number_of_cache_file_sections
+};
+
 // Functions defined in tu/blamlibxbox/cache_files.cpp.
 
 struct s_cache_file_header;

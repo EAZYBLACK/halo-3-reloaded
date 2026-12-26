@@ -31,6 +31,15 @@ struct s_network_message_ping
     bool request_permission_to_qos;
 };
 
+// values of s_network_message_pong::qos_response
+enum e_network_qos_response
+{
+    _network_qos_response_deny = 0,
+    _network_qos_response_delay,
+    _network_qos_response_accept,
+    k_network_qos_response_count
+};
+
 struct s_network_message_pong
 {
     unsigned short unique_identifier;

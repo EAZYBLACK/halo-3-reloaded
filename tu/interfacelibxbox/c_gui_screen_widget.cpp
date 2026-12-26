@@ -435,16 +435,16 @@ bool c_gui_screen_widget::handle_controller_input_message(const c_controller_inp
         case _event_type_button_press:
             switch (message->get_component())
             {
-            case 0:
+            case _controller_component_button_a:
                 handled = focused->handle_widget_selected();
                 handled |= screen->handle_focused_widget_selected(message, focused);
                 break;
-            case 1:
+            case _controller_component_button_b:
                 if (focused != screen)
                     handled = focused->handle_widget_back_out();
                 break;
-            case 6:
-            case 7:
+            case _controller_component_button_left_trigger:
+            case _controller_component_button_right_trigger:
                 {
                     bool result = false;
                     c_gui_widget *tab = screen->get_focused_widget();
@@ -466,10 +466,10 @@ bool c_gui_screen_widget::handle_controller_input_message(const c_controller_inp
         case _event_type_button_press:
             switch (message->get_component())
             {
-            case 1:
+            case _controller_component_button_b:
                 if (!(screen->get_core_definition()->flags & 8))
                 {
-                    screen->transition_out_with_transition_type(1, _screen_transition_type_normal);
+                    screen->transition_out_with_transition_type(_transition_out_back_out, _screen_transition_type_normal);
                     handled = true;
                 }
                 break;
@@ -495,10 +495,10 @@ extern "C" bool gui_screen_widget_handle_controller_alt_stick_attempt(c_gui_scre
             float y = 0.0f;
             switch (message->get_event_type())
             {
-            case 5: y = -1.0f; break;
-            case 6: x = -1.0f; break;
-            case 7: y = 1.0f; break;
-            case 8: x = 1.0f; break;
+            case _event_type_alt_stick_up: y = -1.0f; break;
+            case _event_type_alt_stick_left: x = -1.0f; break;
+            case _event_type_alt_stick_down: y = 1.0f; break;
+            case _event_type_alt_stick_right: x = 1.0f; break;
             }
             model->handle_camera_input(x, y);
         }
@@ -511,7 +511,7 @@ bool c_gui_screen_widget::handle_dialog_result(const c_dialog_result_message *me
 {
     bool result = false;
     if (message->m_dialog_name == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
-        if (message->m_dialog_result == 0) {
+        if (message->m_dialog_result == _gui_dialog_choice_first) {
             content_catalogue_display_device_selection_guide_interface(message->m_controller);
         }
         result = true;
@@ -524,7 +524,7 @@ bool c_gui_screen_widget::handle_dialog_result(const c_dialog_result_message *me
 bool c_gui_screen_widget::handle_focused_widget_selected(const c_controller_input_message *message, c_gui_widget *widget)
 {
     bool result = false;
-    if (message != 0 && message->get_event_type() == _event_type_button_press && message->get_component() == 0)
+    if (message != 0 && message->get_event_type() == _event_type_button_press && message->get_component() == _controller_component_button_a)
     {
         c_gui_list_widget *list = gui_widget_get_parent_list(widget);
         c_gui_list_item_widget *list_item = widget->m_type == _gui_list_item ? (c_gui_list_item_widget *)widget : 0;
@@ -1339,10 +1339,10 @@ extern "C" void gui_screen_widget_reposition_for_splitscreen(c_gui_screen_widget
     case 3:
         switch (window)
         {
-        case 1:
+        case _window1:
             fx = dx;
             break;
-        case 2:
+        case _window2:
             fx = -dx;
             break;
         }
@@ -1350,12 +1350,12 @@ extern "C" void gui_screen_widget_reposition_for_splitscreen(c_gui_screen_widget
     case 4:
         switch (window)
         {
-        case 0:
-        case 2:
+        case _window0:
+        case _window2:
             fx = dx;
             break;
-        case 1:
-        case 3:
+        case _window1:
+        case _window3:
             fx = -dx;
             break;
         }

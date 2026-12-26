@@ -10,6 +10,7 @@
 #include "physics/point_physics.h"
 #include "physics/physics_constants_globals.h"
 #include "physics/collision_test_vector.h"
+#include "physics/collision_result_types.h"
 
 #if !defined(_XBOX) || defined(__clang__)
 #include "objects/widgets/antenna.h"
@@ -128,9 +129,9 @@ unsigned long point_physics_update(long, const point_physics_definition *definit
                 *out_point = collision.point;
                 break;
             }
-            if (collision.type == 2)
+            if (collision.type == _collision_result_media)
                 SET_BIT(result, _point_physics_collided_with_water_bit, true);
-            else if (collision.type == 1)
+            else if (collision.type == _collision_result_structure)
                 SET_BIT(result, _point_physics_collided_with_structure_bit, true);
             component_vectors_from_normal3d(translational_velocity, &collision.plane.normal, &parallel, &perpendicular);
             translational_velocity->i = (1.0f - definition->contact_friction) * perpendicular.i - definition->elasticity * parallel.i;

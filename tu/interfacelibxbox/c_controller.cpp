@@ -145,7 +145,7 @@ extern "C" void controllers_update(unsigned long current_milliseconds)
         / sizeof(controller_globals().controller[0]); ++controller_index)
     {
         ((c_controller_interface *)&controller_globals().controller[controller_index])->update(current_milliseconds);
-        controller_globals().in_use_controller_game_window_indices[controller_index] = 4;
+        controller_globals().in_use_controller_game_window_indices[controller_index] = _console_window;
     }
 
     if (game_active)
@@ -159,7 +159,7 @@ extern "C" void controllers_update(unsigned long current_milliseconds)
                 c_controller_interface *controller = (c_controller_interface *)&controller_globals().controller[controller_index];
                 bool in_use = controller->is_signed_in_to_machine() ||
                     TEST_BIT16(((const c_controller_interface *)controller)->m_state_flags, _temporary_bit);
-                controller_globals().in_use_controller_game_window_indices[controller_index] = in_use ? controller_window_value((e_window_index)window_index++) : 4;
+                controller_globals().in_use_controller_game_window_indices[controller_index] = in_use ? controller_window_value((e_window_index)window_index++) : _console_window;
             }
         }
     }
@@ -397,11 +397,11 @@ static __forceinline void network_session_interface_add_local_user(long user_ind
     s_network_session_interface_user *user = network_session_interface_get_local_user(user_index);
     for (unsigned long index = 0; index < 4; ++index)
     {
-        if (network_session_interface_get_local_user(index)->user_state == 12)
-            network_session_interface_get_local_user(index)->user_state = 0;
+        if (network_session_interface_get_local_user(index)->user_state == _network_session_interface_user_state_error_not_signed_in)
+            network_session_interface_get_local_user(index)->user_state = _network_session_interface_user_state_none;
     }
     memset(user, 0, sizeof(*user));
-    user->user_state = 1;
+    user->user_state = _network_session_interface_user_state_exists;
     memcpy(user->player_identifier, player_identifier, sizeof(*player_identifier));
 }
 
@@ -761,7 +761,7 @@ void c_controller_interface::update_controller_properties()
     bool online_signed_in = online_has_signed_in_user(controller_index);
     bool session_signed_in = (get_user_index() >= 0 && get_user_index() < 4)
         ? network_session_interface_get_is_user_signed_in(get_user_index()) : false;
-    if (!session_signed_in && get_user_index() != -1 && network_session_interface_get_local_user(get_user_index())->user_state == 0)
+    if (!session_signed_in && get_user_index() != -1 && network_session_interface_get_local_user(get_user_index())->user_state == _network_session_interface_user_state_none)
         this->m_user_index = -1;
 
     bool voice_device_connected = has_gamepad && voice_device_is_connected(controller_index);

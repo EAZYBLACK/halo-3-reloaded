@@ -126,6 +126,24 @@ struct s_bandwidth_configuration
     long host_preference_host_rankings_spread;
 };
 
+// values of s_map_information::dlc_pack
+enum e_dlc_pack
+{
+    _dlc_pack_none = 0,
+    _dlc_pack_heroic,
+    _dlc_pack_legendary,
+    _dlc_pack_mythic
+};
+
+// values of s_map_information::map_status
+enum e_map_status
+{
+    _map_status_default = 0,
+    _map_status_dlc,
+    _map_status_replaced,
+    _map_status_revoked
+};
+
 struct s_map_information
 {
     long map_id;

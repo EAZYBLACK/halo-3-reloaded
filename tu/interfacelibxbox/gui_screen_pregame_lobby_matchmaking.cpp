@@ -95,6 +95,7 @@ struct s_hopper_information;
 
 #include "networking/session/network_session_class.h"
 #include "interface/bitmap_widget_definition.h"
+#include "networking/online/online_service_record.h"
 
 
 
@@ -170,7 +171,7 @@ bool c_gui_screen_pregame_lobby_matchmaking::handle_dialog_result(const c_dialog
     bool handled = false;
     if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__matchmaking_lobby_switch_to_live)
     {
-        if (dialog_result_message->get_dialog_result() == 0)
+        if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             user_interface_networking_set_session_advertisement(global_preferences_get_xbox_live_private_privacy_setting());
         handled = true;
     }
@@ -306,7 +307,7 @@ void c_gui_screen_pregame_lobby_matchmaking::update(unsigned long current_millis
     c_gui_screen_pregame_lobby::update(current_milliseconds);
     if (!user_interface_squad_exists())
         return;
-    if (user_interface_get_session_game_mode() != 2)
+    if (user_interface_get_session_game_mode() != _session_game_mode_pregame)
         return;
     c_gui_widget *visible_widget = this->get_child_widget(_gui_bitmap, _string_id_gui__ranked_match);
     c_gui_widget *count_widget = this->get_child_widget(_gui_bitmap, _string_id_global__hopper);
@@ -321,14 +322,14 @@ void c_gui_screen_pregame_lobby_matchmaking::update(unsigned long current_millis
         }
     }
     if (matchmaking_is_lobby_in_live_mode()
-        && user_interface_matchmaking_hopper_catalog_load_status() == 2
-        && m_last_hopper_catalog_load_status != 2) {
+        && user_interface_matchmaking_hopper_catalog_load_status() == _hopper_load_status_loaded
+        && m_last_hopper_catalog_load_status != _network_files_load_complete) {
         s_gui_single_game_setup_storage setup;
         const s_gui_game_setup_storage *last_game_setup = global_preferences_get_game_setup_storage();
         setup.game_mode = _gui_game_setup_mode_matchmaking;
         memcpy(setup.matchmaking_storage, &last_game_setup->matchmaking, sizeof(setup.matchmaking_storage));
         g_gui_pregame_setup_manager.restore_game_setup(&setup);
-        m_last_hopper_catalog_load_status = 2;
+        m_last_hopper_catalog_load_status = _network_files_load_complete;
     }
     update_population();
     update_nightmap();
@@ -341,7 +342,7 @@ void c_gui_screen_pregame_lobby_matchmaking::update_population()
         s_hopper_information information;
         char padding[8];
     } hopper_information;
-    int hopper_loaded = (unsigned char)(user_interface_matchmaking_hopper_catalog_load_status() == 2 &&
+    int hopper_loaded = (unsigned char)(user_interface_matchmaking_hopper_catalog_load_status() == _hopper_load_status_loaded &&
         ::user_interface_matchmaking_get_hopper_information(network_squad_session_get_hopper(), &hopper_information.information));
     int total_population_valid = 0;
     int hopper_population_valid = 0;
@@ -397,7 +398,7 @@ void c_gui_screen_pregame_lobby_matchmaking::update_nightmap()
         online_url_make_matchmaking_nightmap(&url);
         m_nightmap_downloader.set_url(&url);
     }
-    if (m_nightmap_downloader.get_data(&buffer, &buffer_size) == 2 && buffer && buffer_size > 0)
+    if (m_nightmap_downloader.get_data(&buffer, &buffer_size) == _http_download_status_succeeded && buffer && buffer_size > 0)
     {
         if (!m_nightmap_download_completed)
         {
@@ -474,7 +475,7 @@ bool c_gui_screen_pregame_lobby_matchmaking::handle_list_item_chosen(
             {
                 if (matchmaking_is_lobby_in_live_mode())
                 {
-                    if (user_interface_matchmaking_hopper_catalog_load_status() == 2)
+                    if (user_interface_matchmaking_hopper_catalog_load_status() == _hopper_load_status_loaded)
                         type = _gui_selection_type_hopper;
                 }
                 else

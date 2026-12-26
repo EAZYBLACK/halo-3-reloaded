@@ -12,6 +12,8 @@
 #include "interface/user_interface_memory_globals.h"
 #include "memory/memory_pool_inline.h"
 #include "cseries/crt_xdk.h"
+#include "cache/map_memory_configuration.h"
+#include "memory/physical_memory_map.h"
 extern "C" {
 
 // @address 0x11bccd5 g_user_interface_memory_allocation_failed
@@ -28,7 +30,7 @@ unsigned int g_ui_memory_pool_size;
 }
 
 // @address 0x7e25e0 ?g_physical_memory_allocation@@3Vc_physical_memory_allocation@@A
-c_physical_memory_allocation g_physical_memory_allocation = c_physical_memory_allocation((memory_stage)4);
+c_physical_memory_allocation g_physical_memory_allocation = c_physical_memory_allocation(_memory_stage_map_configuration);
 namespace {
 class c_ui_memory_scope_lock
 {
@@ -62,7 +64,7 @@ extern "C" void user_interface_memory_initialize(e_map_memory_configuration memo
     int pool_size;
     s_memory_pool *pool;
     pool_size = 0xd00000;
-    use_small_pool = (memory_configuration == 4) || (memory_configuration == 5) || (memory_configuration == 6);
+    use_small_pool = (memory_configuration == _map_memory_configuration_campaign) || (memory_configuration == _map_memory_configuration_campaign_saved_film) || (memory_configuration == _map_memory_configuration_campaign_epilogue);
     if (use_small_pool) {
 #ifdef HALO3_64BIT
         pool_size = 0x100000;

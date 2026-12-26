@@ -31,7 +31,7 @@ The table is [`object_type_definitions`](../../tu/objectslibxbox/object_types.cp
 ## The life of an object
 
 1. **Placed.** [`object_placement_create_active_zone_set_objects`](../../tu/objectslibxbox/object_placement.cpp#L1354) creates what the map lists. In multiplayer the [settings of the object](objects-reviews.md#multiplayer-settings-on-one-object) decide whether it belongs to this game type.
-2. **Moved.** Each step the game asks every object that is awake what it wants, runs the physics, moves the objects and then fires the weapons ([`objects_update`](../../tu/objectslibxbox/objects.cpp#L6438), [`objects_move`](../../tu/objectslibxbox/objects.cpp#L6409)). A shot therefore leaves from where the weapon is after the movement.
+2. **Moved.** Each step the game asks every object that is awake what it wants, runs the physics, moves the objects and then fires the weapons ([`objects_update`](../../tu/objectslibxbox/objects.cpp#L6440), [`objects_move`](../../tu/objectslibxbox/objects.cpp#L6411)). A shot therefore leaves from where the weapon is after the movement.
 3. **Carried along.** Things that others stand on go first ([`object_move_in_early_mover_local_space`](../../tu/objectslibxbox/object_early_movers.cpp#L808)).
 4. **Set aside.** When another part of the map becomes active, objects that no longer fit are put away and come back later ([`object_placement_prepare_for_new_zone_set`](../../tu/objectslibxbox/object_placement.cpp#L856)).
 5. **Cleaned up.** Bodies, dropped weapons and debris go when the game needs room.
@@ -48,7 +48,7 @@ First only things go that no player sees and whose time is up. If that is not en
 
 1. A switch writes a number between 0 and 1 ([`control_toggle`](../../tu/objectslibxbox/device_controls.cpp#L29)).
 2. The door that uses the same number starts to move there ([`device_update`](../../tu/objectslibxbox/device_machines.cpp#L127)). A second number is its power.
-3. While it is closed, it also closes the view to the room behind ([`device_update_portals`](../../tu/objectslibxbox/devices.cpp#L975)).
+3. While it is closed, it also closes the view to the room behind ([`device_update_portals`](../../tu/objectslibxbox/devices.cpp#L976)).
 
 A door that opens by itself looks for bodies every fourth step. Only the host does this; the other machines are told the result.
 
@@ -66,7 +66,7 @@ One piece can have several of these effects. The names follow from what the code
 | Much harder to hurt | For a set time the body counts as another material, which decides what can hurt it. The shield fills up |
 | Restart shields | The waiting time before shields recharge is removed for every body near, friend or enemy |
 
-Start at [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L264).
+Start at [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L265).
 
 ## Lights and looks
 
@@ -82,8 +82,8 @@ Start at [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L264).
 | Why did my dropped weapon vanish? | [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L868) |
 | Why does something slide on a lift? | [`object_move_in_early_mover_local_space`](../../tu/objectslibxbox/object_early_movers.cpp#L808) |
 | Why does this door not open? | [`machine_door_test_object`](../../tu/objectslibxbox/device_machines.cpp#L391) |
-| Why can I not use this switch? | [`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L915) |
-| Why did the mine not go off? | [`equipment_update`](../../tu/objectslibxbox/equipment.cpp#L387) |
+| Why can I not use this switch? | [`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L916) |
+| Why did the mine not go off? | [`equipment_update`](../../tu/objectslibxbox/equipment.cpp#L388) |
 | Why is this object too dark? | [`lights_distant_lighting_at_point_new`](../../tu/objectslibxbox/object_lights.cpp#L31) |
 | Why does the terminal not react? | [`device_terminal_allow_interaction`](../../tu/objectslibxbox/device_terminals.cpp#L376) |
 | Why does the armour look wrong? | [`get_multiplayer_customized_model_character`](../../tu/objectslibxbox/model_customization.cpp#L18) |

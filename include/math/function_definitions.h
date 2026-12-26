@@ -12,9 +12,19 @@ class c_function_definition
 public:
     enum e_function_type
     {
-        _function_type_linear = 4,
-        _function_type_exponent = 9,
-        _function_type_spline2 = 10,
+        _function_type_identity = 0,
+        _function_type_constant,
+        _function_type_transition,
+        _function_type_periodic,
+        _function_type_linear,
+        _function_type_linear_key,
+        _function_type_multi_linear_key,
+        _function_type_spline,
+        _function_type_multi_spline,
+        _function_type_multi_part = 8,
+        _function_type_exponent,
+        _function_type_spline2,
+        k_function_type_count
     };
 
     float evaluate_scalar(float input, float range) const;

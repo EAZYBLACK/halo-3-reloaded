@@ -23,7 +23,7 @@ The game contains pieces that Bungie did not write: a video player, a packer, pi
 
 ## How a video plays
 
-1. The game hands over its memory and its sound system, and names three sound tracks ([`prepare_bink_movie_for_playback_async`](../../tu/blamlibxbox/bink_playback.cpp#L1013)).
+1. The game hands over its memory and its sound system, and names three sound tracks ([`prepare_bink_movie_for_playback_async`](../../tu/blamlibxbox/bink_playback.cpp#L1025)).
 2. Each track is sent to two speakers: front left and right, back left and right, and centre with bass.
 3. Two sets of pictures are kept. One is shown while the next is worked out.
 4. A helper worker keeps the sound filled up while the picture is being worked out ([`call_callbacks`](../../tu/binkxenon/radcb.cpp#L84)).

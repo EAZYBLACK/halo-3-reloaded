@@ -9,6 +9,15 @@
 class c_screenshots_file_share_previewer_screen_widget : public c_screenshots_screen_widget_base
 {
 public:
+    // values of c_screenshots_file_share_previewer_screen_widget::m_state
+    enum e_preview_state
+    {
+        _preview_state_none = 0,
+        _preview_state_staging,
+        _preview_state_downloading,
+        _preview_state_done
+    };
+
     __forceinline c_screenshots_file_share_previewer_screen_widget(long name) : c_screenshots_screen_widget_base(name), m_state(0) {}
 
     virtual void initialize();

@@ -19,7 +19,23 @@ static __forceinline void gui_roster_data_add_slot(c_gui_roster_data *roster, in
 
 class c_gui_roster_data : public c_gui_ordered_data {
 public:
-    enum e_player_row_type { _player_row_type_player, _player_row_type_press_a_to_join = 3 };
+    // values of c_gui_roster_data::s_player_row::special_status
+    enum e_special_status
+    {
+        _special_status_none = 0,
+        _special_status_error,
+        _special_status_party_up_undecided_leader,
+        _special_status_party_up_chosen_leader,
+        _special_status_party_up_chosen_member
+    };
+
+    enum e_player_row_type
+    {
+        _player_row_type_player = 0,
+        _player_row_type_found,
+        _player_row_type_searching,
+        _player_row_type_press_a_to_join
+    };
     enum e_voice_talking_state
     {
         _voice_state_none,

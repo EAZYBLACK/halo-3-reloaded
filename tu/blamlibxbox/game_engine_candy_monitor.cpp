@@ -219,8 +219,8 @@ void c_candy_spawner::initialize(long spawned_object_index)
     flags = 0;
     set_flag(0, true);
     set_flag(1, (properties->flags & 64) != 0);
-    set_flag(3, properties->spawn_timer_type == 0);
-    set_flag(2, properties->spawn_timer_type == 1);
+    set_flag(3, properties->spawn_timer_type.get() == _timer_starts_on_death);
+    set_flag(2, properties->spawn_timer_type.get() == _timer_starts_on_disturbance);
     map_variant_index = object->map_variant_index;
     m_last_object_spawned_index = spawned_object_index;
     respawn_timer_seconds = 32767;
@@ -375,15 +375,15 @@ bool c_candy_spawner::spawn_object(bool)
                     flags = FLAG(_initial_spawn_performed_bit);
                     switch ((signed char)multiplayer->spawn_timer_type)
                     {
-                    case 0:
+                    case _timer_starts_on_death:
                         flags |= FLAG(_respawn_timer_starts_on_death_bit);
                         break;
-                    case 1:
+                    case _timer_starts_on_disturbance:
                         flags |= FLAG(_respawn_timer_starts_on_disturbance_bit);
                         break;
                     }
                     m_last_object_spawned_index = object_index;
-                    map_variant_register_object(object_index, map_variant_index, 1);
+                    map_variant_register_object(object_index, map_variant_index, _map_variant_object_created_by_engine);
                     candy_runtime_map_variant()->apply_multiplayer_properties(map_variant_index, object_index);
                     c_map_variant *map_variant = candy_runtime_map_variant();
                     map_variant->get_variant_object_datum(map_variant_index, &variant_object);
@@ -565,7 +565,7 @@ bool c_multiplayer_candy_monitor_manager::quotas_permit_spawn(short map_variant_
         long scenario_index;
         if (map_variant->get_object_scenario_properties(map_variant_index, &object_type, &scenario_index))
         {
-            if (object_type == 1 || object_type == 2)
+            if (object_type == _object_type_vehicle || object_type == _object_type_weapon)
             {
                 long placement_index = scenario_index;
                 const s_scenario_multiplayer_object_properties *properties = scenario_multiplayer_object_properties_try_and_get(object_type, placement_index);
@@ -1022,13 +1022,13 @@ static __forceinline bool game_engine_candy_monitor_object_in_use(long object_in
         {
             switch ((e_object_type)header->object_type)
             {
-            case 1:
+            case _object_type_vehicle:
                 in_use = ::game_engine_vehicle_has_passengers(object_index);
                 break;
-            case 2:
+            case _object_type_weapon:
                 in_use = object_is_hidden(object_index);
                 break;
-            case 3:
+            case _object_type_equipment:
                 in_use = object_is_hidden(object_index);
                 break;
             }

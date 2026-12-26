@@ -132,7 +132,7 @@ static const long k_cs_custom_animation_impulses[21] = {
 
 static __forceinline void ai_atom_scripting_action_clear(c_ai_action *action)
 {
-    action->m_ai_action = 0;
+    action->m_ai_action = _ai_action_none;
     action->m_point_valid = false;
     action->m_pad0 = false;
     action->m_ticks = 0;
@@ -143,7 +143,7 @@ static __forceinline void ai_atom_scripting_action_clear(c_ai_action *action)
 
 static __forceinline void ai_atom_scripting_action_setup_animation(c_ai_action *action, const c_ai_direction *alignment, long animation_name)
 {
-    action->m_ai_action = 5;
+    action->m_ai_action = _ai_action_animation;
     action->m_point_valid = false;
     if (alignment)
         action->m_alignment = *alignment;
@@ -577,7 +577,7 @@ void cs_posture_exit(long actor_index, long cs_index)
     {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         long unit_index = actor->unit_index;
-        if (unit_index != -1 && mover_get_motor_program(unit_index) == 9)
+        if (unit_index != -1 && mover_get_motor_program(unit_index) == _motor_program_biped_posture)
         {
             command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
             ::actor_exit_posture(actor_index);
@@ -664,7 +664,7 @@ void cs_stop_custom_animation(long actor_index, long cs_index)
         long unit_index = actor->unit_index;
         if (unit_index != -1)
         {
-            if (mover_get_motor_program(unit_index) == 11)
+            if (mover_get_motor_program(unit_index) == _motor_program_unit_custom_animation)
             {
                 action_submit(unit_index, _action_stop_custom_animation);
             }

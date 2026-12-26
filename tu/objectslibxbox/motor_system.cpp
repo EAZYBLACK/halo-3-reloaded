@@ -95,7 +95,7 @@ bool motor_system_in_airborne_state(long object_index)
 
 static __forceinline bool motor_system_task_program_default(c_motor_task *task)
 {
-    return task->valid() && task->task == 0;
+    return task->valid() && task->task == _motor_task_default;
 }
 
 // 0xecf88
@@ -146,7 +146,7 @@ bool motor_task_update(long mover_index)
         if (task && task->valid()) {
             c_motor_program_definition *program_definition = debug_motor_program_definition_get(task->program);
             s_motor_task_definition *task_definition = program_definition->find_task_definition(task->task);
-            result |= task->task != 0;
+            result |= task->task != _motor_task_default;
             if (task_definition && task_definition->update) {
                 if (!task_definition->update(mover_index, task))
                     motor_system_finished(mover_index, task, motor_animation_task_get_channel(mover_index, task));

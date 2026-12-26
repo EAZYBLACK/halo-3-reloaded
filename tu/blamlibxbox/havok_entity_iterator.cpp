@@ -12,7 +12,7 @@ bool c_havok_entity_iterator::next()
     if (m_island_index == -1) {
         m_island_index = 0;
         m_entity_index = 0;
-        if (m_iteration_type == 1)
+        if (m_iteration_type == _iteration_type_inactive_entities)
             m_active_islands_processed = 1;
     } else {
         m_entity_index = m_entity_index + 1;
@@ -34,7 +34,7 @@ bool c_havok_entity_iterator::next()
     }
     if (m_active_islands_processed == 0)
         return found;
-    if (m_iteration_type != 2 && m_iteration_type != 1)
+    if (m_iteration_type != _iteration_type_all_entities && m_iteration_type != _iteration_type_inactive_entities)
         return found;
     while (m_island_index < m_world->m_inactive_islands.m_size) {
         if (m_entity_index < m_world->m_inactive_islands.m_data[m_island_index]->m_island_entities.m_size) {

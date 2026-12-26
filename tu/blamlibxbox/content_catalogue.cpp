@@ -64,6 +64,7 @@
 #include "interface/gui_selected_items_game_variant.h"
 #include "game/game_engine_variant_lookup.h"
 #include "tag_files/string_ids.h"
+#include "cache/cache_file_progress_types.h"
 class c_content_catalogue_item_iterator {
     s_content_item *m_datum;
     s_data_iterator m_iterator;
@@ -428,9 +429,9 @@ extern "C" void content_catalogue_initialize_for_new_map()
     if (scenario == 0)
         return;
     switch (scenario->type) {
-    case 0: types = single_player_types; break;
-    case 1: types = multiplayer_types; break;
-    case 2: types = all_types; break;
+    case _scenario_type_solo: types = single_player_types; break;
+    case _scenario_type_multiplayer: types = multiplayer_types; break;
+    case _scenario_type_main_menu: types = all_types; break;
     default: return;
     }
     bool cooperative = game_is_playback();
@@ -552,7 +553,7 @@ extern "C" bool content_catalogue_open_dlc(const char *path, bool synchronous)
         if (content_catalogue_has_storage_device(catalogue)) {
             long content_item_index;
             s_content_item *item = catalogue->content_item_try_and_get_by_file_reference(&directory, &content_item_index);
-            if (item != 0 && item->game_content_type == 0)
+            if (item != 0 && item->game_content_type == _game_content_dlc)
                 success = content_catalogue_content_item_mount(catalogue, content_item_index, synchronous); // TU2: caller's flag, was always true
         }
             result = success;
@@ -576,7 +577,7 @@ extern "C" void content_catalogue_close_all_dlc(bool allow_exceptions)
             map_ids[0] = map;
         }
         if (((scenario *)global_scenario) != 0) {
-            if ((unsigned short)((scenario *)global_scenario)->type != 0)
+            if ((unsigned short)((scenario *)global_scenario)->type != _scenario_type_solo)
                 campaign_ids[count] = _campaign_id_none;
             else
                 campaign_ids[count] = _campaign_id_default;
@@ -857,7 +858,7 @@ long c_content_catalogue::content_item_try_and_get_personal_storage_item(const w
     long index = content_catalogue_first_content_item_index(this);
     if (index != -1) {
         do {
-            if (content_catalogue_content_item_get_game_content_type(this, index) == 2) {
+            if (content_catalogue_content_item_get_game_content_type(this, index) == _game_content_personal_files) {
                 bool match = false;
                 wchar_t item_name[128];
                 s_content_critical_section *section = &((s_content_synchronization_globals *)(&g_synch_globals))->critical_sections[21];
@@ -911,7 +912,7 @@ extern "C" void content_catalogue_close_all_dlc_packages(c_content_catalogue *ca
         c_content_catalogue_item_iterator iterator(catalogue->m_content_item_data_array);
         while (iterator.next()) {
             s_content_item *item = iterator.get_datum();
-            if (item->game_content_type != 0)
+            if (item->game_content_type != _game_content_dlc)
                 continue;
             bool found = false;
             char container_name[256];

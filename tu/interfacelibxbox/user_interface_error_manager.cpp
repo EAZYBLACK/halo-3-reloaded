@@ -302,7 +302,7 @@ extern "C" c_gui_queued_error *gui_error_manager_get_current_for_window(c_gui_er
             continue;
         if (error->get_controller_index() == k_any_controller)
         {
-            if (window_index != 4)
+            if (window_index != _console_window)
                 continue;
         }
         else if (player_get_user_from_controller(error->get_controller_index()) != window_index)
@@ -383,7 +383,7 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
         c_gui_screen_widget *topmost_screen = g_window_manager.get_topmost_screen((e_window_index)window_index);
         unsigned char alert_needs_update = (current_screen != topmost_screen) | refresh_required;
         if (current_screen && alert_needs_update)
-            current_screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+            current_screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         if (error && (!current_screen || alert_needs_update))
         {
             c_load_alert_screen_message *message = (c_load_alert_screen_message *)user_interface_malloc_tracked(sizeof(c_load_alert_screen_message), 0, 0);

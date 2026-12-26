@@ -232,7 +232,7 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
 static __forceinline bool gui_screen_postgame_lobby_widget_handle_dialog_result(const c_dialog_result_message *message) {
  bool result=false;
  if(message->get_dialog_name()==_string_id_gui_dialog__need_to_select_storage_device_to_save) {
-  if(message->get_dialog_result()==0) content_catalogue_display_device_selection_guide_interface(message->get_controller());
+  if(message->get_dialog_result()==_gui_dialog_choice_first) content_catalogue_display_device_selection_guide_interface(message->get_controller());
   result=true;
  }
  return result;
@@ -243,11 +243,11 @@ bool c_gui_screen_postgame_lobby::handle_dialog_result(const c_dialog_result_mes
  bool handled=false;
  switch(dialog_result_message->get_dialog_name()) {
  case _string_id_gui_dialog__leave_postgame_lobby:
-  if(dialog_result_message->get_dialog_result()==0) user_interface_leave_squad(false);
+  if(dialog_result_message->get_dialog_result()==_gui_dialog_choice_first) user_interface_leave_squad(false);
   handled=true;
   break;
  case _string_id_gui_dialog__post_game_leave_voted_to_party_up:
-  if(dialog_result_message->get_dialog_result()==0) user_interface_reset_networking_to_pregame();
+  if(dialog_result_message->get_dialog_result()==_gui_dialog_choice_first) user_interface_reset_networking_to_pregame();
   handled=true;
   break;
  }
@@ -377,7 +377,7 @@ void c_gui_screen_postgame_lobby::update_timer(unsigned long current_millisecond
  {
   long sound_threshold = get_constants_datasource_integer(60);
   if (seconds <= sound_threshold && seconds > 0)
-   ::user_interface_play_sound((e_user_interface_sound_effect)(seconds == 1 ? 16 : 15), m_definition.sound_override_reference_index);
+   ::user_interface_play_sound((e_user_interface_sound_effect)(seconds == 1 ? _ui_global_sound_effect_alternate_countdown_timer_zero : _ui_global_sound_effect_alternate_countdown_timer), m_definition.sound_override_reference_index);
  }
  if (timer)
  {

@@ -462,7 +462,7 @@ void c_gui_screen_scoreboard::hide_scoreboard(e_controller_index controller_inde
 {
     c_gui_screen_widget *node = (c_gui_screen_widget *)get_scoreboard_screen(controller_index);
     if (node != 0 && !node->transitioning_out())
-        node->transition_out_with_transition_type(0, _screen_transition_type_normal);
+        node->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
 }
 
 
@@ -498,7 +498,7 @@ extern "C" void saved_film_manager_update_ui_screens(void)
     if (!show && saved_film_scoreboard_message_shown()) {
         c_gui_screen_widget *screen = (c_gui_screen_widget *)g_window_manager.get_screen_by_name(_console_window, _string_id_gui__in_progress_mini_me);
         if (screen != 0)
-            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+            screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         saved_film_scoreboard_message_shown() = false;
     } else if (show && !saved_film_scoreboard_message_shown()) {
         if (g_window_manager.get_screen_by_name(_console_window, _string_id_gui__in_progress_mini_me) == 0) {
@@ -722,7 +722,7 @@ static __forceinline bool gui_screen_scoreboard_voice_can_communicate(e_controll
 {
     bool communication = false;
     if ((controller == k_any_controller && voice_any_local_player_can_communicate(player_index)) ||
-        (controller >= 0 && controller < 4 && voice_controller_can_communicate(controller, player_index)))
+        (controller >= 0 && controller < k_number_of_controllers && voice_controller_can_communicate(controller, player_index)))
         communication = true;
     return communication;
 }
@@ -856,7 +856,7 @@ void c_gui_screen_scoreboard::update_player_list()
             long element = item->get_element_handle();
             long row_type = 0;
             long voice_frame = -1;
-            long voice_state = 0;
+            long voice_state = c_gui_scoreboard_data::_voice_state_none;
             long rank_frame = -1;
             long team = 0;
             long in_party = 0;
@@ -949,7 +949,7 @@ bool c_gui_screen_scoreboard::handle_controller_input_message(const c_controller
         if (message->get_component() != _controller_component_button_x) {
             if ((unsigned long)(message->get_component() - 4) <= 1) {
             if (m_current_scoreboard_mode == _scoreboard_mode_game_film || m_current_scoreboard_mode == _scoreboard_mode_session_film) {
-                set_scoreboard_mode((e_scoreboard_mode)(m_current_scoreboard_mode == _scoreboard_mode_game_film ? _scoreboard_mode_session_film : 2));
+                set_scoreboard_mode((e_scoreboard_mode)(m_current_scoreboard_mode == _scoreboard_mode_game_film ? _scoreboard_mode_session_film : _scoreboard_mode_game_film));
                 handled = true;
             }
         }
@@ -981,7 +981,7 @@ bool c_gui_screen_scoreboard::handle_controller_input_message(const c_controller
     case _event_type_tab_left:
     case _event_type_tab_down:
     case _event_type_tab_right:
-        suppress = get_render_window() != 4;
+        suppress = get_render_window() != _console_window;
         handled = true;
         break;
     case _event_type_alt_tab_up:
@@ -1018,7 +1018,7 @@ c_gui_scoreboard_data::e_voice_talking_state c_gui_scoreboard_data::get_voice_fo
                 e_controller_index const &controller = self->m_driving_controller;
                 if (controller == k_any_controller && voice_any_local_player_muting(session_player_index))
                     state = _voice_state_muted;
-                else if (controller >= 0 && controller < 4) {
+                else if (controller >= 0 && controller < k_number_of_controllers) {
                     long local_player = gui_screen_scoreboard_voice_controller_player(controller);
                     if (local_player != -1 && voice_get_mute(local_player, session_player_index))
                         state = _voice_state_muted;
@@ -1065,7 +1065,7 @@ void c_gui_screen_scoreboard::update_render_state(unsigned long current_millisec
                     c_gui_widget *status = item->get_child_widget(_gui_bitmap, _string_id_gui__ring_of_light);
                     if (status) {
                         real_argb_color ink;
-                        status->get_animated_state()->color.rgb = get_tint_color(0, tint, &ink)->rgb;
+                        status->get_animated_state()->color.rgb = get_tint_color(_tint_color_type_text_widget_player, tint, &ink)->rgb;
                     }
                 }
 #endif
@@ -1311,7 +1311,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool use_session, bool in
                         player_data->host.team_index,
                         game_engine_has_teams(),
                         -1,
-                        0,
+                        _voice_state_none,
                         -1,
                         place_string.get_string(),
                         score_string.get_string(),
@@ -1327,7 +1327,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool use_session, bool in
         c_static_wchar_string<256> team_name;
         s_player_appearance empty_appearance;
         memset(&empty_appearance, 0, sizeof(empty_appearance));
-        for (long team_index = 0; team_index < 8; ++team_index) {
+        for (long team_index = 0; team_index < k_multiplayer_team_count; ++team_index) {
             if (scoreboard_team_is_ever_active(team_index) || TEST_BIT(active_team_mask, team_index)) {
                 if (include_score) {
                     long team_place = 0;
@@ -1354,7 +1354,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool use_session, bool in
                     team_index,
                     1,
                     -1,
-                    0,
+                    _voice_state_none,
                     -1,
                     place_string.get_string(),
                     score_string.get_string(),

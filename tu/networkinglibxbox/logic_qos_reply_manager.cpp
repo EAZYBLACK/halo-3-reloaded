@@ -102,7 +102,7 @@ bool c_squad_session_qos_reply_manager::get_session_id(s_transport_secure_identi
 {
     c_network_session *session = 0;
     bool result = false;
-    if (logic_qos_reply_manager_in_squad_session(&session) && session->session_class() != 0)
+    if (logic_qos_reply_manager_in_squad_session(&session) && session->session_class() != _network_session_class_offline)
     {
         s_transport_session_description description;
         result = ::managed_session_get_security_information(
@@ -117,7 +117,7 @@ bool c_group_session_qos_reply_manager::get_session_id(s_transport_secure_identi
 {
     c_network_session *session = 0;
     bool result = false;
-    if (logic_qos_reply_manager_in_group_session(online_presence_life_cycle_globals().initialized, &session) && session->session_class() != 0)
+    if (logic_qos_reply_manager_in_group_session(online_presence_life_cycle_globals().initialized, &session) && session->session_class() != _network_session_class_offline)
     {
         s_transport_session_description description;
         result = ::managed_session_get_security_information(
@@ -240,7 +240,7 @@ static __forceinline void logic_qos_reply_manager_status_initialize(s_network_sq
     status->header.executable_type = 5;
     status->header.network_platform = 0;
     status->header.executable_version = 12070;
-    status->session_mode = 0;
+    status->session_mode = _network_session_qos_status_data_none;
 }
 // @tu0-address 0x3ece18 ?get_qos_status@c_squad_session_qos_reply_manager@@MAA_NPAUs_network_squad_status_data@@@Z
 bool c_squad_session_qos_reply_manager::get_qos_status(s_network_squad_status_data *qos_status_out)
@@ -269,7 +269,7 @@ bool c_group_session_qos_reply_manager::get_qos_status(s_network_squad_status_da
     bool success = false;
     c_network_session *session = 0;
     logic_qos_reply_manager_status_initialize(qos_status_out);
-    qos_status_out->session_mode = 2;
+    qos_status_out->session_mode = _network_session_qos_status_data_matchmaking;
     if (logic_qos_reply_manager_in_group_session(online_presence_life_cycle_globals().initialized, &session))
     {
         if (logic_qos_reply_manager_gather_properties(&qos_status_out->matchmaking.gather_party_properties))

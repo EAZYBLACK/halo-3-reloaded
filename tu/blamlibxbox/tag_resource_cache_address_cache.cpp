@@ -127,9 +127,9 @@ void c_tag_resource_address_cache::populate_access_cache(c_tag_resource_cache_fi
         }
 
         if (optional_available)
-            access_cache->set_resource_flag(handle, 0);
+            access_cache->set_resource_flag(handle, _tag_resource_access_state_optional_data_available_bit);
         if (is_external_resource_demanded(handle))
-            access_cache->set_resource_flag(handle, 1);
+            access_cache->set_resource_flag(handle, _tag_resource_access_state_demanded_bit);
     }
 }
 

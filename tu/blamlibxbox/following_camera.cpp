@@ -222,7 +222,7 @@ static __forceinline s_player_control_output_state *following_camera_player_stat
 static __forceinline bool following_camera_vehicle_has_fixed_camera_yaw(long vehicle_index)
 {
     bool result = false;
-    if (vehicle_get_type(vehicle_index) == 3)
+    if (vehicle_get_type(vehicle_index) == _vehicle_type_alien_scout)
     {
         unit_datum *vehicle = OBJECT_GET(vehicle_index, unit_datum, _object_mask_vehicle);
         const s_vehicle_alien_scout_definition *definition = (const s_vehicle_alien_scout_definition *)

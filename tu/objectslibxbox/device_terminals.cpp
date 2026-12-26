@@ -116,7 +116,7 @@ bool device_terminal_new(long terminal_index, object_placement_data *placement, 
     terminal->state = _terminal_state_default;
     terminal->state_timer = 0;
     terminal->reader_unit_index = -1;
-    terminal->screen_state = 0;
+    terminal->screen_state = _terminal_screen_inactive;
     float *orientation = &terminal->activation_error_and_frame_color_values.i;
     orientation[0] = 0.0f;
     orientation[1] = 0.0f;
@@ -153,7 +153,7 @@ extern "C" void terminal_end(long terminal_index)
     terminal_definition *definition = TAG_GET('term', terminal_definition, terminal->definition_index);
     c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__terminal_screen);
     if (screen)
-        screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+        screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
     players_globals->reading_terminal = false;
     player_control_globals->action_test_flags &= ~FLAG(_player_control_action_test_dismiss_ui_bit);
     float value_a = scripted_exposure_game_globals->m_exposure_stops;
@@ -166,7 +166,7 @@ extern "C" void terminal_end(long terminal_index)
     if (terminal->reader_unit_index != -1)
         object_set_hidden(terminal->reader_unit_index, false);
     terminal = (_terminal_datum *)object_get(terminal_index);
-    terminal->screen_state = 0;
+    terminal->screen_state = _terminal_screen_inactive;
     terminal->screen_state_timer = 0;
 }
 
@@ -473,14 +473,14 @@ static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_t
     short image_index;
     unsigned short image_id;
 
-    if (terminal->m_state == 3)
+    if (terminal->m_state == c_gui_screen_terminal::_story)
         return;
     display = 0;
     definition = TAG_GET('term', terminal_definition, ((_terminal_datum *)object_get(terminal->m_terminal_index))->definition_index);
     difficulty = game_is_campaign() ? tls_game_globals()->options.campaign_difficulty : 1;
     if (difficulty >= 0 && difficulty < 4)
         display = &definition->settings[difficulty];
-    terminal->m_state = 3;
+    terminal->m_state = c_gui_screen_terminal::_story;
     terminal->m_screen_index = 0;
     terminal->m_state_timer = 0;
     gui_screen_terminal_set_screen_index(terminal, 0);
@@ -528,7 +528,7 @@ static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_t
     {
         strncpy(image_widget->m_desired_async_file_to_display, g_terminal_image_filenames[image_index], 0x100);
         image_widget->m_use_compressed_format = false;
-        image_widget->m_desired_aspect_ratio = 0;
+        image_widget->m_desired_aspect_ratio = _custom_bitmap_desired_aspect_ratio_stretch_to_fit;
         child->set_visible(true);
     }
 }
@@ -599,7 +599,7 @@ bool device_terminal_update(long terminal_index)
         if (static_cast<unsigned short>(terminal->flags) & FLAG(_terminal_start_bit))
         {
             terminal_start(terminal_index);
-            new_state = 1;
+            new_state = _terminal_state_fly_in;
         }
         break;
     case 1:
@@ -611,14 +611,14 @@ bool device_terminal_update(long terminal_index)
             if (message)
                 user_interface_messaging_post(message);
             player_control_globals->action_test_flags &= ~FLAG(_player_control_action_test_dismiss_ui_bit);
-            new_state = 2;
+            new_state = _terminal_state_ui;
         }
         break;
     case 2:
         if (terminal->state_timer > 5 && device_terminals_update_flag_test((long)g_player_control_globals_deterministic->deterministic_action_test_flags, _player_control_action_test_dismiss_ui_bit))
         {
             terminal_end(terminal_index);
-            new_state = 0;
+            new_state = _terminal_state_default;
         }
         break;
     }
@@ -632,7 +632,7 @@ bool device_terminal_update(long terminal_index)
 
     switch (terminal->state)
     {
-    case 0:
+    case _terminal_state_default:
         if (terminal->activation_error_and_frame_color_values.i > 0.0f)
         {
             short duration = (short)device_terminals_update_seconds_to_ticks_round(k_real_two, half_tick);
@@ -645,12 +645,12 @@ bool device_terminal_update(long terminal_index)
             terminal->activation_error_and_frame_color_values.i = 0.0f;
         terminal->activation_error_and_frame_color_values.k = 0.0f;
         break;
-    case 1:
+    case _terminal_state_fly_in:
         terminal->activation_error_and_frame_color_values.i = (float)terminal->state_timer /
             (float)device_terminals_update_seconds_to_ticks_round(device_terminals_activation_seconds, half_tick);
         terminal->activation_error_and_frame_color_values.k = (k_real_one - terminal->activation_error_and_frame_color_values.i) * k_real_third + 0.666f;
         break;
-    case 2:
+    case _terminal_state_ui:
         terminal->activation_error_and_frame_color_values.i = k_real_one;
         break;
     }
@@ -687,7 +687,7 @@ bool device_terminal_update(long terminal_index)
                     terminal_seek_to_zero(terminal_index, time);
                 }
                 else
-                    new_screen_state = (1 << (definition->terminal_number - 1)) & players_globals->terminals_read ? 5 : 2;
+                    new_screen_state = (1 << (definition->terminal_number - 1)) & players_globals->terminals_read ? _terminal_screen_story : _terminal_screen_dummy;
             }
             break;
         case 2:
@@ -698,7 +698,7 @@ bool device_terminal_update(long terminal_index)
             if (!device_terminals_update_flag_test(terminal->flags, _terminal_disallow_error_bit) &&
                 terminal->screen_state_timer > device_terminals_update_seconds_to_ticks_round(device_terminals_reading_delay_seconds, half_tick))
             {
-                new_screen_state = 3;
+                new_screen_state = _terminal_screen_error;
                 if (definition->error_sound.index != -1)
                 {
                     device_terminals_play_reading_sound(
@@ -724,12 +724,12 @@ bool device_terminal_update(long terminal_index)
             {
                 if (terminal->screen_state_timer > device_terminals_update_half_seconds_to_ticks_round(duration, half_tick))
                 {
-                    new_screen_state = 2;
+                    new_screen_state = _terminal_screen_dummy;
                     terminal->flags |= FLAG(_terminal_disallow_error_bit);
                 }
             }
             else if (terminal->screen_state_timer > device_terminals_update_seconds_to_ticks_round(duration, half_tick))
-                new_screen_state = 4;
+                new_screen_state = _terminal_screen_seek;
             break;
         }
         case 4:
@@ -747,7 +747,7 @@ bool device_terminal_update(long terminal_index)
                     else
                     {
                         terminal_mark_as_read(terminal_index);
-                        new_screen_state = 5;
+                        new_screen_state = _terminal_screen_story;
                     }
                 }
             }

@@ -17,6 +17,15 @@ struct s_online_property
 };
 
 #pragma pack(push, 4)
+// values of s_online_session_search_parameters::query
+enum e_online_session_search_query_id
+{
+    k_online_session_search_query_none = -1,
+    _online_session_search_query_id_playlist,
+    _online_session_search_query_id_recruiting,
+    k_online_session_search_query_id_count
+};
+
 struct s_online_session_search_parameters
 {
     long query;

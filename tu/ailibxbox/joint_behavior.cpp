@@ -65,7 +65,7 @@ static __forceinline void invitation_clear(invitation_data *invitation)
     invitation->expiration_time = 0;
     invitation->jindex = -1;
     invitation->slot = -1;
-    invitation->joint_type = 0;
+    invitation->joint_type = _joint_type_undefined;
 }
 }
 // @address 0xc5e48 ?actor_invitations_update@@YAXJ@Z
@@ -74,7 +74,7 @@ void actor_invitations_update(long actor_index)
     for (short index = 0; index < 4; index++) {
         invitation_data *invitation = actor_get_invitation(actor_index, index);
         if (invitation_valid(invitation) && invitation->expiration_time != -1 && invitation->expiration_time < game_time_get()) {
-            if (invitation->joint_type == 1)
+            if (invitation->joint_type == _joint_type_invitation)
                 joint_decline(invitation);
             invitation_clear(invitation);
         }
@@ -176,7 +176,7 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
                         break;
                     }
                 }
-                if (invitation->joint_type == 1)
+                if (invitation->joint_type == _joint_type_invitation)
                     joint_decline(invitation);
             }
         } else if (actor->clump_index != -1 && target) {
@@ -223,7 +223,7 @@ short actor_find_empty_invitation_index(long actor_index, short priority)
   }
   if (invitation_index == -1 && lowest_invitation_type < priority && lowest_invitation_index != -1) {
     invitation_data *invitation = actor_get_invitation(actor_index, lowest_invitation_index);
-    if (invitation->joint_type == 1) joint_decline(invitation);
+    if (invitation->joint_type == _joint_type_invitation) joint_decline(invitation);
     invitation_index = lowest_invitation_index;
   }
   return invitation_index;
@@ -236,7 +236,7 @@ bool invite_actor(long actor_index, long invited_actor_index, long jindex, short
     short invitation_index = actor_find_empty_invitation_index(invited_actor_index, 3);
     if (invitation_index != -1) {
         joint_state_datum *joint = joint_get(jindex);
-        if (joint->joint_type == 1) {
+        if (joint->joint_type == _joint_type_invitation) {
             short participant;
             for (participant = 0; participant < 10 && joint->participants[participant].actor_index != -1; participant++) {}
             if (participant < 10) {
@@ -295,10 +295,10 @@ void joint_state_update(long jindex)
     switch (state->status) {
     case 0:
         --state->pending_timer;
-        if (state->pending_timer <= 0 || (state->joint_type == 1 && joint_behavior_num_undecided(state) == 0) || (state->joint_type == 2 &&
+        if (state->pending_timer <= 0 || (state->joint_type == _joint_type_invitation && joint_behavior_num_undecided(state) == 0) || (state->joint_type == _joint_type_blackboard &&
             state->num_members >= minimum)) {
             if (state->num_members >= minimum) {
-                if (state->joint_type == 1 && state->num_members >= maximum)
+                if (state->joint_type == _joint_type_invitation && state->num_members >= maximum)
                     choose_participants(jindex, minimum, maximum);
                 state->status = 1;
             } else
@@ -315,7 +315,7 @@ extern "C" bool actor_joint_state_update(long actor_index, c_joint_behavior_data
     bool result = true;
     if (jstate->status == 3 || jstate->status == 2)
         result = false;
-    else if (jstate->joint_type == 1 && jstate->participants[data->slot].status == 2)
+    else if (jstate->joint_type == _joint_type_invitation && jstate->participants[data->slot].status == 2)
         result = false;
     data->jstatus = jstate->status;
     return result;
@@ -340,13 +340,13 @@ extern "C" bool joint_post_invitation(long initiator_actor_index, c_joint_behavi
     joint->joint_type = joint_type;
     joint->pending_timer = (short)duration;
     switch (joint_type) {
-    case 1: {
+    case _joint_type_invitation: {
         short participants = select_actors_func(initiator_actor_index, jindex, data);
         success = participants + 1 >= min_participants;
         if (success) joint_submit_invitation_all(initiator_actor_index, &invitation);
         break;
     }
-    case 2: {
+    case _joint_type_blackboard: {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), initiator_actor_index);
         if (actor->clump_index != -1) {
             joint_behavior_clump_post_invitation(actor->clump_index, &invitation);
@@ -371,7 +371,7 @@ static __forceinline long joint_new_internal(long actor_index, short behavior_in
             joint->participants[participant].status = 0;
         }
         joint->behavior_index = behavior_index;
-        joint->joint_type = 0;
+        joint->joint_type = _joint_type_undefined;
         joint->status = 0;
         joint->participants[0].actor_index = actor_index;
         joint->participants[0].status = 3;
@@ -414,21 +414,21 @@ long joint_accept(long actor_index, invitation_data *invitation, c_joint_behavio
         }
     }
     if (has_participant_limit) {
-    if (participant_limit == -1 || (element->joint_type == 2 && element->num_members < participant_limit) || (element->joint_type == 1 &&
+    if (participant_limit == -1 || (element->joint_type == _joint_type_blackboard && element->num_members < participant_limit) || (element->joint_type == _joint_type_invitation &&
         element->status == 0)) {
         if (invitation->jindex != -1) {
             joint_behavior->initiator = 0;
             joint_behavior->jindex = invitation->jindex;
             element->num_members++;
             result = invitation->jindex;
-            if (invitation->joint_type == 1) {
+            if (invitation->joint_type == _joint_type_invitation) {
                 element->participants[invitation->slot].status = 3;
                 joint_behavior->slot = invitation->slot;
                 invitation->behavior_index = -1;
                 invitation->expiration_time = 0;
                 invitation->jindex = -1;
                 invitation->slot = -1;
-                invitation->joint_type = 0;
+                invitation->joint_type = _joint_type_undefined;
             } else {
                 joint_behavior->slot = -1;
             }
@@ -447,7 +447,7 @@ bool joint_decline(invitation_data *invitation)
     invitation->expiration_time = 0;
     invitation->jindex = -1;
     invitation->slot = -1;
-    invitation->joint_type = 0;
+    invitation->joint_type = _joint_type_undefined;
     return true;
 }
 
@@ -460,7 +460,7 @@ void joint_reject(long jindex, short participant_index)
     for (short i = 0; i < 4; i++) {
       invitation_data *ref = &player->invitation[i];
       if ((unsigned short)ref->behavior_index != 0xffff && ref->jindex == jindex) {
-        if (ref->joint_type == 1) joint_decline(ref);
+        if (ref->joint_type == _joint_type_invitation) joint_decline(ref);
         break;
       }
     }
@@ -524,14 +524,14 @@ extern "C" void joint_withdraw(long actor_index, c_joint_behavior_data *data)
 {
     long joint_index = data->jindex;
     joint_state_datum *jstate = datum_get<joint_state_datum>(joint_state_data(), joint_index);
-    if (jstate->joint_type == 1) {
+    if (jstate->joint_type == _joint_type_invitation) {
         jstate->participants[data->slot].actor_index = -1;
         jstate->participants[data->slot].status = 1;
     }
     --jstate->num_members;
     if (jstate->num_members <= 0) {
         switch (jstate->joint_type) {
-        case 1:
+        case _joint_type_invitation:
             for (short slot = 0; slot < 10; ++slot) {
                 if (jstate->participants[slot].actor_index != -1 && jstate->participants[slot].status == 0) {
                     long participant_index = jstate->participants[slot].actor_index;
@@ -545,7 +545,7 @@ extern "C" void joint_withdraw(long actor_index, c_joint_behavior_data *data)
                 }
             }
             break;
-        case 2:
+        case _joint_type_blackboard:
             if (jstate->clump_index != -1) {
                 long clump_index = jstate->clump_index;
                 clump_datum *clump = datum_get<clump_datum>(tls_clump_data(), clump_index);
@@ -794,7 +794,7 @@ Joint_mutex_group::Joint_mutex_group(
     definition->min_participants = 1;
     definition->max_participants = 10;
     definition->joint = true;
-    definition->joint_type = 2;
+    definition->joint_type = _joint_type_blackboard;
     definition->update = 0;
 }
 

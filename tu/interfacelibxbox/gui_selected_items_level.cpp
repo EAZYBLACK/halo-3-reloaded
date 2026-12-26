@@ -84,7 +84,7 @@ static __forceinline long gui_selected_items_level_campaign_count(s_level_global
 inline c_gui_level_selected_item::c_gui_level_selected_item(
     const wchar_t *name, const wchar_t *description, long campaign_id, e_map_id map_id, unsigned char locked, long special_type) :
     c_gui_simple_selected_item(
-        _gui_selection_type_level, name, description, (c_gui_selected_item::e_special_item_type)2, _gui_stored_item_location_none, 0, 0)
+        _gui_selection_type_level, name, description, c_gui_selected_item::_special_item_type_category, _gui_stored_item_location_none, 0, 0)
 {
     m_campaign_id = campaign_id;
     m_map_id = map_id;

@@ -20,6 +20,16 @@ struct s_webstats_upload_buffer
 // +0x410 from upload_buffer_count through the tail. The two 3-byte runs are
 // never read or written in either build.
 #pragma pack(push, 1)
+// values of s_webstats_globals::upload_ready
+enum e_webstats_state
+{
+    _webstats_state_none = 0,
+    _webstats_state_buffer_ready_for_upload,
+    _webstats_state_file_submitted,
+    _webstats_state_file_compressing,
+    _webstats_state_file_ready_for_upload
+};
+
 struct s_webstats_globals {
     bool disabled;
     __declspec(align(4)) c_http_post_stream upload_input_stream;

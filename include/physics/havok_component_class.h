@@ -11,6 +11,18 @@
 #include <stddef.h>
 #include <new>
 
+enum e_rigid_body_size
+{
+    _rigid_body_size_default = 0,
+    _rigid_body_size_tiny,
+    _rigid_body_size_small,
+    _rigid_body_size_medium,
+    _rigid_body_size_large,
+    _rigid_body_size_huge,
+    _rigid_body_size_extra_huge,
+    k_rigid_body_size_count
+};
+
 enum e_havok_group;
 enum e_rigid_body_size;
 enum e_physics_model_constraint_type;

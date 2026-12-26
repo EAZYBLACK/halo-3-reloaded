@@ -561,11 +561,11 @@ void c_replication_entity_manager_view::set_state(long entity_index, e_replicati
                 << bit_index); }
         }
     }
-    if (state == 1) {
+    if (state == _replication_entity_view_state_ready) {
         manager->m_statistics.creations_pending++;
         { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->m_valid_entity_mask[word_index] |= (unsigned __int64)1 <<
             bit_index; }
-    } else if (state == 3) {
+    } else if (state == _replication_entity_view_state_active) {
         if (element->deletion_mask & (1 << manager->m_view_index)) {
             manager->m_statistics.deletions_pending++;
             { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->m_valid_entity_mask[word_index] |= (unsigned __int64)1 <<
@@ -576,10 +576,10 @@ void c_replication_entity_manager_view::set_state(long entity_index, e_replicati
                 bit_index; }
         }
     }
-    if (state == 0) {
+    if (state == _replication_entity_view_state_none) {
         entry->entity_index = -1;
         entry->flags.clear();
-    } else if (manager->m_entity_data[index].state == 0) {
+    } else if (manager->m_entity_data[index].state.get() == _replication_entity_view_state_none) {
         manager->m_entity_data[index].entity_index = entity_index;
         manager->m_entity_data[index].update_mask = 0;
         manager->m_entity_data[index].update_timestamp = 0;

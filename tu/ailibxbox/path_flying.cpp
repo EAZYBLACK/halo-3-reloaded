@@ -37,6 +37,7 @@
 #include "memory/data.h"
 #include "objects/object_type_access.h"
 #include "ai/firing_position_ref_inline.h"
+#include "physics/collision_result_types.h"
 // @address 0x588390 ?flight_evaluation_cache_add_area@@YAXPAUflight_evaluation_cache@@FF@Z
 // @address 0x5885f0 ?flight_test_points@@YA_NPBTreal_point3d@@0JJ@Z
 // @address 0x5887f8 ?test_cache_entry_internal@@YAFPBTreal_point3d@@JFPAUflight_evaluation_cache@@@Z
@@ -123,7 +124,7 @@ bool flight_test_points(const real_point3d *point0,const real_point3d *point1,lo
    else
    {
     result=false;
-    if(collision.type==4 && ((1<<object_get_type(collision.object_index))&_object_mask_machine))
+    if(collision.type==_collision_result_object && ((1<<object_get_type(collision.object_index))&_object_mask_machine))
     {
      _machine_datum *object=(_machine_datum *)object_get_and_verify_type(collision.object_index, NONE);
      machine_definition *definition=(machine_definition *)tag_get('mach',object->definition);
@@ -431,7 +432,7 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
     ultimate_parent_index = -1;
   }
   memset(path, 0, sizeof(*path));
-  if (destination_orders->m_destination_action.m_ai_action == 3)
+  if (destination_orders->m_destination_action.m_ai_action == _ai_action_perch)
   {
     ai_point = raw_destination->m_point;
     real_vector3d direction;

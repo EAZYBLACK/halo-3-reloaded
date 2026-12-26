@@ -119,7 +119,7 @@ static __forceinline long vehicle_motor_program_seconds_to_ticks(float seconds)
 // 0x38ed88
 e_motor_result vehicle_surge_submit(long vehicle_index, const c_motor_request *request)
 {
-    long result = 0;
+    long result = _motor_failed;
     long action = request->m_action;
     if (motor_task_allow(vehicle_index, (e_action)action, 15)) {
         c_motor_task *task = motor_task_new(vehicle_index, _motor_resource_state, 0, 15, (e_motor_task)request->m_task, (e_action)action);
@@ -127,7 +127,7 @@ e_motor_result vehicle_surge_submit(long vehicle_index, const c_motor_request *r
             vehicle_datum *datum = (vehicle_datum *)object_get(vehicle_index);
             vehicle_motor_program_state_get(datum)->surge_active = true;
             task->timer_unsigned = vehicle_motor_program_seconds_to_ticks(request->m_surge.m_time);
-            result = 2;
+            result = _motor_persistent;
         }
     }
     return (e_motor_result)result;
@@ -158,7 +158,7 @@ bool vehicle_surge_finished(long vehicle_index, c_motor_task *motor_task)
 // 0x38eef8
 e_motor_result unit_phase_submit(long unit_index, const c_motor_request *request)
 {
-    long result = 0;
+    long result = _motor_failed;
     long action = request->m_action;
     if (motor_task_allow(unit_index, (e_action)action, 15)) {
         c_motor_task *task = motor_task_new(unit_index, _motor_resource_state, 0, 15, (e_motor_task)request->m_task, (e_action)action);
@@ -171,7 +171,7 @@ e_motor_result unit_phase_submit(long unit_index, const c_motor_request *request
                 state->phase_destination = request->m_phase.destination;
                 state->initialized = true;
             }
-            result = 2;
+            result = _motor_persistent;
         }
     }
     return (e_motor_result)result;
@@ -181,7 +181,7 @@ e_motor_result unit_phase_submit(long unit_index, const c_motor_request *request
 bool unit_phase_update(long unit_index, c_motor_task *motor_task)
 {
     vehicle_datum *datum = (vehicle_datum *)object_get(unit_index);
-    return vehicle_motor_program_state_get(datum)->m_program_type == 12;
+    return vehicle_motor_program_state_get(datum)->m_program_type == _motor_program_unit_phase;
 }
 
 

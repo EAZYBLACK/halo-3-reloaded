@@ -22,21 +22,21 @@ Run each linked Python test with `python -B` from the checkout root, one at a ti
 
 ### Trigger eligibility, ammunition, reload timing and projectile dispatch
 
-**Verified** · [`weapon_barrel_can_fire`](../../tu/objectslibxbox/weapons.cpp#L4301)
+**Verified** · [`weapon_barrel_can_fire`](../../tu/objectslibxbox/weapons.cpp#L4303)
 
-With an empty magazine the [`weapon_barrel_can_fire`](../../tu/objectslibxbox/weapons.cpp#L976) call with `false` can pass while the same check with [`true`](../../tu/objectslibxbox/weapons.cpp#L3971) fails. With sufficient rounds, interrupt mode 1 ended the simulated reload once. Recovery on the other barrel also blocked a paired trigger. The later [`minimum_rounds_loaded_per_shot`](../../tu/objectslibxbox/weapons.cpp#L4515) check has a force exception. The [original check](../../port/tools/tests/combat_decisions.py) isolates eligibility. The [firing tests](weapon-firing.md) now cover the later debit, misfire and dispatch paths, including controlled charge, lock and prediction cases.
+With an empty magazine the [`weapon_barrel_can_fire`](../../tu/objectslibxbox/weapons.cpp#L978) call with `false` can pass while the same check with [`true`](../../tu/objectslibxbox/weapons.cpp#L3973) fails. With sufficient rounds, interrupt mode 1 ended the simulated reload once. Recovery on the other barrel also blocked a paired trigger. The later [`minimum_rounds_loaded_per_shot`](../../tu/objectslibxbox/weapons.cpp#L4517) check has a force exception. The [original check](../../port/tools/tests/combat_decisions.py) isolates eligibility. The [firing tests](weapon-firing.md) now cover the later debit, misfire and dispatch paths, including controlled charge, lock and prediction cases.
 
 ### Aim, projectile flight, first contact and detonation
 
-**Verified** · [`projectile_aim_linear`](../../tu/objectslibxbox/projectiles.cpp#L376)
+**Verified** · [`projectile_aim_linear`](../../tu/objectslibxbox/projectiles.cpp#L377)
 
-The weapon’s [`projectile_aim_linear`](../../tu/objectslibxbox/weapons.cpp#L3831) and the projectile’s [`projectile_aim_linear`](../../tu/objectslibxbox/projectiles.cpp#L652) use this helper. A displacement of (3, 4, 0) at speed 2 gave distance 5 and time 2.5. At speed 0.0001 time was zero. Coincident points gave an upward fallback. The [linear aim check](../../port/tools/tests/combat_decisions.py) ends there. The [projectile checks](projectile-flight.md) add gravity, multi-ray contact selection, material responses, detonation and damage requests. The [impact effect checks](shot-registration.md#what-an-impact-effect-proves) also trace the selection of sound and effect requests.
+The weapon’s [`projectile_aim_linear`](../../tu/objectslibxbox/weapons.cpp#L3833) and the projectile’s [`projectile_aim_linear`](../../tu/objectslibxbox/projectiles.cpp#L653) use this helper. A displacement of (3, 4, 0) at speed 2 gave distance 5 and time 2.5. At speed 0.0001 time was zero. Coincident points gave an upward fallback. The [linear aim check](../../port/tools/tests/combat_decisions.py) ends there. The [projectile checks](projectile-flight.md) add gravity, multi-ray contact selection, material responses, detonation and damage requests. The [impact effect checks](shot-registration.md#what-an-impact-effect-proves) also trace the selection of sound and effect requests.
 
 ### Player shot identifiers, death notifications and penalties
 
-**Verified** · [`game_engine_notify_shot_fired`](../../tu/blamlibxbox/game_engine_notifications.cpp#L159)
+**Verified** · [`game_engine_notify_shot_fired`](../../tu/blamlibxbox/game_engine_notifications.cpp#L160)
 
-The [credit test](../../port/tools/tests/shot_credit.py) exercised missing player and engine, empty slots, replacement, aged slots and identifier wrap. [Local accounting](shot-registration.md#local-shot-accounting) separates the later SDK resolution from this history. The [death tests](death-credit.md) also exercise [`game_engine_player_killed`](../../tu/blamlibxbox/game_engine_notifications.cpp#L838), message selection, shared lives and respawn penalty requests. The [joined replay](trigger-to-score.md) uses the generated IDs in flight and exercises [`game_engine_player_damaged_player`](../../tu/blamlibxbox/game_engine_notifications.cpp#L1126) with both players present. It observes the fade and mode calls.
+The [credit test](../../port/tools/tests/shot_credit.py) exercised missing player and engine, empty slots, replacement, aged slots and identifier wrap. [Local accounting](shot-registration.md#local-shot-accounting) separates the later SDK resolution from this history. The [death tests](death-credit.md) also exercise [`game_engine_player_killed`](../../tu/blamlibxbox/game_engine_notifications.cpp#L839), message selection, shared lives and respawn penalty requests. The [joined replay](trigger-to-score.md) uses the generated IDs in flight and exercises [`game_engine_player_damaged_player`](../../tu/blamlibxbox/game_engine_notifications.cpp#L1127) with both players present. It observes the fade and mode calls.
 
 ### Routing fire reports to a handler or the local queue
 
@@ -64,9 +64,9 @@ Local host and simulated incoming events were prepared, written, read back and a
 
 ### Which parent supplies the acceleration scale
 
-**Verified** · [`object_acceleration_scale_get`](../../tu/objectslibxbox/damage.cpp#L886)
+**Verified** · [`object_acceleration_scale_get`](../../tu/objectslibxbox/damage.cpp#L887)
 
-The acceleration handler calls [`object_acceleration_scale_get`](../../tu/objectslibxbox/damage.cpp#L914) before applying an impulse. In a three-level chain the lookup reached the root, stopped at the middle object with flag bit 7, then stopped at the child with bit 4. The returned scales were 3, 2 and 1. Health loss is separate. [Test](../../port/tools/tests/combat_decisions.py).
+The acceleration handler calls [`object_acceleration_scale_get`](../../tu/objectslibxbox/damage.cpp#L915) before applying an impulse. In a three-level chain the lookup reached the root, stopped at the middle object with flag bit 7, then stopped at the child with bit 4. The returned scales were 3, 2 and 1. Health loss is separate. [Test](../../port/tools/tests/combat_decisions.py).
 
 ## Movement and corrections
 
@@ -90,7 +90,7 @@ The clamp rewrote the tested horizontal change to −1 in one case and approxima
 
 ### Keeping a biped awake
 
-**Verified** · [`biped_should_remain_active`](../../tu/objectslibxbox/bipeds.cpp#L267)
+**Verified** · [`biped_should_remain_active`](../../tu/objectslibxbox/bipeds.cpp#L268)
 
 Horizontal throttle 0.02 kept the test body active. Without throttle an airborne case also requested activity until relaxation was enabled. [Test](../../port/tools/tests/biped_motion.py) and [trace](biped-motion.md).
 
@@ -102,13 +102,13 @@ The motor stored the fall velocity on the object even when the inactive body rec
 
 ### Body writes and dispatcher cache reuse
 
-**Verified** · [`havok_object_set_velocities`](../../tu/blamlibxbox/havok.cpp#L1011)
+**Verified** · [`havok_object_set_velocities`](../../tu/blamlibxbox/havok.cpp#L1014)
 
 An already active body accepted a velocity write without a wake request. Separately, [the cache check](../../port/tools/tests/collision_quality.py) reused a synthetic 30 Hz dispatcher at 60 Hz and recovered the earlier threshold. The fixture deliberately preserves that cache. Its lifetime during real map changes remains open. [Test](../../port/tools/tests/biped_motion.py) and [trace](collision-quality.md).
 
 ### Choosing stored or physics velocity
 
-**Verified** · [`object_get_velocities`](../../tu/objectslibxbox/objects.cpp#L542)
+**Verified** · [`object_get_velocities`](../../tu/objectslibxbox/objects.cpp#L544)
 
 With access locked to a valid controlling body the fixture read its zero velocity. Unlocking or removing that body exposed the stored fall velocity. The test does not advance physics. [Test](../../port/tools/tests/biped_motion.py) and [trace](biped-motion.md).
 
@@ -196,7 +196,7 @@ The lookup distinguishes ordinary from predictive entries and resolves the rever
 
 ### Rigid body quality and speed thresholds
 
-**Verified** · [`calculate_quality_type_and_maximum_penetration_depth`](../../tu/blamlibxbox/havok_component.cpp#L3931)
+**Verified** · [`calculate_quality_type_and_maximum_penetration_depth`](../../tu/blamlibxbox/havok_component.cpp#L3930)
 
 Given synthetic body, motion and group inputs the helper returns a quality class and speed threshold. Shape dimensions and object definitions are controlled. Sleep timing in a live world is outside the check. [Test](../../port/tools/tests/collision_quality.py) and [trace](collision-quality.md).
 
@@ -208,7 +208,7 @@ With a 30 Hz map setting, scale 0.5 produced 60 ticks per second and scale 0.7 p
 
 ### Immediate script speed changes during a ramp
 
-**Verified** · [`game_time_set_rate_scale`](../../tu/blamlibxbox/hs_function.cpp#L11540)
+**Verified** · [`game_time_set_rate_scale`](../../tu/blamlibxbox/hs_function.cpp#L11543)
 
 An immediate change applied the final scale but left the prior ramp duration and target intact. A later update can consult that state. Only the request and resulting fields were exercised. [Test](../../port/tools/tests/collision_quality.py) and [trace](collision-quality.md).
 
@@ -230,7 +230,7 @@ The object wrapper tested the bounding centre against an axis-aligned box. All s
 
 ### AI and script order in a game tick
 
-**Understood** · [`game_tick`](../../tu/blamlibxbox/game.cpp#L2247)
+**Understood** · [`game_tick`](../../tu/blamlibxbox/game.cpp#L2234)
 
 The tick builds and applies the update before the main work gated by flag bit 0. AI runs before the script pass, so a scripted placement can occur after the normal squad update for this tick. This order alone cannot predict the next eligible AI tick. [Trace](encounters.md).
 
@@ -284,19 +284,19 @@ The PC and Xbox pointer tables insert a separate AI record at slot 1238. Lookup 
 
 ### Which players a teleport script selects
 
-**Understood** · [`hs_teleport_players_not_in_trigger_volume`](../../tu/blamlibxbox/hs_library_external.cpp#L124)
+**Understood** · [`hs_teleport_players_not_in_trigger_volume`](../../tu/blamlibxbox/hs_library_external.cpp#L125)
 
 Slot 42 skips players without units. A failed volume test sends the unit to the flag teleport helper. Failure to resolve an attached frame can select a unit just as an outside point can. [Trace](placement.md).
 
 ### Player placement at a cutscene flag
 
-**Understood** · [`player_teleport`](../../tu/blamlibxbox/players.cpp#L1031)
+**Understood** · [`player_teleport`](../../tu/blamlibxbox/players.cpp#L1032)
 
 The player path offsets height by the minimum Havok radius. With source −1 it skips searching around another unit, then requests position fixing. The requested coordinates alone cannot establish the final origin. [Trace](placement.md).
 
 ### Position writes when physics is unavailable
 
-Source trace of [`unit_fix_position`](../../tu/objectslibxbox/units.cpp#L6931). This file also has a [separately tested boost calculation](impact-reviews.md#boost-and-the-collision-profile).
+Source trace of [`unit_fix_position`](../../tu/objectslibxbox/units.cpp#L6934). This file also has a [separately tested boost calculation](impact-reviews.md#boost-and-the-collision-profile).
 
 With Havok active the player placement path needs an eligible body and can retry the search with a larger radius. Without Havok, a supplied destination can be written directly while the function still returns false. [Trace](placement.md).
 
@@ -350,7 +350,7 @@ The initialiser adds the user shape relationship and invokes registration in ord
 
 ### Default timeout for actor controls
 
-**Understood** · [`simulation_action_persist_time`](../../tu/networkinglibxbox/network_configuration.cpp#L403)
+**Understood** · [`simulation_action_persist_time`](../../tu/networkinglibxbox/network_configuration.cpp#L404)
 
 The default is two seconds. The receiving actor compares the age of its cached control against the configured duration in ticks. A different tick rate changes the boundary, so a fixed tick count is insufficient. [Trace](actor-controls.md).
 
@@ -368,15 +368,15 @@ A running world includes a slot only when control generation succeeds. Before-ga
 
 ### Fire and impact reporting, with a separate actor creation trace
 
-**Verified** · [`simulation_action_weapon_fire`](../../tu/networkinglibxbox/simulation_game_action.cpp#L2095)
+**Verified** · [`simulation_action_weapon_fire`](../../tu/networkinglibxbox/simulation_game_action.cpp#L2096)
 
 The [event fixture](shot-registration.md) checked owner and gunner control, grouped target references, local queuing and world or attached impact reports.
 
-The actor observation remains a source trace starting at [`simulation_action_actor_create`](../../tu/networkinglibxbox/simulation_game_action.cpp#L964). On the eligible type 5 path the action requests object creation, obtains a slot and marks active control before requesting component bit 14. A remote peer still needs to receive and bind the controller. [Trace](actor-controls.md).
+The actor observation remains a source trace starting at [`simulation_action_actor_create`](../../tu/networkinglibxbox/simulation_game_action.cpp#L965). On the eligible type 5 path the action requests object creation, obtains a slot and marks active control before requesting component bit 14. A remote peer still needs to receive and bind the controller. [Trace](actor-controls.md).
 
 ### Meaning of the controller update fields
 
-**Understood** · [`simulation_game_units_set_predicted_controller`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2544)
+**Understood** · [`simulation_game_units_set_predicted_controller`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2545)
 
 Component 14 carries slot, squad and starting location under generic packet field names. The receiver stores the slot in the player identifier field. A later local binding step still needs a free slot. [Trace](actor-controls.md).
 

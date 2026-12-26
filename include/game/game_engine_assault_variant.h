@@ -4,8 +4,21 @@
 #include "game/game_engine_base_variant.h"
 #include "game/game_variant_parameter_types.h"
 
-enum e_assault_game_type_settings { _game_type_multi = 0 };
-enum e_assault_respawn_settings { _assault_respawn_disabled = 0 };
+enum e_assault_game_type_settings
+{
+    _game_type_multi = 0,
+    _game_type_single,
+    _game_type_neutral,
+    k_number_of_assault_game_type_settings
+};
+enum e_assault_respawn_settings
+{
+    _assault_respawn_disabled = 0,
+    _assault_respawn_on_friendly_detonation,
+    _assault_respawn_on_enemy_detonation,
+    _assault_respawn_on_any_detonation,
+    k_number_of_assault_respawn_settings
+};
 enum e_assault_enemy_bomb_waypoint_settings { _assault_enemy_bomb_waypoint_when_not_carried_by_enemy = 1 };
 struct s_game_engine_assault_variant_definition;
 
@@ -32,16 +45,16 @@ public:
 
     __forceinline void set_game_type(long value)
     {
-        if (value >= 0 && value < 3)
+        if (value >= 0 && value < k_number_of_assault_game_type_settings)
             m_game_type = (e_assault_game_type_settings)value;
         else
             m_game_type = _game_type_multi;
     }
-    __forceinline void set_respawn(long value) { if (value >= 0 && value < 4) m_respawn = (e_assault_respawn_settings)value; else m_respawn = _assault_respawn_disabled; }
+    __forceinline void set_respawn(long value) { if (value >= 0 && value < k_number_of_assault_respawn_settings) m_respawn = (e_assault_respawn_settings)value; else m_respawn = _assault_respawn_disabled; }
     __forceinline void set_enemy_bomb_waypoint(long value)
     {
         if ((unsigned long)value > 3)
-            value = 1;
+            value = _assault_enemy_bomb_waypoint_when_not_carried_by_enemy;
         m_enemy_bomb_waypoint = (e_assault_enemy_bomb_waypoint_settings)value;
     }
     __forceinline void set_reset_bomb_on_disarm(bool value) { m_assault_flags.set(_game_variant_base_miscellaneous_teams, value); }

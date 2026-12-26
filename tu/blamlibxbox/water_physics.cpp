@@ -72,6 +72,19 @@ public:
     __forceinline T *get(long index) { return &m_elements[index]; }
     __forceinline void resize(long count) { m_count = count; }
 };
+// values of s_water_physics_model::s_rigid_body::water_density_type
+enum e_water_density_type
+{
+    _water_density_type_default = 0,
+    _water_density_type_super_floater,
+    _water_density_type_floater,
+    _water_density_type_neutral,
+    _water_density_type_sinker,
+    _water_density_type_super_sinker,
+    _water_density_type_none,
+    k_water_density_count
+};
+
 struct s_water_physics_model {
     struct s_sphere { real_point3d position; float radius; };
     struct s_rigid_body { long water_density_type; c_water_static_stack<s_sphere, 8> spheres; };
@@ -576,8 +589,8 @@ bool water_physics_model_new(long object_index, s_water_physics_model *water_phy
                     water_rigid_body->spheres.resize(0);
                 }
                 water_rigid_body->water_density_type = (unsigned char)definition->water_density_type;
-                if (water_rigid_body->water_density_type == 0)
-                    water_rigid_body->water_density_type = water_physics_object_material_physics_drag_class_get(object_index) != 1 ? 2 : 5;
+                if (water_rigid_body->water_density_type == _water_density_type_default)
+                    water_rigid_body->water_density_type = water_physics_object_material_physics_drag_class_get(object_index) != _material_physics_drag_unit ? _water_density_type_floater : _water_density_type_super_sinker;
                 result = true;
             }
         }
@@ -838,8 +851,8 @@ bool water_physics_update(long object_index)
                     float scale = water_physics_update_magnitude3d(&object->translational_velocity) * k_water_physics_update_effect_period;
                     scale = PIN(scale, zero, k_water_physics_update_one);
                     material_effect_new(definition->material_effects.index, object_index,
-                        (e_effect_type)(sweetener_size + 10), (e_sweetener_size)PIN((unsigned char)definition->sweetener_size, 0,
-                            2), material_type, false,
+                        (e_effect_type)(sweetener_size + 10), (e_sweetener_size)PIN((unsigned char)definition->sweetener_size, _small_sweetener,
+                            _large_sweetener), material_type, false,
                         &effect_position, &effect_normal, &effect_normal, (const long *)&object->location, scale, &interaction, 0);
                 }
                 object->in_water_ticks = (short)(PIN(object->in_water_ticks, 0, 32766) + 1);
@@ -861,7 +874,7 @@ bool water_physics_update(long object_index)
                 for (long index = 0; index < component->get_impact_count(); index++)
                 {
                     c_impact *impact = datum_get_typed<c_impact>(TLS_IMPACT_DATA, water_physics_impact_index(component, index));
-                    if (impact->type == 3 && impact->m_reference_count != 0)
+                    if (impact->type == c_impact::_type_water && impact->m_reference_count != 0)
                     {
                         float scale = PIN(maximum_velocity / 3.0f, 0.001f, k_water_physics_update_one);
                         if (completely_submerged)
@@ -883,7 +896,7 @@ bool water_physics_update(long object_index)
                 {
                     long impact_index = water_physics_impact_index(component, index);
                     c_impact *impact = datum_get_typed<c_impact>(TLS_IMPACT_DATA, impact_index);
-                    if (impact->type == 3 && impact->m_reference_count != 0)
+                    if (impact->type == c_impact::_type_water && impact->m_reference_count != 0)
                         impact->remove_reference(impact_index, false);
                 }
                 object->in_water_ticks = (short)(PIN(object->in_water_ticks, -32767, 0)-1);

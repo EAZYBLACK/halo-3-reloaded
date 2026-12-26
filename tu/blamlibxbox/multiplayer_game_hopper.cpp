@@ -52,6 +52,7 @@
 #include "networking/session/session_game_start_error_types.h"
 #include "networking/logic/network_session_interface_globals.h"
 #include "interface/controller_inline.h"
+#include "networking/session/network_game_start_mode_types.h"
 
 struct s_hopper_pick_filters { bool first; bool second; bool third; };
 
@@ -167,7 +168,7 @@ extern "C" long multiplayer_game_hopper_catalog_load_status(void)
     result = 3;
   else if (multiplayer_game_hopper_globals.configuration_valid)
     result = 2;
-  else if (multiplayer_game_hopper_globals.configuration_downloader.get_download_status() == 1)
+  else if (multiplayer_game_hopper_globals.configuration_downloader.get_download_status() == _http_download_status_pending)
     result = 1;
   return result;
 }
@@ -840,7 +841,7 @@ bool multiplayer_game_hopper_decode(c_bitstream *packet, s_hopper_configuration_
     entry->hopper_end_time = __builtin_bswap64(entry->hopper_end_time);
 #endif
     entry->hopper_regions = packet->read_integer("hopper-regions", 32);
-    valid = valid && entry->hopper_type >= 0 && entry->hopper_type < 4;
+    valid = valid && entry->hopper_type >= 0 && entry->hopper_type < k_hopper_type_count;
     entry->minimum_base_xp = packet->read_integer("minimum-base-xp", 17);
     entry->maximum_base_xp = packet->read_integer("maximum-base-xp", 17);
     entry->minimum_games_played = packet->read_integer("minimum-games-played", 17);
@@ -850,7 +851,7 @@ bool multiplayer_game_hopper_decode(c_bitstream *packet, s_hopper_configuration_
     entry->hopper_access_bit = packet->read_integer("hopper-access-bit", 4) - 1;
     entry->account_type_access = packet->read_integer("account-type-access", 2);
     valid = valid && (entry->hopper_access_bit == -1 || (entry->hopper_access_bit >= 0 && entry->hopper_access_bit < 8));
-    valid = valid && entry->account_type_access >= 0 && entry->account_type_access < 3;
+    valid = valid && entry->account_type_access >= 0 && entry->account_type_access < k_live_account_access_count;
     entry->require_all_party_members_meet_games_played_requirements = packet->read_bool("require_all_party_members_meet_games_played_requirements");
     entry->require_all_party_members_meet_base_xp_requirements = packet->read_bool("require_all_party_members_meet_base_xp_requirements");
     entry->require_all_party_members_meet_access_requirements = packet->read_bool(
@@ -865,21 +866,21 @@ bool multiplayer_game_hopper_decode(c_bitstream *packet, s_hopper_configuration_
     entry->in_match_voice_configuration = packet->read_integer("in-match-voice-configuration", 2);
     entry->post_match_voice_configuration = packet->read_integer("post-match-voice-configuration", 2);
     entry->restrict_open_channel = packet->read_bool("restrict-open-channel");
-    valid = valid && entry->pre_match_voice_configuration >= 0 && entry->pre_match_voice_configuration < 4;
-    valid = valid && entry->in_match_voice_configuration >= 0 && entry->in_match_voice_configuration < 4;
-    valid = valid && entry->post_match_voice_configuration >= 0 && entry->post_match_voice_configuration < 4;
+    valid = valid && entry->pre_match_voice_configuration >= 0 && entry->pre_match_voice_configuration < k_hopper_voice_configuration_count;
+    valid = valid && entry->in_match_voice_configuration >= 0 && entry->in_match_voice_configuration < k_hopper_voice_configuration_count;
+    valid = valid && entry->post_match_voice_configuration >= 0 && entry->post_match_voice_configuration < k_hopper_voice_configuration_count;
     entry->requires_all_downloadable_maps = packet->read_bool("requires_all_downloadable_maps");
     entry->veto_enabled = packet->read_bool("veto_enabled");
     entry->guests_allowed = packet->read_bool("guests_allowed");
     entry->require_hosts_on_multiple_teams = packet->read_bool("require-hosts-on-multiple-teams");
     entry->stats_write = packet->read_integer("stats_write", 2);
-    valid = valid && entry->stats_write >= 0 && entry->stats_write < 3;
+    valid = valid && entry->stats_write >= 0 && entry->stats_write < k_hopper_stats_write_count;
     entry->language_filter = packet->read_integer("language_filter", 2);
     entry->country_code_filter = packet->read_integer("country_code_filter", 2);
     entry->gamerzone_filter = packet->read_integer("gamerzone_filter", 2);
-    valid = valid && entry->language_filter >= 0 && entry->language_filter < 3;
-    valid = valid && entry->country_code_filter >= 0 && entry->country_code_filter < 3;
-    valid = valid && entry->gamerzone_filter >= 0 && entry->gamerzone_filter < 3;
+    valid = valid && entry->language_filter >= 0 && entry->language_filter < k_hopper_configuration_count;
+    valid = valid && entry->country_code_filter >= 0 && entry->country_code_filter < k_hopper_configuration_count;
+    valid = valid && entry->gamerzone_filter >= 0 && entry->gamerzone_filter < k_hopper_configuration_count;
     entry->quitter_filter_percentage = packet->read_integer("quitter_filter_percentage", 7);
     entry->quitter_filter_maximum_party_size = packet->read_integer("quitter_filter_maximum_party_size", 4);
     valid = valid && entry->quitter_filter_percentage >= 0 && entry->quitter_filter_percentage < 101;
@@ -890,7 +891,7 @@ bool multiplayer_game_hopper_decode(c_bitstream *packet, s_hopper_configuration_
     entry->repeated_opponents_skill_throttle_start = packet->read_integer("repeated_opponents_skill_throttle_start", 4);
     entry->repeated_opponents_skill_throttle_stop = packet->read_integer("repeated_opponents_skill_throttle_stop", 4);
     valid = valid && entry->rematch_countdown_timer >= 0 && entry->rematch_countdown_timer < 1001;
-    valid = valid && entry->rematch_group_formation >= 0 && entry->rematch_group_formation < 3;
+    valid = valid && entry->rematch_group_formation >= 0 && entry->rematch_group_formation < k_rematch_group_count;
     entry->maximum_total_matchmaking_seconds = packet->read_integer("maximum_total_matchmaking_seconds", 10);
     entry->gather_start_game_early_seconds = packet->read_integer("gather_start_game_early_seconds", 10);
     entry->gather_give_up_seconds = packet->read_integer("gather_give_up_seconds", 10);
@@ -1111,7 +1112,7 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
     // disc maps. A player is turned away only when the playlist has no game at all on a map they have (the picker
     // needs at least one game that is not marked "optional" to fill its four choices).
     unsigned long playable_content_mask = 0;
-    if (multiplayer_game_hopper_game_set_load_status() == 2)
+    if (multiplayer_game_hopper_game_set_load_status() == _network_files_load_complete)
     {
         const s_game_set *game_set = &multiplayer_game_hopper_globals.game_set;
         for (long game_index = 0; game_index < game_set->game_entry_count; game_index++)
@@ -1174,7 +1175,7 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
                 check->have_downloaded_files |= player_mask;
             if (peer_hopper_identifier == 0xffff)
                 check->game_start_error = _session_game_start_match_error_player_missing_files;
-            if (peer->properties.game_start_error != 0 && (check->game_start_error == 0 || peer->properties.game_start_error < check->game_start_error))
+            if (peer->properties.game_start_error != _session_game_start_error_none && (check->game_start_error == _session_game_start_error_none || peer->properties.game_start_error < check->game_start_error))
                 check->game_start_error = peer->properties.game_start_error;
 #if !defined(_XBOX) || defined(__clang__)
             if (playable_content_mask == 0 || (peer->properties.available_multiplayer_map_mask & playable_content_mask) != 0)
@@ -1393,7 +1394,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             }
         }
     }
-    if (error == 0 && ((long)::network_squad_session_get_start_mode()) == 1 && get_alpha_custom_games_disabled())
+    if (error == 0 && ((long)::network_squad_session_get_start_mode()) == _network_game_start_mode_custom_game && get_alpha_custom_games_disabled())
         error = _session_game_start_error_custom_games_are_disabled_for_alpha;
     if (error == 0)
     {
@@ -1447,7 +1448,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
                 player_error_mask = (unsigned short)(check.player_mask & ~check.have_downloaded_files);
                 break;
             }
-            if ((long)check.game_start_error != 0)
+            if ((long)check.game_start_error != _session_game_start_error_none)
             {
                 error = check.game_start_error;
                 break;
@@ -1553,7 +1554,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
                 if ((check.match_live_access ^ check.player_mask) != 0)
                 {
                     error = _session_game_start_match_error_unpaid_in_paid_hopper +
-                        (((const s_hopper_universal_configuration *)configuration)->account_type_access != 0);
+                        (((const s_hopper_universal_configuration *)configuration)->account_type_access != _live_account_access_paid_only);
                     player_error_mask = (unsigned short)(check.player_mask & ~check.match_live_access);
                     break;
                 }
@@ -1561,7 +1562,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             else if (check.match_live_access == 0)
             {
                 error = _session_game_start_match_error_unpaid_in_paid_hopper +
-                    (((const s_hopper_universal_configuration *)configuration)->account_type_access != 0);
+                    (((const s_hopper_universal_configuration *)configuration)->account_type_access != _live_account_access_paid_only);
                 player_error_mask = check.player_mask;
                 break;
             }
@@ -1697,7 +1698,7 @@ extern "C" void multiplayer_game_hopper_update(void)
     {
         const s_hopper_configuration_table *buffer;
         long status = globals.configuration_downloader.get_data(&buffer, &buffer_size);
-        if (status == 2)
+        if (status == _http_download_status_succeeded)
         {
             const unsigned char *hopper_buffer = (const unsigned char *)buffer;
             bool unpacked = hopper_buffer != 0;
@@ -1726,7 +1727,7 @@ extern "C" void multiplayer_game_hopper_update(void)
             }
             globals.configuration_attempt_index = configuration_attempt_index;
         }
-        else if (status != 1)
+        else if (status != _http_download_status_pending)
         {
             globals.configuration_failed = true;
             globals.configuration_attempt_index = configuration_attempt_index;
@@ -1738,7 +1739,7 @@ extern "C" void multiplayer_game_hopper_update(void)
     {
         const s_game_hopper_description_table *buffer;
         long status = globals.description_downloader.get_data(&buffer, &buffer_size);
-        if (status == 2)
+        if (status == _http_download_status_succeeded)
         {
             if (multiplayer_game_hopper_unpack_hopper_description(buffer, buffer_size, &globals.description_table))
             {
@@ -1752,7 +1753,7 @@ extern "C" void multiplayer_game_hopper_update(void)
             }
             globals.description_attempt_index = description_attempt_index;
         }
-        else if (status != 1)
+        else if (status != _http_download_status_pending)
         {
             globals.description_failed = true;
             globals.description_attempt_index = description_attempt_index;
@@ -1764,7 +1765,7 @@ extern "C" void multiplayer_game_hopper_update(void)
     {
         const s_game_set *buffer;
         long status = globals.game_set_downloader.get_data(&buffer, &buffer_size);
-        if (status == 2)
+        if (status == _http_download_status_succeeded)
         {
             if (multiplayer_game_hopper_unpack_game_set(buffer, buffer_size, &globals.game_set))
             {
@@ -1778,7 +1779,7 @@ extern "C" void multiplayer_game_hopper_update(void)
             }
             globals.game_set_attempt_index = game_set_attempt_index;
         }
-        else if (status != 1)
+        else if (status != _http_download_status_pending)
         {
             globals.game_set_valid = false;
             globals.game_set_failed = true;

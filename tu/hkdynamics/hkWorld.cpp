@@ -1791,45 +1791,45 @@ void phys_world::add_entity_batch(phys_entity *const *entity_batch, int solver_e
 void phys_world::gather_memory_stats(phys_statistics_collector *collector) const
 {
     phys_statistics_collector * local_collector = collector;
-    local_collector->begin_stats_object("hkWorld", static_cast<phys_statistics_collector::stat_category>(2), this);
+    local_collector->begin_stats_object("hkWorld", phys_statistics_collector::stat_category_instance, this);
     {
         for (int i = m_active_islands.m_size - 1; i >= 0; i--) {
             phys_island *island = m_active_islands.m_data[i];
-            local_collector->add_child_object("Active", static_cast<phys_statistics_collector::stat_category>(8), island);
+            local_collector->add_child_object("Active", phys_statistics_collector::stat_category_runtime, island);
         }
     }
     {
         for (int i = m_inactive_islands.m_size - 1; i >= 0; i--) {
             phys_island *island = m_inactive_islands.m_data[i];
-            local_collector->add_child_object("Inactive", static_cast<phys_statistics_collector::stat_category>(8), island);
+            local_collector->add_child_object("Inactive", phys_statistics_collector::stat_category_runtime, island);
         }
     }
-    local_collector->add_child_object("Fixed", static_cast<phys_statistics_collector::stat_category>(8), m_fixed_island);
+    local_collector->add_child_object("Fixed", phys_statistics_collector::stat_category_runtime, m_fixed_island);
     {
         collect_array_stats(local_collector, "PhantomPtrs", 4, m_border_volumes);
         for (int i = 0; i < m_border_volumes.m_size; i++) {
-            local_collector->add_child_object("Phantoms", static_cast<phys_statistics_collector::stat_category>(2), m_border_volumes.m_data[i]);
+            local_collector->add_child_object("Phantoms", phys_statistics_collector::stat_category_instance, m_border_volumes.m_data[i]);
         }
     }
     local_collector->push_stats_dir("Internal");
     {
-        local_collector->add_child_object("Simulation", static_cast<phys_statistics_collector::stat_category>(4), m_world_simulation);
+        local_collector->add_child_object("Simulation", phys_statistics_collector::stat_category_engine, m_world_simulation);
         collect_array_stats(local_collector, "DirtyIslPtr", 8, m_dirty_islands);
-        local_collector->add_child_object("MaintnceMgr", static_cast<phys_statistics_collector::stat_category>(4), m_maintenance_manager);
-        local_collector->add_chunk_stats("OpQueue", static_cast<phys_statistics_collector::stat_category>(4), m_pending_ops, sizeof(*m_pending_ops), 0);
+        local_collector->add_child_object("MaintnceMgr", phys_statistics_collector::stat_category_engine, m_maintenance_manager);
+        local_collector->add_chunk_stats("OpQueue", phys_statistics_collector::stat_category_engine, m_pending_ops, sizeof(*m_pending_ops), 0);
         local_collector->push_stats_dir("OpQueue");
         collect_array_stats(local_collector, "Operations", 8, m_pending_ops->m_pending_ops);
         local_collector->pop_dir();
         local_collector->push_stats_dir("Collide");
         {
-            local_collector->add_child_object("Broadphase", static_cast<phys_statistics_collector::stat_category>(4), m_broadphase);
-            local_collector->add_chunk_stats("BpDispatch", static_cast<phys_statistics_collector::stat_category>(4), m_broadphase_dispatcher, 0x104, 0);
-            local_collector->add_chunk_stats("BpDispatch", static_cast<phys_statistics_collector::stat_category>(4), m_entity_pair_listener, 12, 0);
-            local_collector->add_chunk_stats("BpDispatch", static_cast<phys_statistics_collector::stat_category>(4), m_volume_broadphase_listener, 8, 0);
-            local_collector->add_chunk_stats("BpDispatch", static_cast<phys_statistics_collector::stat_category>(4), m_broadphase_border_listener, 8, 0);
-            local_collector->add_chunk_stats("CollInput", static_cast<phys_statistics_collector::stat_category>(4), m_collision_input, 64, 0);
-            local_collector->add_child_object("Filter", static_cast<phys_statistics_collector::stat_category>(1), m_collision_filter);
-            local_collector->add_child_object("Dispatcher", static_cast<phys_statistics_collector::stat_category>(4), m_collision_dispatcher);
+            local_collector->add_child_object("Broadphase", phys_statistics_collector::stat_category_engine, m_broadphase);
+            local_collector->add_chunk_stats("BpDispatch", phys_statistics_collector::stat_category_engine, m_broadphase_dispatcher, 0x104, 0);
+            local_collector->add_chunk_stats("BpDispatch", phys_statistics_collector::stat_category_engine, m_entity_pair_listener, 12, 0);
+            local_collector->add_chunk_stats("BpDispatch", phys_statistics_collector::stat_category_engine, m_volume_broadphase_listener, 8, 0);
+            local_collector->add_chunk_stats("BpDispatch", phys_statistics_collector::stat_category_engine, m_broadphase_border_listener, 8, 0);
+            local_collector->add_chunk_stats("CollInput", phys_statistics_collector::stat_category_engine, m_collision_input, 64, 0);
+            local_collector->add_child_object("Filter", phys_statistics_collector::stat_category_shared, m_collision_filter);
+            local_collector->add_child_object("Dispatcher", phys_statistics_collector::stat_category_engine, m_collision_dispatcher);
         }
         local_collector->pop_dir();
     }

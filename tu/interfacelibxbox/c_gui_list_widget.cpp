@@ -114,17 +114,17 @@ void c_gui_list_widget::update(unsigned long current_milliseconds)
     }
     bool has_previous = this->list_has_more_elements_preceeding();
     bool has_following = this->list_has_more_elements_following();
-    if (this->m_more_items_preceeding_bitmap != 0 && (this->m_current_scroll_direction == 2 || this->m_current_scroll_direction == 4)) {
+    if (this->m_more_items_preceeding_bitmap != 0 && (this->m_current_scroll_direction == _list_scroll_direction_backward || this->m_current_scroll_direction == _list_scroll_direction_page_previous)) {
         ((c_gui_widget *)this->m_more_items_preceeding_bitmap)->start_animation_at_time((e_animation_state)(20 + !has_previous), (unsigned long)-1, false);
     }
-    if (this->m_more_items_following_bitmap != 0 && (this->m_current_scroll_direction == 1 || this->m_current_scroll_direction == 3)) {
+    if (this->m_more_items_following_bitmap != 0 && (this->m_current_scroll_direction == _list_scroll_direction_forward || this->m_current_scroll_direction == _list_scroll_direction_page_next)) {
         ((c_gui_widget *)this->m_more_items_following_bitmap)->start_animation_at_time((e_animation_state)(20 + !has_following), (unsigned long)-1, false);
     }
 #if !defined(_XBOX) || defined(__clang__)
     list_indicator_end_no_additional_items(this->m_more_items_preceeding_bitmap, has_previous);
     list_indicator_end_no_additional_items(this->m_more_items_following_bitmap, has_following);
 #endif
-    this->m_current_scroll_direction = 0;
+    this->m_current_scroll_direction = _list_scroll_direction_none;
     if (this->m_is_submenu_needs_disposal) {
         c_gui_list_widget *submenu = gui_widget_get_parent_list(this);
         c_gui_screen_widget *submenu_screen = ((c_gui_widget *)submenu)->get_parent_screen();
@@ -166,10 +166,10 @@ bool c_gui_list_widget::handle_grid_tab(c_gui_list_item_widget *current_item, e_
             limit = 0;
         }
         switch (event_type) {
-        case 1: row--; break;
-        case 3: row++; break;
-        case 2: column--; break;
-        case 4: column++; break;
+        case _event_type_tab_up: row--; break;
+        case _event_type_tab_down: row++; break;
+        case _event_type_tab_left: column--; break;
+        case _event_type_tab_right: column++; break;
         }
         bool wrap = (_rotl(this->m_definition.flags, 32 - s_list_widget_definition::_list_wraps_bit) & 1) != 0;
         if (wrap) {
@@ -178,27 +178,27 @@ bool c_gui_list_widget::handle_grid_tab(c_gui_list_item_widget *current_item, e_
             if (row < 0 || row >= maximum_row || column < 0 || column >= row_length
                 || row * columns + column < 0 || row * columns + column >= count) {
                 switch (event_type) {
-                case 1:
+                case _event_type_tab_up:
                     row = maximum_row - 1;
                     if (row * columns + column >= count)
                         row--;
                     break;
-                case 3:
+                case _event_type_tab_down:
                     row = 0;
                     break;
-                case 2:
+                case _event_type_tab_left:
                     column = row_length - 1;
                     if (row * columns + column >= count)
                         column = count % columns - 1;
                     break;
-                case 4:
+                case _event_type_tab_right:
                     column = 0;
                     break;
                 }
             }
         }
         int index = row * columns + (int)this->m_scroll_position + column;
-        if (event_type == 3 && index >= limit) {
+        if (event_type == _event_type_tab_down && index >= limit) {
             int last = limit - 1;
             if (index < (last / columns + 1) * columns)
                 index = last;
@@ -432,7 +432,7 @@ bool c_gui_list_widget::invoke_submenu(const s_list_widget_block *submenu_defini
         }
         if (data) {
             c_gui_widget *item = (c_gui_widget *)((c_gui_widget *)submenu)->get_deepest_widget_that_can_receive_focus();
-            if (item && item->type == 5 && item->m_parent.get_value() == (c_gui_widget *)submenu) {
+            if (item && item->type == _gui_list_item && item->m_parent.get_value() == (c_gui_widget *)submenu) {
                 screen->transfer_focus_without_animations((c_gui_widget *)item, true, false);
                 submenu->post_initialize();
                 this->start_animation_at_time(_load_submenu_focused, (unsigned long)-1, false);
@@ -470,7 +470,7 @@ void c_gui_list_widget::get_child_list_item_widget_bounds(real_rectangle2d *max_
     for (c_gui_widget *list_item = this->m_children.get_value(); list_item;
         list_item = list_item->m_next.get_value())
     {
-        if (list_item->type == 5) {
+        if (list_item->type == _gui_list_item) {
             for (c_gui_widget *child = list_item->m_children.get_value(); child;
                 child = child->m_next.get_value())
             {
@@ -497,11 +497,11 @@ void c_gui_list_widget::get_child_list_item_text_bounds(c_font_cache_base *font_
     for (c_gui_widget *list_item = this->m_children.get_value(); list_item;
         list_item = list_item->m_next.get_value())
     {
-        if (list_item->type == 5) {
+        if (list_item->type == _gui_list_item) {
             for (c_gui_widget *child = list_item->m_children.get_value(); child;
                 child = child->m_next.get_value())
             {
-                if (child->type == 0) {
+                if (child->type == _gui_text) {
                     c_gui_widget *text_widget = child;
                     rectangle2d text_bounds;
                     if (((c_gui_text_widget *)text_widget)->get_text_bounds(font_cache, &text_bounds)) {
@@ -672,13 +672,13 @@ bool c_gui_list_widget::handle_tab(const c_controller_input_message *message)
     c_gui_screen_widget *screen = this->get_parent_screen();
     c_gui_widget *focused = list_tab_focused_widget(screen);
     if ((void *)m_submenu_item == 0 && get_enabled() && focused != 0 &&
-        focused->m_type == 5 && gui_widget_get_parent_list(focused) == this)
+        focused->m_type == _gui_list_item && gui_widget_get_parent_list(focused) == this)
     {
         c_gui_list_item_widget *item = (c_gui_list_item_widget *)focused;
         if (m_definition.rows == 0 || m_definition.rows == 1) {
             int event = message->get_event_type();
             int component = message->get_component();
-            if (event == 13 && !list_tab_scrolls_horizontally(this) && (component == 6 || component == 7)) {
+            if (event == 13 && !list_tab_scrolls_horizontally(this) && (component == _controller_component_button_left_trigger || component == _controller_component_button_right_trigger)) {
                 handled = handle_tab_direction(item, (e_list_scroll_direction)((component - 6 == 0) + 3));
             } else if (!list_tab_scrolls_horizontally(this)) {
                 switch (event) {
@@ -695,8 +695,8 @@ bool c_gui_list_widget::handle_tab(const c_controller_input_message *message)
             if (!list_tab_scrolls_horizontally(this)) {
                 int event = message->get_event_type();
                 int component = message->get_component();
-                if (event == 13 && (component == 6 || component == 7))
-                    handle_tab_direction(item, (component == 6) ? _list_scroll_direction_page_previous : _list_scroll_direction_page_next);
+                if (event == 13 && (component == _controller_component_button_left_trigger || component == _controller_component_button_right_trigger))
+                    handle_tab_direction(item, (component == _controller_component_button_left_trigger) ? _list_scroll_direction_page_previous : _list_scroll_direction_page_next);
             }
             handled = handle_grid_tab(item, message->get_event_type());
         }

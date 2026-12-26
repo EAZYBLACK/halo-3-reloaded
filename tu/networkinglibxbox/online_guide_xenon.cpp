@@ -281,7 +281,7 @@ __forceinline c_string_verify_task::c_string_verify_task()
 
 __forceinline void c_string_verify_task::initialize_strings()
 {
-    m_language = 0;
+    m_language = _language_english;
     for (long string_index = 0; string_index < 4; string_index++)
     {
         memset(m_strings_to_verify[string_index], 0, sizeof(m_strings_to_verify[string_index]));
@@ -705,7 +705,7 @@ bool online_guide_can_join(void)
     bool result = true;
     bool tr10;
     tr10 = game_globals != 0 && (game_globals->initializing || game_globals->map_active);
-    if (tr10 && game_globals->options.game_mode == 1 && g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_gui__carnage_report) != 0)
+    if (tr10 && game_globals->options.game_mode == 1 && g_window_manager.get_screen_by_name(_console_window, _string_id_gui__carnage_report) != 0)
         result = false;
     return result;
 }
@@ -779,18 +779,18 @@ extern "C" void online_guide_update_get_service_record(void)
             g_online_service_record_manager.current_service_record.m_buffer = 0;
             g_online_service_record_manager.current_service_record.m_buffer_length = 0;
             g_online_service_record_manager.current_service_record_refresh_milliseconds = now;
-            g_online_service_record_manager.m_last_download_status = 0;
+            g_online_service_record_manager.m_last_download_status = _http_download_status_none;
         }
         long state = g_online_service_record_manager.m_last_download_status;
         if (state == 2)
         {
             c_online_service_record *session_data = 0;
             if (g_online_service_record_manager.m_current_service_record_xuid == g_online_guide_globals.xuid &&
-                g_online_service_record_manager.downloader.get_download_status() == 2)
+                g_online_service_record_manager.downloader.get_download_status() == _http_download_status_succeeded)
             {
                 session_data = &g_online_service_record_manager.current_service_record;
             }
-            c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_gui__in_progress);
+            c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__in_progress);
             if (g_online_guide_globals.service_record_mode == 1)
             {
                 void *identity = network_blf_buffer_reader_find_chunk(
@@ -807,12 +807,12 @@ extern "C" void online_guide_update_get_service_record(void)
             }
             if (screen != 0)
             {
-                screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+                screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             }
         }
         else if (state == 3 || state == 4)
         {
-            c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_gui__in_progress);
+            c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__in_progress);
             if (g_online_guide_globals.service_record_mode == 1)
             {
                 g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__guide_could_not_get_service_record, 0, 0, g_online_guide_globals.controller_index, false, true);
@@ -823,7 +823,7 @@ extern "C" void online_guide_update_get_service_record(void)
             }
             if (screen != 0)
             {
-                screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+                screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             }
         }
         else
@@ -905,8 +905,8 @@ void online_guide_update_get_game_details(void)
         transport_qos_delete(g_online_guide_globals.qos_attempt);
     }
     if (old_state != 0 && g_online_guide_globals.player_details_pending == 0) {
-        c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_gui__in_progress);
+        c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__in_progress);
         if (screen)
-            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+            screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
     }
 }

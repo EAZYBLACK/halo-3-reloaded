@@ -117,7 +117,7 @@ bool c_gui_screen_maximum_party_size::handle_controller_input_message(const c_co
     long event_type = message->get_event_type();
     long component = message->get_component();
     bool handled = 0;
-    if (event_type == 13 && component == 0) {
+    if (event_type == _event_type_button_press && component == _controller_component_button_a) {
         c_gui_widget *focused = get_focused_widget();
         c_gui_widget *item = focused && focused->get_type() == _gui_list_item ? focused : 0;
         c_gui_list_widget *list = item ? gui_widget_get_parent_list(item) : 0;
@@ -135,7 +135,7 @@ bool c_gui_screen_maximum_party_size::handle_controller_input_message(const c_co
                         if (value > 0 && value <= 16)
                             network_squad_session_set_maximum_player_count(value);
                     }
-                    transition_out_with_transition_type(0, _screen_transition_type_normal);
+                    transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
                 }
             }
         }

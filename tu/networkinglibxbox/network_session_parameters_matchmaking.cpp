@@ -12,6 +12,7 @@
 #include "memory/bitstream.h"
 #include "math/integer_math.h"
 #include "networking/session/network_session_parameters_matchmaking.h"
+#include "game/multiplayer_game_hopper_download_storage.h"
 
 
 struct s_game_context;
@@ -136,7 +137,7 @@ bool matchmaking_hopper_list_decode_function(c_bitstream *bitstream, void *updat
         char *name = h->name;
         bitstream->read_string("name", name, 32);
     }
-    result = result && list->hopper_load_status >= 0 && list->hopper_load_status < 4;
+    result = result && list->hopper_load_status >= 0 && list->hopper_load_status < k_network_file_load_count;
     result = result && !bitstream->error_occurred();
     return result;
 }
@@ -230,9 +231,9 @@ bool matchmaking_hopper_decode_function(c_bitstream *bitstream, void *update_mes
     hopper->restrict_open_channel = bitstream->read_bool("restrict_open_channel");
     bool success = true;
     success = success && !bitstream->error_occurred();
-    success = success && hopper->pre_match_voice_configuration >= 0 && hopper->pre_match_voice_configuration < 4;
-    success = success && hopper->in_match_voice_configuration >= 0 && hopper->in_match_voice_configuration < 4;
-    success = success && hopper->post_match_voice_configuration >= 0 && hopper->post_match_voice_configuration < 4;
+    success = success && hopper->pre_match_voice_configuration >= 0 && hopper->pre_match_voice_configuration < k_hopper_voice_configuration_count;
+    success = success && hopper->in_match_voice_configuration >= 0 && hopper->in_match_voice_configuration < k_hopper_voice_configuration_count;
+    success = success && hopper->post_match_voice_configuration >= 0 && hopper->post_match_voice_configuration < k_hopper_voice_configuration_count;
     return success;
 }
 

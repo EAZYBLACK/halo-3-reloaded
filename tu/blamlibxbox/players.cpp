@@ -220,6 +220,7 @@
 #include "game/game_state_procs_types.h"
 #include "units/unit_seat_flags.h"
 #include "game/game_skull_types.h"
+#include "effects/effect_deterministic_types.h"
 
 
 // @address 0xa91c8 ?player_build_aiming_vector_from_facing@@YAXJPBTreal_euler_angles2d@@PATreal_vector3d@@@Z
@@ -959,7 +960,7 @@ extern "C" void player_teleport_on_bsp_switch(long player_index, long source_uni
             } while (unit_child_index != NONE);
             if (can_bring_vehicle && TEST_BIT(1 << object_get_type(unit_root_index), _object_type_vehicle)) {
                 bool usable = true;
-                if (vehicle_get_type(unit_root_index) == 5)
+                if (vehicle_get_type(unit_root_index) == _vehicle_type_turret)
                     usable = false;
                 if (usable) {
                     object_set_position_direct(unit_root_index, 0, facing, global_up3d, 0, false);
@@ -2100,7 +2101,7 @@ bool player_appearance_valid(const s_player_appearance *player_appearance)
         if (++color_index >= sizeof(player_appearance->change_color_index))
             break;
     }
-    valid = valid && player_appearance->player_model_choice >= 0 && player_appearance->player_model_choice < 2;
+    valid = valid && player_appearance->player_model_choice >= 0 && player_appearance->player_model_choice < k_player_model_choice_count;
     valid = valid && player_appearance->emblem_info.foreground_emblem_index < 80;
     valid = valid && player_appearance->emblem_info.background_emblem_index < 48;
     for (long model_index = 0; model_index < 2; model_index++) {
@@ -2157,8 +2158,8 @@ static __forceinline bool players_interaction_valid(const s_player_interaction *
 {
     bool valid = true;
     valid = valid && interaction != 0;
-    valid = valid && interaction->type < 11;
-    if (valid && interaction->type != 0)
+    valid = valid && interaction->type < k_player_interaction_count;
+    if (valid && interaction->type != _player_interaction_none)
         valid = valid && interaction->object_index != NONE;
     return valid;
 }
@@ -2176,8 +2177,8 @@ bool player_action_valid(player_action *action)
 {
     bool valid = true;
     valid = valid && action != 0;
-    valid = valid && action->control_context >= 0 && action->control_context < 2;
-    if (action->control_context == 1)
+    valid = valid && action->control_context >= 0 && action->control_context < k_player_action_control_context_count;
+    if (action->control_context == _player_action_control_context_unit)
         valid = valid && action->control_context_identifier < 16;
     else
         valid = valid && action->control_context_identifier == 255;
@@ -2385,7 +2386,7 @@ void player_set_configuration(long player_index, const s_player_configuration *c
     configuration.client.appearance.player_model_choice = mode;
     signed char model = configuration.client.campaign_difficulty_completed;
     if (model >= 0 && model < 9)
-        configuration.client.campaign_difficulty_completed = 4;
+        configuration.client.campaign_difficulty_completed = _campaign_progress_none;
     game_engine_player_prepare_to_change_team(player_index, configuration.host.team_index);
     player->configuration = configuration;
     wcsncmp(previous.host.name, player->configuration.host.name, 16);
@@ -2401,7 +2402,7 @@ unsigned char player_handle_interaction_press(long player_index, const s_player_
 {
     unsigned char result = false;
     player_datum *player = player_get(player_index);
-    if (interaction->type == 10 && ::player_interaction_exists(player_index, 2, interaction)) {
+    if (interaction->type == _player_interaction_flip_vehicle && ::player_interaction_exists(player_index, 2, interaction)) {
         unsigned char predicted = false;
         if (game_globals->options.game_simulation == 4)
             predicted = true;
@@ -2442,7 +2443,7 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
     action_request interact_request;
     action_request pickup_request;
     switch (interaction->type) {
-    case 3: {
+    case _player_interaction_touch_device: {
         if (!::player_interaction_exists(player_index, 400, interaction))
             break;
         bool predicted = result;
@@ -2465,9 +2466,9 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
         result = true;
         break;
     }
-    case 4:
-    case 5:
-    case 8: {
+    case _player_interaction_evict_from_vehicle:
+    case _player_interaction_enter_vehicle:
+    case _player_interaction_board_vehicle: {
         if (!::player_interaction_exists(player_index, 4099, interaction))
             break;
         short seat_index = interaction->seat_index;
@@ -2520,7 +2521,7 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
         }
         break;
     }
-    case 6: {
+    case _player_interaction_banned_vehicle_entrance: {
         long perspective = -1;
         s_chud_globals_definition *chud = ((s_chud_globals_definition *)chud_globals);
         for (;;) {
@@ -2543,7 +2544,7 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
         result = true;
         break;
     }
-    case 7: {
+    case _player_interaction_trade_weapon: {
         if (!::player_interaction_exists(player_index, 1, interaction))
             break;
         bool predicted = result;
@@ -2557,7 +2558,7 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
         result = action_submit(interaction->object_index, &interact_request);
         break;
     }
-    case 2: {
+    case _player_interaction_pick_up_equipment: {
         if (!::player_interaction_exists(player_index, 8, interaction))
             break;
         long object_index = interaction->object_index;
@@ -2670,7 +2671,7 @@ extern "C" bool player_consider_unit_interaction(long player_index, long unit_in
     bool result = false;
     if (player->unit_index != unit_index
         && (unsigned char)((object_get(unit_index)->damage_flags >> _object_dead_bit) & 1) == 0
-        && (object_get_type(unit_index) != 1 || !vehicle_is_flipped(unit_index))
+        && (object_get_type(unit_index) != _object_type_vehicle || !vehicle_is_flipped(unit_index))
         && !TEST_BIT(player->flags, _player_vehicle_entrance_ban_bit))
     {
         short seat_type = 0;
@@ -2687,10 +2688,10 @@ extern "C" bool player_consider_unit_interaction(long player_index, long unit_in
             memset(&interaction, 0, sizeof(interaction));
             switch (seat_type)
             {
-            case 3: interaction.type = 5; break;
-            case 1: interaction.type = 4; break;
-            case 4: interaction.type = 8; break;
-            case 2: interaction.type = 6; break;
+            case 3: interaction.type = _player_interaction_enter_vehicle; break;
+            case 1: interaction.type = _player_interaction_evict_from_vehicle; break;
+            case 4: interaction.type = _player_interaction_board_vehicle; break;
+            case 2: interaction.type = _player_interaction_banned_vehicle_entrance; break;
             }
             interaction.object_index = vehicle_index;
             interaction.seat_index = seat_index;
@@ -2726,7 +2727,7 @@ extern "C" bool player_consider_vehicle_interaction(long player_index, long vehi
                     && unit_can_access_object(unit_index, vehicle_index)) {
                     s_player_interaction interaction = {};
                     interaction.object_index = vehicle_index;
-                    interaction.type = 10;
+                    interaction.type = _player_interaction_flip_vehicle;
                     result = player_evaluate_interaction(player_index, &interaction, context);
                 }
             }
@@ -2764,7 +2765,7 @@ extern "C" bool player_consider_device_interaction(long player_index, long devic
     {
         s_player_interaction interaction;
         memset(&interaction, 0, sizeof(interaction));
-        interaction.type = 3;
+        interaction.type = _player_interaction_touch_device;
         interaction.object_index = device_index;
         result = player_evaluate_interaction(player_index, &interaction, context);
     }
@@ -2985,10 +2986,10 @@ void player_update_invisibility(long player_index)
         disable = true;
     if (game_globals->options.game_mode == 2 && game_engine_running()) {
         player = player_get(player_index); switch (player->player_traits.m_appearance.m_active_camo_setting) {
-        case 1: disable |= active; break;
-        case 2: enable = !active || held; maximum = 0.5f; disable = false; break;
-        case 3: enable = !active || held; maximum = 0.67f; disable = false; break;
-        case 4: hold = true; enable = !active || held != 1; disable = false; break;
+        case _active_camo_off: disable |= active; break;
+        case _active_camo_poor: enable = !active || held; maximum = 0.5f; disable = false; break;
+        case _active_camo_good: enable = !active || held; maximum = 0.67f; disable = false; break;
+        case _active_camo_invisible: hold = true; enable = !active || held != 1; disable = false; break;
         }
     }
     if (enable) {
@@ -4257,7 +4258,7 @@ extern "C" void player_examine_nearby_item(long player_index, long item_index)
         if (game_get_grenade_type_index_from_item_defintion(definition_index) != NONE) {
             bool can_pickup;
             if (game_globals->options.game_mode == 2)
-                can_pickup = player->player_traits.m_weapons.m_weapon_pickup_setting != 2;
+                can_pickup = player->player_traits.m_weapons.m_weapon_pickup_setting.get() != _weapon_pickup_disallowed;
             else
                 can_pickup = true;
             if (can_pickup) {
@@ -4275,7 +4276,7 @@ extern "C" void player_examine_nearby_item(long player_index, long item_index)
             long unit_index = player->unit_index;
             if (unit_can_pickup_equipment(unit_index, item_index)) {
                 long equipment_index = ((unit_datum *)object_get(unit_index))->unit.equipment_object_index;
-                if (equipment_definition_get_type(definition_index, 0) == 1) {
+                if (equipment_definition_get_type(definition_index, 0) == _equipment_type_multiplayer_powerup) {
                     if (game_simulation::game_is_predicted())
                         simulation_request_object_refresh(item_index);
                     else
@@ -4295,7 +4296,7 @@ extern "C" void player_examine_nearby_item(long player_index, long item_index)
             && pickup_result.can_pick_up[0]
             && player_should_auto_pickup_weapon(player_index, item_index)) {
             if (game_simulation::game_is_predicted()) {
-                simulation_request_pickup_weapon(player->unit_index, item_index, 3);
+                simulation_request_pickup_weapon(player->unit_index, item_index, _unit_add_weapon_as_primary_weapon);
             } else {
                 s_weapon_swap_request swap_request;
                 memset(&swap_request, 0, sizeof(swap_request));
@@ -4327,8 +4328,8 @@ void player_examine_nearby_objects(long player_index)
                 long object_type = object->object_type;
                 switch (object_type)
                 {
-                case 2:
-                case 3:
+                case _object_type_weapon:
+                case _object_type_equipment:
                     player_examine_nearby_item(player_index, object_index);
                     break;
                 }
@@ -4362,7 +4363,7 @@ extern "C" bool player_consider_biped_interaction(long player_index, long biped_
         {
             s_player_interaction interaction;
             memset(&interaction, 0, sizeof(interaction));
-            interaction.type = 7;
+            interaction.type = _player_interaction_trade_weapon;
             interaction.object_index = biped_index;
             result = player_evaluate_interaction(player_index, &interaction, context);
         }
@@ -4425,7 +4426,7 @@ bool player_try_to_swap_weapons(long player_index, bool primary_weapon, const s_
 {
     player_datum *player = player_get(player_index);
     bool result = false;
-    if ((interaction->type == 1 || interaction->type == 9) && player_interaction_exists(player_index, 4, interaction)) {
+    if ((interaction->type == _player_interaction_pick_up_weapon || interaction->type == _player_interaction_pick_up_multiplayer_weapon) && player_interaction_exists(player_index, 4, interaction)) {
         long weapon_index = interaction->object_index;
         unit_weapon_pickup_result pickup;
         if (((unit_datum *)object_get(weapon_index))->unit.actor_index == NONE &&
@@ -4520,14 +4521,21 @@ static __forceinline long players_submit_seconds_to_ticks(float seconds)
 {
     return (long)(seconds * (float)game_time_globals->tick_rate + 0.5f);
 }
+enum e_player_suppress_action_type_enum
+{
+    _action_type_primary = 0,
+    _action_type_secondary,
+    _action_type_tertiary
+};
+
 static __forceinline void player_suppress_action(long player_index, long action_type)
 {
     player_datum *player = player_get(player_index);
     switch (action_type) {
-    case 0:
+    case _action_type_primary:
         player->flags |= FLAG(_player_action_suppress_primary_bit);
         break;
-    case 1: {
+    case _action_type_secondary: {
         long user_index = player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(player_index)];
         player->flags |= FLAG(_player_action_suppress_secondary_bit);
         if (user_index != NONE) {
@@ -4538,7 +4546,7 @@ static __forceinline void player_suppress_action(long player_index, long action_
         }
         break;
     }
-    case 2:
+    case _action_type_tertiary:
         player->flags |= FLAG(_player_action_suppress_tertiary_bit);
         break;
     }
@@ -4598,19 +4606,19 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
 #endif
 
     if (TEST_BIT(action->action_flags, _player_action_primary_initiate_bit) && player_handle_interaction_press(player_index, &action->action_context.interaction)) {
-        player_suppress_action(player_index, 0);
+        player_suppress_action(player_index, _action_type_primary);
         action->action_flags &= ~FLAG(_player_action_primary_initiate_bit);
     }
     if (TEST_BIT(action->action_flags, _player_action_primary_held_bit) && player_handle_interaction_held(player_index, &action->action_context.interaction)) {
-        player_suppress_action(player_index, 0);
+        player_suppress_action(player_index, _action_type_primary);
         action->action_flags &= ~FLAG(_player_action_primary_held_bit);
     }
     if (TEST_BIT(action->action_flags, _player_action_primary_held_bit) && player_try_to_swap_weapons(player_index, true, &action->action_context.interaction)) {
-        player_suppress_action(player_index, 0);
+        player_suppress_action(player_index, _action_type_primary);
         action->action_flags &= ~FLAG(_player_action_primary_held_bit);
     }
     if (TEST_BIT(action->action_flags, _player_action_secondary_held_bit) && player_try_to_swap_weapons(player_index, false, &action->action_context.interaction)) {
-        player_suppress_action(player_index, 1);
+        player_suppress_action(player_index, _action_type_secondary);
         action->action_flags &= ~FLAG(_player_action_primary_held_bit);
     }
 
@@ -4639,7 +4647,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
         else if (TEST_BIT(drop_mask, 1) && player_try_to_drop_weapon(player_index, false))
             success = true;
         if (success) {
-            player_suppress_action(player_index, 2);
+            player_suppress_action(player_index, _action_type_tertiary);
             action->action_flags &= ~FLAG(_player_action_tertiary_release_bit);
         }
     }
@@ -4687,7 +4695,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
                     success = action_submit(unit_index, _action_vehicle_exit);
                 }
                 if (success) {
-                    player_suppress_action(player_index, 0);
+                    player_suppress_action(player_index, _action_type_primary);
                     action->action_flags &= ~(FLAG(_player_action_primary_initiate_bit) | FLAG(_player_action_primary_held_bit));
                 }
             }
@@ -5132,7 +5140,7 @@ void players_update_before_game(const simulation_update *update)
                     player_training_examine_action(player_index, &local_action);
                     if (!game_engine_is_player_in_edit_mode(player_index, 0, 0))
                         player_submit_actions(player_index, player->unit_index, &local_action);
-                    if (local_action.control_context == 1 && local_action.control_context_identifier == unit->unit.control_context_identifier)
+                    if (local_action.control_context == _player_action_control_context_unit && local_action.control_context_identifier == unit->unit.control_context_identifier)
                         player_submit_control(player_index, player->unit_index, &local_action);
                 } else if (unit->unit.actor_index == NONE) {
                     players_update_unit_control_maintain(player->unit_index);
@@ -5199,7 +5207,7 @@ void players_update_after_game(const struct simulation_update *)
             if (player->unit_index != NONE && effect_index != NONE) {
                 long tag_storage;
                 c_tag_index *tag = new (&tag_storage) c_tag_index(effect_index);
-                effect_new_from_object(*tag, NULL, 0, player->unit_index, 0.0f, 0.0f, NULL, NULL, 1);
+                effect_new_from_object(*tag, NULL, 0, player->unit_index, 0.0f, 0.0f, NULL, NULL, _effect_deterministic);
             }
             player->flags &= ~FLAG(_player_play_coop_spawn_effect_bit);
         }
@@ -6610,7 +6618,7 @@ bool player_consider_weapon_interaction(long player_index, long weapon_index, s_
                 SET_BIT(flags, _player_pick_up_weapon_secondary_swap_bit, true);
             s_player_interaction interaction;
             memset(&interaction, 0, sizeof(interaction));
-            interaction.type = multiplayer_weapon ? 9 : 1;
+            interaction.type = multiplayer_weapon ? _player_interaction_pick_up_multiplayer_weapon : _player_interaction_pick_up_weapon;
             interaction.object_index = weapon_index;
             interaction.pick_up_flags = (unsigned char)flags;
             result = player_evaluate_interaction(player_index, &interaction, context);
@@ -6663,7 +6671,7 @@ static __forceinline bool players_consider_equipment_interaction(const long &pla
                 s_player_interaction interaction;
                 memset(&interaction, 0, sizeof(interaction));
                 interaction.object_index = equipment_index;
-                interaction.type = 2;
+                interaction.type = _player_interaction_pick_up_equipment;
                 result = player_evaluate_interaction(player_index, &interaction, context);
                 if (result && !unit_can_access_object(player->unit_index, equipment_index))
                 {
@@ -6806,22 +6814,22 @@ void player_find_action_context(long player_index, s_player_action_context *out_
                     continue;
                 switch (object_type)
                 {
-                case 2:
+                case _object_type_weapon:
                     player_consider_weapon_interaction(player_index, object_indices[index], out_action_context);
                     break;
-                case 3:
+                case _object_type_equipment:
                     player_consider_equipment_interaction(player_index, object_indices[index], out_action_context);
                     break;
-                case 4:
-                case 8:
+                case _object_type_terminal:
+                case _object_type_control:
                     player_consider_device_interaction(player_index, object_indices[index], out_action_context);
                     break;
-                case 1:
+                case _object_type_vehicle:
                     player_consider_vehicle_interaction(player_index, object_indices[index], out_action_context);
                     ignore_child_mask |= 2;
                     consider_children = true;
                     break;
-                case 0:
+                case _object_type_biped:
                     player_consider_biped_interaction(player_index, object_indices[index], out_action_context);
                     break;
                 default:
@@ -6965,7 +6973,7 @@ extern "C" void equipment_throw_release(long unit_handle, long premature, const 
             c_tag_index *effect_pointer = &effect;
             new (effect_pointer) c_tag_index(effect_index);
             effect_new_from_point_vector(*effect_pointer, &position, &aiming, &global_identity4x3->up,
-                1, 1, 0, 0);
+                _match_all_markers, _effect_deterministic, 0, 0);
         }
         if (definition != 0) {
             long sound_index = definition->activate_sound_index;

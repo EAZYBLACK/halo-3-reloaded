@@ -135,19 +135,19 @@ static void biped_update_choose_seat_and_state_from_physics_animation_state(long
         *seat_desired = 0x1dc;
     if (*state_desired == 12) {
         switch (animation_state) {
-        case 1: *state_desired = 12; break;
-        case 2: *state_desired = 24; break;
-        case 3: *state_desired = 23; break;
-        case 4: *state_desired = 21; break;
-        case 5: *state_desired = 22; break;
-        case 6: *state_desired = 66; break;
-        case 7: *state_desired = 65; break;
-        case 8: *state_desired = 63; break;
-        case 9: *state_desired = 64; break;
+        case s_character_physics_update_output_datum::_state_idle: *state_desired = 12; break;
+        case s_character_physics_update_output_datum::_state_move_right: *state_desired = 24; break;
+        case s_character_physics_update_output_datum::_state_move_left: *state_desired = 23; break;
+        case s_character_physics_update_output_datum::_state_move_front: *state_desired = 21; break;
+        case s_character_physics_update_output_datum::_state_move_back: *state_desired = 22; break;
+        case s_character_physics_update_output_datum::_state_stunned_move_right: *state_desired = 66; break;
+        case s_character_physics_update_output_datum::_state_stunned_move_left: *state_desired = 65; break;
+        case s_character_physics_update_output_datum::_state_stunned_move_front: *state_desired = 63; break;
+        case s_character_physics_update_output_datum::_state_stunned_move_back: *state_desired = 64; break;
         case s_character_physics_update_output_datum::_state_climb_up: *state_desired = 29; break;
         case s_character_physics_update_output_datum::_state_climb_down: *state_desired = 30; break;
         }
-        if (animation_state != 0)
+        if (animation_state != s_character_physics_update_output_datum::_state_none)
             *state_is_urgent = physics_state_urgent;
     }
 }

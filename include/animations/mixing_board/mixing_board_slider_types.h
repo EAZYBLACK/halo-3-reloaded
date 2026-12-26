@@ -9,6 +9,15 @@
 #include "animations/mixing_board/channels/channel_base.h"
 #include "animations/mixing_board/mixing_board_definition.h"
 
+enum e_mixing_board_component_type
+{
+    _mixing_board_slider = 0,
+    _mixing_board_animation_channel,
+    _mixing_board_auxilary_channel,
+    _mixing_board_aiming_channel,
+    _mixing_board_facial_animation_channel
+};
+
 extern "C" const t_short_fixed<13> k_mixing_board_slider_targets[4];
 extern "C" const float literal_256_0f;
 

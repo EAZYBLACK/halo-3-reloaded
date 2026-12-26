@@ -1,6 +1,15 @@
 #ifndef PHYSICS_HAVOK_MEMORY_H
 #define PHYSICS_HAVOK_MEMORY_H
 
+enum e_havok_memory_condition_type
+{
+    _havok_memory_condition_type_green = 0,
+    _havok_memory_condition_type_yellow,
+    _havok_memory_condition_type_orange,
+    _havok_memory_condition_type_red,
+    k_havok_memory_condition_type_count
+};
+
 // Functions defined in tu/blamlibxbox/havok_memory.cpp.
 
 struct s_data_array;

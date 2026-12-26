@@ -201,14 +201,14 @@ bool c_active_transfers_datasource::get_string_id_value(long element_handle, lon
                 *value = -1;
                 switch (transfer->status_state)
                 {
-                case 1: *value = _string_id_gui__upload_pending; break;
-                case 2: *value = _string_id_gui__preparing_before_upload; break;
-                case 3:
-                case 4: *value = _string_id_gui__uploading; break;
-                case 5: *value = _string_id_gui__download_pending; break;
-                case 6: *value = _string_id_gui__downloading; break;
-                case 7:
-                case 8: *value = _string_id_gui__preparing_after_download; break;
+                case _queued_work_item_status_state_upload_queued: *value = _string_id_gui__upload_pending; break;
+                case _queued_work_item_status_state_upload_compressing: *value = _string_id_gui__preparing_before_upload; break;
+                case _queued_work_item_status_state_upload_compressed:
+                case _queued_work_item_status_state_upload_uploading: *value = _string_id_gui__uploading; break;
+                case _queued_work_item_status_state_download_queued: *value = _string_id_gui__download_pending; break;
+                case _queued_work_item_status_state_download_downloading: *value = _string_id_gui__downloading; break;
+                case _queued_work_item_status_state_download_downloaded:
+                case _queued_work_item_status_state_download_decompressing: *value = _string_id_gui__preparing_after_download; break;
                 }
                 result = *value != -1;
                 break;
@@ -338,7 +338,7 @@ void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
                 _gui_bitmap, _string_id_gui__transfers);
             if (icon != 0)
                 icon->set_sprite_frame(frame);
-            gui_start_menu_hq_transfers_set_child_flag(item, _gui_bitmap, _string_id_gui__transfers, valid && status.status_state != 1 && status.status_state != 5);
+            gui_start_menu_hq_transfers_set_child_flag(item, _gui_bitmap, _string_id_gui__transfers, valid && status.status_state != _queued_work_item_status_state_upload_queued && status.status_state != _queued_work_item_status_state_download_queued);
             if (progress_bitmap != 0)
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(progress_bitmap, data, item->get_element_handle(), 1);
         }

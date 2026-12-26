@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include "networking/transport/transport_security.h"
 #include "networking/transport/transport_address.h"
+#include "networking/transport/transport_platform_types.h"
 
 struct in_addr;
 
@@ -23,7 +24,7 @@ bool transport_secure_address_retrieve(const transport_address *usable_address, 
     if (usable_address->address_length == 4) {
         ipv4_address = usable_address->address.ipv4_address;
         if (ipv4_address != 0) {
-            if (address_platform != 0) {
+            if (address_platform != _transport_platform_xenon) {
                 memset(secure_address, 0, sizeof(*secure_address));
                 memcpy(secure_address, &ipv4_address, sizeof(ipv4_address));
                 result = 1;

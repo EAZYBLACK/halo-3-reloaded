@@ -129,16 +129,16 @@ bool c_gui_file_share_selected_item_datasource::initialize(long name)
     bool result = false;
     m_name = name;
     m_item_count = 0;
-    if (m_file_share_slot.file_state == 2) {
+    if (m_file_share_slot.file_state == _file_share_slot_state_ready) {
         if (m_user_is_slot_administrator) {
-            if (m_file_share_slot.description.metadata.file_type == 13) {
+            if (m_file_share_slot.description.metadata.file_type == _saved_game_screen_shot) {
                 m_items[m_item_count++] = _string_id_gui__screenshots_preview;
             }
             m_items[m_item_count++] = _string_id_gui__recommend;
             m_items[m_item_count++] = _string_id_gui__download;
             m_items[m_item_count++] = _string_id_gui__delete;
         } else {
-            if (m_file_share_slot.description.metadata.file_type == 13) {
+            if (m_file_share_slot.description.metadata.file_type == _saved_game_screen_shot) {
                 m_items[m_item_count++] = _string_id_gui__screenshots_preview;
             }
             m_items[m_item_count++] = _string_id_gui__download;
@@ -219,7 +219,7 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::dispose()
         deleter->m_user_xuid = 0;
         deleter->m_share_xuid = 0;
         deleter->m_slot_index = -1;
-        deleter->m_request_result = 3;
+        deleter->m_request_result = _network_http_request_result_reset;
     }
     if (m_keyboard_task->busy()) {
         overlapped_task_terminate(m_keyboard_task);
@@ -254,12 +254,12 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
             char *name = deleter->m_server_identifier;
             strncpy(name, m_file_share_slot.server_identifier, 33);
             name[32] = 0;
-            deleter->m_request_result = 0;
+            deleter->m_request_result = _network_http_request_result_pending;
         }
         handled = true;
         break;
     case _string_id_gui_dialog__file_share_name_conflict:
-        m_prepare_to_download_state = 0;
+        m_prepare_to_download_state = _prepare_to_download_state_none;
         switch (message->get_dialog_result()) {
         case _gui_dialog_choice_first: {
             title[0] = 0;
@@ -273,7 +273,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
             m_keyboard_task->m_maximum_input_characters = 16;
             m_keyboard_task->m_character_flags = (FLAG(_virtual_keyboard_default_bit) | FLAG(_virtual_keyboard_highlight_initial_text_bit));
             if (overlapped_task_start_internal(m_keyboard_task, k_file_share_keyboard_task_name, 364))
-                m_prepare_to_download_state = 6;
+                m_prepare_to_download_state = _prepare_to_download_state_waiting_on_vkeyboard;
             else
                 m_keyboard_task->reset();
             break;
@@ -292,12 +292,12 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
             c_online_file_manager::get()->enqueue_for_transfer(_queued_work_item_type_download, &description,
                 "", m_file_share_slot.server_identifier,
                 m_owner_xuid, m_share_xuid, m_slot_index, false);
-            m_prepare_to_download_state = 0;
-            transition_out_with_transition_type(0, _screen_transition_type_normal);
+            m_prepare_to_download_state = _prepare_to_download_state_none;
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             break;
         }
         default:
-            m_prepare_to_download_state = 0;
+            m_prepare_to_download_state = _prepare_to_download_state_none;
             break;
         }
         handled = true;
@@ -356,7 +356,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_list_it
             switch (selected) {
             case _string_id_gui__recommend:
                 gui_start_menu_hq_service_record_file_share_item_selected_recommend_file(this);
-                transition_out_with_transition_type(0, _screen_transition_type_normal);
+                transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
                 break;
             case _string_id_gui__delete: {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
@@ -382,7 +382,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_list_it
                 } else if (allowed) {
                     copy_file_share_name(
                         m_requested_display_name, m_file_share_slot.description.metadata.display_name);
-                    m_prepare_to_download_state = 3;
+                    m_prepare_to_download_state = _prepare_to_download_state_download_running;
                 } else {
                     g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__content_download_not_allowed, 0, 0, controller, false, true);
                 }
@@ -394,7 +394,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_list_it
                 } else if (allowed) {
                     copy_file_share_name(
                         m_requested_display_name, m_file_share_slot.description.metadata.display_name);
-                    m_prepare_to_download_state = 4;
+                    m_prepare_to_download_state = _prepare_to_download_state_preview_running;
                 } else {
                     g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__content_download_not_allowed, 0, 0, controller, false, true);
                 }
@@ -617,8 +617,8 @@ static __forceinline bool file_share_item_selected_online(e_controller_index con
 
 static __forceinline void file_share_selected_screen_dismiss(c_gui_start_menu_hq_service_record_file_share_item_selected *screen)
 {
-    screen->m_prepare_to_download_state = 0;
-    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+    screen->m_prepare_to_download_state = c_gui_start_menu_hq_service_record_file_share_item_selected::_prepare_to_download_state_none;
+    screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
 }
 
 static __forceinline wchar_t *file_share_item_selected_ustrncpy(wchar_t *dest, const wchar_t *source, long count)
@@ -635,20 +635,20 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_update
 {
     switch (screen->m_prepare_to_download_state)
     {
-    case 6:
+    case c_gui_start_menu_hq_service_record_file_share_item_selected::_prepare_to_download_state_waiting_on_vkeyboard:
     {
         if (!screen->m_keyboard_task || screen->m_keyboard_task->busy()) return;
-        if (screen->m_keyboard_task->get_task_state() == 4)
+        if (screen->m_keyboard_task->get_task_state() == _overlapped_task_state_succeeded)
         {
             file_share_item_selected_ustrncpy(screen->m_requested_display_name, screen->m_keyboard_task->m_result_text_buffer, 16);
-            screen->m_prepare_to_download_state = 3;
+            screen->m_prepare_to_download_state = c_gui_start_menu_hq_service_record_file_share_item_selected::_prepare_to_download_state_download_running;
         }
-        else screen->m_prepare_to_download_state = 0;
+        else screen->m_prepare_to_download_state = c_gui_start_menu_hq_service_record_file_share_item_selected::_prepare_to_download_state_none;
         screen->m_keyboard_task->reset();
         screen->m_keyboard_task->m_controller_index = k_no_controller;
         return;
     }
-    case 4:
+    case c_gui_start_menu_hq_service_record_file_share_item_selected::_prepare_to_download_state_preview_running:
     {
         s_online_file_description description = screen->m_file_share_slot.description;
         description.overwrite_if_needed = false;
@@ -668,7 +668,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_update
         file_share_selected_screen_dismiss(screen);
         return;
     }
-    case 3:
+    case c_gui_start_menu_hq_service_record_file_share_item_selected::_prepare_to_download_state_download_running:
     {
         e_saved_game_file_type file_type = (e_saved_game_file_type)screen->m_file_share_slot.description.metadata.file_type;
         e_game_content_type type = saved_game_file_type_to_game_content_type(file_type);
@@ -686,7 +686,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_update
                 e_controller_index active = screen->get_any_responding_controller();
                 c_load_dialog_screen_message *dialog = new (memory) c_load_dialog_screen_message(active,
                     screen->get_render_window(), name, _string_id_gui_dialog__file_share_name_conflict, name);
-                if (dialog) { dialog->m_parent_screen_index = screen->get_screen_index(); ::user_interface_messaging_post(dialog); screen->m_prepare_to_download_state = 5; }
+                if (dialog) { dialog->m_parent_screen_index = screen->get_screen_index(); ::user_interface_messaging_post(dialog); screen->m_prepare_to_download_state = c_gui_start_menu_hq_service_record_file_share_item_selected::_prepare_to_download_state_waiting_on_dialog; }
             }
             return;
         }
@@ -738,12 +738,12 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
         else
         {
             if (child)
-                child->transition_out_with_transition_type(0, _screen_transition_type_normal);
+                child->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             c_online_file_manager *manager = c_online_file_manager::get();
             manager->m_upload_directory_dirty = false;
             manager->m_active_transfer_tracker.m_need_refresh = true;
             manager->m_active_transfer_tracker.m_file_share_changed_dirty_token++;
-            transition_out_with_transition_type(0, _screen_transition_type_normal);
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             m_deletion_running = false;
         }
     }
@@ -752,10 +752,10 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
     if ((state == 1 || state == 2) && !m_friends_enumerator.busy())
     {
         bool was_upload = state == 2;
-        m_prepare_to_download_state = 0;
+        m_prepare_to_download_state = _prepare_to_download_state_none;
         c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _string_id_gui__in_progress));
         if (child)
-            child->transition_out_with_transition_type(0, _screen_transition_type_normal);
+            child->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         if (m_friends_enumerator.get_task_state() != _overlapped_task_state_succeeded)
         {
             g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__content_download_friends_check_failed, 0, 0, m_friends_enumerator.get_controller_index(), false, true);
@@ -780,8 +780,8 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
             if (found)
             {
                 file_share_item_selected_ustrncpy(m_requested_display_name, m_file_share_slot.description.metadata.display_name, 16);
-                m_prepare_to_download_state = was_upload ? 4 : 3;
-                transition_out_with_transition_type(0, _screen_transition_type_normal);
+                m_prepare_to_download_state = was_upload ? _prepare_to_download_state_preview_running : _prepare_to_download_state_download_running;
+                transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             }
             else
             {
@@ -795,5 +795,5 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
 
     bool online = file_share_item_selected_online(get_any_responding_controller());
     if (!online)
-        transition_out_with_transition_type(0, _screen_transition_type_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
 }

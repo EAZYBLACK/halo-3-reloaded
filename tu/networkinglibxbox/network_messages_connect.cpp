@@ -8,6 +8,7 @@
 #include "networking/messages/network_messages_connect.h"
 #include "networking/messages/network_message_type_collection.h"
 #include "networking/network_globals.h"
+#include "networking/delivery/network_channel_closure_reason_types.h"
 void c_network_message_connect_request::encode(c_bitstream *packet, long message_storage_size, const void *message_storage)
 {
     const s_network_message_connect_request *message = (const s_network_message_connect_request *)message_storage;
@@ -69,7 +70,7 @@ bool c_network_message_connect_closed::decode(c_bitstream *packet, long message_
     message->remote_channel_identifier = packet->read_integer("remote-identifier", 32);
     message->channel_identifier = packet->read_integer("identifier", 32);
     message->closure_reason = packet->read_integer("closure-reason", 5);
-    return !packet->error_occurred() && message->closure_reason >= 0 && message->closure_reason < 20;
+    return !packet->error_occurred() && message->closure_reason >= 0 && message->closure_reason < k_network_channel_reason_count;
 }
 
 typedef void (*network_message_connect_encode_proc)(c_bitstream *,long,const void *);

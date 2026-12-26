@@ -119,7 +119,7 @@ c_network_channel *c_network_link::get_associated_channel(const transport_addres
     if (channel == 0)
       return channel;
     bool matched = false;
-    if (channel->m_channel_state != 0 && channel->m_channel_state != 1)
+    if (channel->m_channel_state != _network_channel_state_none && channel->m_channel_state != _network_channel_state_empty)
       matched = transport_address_equivalent(&channel->m_remote_address, address, false);
     if (matched != 0)
       break;

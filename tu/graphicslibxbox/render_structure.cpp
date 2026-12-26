@@ -1491,7 +1491,7 @@ extern "C" long select_instance_entry_point(long entry_point_in, long structure_
 {
     long result = entry_point_in;
     bool use_default_lighting = false;
-    if (entry_point_in == 3)
+    if (entry_point_in == _entry_point_static_lighting_per_pixel)
     {
         if (render_structure_get_lightmap_bsp_data(structure_bsp_index) != NULL && bsp_lightmap_data != NULL)
         {
@@ -2175,7 +2175,7 @@ void c_structure_renderer::render_cluster_mesh_part(long render_cluster_part_ind
                 s_breakable_surface_set *set = sets ? &sets[material->breakable_surface_set_index] : 0;
                 selection = set ? set->extant_flags.get_writeable_bits_direct() : 0;
             }
-            if (entry_point == 3 && (render_structure_get_lightmap_bsp_data(bsp_index) == 0 || (unsigned long)material->render_method.group_tag == 'rmfl'))
+            if (entry_point == _entry_point_static_lighting_per_pixel && (render_structure_get_lightmap_bsp_data(bsp_index) == 0 || (unsigned long)material->render_method.group_tag == 'rmfl'))
             {
                 entry_point = _entry_point_static_lighting_sh;
                 c_lighting_interface::setup_default_lighting();

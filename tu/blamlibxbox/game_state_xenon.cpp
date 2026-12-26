@@ -128,7 +128,7 @@ bool cache_map_file_can_use_for_io(long map_file_index)
         {
             if (map_file_index == cache_file_table_of_contents.open_map_file_index ||
                 map_file_index == cache_file_table_of_contents.locked_map_file_index ||
-                map_file_index == 0 || map_file_index == 1 || map_file_index == 2)
+                map_file_index == _first_ui_cached_map_file || map_file_index == _first_multiplayer_shared_cached_map_file || map_file_index == _first_single_player_shared_cached_map_file)
                 result = true;
         }
     }
@@ -144,7 +144,7 @@ extern "C" long cache_files_individual_map_size(const char *map_name)
     long file_index = cached_map_files_find_map(map_name);
     if (file_index != -1 && cached_map_file_index_valid(file_index))
         result = cache_file_table_of_contents.cached_map_files[file_index].header.size;
-    else if (cache_files_get_file_status(map_name) == 2 &&
+    else if (cache_files_get_file_status(map_name) == _cache_file_loading &&
         cache_file_copy_globals.copy_state >= _cache_copy_state_find_free_map_and_clear_header)
         result = cache_file_copy_globals.source_file_size;
     return result;

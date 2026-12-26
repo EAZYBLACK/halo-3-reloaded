@@ -11,6 +11,14 @@
 #include "tag_files/file_last_modification_date.h"
 #include "saved_games/saved_game_item_metadata.h"
 
+enum e_autosave_queue_type
+{
+    _autosave_queue_type_game_variant = 0,
+    _autosave_queue_type_map_variant,
+    _autosave_queue_type_film,
+    k_autosave_queue_type_count
+};
+
 struct s_saved_game_item_enumeration_data
 {
     enum e_item_state

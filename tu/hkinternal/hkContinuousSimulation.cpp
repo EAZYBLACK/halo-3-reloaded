@@ -419,7 +419,7 @@ void phys_toi_activate_linked_constraints(
 
 static __forceinline bool is_fixed_for_toi(const phys_entity *entity)
 {
-    return static_cast<unsigned char>(entity->m_motion.m_type) == 7;
+    return static_cast<unsigned char>(entity->m_motion.m_type) == phys_motion::MOTION_FIXED;
 }
 
 __forceinline void phys_continuous_simulation::notify_toi_event_removed(phys_toi_event &event)
@@ -519,7 +519,7 @@ class phys_bool phys_toi_check_critical_final(struct phys_solver_resources &p0,
     {
         const phys_constraint_schema_info &schema_status = p1[i];
 
-        if (schema_status.m_contact_constraint->m_priority != 4)
+        if (schema_status.m_contact_constraint->m_priority != phys_constraint::CONSTRAINT_PRIORITY_TOI_FORCED)
         {
             continue;
         }
@@ -1213,7 +1213,7 @@ void phys_continuous_simulation::simulate_toi(phys_world *world, phys_toi_event 
 struct phys_collision_input;
 static __forceinline phys_bool phys_toi_is_fixed(const phys_entity *entity)
 {
-    return phys_bool(static_cast<unsigned char>(entity->m_motion.m_type) == 7);
+    return phys_bool(static_cast<unsigned char>(entity->m_motion.m_type) == phys_motion::MOTION_FIXED);
 }
 static __forceinline void phys_toi_update_transform(phys_entity *entity, float time)
 {
@@ -1392,7 +1392,7 @@ phys_result phys_toi_localized_solve(const phys_toi_resources &toi_resources, ph
                     for (int i = 0; i < extra_touched_bodies.getSize(); i++)
                     {
                         phys_entity **entities = extra_touched_bodies.m_data;
-                        if (phys_continuous_simulation_entity(entities[i])->m_motion.m_type != 6)
+                        if (phys_continuous_simulation_entity(entities[i])->m_motion.get_type_id() != phys_motion::MOTION_KEYFRAMED)
                         {
                             touched_bodies.push_back_unchecked(extra_touched_bodies[i]);
                         }

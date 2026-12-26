@@ -27,7 +27,7 @@ void c_simulation_view::synchronous_catchup_complete()
     v->m_synchronous_catchup_finish_time = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
     if (v->m_synchronous_catchup_buffer_offset != -1) {
         v->m_synchronous_catchup_buffer_offset = -1;
-        v->m_synchronous_catchup_stage = 0;
+        v->m_synchronous_catchup_stage = _synchronous_catchup_not_in_progress;
         v->m_synchronous_catchup_start_update = -1;
         v->m_synchronous_catchup_time_of_last_activity = -1;
     }

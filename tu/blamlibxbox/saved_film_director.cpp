@@ -73,7 +73,7 @@ void c_saved_film_director::update(float elapsed_time)
                 else
                     user_interface_play_sound(_ui_global_sound_effect_failure, -1);
             }
-            if (game_is_authoritative_playback() && saved_film_manager_globals.saved_film.get_ticks_remaining() == 0 && saved_film_manager_get_snippet_state() == 0)
+            if (game_is_authoritative_playback() && saved_film_manager_globals.saved_film.get_ticks_remaining() == 0 && saved_film_manager_get_snippet_state() == _saved_film_snippet_state_none)
             {
                 show_menu = true;
                 film_finished = true;
@@ -130,15 +130,15 @@ void c_saved_film_director::update(float elapsed_time)
             {
                 if (input->abstract_gamepad_buttons[4].down_frames() == 1)
                 {
-                    if (game_is_authoritative_playback() && saved_film_manager_can_revert(1))
-                        saved_film_manager_request_revert(1);
+                    if (game_is_authoritative_playback() && saved_film_manager_can_revert(_saved_film_revert_backwards))
+                        saved_film_manager_request_revert(_saved_film_revert_backwards);
                     else
                         user_interface_play_sound(_ui_global_sound_effect_failure, -1);
                 }
                 else if (input->abstract_gamepad_buttons[5].down_frames() == 1)
                 {
-                    if (game_is_authoritative_playback() && saved_film_manager_can_revert(2))
-                        saved_film_manager_request_revert(2);
+                    if (game_is_authoritative_playback() && saved_film_manager_can_revert(_saved_film_revert_forwards))
+                        saved_film_manager_request_revert(_saved_film_revert_forwards);
                     else
                         user_interface_play_sound(_ui_global_sound_effect_failure, -1);
                 }

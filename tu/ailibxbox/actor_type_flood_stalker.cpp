@@ -325,7 +325,7 @@ short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_sta
                 pref = 0;
             if (pref == 0)
                 break;
-            if (pref->stimulus == 3)
+            if (pref->stimulus == _prop_stimulus_damage)
             {
                 prop_datum *prop = datum_get<prop_datum>(tls_ai_prop_data(), pref->prop_index);
                 if (prop->player)
@@ -538,7 +538,7 @@ short behavior_stealth_stalk_group_decide(long actor_index, short layer, c_behav
         {
             prop_view *view = prop_view_get(ref);
             bool fail = false;
-            if (ref->stimulus == 3 || (view && view->quantized_facing <= 0 && view->prop_class >= 11))
+            if (ref->stimulus == _prop_stimulus_damage || (view && view->quantized_facing <= 0 && view->prop_class >= 11))
                 fail = true;
             if (fail)
             {

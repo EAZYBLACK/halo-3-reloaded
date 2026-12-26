@@ -7,6 +7,45 @@
 
 class c_online_rich_presence_manager {
 public:
+    // values of c_online_rich_presence_manager::s_context_values::setting_campaign_difficulty
+    enum e_context_value_presence_setting_campaign_difficulty
+    {
+        _context_value_presence_setting_campaign_difficulty_none = -1,
+        _context_value_presence_setting_campaign_difficulty_easy,
+        _context_value_presence_setting_campaign_difficulty_normal,
+        _context_value_presence_setting_campaign_difficulty_heroic,
+        _context_value_presence_setting_campaign_difficulty_legendary
+    };
+
+    // values of c_online_rich_presence_manager::s_context_values::setting_lobby
+    enum e_context_value_presence_setting_lobby
+    {
+        _context_value_presence_setting_lobby_none = -1,
+        _context_value_presence_setting_lobby_campaign,
+        _context_value_presence_setting_lobby_matchmaking,
+        _context_value_presence_setting_lobby_customgames,
+        _context_value_presence_setting_lobby_mapeditor,
+        _context_value_presence_setting_lobby_theater
+    };
+
+    // values of c_online_rich_presence_manager::s_context_values::presence
+    enum e_context_value_presence_presence
+    {
+        _context_value_presence_presence_none = -1,
+        _context_value_presence_presence_main_menu,
+        _context_value_presence_presence_lobby,
+        _context_value_presence_presence_matchmaking_search,
+        _context_value_presence_presence_in_game_campaign,
+        _context_value_presence_presence_in_game_campaign_coop,
+        _context_value_presence_presence_in_game_matchmaking,
+        _context_value_presence_presence_in_game_customgames,
+        _context_value_presence_presence_in_game_mapeditor,
+        _context_value_presence_presence_in_game_theater,
+        _context_value_presence_presence_in_game_matchmaking_no_name,
+        _context_value_presence_presence_matchmaking_search_no_name,
+        _context_value_presence_presence_controller_zombied
+    };
+
     struct s_context_values
     {
         long setting_lobby;

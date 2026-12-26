@@ -11,6 +11,19 @@ class c_managed_session_overlapped_task : public c_overlapped_task
 {
     friend bool managed_session_synchronize_to_player_list(long, c_network_session_membership *);
 public:
+    // values of c_managed_session_overlapped_task::m_overlapped_task
+    enum e_overlapped_task
+    {
+        _process_create = 0,
+        _process_delete,
+        _process_session_host_migrate,
+        _process_modify,
+        _process_add_players,
+        _process_remove_players,
+        _process_start,
+        _process_end
+    };
+
     __forceinline c_managed_session_overlapped_task() : c_overlapped_task(0, 0) { }
     virtual const char *get_context_string() const;
     virtual unsigned long start(void *platform_handle);

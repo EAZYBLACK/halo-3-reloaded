@@ -170,7 +170,7 @@ bool c_simulation_view_telemetry_provider::entity_is_active(long entity_index) c
     if (entry->entity_index == entity_index) {
       unsigned char flags = table->m_entity_manager->m_entity_data[index].flags;
       if (flags & 4)
-        result = (unsigned short)entry->state.m_storage == 3 && !(flags & 2);
+        result = (unsigned short)entry->state.m_storage == _replication_entity_view_state_active && !(flags & 2);
       else
         result = true;
     }

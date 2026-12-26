@@ -398,7 +398,7 @@ void c_oddball_engine::assemble_spawn_influencers_for_player(long player_index,
         const s_multiplayer_weapon_tracker *weapon = game_engine_multiplayer_weapon_get((short)weapon_id);
         long *count = in_out_count;
         if (weapon != 0 && weapon->weapon_index != -1) {
-            influencers[*count].type = 0xb;
+            influencers[*count].type = _spawn_influencer_type_oddball;
             influencers[*count].object_index = weapon->weapon_index;
             *count = *count + 1;
         }
@@ -589,7 +589,7 @@ void c_oddball_engine::player_killed_player(
         long team = game_engine_has_teams() ? ((player_datum *)tls_player_data()->data)[absolute_index].configuration.host.team_index : -1;
         game_results_statistic_increment(absolute_index, (e_game_team)team, _game_results_statistic_oddball_kills_with_ball, 1);
         int event = 0;
-        ::game_engine_award_medal(50, absolute_index, killing_player_index, dead_player_index, (int *)(&event));
+        ::game_engine_award_medal(_game_results_medal_oddball_carrier_kill_player, absolute_index, killing_player_index, dead_player_index, (int *)(&event));
         if (ball_kill_points)
             game_engine_adjust_player_score(killing_player_index, ball_kill_points);
     }
@@ -733,7 +733,7 @@ bool oddball_find_ball_spawn_position(long ball_index, real_point3d *point, long
         if (!object || object->multiplayer.offset == -1) continue;
         s_multiplayer_object_properties *properties = (s_multiplayer_object_properties *)((char *)object +
             object->multiplayer.offset);
-        if (!properties || properties->type != 14) continue;
+        if (!properties || properties->type.get() != _oddball_spawn_location) continue;
         long object_priority = properties->spawn_order;
         if (object_priority > priority) continue;
         bool available = true;

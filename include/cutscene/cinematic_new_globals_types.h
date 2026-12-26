@@ -7,6 +7,15 @@
 struct s_cinematic_object { char object_name[32]; long object_index; unsigned long group_tag; };
 
 struct s_cinematic_clip_global { real_vector3d plane_center; real_vector3d plane_direction; long game_start; long game_end; long clip_object_count; long clip_object_indices[24]; };
+// values of s_cinematic_new_globals_definition::early_exit
+enum e_cinematic_early_exit_state
+{
+    _cinematic_early_exit_state_running = 0,
+    _cinematic_early_exit_state_finished,
+    _cinematic_early_exit_state_script_done,
+    k_cinematic_early_exit_state_count
+};
+
 struct s_cinematic_new_globals_definition
 {
     long cinematic_tag_index;

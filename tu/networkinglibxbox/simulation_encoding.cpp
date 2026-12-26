@@ -316,7 +316,7 @@ extern "C" {
 void player_action_encode(c_bitstream *bitstream, const player_action *action)
 {
     bitstream->write_integer("control-context", action->control_context, 1);
-    if (action->control_context == 1)
+    if (action->control_context == _player_action_control_context_unit)
         bitstream->write_integer("control-context-identifier", action->control_context_identifier, 4);
     bitstream->write_integer("control-flags", action->control_flags, 32);
     bitstream->write_integer("action-flags", action->action_flags, 14);
@@ -339,18 +339,18 @@ void player_action_encode(c_bitstream *bitstream, const player_action *action)
     bitstream->write_integer("grenade-index", action->desired_grenade_index + 1, 3);
     bitstream->write_integer("zoom-level", action->desired_zoom_level + 1, 2);
     bitstream->write_integer("interaction-type", action->action_context.interaction.type, 4);
-    if (action->action_context.interaction.type != 0)
+    if (action->action_context.interaction.type != _player_interaction_none)
     {
         bitstream->write_integer("interaction-object", action->action_context.interaction.object_index, 32);
         switch (action->action_context.interaction.type)
         {
-        case 4:
-        case 5:
-        case 8:
+        case _player_interaction_evict_from_vehicle:
+        case _player_interaction_enter_vehicle:
+        case _player_interaction_board_vehicle:
             bitstream->write_integer("interaction-seat-index", action->action_context.interaction.seat_index, 6);
             break;
-        case 1:
-        case 9:
+        case _player_interaction_pick_up_weapon:
+        case _player_interaction_pick_up_multiplayer_weapon:
             bitstream->write_integer("interaction-pickup-flags", action->action_context.interaction.pick_up_flags, 4);
             break;
         }
@@ -368,7 +368,7 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
     bool success = true;
     player_action_clear(action);
     action->control_context = bitstream->read_integer("control-context", 1);
-    if (action->control_context == 1)
+    if (action->control_context == _player_action_control_context_unit)
         action->control_context_identifier = (unsigned char)bitstream->read_integer("control-context-identifier", 4);
     action->control_flags = bitstream->read_integer("control-flags", 32);
     action->action_flags = (unsigned short)bitstream->read_integer("action-flags", 14);
@@ -392,18 +392,18 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
     action->desired_zoom_level = (short)(bitstream->read_integer("zoom-level", 2) - 1);
     unsigned short *interaction_type = &action->action_context.interaction.type;
     *interaction_type = (unsigned short)bitstream->read_integer("interaction-type", 4);
-    if (action->action_context.interaction.type != 0)
+    if (action->action_context.interaction.type != _player_interaction_none)
     {
         action->action_context.interaction.object_index = bitstream->read_integer("interaction-object", 32);
         switch (action->action_context.interaction.type)
         {
-        case 4:
-        case 5:
-        case 8:
+        case _player_interaction_evict_from_vehicle:
+        case _player_interaction_enter_vehicle:
+        case _player_interaction_board_vehicle:
             action->action_context.interaction.seat_index = (short)bitstream->read_integer("interaction-seat-index", 6);
             break;
-        case 1:
-        case 9:
+        case _player_interaction_pick_up_weapon:
+        case _player_interaction_pick_up_multiplayer_weapon:
             action->action_context.interaction.pick_up_flags = (unsigned char)bitstream->read_integer("interaction-pickup-flags", 4);
             break;
         }
@@ -528,7 +528,7 @@ bool simulation_player_update_decode(c_bitstream *packet, simulation_player_upda
                 player_update->user_index = packet->read_integer("user-index", 2);
                 player_update->controller_index = packet->read_integer("controller-index", 2);
                 result = result && player_update->user_index >= 0 && player_update->user_index < 4;
-                result = result && player_update->controller_index >= 0 && player_update->controller_index < 4;
+                result = result && player_update->controller_index >= 0 && player_update->controller_index < k_number_of_controllers;
             }
             else
             {
@@ -577,10 +577,10 @@ bool simulation_machine_update_decode(c_bitstream *packet, simulation_machine_up
 extern "C" void simulation_camera_update_encode(c_bitstream *packet, const s_simulation_camera_update *camera_update)
 {
     packet->write_integer("type", camera_update->camera_type, 2);
-    if (camera_update->camera_type != 0)
+    if (camera_update->camera_type != _simulation_update_camera_none)
     {
         packet->write_integer("target-absolute-player-index", camera_update->target_absolute_player_index + 1, 5);
-        if (camera_update->camera_type == 2)
+        if (camera_update->camera_type == _simulation_update_camera_third_person_or_flying)
         {
             simulation_write_quantized_position(packet, &camera_update->position, 16, true, 0);
             packet->write_raw_data("identifier", &camera_update->forward, 96);
@@ -594,9 +594,9 @@ bool simulation_camera_update_decode(c_bitstream *packet, s_simulation_camera_up
 {
     bool success = true;
     camera_update->camera_type = packet->read_integer("type", 2);
-    if (camera_update->camera_type != 0) {
+    if (camera_update->camera_type != _simulation_update_camera_none) {
         camera_update->target_absolute_player_index = packet->read_integer("target-absolute-player-index", 5) - 1;
-        if (camera_update->camera_type == 2) {
+        if (camera_update->camera_type == _simulation_update_camera_third_person_or_flying) {
             ::simulation_read_quantized_position(
                 packet, &camera_update->position, 16, 0);
             packet->read_raw_data("data", &camera_update->forward, 96);

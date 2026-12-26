@@ -154,6 +154,9 @@ struct s_data_array;
 #include "phys/phys_array_util.h"
 #include "phys/phys_base.h"
 #include "phys/phys_solver_check.h"
+#include "effects/effect_match_markers_types.h"
+#include "effects/effect_deterministic_types.h"
+#include "physics/havok_memory_level_types.h"
 
 __declspec(thread) long *g_havok_game_state;
 
@@ -1001,11 +1004,11 @@ static __forceinline short havok_velocity_position_controlling_rigid_body_index(
 }
 static __forceinline bool havok_velocity_rigid_body_is_fixed(const c_havok_component *component, long rigid_body_index)
 {
-    return component->m_rigid_bodies.m_data[rigid_body_index].m_rigid_body->m_motion.m_type == 7;
+    return component->m_rigid_bodies.m_data[rigid_body_index].m_rigid_body->m_motion.get_type_id() == phys_motion::MOTION_FIXED;
 }
 static __forceinline bool havok_velocity_rigid_body_is_keyframed(const c_havok_component *component, long rigid_body_index)
 {
-    return component->m_rigid_bodies.m_data[rigid_body_index].m_rigid_body->m_motion.m_type == 6;
+    return component->m_rigid_bodies.m_data[rigid_body_index].m_rigid_body->m_motion.get_type_id() == phys_motion::MOTION_KEYFRAMED;
 }
 // @address 0xf2ae0 ?havok_object_set_velocities@@YAXJPBTreal_vector3d@@0_N@Z
 void havok_object_set_velocities(long object_index, const real_vector3d *translational_velocity, const real_vector3d *angular_velocity, bool force_active)
@@ -1221,7 +1224,7 @@ extern "C" long havok_cull_objects_filter_rigid_body(long havok_reclaim_memory_l
     long result = -1;
     if (component_index != -1) {
         long object_index = datum_get<c_havok_component>(g_havok_component_data, component_index)->m_object_index;
-        if (havok_reclaim_memory_level == 0) {
+        if (havok_reclaim_memory_level == _havok_reclaim_memory_level_critical) {
             if (object_in_critically_oversize_island) {
                 if (!object_is_or_contains_player(object_index) || all_entities_in_island_contain_player)
                     result = object_index;
@@ -1402,7 +1405,7 @@ static __forceinline unsigned char havok_sleep_flag_test(unsigned long flags, lo
     return (unsigned char)((flags >> bit) & 1);
 }
 static __forceinline bool havok_sleep_body_can_sleep(phys_rigid_body *body) {
-    return body->m_motion.m_type != 7 && body->m_motion.m_type != 6;
+    return body->m_motion.get_type_id() != phys_motion::MOTION_FIXED && body->m_motion.get_type_id() != phys_motion::MOTION_KEYFRAMED;
 }
 }
 
@@ -1481,7 +1484,7 @@ extern "C" bool havok_cull_objects(long havok_reclaim_memory_level, bool active_
         for (long entity_index = 0; entity_index < island->m_island_entities.getSize(); entity_index++) {
             phys_entity *entity = island->m_island_entities.m_data[entity_index];
             long count = entity->get_chain_constraint_count();
-            if (over_budget && havok_reclaim_memory_level == 0) {
+            if (over_budget && havok_reclaim_memory_level == _havok_reclaim_memory_level_critical) {
                 long usage = island->get_integration_mem_usage();
                 if (usage < best_usage)
                     continue;
@@ -1967,7 +1970,7 @@ extern "C" void havok_cleanup_large_simulation_islands()
                         if (damage_globals->object_culling_cleanup_effect.index != -1)
                         {
                             effect_new_from_point_vector(damage_globals->object_culling_cleanup_effect.index, &object->bounding_sphere_center,
-                                &object->forward, global_up3d, 0, 1, NULL, NULL);
+                                &object->forward, global_up3d, _match_normal_markers, _effect_deterministic, NULL, NULL);
                         }
                         object_disconnect_from_physics(best_object_index);
                         havok_object_delete(best_object_index);
@@ -2303,7 +2306,7 @@ void impacts_update(void)
             bool delete_impact = false;
             long impact_index = iterator.get_index();
             if (impact->m_reference_count != 0 &&
-                (havok_component_is_active(havok_velocity_component_get(object->havok_component)) || impact->type == 3))
+                (havok_component_is_active(havok_velocity_component_get(object->havok_component)) || impact->type == c_impact::_type_water))
             {
                 impact->m_ticks_unreferenced = 0;
                 impact->update(impact_index);

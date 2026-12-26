@@ -8,6 +8,7 @@ struct s_async_task {};
 using game_state_header = int;
 using e_async_completion = int;
 enum { _async_priority_important_non_blocking, _async_category_saved_games };
+enum { _async_completion_retry, _async_completion_done };
 struct { long async_save_state; void *async_save_address; } g_game_state_async_file_state;
 int writes, completions, drains;
 bool queue_full;

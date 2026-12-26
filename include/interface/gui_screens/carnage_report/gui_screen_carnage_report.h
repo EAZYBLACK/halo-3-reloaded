@@ -84,6 +84,15 @@ protected:
 
 class c_gui_screen_carnage_report : public c_gui_screen_widget {
 public:
+    // values of c_gui_screen_carnage_report::m_mode
+    enum e_pgcr_mode
+    {
+        _mode_none = 0,
+        _mode_multiplayer,
+        _mode_campaign,
+        k_mode_count
+    };
+
     c_gui_screen_carnage_report(long name);
 
     long m_current_page_element_handle;

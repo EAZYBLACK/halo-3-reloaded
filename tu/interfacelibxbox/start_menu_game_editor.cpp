@@ -274,8 +274,8 @@ extern "C" void start_menu_game_editor_post_save_map(c_start_menu_game_editor *p
             {
                 dialog->m_parent_screen_index = p0->m_screen_index;
                 ::user_interface_messaging_post(dialog);
-                p0->m_confirmation_result = 0;
-                p0->m_confirmation_action = 0;
+                p0->m_confirmation_result = c_start_menu_game_editor::_result_indeterminate;
+                p0->m_confirmation_action = c_start_menu_game_editor::_save;
             }
         }
     }
@@ -283,7 +283,7 @@ extern "C" void start_menu_game_editor_post_save_map(c_start_menu_game_editor *p
     {
         start_menu_game_editor_begin_save_current_edited_variant(p0, message->m_controller);
         p0->m_confirmation_action = -1;
-        p0->m_confirmation_result = 0;
+        p0->m_confirmation_result = c_start_menu_game_editor::_result_indeterminate;
     }
 }
 
@@ -297,7 +297,7 @@ extern "C" void start_menu_game_editor_begin_save_current_edited_variant(c_start
 {
     wchar_t variant_description[128];
     s_file_reference reference;
-    if (editor->m_asynchronous_operation != 0 || editor->m_write_variant_task != -1)
+    if (editor->m_asynchronous_operation != c_start_menu_game_editor::_operation_none || editor->m_write_variant_task != -1)
         return;
     c_content_catalogue *catalogue = &content_catalogues().user_catalogues[
         controller_get((e_controller_index)controller_index)->get_controller_index()];
@@ -316,12 +316,12 @@ extern "C" void start_menu_game_editor_begin_save_current_edited_variant(c_start
                     variant_description, variant->m_map_id, variant);
                 long write_catalogue_item_index = editor->m_content_item_index.peek();
                 editor->m_write_variant_task = saved_game_files_write(controller_index,
-                    write_catalogue_item_index, 10, &editor->m_variant_on_disk, sizeof(editor->m_variant_on_disk),
+                    write_catalogue_item_index, _saved_game_map_variant, &editor->m_variant_on_disk, sizeof(editor->m_variant_on_disk),
                     &editor->m_async_success, &editor->m_async_complete);
             }
         }
         if (editor->m_write_variant_task != -1) {
-            editor->m_asynchronous_operation = 1;
+            editor->m_asynchronous_operation = c_start_menu_game_editor::_operation_save;
             editor->m_asynchronous_operation_controller = (e_controller_index)controller_index;
             start_menu_game_editor_load_progress_ui(editor, (e_controller_index)controller_index);
         }
@@ -375,7 +375,7 @@ extern "C" void gui_start_menu_hq_screenshots_options_update_progress(c_gui_star
         c_gui_screen_widget *message_screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__in_progress);
         editor->m_progress_dialog_show_time_milliseconds = -1;
         if (message_screen != 0)
-            message_screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+            message_screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
     }
     if (progress_running != 0)
         *progress_running = editor->m_progress_dialog_start_time_milliseconds != -1 || editor->m_progress_dialog_show_time_milliseconds != -1;
@@ -502,7 +502,7 @@ void c_start_menu_game_editor::initialize_datasource()
             data->set_disabled_element(_string_id_global__name, _string_id_gui__save_map);
         if (!::network_life_cycle_squad_local_peer_is_leader())
             data->set_disabled_element(_string_id_global__name, _string_id_gui_dialog__in_game_change_network_privacy);
-        if (network_squad_session_get_session_class() != 2)
+        if (network_squad_session_get_session_class() != _network_session_class_xbox_live)
             data->set_disabled_element(_string_id_global__name, _string_id_gui_dialog__in_game_change_network_privacy);
         e_controller_index controller_index = get_any_responding_controller();
         if (controller_index != k_no_controller)
@@ -570,18 +570,18 @@ void c_start_menu_game_editor::update(unsigned long current_milliseconds)
         }
     }
     switch (m_asynchronous_operation) {
-    case 0: {
+    case _operation_none: {
         c_gui_widget *widget = get_child_widget(_gui_screen, _string_id_gui__in_progress);
         if (widget && !((c_gui_screen_widget *)widget)->transitioning_out()) {
             if (start_menu_game_editor_milliseconds() - m_progress_dialog_start_time_milliseconds >= 3000)
-                ((c_gui_screen_widget *)widget)->transition_out_with_transition_type(0, _screen_transition_type_normal);
+                ((c_gui_screen_widget *)widget)->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         }
         break;
     }
-    case 1:
+    case _operation_save:
         start_menu_game_editor_update_save_operation(this);
         break;
-    case 2:
+    case _operation_save_as_new:
         start_menu_game_editor_update_save_as_new_operation(this);
         break;
     default:
@@ -603,14 +603,14 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
     if (!handled) {
         switch (dialog_result_message->get_dialog_name()) {
         case _string_id_gui_dialog__in_game_end_forge_session:
-            if (dialog_result_message->get_dialog_result() == 0) {
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first) {
                 if (::network_life_cycle_squad_local_peer_is_leader()) network_squad_session_end_game();
                 close_start_menu();
             }
             handled = true;
             break;
         case _string_id_gui_dialog__in_game_forge_reset_map:
-            if (dialog_result_message->get_dialog_result() == 0) {
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first) {
                 c_controller_interface *controller = &g_controller_globals.controller[dialog_result_message->get_controller()];
                 if (controller && (short)controller->m_user_index != -1) {
                     int player_index = player_mapping_get_player_for_user((short)controller->m_user_index);
@@ -621,7 +621,7 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
                         action.properties.shape = _shape_unused;
                         action.properties.spawn_time_in_seconds = 0;
                         action.properties.shared_storage = 0;
-                        action.properties.cached_object_type = 0;
+                        action.properties.cached_object_type = _ordinary_object;
                         action.properties.boundary_negative_height = k_real_zero_storage;
                         action.properties.boundary_positive_height = k_real_zero_storage;
                         action.properties.boundary_box_length = k_real_zero_storage;
@@ -630,7 +630,7 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
                         __int64 *p = (__int64 *)&action;
                         unsigned int count = 8;
                         do { *p++ = 0; } while (--count);
-                        action.type = 7U;
+                        action.type = _sandbox_event_change_gametype;
                         int editor_index = game_engine_globals->runtime_map_variant.m_game_engine_subtype;
                         action.player_absolute_index = player_index & 0xffff;
                         action.selected_gametype = editor_index;
@@ -644,9 +644,9 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
         case _string_id_gui_dialog__in_game_change_network_privacy: {
             int mode = user_interface_networking_get_session_advertisement();
             switch (dialog_result_message->get_dialog_result()) {
-            case 0: mode = 0; break;
-            case 1: mode = 1; break;
-            case 2: mode = 2; break;
+            case _gui_dialog_choice_first: mode = 0; break;
+            case _gui_dialog_choice_second: mode = 1; break;
+            case _gui_dialog_choice_third: mode = 2; break;
             }
             user_interface_networking_set_session_advertisement(mode);
             handled = true;
@@ -654,16 +654,16 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
         }
         case _string_id_gui_dialog__confirm_saved_game_overwrite:
             switch (dialog_result_message->get_dialog_result()) {
-            case 0:
-                m_confirmation_result = 1;
-                if (m_confirmation_action == 0) {
+            case _gui_dialog_choice_first:
+                m_confirmation_result = _result_confirmation;
+                if (m_confirmation_action == _save) {
                     start_menu_game_editor_begin_save_current_edited_variant(this, dialog_result_message->get_controller());
                     m_confirmation_action = -1;
-                    m_confirmation_result = 0;
+                    m_confirmation_result = _result_indeterminate;
                 }
                 break;
-            case 1:
-                m_confirmation_result = 2;
+            case _gui_dialog_choice_second:
+                m_confirmation_result = _result_cancellation;
                 break;
             }
             handled = true;
@@ -673,7 +673,7 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
     if (!(unsigned char)handled) {
         handled = false;
         if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
-            if (dialog_result_message->get_dialog_result() == 0) content_catalogue_display_device_selection_guide_interface((e_controller_index)dialog_result_message->get_controller());
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first) content_catalogue_display_device_selection_guide_interface((e_controller_index)dialog_result_message->get_controller());
             handled = true;
         }
     }
@@ -777,7 +777,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                     {
                         start_menu_game_editor_begin_save_as_current_edited_variant(this, controller_index);
                         m_confirmation_action = -1;
-                        m_confirmation_result = 0;
+                        m_confirmation_result = _result_indeterminate;
                     }
                 }
                 else
@@ -813,14 +813,14 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                             action.properties.shape = _shape_unused;
                             action.properties.spawn_time_in_seconds = 0;
                             action.properties.shared_storage = 0;
-                            action.properties.cached_object_type = 0;
+                            action.properties.cached_object_type = _ordinary_object;
                             action.properties.boundary_negative_height = k_real_zero_storage;
                             action.properties.boundary_positive_height = k_real_zero_storage;
                             action.properties.boundary_box_length = k_real_zero_storage;
                             action.properties.boundary_width_or_radius = k_real_zero_storage;
                             action.properties.team_affiliation = _map_variant_team_designator_invalid;
                             memset(&action, 0, sizeof(action));
-                            action.type = 2;
+                            action.type = _sandbox_event_switch_mode;
                             action.player_absolute_index = player_index & 0xffff;
                             simulation_queue_sandbox_event_insert(&action);
                             close_start_menu();
@@ -871,14 +871,14 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                         action.properties.shape = _shape_unused;
                         action.properties.spawn_time_in_seconds = 0;
                         action.properties.shared_storage = 0;
-                        action.properties.cached_object_type = 0;
+                        action.properties.cached_object_type = _ordinary_object;
                         action.properties.boundary_negative_height = k_real_zero_storage;
                         action.properties.boundary_positive_height = k_real_zero_storage;
                         action.properties.boundary_box_length = k_real_zero_storage;
                         action.properties.boundary_width_or_radius = k_real_zero_storage;
                         action.properties.team_affiliation = _map_variant_team_designator_invalid;
                         memset(&action, 0, sizeof(action));
-                        action.type = 7;
+                        action.type = _sandbox_event_change_gametype;
                         long game_engine;
                         switch (gametype)
                         {
@@ -942,7 +942,7 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
     s_level_datum level;
     e_map_id map_id;
 
-    if (screen->m_asynchronous_operation != 0)
+    if (screen->m_asynchronous_operation != c_start_menu_game_editor::_operation_none)
         return;
     c_virtual_keyboard_task **task_slot = &screen->m_keyboard_task;
     if (*task_slot == 0)
@@ -995,7 +995,7 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
 #endif
     bool found = user_interface_global_string_get_and_parse_xml(user_index, 0x73617665, _string_id_saved_game__default_map_variant_save_name_format, name, 256);
     if (found)
-        saved_game_files_uniquify_name(controller_index, 10, name, 256);
+        saved_game_files_uniquify_name(controller_index, _saved_game_map_variant, name, 256);
     saved_game_files_unregister_text_parsers();
     if (!found)
     {
@@ -1018,7 +1018,7 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
     if (overlapped_task_start_internal((c_overlapped_task *)*task_slot,
             "..\\interface\\gui_screens\\start_menu\\panes\\game_editor\\start_menu_game_editor.cpp" /* __FILE__ */, 0x4d1))
     {
-        screen->m_asynchronous_operation = 2;
+        screen->m_asynchronous_operation = c_start_menu_game_editor::_operation_save_as_new;
         screen->m_asynchronous_operation_controller = controller_index;
         return;
     }
@@ -1073,9 +1073,9 @@ extern "C" void start_menu_game_editor_update_save_operation(c_start_menu_game_e
             __lwsync();
             _InterlockedExchange(&screen->m_content_item_index.value, -1);
         }
-        screen->m_asynchronous_operation = 0;
+        screen->m_asynchronous_operation = c_start_menu_game_editor::_operation_none;
         screen->m_confirmation_action = -1;
-        screen->m_confirmation_result = 0;
+        screen->m_confirmation_result = c_start_menu_game_editor::_result_indeterminate;
     }
 }
 
@@ -1091,12 +1091,12 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
     bool complete = false;
     wchar_t name[256];
     wchar_t description[128];
-    if (screen->m_keyboard_task != 0 && screen->m_keyboard_task->m_controller_index >= 0 && screen->m_keyboard_task->m_controller_index < 4)
+    if (screen->m_keyboard_task != 0 && screen->m_keyboard_task->m_controller_index >= 0 && screen->m_keyboard_task->m_controller_index < k_number_of_controllers)
     {
         if (!screen->m_keyboard_task->busy())
         {
             complete = true;
-            if (screen->m_keyboard_task->get_task_state() == 4)
+            if (screen->m_keyboard_task->get_task_state() == _overlapped_task_state_succeeded)
             {
                 c_content_catalogue *catalogue = start_menu_game_editor_catalogue(
                     ((const c_gui_widget *)screen)->get_any_responding_controller());
@@ -1109,7 +1109,7 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
                     {
                     ustrnzcpy(screen->m_virtual_keyboard_results_buffer, name, 256);
                     screen->m_create_new_variant_task = saved_game_files_create(screen->m_asynchronous_operation_controller,
-                        screen->m_virtual_keyboard_results_buffer, 10, &screen->m_async_success, &screen->m_async_complete, &screen->m_content_item_index);
+                        screen->m_virtual_keyboard_results_buffer, _saved_game_map_variant, &screen->m_async_success, &screen->m_async_complete, &screen->m_content_item_index);
                     if (screen->m_create_new_variant_task != -1)
                     {
                         game_engine_set_map_info_name(start_menu_game_editor_game_variant(), screen->m_virtual_keyboard_results_buffer);
@@ -1125,13 +1125,13 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
             screen->m_keyboard_task->m_controller_index = k_no_controller;
         }
     }
-    else if (screen->m_confirmation_action == 1)
+    else if (screen->m_confirmation_action == c_start_menu_game_editor::_save_as_new)
     {
         switch (screen->m_confirmation_result)
         {
-        case 1:
+        case c_start_menu_game_editor::_result_confirmation:
             screen->m_create_new_variant_task = saved_game_files_create(screen->m_asynchronous_operation_controller, screen->m_virtual_keyboard_results_buffer,
-                10, &screen->m_async_success, &screen->m_async_complete, &screen->m_content_item_index);
+                _saved_game_map_variant, &screen->m_async_success, &screen->m_async_complete, &screen->m_content_item_index);
             if (screen->m_create_new_variant_task != -1)
                 start_menu_game_editor_load_progress_ui(screen, screen->m_asynchronous_operation_controller);
             else
@@ -1140,11 +1140,11 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
                 complete = true;
             }
             screen->m_confirmation_action = -1;
-            screen->m_confirmation_result = 0;
+            screen->m_confirmation_result = c_start_menu_game_editor::_result_indeterminate;
             break;
-        case 2:
+        case c_start_menu_game_editor::_result_cancellation:
             screen->m_confirmation_action = -1;
-            screen->m_confirmation_result = 0;
+            screen->m_confirmation_result = c_start_menu_game_editor::_result_indeterminate;
             complete = true;
             break;
         }
@@ -1163,7 +1163,7 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
                     s_blffile_map_variant *file = &screen->m_variant_on_disk;
                     start_menu_game_editor_setup_map_variant_for_write(screen, file, name, description, variant->m_map_id, variant);
                     screen->m_write_new_variant_task = saved_game_files_write(screen->m_asynchronous_operation_controller,
-                        screen->m_content_item_index.peek(), 10, file, sizeof(*file), &screen->m_async_success,
+                        screen->m_content_item_index.peek(), _saved_game_map_variant, file, sizeof(*file), &screen->m_async_success,
                         &screen->m_async_complete);
                     if (screen->m_write_new_variant_task == -1)
                     {
@@ -1229,8 +1229,8 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
             __lwsync();
             _InterlockedExchange(&screen->m_content_item_index.value, -1);
         }
-        screen->m_asynchronous_operation = 0;
+        screen->m_asynchronous_operation = c_start_menu_game_editor::_operation_none;
         screen->m_confirmation_action = -1;
-        screen->m_confirmation_result = 0;
+        screen->m_confirmation_result = c_start_menu_game_editor::_result_indeterminate;
     }
 }

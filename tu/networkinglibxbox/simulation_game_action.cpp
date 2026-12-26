@@ -75,6 +75,7 @@
 #include "cseries/cseries.h"
 #include "memory/datum_index.h"
 #include "objects/object_node_matrices_inline.h"
+#include "physics/collision_result_types.h"
 
 // @rdata 0x8202496c pooled
 static const float k_object_orientation_threshold = 0.0001f;
@@ -403,7 +404,7 @@ static __forceinline short simulation_game_action_material_index(const c_global_
 }
 static __forceinline bool simulation_game_action_world_is_distributed(c_simulation_world *world)
 {
-    return world->m_world_type == 7 || world->m_world_type == 8;
+    return world->m_world_type == _simulation_world_type_distributed_authority || world->m_world_type == _simulation_world_type_distributed_client;
 }
 static __forceinline c_simulation_event_handler *simulation_game_action_event_handler(c_simulation_world *world)
 {
@@ -1091,7 +1092,7 @@ void simulation_action_projectile_attached(
                 real_matrix4x3 inverse;
                 matrix4x3_inverse(&matrices[event_data.parent_node_index], &inverse);
                 matrix4x3_transform_point(&inverse, position, &event_data.position);
-                event_data.position_encoding_type = 0;
+                event_data.position_encoding_type = _simulation_node_space_encoding_default;
             }
             else
             {
@@ -1981,7 +1982,7 @@ void simulation_request_player_editor(long player_index, enum e_player_editor_re
     if (!valid)
         return;
     s_player_editor_request_event_data event_data;
-    event_data.type = 1;
+    event_data.type = _player_editor_request_edit_object;
     event_data.requesting_player_absolute_index = (short)player_index;
     event_data.player_in_edit_mode = true;
     event_data.edit_object_id = edit_object_id;
@@ -2252,9 +2253,9 @@ static __forceinline long simulation_get_node_space_encoding_type(long object_in
     switch (((s_object_header *)object_header_data->data)[(unsigned short)object_index].object_type)
     {
     case 0:
-        return 1;
+        return _simulation_node_space_encoding_biped;
     default:
-        return 0;
+        return _simulation_node_space_encoding_default;
     }
 }
 // @address 0x3c1868 simulation_action_projectile_impact
@@ -2269,7 +2270,7 @@ extern "C" void simulation_action_projectile_impact(bool detonation_timer_starte
         if (projectile->gamestate_index != -1)
         {
             bool attached = false;
-            if (collision->type == 4 && collision->object_index != -1)
+            if (collision->type == _collision_result_object && collision->object_index != -1)
             {
                 object_datum *object = (object_datum *)headers[(unsigned short)collision->object_index].datum;
                 if (object->gamestate_index != -1)

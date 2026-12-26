@@ -46,7 +46,7 @@ static __forceinline void game_engine_sandbox_traits_set_edit_mode(c_game_engine
     if (mode <= 1)
         variant->m_edit_mode = (c_game_engine_sandbox_variant::e_sandbox_edit_mode_settings)mode;
     else
-        variant->m_edit_mode = (c_game_engine_sandbox_variant::e_sandbox_edit_mode_settings)0;
+        variant->m_edit_mode = c_game_engine_sandbox_variant::_sandbox_edit_mode_all_players;
 }
 static __forceinline short game_engine_sandbox_traits_get_respawn_time(const c_game_engine_sandbox_variant *variant)
 {

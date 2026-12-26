@@ -13,13 +13,21 @@ static __forceinline unsigned long replication_event_network_time_get()
     return GetTickCount();
 }
 
+// values of c_replication_outgoing_event::m_state
+enum e_replication_event_state
+{
+    _replication_event_state_initializing = 0,
+    _replication_event_state_ready,
+    k_replication_event_state_count
+};
+
 // Outgoing replication event carrying a type, a cancellation timer, two entity references and a payload.
 class c_replication_outgoing_event
 {
 public:
     __forceinline c_replication_outgoing_event()
     {
-        m_state = 0;
+        m_state = _replication_event_state_initializing;
         m_type = -1;
         m_cancel_timer_milliseconds = -1;
         for (long reference_index = 0; reference_index < 2; reference_index++)
@@ -49,7 +57,7 @@ public:
 
     void make_ready()
     {
-        m_state = 1;
+        m_state = _replication_event_state_ready;
         m_timestamp = replication_event_network_time_get();
     }
     void set_outgoing_bit(long view_index) { m_outgoing_mask |= (1 << view_index); }

@@ -2,6 +2,15 @@
 #define INTERFACE_USER_INTERFACE_TEXT_RENDER_H
 
 #include "interface/gui_widget.h"
+// values of s_user_interface_text_render_data::drop_shadow_style
+enum e_text_drop_shadow_style
+{
+    _shadow_none = 0,
+    _shadow_drop,
+    _shadow_outline,
+    k_number_of_text_drop_shadow_styles
+};
+
 struct s_user_interface_text_render_data : s_gui_widget_render_data
 {
     long font;

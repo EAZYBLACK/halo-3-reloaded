@@ -27,6 +27,7 @@
 #include "game/player_training.h"
 #include "cache/cache_files_pending_load_types.h"
 #include "game/game_state_procs_types.h"
+#include "memory/physical_memory_map.h"
 
 
 // @address 0x1abab0 ?restricted_region_handle_gamestate_load@@YAXXZ
@@ -51,7 +52,7 @@ void restricted_region_handle_gamestate_load()
 // The default handler optional_cache_initialize installs as handlers[0]: its allocator hands out
 // memory stage 4, and set_mode builds its pool.
 // @address 0x77de84 ?g_fallback_optional_cache@@3Uc_fallback_optional_cache_backend@@A
-c_fallback_optional_cache_backend g_fallback_optional_cache = c_fallback_optional_cache_backend((memory_stage)4);
+c_fallback_optional_cache_backend g_fallback_optional_cache = c_fallback_optional_cache_backend(_memory_stage_map_configuration);
 
 // @address 0x1ac2f8 game_state_compressor_lock
 extern "C" unsigned char game_state_compressor_lock(s_game_state_compressed_buffer *buffer)
@@ -186,7 +187,7 @@ extern "C" void optional_cache_memory_initialize(e_map_memory_configuration map_
     s_optional_cache_user_memory_configuration descriptions[6];
 
     c_optional_cache_backend *handler = 0;
-    if (map_configuration != 1 && map_configuration != 6) {
+    if (map_configuration != _map_memory_configuration_main_menu && map_configuration != _map_memory_configuration_campaign_epilogue) {
         handler = g_optional_cache_globals.cache_backends[1];
     }
     if (handler == 0) {
@@ -198,7 +199,7 @@ extern "C" void optional_cache_memory_initialize(e_map_memory_configuration map_
         if (g_optional_cache_globals.cache_users[index].callback != 0) {
             g_optional_cache_globals.cache_users[index].callback->get_memory_configuration(map_configuration, &descriptions[index]);
         } else {
-            descriptions[index].maximum_priority = 0;
+            descriptions[index].maximum_priority = _optional_cache_user_can_fail;
             descriptions[index].maximum_size = 0;
         }
     }

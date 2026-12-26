@@ -307,7 +307,7 @@ void c_gui_screen_widget::update(unsigned long current_milliseconds)
     e_controller_index driving_controller = widget->get_driving_controller();
     if (driving_controller != k_no_controller && driving_controller != k_any_controller &&
         !controller_get(driving_controller)->in_use())
-        static_cast<c_gui_screen_widget *>(widget)->transition_out_with_transition_type(0, _screen_transition_type_normal);
+        static_cast<c_gui_screen_widget *>(widget)->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
 }
 
 // @address 0x4a0840 ??0c_gui_widget@@QAA@W4e_gui_widget_type@@@Z
@@ -464,7 +464,7 @@ e_controller_index c_gui_widget::get_driving_controller() const
 // @address 0x4a0dc0 ?controller_can_drive@c_gui_widget@@QAA_NW4e_controller_index@@@Z
 bool c_gui_widget::controller_can_drive(e_controller_index controller_index)
 {
-    return controller_index == 255 || get_driving_controller() == 255 || get_driving_controller() == controller_index;
+    return controller_index == k_any_controller || get_driving_controller() == k_any_controller || get_driving_controller() == controller_index;
 }
 
 void c_gui_widget::add_definition_fields(e_gui_widget_type widget_type, const s_core_widget_definition *source_definition,
@@ -1128,10 +1128,10 @@ extern "C" c_gui_widget *gui_widget_get_parent_group(c_gui_widget *widget)
 {
     c_gui_widget *ancestor;
     for (ancestor = widget->get_parent(); ancestor; ancestor = ancestor->get_parent()) {
-        if (ancestor->m_type == 3)
+        if (ancestor->m_type == _gui_group)
             return ancestor;
     }
-    if (widget->m_type == 3)
+    if (widget->m_type == _gui_group)
         ancestor = widget;
     return ancestor;
 }
@@ -1142,10 +1142,10 @@ extern "C" c_gui_list_widget *gui_widget_get_parent_list(c_gui_widget *widget)
     c_gui_widget *ancestor;
 
     for (ancestor = widget->m_parent.get_value(); ancestor; ancestor = ancestor->m_parent.get_value()) {
-        if (ancestor->m_type == 7)
+        if (ancestor->m_type == _gui_list)
             return (c_gui_list_widget *)ancestor;
     }
-    if (widget->m_type == 7)
+    if (widget->m_type == _gui_list)
         ancestor = widget;
     return (c_gui_list_widget *)ancestor;
 }
@@ -1156,10 +1156,10 @@ extern "C" c_gui_list_item_widget *gui_widget_get_parent_list_item(c_gui_widget 
     c_gui_widget *ancestor;
 
     for (ancestor = widget->m_parent.get_value(); ancestor; ancestor = ancestor->m_parent.get_value()) {
-        if (ancestor->m_type == 5)
+        if (ancestor->m_type == _gui_list_item)
             return (c_gui_list_item_widget *)ancestor;
     }
-    if (widget->m_type == 5)
+    if (widget->m_type == _gui_list_item)
         ancestor = widget;
     return (c_gui_list_item_widget *)ancestor;
 }
@@ -1481,31 +1481,31 @@ void scale_and_position_rectangle_for_display_resolution(e_gui_widget_type widge
 
     switch (anchoring)
     {
-    case 2:
+    case _anchor_top:
         y_offset += rectangle->y0 - scaled_rectangle.y0;
         break;
-    case 3:
+    case _anchor_bottom:
         y_offset += rectangle->y1 - scaled_rectangle.y1;
         break;
-    case 4:
+    case _anchor_left:
         x_offset += rectangle->x0 - scaled_rectangle.x0;
         break;
-    case 5:
+    case _anchor_right:
         x_offset += rectangle->x1 - scaled_rectangle.x1;
         break;
-    case 6:
+    case _anchor_top_left:
         x_offset += rectangle->x0 - scaled_rectangle.x0;
         y_offset += rectangle->y0 - scaled_rectangle.y0;
         break;
-    case 7:
+    case _anchor_top_right:
         x_offset += rectangle->x1 - scaled_rectangle.x1;
         y_offset += rectangle->y0 - scaled_rectangle.y0;
         break;
-    case 8:
+    case _anchor_bottom_right:
         x_offset += rectangle->x1 - scaled_rectangle.x1;
         y_offset += rectangle->y1 - scaled_rectangle.y1;
         break;
-    case 9:
+    case _anchor_bottom_left:
         x_offset += rectangle->x0 - scaled_rectangle.x0;
         y_offset += rectangle->y1 - scaled_rectangle.y1;
         break;
@@ -1524,16 +1524,16 @@ extern "C" void get_local_widget_coordinate_system_position_from_positioning(c_g
     float half_width = width * 0.5f;
     float half_height = height * 0.5f;
     switch (coordinate_system_positioning) {
-    case 0: position->x = 0.0f; position->y = 0.0f; break;
-    case 1: position->x = half_width; position->y = half_height; break;
-    case 2: position->x = half_width; position->y = 0.0f; break;
-    case 3: position->x = half_width; position->y = height; break;
-    case 4: position->x = 0.0f; position->y = half_height; break;
-    case 5: position->x = width; position->y = half_height; break;
-    case 6: position->x = 0.0f; position->y = 0.0f; break;
-    case 7: position->x = width; position->y = 0.0f; break;
-    case 8: position->x = width; position->y = height; break;
-    case 9: position->x = 0.0f; position->y = height; break;
+    case _anchor_UNUSED: position->x = 0.0f; position->y = 0.0f; break;
+    case _anchor_center: position->x = half_width; position->y = half_height; break;
+    case _anchor_top: position->x = half_width; position->y = 0.0f; break;
+    case _anchor_bottom: position->x = half_width; position->y = height; break;
+    case _anchor_left: position->x = 0.0f; position->y = half_height; break;
+    case _anchor_right: position->x = width; position->y = half_height; break;
+    case _anchor_top_left: position->x = 0.0f; position->y = 0.0f; break;
+    case _anchor_top_right: position->x = width; position->y = 0.0f; break;
+    case _anchor_bottom_right: position->x = width; position->y = height; break;
+    case _anchor_bottom_left: position->x = 0.0f; position->y = height; break;
     default: position->x = 0.0f; position->y = 0.0f; break;
     }
 }

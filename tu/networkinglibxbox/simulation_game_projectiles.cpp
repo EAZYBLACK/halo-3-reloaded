@@ -725,7 +725,7 @@ bool c_simulation_projectile_attached_event_definition::event_payload_decode(lon
     else
     {
         event_data->parent_node_index = -1;
-        event_data->position_encoding_type = 0;
+        event_data->position_encoding_type = _simulation_node_space_encoding_default;
         ::simulation_read_quantized_position(packet, &event_data->position, 13, 0);
     }
     unsigned char *location = event_data->location;

@@ -17,7 +17,7 @@ A **body** is a thing that physics can move. A **contact** is a spot where two b
 
 | Step | What happens | Where |
 | --- | --- | --- |
-| 1 | The game adds gravity and limits the speed of each body | [`c_havok_component::pre_simulation_update`](../../tu/blamlibxbox/havok_component.cpp#L3532) |
+| 1 | The game adds gravity and limits the speed of each body | [`c_havok_component::pre_simulation_update`](../../tu/blamlibxbox/havok_component.cpp#L3531) |
 | 2 | Groups that have fallen apart are split | [`split_islands`](../../tu/hkdynamics/hkWorldOperationUtil.cpp#L936) |
 | 3 | Joints and contacts of each group are solved, and the bodies move | [`solve_constraints`](../../tu/hkdynamics/hkConstraintSolverSetup.cpp#L480) |
 | 4 | Boxes around the bodies are compared to find new neighbours | [`update_aabbs`](../../tu/hkinternal/hk3AxisSweep.cpp#L937) |
@@ -36,7 +36,7 @@ A **body** is a thing that physics can move. A **contact** is a spot where two b
 | Highest speed of a body | 100 units a second | Anything faster is slowed to this |
 | Highest spin | 50 radians a second, about 8 turns | The same |
 
-These are set in [`havok_initialize_havok_world`](../../tu/blamlibxbox/havok.cpp#L2165) and [`c_havok_component::pre_simulation_update`](../../tu/blamlibxbox/havok_component.cpp#L3532).
+These are set in [`havok_initialize_havok_world`](../../tu/blamlibxbox/havok.cpp#L2168) and [`c_havok_component::pre_simulation_update`](../../tu/blamlibxbox/havok_component.cpp#L3531).
 
 ## From "near" to "touching"
 

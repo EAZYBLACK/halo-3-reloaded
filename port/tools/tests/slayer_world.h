@@ -3,7 +3,6 @@
 #define MIN(x,y) ((x)<(y) ? (x) : (y))
 #define PD_EVENT(...) ((void)0)
 #define TEST_BIT(v,n) (((v)&(1UL<<(n)))!=0)
-constexpr int k_maximum_teams=8;
 using e_game_results_statistic=int;
 struct ScoreLog {
     unsigned long requested;

@@ -429,7 +429,7 @@ void item_detonate(long item_index)
         items_object_get_damage_owner(item_index, &damage_owner);
         long effect_storage;
         c_tag_index *effect = new (&effect_storage) c_tag_index(definition->detonating_effect.index);
-        effect_new_from_object(*effect, &damage_owner, 0, item_index, 0.0f, 0.0f, 0, 0, 1);
+        effect_new_from_object(*effect, &damage_owner, 0, item_index, 0.0f, 0.0f, 0, 0, _effect_deterministic);
         item->detonation_ticks = (short)game_seconds_to_ticks_round(seconds);
     }
 }

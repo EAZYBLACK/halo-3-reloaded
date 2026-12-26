@@ -88,9 +88,9 @@ void c_patchy_fog::get_relative_movement(const real_point3d *in_eye_point3d, con
 // @address 0x46d7f8 ?set_rasterizer_state@c_patchy_fog@@CAXPBUs_tag_reference@@@Z
 void c_patchy_fog::set_rasterizer_state(const s_tag_reference *patchy_fog_texture)
 {
-    if (c_rasterizer::g_current_alpha_blend_mode != 7) {
+    if (c_rasterizer::g_current_alpha_blend_mode != c_rasterizer::_alpha_blend_multiply_add) {
         D3DDevice *device = c_rasterizer::get_device();
-        c_rasterizer::g_current_alpha_blend_mode = (c_rasterizer::e_alpha_blend_mode)7;
+        c_rasterizer::g_current_alpha_blend_mode = c_rasterizer::_alpha_blend_multiply_add;
         D3DDevice_SetRenderState_AlphaBlendEnable(device, 1);
         D3DDevice_SetRenderState_BlendOp(device, 0);
         D3DDevice_SetRenderState_SrcBlend(device, 1);

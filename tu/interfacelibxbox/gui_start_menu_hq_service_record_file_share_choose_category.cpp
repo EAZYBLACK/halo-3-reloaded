@@ -125,7 +125,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_category::update(unsig
         set_text_widget_string_id_from_datasource(_string_id_global__description, datasource_name, list->get_focused_element_handle(), _string_id_global__description);
     }
     if (!gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload(get_any_responding_controller()))
-        transition_out_with_transition_type(0, _screen_transition_type_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
 }
 
 // 0x4b23a8: choosing a category opens its file share choose-item screen, or the device guide when no catalogue is ready

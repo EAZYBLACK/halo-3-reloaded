@@ -24,9 +24,9 @@ namespace {
 static __forceinline void interface_objectives_clear()
 {
     for (long index = 0; index < 10; ++index)
-        g_objectives->primary_objective_states[index] = 0;
+        g_objectives->primary_objective_states[index] = _objective_state_hidden;
     for (long index = 0; index < 10; ++index)
-        g_objectives->secondary_objective_states[index] = 0;
+        g_objectives->secondary_objective_states[index] = _objective_state_hidden;
 }
 
 }

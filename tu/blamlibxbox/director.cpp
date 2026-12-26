@@ -202,7 +202,7 @@ bool c_director::player_switch_gui_destroy()
     if (controller_index != -1) {
         c_gui_screen_widget *screen = try_and_get_camera_list_screen_for_window(((e_window_index *)g_controller_globals.in_use_controller_game_window_indices)[controller_index]);
         if (screen) {
-            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+            screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             result = true;
         }
     }
@@ -891,7 +891,7 @@ void director_reset(void)
     }
     g_director_globals->fade_timer = 0.0f;
     g_director_globals->fade_maximum = 0.0f;
-    g_camera_script_globals->mode = 0;
+    g_camera_script_globals->mode = _camera_script_mode_none;
     g_camera_script_globals->relative_object_index = -1;
     unsigned char scripted = *(unsigned char *)g_director_camera_scripted;
     director_script_camera(false);

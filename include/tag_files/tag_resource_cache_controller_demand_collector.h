@@ -3,6 +3,13 @@
 
 #include <string.h>
 
+enum e_tag_resource_lod
+{
+    _tag_resource_lod_required = 0,
+    _tag_resource_lod_optional,
+    k_number_of_tag_resource_lods
+};
+
 struct s_tag_resource;
 struct c_tag_resource_cache_dynamic_predictor;
 struct c_tag_resource_cache_precompiled_predictor;

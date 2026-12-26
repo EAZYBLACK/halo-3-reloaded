@@ -37,6 +37,62 @@ struct s_unranked_teams_hopper_configuration
   } configuration;
 };
 
+// values of s_hopper_universal_configuration::rematch_group_formation
+enum e_rematch_group_formation
+{
+    _rematch_group_disabled = 0,
+    _rematch_group_teammates_only,
+    _rematch_group_all_teams,
+    k_rematch_group_count
+};
+
+// values of s_hopper_universal_configuration::language_filter, s_hopper_universal_configuration::country_code_filter, s_hopper_universal_configuration::gamerzone_filter
+enum e_hopper_configuration_setting
+{
+    _hopper_configuration_disabled = 0,
+    _hopper_configuration_optional,
+    _hopper_configuration_required,
+    k_hopper_configuration_count
+};
+
+// values of s_hopper_universal_configuration::stats_write
+enum e_hopper_stats_write
+{
+    _hopper_stats_write_none = 0,
+    _hopper_stats_write_all,
+    _hopper_stats_write_game_only,
+    k_hopper_stats_write_count
+};
+
+// values of s_hopper_universal_configuration::pre_match_voice_configuration, s_hopper_universal_configuration::in_match_voice_configuration, s_hopper_universal_configuration::post_match_voice_configuration
+enum e_hopper_voice_configuration
+{
+    _hopper_voice_configuration_default = 0,
+    _hopper_voice_configuration_all,
+    _hopper_voice_configuration_team_only,
+    _hopper_voice_configuration_none,
+    k_hopper_voice_configuration_count
+};
+
+// values of s_hopper_universal_configuration::account_type_access
+enum e_live_account_access
+{
+    _live_account_access_paid_only = 0,
+    _live_account_access_unpaid_only,
+    _live_account_access_both,
+    k_live_account_access_count
+};
+
+// values of s_hopper_universal_configuration::hopper_type
+enum e_hopper_type
+{
+    _hopper_type_unranked_ffa = 0,
+    _hopper_type_ranked_ffa,
+    _hopper_type_unranked_teams,
+    _hopper_type_ranked_teams,
+    k_hopper_type_count
+};
+
 struct s_hopper_universal_configuration
 {
   utf8 name[32];
@@ -116,8 +172,8 @@ struct s_hopper_universal_configuration
   long post_match_voice_configuration;
   bool restrict_open_channel;
   s_unranked_teams_hopper_configuration team_configuration;
-  __forceinline bool is_ffa() const { return hopper_type == 0 || hopper_type == 1; }
-  __forceinline bool is_ranked() const { return hopper_type == 1 || hopper_type == 3; }
+  __forceinline bool is_ffa() const { return hopper_type == _hopper_type_unranked_ffa || hopper_type == _hopper_type_ranked_ffa; }
+  __forceinline bool is_ranked() const { return hopper_type == _hopper_type_ranked_ffa || hopper_type == _hopper_type_ranked_teams; }
 };
 
 // March multiplayer_game_hopper.obj passes table entries straight to
@@ -129,12 +185,12 @@ public:
   {
     int result = 0;
     switch (m_universal.hopper_type) {
-    case 0:
-    case 1:
+    case _hopper_type_unranked_ffa:
+    case _hopper_type_ranked_ffa:
       result = m_universal.team_configuration.team_count;
       break;
-    case 2:
-    case 3:
+    case _hopper_type_unranked_teams:
+    case _hopper_type_ranked_teams:
       result = m_universal.team_configuration.minimum_team_size * m_universal.team_configuration.team_count;
       break;
     }
@@ -189,8 +245,8 @@ public:
   __forceinline long get_trueskill_draw_probability() const { return m_universal.trueskill_draw_probability; }
   __forceinline const char *get_name() const { return (const char *)m_universal.name; }
   __forceinline const utf8 *get_hopper_name() const { return m_universal.name; }
-  __forceinline bool is_ranked() const { return m_universal.hopper_type == 1 || m_universal.hopper_type == 3; }
-  __forceinline bool is_team_based() const { return m_universal.hopper_type == 2 || m_universal.hopper_type == 3; }
+  __forceinline bool is_ranked() const { return m_universal.hopper_type == _hopper_type_ranked_ffa || m_universal.hopper_type == _hopper_type_ranked_teams; }
+  __forceinline bool is_team_based() const { return m_universal.hopper_type == _hopper_type_unranked_teams || m_universal.hopper_type == _hopper_type_ranked_teams; }
   __forceinline bool is_veto_enabled() const { return m_universal.veto_enabled; }
   __forceinline bool require_hosts_on_multiple_teams() const { return m_universal.require_hosts_on_multiple_teams; }
   __forceinline float get_scaled_trueskill_beta_performance_variation() const { return m_universal.runtime_beta_performance_variation / 8.3333f; }

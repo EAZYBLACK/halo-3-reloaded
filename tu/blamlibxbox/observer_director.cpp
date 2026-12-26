@@ -143,7 +143,7 @@ extern "C" unsigned char can_switch_to_first_person(int target_object_index)
                     1;
             }
             int l50[4];
-            if ((unsigned int)tr31 != 0 && ((long)::director_game_desired_perspective(target_object_index, (e_seat_state *)((long *)(char *)&l50))) == 1) {
+            if ((unsigned int)tr31 != 0 && ((long)::director_game_desired_perspective(target_object_index, (e_seat_state *)((long *)(char *)&l50))) == _director_perspective_third_person) {
                 tr31 = 0;
             }
             if ((unsigned int)tr31 != 0 && (_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1) != 0) {
@@ -165,7 +165,7 @@ c_observer_director::c_observer_director(long user_index) : c_director(user_inde
     set_camera_mode(_camera_mode_first_person, 0.0f);
     m_current_camera_mode_index = 0;
     m_show_hud_state = 0;
-    m_desired_camera_mode = 3;
+    m_desired_camera_mode = _camera_mode_first_person;
     m_ever_had_target = false;
 }
 
@@ -203,10 +203,10 @@ extern "C" void observer_director_update_game_changing_cameras(c_observer_direct
         long unit_index = observer3_player_unit(player);
         long seat_state[4];
         long perspective = ((long)::director_game_desired_perspective(unit_index, (e_seat_state *)seat_state));
-        if (director->m_desired_camera_mode == 3 && perspective == 1) {
+        if (director->m_desired_camera_mode == _camera_mode_first_person && perspective == 1) {
             if (observer3_unit_desires_third_person(unit_index))
                 director->set_camera_mode(_camera_mode_following, g_camera_globals.game_director_enter_vehicle_transition_time);
-        } else if (director->m_desired_camera_mode == 3 && perspective == 0 && can_switch_to_first_person(unit_index)) {
+        } else if (director->m_desired_camera_mode == _camera_mode_first_person && perspective == 0 && can_switch_to_first_person(unit_index)) {
             director->set_camera_mode(_camera_mode_first_person, g_camera_globals.game_director_enter_vehicle_transition_time);
         }
     }
@@ -241,7 +241,7 @@ extern "C" long game_director_get_dead_desired_camera_mode(long target_object_in
                 flagged = (((biped_datum *)header->object)->biped.flags >> _biped_falling_to_his_death_bit) & 1;
             }
         }
-        if (user->get_camera()->get_type() == 4)
+        if (user->get_camera()->get_type() == _camera_mode_dead)
         {
             if (is_biped && !flagged)
             {
@@ -278,7 +278,7 @@ extern "C" long game_director_get_dead_desired_camera_mode(long target_object_in
             if (active)
                 result = 1;
         }
-        else if (user->get_camera()->get_type() == 1)
+        else if (user->get_camera()->get_type() == _camera_mode_orbiting)
         {
             result = 1;
             if (flagged)
@@ -545,7 +545,7 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
                 }
                 if (!found)
                     camera->set_target(-1);
-                m_desired_camera_mode = 0;
+                m_desired_camera_mode = _camera_mode_following;
             }
         }
     }
@@ -559,14 +559,14 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
                 if (observer3_unit_desires_third_person(target)) {
                     set_camera_mode(_camera_mode_following, 0.5f);
                     camera->set_target(target);
-                    m_desired_camera_mode = 0;
+                    m_desired_camera_mode = _camera_mode_following;
                     return;
                 }
             }
             else if (camera->get_type() == _camera_mode_following) {
                 set_camera_mode(_camera_mode_orbiting, 0.5f);
                 camera->set_target(target);
-                m_desired_camera_mode = 1;
+                m_desired_camera_mode = _camera_mode_orbiting;
                 return;
             }
         }
@@ -574,7 +574,7 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
             if (camera->get_type() == _camera_mode_first_person) {
                 set_camera_mode(_camera_mode_following, 0.0f);
                 camera->set_target(target);
-                m_desired_camera_mode = 0;
+                m_desired_camera_mode = _camera_mode_following;
                 return;
             }
             if ((camera->get_type() == _camera_mode_following || camera->get_type() == _camera_mode_orbiting) &&
@@ -582,7 +582,7 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
             {
                 set_camera_mode(_camera_mode_first_person, 0.0f);
                 camera->set_target(target);
-                m_desired_camera_mode = 3;
+                m_desired_camera_mode = _camera_mode_first_person;
                 return;
             }
         }
@@ -592,7 +592,7 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
             set_camera_mode(_camera_mode_orbiting, 0.5f);
             camera->set_target(target);
             static_cast<c_orbiting_camera *>(camera)->set_distance(m_last_observer_command.focus_distance);
-            m_desired_camera_mode = 1;
+            m_desired_camera_mode = _camera_mode_orbiting;
         }
     }
 }
@@ -615,7 +615,7 @@ void c_observer_director::update(float dt)
         {
             if (director_player_switch_update(this))
             {
-                m_desired_camera_mode = 0;
+                m_desired_camera_mode = _camera_mode_following;
                 set_camera_mode(_camera_mode_following, 0.0f);
             }
             use_secondary = m_show_hud_state == 0;

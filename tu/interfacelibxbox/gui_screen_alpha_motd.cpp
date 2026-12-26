@@ -65,7 +65,7 @@ void c_gui_screen_alpha_legal::update(unsigned long current_milliseconds)
     if (m_exiting != 0) {
         unsigned long scale_ready = g_window_manager.m_fade_amount == 1.0f;
         if ((unsigned char)scale_ready != 0) {
-            transition_out_with_transition_type(0, _screen_transition_type_normal);
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             m_exiting = zero;
             g_eula_accepted = 1;
         }
@@ -77,7 +77,7 @@ bool c_gui_screen_alpha_legal::handle_controller_input_message(const c_controlle
 {
     bool handled = false;
     long now = (long)GetTickCount();
-    if (!m_exiting && message->get_event_type() == 13 &&
+    if (!m_exiting && message->get_event_type() == _event_type_button_press &&
         (unsigned long)message->get_component() < 2 && now >= m_allow_dismissal_milliseconds) {
         handled = true;
         g_window_manager.m_fade_in = true;
@@ -130,8 +130,8 @@ void c_gui_screen_alpha_motd::post_initialize()
 bool c_gui_screen_alpha_motd::handle_controller_input_message(const c_controller_input_message *message)
 {
     bool handled = false;
-    if (message->get_event_type() == _event_type_button_press && message->get_component() == 0) {
-        transition_out_with_transition_type(0, _screen_transition_type_normal);
+    if (message->get_event_type() == _event_type_button_press && message->get_component() == _controller_component_button_a) {
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         handled = true;
     }
     if (!handled)
@@ -152,7 +152,7 @@ bool c_gui_screen_alpha_locked_down::handle_controller_input_message(const c_con
     if (message->get_event_type() == _event_type_button_press) {
         handled = false;
         if ((unsigned long)message->get_component() < 2) {
-            transition_out_with_transition_type(0, _screen_transition_type_normal);
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             handled = true;
         }
     }
@@ -167,24 +167,24 @@ bool c_gui_screen_alpha_locked_down::handle_controller_input_message(const c_con
 bool c_gui_screen_forge_legal::handle_controller_input_message(const c_controller_input_message *message)
 {
     bool handled = false;
-    if (message->get_event_type() == 13) {
+    if (message->get_event_type() == _event_type_button_press) {
         switch (message->get_component()) {
-        case 0:
+        case _controller_component_button_a:
             tls_game_engine_globals()->sandbox.legal_accepted = true;
             if (m_save_as) {
                 c_start_menu_game_editor *editor = m_invoked_from;
                 start_menu_game_editor_begin_save_as_current_edited_variant(editor, message->get_controller());
                 editor->m_confirmation_action = -1;
-                editor->m_confirmation_result = 0;
+                editor->m_confirmation_result = c_start_menu_game_editor::_result_indeterminate;
             }
             else {
                 start_menu_game_editor_post_save_map(m_invoked_from, message);
             }
-            transition_out_with_transition_type(0, _screen_transition_type_normal);
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             handled = true;
             break;
-        case 1:
-            transition_out_with_transition_type(0, _screen_transition_type_normal);
+        case _controller_component_button_b:
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             handled = true;
             break;
         }

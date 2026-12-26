@@ -46,6 +46,16 @@ enum e_task_flags
     _task_disable_bit
 };
 
+// values of s_task::follow_type
+enum e_task_follow
+{
+    _task_follow_none = 0,
+    _task_follow_player,
+    _task_follow_squad,
+    _task_follow_lead_player,
+    k_task_follow_count
+};
+
 // Scenario objective/tag task layouts shared by objectives.cpp and actors.cpp.
 struct s_task
 {

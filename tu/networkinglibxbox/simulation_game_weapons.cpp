@@ -960,7 +960,7 @@ bool c_simulation_weapon_pickup_event_definition::event_payload_decode(long payl
     data->unit_add_weapon_mode = packet->read_integer("add-weapon-type", 3);
     valid = valid && (weapon_set->weapon_indices[0] == -1 || (weapon_set->weapon_indices[0] >= 0 && weapon_set->weapon_indices[0] < 4));
     valid = valid && (weapon_set->weapon_indices[1] == -1 || (weapon_set->weapon_indices[1] >= 0 && weapon_set->weapon_indices[1] < 4));
-    valid = valid && data->unit_add_weapon_mode >= 0 && data->unit_add_weapon_mode < 8;
+    valid = valid && data->unit_add_weapon_mode >= 0 && data->unit_add_weapon_mode < k_unit_add_weapon_modes_count;
     return valid;
 }
 
@@ -1012,7 +1012,7 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long referenc
         s_player_action_context context;
         player_find_action_context(unit->unit.player_index, &context);
         const s_player_interaction &target = context.interaction;
-        if ((target.type != 1 && target.type != 9) || target.object_index == NONE)
+        if ((target.type != _player_interaction_pick_up_weapon && target.type != _player_interaction_pick_up_multiplayer_weapon) || target.object_index == NONE)
             return false;
         const object_datum *child = (object_datum *)object_get_and_verify_type(target.object_index, FLAG(_object_type_weapon));
         if (child->parent_object_index == NONE)
@@ -1040,9 +1040,9 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long referenc
                     long weapon_set_index;
                     switch (data->unit_add_weapon_mode)
                     {
-                    case 5:
-                    case 6:
-                    case 7:
+                    case _unit_add_weapon_as_secondary_weapon:
+                    case _unit_add_weapon_swap_for_secondary_weapon:
+                    case _unit_add_weapon_as_secondary_weapon_silently:
                         primary = false;
                         weapon_set_index = 1;
                         break;
@@ -1401,7 +1401,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
         long object_type = object_header_get(object_index)->object_type;
         long gunner_unit_index = -1;
         long weapon_index = -1;
-        if (object_type == 2)
+        if (object_type == _object_type_weapon)
             weapon_index = object_index;
         else if ((1 << object_type) & _object_mask_unit)
         {

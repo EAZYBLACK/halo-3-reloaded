@@ -342,7 +342,7 @@ extern "C" void cinematic_start(void)
     user_interface_update_toast_position();
     g_camera_script_globals->camera_track.cinematic_tag_index = -1;
     g_camera_script_globals->camera_track.cinematic_time = 0;
-    g_camera_script_globals->mode = 5;
+    g_camera_script_globals->mode = _camera_script_mode_cinematic;
     g_camera_script_globals->first_update = true;
     g_camera_script_globals->camera_track.cinematic_transition = false;
     g_camera_script_globals->camera_track.render_main_camera_to_texture = false;
@@ -362,7 +362,7 @@ extern "C" void cinematic_stop(void)
     cinematic->cinematic_fade_out_in_progress = false;
     s_scripted_camera_globals *director = g_camera_script_globals;
     memset(&director->field_of_view_time_elapsed, 0, 4 * sizeof(float));
-    director->mode = 1;
+    director->mode = _camera_script_mode_point;
     director->first_update = true;
     g_render_texture_camera_globals->active = false;
     g_render_texture_camera_globals->bink_is_active = false;
@@ -1482,7 +1482,7 @@ extern "C" void cinematic_update(void)
             s_cinematic_scene *definition = (s_cinematic_scene *)tag_get('cisc', scene_tag_index);
             s_scene_shot *shot = &((s_scene_shot *)definition->shots.address)[shot_index];
             long frame;
-            if (g_camera_script_globals->mode == 5) {
+            if (g_camera_script_globals->mode == _camera_script_mode_cinematic) {
                 frame = g_camera_script_globals->camera_track.cinematic_shot_index;
             } else {
                 frame = start_frame;
@@ -1510,7 +1510,7 @@ extern "C" void cinematic_update(void)
             sound_classes *classes =
                 (sound_classes *)tag_get('sncl', options->sound_classes_reference.index);
             if (!(classes->classes[class_index].external_flags & 1)) {
-                sound_class_set_gain_by_index(class_index, real_gain_to_decibels(gain), 0.0f, 4);
+                sound_class_set_gain_by_index(class_index, real_gain_to_decibels(gain), 0.0f, _sound_class_gain_modifier_skip_cinematic);
                 game_globals = global_game_globals;
             }
         }

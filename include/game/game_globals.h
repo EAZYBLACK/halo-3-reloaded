@@ -11,6 +11,17 @@
 #include "tag_files/tag_types.h"
 #include "text/language_pack.h"
 
+enum e_player_character_type
+{
+    _player_character_type_masterchief = 0,
+    _player_character_type_dervish,
+    _player_character_type_chief_multiplayer,
+    _player_character_type_elite_multiplayer,
+    _player_character_type_elite_coop,
+    _player_character_type_monitor,
+    k_player_character_type_count
+};
+
 struct s_sound_globals_definition;
 struct s_game_globals_player_control;
 

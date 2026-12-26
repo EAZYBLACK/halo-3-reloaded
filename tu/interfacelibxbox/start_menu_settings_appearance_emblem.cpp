@@ -135,16 +135,16 @@ bool c_start_menu_settings_appearance_emblem::handle_list_item_chosen(
 bool c_start_menu_settings_appearance_emblem::handle_controller_input_message(const c_controller_input_message *message) {
     bool handled = false;
     switch (message->get_event_type()) {
-    case 2:
-    case 4: {
+    case _event_type_tab_left:
+    case _event_type_tab_right: {
         c_gui_widget *focused = get_focused_widget();
         if (focused) {
             c_gui_widget *list = gui_widget_get_parent_list(focused);
             if (list) {
                 c_gui_widget *next_list = 0;
-                if (message->get_event_type() == 2)
+                if (message->get_event_type() == _event_type_tab_left)
                     next_list = gui_widget_get_previous_widget_of_type(list, _gui_list);
-                else if (message->get_event_type() == 4)
+                else if (message->get_event_type() == _event_type_tab_right)
                     next_list = gui_widget_get_next_widget_of_type(list, _gui_list);
                 if (next_list) {
                     long element = ((c_gui_list_widget *)next_list)->get_focused_element_handle();
@@ -161,11 +161,11 @@ bool c_start_menu_settings_appearance_emblem::handle_controller_input_message(co
     } break;
     case _event_type_button_press:
         switch (message->get_component()) {
-        case 2:
+        case _controller_component_button_x:
             player_emblem_toggle_alternate_emblem_foreground(message->get_controller());
             handled = true;
             break;
-        case 1:
+        case _controller_component_button_b:
             close_current_subpane();
             handled = true;
             break;

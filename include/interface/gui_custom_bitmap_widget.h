@@ -18,6 +18,15 @@ extern "C" void gui_start_menu_hq_screenshots_transfer_big_preview_image(c_gui_s
     c_gui_list_widget *screenshots_list, c_gui_custom_bitmap_widget *big_preview_image);
 extern "C" void gui_start_menu_hq_screenshots_clear_preview_image(c_gui_start_menu_hq_screenshots *screen, c_gui_list_item_widget *list_item);
 
+// values of c_gui_custom_bitmap_widget::m_desired_aspect_ratio
+enum e_custom_bitmap_desired_aspect_ratio
+{
+    _custom_bitmap_desired_aspect_ratio_stretch_to_fit = 0,
+    _custom_bitmap_desired_aspect_ratio_16x9,
+    _custom_bitmap_desired_aspect_ratio_4x3,
+    k_custom_bitmap_desired_aspect_ratio_count
+};
+
 // This widget holds the bitmap storage handle, the asynchronous file load
 // state, and the requested and loaded map image paths.
 struct c_gui_custom_bitmap_widget : c_gui_bitmap_widget

@@ -314,7 +314,7 @@ void leaf_system_sample_lighting(long leaf_system_index)
         direction.j *= 20.0f;
         direction.k *= 20.0f;
         s_geometry_sample samples;
-        if (geometry_sampler_sample(datum->origin, direction, true, -1, true, false, samples) == 0)
+        if (geometry_sampler_sample(datum->origin, direction, true, -1, true, false, samples) == _geometry_sample_result_sampled)
         {
             datum->lighting_sample.i = samples.light_probe_r[0] * 0.282095f;
             datum->lighting_sample.j = samples.light_probe_g[0] * 0.282095f;
@@ -334,7 +334,7 @@ void leaf_system_sample_lighting(long leaf_system_index)
 bool leaf_system_setup_shader(long leaf_system_index)
 {
     bool result = c_rasterizer::set_explicit_shaders(55, _vertex_type_world, _transfer_vertex_none, _entry_point_default);
-    ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)0);
+    ::c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, leaf_system_index);
     struct { float x, y, z, w; } color;
     color.x = 0.0f;

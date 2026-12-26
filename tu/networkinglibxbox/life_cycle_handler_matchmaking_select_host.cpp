@@ -17,6 +17,7 @@
 #include "networking/session/network_session.h"
 #include "cseries/crt_xdk.h"
 #include "networking/network_time_types.h"
+#include "networking/logic/life_cycle/life_cycle_matchmaking_progress.h"
 
 e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_select_host::update_for_state_transition()
 {
@@ -40,7 +41,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_select
         result = _life_cycle_state_transition_change_requested;
         break;
     }
-    if (result == 1) {
+    if (result == _life_cycle_state_transition_unchanged) {
         result = _life_cycle_state_transition_unhandled;
         switch (squad->get_session_parameters()->m_parameters.session_mode.get()) {
         case _network_session_mode_matchmaking_slave:
@@ -87,7 +88,7 @@ inline void c_life_cycle_state_handler_matchmaking_select_host::update_progress(
     c_network_session_parameters *parameters = group->get_session_parameters();
     s_replicated_life_cycle_matchmaking_progress progress;
     memset(&progress, 0, sizeof(progress));
-    progress.progress_type = 3;
+    progress.progress_type = _life_cycle_matchmaking_progress_setting_up_match;
     parameters->m_parameters.matchmaking_progress.set(&progress);
 }
 

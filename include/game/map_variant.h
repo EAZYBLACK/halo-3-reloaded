@@ -41,6 +41,13 @@ enum e_object_removal_origin {
 
 #include "saved_games/saved_game_item_metadata.h"
 
+enum e_object_creation_origin
+{
+    _map_variant_object_created_by_player = 0,
+    _map_variant_object_created_by_engine,
+    k_number_of_object_creation_origins
+};
+
 
 struct s_variant_object_datum {
     s_variant_object_datum();

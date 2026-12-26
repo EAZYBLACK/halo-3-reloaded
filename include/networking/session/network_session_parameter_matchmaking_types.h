@@ -43,6 +43,16 @@ struct s_network_session_matchmaking_hopper_for_list
     char name[32];
 };
 
+// values of s_network_session_matchmaking_hopper_list::hopper_load_status, c_gui_screen_pregame_lobby_matchmaking::m_last_hopper_catalog_load_status
+enum e_network_file_load_status
+{
+    _network_file_load_none = 0,
+    _network_file_load_in_progress,
+    _network_files_load_complete,
+    _network_files_load_error,
+    k_network_file_load_count
+};
+
 struct s_network_session_matchmaking_hopper_list
 {
     long hopper_load_status;
@@ -120,6 +130,18 @@ struct s_replicated_life_cycle_matchmaking_progress_assembling_match
     long give_up_timer_seconds;
     long give_up_timer_maximum_seconds;
     long qos_listener_data_replies_sent;
+};
+
+// values of s_replicated_life_cycle_matchmaking_progress_configuring_match::state
+enum e_matchmaking_configuring_match_state
+{
+    _matchmaking_configuring_match_loading = 0,
+    _matchmaking_configuring_match_veto,
+    _matchmaking_configuring_match_vetoed_loading,
+    _matchmaking_configuring_match_countdown,
+    _matchmaking_configuring_match_veto_failed_countdown,
+    _matchmaking_configuring_match_vetoed_countdown,
+    k_matchmaking_configuring_match_state_count
 };
 
 struct s_replicated_life_cycle_matchmaking_progress_configuring_match

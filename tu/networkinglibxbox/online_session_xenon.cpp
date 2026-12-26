@@ -127,7 +127,7 @@ void c_managed_session_overlapped_task::process_remove_players(long managed_sess
     void (*completion_routine)(long, bool, unsigned long), s_online_session *session,
     const unsigned __int64 *player_xuids, const bool *online_enabled, long player_count)
 {
-    m_overlapped_task = 5;
+    m_overlapped_task = _process_remove_players;
     m_session = session;
     m_managed_session_index = managed_session_index;
     m_completion_routine = managed_session_players_remove_complete;
@@ -176,7 +176,7 @@ unsigned long c_managed_session_overlapped_task::start(void *platform_handle)
     unsigned long result;
     switch (m_overlapped_task)
     {
-    case 0:
+    case _process_create:
     {
         c_flags_no_init<e_online_session_flags, unsigned short, 9> flags;
         flags.set_unsafe(m_session->flags.m_storage & m_mask);
@@ -189,33 +189,33 @@ unsigned long c_managed_session_overlapped_task::start(void *platform_handle)
             result = 0x80004005;
         break;
     }
-    case 1:
+    case _process_delete:
         result = XSessionDelete(m_session->handle, (PXOVERLAPPED)platform_handle);
         break;
-    case 2:
+    case _process_session_host_migrate:
     {
         unsigned long user_index = m_is_host ? m_session->controller_index : 254;
         result = XSessionMigrateHost(m_session->handle, user_index, (XSESSION_INFO *)m_host_migration_description, (PXOVERLAPPED)platform_handle);
         break;
     }
-    case 3:
+    case _process_modify:
     {
         long private_slot_count, public_slot_count;
         unsigned long flags = calculate_slot_counts(m_desired_session, m_actual_session, &private_slot_count, &public_slot_count);
         result = XSessionModify(m_session->handle, flags, public_slot_count, private_slot_count, (PXOVERLAPPED)platform_handle);
         break;
     }
-    case 4:
+    case _process_add_players:
         result = XSessionJoinRemote(m_session->handle, m_player_count, m_player_xuids,
             (const BOOL *)m_private_slots, (PXOVERLAPPED)platform_handle);
         break;
-    case 5:
+    case _process_remove_players:
         result = XSessionLeaveRemote(m_session->handle, m_player_count, m_player_xuids, (PXOVERLAPPED)platform_handle);
         break;
-    case 6:
+    case _process_start:
         result = XSessionStart(m_session->handle, 0, (PXOVERLAPPED)platform_handle);
         break;
-    case 7:
+    case _process_end:
         result = XSessionEnd(m_session->handle, (PXOVERLAPPED)platform_handle);
         break;
     }

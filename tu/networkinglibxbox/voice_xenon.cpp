@@ -77,6 +77,7 @@
 #include "networking/session/network_session_parameters_generic.h"
 #include "simulation/simulation_world_types.h"
 #include "networking/voice/voice_xenon_services.h"
+#include "interface/voice_mute_setting_types.h"
 
 __forceinline void c_voice_routing::initialize() { m_initialized = true; }
 
@@ -189,7 +190,7 @@ extern "C" void xenon_voice_engine_initialize(char *) {
 bool voice_enforcing_team_restrictions(void) {
     bool enforcing = false;
     if (game_engine_has_teams() || current_game_engine() &&
-        (current_game_variant()->m_game_engine_index == 7 || current_game_variant()->m_game_engine_index == 10))
+        (current_game_variant()->m_game_engine_index == _game_engine_type_juggernaut || current_game_variant()->m_game_engine_index == _game_engine_type_infection))
         enforcing = true;
     return enforcing;
 }
@@ -566,7 +567,7 @@ void voice_interface_set_voice_repeater(void) {
                     {
                         if (membership->is_peer_valid(peer_index)) {
                             const s_network_session_peer *peer = membership->get_peer(peer_index);
-                            if (local_peer_index != peer_index && peer->properties.peer_nat_type != 3 &&
+                            if (local_peer_index != peer_index && peer->properties.peer_nat_type != _online_nat_type_strict &&
                                 peer->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.minimum_voice_repeater_downstream_bandwidth_bps &&
                                 peer->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.minimum_voice_repeater_upstream_bandwidth_bps) {
                                 if (peer->properties.peer_connectivity.peer_to_peer_connectivity_mask == membership->get_peer_valid_mask() &&
@@ -1386,7 +1387,7 @@ void voice_interface_update_local_player_voice(long player_index) {
     controller_state->input_preference = profile->voice.output_setting;
     controller_state->voice_output = profile->voice.matchmaking_setting;
     controller_state->output_preference = profile->voice.mute_setting;
-    bool disabled = profile->voice.mute_setting == 1;
+    bool disabled = profile->voice.mute_setting == _voice_mute_setting_on;
     bool allowed = true;
     if (controller->is_silver_or_gold_live())
         allowed = user_interface_controller_voice_allowed(controller_index) && !user_interface_any_controller_voice_not_allowed();

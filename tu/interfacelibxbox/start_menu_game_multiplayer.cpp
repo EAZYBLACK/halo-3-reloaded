@@ -152,7 +152,7 @@ void c_start_menu_game_multiplayer::initialize_datasource()
                     if (!network_life_cycle_squad_local_peer_is_leader()) {
                         item->set_disabled_element(_string_id_global__name, _string_id_gui_dialog__in_game_change_network_privacy);
                     }
-                    if (!((network_squad_session_get_session_class() == 2 && ((long)::network_life_cycle_squad_session_get_ui_game_mode()) != 1))) {
+                    if (!((network_squad_session_get_session_class() == _network_session_class_xbox_live && ((long)::network_life_cycle_squad_session_get_ui_game_mode()) != _gui_game_setup_mode_matchmaking))) {
                         item->set_disabled_element(_string_id_global__name, _string_id_gui_dialog__in_game_change_network_privacy);
                     }
                     in_game = 0;
@@ -421,7 +421,7 @@ bool c_start_menu_game_multiplayer::handle_leave_game_response(c_start_menu_pane
     case _string_id_gui_dialog__in_match_leave_game_one_profile_lose_xp:
     case _string_id_gui_dialog__in_forge_leave_game_one_profile:
     case _string_id_gui_dialog__in_theater_leave_game_one_profile:
-        if (dialog_result_message->get_dialog_result() == 0)
+        if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
         {
             if (::user_interface_squad_get_local_player_count() == 0)
                 main_menu_launch();
@@ -437,21 +437,21 @@ bool c_start_menu_game_multiplayer::handle_leave_game_response(c_start_menu_pane
     case _string_id_gui_dialog__in_match_leave_game_multi_profile_lose_xp:
     case _string_id_gui_dialog__in_forge_leave_game_multi_profile:
     case _string_id_gui_dialog__in_theater_leave_game_multi_profile:
-        if (dialog_result_message->get_dialog_result() == 0)
+        if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             leave_squad = true;
         handled = true;
         break;
     case _string_id_gui_dialog__in_game_leave_game_more_players_no_profile:
     case _string_id_gui_dialog__in_forge_leave_game_temp_profile:
     case _string_id_gui_dialog__in_theater_leave_game_temp_profile:
-        if (dialog_result_message->get_dialog_result() == 0)
+        if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             leave_squad = true;
-        else if (dialog_result_message->get_dialog_result() == 1)
+        else if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_second)
             controller_get(dialog_result_message->get_controller())->set_as_unsigned_in_user(false);
         handled = true;
         break;
     case _string_id_gui_dialog__screenshot_uploading_leave_session:
-        if (dialog_result_message->get_dialog_result() == 0)
+        if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
         {
             screenshots_uploader_end_screenshot_upload(g_screenshots_uploader);
             start_menu_game_multiplayer_handle_leave_game_choice(screen, dialog_result_message->get_controller());
@@ -532,13 +532,13 @@ bool c_start_menu_game_multiplayer::handle_dialog_result(const c_dialog_result_m
                     e_gui_network_session_advertisement_mode advertisement = user_interface_networking_get_session_advertisement();
                     switch (dialog_result_message->get_dialog_result())
                     {
-                    case 1:
-                        user_interface_networking_set_session_advertisement(1);
+                    case _gui_dialog_choice_second:
+                        user_interface_networking_set_session_advertisement(_network_advertise_xbox_live_friends_only);
                         break;
-                    case 2:
-                        user_interface_networking_set_session_advertisement(2);
+                    case _gui_dialog_choice_third:
+                        user_interface_networking_set_session_advertisement(_network_advertise_xbox_live_invite_only);
                         break;
-                    case 0:
+                    case _gui_dialog_choice_first:
                         advertisement = _network_advertise_xbox_live_public;
                         // fall through
                     default:
@@ -550,7 +550,7 @@ bool c_start_menu_game_multiplayer::handle_dialog_result(const c_dialog_result_m
             }
             else
             {
-                if (dialog_result_message->get_dialog_result() == 0)
+                if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
                 {
                     s_gui_single_game_setup_storage setup;
 #if !defined(_XBOX) || defined(__clang__)
@@ -567,7 +567,7 @@ bool c_start_menu_game_multiplayer::handle_dialog_result(const c_dialog_result_m
         }
         else
         {
-            if (dialog_result_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             {
                 if (network_life_cycle_squad_local_peer_is_leader())
                     network_squad_session_end_game();
@@ -581,7 +581,7 @@ bool c_start_menu_game_multiplayer::handle_dialog_result(const c_dialog_result_m
         handled = false;
         if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save)
         {
-            if (dialog_result_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
                 content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
             handled = true;
         }
@@ -625,7 +625,7 @@ void c_start_menu_game_multiplayer::initialize()
     add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<lobby-privacy", this, parse_xml_ui_screen_party_privacy));
     ustrnzcpy_inline(m_hopper_name, L"", 32);
     ustrnzcpy_inline(m_hopper_description, L"", 256);
-    if (((long)::network_life_cycle_squad_session_get_ui_game_mode()) == 1 && hopper != 0xffff)
+    if (((long)::network_life_cycle_squad_session_get_ui_game_mode()) == _gui_game_setup_mode_matchmaking && hopper != 0xffff)
     {
         s_hopper_information information;
         if (::user_interface_matchmaking_get_hopper_information(hopper, &information))

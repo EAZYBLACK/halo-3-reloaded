@@ -174,7 +174,7 @@ void c_game_engine_slayer_variant::set(const s_game_engine_slayer_variant_defini
 {
     game_engine_base_variant_set(this, &definition->base, _game_engine_type_slayer);
     long team_scoring = definition->team_scoring_setting;
-    m_team_scoring_method = (unsigned long)team_scoring <= 3 ? (short)team_scoring : 0;
+    m_team_scoring_method = (unsigned long)team_scoring <= 3 ? (short)team_scoring : _team_scoring_method_sum;
     set_score_to_win(definition->score_to_win);
     set_kill_points(definition->kill_points);
     set_assist_points(definition->assist_points);

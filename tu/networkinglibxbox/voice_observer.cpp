@@ -1166,10 +1166,10 @@ extern "C" long voice_observer_local_player_play_sound_through_headset(long play
         } else {
             long effect_index;
             switch (controller_index) {
-            case 0: effect_index = 245; break;
-            case 1: effect_index = 246; break;
-            case 2: effect_index = 247; break;
-            case 3: effect_index = 248; break;
+            case _controller0: effect_index = 245; break;
+            case _controller1: effect_index = 246; break;
+            case _controller2: effect_index = 247; break;
+            case _controller3: effect_index = 248; break;
             // match: 0x437980: unreachable hint omits dead branch check
             default: __assume(0);
             }

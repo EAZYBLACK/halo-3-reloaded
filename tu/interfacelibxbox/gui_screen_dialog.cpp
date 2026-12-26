@@ -145,10 +145,10 @@ void c_gui_dialog_screen_widget::post_initialize()
 bool c_gui_dialog_screen_widget::handle_controller_input_message(const c_controller_input_message *message)
 {
     bool handled = false;
-    if (message->m_event_type == _event_type_button_press && message->m_component == 1)
+    if (message->m_event_type == _event_type_button_press && message->m_component == _controller_component_button_b)
     {
-        if (m_b_button_action != 1)
-            transition_out_with_transition_type(1, _screen_transition_type_normal);
+        if (m_b_button_action != _gui_dialog_b_button_action_button_ignored)
+            transition_out_with_transition_type(_transition_out_back_out, _screen_transition_type_normal);
         handled = true;
     }
     if (!handled)
@@ -163,7 +163,7 @@ bool c_gui_dialog_screen_widget::handle_list_item_chosen(
     if (list_name == _string_id_gui__dialog_items)
     {
         send_dialog_result(message->get_controller(), (e_gui_dialog_choice)list_item_widget->get_element_handle());
-        transition_out_with_transition_type(0, _screen_transition_type_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         result = true;
     }
     if (!result)
@@ -229,7 +229,7 @@ void c_gui_dialog_screen_widget::send_dialog_result(e_controller_index controlle
 // @address 0x4d8ef8 ?dispose@c_gui_dialog_screen_widget@@UAAXXZ
 void c_gui_dialog_screen_widget::dispose()
 {
-    if (!m_messages_sent && m_b_button_action != 0 && m_b_button_action != 1)
+    if (!m_messages_sent && m_b_button_action != _gui_dialog_b_button_action_dismiss_dialog && m_b_button_action != _gui_dialog_b_button_action_button_ignored)
     {
         long choice;
         switch (m_b_button_action - 2)

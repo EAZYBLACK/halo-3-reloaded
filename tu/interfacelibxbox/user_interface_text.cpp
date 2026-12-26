@@ -309,9 +309,9 @@ void parse_player_profile_name_string(long, e_utf32 character, c_static_wchar_st
     long controller_index = 0;
     switch (character) {
     case _unicode_private_use_player0_gamertag: break;
-    case _unicode_private_use_player1_gamertag: controller_index = 1; break;
-    case _unicode_private_use_player2_gamertag: controller_index = 2; break;
-    case _unicode_private_use_player3_gamertag: controller_index = 3; break;
+    case _unicode_private_use_player1_gamertag: controller_index = _controller1; break;
+    case _unicode_private_use_player2_gamertag: controller_index = _controller2; break;
+    case _unicode_private_use_player3_gamertag: controller_index = _controller3; break;
     // match: 0x4aab38: __assume(0) tells c2 the default is dead so it emits no default path
     default: __assume(0);
     }

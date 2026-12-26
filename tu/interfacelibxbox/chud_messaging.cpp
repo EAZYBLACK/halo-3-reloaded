@@ -635,7 +635,7 @@ void chud_post_action_response(long user_index)
     s_chud_action_scratch scratch;
     wchar_t text_buffer[256];
 
-    if (interaction->type == 0 && player->unit_index != -1)
+    if (interaction->type == _player_interaction_none && player->unit_index != -1)
     {
         long primary_weapon = chud_unit_inventory_get_weapon(player->unit_index, chud_post_object(player->unit_index)->unit.current_weapon_index);
         long secondary_weapon = chud_unit_inventory_get_weapon(player->unit_index, chud_post_object(player->unit_index)->unit.desired_weapon_index);
@@ -712,7 +712,7 @@ void chud_post_action_response(long user_index)
     {
         switch (interaction->type)
         {
-        case 2:
+        case _player_interaction_pick_up_equipment:
             if (player_interaction_exists(player_index, _object_mask_equipment, interaction))
             {
                 long string = chud_post_definition<_item_definition>(interaction->object_index)->swap_primary_message;
@@ -723,8 +723,8 @@ void chud_post_action_response(long user_index)
                 }
             }
             break;
-        case 1:
-        case 9:
+        case _player_interaction_pick_up_weapon:
+        case _player_interaction_pick_up_multiplayer_weapon:
             if (player_interaction_exists(player_index, _object_mask_weapon, interaction))
             {
                 _item_definition *definition = chud_post_definition<_item_definition>(interaction->object_index);
@@ -751,7 +751,7 @@ void chud_post_action_response(long user_index)
                 }
             }
             break;
-        case 3:
+        case _player_interaction_touch_device:
             if (player_interaction_exists(player_index, _object_mask_terminal | _object_mask_control, interaction))
             {
                 long string = chud_device_get_action_string(interaction->object_index);
@@ -762,9 +762,9 @@ void chud_post_action_response(long user_index)
                 }
             }
             break;
-        case 4:
-        case 5:
-        case 8:
+        case _player_interaction_evict_from_vehicle:
+        case _player_interaction_enter_vehicle:
+        case _player_interaction_board_vehicle:
             if (player_interaction_exists(player_index, _object_mask_unit, interaction))
             {
                 unit_definition *definition = chud_post_definition<unit_definition>(interaction->object_index);
@@ -776,14 +776,14 @@ void chud_post_action_response(long user_index)
                 primary_posted = true;
             }
             break;
-        case 10:
+        case _player_interaction_flip_vehicle:
             if (player_interaction_exists(player_index, _object_mask_vehicle, interaction))
             {
                 chud_set_state_text(user_index, chud_post_definition<vehicle_definition>(interaction->object_index)->flip_message, -1, 0);
                 primary_posted = true;
             }
             break;
-        case 7:
+        case _player_interaction_trade_weapon:
             if (object_try_and_get_and_verify_type(interaction->object_index, _object_mask_unit) != 0)
             {
                 unit_datum *unit = chud_post_object(interaction->object_index);

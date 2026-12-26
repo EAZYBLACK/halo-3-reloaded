@@ -186,7 +186,7 @@ void record_runtime()
         while (world->iterator_next(&it, &view)) {
             long i = view->get_observer_channel();
             if (i < 0 || i >= 32) continue;
-            auto *ch = g_network_observer->get_observer((e_network_observer_owner)0, i);
+            auto *ch = g_network_observer->get_observer(_network_observer_owner_first_session, i);
             if (!ch || !ch->is_established()) continue;
             ++r.peers;
             if (r.ping_ms < ch->average_rtt_msec) r.ping_ms = ch->average_rtt_msec;
@@ -227,7 +227,7 @@ const c_simulation_world *netstats_world()
     if (!g_simulation_globals.initialized || g_simulation_globals.simulation_aborted || !g_simulation_globals.world)
         return 0;
     const c_simulation_world *world = (const c_simulation_world *)g_simulation_globals.world;
-    if (world->m_world_type == 0 || world->is_local() || !world->is_active())
+    if (world->m_world_type == _simulation_world_type_none || world->is_local() || !world->is_active())
         return 0;
     if (tls_game_globals()->options.game_mode != 1) // campaign co-op only
         return 0;
@@ -315,7 +315,7 @@ void sample_peers(const c_simulation_world *world)
         if (observer_index < 0 || observer_index >= 32)
             continue;
         c_network_observer::s_channel_observer *channel =
-            g_network_observer->get_observer((e_network_observer_owner)0, observer_index);
+            g_network_observer->get_observer(_network_observer_owner_first_session, observer_index);
         if (!channel->is_established())
             continue;
         s_peer *peer = peer_for(observer_index);
@@ -453,7 +453,7 @@ void report(unsigned long now)
         // What went each way this period, from the connection's own totals: received, and sent and acknowledged.
         long in_kbps = 0, out_kbps = 0, in_packets = 0;
         c_network_observer::s_channel_observer *channel =
-            g_network_observer ? g_network_observer->get_observer((e_network_observer_owner)0, peer.observer_index) : 0;
+            g_network_observer ? g_network_observer->get_observer(_network_observer_owner_first_session, peer.observer_index) : 0;
         if (channel && channel->is_established() && peer.counted && elapsed_msec > 0) {
             unsigned __int64 in_bytes = channel->received_bytes_statistics.total_values();
             unsigned __int64 packets = channel->received_bytes_statistics.total_events();

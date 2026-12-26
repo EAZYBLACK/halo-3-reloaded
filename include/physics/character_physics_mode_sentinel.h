@@ -34,11 +34,11 @@ public:
         if (is_climbing())
         {
             if (physics_input->throttle.k < 0.0f)
-                physics_output->animation_state = (s_character_physics_update_output_datum::e_animation_state)11;
+                physics_output->animation_state = s_character_physics_update_output_datum::_state_climb_down;
             else if (physics_input->throttle.k > 0.0f)
-                physics_output->animation_state = (s_character_physics_update_output_datum::e_animation_state)10;
+                physics_output->animation_state = s_character_physics_update_output_datum::_state_climb_up;
             else
-                physics_output->animation_state = (s_character_physics_update_output_datum::e_animation_state)1;
+                physics_output->animation_state = s_character_physics_update_output_datum::_state_idle;
         }
     }
     // March 82c3d0c0.

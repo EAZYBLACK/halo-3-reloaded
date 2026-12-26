@@ -70,6 +70,36 @@ class c_virtual_keyboard_task;
 class c_gui_screen_game_options : public c_gui_screen_widget
 {
 public:
+    // values of c_gui_screen_game_options::m_confirmation_action
+    enum e_variant_save_options_dialog_result
+    {
+        _invalid_result = -1,
+        _save,
+        _save_as_new,
+        _revert,
+        _cancel,
+        k_number_of_variant_save_options_dialog_results
+    };
+
+    // values of c_gui_screen_game_options::m_asynchronous_operation
+    enum e_asynchronous_operation
+    {
+        _operation_none = 0,
+        _operation_save,
+        _operation_save_as_new,
+        _operation_rename,
+        _operation_revert_changes,
+        k_number_of_variant_desired_operations
+    };
+
+    // values of c_gui_screen_game_options::m_confirmation_result
+    enum e_destructive_action_confirmation_result
+    {
+        _result_indeterminate = 0,
+        _result_confirmation,
+        _result_cancellation
+    };
+
     c_gui_screen_game_options(long name);
     virtual ~c_gui_screen_game_options() {}
 #if !defined(_XBOX) || defined(__clang__)

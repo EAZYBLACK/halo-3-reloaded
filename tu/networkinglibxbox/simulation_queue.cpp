@@ -106,7 +106,7 @@ void c_simulation_queue::allocate(long size, s_simulation_queue_element **elemen
             else
             {
                 memset(element, 0, allocation_size);
-                element->type = 0;
+                element->type = _simulation_queue_element_type_none;
                 element->data_size = size;
                 element->next = 0;
                 *element_out_argument = element;

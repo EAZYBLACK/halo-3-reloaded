@@ -34,7 +34,7 @@ public:
  __forceinline void set_flag(long bit, bool state) { if (state) m_resource_datum->m_flags |= (1 << bit); else m_resource_datum->m_flags &= ~(1 << bit); }
  __forceinline long get_reservation() const { return m_resource_datum->m_reservation; }
  __forceinline void set_reservation(long reservation) { short &value = m_resource_datum->m_reservation; value = (short)reservation; }
- __forceinline bool should_actually_prefetch() const { return get_reservation() == 0 && test_flag(3); }
+ __forceinline bool should_actually_prefetch() const { return get_reservation() == _tag_resource_page_unused && test_flag(_tag_resource_page_should_prefetch_bit); }
  __forceinline bool address_is_pinned() const { return m_resource_datum->m_pin_count > 0; }
  __forceinline bool address_is_locked() const;
  __forceinline unsigned long get_file_size() const;

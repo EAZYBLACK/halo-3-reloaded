@@ -18,6 +18,17 @@ enum e_network_join_queue_mode
 };
 
 #pragma pack(push, 4)
+// values of s_networking_join_data::local_join_state
+enum e_networking_join_local_state
+{
+    _join_local_state_none = 0,
+    _join_local_state_start_join_squad,
+    _join_local_state_joining_squad,
+    _join_local_state_leaving_old_squad,
+    _join_local_state_processing_join_to_us,
+    k_join_local_state_count
+};
+
 struct s_networking_join_data {
   bool disable_joins;
   long local_join_state;

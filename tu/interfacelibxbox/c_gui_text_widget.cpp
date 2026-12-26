@@ -67,6 +67,8 @@ const real_argb_color *g_gui_text_widget_color_6 = &k_argb_yellow;
 #include "interface/text_widget_definition.h"
 
 #include "interface/user_interface_text_render.h"
+#include "text/draw_string.h"
+#include "text/font_id_types.h"
 
 
 static __forceinline real_rgb_color *c_gui_text_widget_set_real_rgb_color(real_rgb_color *color, float red, float green, float blue)
@@ -95,7 +97,7 @@ static __forceinline void c_gui_text_widget_set_animated_state_baseline_base(s_a
     set_real_point2d(&baseline->texture_uv, 0.0f, 0.0f);
     baseline->bitmap_sprite_sequence = 0;
     baseline->bitmap_sprite_frame = 0;
-    baseline->font = 0;
+    baseline->font = _terminal_font;
 }
 
 class c_font_cache_base;
@@ -136,7 +138,7 @@ bool c_gui_text_widget::set_string_from_string_id(c_static_wchar_string<1024> *s
     {
         if (string_list_owner->get_string_by_string_id(value_name, static_wchar_string))
         {
-            source_data.type = 1;
+            source_data.type = c_gui_text_widget::s_text_source_data::_source_string_id;
             source_data.name = value_name;
             set_text_internal(static_wchar_string->get_string(), &source_data, forcibly_set_text);
             result = true;
@@ -280,13 +282,13 @@ void c_gui_text_widget::set_text_internal(const wchar_t *string, const s_text_so
         {
         case -1:
             break;
-        case 0:
+        case c_gui_text_widget::s_text_source_data::_source_raw:
             changed = true;
             break;
-        case 1:
+        case c_gui_text_widget::s_text_source_data::_source_string_id:
             changed = source_data->name != m_text_source_data.name;
             break;
-        case 2:
+        case c_gui_text_widget::s_text_source_data::_source_exported_data:
             changed = source_data->name != m_text_source_data.name ||
                 source_data->element_handle != m_text_source_data.element_handle ||
                 wcscmp(string, get_text_internal()->get_string()) != 0;
@@ -331,7 +333,7 @@ void c_gui_text_widget::set_text(const wchar_t *string)
     if (string != 0)
     {
         s_text_source_data source_data;
-        source_data.type = 0;
+        source_data.type = c_gui_text_widget::s_text_source_data::_source_raw;
         set_text_internal(string, &source_data, true);
     }
 }
@@ -380,8 +382,8 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
     bool found = false;
     bool was_selected = (*definition_flags & 0x100000) != 0;
     bool unknown_flag2 = (*definition_flags & 0x40000) == 0;
-    long justification = left_justified ? 0 : (centered == 0) + 1;
-    long drop_shadow_style = (*definition_flags & 0x8000) ? 1 : (*definition_flags & 0x10000) ? 0 : 2;
+    long justification = left_justified ? _text_justification_left : (centered == 0) + 1;
+    long drop_shadow_style = (*definition_flags & 0x8000) ? _shadow_drop : (*definition_flags & 0x10000) ? _shadow_none : _shadow_outline;
     this->get_text_internal()->set_render_uppercase(render_uppercase);
     this->get_text_internal()->set_drop_shadow_style(drop_shadow_style);
     this->get_text_internal()->set_justification(justification);
@@ -390,7 +392,7 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
     if (this->m_parent.get_value() == 0)
         return;
     c_gui_widget *parent = this->m_parent.get_value();
-    c_gui_widget *screen = parent->m_type == 4 ? this->m_parent.get_value() : (c_gui_widget *)this->get_parent_screen();
+    c_gui_widget *screen = parent->m_type == _gui_button_key ? this->m_parent.get_value() : (c_gui_widget *)this->get_parent_screen();
     if (screen == 0)
         return;
     c_gui_text_widget::s_text_source_data source_data;
@@ -436,7 +438,7 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
                 unsigned long value = 0;
                 if (data->get_integer_value(element_handle, name, (long *)&value))
                 {
-                    source_data.type = 2;
+                    source_data.type = c_gui_text_widget::s_text_source_data::_source_exported_data;
                     source_data.name = name;
                     source_data.element_handle = element_handle;
                     string.print(L"%d", value);
@@ -446,7 +448,7 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
             }
             if (!found && use_text && data->get_text_value(element_handle, name, &string))
             {
-                source_data.type = 2;
+                source_data.type = c_gui_text_widget::s_text_source_data::_source_exported_data;
                 source_data.name = name;
                 source_data.element_handle = element_handle;
                 this->set_text_internal(string.get_string(), &source_data, force);
@@ -469,7 +471,7 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
                         multilingual_unicode_string_list_test_string(globals->ui_string_list.index, string_id) &&
                         string_list_get_interface_string(globals->ui_string_list.index, string_id, &string))
                     {
-                        source_data.type = 1;
+                        source_data.type = c_gui_text_widget::s_text_source_data::_source_string_id;
                         source_data.name = string_id;
                         this->set_text_internal(string.get_string(), &source_data, force);
                         found = true;
@@ -478,7 +480,7 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
             }
             if (!found && (use_text || use_string_id || use_string_list || use_integer))
             {
-                source_data.type = 0;
+                source_data.type = c_gui_text_widget::s_text_source_data::_source_raw;
                 source_data.name = name;
                 this->set_text_internal(string.get_string(), &source_data, force);
                 found = true;
@@ -554,29 +556,29 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
         const real_argb_color *selected_color;
         switch (m_type)
         {
-        case 0:
+        case _gui_text:
             selected_color = &global_real_argb_colors[_global_color_white];
             break;
-        case 1:
+        case _gui_bitmap:
             selected_color = g_gui_text_widget_color_1;
             break;
-        case 2:
+        case _gui_model:
             selected_color = global_real_argb_green;
             break;
-        case 3:
-        case 4:
+        case _gui_group:
+        case _gui_button_key:
             selected_color = global_real_argb_blue;
             break;
-        case 5:
+        case _gui_list_item:
             selected_color = &global_real_argb_colors[_global_color_cyan];
             break;
-        case 6:
+        case _gui_slider:
             selected_color = g_gui_text_widget_color_6;
             break;
-        case 7:
+        case _gui_list:
             selected_color = global_real_argb_magenta;
             break;
-        case 8:
+        case _gui_screen:
             selected_color = global_real_argb_orange;
             break;
         default:
@@ -599,7 +601,7 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
         shadow_color = globals->default_text_shadow_color;
     c_user_interface_text *text = get_text_internal();
     float shadow_alpha = 0.0f;
-    if (text->get_drop_shadow_style() != 0)
+    if (text->get_drop_shadow_style() != _shadow_none)
         shadow_alpha = color.alpha * shadow_color.alpha;
     s_gui_text_widget_extra_large_render_data *text_render_data = static_cast<s_gui_text_widget_extra_large_render_data *>(render_data);
     text = get_text_internal();
@@ -616,7 +618,7 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
     // An offset black shadow doubles the strokes of black roster text.
     if ((m_name == 668 || m_name == 0x10000 + 949 || m_name == 0x10000 + 973) &&
         !(text_render_data->color & 0xffffff)) {
-        text_render_data->drop_shadow_style = 0;
+        text_render_data->drop_shadow_style = _shadow_none;
         text_render_data->shadow_color = 0;
     }
 #endif

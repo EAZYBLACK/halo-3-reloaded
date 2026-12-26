@@ -1,6 +1,8 @@
 #include "game/campaign_bots_hooks.h"
 #include "effects/effect_creation.h"
 #include "animations/animation_node_flags.h"
+#include "effects/effect_deterministic_types.h"
+#include "game/director_perspective_types.h"
 // @address 0x12020d4 g_first_person_weapon_orientation_data
 // interfacelibxbox/first_person_weapons.obj: from the records 0x111620 0x1538e0 0x22e628 0x2dd4c0 0x2dd548 0x2dd5c0 0x317478 0x320aa8 0x4731d8 0x4731e8 0x4731f8 0x4733b8 0x473418 0x4735a0 0x473750 0x473768 0x473780 0x4738c0 0x4739b8 0x473b48 0x473ba0 0x473da8 0x474178 0x474c00 0x474c60 0x474d58 0x474f30 0x474ff0 0x475c10 0x475ce0 0x476988 0x476ca0 0x476d28 0x476f50 0x477600 0x477868 0x477980 0x477c88 0x477ce8 0x477d50 0x477e90 0x478078 0x478170 0x4782d0 0x478448 0x4784e8 0x478500 0x478520 0x4785c0 0x4785d8 0x57a920
 // @flags /TP /O2
@@ -692,7 +694,7 @@ extern "C" bool first_person_weapon_update_visibility(long user_index, long weap
     fpw_weapon *weapon = fpw_weapon_get(fpw_first_person_get(user_index), weapon_slot);
     bool result = false;
     if (weapon->flags & 1) {
-        bool inside = g_director_globals->director_info[user_index].perspective == 0 && ((const c_animation_manager *)&weapon->animation_manager)->valid();
+        bool inside = g_director_globals->director_info[user_index].perspective == _director_perspective_first_person && ((const c_animation_manager *)&weapon->animation_manager)->valid();
         result = inside;
     }
     // match: 0x48cb88: reload the weapon flags at 0x475c9c after valid(). Keeping them in r31 grows the frame from 96 to 112 bytes.
@@ -1572,7 +1574,7 @@ struct effect_vector_field;
 // @address 0x48bcd0 handle_first_person_animation_event_callback
 extern "C" void handle_first_person_animation_event_callback(long user_index, const s_animation_event_data *event_data, long weapon_slot)
 {
-    if (g_director_globals->director_info[user_index].perspective == 0)
+    if (g_director_globals->director_info[user_index].perspective == _director_perspective_first_person)
     {
         fpw_weapon *weapon = fpw_weapon_get(fpw_first_person_get(user_index), weapon_slot);
         long weapon_index = weapon->attachment[2];
@@ -1616,10 +1618,10 @@ extern "C" void handle_first_person_animation_event_callback(long user_index, co
                     long marker = event_data->marker_name;
                     if (marker != -1 && marker != 0)
                     {
-                        effect_new_attached_from_marker_name(effect_index, &owner, 104, weapon_index, -1, marker, 0.0f, 0.0f, 0, 0, 0, 0);
+                        effect_new_attached_from_marker_name(effect_index, &owner, 104, weapon_index, -1, marker, 0.0f, 0.0f, 0, 0, 0, _effect_not_deterministic);
                         return;
                     }
-                    effect_new_from_object(effect_index, &owner, 104, weapon_index, 0.0f, 0.0f, 0, 0, 0);
+                    effect_new_from_object(effect_index, &owner, 104, weapon_index, 0.0f, 0.0f, 0, 0, _effect_not_deterministic);
                 }
             }
         }

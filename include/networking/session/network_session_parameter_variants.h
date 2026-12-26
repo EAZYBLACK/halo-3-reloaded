@@ -29,7 +29,7 @@ public:
 private:
     __forceinline bool variant_valid(const c_game_variant *variant)
     {
-        return variant->m_game_engine_index != 0 && game_engine_variant_is_valid(variant);
+        return variant->m_game_engine_index != _game_engine_type_none && game_engine_variant_is_valid(variant);
     }
     virtual void encode_update(c_bitstream *bitstream, const s_network_session_parameter_game_variant *data);
     virtual bool decode_update(c_bitstream *bitstream, s_network_session_parameter_game_variant *variant_out);

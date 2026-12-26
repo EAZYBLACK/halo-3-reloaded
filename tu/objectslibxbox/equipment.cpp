@@ -68,6 +68,7 @@
 #include "memory/data_typed_access.h"
 #include "math/real_math.h"
 #include "tag_files/string_ids.h"
+#include "effects/effect_deterministic_types.h"
 // @address 0xf53d8 ?equipment_remaining_charges@@YAJJ@Z
 // @address 0xfb880 ?equipment_active_fraction@@YAMJ@Z
 // @address 0x488910 ?get_zone_index@c_chud_equipment_effect_manager@@QAAJJ@Z
@@ -285,7 +286,7 @@ extern "C" unsigned char equipment_activate(long equipment_index, long owner_uni
                     which = which + 1;
                     switch (type)
                     {
-                    case 0:
+                    case _equipment_type_super_shield:
                         if (owner_unit_index == -1)
                             break;
                         {
@@ -295,9 +296,9 @@ extern "C" unsigned char equipment_activate(long equipment_index, long owner_uni
                         }
                         result = true;
                         break;
-                    case 1:
+                    case _equipment_type_multiplayer_powerup:
                         break;
-                    case 2:
+                    case _equipment_type_spawner:
                         if (owner_unit_index == -1)
                             break;
                         {
@@ -317,11 +318,11 @@ extern "C" unsigned char equipment_activate(long equipment_index, long owner_uni
                             use_effects = (result == 0);
                         }
                         break;
-                    case 3:
-                    case 4:
+                    case _equipment_type_proximity_mine:
+                    case _equipment_type_motion_tracker_noise:
                         result = true;
                         break;
-                    case 6:
+                    case _equipment_type_invisibility_mode:
                     {
                         equipment_definition *transition_definition = (equipment_definition *)tag_get(0, equipment->item.object.definition_index);
                         s_equipment_transition_data *transition = (s_equipment_transition_data *)transition_definition->equipment_types[6].address;
@@ -345,8 +346,8 @@ extern "C" unsigned char equipment_activate(long equipment_index, long owner_uni
                             result = true;
                     }
                         break;
-                    case 7:
-                    case 8:
+                    case _equipment_type_invincibility:
+                    case _equipment_type_treeoflife:
                         result = true;
                         break;
                     default:
@@ -368,7 +369,7 @@ extern "C" unsigned char equipment_activate(long equipment_index, long owner_uni
                             {
                                 long effect_storage;
                                 c_tag_index *effect = new (&effect_storage) c_tag_index(effect_index);
-                                effect_new_from_object(*effect, 0, 0, owner_unit_index, one, one, 0, 0, 1);
+                                effect_new_from_object(*effect, 0, 0, owner_unit_index, one, one, 0, 0, _effect_deterministic);
                             }
                             if (definition->charges != 0)
                                 equipment->charges_used = equipment->charges_used + 1;
@@ -419,13 +420,13 @@ void equipment_update(long equipment_index, long owner_unit_index)
                         {
                             long tag_storage;
                             c_tag_index *tag = new (&tag_storage) c_tag_index(invincibility->activation_effect.index);
-                            effect_new_from_object(*tag, 0, 0, owner_unit_index, 0.0f, 0.0f, 0, 0, 1);
+                            effect_new_from_object(*tag, 0, 0, owner_unit_index, 0.0f, 0.0f, 0, 0, _effect_deterministic);
                         }
                         if (elapsed + 1 == end_ticks && invincibility->ending_effect.index != -1)
                         {
                             long tag_storage;
                             c_tag_index *tag = new (&tag_storage) c_tag_index(invincibility->ending_effect.index);
-                            effect_new_from_object(*tag, 0, 0, owner_unit_index, 0.0f, 0.0f, 0, 0, 1);
+                            effect_new_from_object(*tag, 0, 0, owner_unit_index, 0.0f, 0.0f, 0, 0, _effect_deterministic);
                         }
                         if (invincibility->ongoing_effect.index != -1)
                         {
@@ -433,7 +434,7 @@ void equipment_update(long equipment_index, long owner_unit_index)
                             {
                                 long tag_storage;
                                 c_tag_index *tag = new (&tag_storage) c_tag_index(invincibility->ongoing_effect.index);
-                                equipment->looping_effect_index = effect_new_from_object(*tag, 0, 0, owner_unit_index, 0.0f, 0.0f, 0, 0, 0);
+                                equipment->looping_effect_index = effect_new_from_object(*tag, 0, 0, owner_unit_index, 0.0f, 0.0f, 0, 0, _effect_not_deterministic);
                             }
                             else
                                 effect_ping(equipment->looping_effect_index, invincibility->ongoing_effect.index, 0.0f, 0.0f, false);
@@ -576,14 +577,14 @@ bool equipment_update(long equipment_index)
         {
             switch (type)
             {
-            case 0:
-            case 1:
-            case 2:
-            case 5:
-            case 6:
-            case 7:
+            case _equipment_type_super_shield:
+            case _equipment_type_multiplayer_powerup:
+            case _equipment_type_spawner:
+            case _equipment_type_showme:
+            case _equipment_type_invisibility_mode:
+            case _equipment_type_invincibility:
                 break;
-            case 3:
+            case _equipment_type_proximity_mine:
             {
                 if (equipment->last_use_time == -1 || game_is_predicted())
                     break;
@@ -635,7 +636,7 @@ bool equipment_update(long equipment_index)
                                 object_get_center_of_mass(equipment_index, &center);
                                 long effect_storage;
                                 c_tag_index *effect = new (&effect_storage) c_tag_index(mine->explosion_effect.index);
-                                effect_new_from_point_vector(*effect, &center, global_up3d, global_up3d, 1, 1, NULL, &equipment->item.object.location);
+                                effect_new_from_point_vector(*effect, &center, global_up3d, global_up3d, _match_all_markers, _effect_deterministic, NULL, &equipment->item.object.location);
                             }
                             if (mine->explosion_damage_effect.index != -1)
                             {
@@ -660,7 +661,7 @@ bool equipment_update(long equipment_index)
                 }
                 break;
             }
-            case 4:
+            case _equipment_type_motion_tracker_noise:
             {
                 const s_equipment_type_motion_tracker_noise *orbit = equipment_get_orbit_definition(equipment->item.object.definition_index);
                 real_point3d center;
@@ -670,7 +671,7 @@ bool equipment_update(long equipment_index)
                 ai_handle_noisemaker(equipment_index);
                 break;
             }
-            case 8:
+            case _equipment_type_treeoflife:
             {
                 if (game_is_predicted() || equipment->item.object.havok_component_index == -1)
                     break;
@@ -773,7 +774,7 @@ extern "C" void terminal_start(long terminal_index)
 
     camera_owner_clear_flag(&object->flags);
     _terminal_datum *owner = camera_owner_get(terminal_index);
-    owner->screen_state = 1;
+    owner->screen_state = _terminal_screen_intro;
     owner->screen_state_timer = 0;
     c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_all = false;
     short fade_bit = definition->terminal_number;

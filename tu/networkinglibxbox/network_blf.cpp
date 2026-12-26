@@ -60,7 +60,7 @@ s_blf_chunk_content_header::s_blf_chunk_content_header()
     metadata.date = 0;
     metadata.length_seconds = 0;
     metadata.map_id = -1;
-    metadata.game_engine_index = 0;
+    metadata.game_engine_index = _game_engine_type_none;
 }
 
 #define network_blf_byte_swap_word(value) ((unsigned short)(value) >> 8 | (unsigned short)(value) << 8)

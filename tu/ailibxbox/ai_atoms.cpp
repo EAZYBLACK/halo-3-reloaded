@@ -419,7 +419,7 @@ short action_atom_update(long actor_index, long object_index, cs_command *comman
 {
     short result = 0;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->actions.m_ai_action != 0 && actor->actions.m_ai_action == 5)
+    if (actor->actions.m_ai_action != _ai_action_none && actor->actions.m_ai_action == _ai_action_animation)
         result = 2;
     else if (actor->unit_index != -1 && motor_animation_busy(actor->unit_index))
         result = 2;

@@ -65,6 +65,7 @@
 #include "render/views/player_view_types.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
 #include "render_methods/render_method_definitions.h"
+#include "interface/user_interface_text_render.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "text/draw_string.h"
 #include "text/font_package_types.h"
@@ -865,12 +866,12 @@ bool c_rasterizer_draw_string::render_and_flush_glyph_cache(c_font_cache_base *f
     {
         switch (get_drop_shadow_style())
         {
-        case 0:
+        case _shadow_none:
             break;
-        case 1:
+        case _shadow_drop:
             success &= render_glyph_drop_shadows(font_cache);
             break;
-        case 2:
+        case _shadow_outline:
             success &= render_glyph_outline_shadows(font_cache);
             break;
         default:

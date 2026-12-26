@@ -18,11 +18,22 @@ struct s_character_physics_update_output_datum {
             _continue_magic_deceleration_bit
         };
 
-    enum e_animation_state {
+    enum e_animation_state
+    {
         _state_none = 0,
+        _state_idle,
+        _state_move_right,
+        _state_move_left,
+        _state_move_front,
+        _state_move_back,
+        _state_stunned_move_right,
+        _state_stunned_move_left,
+        _state_stunned_move_front,
+        _state_stunned_move_back,
         // the climbing (sentinel) mode sets these from the vertical movement input
-        _state_climb_up = 10,
-        _state_climb_down = 11
+        _state_climb_up,
+        _state_climb_down,
+        k_state_count
     };
 
     unsigned long flags;

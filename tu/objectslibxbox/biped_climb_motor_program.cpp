@@ -81,15 +81,15 @@ void biped_climb_get_state_animation_from_physics(long biped_index,
     {
         switch (animation_state)
         {
-        case 1: *state_desired = _string_id_global__idle; break;
-        case 2: *state_desired = _string_id_global__move_right; break;
-        case 3: *state_desired = _string_id_global__move_left; break;
-        case 4: *state_desired = _string_id_global__move_front; break;
-        case 5: *state_desired = _string_id_global__move_back; break;
-        case 6: *state_desired = _string_id_global__stunned_right; break;
-        case 7: *state_desired = _string_id_global__stunned_left; break;
-        case 8: *state_desired = _string_id_global__stunned_front; break;
-        case 9: *state_desired = _string_id_global__stunned_back; break;
+        case s_character_physics_update_output_datum::_state_idle: *state_desired = _string_id_global__idle; break;
+        case s_character_physics_update_output_datum::_state_move_right: *state_desired = _string_id_global__move_right; break;
+        case s_character_physics_update_output_datum::_state_move_left: *state_desired = _string_id_global__move_left; break;
+        case s_character_physics_update_output_datum::_state_move_front: *state_desired = _string_id_global__move_front; break;
+        case s_character_physics_update_output_datum::_state_move_back: *state_desired = _string_id_global__move_back; break;
+        case s_character_physics_update_output_datum::_state_stunned_move_right: *state_desired = _string_id_global__stunned_right; break;
+        case s_character_physics_update_output_datum::_state_stunned_move_left: *state_desired = _string_id_global__stunned_left; break;
+        case s_character_physics_update_output_datum::_state_stunned_move_front: *state_desired = _string_id_global__stunned_front; break;
+        case s_character_physics_update_output_datum::_state_stunned_move_back: *state_desired = _string_id_global__stunned_back; break;
         case s_character_physics_update_output_datum::_state_climb_up: *state_desired = _string_id_global__climb_up; break;
         case s_character_physics_update_output_datum::_state_climb_down: *state_desired = _string_id_global__climb_down; break;
         }

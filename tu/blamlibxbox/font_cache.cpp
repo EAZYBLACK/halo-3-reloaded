@@ -202,7 +202,7 @@ extern "C" void font_cache_new(void)
         g_font_cache_globals->character_cache = (s_lruv_cache *)lruv_new("font character data lruv", 0x2800, 3, 0x320, 0,
             (void (*)(void *, long, bool))character_cache_delete_block_proc, (bool (*)(void *, long))character_cache_locked_block_proc, 0,
             &g_runtime_state_allocation, 37);
-        g_font_cache_globals->character_cache->hole_algorithm = 0;
+        g_font_cache_globals->character_cache->hole_algorithm = _lruv_hole_algorithm_age;
     }
 
     g_font_cache_initialized.set(1);
@@ -563,7 +563,7 @@ extern "C" void font_package_do_work(unsigned char flag, s_font_package_cache_en
             void *file;
             if (font_cache_get_file_handle(&file)) {
                 channel->async_task = async_read_position(
-                    file, channel->package, 0x8000, offset, 7, priority, &channel->async_task_bytes_read, done);
+                    file, channel->package, 0x8000, offset, _async_category_text, priority, &channel->async_task_bytes_read, done);
                 if (channel->async_task != -1) {
                     channel->status = _font_package_loading;
                 }
@@ -858,7 +858,7 @@ extern "C" long font_cache_retrieve_character(
                     adjusted.bitmap_origin_y = (short)top;
                     *out_character = &adjusted;
                     *out_pixels = metrics + 1;
-                    return 2;
+                    return _character_status_ready;
                 }
             }
 #endif
@@ -923,7 +923,7 @@ bool c_font_cache_base::character_load(
     flags.set(_font_cache_block_bit, precache);
     flags.set(_font_cache_load_bit, true);
     return font_cache_load_internal(this, (long)font, character.character, flags,
-        (void *)out_key, (void *)out_index, (void *)out_character) == 2;
+        (void *)out_key, (void *)out_index, (void *)out_character) == _character_status_ready;
 }
 
 
@@ -943,7 +943,7 @@ void font_cache_idle()
         while (iterator.next())
         {
             utf32 character = { iterator.get_datum()->character_id_key & 0xffff };
-            if (font_cache_load_internal(&cache, iterator.get_datum()->font, character.character, flags, 0, 0, 0) != 1)
+            if (font_cache_load_internal(&cache, iterator.get_datum()->font, character.character, flags, 0, 0, 0) != _character_status_loading)
                 datum_delete(g_font_cache_globals->predicted_data, iterator.get_index());
         }
     }

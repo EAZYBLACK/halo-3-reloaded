@@ -31,9 +31,9 @@ bool c_network_session_parameter_base::change_request_allowed() const
   bool result = false;
   c_network_session *session = m_session;
   if (state_is_active(session)) {
-    if (m_change_request_access == 2)
+    if (m_change_request_access == _parameter_change_request_access_peer)
       result = true;
-    else if (m_change_request_access == 1)
+    else if (m_change_request_access == _parameter_change_request_access_leader)
       result = session->is_leader();
   }
   return result;

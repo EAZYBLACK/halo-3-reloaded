@@ -60,35 +60,35 @@ void reset_mixing_board(c_animation_manager *manager, long starting_address, con
         {
             c_mixing_board_slider *slider;
             c_mixing_board_component_iterator<c_mixing_board_slider> iterator;
-            iterator.setup(base, definition, 0);
+            iterator.setup(base, definition, _mixing_board_slider);
             while (iterator.next(&slider))
                 slider->initialize();
         }
         {
             c_animation_channel *channel;
             c_mixing_board_component_iterator<c_animation_channel> iterator;
-            iterator.setup(base, definition, 1);
+            iterator.setup(base, definition, _mixing_board_animation_channel);
             while (iterator.next(&channel))
                 channel->initialize();
         }
         {
             c_auxilary_channel *channel;
             c_mixing_board_component_iterator<c_auxilary_channel> iterator;
-            iterator.setup(base, definition, 2);
+            iterator.setup(base, definition, _mixing_board_auxilary_channel);
             while (iterator.next(&channel))
                 channel->initialize();
         }
         {
             c_aiming_channel *channel;
             c_mixing_board_component_iterator<c_aiming_channel> iterator;
-            iterator.setup(base, definition, 3);
+            iterator.setup(base, definition, _mixing_board_aiming_channel);
             while (iterator.next(&channel))
                 channel->initialize();
         }
         {
             c_facial_animation_channel *channel;
             c_mixing_board_component_iterator<c_facial_animation_channel> iterator;
-            iterator.setup(base, definition, 4);
+            iterator.setup(base, definition, _mixing_board_facial_animation_channel);
             while (iterator.next(&channel))
             {
                 channel->initialize_base();

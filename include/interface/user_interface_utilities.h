@@ -46,6 +46,16 @@ extern "C" bool parse_day(void *context, wchar_t *buffer, long buffer_length);
 #include "interface/experience_rank_types.h"
 #include "interface/experience_grade_types.h"
 
+enum e_tint_color_type
+{
+    k_tint_color_type_none = -1,
+    _tint_color_type_text_widget_player,
+    _tint_color_type_text_widget_team,
+    _tint_color_type_bitmap_widget_player,
+    _tint_color_type_bitmap_widget_team,
+    k_tint_color_type_count
+};
+
 extern "C" {
 extern long g_experience_rank_icon_element_handles[k_experience_rank_count][k_experience_grade_count];
 }

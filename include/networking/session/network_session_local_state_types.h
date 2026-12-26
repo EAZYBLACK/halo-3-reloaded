@@ -6,6 +6,16 @@
 #include "networking/session/network_session_state_types.h"
 #include "networking/transport/transport_address.h"
 
+enum e_peer_reestablish_state
+{
+    _peer_reestablish_state_none = 0,
+    _peer_reestablish_state_creating_host_migration,
+    _peer_reestablish_state_opening_channels,
+    _peer_reestablish_state_waiting_for_membership_update,
+    _peer_reestablish_state_waiting_to_establish,
+    k_peer_reestablish_state_count
+};
+
 enum e_transport_platform;
 enum e_peer_reestablish_state;
 

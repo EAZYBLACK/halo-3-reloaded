@@ -222,7 +222,7 @@ static __forceinline long type_entry_find(long type)
 // @address 0xc3620 actor_get_posture
 extern "C" long actor_get_posture(unsigned short actor_index)
 {
-  long result = 0;
+  long result = _ai_posture_none;
   actor_datum *object = datum_get<actor_datum>(actor_data, actor_index);
   if (object->unit_index != -1) {
     int first, second;
@@ -269,7 +269,7 @@ static __forceinline void actor_moving_direction_clear(c_ai_direction *direction
 // location -1/-1; c_ai_action::clear() / c_ai_direction::clear() in ai/ai_actions.h do neither.
 static __forceinline void actor_moving_action_clear(c_ai_action *action)
 {
-    action->m_ai_action = 0;
+    action->m_ai_action = _ai_action_none;
     action->m_point_valid = false;
     action->m_pad0 = false;
     action->m_ticks = 0;
@@ -1014,7 +1014,7 @@ float actor_get_max_jump_speed(long actor_index, bool *infinite_jump)
         max_speed = ai_hint_get_jump_velocity((movement->jump_height < 6 ? movement->jump_height : 6) - 1, k_real_constant_pool_zero[0]);
         if (infinite_jump)
             *infinite_jump = movement->jump_height >= 7;
-    } else if (unit->identifier.get_type() == 0) {
+    } else if (unit->identifier.get_type() == _object_type_biped) {
         biped_definition *definition = TAG_GET('bipd', biped_definition, unit->definition_index);
         max_speed = definition->jump_velocity;
     }
@@ -1233,7 +1233,7 @@ bool c_destination_orders::to_raw(long actor_index, c_path_destination *raw, e_p
     actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)];
     bool result = true;
     long path_mode = actor->flying != 0;
-    if (mover_get_motor_program(actor->unit_index) == 5)
+    if (mover_get_motor_program(actor->unit_index) == _motor_program_biped_perch)
     {
         long character_index = actor->character_index;
         character_general_properties *general = character_definition_general_properties_get(character_index);
@@ -1307,7 +1307,7 @@ bool c_destination_orders::to_raw(long actor_index, c_path_destination *raw, e_p
         __assume(0);
         break;
     }
-    if (m_destination_action.m_ai_action != 0)
+    if (m_destination_action.m_ai_action != _ai_action_none)
     {
         c_ai_point3d entry_point;
         real_vector3d entry_vector;
@@ -1447,7 +1447,7 @@ extern "C" void actor_throttle_vehicle_speed(long actor_index)
         {
             switch (task->follow_type)
             {
-            case 3:
+            case _task_follow_lead_player:
                 if (!game_team_is_enemy((e_game_team)actor->team_index, _campaign_team_player))
                 {
                     float distance = task->follow_radius > 0.0f ? task->follow_radius : 10.0f;
@@ -1461,7 +1461,7 @@ extern "C" void actor_throttle_vehicle_speed(long actor_index)
                         actor->throttle_vehicle_desired = (distance - actor->in_front_distance) / slow_distance * 0.4f + 0.6f;
                 }
                 break;
-            case 0:
+            case _task_follow_none:
                 if (actor->goal_status != 2)
                     actor->throttle_vehicle_desired = 0.6f;
                 break;
@@ -1670,7 +1670,7 @@ void path_finish(long actor_index, bool allow_attach)
         if (distance <= ::actor_destination_tolerance(actor_index) + 0.2)
             finished = true;
     }
-    if (allow_attach && orders->m_destination_action.m_ai_action != 0 && orders->m_destination_action.execute(actor_index) == _ai_action_finished)
+    if (allow_attach && orders->m_destination_action.m_ai_action != _ai_action_none && orders->m_destination_action.execute(actor_index) == _ai_action_finished)
         finished = true;
     if (finished && orders->m_destination_type == 3)
     {
@@ -1764,7 +1764,7 @@ static __forceinline bool actor_moving_action_setup_land(c_ai_action *action, co
     bool result = false;
     if (anchor_point)
     {
-        action->m_ai_action = 4;
+        action->m_ai_action = _ai_action_land;
         action->m_point_valid = true;
         action->m_point = *anchor_point;
         actor_moving_direction_clear(&action->m_alignment);
@@ -1775,7 +1775,7 @@ static __forceinline bool actor_moving_action_setup_land(c_ai_action *action, co
 
 static __forceinline void actor_moving_action_setup_posture(c_ai_action *action, const c_ai_point3d *anchor_point, const c_ai_direction *anchor_alignment, long posture_name)
 {
-    action->m_ai_action = 1;
+    action->m_ai_action = _ai_action_posture;
     action->m_point_valid = true;
     action->m_point = *anchor_point;
     action->m_alignment = *anchor_alignment;
@@ -1788,7 +1788,7 @@ bool c_destination_orders::land(long actor_index)
     bool result = false;
     if (m_destination_type != 0)
     {
-        m_destination_action.m_ai_action = 0;
+        m_destination_action.m_ai_action = _ai_action_none;
         c_path_destination destination;
         if (to_raw(actor_index, &destination, 0))
         {
@@ -1802,7 +1802,7 @@ bool c_destination_orders::land(long actor_index)
 
 static __forceinline bool actor_moving_action_valid(const c_ai_action *action)
 {
-    return action->m_ai_action != 0;
+    return action->m_ai_action != _ai_action_none;
 }
 
 static __forceinline void action_interrupt_inline(long object_index, e_action action)
@@ -1907,7 +1907,7 @@ extern "C" void actor_player_update_combat_movement(long actor_index)
         int bit = (team << 4) + 1;
         enemy_team = (tls_game_allegiance_globals()->friendly_bitvector[bit >> 5] & (1 << (bit & 31))) == 0;
     }
-    if (enemy_team == 0 && actor->unit_index != -1 && mover_get_motor_program(actor->unit_index) == 0 && actor->root_vehicle_index == -1 &&
+    if (enemy_team == 0 && actor->unit_index != -1 && mover_get_motor_program(actor->unit_index) == _motor_program_biped_ground && actor->root_vehicle_index == -1 &&
         actor->disallow_combat_crouch == 0 && actor->berserk == 0 && actor->first_command_script_index == -1)
     {
         bool player_visible = false;
@@ -2268,7 +2268,7 @@ static __forceinline void actor_moving_direction_set_vector(c_ai_direction *dire
 
 static __forceinline void actor_moving_action_setup_corner(c_ai_action *action, const c_ai_point3d *anchor_point, const c_ai_direction *anchor_alignment, short corner_type, bool corner_open)
 {
-    action->m_ai_action = 2;
+    action->m_ai_action = _ai_action_corner;
     action->m_point_valid = true;
     action->m_point = *anchor_point;
     action->m_alignment = *anchor_alignment;
@@ -2282,7 +2282,7 @@ bool c_destination_orders::corner(long actor_index, const c_ai_point3d *anchor_p
     bool result = false;
     if (m_destination_type != 0)
     {
-        m_destination_action.m_ai_action = 0;
+        m_destination_action.m_ai_action = _ai_action_none;
         c_path_destination destination;
         if (to_raw(actor_index, &destination, 0) && anchor_point->location[0] == destination.m_point.location[0])
         {
@@ -2307,7 +2307,7 @@ bool c_destination_orders::posture(long actor_index, const c_ai_point3d *anchor_
     bool result = false;
     if (m_destination_type != 0)
     {
-        m_destination_action.m_ai_action = 0;
+        m_destination_action.m_ai_action = _ai_action_none;
         c_path_destination destination;
         real_matrix4x3 matrix;
         if (to_raw(actor_index, &destination, 0) && anchor_point->location[0] == destination.m_point.location[0])
@@ -2779,7 +2779,7 @@ bool actor_path_refresh(long actor_index, bool new_destination, path_state *cach
             {
                 switch (mode)
                 {
-                case 1:
+                case _pathfinding_mode_flying:
                 {
                     long second_ignore = -1;
                     firing_position_ref reference = FP_REF_NONE;
@@ -2811,7 +2811,7 @@ bool actor_path_refresh(long actor_index, bool new_destination, path_state *cach
                         trivial = true;
                 }
                     break;
-                case 0:
+                case _pathfinding_mode_sectors:
                 {
                     if (cached_path_state == 0 || cached_path_state->node_count <= 0)
                     {

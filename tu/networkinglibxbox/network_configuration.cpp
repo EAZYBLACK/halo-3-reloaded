@@ -47,6 +47,7 @@ long g_network_configuration_update_version;
 #include "simulation/simulation_queue_event_types.h"
 #include <string.h>
 #include "networking/online/online_url.h"
+#include "networking/online/online_service_record.h"
 
 // @address 0x59534 k_projectile_attached_minimum_relevance
 const float k_projectile_attached_minimum_relevance = 0.27f;
@@ -1390,7 +1391,7 @@ static void apply_pc_broadband_network_configuration(s_network_configuration *co
         }
         if (!listed && free_index != -1) {
             config->map_list[free_index].map_id = k_downloadable_map_ids[i];
-            config->map_list[free_index].map_status = 0;
+            config->map_list[free_index].map_status = _map_status_default;
         }
     }
 #endif
@@ -1437,12 +1438,12 @@ extern "C" void network_configuration_update(void)
     const s_network_configuration *out_data;
     long out_data_size;
     switch (g_network_configuration_globals.downloader.get_data(&out_data, &out_data_size)) {
-    case 0:
-    case 3:
-    case 4:
+    case _http_download_status_none:
+    case _http_download_status_failed:
+    case _http_download_status_failed_file_not_found:
         g_network_configuration_globals.last_download_failed = true;
         break;
-    case 2:
+    case _http_download_status_succeeded:
         if (out_data != 0
 #if !defined(_XBOX) || defined(__clang__)
             && out_data_size == sizeof(g_network_configuration)
@@ -1459,7 +1460,7 @@ extern "C" void network_configuration_update(void)
         }
         g_network_configuration_globals.last_download_failed = true;
         break;
-    case 1:
+    case _http_download_status_pending:
     default:
         return;
     }
@@ -1927,9 +1928,9 @@ void network_configuration_initialize_private(bool building_for_network_file_out
         for (long i = 0; i < 32; i++, entry++)
         {
             entry->map_id = -1;
-            entry->map_status = 0;
+            entry->map_status = _map_status_default;
             entry->dlc_path_index = -1;
-            entry->dlc_pack = 0;
+            entry->dlc_pack = _dlc_pack_none;
         }
     }
     block->map_list[0].map_id = 380;
@@ -1947,9 +1948,9 @@ void network_configuration_initialize_private(bool building_for_network_file_out
     block->map_list[12].map_id = 302;
     block->map_list[13].map_id = 303;
     // TU2: 301-303 are marked available, and the downloadable maps are listed with their map pack.
-    block->map_list[11].map_status = 1;
-    block->map_list[12].map_status = 1;
-    block->map_list[13].map_status = 1;
+    block->map_list[11].map_status = _map_status_dlc;
+    block->map_list[12].map_status = _map_status_dlc;
+    block->map_list[13].map_status = _map_status_dlc;
     {
         static const long k_tu2_map_table_defaults[18][3] =
         {
@@ -1977,7 +1978,7 @@ void network_configuration_initialize_private(bool building_for_network_file_out
         {
             s_map_information *entry = &block->map_list[14 + i];
             entry->map_id = k_tu2_map_table_defaults[i][0];
-            entry->map_status = 1;
+            entry->map_status = _map_status_dlc;
             entry->dlc_path_index = k_tu2_map_table_defaults[i][1];
             entry->dlc_pack = k_tu2_map_table_defaults[i][2];
         }

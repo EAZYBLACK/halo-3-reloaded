@@ -2,6 +2,8 @@
 #ifndef INTERFACE_GUI_GAME_DETAILS_EXTERNS_H
 #define INTERFACE_GUI_GAME_DETAILS_EXTERNS_H
 
+#include "interface/user_interface_timespan_format_types.h"
+
 // External dependencies used by gui_game_details.
 template<long k_maximum_count> class c_static_wchar_string;
 struct s_data_array;
@@ -13,6 +15,7 @@ extern "C" long network_squad_session_get_countdown_delayed_culprit(void);
 
 
 #include "cseries/async_xoverlapped.h"
+
 struct s_level_globals;
 class c_gui_screen_widget;
 class c_gui_game_details;

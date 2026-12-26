@@ -247,7 +247,7 @@ void c_gui_screen_campaign_select_level::post_initialize()
     for (long item_index = data->get_first_element_handle(); item_index != -1; item_index = data->get_next_element_handle(item_index))
     {
         gui_screen_campaign_select_level_selected_item *item = gui_screen_campaign_select_level_get(data, item_index);
-        if (item != 0 && item->m_selection_type == 0 && item->m_campaign_id == m_campaign_id && item->m_map_id == m_map_id)
+        if (item != 0 && item->m_selection_type == _gui_selection_type_level && item->m_campaign_id == m_campaign_id && item->m_map_id == m_map_id)
         {
             (this)->transfer_focus_to_list(list, item_index, false, false);
             return;
@@ -301,7 +301,7 @@ static __forceinline bool gui_screen_campaign_select_level_handle_device_selecti
 {
     bool handled = false;
     if (message->m_dialog_name == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
-        if (message->m_dialog_result == 0)
+        if (message->m_dialog_result == _gui_dialog_choice_first)
             content_catalogue_display_device_selection_guide_interface(message->m_controller);
         handled = true;
     }
@@ -313,7 +313,7 @@ bool c_gui_screen_campaign_select_level::handle_dialog_result(const c_dialog_res
 {
     bool handled = false;
     if (message->m_dialog_name == _string_id_gui_dialog__campaign_changing_setting_will_delete_saved_game) {
-        if (message->m_dialog_result == 0) {
+        if (message->m_dialog_result == _gui_dialog_choice_first) {
             user_interface_networking_delete_squad_saved_games((e_controller_index)message->m_controller);
             gui_screen_campaign_select_level_level_chosen_immediate(this, message->m_controller);
         }
@@ -361,7 +361,7 @@ extern "C" void gui_screen_campaign_select_level_level_chosen_immediate(c_gui_sc
                 item.m_insertion_point = 0;
             switch (screen->m_campaign_setup_mode)
             {
-            case 0:
+            case _campaign_level_setup_mode_replay_level:
             {
                 c_player_profile_interface *profile =
                     (c_player_profile_interface *)controller_get((e_controller_index)controller_index)->get_player_profile_interface();
@@ -374,14 +374,14 @@ extern "C" void gui_screen_campaign_select_level_level_chosen_immediate(c_gui_sc
                     {
                         c_load_campaign_select_difficulty_screen_message *message = new (memory) c_load_campaign_select_difficulty_screen_message(
                             (e_controller_index)controller_index, screen->get_render_window(), screen->m_name,
-            1, campaign_id, map_id, profile->m_campaign.current_difficulty);
+            _campaign_difficulty_setup_mode_replay_level, campaign_id, map_id, profile->m_campaign.current_difficulty);
                         message->set_parent_screen_index(screen->m_screen_index);
                         ::user_interface_messaging_post(message);
                     }
                 }
                 break;
             }
-            case 1:
+            case _campaign_level_setup_mode_lobby:
                 g_gui_pregame_setup_manager.set_selected_item((e_controller_index)controller_index,
             (const c_gui_selected_item *)&item, false, -1);
                 gui_screen_campaign_select_level_transition_out(screen, 0, true);
@@ -437,7 +437,7 @@ bool c_gui_screen_campaign_select_level::handle_list_item_chosen(
         }
     } else if (list_name == _string_id_gui__insertion_point) {
         e_controller_index controller = message->m_controller;
-        bool show_dialog = (long)this->m_campaign_setup_mode == 1
+        bool show_dialog = (long)this->m_campaign_setup_mode == _campaign_level_setup_mode_lobby
             && user_interface_squad_exists()
             && user_interface_networking_has_matching_saved_game(controller);
         if (show_dialog) {

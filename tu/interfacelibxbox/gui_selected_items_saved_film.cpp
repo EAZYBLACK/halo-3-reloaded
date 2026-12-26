@@ -152,7 +152,7 @@ bool c_gui_saved_film_selected_item::get_film_details(game_options *options, lon
 {
     bool result = false;
     s_saved_film_workspace work;
-    if (get_location() != 1) {
+    if (get_location() != _gui_stored_item_location_saved_game_file) {
         const s_file_reference *reference = &this->file_reference;
         work.builtin_success.value = 0;
         work.builtin_complete.value = 0;
@@ -353,7 +353,7 @@ bool c_gui_saved_film_subitem_datasource::get_integer_value(long element_handle,
             break;
         case _string_id_gui__item_saved: {
             c_gui_saved_film_selected_item *item = &this->m_saved_films[element_handle];
-            if (item->get_location() == 2) {
+            if (item->get_location() == _gui_stored_item_location_autosave_queue) {
                 s_ui_saved_game_item_metadata metadata;
                 const unsigned __int64 *unique_id = (const unsigned __int64 *)item->get_metadata(&metadata);
                 *value = (unsigned char)saved_game_files_does_file_exist(this->m_controller_index, *unique_id);
@@ -409,7 +409,7 @@ typedef char saved_film_screen_queue_offset[(sizeof(void *) != 4 || ((offsetof(c
 // @address 0x508a08 ?update@c_gui_saved_film_subitem_datasource@@UAAXXZ
 void c_gui_saved_film_subitem_datasource::update()
 {
-    if (this->m_category == 1) {
+    if (this->m_category == _saved_film_category_recent_films) {
         gui_saved_film_subitem_datasource_update_autosave_enumeration(this);
         return;
     }
@@ -458,7 +458,7 @@ bool c_gui_saved_film_subitem_datasource::get_string_id_value(long element_handl
         *value = _string_id_gui__recent_films_no_hdd;
         found = true;
     } else if (value_name == _string_id_gui__no_items) {
-        *value = this->m_category == 1 ? _string_id_gui__recent_films_no_items : _string_id_gui__recent_films_no_items_in_category;
+        *value = this->m_category == _saved_film_category_recent_films ? _string_id_gui__recent_films_no_items : _string_id_gui__recent_films_no_items_in_category;
         found = true;
     } else if (value_name == _string_id_gui__item_can_be_saved) {
         *value = _string_id_gui__film_can_be_saved;
@@ -523,20 +523,20 @@ extern "C" {
 bool gui_saved_film_subitem_datasource_film_matches_category(const c_gui_saved_film_subitem_datasource *screen, const s_saved_game_item_metadata *metadata)
 {
     switch (screen->m_category) {
-    case 1:
+    case _saved_film_category_recent_films:
         return true;
-    case 2:
+    case _saved_film_category_film_clips:
         return s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type) == _saved_game_file_category_clip;
-    case 3:
+    case _saved_film_category_campaign:
         return s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type) == _saved_game_file_category_film
             && metadata->campaign_id != -1;
-    case 5:
+    case _saved_film_category_editor:
         return s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type) == _saved_game_file_category_film
-            && metadata->campaign_id == -1 && metadata->game_engine_index == 5;
-    case 4:
+            && metadata->campaign_id == -1 && metadata->game_engine_index == _game_engine_type_sandbox;
+    case _saved_film_category_multiplayer:
     default:
         return s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type) == _saved_game_file_category_film
-            && metadata->campaign_id == -1 && metadata->game_engine_index != 5;
+            && metadata->campaign_id == -1 && metadata->game_engine_index != _game_engine_type_sandbox;
     }
 }
 }
@@ -560,7 +560,7 @@ extern "C" void gui_saved_film_subitem_datasource_update_content_enumeration(c_g
             if (screen->m_saved_film_count >= 151)
                 break;
             if (content_catalogue_content_item_get_saved_game_metadata(catalogue, index, &entry)) {
-                if (entry.file_type == 11 || entry.file_type == 12) {
+                if (entry.file_type == _saved_game_film || entry.file_type == _saved_game_film_clip) {
                     if (gui_saved_film_subitem_datasource_film_matches_category(screen, &entry) &&
                         content_catalogue_content_item_get_game_file_reference(catalogue, index,
                             (s_file_reference *)&reference))

@@ -10,6 +10,7 @@
 #include "cseries/cseries.h"
 #include "simulation/simulation_entity_types.h"
 #include "simulation/game_interface/simulation_game_engine_territories.h"
+#include "game/game_types.h"
 
 
 
@@ -217,7 +218,7 @@ bool c_simulation_territories_engine_globals_definition::entity_update_decode(bo
     if (packet->read_bool("territories-defending-team-exists"))
     {
         state->defending_team_index = territories_read_signed_integer(packet, "territories-defending-team", 4);
-        if (state->defending_team_index < -1 || state->defending_team_index >= 8)
+        if (state->defending_team_index < -1 || state->defending_team_index >= k_multiplayer_team_count)
         {
             success = false;
         }

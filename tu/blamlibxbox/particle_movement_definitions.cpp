@@ -32,6 +32,7 @@ struct s_particle_system_state;
 #include "effects/effect_definitions.h"
 
 #include "cseries/bit_operations.h"
+#include "physics/collision_result_types.h"
 
 // c_particle_movement_definition::update_particles
 
@@ -433,9 +434,9 @@ void c_particle_controller::update_particles_collider(
                                 particle->m_flags |= FLAG(c_particle::_particle_flag_potentially_at_rest_bit);
                             }
                             SET_BIT(particle->m_flags, 7, collision.plane.n.k > 0.8f);
-                            if ((collision.type == 1 && definition->get_particle_dies_on_structure_collision()) ||
-                                (collision.type == 3 && definition->get_particle_dies_on_structure_collision()) ||
-                                (collision.type == 2 && definition->get_particle_dies_on_media_collision()))
+                            if ((collision.type == _collision_result_structure && definition->get_particle_dies_on_structure_collision()) ||
+                                (collision.type == _collision_result_instanced_geometry && definition->get_particle_dies_on_structure_collision()) ||
+                                (collision.type == _collision_result_media && definition->get_particle_dies_on_media_collision()))
                                 particle->m_flags |= FLAG(c_particle::_particle_flag_at_rest_bit);
                             particle->m_flags = (particle->m_flags & ~7) | 1;
                         } else {

@@ -8,9 +8,9 @@ One entry per file for 66 files. [How animation, effects and sound work](animati
 
 ### What a character's body is doing
 
-**Understood** · [`c_animation_manager::execute_state_change`](../../tu/blamlibxbox/animation_manager.cpp#L558)
+**Understood** · [`c_animation_manager::execute_state_change`](../../tu/blamlibxbox/animation_manager.cpp#L553)
 
-Every animated object has one manager. It holds a goal, such as "standing with a rifle, running", and finds the animation for it. Between two states a short linking animation may play; the moment to start it is chosen from four kinds of marks in the running animation, preferring the nearest one still to come ([`c_animation_manager::locate_transition_animation`](../../tu/blamlibxbox/animation_manager.cpp#L505)). Without one, the body is blended from the old position to the new. On top of that come layers for aiming, hits, vehicles and the face.
+Every animated object has one manager. It holds a goal, such as "standing with a rifle, running", and finds the animation for it. Between two states a short linking animation may play; the moment to start it is chosen from four kinds of marks in the running animation, preferring the nearest one still to come ([`c_animation_manager::locate_transition_animation`](../../tu/blamlibxbox/animation_manager.cpp#L500)). Without one, the body is blended from the old position to the new. On top of that come layers for aiming, hits, vehicles and the face.
 
 ### One running animation
 
@@ -106,9 +106,9 @@ A slider moves from where it is to a new strength over a set time, in one of sev
 
 ### What an effect can do
 
-**Understood** · [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5587)
+**Understood** · [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5596)
 
-An effect is a small script from the map's data: a list of events, each with a delay, a length and a chance to be skipped. An event can start particles, sounds, lights, marks on walls, trails and beams. It can also do real things: [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5587) causes damage in an area and puts objects or characters into the world. That is why effects that must be the same on every machine have their own half of the list (320 of 640 places) and are run first.
+An effect is a small script from the map's data: a list of events, each with a delay, a length and a chance to be skipped. An event can start particles, sounds, lights, marks on walls, trails and beams. It can also do real things: [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5596) causes damage in an area and puts objects or characters into the world. That is why effects that must be the same on every machine have their own half of the list (320 of 640 places) and are run first.
 
 ### Things touching things
 
@@ -130,7 +130,7 @@ Materials form a family tree: each can name another material as its parent. The 
 
 ### Marks on walls and floors
 
-**Understood** · [`decal_system_create_at_index`](../../tu/blamlibxbox/decals.cpp#L2537)
+**Understood** · [`decal_system_create_at_index`](../../tu/blamlibxbox/decals.cpp#L2538)
 
 Bullet holes, scorch marks and blood. The mark is thrown one unit forward from the hit. What it touches is cut to the shape of the walls and floors there, also around corners. There is room for 448 marks placed by the map and 256 made in play. Less important effects can have a lower limit. A mark is refused when too many of the same kind already overlap there.
 
@@ -190,7 +190,7 @@ A particle can start a new effect or a sound when it hits a surface or when its 
 
 ### How particles move
 
-**Understood** · [`c_particle_controller::update_particles_collider`](../../tu/blamlibxbox/particle_movement_definitions.cpp#L366)
+**Understood** · [`c_particle_controller::update_particles_collider`](../../tu/blamlibxbox/particle_movement_definitions.cpp#L367)
 
 A particle can fall and slow down in air, bounce off walls, swarm around and be blown by wind, in any combination. When it bounces, part of the speed towards the wall and part of the speed along the wall is lost. Which things can be hit (walls, water, objects) is a setting. These are visual only and do not push anything.
 
@@ -246,7 +246,7 @@ The link between the game and the sound engine. It starts sounds for objects, sc
 
 ### Who gets to be heard
 
-**Understood** · [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2609)
+**Understood** · [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2604)
 
 There are only so many channels, so sounds compete. The priority comes from the class of the sound and rises when it is close by. A full channel is taken from the least important sound. If the same sound already plays too often, or too often on one object, it may replace the oldest one of its kind. A sound that is not yet loaded is dropped or waits a little, depending on its class. Sounds behind walls are made duller and softer.
 

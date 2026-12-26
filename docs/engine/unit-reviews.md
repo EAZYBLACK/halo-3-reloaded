@@ -35,13 +35,13 @@ Only `--history` needs the historical Git object. The [fixture runner](../../por
 
 **Verified** · [`weapon_definition_get_first_person_interface_by_character`](../../tu/objectslibxbox/weapon_definitions.cpp#L8)
 
-The first-person weapon caller ([`weapon_definition_get_first_person_interface_by_character`](../../tu/interfacelibxbox/first_person_weapons.cpp#L743)) passes the player's character type. Types 1, 3 and 4 prefer interface 1, while 0, 2 and unknown values use interface 0. The check covers types 0–5, an empty block returning null and fallback to the first interface when the second is absent. A valid interface alone cannot guarantee the animation or model exists.
+The first-person weapon caller ([`weapon_definition_get_first_person_interface_by_character`](../../tu/interfacelibxbox/first_person_weapons.cpp#L745)) passes the player's character type. Types 1, 3 and 4 prefer interface 1, while 0, 2 and unknown values use interface 0. The check covers types 0–5, an empty block returning null and fallback to the first interface when the second is absent. A valid interface alone cannot guarantee the animation or model exists.
 
 ### Physics model construction
 
 **Verified** · [`physics_model_instance_new`](../../tu/blamlibxbox/physics_models.cpp#L13)
 
-The Havok component ([`physics_model_instance_new`](../../tu/blamlibxbox/havok_component.cpp#L2987)) uses this result before building rigid bodies. It follows object → model → physics tag, copies indices and the world transform, and borrows node and region pointers from the object. Flag bit 11 removes 16 bytes before dividing the region size by ten. The permutation pointer advances eight bytes per resulting region. For a 36-byte sample the offset changes from 24 to 16. Both missing-tag paths return false. The test does not exercise Havok or object lifetime.
+The Havok component ([`physics_model_instance_new`](../../tu/blamlibxbox/havok_component.cpp#L2986)) uses this result before building rigid bodies. It follows object → model → physics tag, copies indices and the world transform, and borrows node and region pointers from the object. Flag bit 11 removes 16 bytes before dividing the region size by ten. The permutation pointer advances eight bytes per resulting region. For a 36-byte sample the offset changes from 24 to 16. Both missing-tag paths return false. The test does not exercise Havok or object lifetime.
 
 ### Light bounds
 
@@ -53,7 +53,7 @@ Lights ([`geometry_compute_points_minimum_bounding_sphere`](../../tu/objectslibx
 
 **Verified** · [`scenario_structure_bsp_get_render_geometry`](../../tu/blamlibxbox/scenario_geometry.cpp#L52)
 
-The render path ([`scenario_structure_bsp_get_render_geometry`](../../tu/blamlibxbox/main_render.cpp#L748)) starts with the level section's geometry. [`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/scenario_geometry.cpp#L30) also serves geometry sampling ([`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/geometry_sampling.cpp#L1491)). The check verified selection of baked geometry and fallback to the base mesh when the lightmap tag, per-section data or either lighting bitmap is absent, or when checksum or mesh count differs. It checks selection, not the resulting image.
+The render path ([`scenario_structure_bsp_get_render_geometry`](../../tu/blamlibxbox/main_render.cpp#L749)) starts with the level section's geometry. [`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/scenario_geometry.cpp#L30) also serves geometry sampling ([`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/geometry_sampling.cpp#L1491)). The check verified selection of baked geometry and fallback to the base mesh when the lightmap tag, per-section data or either lighting bitmap is absent, or when checksum or mesh count differs. It checks selection, not the resulting image.
 
 ### Forge property values
 
@@ -99,13 +99,13 @@ The bitmap builder ([`XGAddress2DTiledOffset`](../../tu/blamlibxbox/bitmap_xenon
 
 **Verified** · [`draw_indexed_primitive`](../../tu/graphicslibxbox/rasterizer_primitives.cpp#L16)
 
-Decals ([`draw_indexed_primitive`](../../tu/blamlibxbox/decals.cpp#L1338)) submit indexed geometry. Nine indices became seven strip triangles or three list triangles. The recording checked index buffer binding and start index. Contrails ([`draw_primitive`](../../tu/graphicslibxbox/contrail_gpu.cpp#L1077)) use [`draw_primitive`](../../tu/graphicslibxbox/rasterizer_primitives.cpp#L11), which clears the index binding. Lightmap shadows ([`draw_primitive_up`](../../tu/graphicslibxbox/render_lightmap_shadows.cpp#L551)) use [`draw_primitive_up`](../../tu/graphicslibxbox/rasterizer_primitives.cpp#L22) with caller-supplied vertex data. The latter two paths forward the supplied primitive count.
+Decals ([`draw_indexed_primitive`](../../tu/blamlibxbox/decals.cpp#L1339)) submit indexed geometry. Nine indices became seven strip triangles or three list triangles. The recording checked index buffer binding and start index. Contrails ([`draw_primitive`](../../tu/graphicslibxbox/contrail_gpu.cpp#L1077)) use [`draw_primitive`](../../tu/graphicslibxbox/rasterizer_primitives.cpp#L11), which clears the index binding. Lightmap shadows ([`draw_primitive_up`](../../tu/graphicslibxbox/render_lightmap_shadows.cpp#L552)) use [`draw_primitive_up`](../../tu/graphicslibxbox/rasterizer_primitives.cpp#L22) with caller-supplied vertex data. The latter two paths forward the supplied primitive count.
 
 ### Stipple pass
 
 **Verified** · [`rasterizer_stipple_initialize`](../../tu/graphicslibxbox/rasterizer_stipple.cpp#L38)
 
-The object renderer ([`rasterizer_stipple_initialize`](../../tu/graphicslibxbox/render_objects.cpp#L2369)) enters this pass after beginning tiling. A failed shader selection produced no draw. With shader 89 accepted and valid globals, the recorder saw target 8, texture 9, write mask 1 and one full-screen draw using the target dimensions. The function then set the mask to 15 and cleared the sampler. That is a fixed reset, with no test of subsequent graphics state.
+The object renderer ([`rasterizer_stipple_initialize`](../../tu/graphicslibxbox/render_objects.cpp#L2370)) enters this pass after beginning tiling. A failed shader selection produced no draw. With shader 89 accepted and valid globals, the recorder saw target 8, texture 9, write mask 1 and one full-screen draw using the target dimensions. The function then set the mask to 15 and cleared the sampler. That is a fixed reset, with no test of subsequent graphics state.
 
 ## Sessions and multiplayer
 
@@ -115,13 +115,13 @@ The object renderer ([`rasterizer_stipple_initialize`](../../tu/graphicslibxbox/
 
 **Verified** · [`get_session`](../../tu/networkinglibxbox/network_session_manager.cpp#L9)
 
-Join processing ([`get_session`](../../tu/networkinglibxbox/network_join.cpp#L733)) looks up an identifier among three slots. Null entries are skipped. The first matching session wins even if another slot has the same ID. An absent ID returns null. The comparison itself is supplied by the session object.
+Join processing ([`get_session`](../../tu/networkinglibxbox/network_join.cpp#L734)) looks up an identifier among three slots. Null entries are skipped. The first matching session wins even if another slot has the same ID. An absent ID returns null. The comparison itself is supplied by the session object.
 
 ### Game rules in a lobby
 
 **Verified** · [`c_network_session_parameter_game_variant::set`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L18)
 
-Match preparation ([`game_variant`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_prepare_map.cpp#L380)) requests the downloaded variant. The setter respects write permission, rejects invalid variants, and schedules an update for a changed variant or when reads are disallowed. Clearing a valid variant zeros its storage. The fixture covered denied, invalid, changed, repeated and cleared requests. [`encode_update`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L51) writes the validity flag before the optional variant. [`decode_change_request`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L60) checks decoding, validity and packet errors. The test exercised valid, invalid and cleared input using a simplified variant. The reverse directions live in [`encode_change_request`](../../tu/networkinglibxbox/network_session_parameters.cpp#L3048) and [`decode_update`](../../tu/networkinglibxbox/network_session_parameters.cpp#L3058).
+Match preparation ([`game_variant`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_prepare_map.cpp#L380)) requests the downloaded variant. The setter respects write permission, rejects invalid variants, and schedules an update for a changed variant or when reads are disallowed. Clearing a valid variant zeros its storage. The fixture covered denied, invalid, changed, repeated and cleared requests. [`encode_update`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L51) writes the validity flag before the optional variant. [`decode_change_request`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L60) checks decoding, validity and packet errors. The test exercised valid, invalid and cleared input using a simplified variant. The reverse directions live in [`encode_change_request`](../../tu/networkinglibxbox/network_session_parameters.cpp#L3049) and [`decode_update`](../../tu/networkinglibxbox/network_session_parameters.cpp#L3059).
 
 ### Matchmaking population
 
@@ -133,7 +133,7 @@ The parameter registry ([`matchmaking_hopper_statistics_decode_function`](../../
 
 **Verified** · [`online_session_build_search_result_from_results_buffer`](../../tu/networkinglibxbox/online_session_search_xenon.cpp#L211)
 
-The matchmaking seeker ([`online_session_build_search_result_from_results_buffer`](../../tu/networkinglibxbox/logic_matchmaking_seeker.cpp#L569)) and recruiting seeker ([`online_session_build_search_result_from_results_buffer`](../../tu/networkinglibxbox/logic_recruiting_seeker.cpp#L111)) pass an older task-relative buffer position. On the 64-bit branch, both known task types redirect that position through the task accessor. The converter accepts at most 50 results. It keeps up to two contexts and three properties per result, translates lookup values and copies the name property into the result. Tests covered both redirects, a short name, context and property limits and rejection of a count of 51. No live search was attempted. The [`online_session_search_get_status`](../../tu/networkinglibxbox/online_session_search_xenon.cpp#L103) state machine and service availability remain separate.
+The matchmaking seeker ([`online_session_build_search_result_from_results_buffer`](../../tu/networkinglibxbox/logic_matchmaking_seeker.cpp#L570)) and recruiting seeker ([`online_session_build_search_result_from_results_buffer`](../../tu/networkinglibxbox/logic_recruiting_seeker.cpp#L112)) pass an older task-relative buffer position. On the 64-bit branch, both known task types redirect that position through the task accessor. The converter accepts at most 50 results. It keeps up to two contexts and three properties per result, translates lookup values and copies the name property into the result. Tests covered both redirects, a short name, context and property limits and rejection of a count of 51. No live search was attempted. The [`online_session_search_get_status`](../../tu/networkinglibxbox/online_session_search_xenon.cpp#L103) state machine and service availability remain separate.
 
 ### PC campaign command replay
 
@@ -147,7 +147,7 @@ HS argument evaluation ([`simulation_campaign_state_record_call`](../../tu/blaml
 
 **Verified** · [`simulation_netstats_input_poll`](../../tu/networkinglibxbox/simulation_netstats.cpp#L591)
 
-The main loop ([`simulation_netstats_input_poll`](../../tu/blamlibxbox/main.cpp#L2911)) records input polls. Player control ([`simulation_netstats_input_submit`](../../tu/blamlibxbox/player_control.cpp#L854)) calls [`simulation_netstats_input_submit`](../../tu/networkinglibxbox/simulation_netstats.cpp#L605) on submission. A second poll replaces the pending timestamp. Polls at 10 and 15 ms followed by submits at 23 and 31 ms produced one 8 ms sample. This measures local poll-to-submit time, not network round-trip time. Simulation ([`simulation_netstats_update`](../../tu/networkinglibxbox/simulation.cpp#L1391)) calls [`simulation_netstats_update`](../../tu/networkinglibxbox/simulation_netstats.cpp#L626), which can close the summary on finish, connection loss or restart. Peer sampling, frame gaps and end-of-game reporting remain outside the timing fixture.
+The main loop ([`simulation_netstats_input_poll`](../../tu/blamlibxbox/main.cpp#L2911)) records input polls. Player control ([`simulation_netstats_input_submit`](../../tu/blamlibxbox/player_control.cpp#L855)) calls [`simulation_netstats_input_submit`](../../tu/networkinglibxbox/simulation_netstats.cpp#L605) on submission. A second poll replaces the pending timestamp. Polls at 10 and 15 ms followed by submits at 23 and 31 ms produced one 8 ms sample. This measures local poll-to-submit time, not network round-trip time. Simulation ([`simulation_netstats_update`](../../tu/networkinglibxbox/simulation.cpp#L1391)) calls [`simulation_netstats_update`](../../tu/networkinglibxbox/simulation_netstats.cpp#L626), which can close the summary on finish, connection loss or restart. Peer sampling, frame gaps and end-of-game reporting remain outside the timing fixture.
 
 ## PC table and empty units
 

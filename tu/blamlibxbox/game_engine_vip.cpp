@@ -265,7 +265,7 @@ bool c_vip_engine::initialize_for_new_map() const
 static __forceinline e_game_team vip_next_active_team(e_game_team team)
 {
     e_game_team result = _game_team_none;
-    for (team = (e_game_team)(team + 1); team < 8; team = (e_game_team)(team + 1)) {
+    for (team = (e_game_team)(team + 1); team < k_multiplayer_team_count; team = (e_game_team)(team + 1)) {
         if ((tls_game_engine_globals()->active_teams & (1 << team)) != 0) {
             result = team;
             break;
@@ -441,7 +441,7 @@ void c_vip_engine::apply_game_engine_traits_for_player(long player_index, c_play
 // 0x2ec1a8
 void c_vip_engine::player_about_to_spawn(long player_index) const
 {
-    if (vip_variant->get_vip_selection() == 1 && vip_game_is_authoritative()) {
+    if (vip_variant->get_vip_selection() == c_game_engine_vip_variant::_vip_selection_next_respawn && vip_game_is_authoritative()) {
         e_multiplayer_team_designator team_designator
             = game_engine_team_index_to_team_designator((e_game_team)player_get(player_index)->configuration.host.team_index);
         if (!game_engine_vip_team_has_vip(team_designator))
@@ -497,7 +497,7 @@ void c_vip_engine::player_update(long player_index) const
                         event.cause_player_index = player_index;
                         event.cause_team_index = (e_game_team)player_get(player_index)->configuration.host.team_index;
                         game_engine_send_event(&event);
-                        if (vip_variant->get_zone_movement() == 9) {
+                        if (vip_variant->get_zone_movement() == c_game_engine_vip_variant::_vip_zone_movement_on_arrival) {
                             long rounds_won = game_engine_get_team_score((e_game_team)event.cause_team_index);
                             if (rounds_won < game_engine_get_score_to_win_round())
                                 select_zones(true);
@@ -783,7 +783,7 @@ void set_team_vip(e_multiplayer_team_designator team_designator, long player_ind
     }
     if (player_index != tls_game_engine_globals()->vip().vip_player_index[team_designator] && !invalid_team) {
         if (game_engine_in_round() && player_index != NONE) {
-            if (vip_variant->get_zone_movement() == 10)
+            if (vip_variant->get_zone_movement() == c_game_engine_vip_variant::_vip_zone_movement_on_switch)
                 select_zones(true);
         }
         tls_game_engine_globals()->vip().vip_player_index[team_designator] = player_index;
@@ -797,7 +797,7 @@ extern "C" void select_zones(unsigned char play_event)
 {
     if (!vip_variant->get_destination_zones_enabled())
         return;
-    tls_game_engine_globals()->vip().zones.select_area((e_area_cycle_options)(vip_variant->get_zone_order() != 0));
+    tls_game_engine_globals()->vip().zones.select_area((e_area_cycle_options)(vip_variant->get_zone_order() != _vip_zone_order_random));
     if (play_event == 0)
         return;
     if (!game_engine_in_round())
@@ -831,7 +831,7 @@ void sanity_check_vips()
             variant = vip_variant;
         }
         if ((!variant->get_single_vip() || team_designator == _multiplayer_team_designator_first)
-            && (variant->get_vip_selection() == 0 || variant->get_vip_selection() == 3)
+            && (variant->get_vip_selection() == c_game_engine_vip_variant::_vip_selection_random || variant->get_vip_selection() == c_game_engine_vip_variant::_vip_selection_unchanged)
             && !game_engine_vip_team_has_vip((e_multiplayer_team_designator)team_designator)) {
             randomly_choose_vip((e_multiplayer_team_designator)team_designator);
             variant = vip_variant;
@@ -969,11 +969,11 @@ extern "C" void multiplayer_object_submit_boundary(const s_multiplayer_object_bo
             {
                 s_rasterizer_implicit_object *primitive;
                 long primitive_type;
-                if (shape->shape != 1)
+                if (shape->shape != _shape_sphere)
                 {
-                    if (shape->shape != 2)
+                    if (shape->shape != _shape_cylinder)
                     {
-                        if (shape->shape != 3)
+                        if (shape->shape != _shape_box)
                             return;
                         float b3 = shape->negative_height;
                         float b2 = shape->positive_height;
@@ -1035,7 +1035,7 @@ void multiplayer_object_calculate_boundary_geometry(unsigned int object_index, v
 static __forceinline void game_engine_vip_award_takedown_medal(long player_index, long victim_index)
 {
     int medal_flags = 0;
-    game_engine_award_medal(48, player_index & 0xffff, player_index, victim_index, &medal_flags);
+    game_engine_award_medal(_game_results_medal_vip_player_kill_vip, player_index & 0xffff, player_index, victim_index, &medal_flags);
 }
 
 static __forceinline void game_engine_vip_adjust_player_results_statistic(
@@ -1116,7 +1116,7 @@ void c_vip_engine::player_killed_player(long killing_player_index, long killing_
             if (!game_engine_vip_team_has_vip(team_designator))
             {
                 variant = vip_variant;
-                if (variant->get_vip_selection() == 2 && game_engine_in_round())
+                if (variant->get_vip_selection() == c_game_engine_vip_variant::_vip_selection_next_kill && game_engine_in_round())
                     set_team_vip(team_designator, dead_player_index);
             }
         }

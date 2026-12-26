@@ -495,8 +495,8 @@ void network_life_cycle_get_matchmaking_progress(s_life_cycle_matchmaking_progre
 bool network_life_cycle_set_pre_game_state()
 {
     bool result = false;
-    if (g_network_life_cycle_globals.manager.get_current_state() != 0) {
-        if (g_network_life_cycle_globals.manager.get_current_state() != 1) {
+    if (g_network_life_cycle_globals.manager.get_current_state() != _life_cycle_state_none) {
+        if (g_network_life_cycle_globals.manager.get_current_state() != _life_cycle_state_pre_game) {
             c_network_session *session = g_network_life_cycle_globals.manager.get_active_squad_session();
             if (session->is_leader()) {
                 c_network_session_parameter_session_mode *parameters = &session->get_session_parameters()->m_parameters.session_mode;
@@ -555,7 +555,7 @@ bool network_life_cycle_create_local_squad(e_network_session_class squad_session
     bool result = false;
     c_network_session *session = g_network_life_cycle_globals.manager.get_active_squad_session();
     if (session->leaving_session() && session->current_local_state() != 0) {
-        session->m_disconnection_policy = 1;
+        session->m_disconnection_policy = _network_session_disconnection_allow;
         session->disconnect();
     }
     if (session->current_local_state() == 0) {
@@ -563,10 +563,10 @@ bool network_life_cycle_create_local_squad(e_network_session_class squad_session
         creation_flags.set(_session_creation_master_bit, true);
         creation_flags.set(_session_creation_uses_presence_bit, squad_session_class == _network_session_class_xbox_live);
         s_online_context online_context[2];
-        online_context[0].id = 0;
-        online_context[0].value = 22;
-        online_context[1].id = 1;
-        online_context[1].value = 3;
+        online_context[0].id = _online_context_id_game_mode;
+        online_context[0].value = _online_context_value_game_mode_non_matchmaking;
+        online_context[1].id = _online_context_id_game_type;
+        online_context[1].value = _online_context_value_game_type_standard;
         if (session->create_host_session(creation_flags, squad_session_class, _transport_platform_xenon, 0, online_context, 2)) {
             result = true;
             ::network_session_update_properties(session);
@@ -658,7 +658,7 @@ void network_life_cycle_dispose()
 static __forceinline void network_life_cycle_end_disconnect(c_network_session *session)
 {
     if (!session->disconnected()) {
-        session->m_disconnection_policy = 1;
+        session->m_disconnection_policy = _network_session_disconnection_allow;
         session->disconnect();
     }
 }

@@ -94,9 +94,9 @@ bool parse_xml_ui_screen_party_privacy(void *context, wchar_t *output, long buff
         max_players = network_squad_session_get_maximum_player_count();
         if (::user_interface_squad_get_player_count() >= max_players) {
             string_id = _string_id_gui__privacy_full;
-        } else if (::network_squad_session_get_session_class() == 1) {
+        } else if (::network_squad_session_get_session_class() == _network_session_class_system_link) {
             string_id = _string_id_gui__privacy_system_link;
-        } else if (::network_squad_session_get_session_class() == 0) {
+        } else if (::network_squad_session_get_session_class() == _network_session_class_offline) {
             string_id = _string_id_gui__privacy_offline;
         } else if (user_interface_networking_get_closed()) {
             string_id = _string_id_gui__privacy_closed;
@@ -214,7 +214,7 @@ void c_start_menu_game_campaign::initialize_datasource()
                         item->set_disabled_element(_string_id_global__name, _string_id_global__leave_game);
                     if (!network_life_cycle_squad_local_peer_is_leader())
                         item->set_disabled_element(_string_id_global__name, _string_id_gui_dialog__in_game_change_network_privacy);
-                    if (network_squad_session_get_session_class() != 2 || game_is_cooperative())
+                    if (network_squad_session_get_session_class() != _network_session_class_xbox_live || game_is_cooperative())
                         item->set_disabled_element(_string_id_global__name, _string_id_gui_dialog__in_game_change_network_privacy);
                 }
                 break;
@@ -262,7 +262,7 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
         {
         case _string_id_gui_dialog__in_campaign_save_and_quit:
         case _string_id_gui_dialog__in_coop_end_game:
-            if (dialog_result_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             {
                 c_window_manager *manager = &g_window_manager;
                 manager->m_fade_in = 1;
@@ -272,7 +272,7 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
             handled = true;
             break;
         case _string_id_gui_dialog__in_campaign_revert_to_last_save:
-            if (dialog_result_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             {
                 ::simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_revert_map);
                 close_start_menu();
@@ -280,7 +280,7 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
             handled = true;
             break;
         case _string_id_gui_dialog__in_campaign_restart_level:
-            if (dialog_result_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             {
                 ::simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_reset_map);
                 close_start_menu();
@@ -292,9 +292,9 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
             long advertisement = user_interface_networking_get_session_advertisement();
             switch ((unsigned long)dialog_result_message->get_dialog_result())
             {
-            case 0: advertisement = 0; break;
-            case 1: advertisement = 1; break;
-            case 2: advertisement = 2; break;
+            case _gui_dialog_choice_first: advertisement = 0; break;
+            case _gui_dialog_choice_second: advertisement = 1; break;
+            case _gui_dialog_choice_third: advertisement = 2; break;
             }
             user_interface_networking_set_session_advertisement(advertisement);
             handled = true;
@@ -309,7 +309,7 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
         handled = false;
         if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save)
         {
-            if (dialog_result_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
                 content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
             handled = true;
         }

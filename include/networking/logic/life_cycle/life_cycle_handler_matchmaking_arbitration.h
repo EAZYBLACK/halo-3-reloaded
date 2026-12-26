@@ -4,6 +4,14 @@
 #include "networking/logic/life_cycle/life_cycle_handler_types.h"
 #include "networking/online/online_arbitration_types.h"
 
+enum e_network_leaderboard_write_status
+{
+    _network_leaderboard_write_status_none = 0,
+    _network_leaderboard_write_in_progress,
+    _network_leaderboard_write_completed,
+    k_network_leaderboard_write_status_count
+};
+
 // bits of c_life_cycle_state_handler_matchmaking_arbitration::m_flags
 enum e_matchmaking_arbitration_flags
 {

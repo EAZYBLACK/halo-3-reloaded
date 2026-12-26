@@ -84,6 +84,7 @@
 #include "saved_games/saved_game_files.h"
 #include "saved_games/campaign_autosave.h"
 #include "tag_files/string_ids.h"
+#include "networking/session/session_game_start_error_types.h"
 
 enum e_network_session_privacy;
 enum e_session_game_start_status;
@@ -143,7 +144,7 @@ bool user_interface_networking_get_closed(void)
     const c_network_session_parameters *parameters = session->get_session_parameters();
     if (parameters->m_parameters.privacy_mode.m_flags & 1) {
       const s_network_session_privacy_mode *state = parameters->m_parameters.privacy_mode.get();
-      closed = state->closed_mode != 0 || state->is_closed_by_user;
+      closed = state->closed_mode != _network_session_closed_not_closed || state->is_closed_by_user;
     }
   }
   return closed;
@@ -181,7 +182,7 @@ static s_cached_saved_game_info g_cached_saved_game_info[4];
 static bool user_interface_controller_has_saved_game(e_controller_index controller_index, long player_count)
 {
     const long max_coop_players = saved_game_files_get_max_coop_players();
-    if ((unsigned long)controller_index >= 4 || player_count < 1 || player_count > max_coop_players)
+    if ((unsigned long)controller_index >= k_number_of_controllers || player_count < 1 || player_count > max_coop_players)
         return false;
     c_controller_interface *controller = controller_get(controller_index);
     if (!controller || !controller->in_use() || !saved_game_files_controller_can_persist((long)controller_index))
@@ -237,7 +238,7 @@ extern "C" bool user_interface_networking_has_matching_saved_game(e_controller_i
     }
     if (active_count < 1 || active_count > max_coop_players)
         return false;
-    if ((unsigned long)fallback_controller < 4)
+    if ((unsigned long)fallback_controller < k_number_of_controllers)
         return user_interface_controller_has_saved_game(fallback_controller, active_count);
     for (long i = 0; i < 4; ++i) {
         if (user_interface_controller_has_saved_game((e_controller_index)i, active_count))
@@ -256,14 +257,14 @@ extern "C" void user_interface_networking_delete_squad_saved_games(e_controller_
             for (long player_index = 0; player_index < 16; ++player_index) {
                 if (user_interface_squad_is_player_valid(player_index)) {
                     e_controller_index ctrl = user_interface_squad_get_controller_index(player_index);
-                    if ((unsigned long)ctrl < 4 && saved_game_files_controller_can_persist((long)ctrl))
+                    if ((unsigned long)ctrl < k_number_of_controllers && saved_game_files_controller_can_persist((long)ctrl))
                         saved_game_files_delete_personal_storage_for_player_count((long)ctrl, total_players);
                 }
             }
         }
         return;
     }
-    if ((unsigned long)fallback_controller < 4 && saved_game_files_controller_can_persist((long)fallback_controller)) {
+    if ((unsigned long)fallback_controller < k_number_of_controllers && saved_game_files_controller_can_persist((long)fallback_controller)) {
         long active_count = 0;
         for (long i = 0; i < 4; ++i) {
             if (controller_get((e_controller_index)i)->in_use())
@@ -330,13 +331,13 @@ e_gui_network_session_advertisement_mode user_interface_networking_get_session_a
         e_network_session_class session_class = network_squad_session_get_session_class();
         long privacy_mode = ((long)::network_squad_session_get_privacy_mode());
         if (session_class == _network_session_class_xbox_live) {
-            if (privacy_mode == 0)
+            if (privacy_mode == _network_session_privacy_open)
                 result = _network_advertise_xbox_live_public;
-            else if (privacy_mode == 1)
+            else if (privacy_mode == _network_session_privacy_friends_only)
                 result = _network_advertise_xbox_live_friends_only;
-            else if (privacy_mode == 2)
+            else if (privacy_mode == _network_session_privacy_invitation_only)
                 result = _network_advertise_xbox_live_invite_only;
-        } else if (session_class == _network_session_class_system_link && privacy_mode == 0) {
+        } else if (session_class == _network_session_class_system_link && privacy_mode == _network_session_privacy_open) {
             result = _network_advertise_system_link;
         }
     }
@@ -403,7 +404,7 @@ extern "C" void user_interface_networking_notify_file_transfer_event(s_saved_gam
 extern "C" int user_interface_networking_should_allow_team_switching(void)
 {
     int result = 0;
-    if (!network_life_cycle_in_matchmaking() && ((long)::network_life_cycle_squad_session_get_ui_game_mode()) != 4) {
+    if (!network_life_cycle_in_matchmaking() && ((long)::network_life_cycle_squad_session_get_ui_game_mode()) != _gui_game_setup_mode_theater) {
         const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
         if (game_variant != 0) {
             result = game_variant->flags & 1;
@@ -562,7 +563,7 @@ extern "C" long user_interface_networking_get_current_location(void)
             break;
         case _session_game_mode_pregame:
             if (uinl_networking_globals_from_progress()->start_game_when_ready ||
-                uinl_networking_globals_from_progress()->last_game_was_started_from_main_menu_mode == 2)
+                uinl_networking_globals_from_progress()->last_game_was_started_from_main_menu_mode == _last_game_was_started_from_main_menu_mode_in_game)
                 result = -1;
             else
                 result = 1;
@@ -659,7 +660,7 @@ extern "C" bool user_interface_networking_dialogs_handle_results(const c_dialog_
             XShowSigninUI(4, 0x80002);
             user_interface_networking_globals.do_not_show_dialog_until_guide_comes_up = true;
         } else {
-            user_interface_networking_set_session_advertisement(4);
+            user_interface_networking_set_session_advertisement(_network_advertise_nothing);
             reset_users = true;
             next_state = _network_session_interface_user_state_exists;
         }
@@ -844,7 +845,7 @@ extern "C" int user_interface_networking_should_show_skill(void)
         s_life_cycle_matchmaking_progress progress;
         uinl_matchmaking_get_matchmaking_progress(&progress);
         result = progress.hopper_is_ranked_value;
-    } else if (user_interface_squad_exists() && ((long)::network_life_cycle_squad_session_get_ui_game_mode()) == 1) {
+    } else if (user_interface_squad_exists() && ((long)::network_life_cycle_squad_session_get_ui_game_mode()) == _gui_game_setup_mode_matchmaking) {
         unsigned short hopper = network_squad_session_get_hopper();
         unsigned char ranked_hopper;
         if (hopper != 0xffff) {
@@ -1038,7 +1039,7 @@ bool user_interface_networking_handle_dialog_result(const c_dialog_result_messag
     case _string_id_gui_dialog__join_party_from_party_leader_in_theater
         - _string_id_gui_dialog__join_party_from_party_leader:
         if (!((unsigned long)join_data->m_dialog_result < 1)) {
-            if ((unsigned long)join_data->m_dialog_result == 1) {
+            if ((unsigned long)join_data->m_dialog_result == _gui_dialog_choice_second) {
             ((network_join_to_remote_squad_raw_fn)network_join_to_remote_squad)(true, uinl_join_globals.join_to_public_slots, true,
                 (e_network_session_class)uinl_join_globals.session_class,
                 &uinl_join_globals.remote_session_id,
@@ -1081,7 +1082,7 @@ bool user_interface_networking_handle_dialog_result(const c_dialog_result_messag
         - _string_id_gui_dialog__join_party_from_party_leader:
     case _string_id_gui_dialog__join_party_while_in_local_theater
         - _string_id_gui_dialog__join_party_from_party_leader:
-        if (join_data->m_dialog_result == 0) {
+        if (join_data->m_dialog_result == _gui_dialog_choice_first) {
             if (user_interface_get_session_game_mode() == _session_game_mode_matchmaking)
                 network_life_cycle_abort_matchmaking();
             ((network_join_to_remote_squad_raw_fn)network_join_to_remote_squad)(true, uinl_join_globals.join_to_public_slots, true,
@@ -1144,7 +1145,7 @@ void user_interface_networking_start_game_when_ready_update(void)
                 (e_session_game_start_error *)&start_error, (unsigned long *)(&peer_count)));
             if (status == 5) {
                 ::user_interface_squad_start_countdown_timer((e_controller_index)uinl_start_globals.start_game_when_ready_controller_index, 0, 0);
-            } else if (status == 7 && start_error != 13) {
+            } else if (status == 7 && start_error != _session_game_start_error_map_load_precaching) {
                 g_gui_error_manager.post_error_with_custom_message(
                     _string_id_gui_alert__campaign_start_failed_unknown_reason, 0, 0,
                     (e_controller_index)uinl_start_globals.start_game_when_ready_controller_index, false, true);
@@ -1166,9 +1167,9 @@ void user_interface_networking_start_game_when_ready_update(void)
     long start_state = uinl_start_globals.last_game_was_started_from_main_menu_mode;
     if (start_state == 1) {
         if (game_in_progress() && globals->options.game_mode != 3)
-            uinl_start_globals.last_game_was_started_from_main_menu_mode = 2;
+            uinl_start_globals.last_game_was_started_from_main_menu_mode = _last_game_was_started_from_main_menu_mode_in_game;
     } else if (start_state == 2 && game_in_progress() && globals->options.game_mode == 3) {
-        uinl_start_globals.last_game_was_started_from_main_menu_mode = 0;
+        uinl_start_globals.last_game_was_started_from_main_menu_mode = _last_game_was_started_from_main_menu_mode_none;
         user_interface_leave_squad(1);
     }
 }
@@ -1185,7 +1186,7 @@ bool c_start_menu_screen_widget::process_message(const c_message *input_message)
         if (state >= c_start_menu_custom_message::_message_type_replace_current_pane) {
             if (state != c_start_menu_custom_message::_message_type_replace_current_pane) {
                 if (state <= c_start_menu_custom_message::_message_type_close_start_menu) {
-                    self->transition_out_with_transition_type(0, _screen_transition_type_normal);
+                    self->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
                     result = 1;
                 }
             } else {
@@ -1243,7 +1244,7 @@ static __forceinline bool user_interface_networking_dialog_is_active(s_user_inte
         const c_message *message = 0;
         while (user_interface_messaging_get_next_message(-1, k_any_controller, k_any_window, &message)) {
             const c_dialog_result_message *load = (const c_dialog_result_message *)message;
-            if (load->m_type == 6 && load->m_dialog_name == dialog) {
+            if (load->m_type == _message_type_dialog_result && load->m_dialog_name == dialog) {
                 result = true;
                 break;
             }
@@ -1378,7 +1379,7 @@ void user_interface_network_dialogs_update()
     if (globals.active_dialog != -1 && (uinl_dialog_id_copy(globals.active_dialog).value != dialog || globals.current_error_controller_index != controller_index)) {
         c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, globals.current_screen_name);
         if (screen) {
-            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+            screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             globals.do_not_reset_errored_users_on_dialog_close = true;
             globals.active_dialog = -1;
             globals.current_error_priority_state = _network_session_interface_user_state_none;

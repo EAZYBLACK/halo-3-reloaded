@@ -7,12 +7,16 @@
 enum e_network_election_refuse_reason
 {
     _network_election_refuse_reason_none = 0,
-    _network_election_refuse_reason_no_session = 1, // March entry 1 "no-session"; landed name kept
-    _network_election_refuse_reason_not_established = 2, // March entry 2 "not-established"
-    _network_election_refuse_reason_leaving = 3,         // March entry 3 "leaving"
-    _network_election_refuse_reason_still_connected = 4, // March entry 4 "still-connected"
-    _network_election_refuse_reason_local_host = 5,      // March entry 5 "local-host"
-    _network_election_refuse_reason_alternate_host = 6,  // March entry 6 "alternate-host"
-    _network_election_refuse_reason_unknown_stranger = 9, // March entry 9 "unknown-stranger"
+    _network_election_refuse_reason_no_session,  // March entry 1 "no-session"; landed name kept
+    _network_election_refuse_reason_not_established,  // March entry 2 "not-established"
+    _network_election_refuse_reason_leaving,  // March entry 3 "leaving"
+    _network_election_refuse_reason_still_connected,  // March entry 4 "still-connected"
+    _network_election_refuse_reason_local_host,  // March entry 5 "local-host"
+    _network_election_refuse_reason_alternate_host,  // March entry 6 "alternate-host"
+    _network_election_refuse_reason_decision_corrupt,
+    _network_election_refuse_reason_waiting_for_update,
+    _network_election_refuse_reason_unknown_stranger,  // March entry 9 "unknown-stranger"
+    _network_election_refuse_reason_give_up,
+    k_network_election_refuse_reason_count
 };
 #endif

@@ -226,7 +226,7 @@ bool session_mode_decode_function(c_bitstream *bitstream, void *update_message, 
     session_mode->session_mode = (e_network_session_mode)bitstream->read_integer("session-mode", 5);
     session_mode->session_mode_timestamp = bitstream->read_integer("session-mode-timestamp", 32);
     success = success && !bitstream->error_occurred();
-    success = success && session_mode->session_mode > 0 && session_mode->session_mode < 13;
+    success = success && session_mode->session_mode > 0 && session_mode->session_mode < k_network_session_mode_count;
     success = success && session_mode->session_mode_sequence_number >= 0;
     return success;
 }

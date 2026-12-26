@@ -17,6 +17,14 @@ enum e_gui_location
 
 class c_gui_location_manager {
 public:
+    // values of c_gui_location_manager::m_location_mode
+    enum e_location_mode
+    {
+        _location_mode_unset = 0,
+        _location_mode_normal,
+        _location_mode_editor_or_game_start
+    };
+
     void update();
     __forceinline bool get_show_postgame_stats_upon_lobby_entrance() const { return m_show_postgame_stats; }
     __forceinline void set_show_postgame_stats_upon_lobby_entrance(bool show) { m_show_postgame_stats = show; }

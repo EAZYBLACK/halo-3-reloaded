@@ -80,7 +80,6 @@ static const short k_gui_screen_terminals_string_counts[4] = {0, 5, 11, 15};
 
 
 
-enum e_terminal_screen_state { _terminal_screen_inactive, _terminal_screen_intro, _terminal_screen_dummy, k_terminal_screen_state_count = 6 };
 
 
 
@@ -563,13 +562,13 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
         if (difficulty < 0 || difficulty >= 4) break;
         entry = &definition->settings[difficulty];
         switch (terminal->m_state) {
-        case 1:
+        case c_gui_screen_terminal::_dummy:
             string_list = entry->dummy_strings.index;
             break;
-        case 2:
+        case c_gui_screen_terminal::_error:
             string_list = entry->error_strings.index;
             break;
-        case 3:
+        case c_gui_screen_terminal::_story:
             string_list = entry->story_strings.index;
             break;
         default:
@@ -581,14 +580,14 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
         if (!multilingual_unicode_string_list_test_string(string_list, string_id)) break;
         text = &terminal->m_current_text;
         if (!string_list_get_interface_string(string_list, string_id, text)) break;
-        if (terminal->m_state == 2) {
+        if (terminal->m_state == c_gui_screen_terminal::_error) {
             text_id = _string_id_gui__error_text0;
         } else {
             text_id = _string_id_gui__main;
         }
         child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text, text_id);
         if (child == 0) break;
-        if (terminal->m_state == 3 || terminal->m_state == 1) {
+        if (terminal->m_state == c_gui_screen_terminal::_story || terminal->m_state == c_gui_screen_terminal::_dummy) {
             long sound_index = definition->translation_sound.index;
             if (sound_index != -1) {
                 unspatialized_impulse_sound_new(sound_index, 1.0f);
@@ -603,10 +602,10 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
     widget_b = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, _string_id_gui__b_done);
     visible_a = false;
     visible_b = false;
-    if (terminal->m_state == 1) {
+    if (terminal->m_state == c_gui_screen_terminal::_dummy) {
         visible_a = true;
     }
-    else if (terminal->m_state == 3) {
+    else if (terminal->m_state == c_gui_screen_terminal::_story) {
         if (gui_screen_terminal_test_screen_index(terminal, (short)(terminal->m_screen_index + 1))) {
             visible_a = true;
         } else {
@@ -763,7 +762,7 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
     if (image_index >= 0 && image_index < 8) {
         strncpy(image_widget->m_desired_async_file_to_display, g_terminal_image_filenames[image_index], 0x100);
         image_widget->m_use_compressed_format = false;
-        image_widget->m_desired_aspect_ratio = 0;
+        image_widget->m_desired_aspect_ratio = _custom_bitmap_desired_aspect_ratio_stretch_to_fit;
         child->set_visible(true);
     }
 }
@@ -771,11 +770,11 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
 bool c_gui_screen_terminal::handle_controller_input_message(const c_controller_input_message *message)
 {
     bool handled = false;
-    if (m_state != 2 && message->get_event_type() == 13)
+    if (m_state != _error && message->get_event_type() == _event_type_button_press)
     {
-        if (message->get_component() != 0)
+        if (message->get_component() != _controller_component_button_a)
         {
-            if (message->get_component() == 2)
+            if (message->get_component() == _controller_component_button_x)
             {
                 gui_screen_terminal_set_screen_index(this, m_screen_index - 1);
                 handled = true;
@@ -820,8 +819,8 @@ void c_gui_screen_terminal::update(unsigned long current_milliseconds)
 
     switch (m_state)
     {
-    case 1:
-    case 3:
+    case _dummy:
+    case _story:
     {
         short countdown = m_prescreen_delay_ticks;
         if (countdown > 0)
@@ -842,7 +841,7 @@ void c_gui_screen_terminal::update(unsigned long current_milliseconds)
         }
         break;
     }
-    case 2:
+    case _error:
         if (m_reset_scroll_timer)
         {
             m_error_scroll_start_time = current_milliseconds;
@@ -865,7 +864,7 @@ void c_gui_screen_terminal::update(unsigned long current_milliseconds)
 
     if (!players_globals->reading_terminal)
     {
-        transition_out_with_transition_type(0, _screen_transition_type_normal);
+        transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
     }
 }
 

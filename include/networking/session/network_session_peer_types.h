@@ -17,6 +17,17 @@ struct s_network_session_peer_connectivity
     long latency_maximum_msec;
 };
 
+// s_network_session_peer_properties::map_status (network_session_interface sets 0..4; "peer-map-status" is 3 bits)
+enum e_network_session_map_status
+{
+    _network_session_map_status_none = 0,
+    _network_session_map_status_failed,
+    _network_session_map_status_precaching,
+    _network_session_map_status_precached,
+    _network_session_map_status_loaded,
+    k_network_session_map_status_count
+};
+
 // What a peer says about itself, 0xc0 bytes (March 0xa8): it sends this to its host, and the host tells everyone
 // else (set_peer_properties compares and copies it whole).
 struct s_network_session_peer_properties

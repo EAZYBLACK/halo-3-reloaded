@@ -1296,7 +1296,7 @@ bool c_simulation_object_entity_definition::object_update_decode(
                 simulation_gamestate_index_decode(packet, &object_state_data->parent_gamestate_index);
             object_state_data->parent_node_index = packet->read_integer("node", 8);
             object_state_data->initial_attachment = packet->read_bool("initial-attachment");
-            simulation_read_quantized_node_space_position(packet, &object_state_data->position_at_attachment_time, 0, 16);
+            simulation_read_quantized_node_space_position(packet, &object_state_data->position_at_attachment_time, _simulation_node_space_encoding_default, 16);
             packet->read_axes("attachment-axes", &object_state_data->forward_at_attachment_time, &object_state_data->up_at_attachment_time);
         }
         else
@@ -1542,7 +1542,7 @@ long c_simulation_object_entity_definition::object_create_object(const s_simulat
                 tls_game_globals()->options.map_variant.get_variant_object_datum(object_creation_data->map_variant_index, &variant_object);
                 if (variant_object.flags.test(_map_variant_object_edited))
                     tls_game_engine_globals()->runtime_map_variant.apply_multiplayer_properties(&variant_object.multiplayer_game_object_properties, object_index);
-                map_variant_register_object(object_index, object_creation_data->map_variant_index, 1);
+                map_variant_register_object(object_index, object_creation_data->map_variant_index, _map_variant_object_created_by_engine);
             }
         }
     }

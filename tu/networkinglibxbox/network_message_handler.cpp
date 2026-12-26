@@ -110,7 +110,7 @@ bool c_network_channel::established() const {
 }
 bool c_network_session::handle_peer_reestablish(c_network_channel *channel, const s_network_message_peer_reestablish *message) {
     bool handled = false;
-    if (m_local_state == 9) {
+    if (m_local_state == _network_session_state_host_reestablish) {
         long observer_channel = -1;
         const c_network_observer::s_channel_observer *observer = (const c_network_observer::s_channel_observer *)channel;
         if (observer->state != _observer_state_none && (observer->owner_flags & (1 << observer_owner())) != 0)
@@ -386,7 +386,7 @@ void c_network_message_handler::handle_out_of_band_message(
         const unsigned long &id = message->unique_identifier;
         reply.unique_identifier = id;
         reply.origin_timestamp = message->origin_timestamp;
-        reply.qos_response = 2;
+        reply.qos_response = _network_qos_response_accept;
         m_message_gateway->send_message_directed(incoming_address, _network_message_pong, sizeof(reply), &reply);
         break;
     }
@@ -440,7 +440,7 @@ void c_network_message_handler::handle_out_of_band_message(
     case _network_message_leave_acknowledge:
     {
         c_network_session *session = m_session_manager->get_session((const s_transport_secure_identifier *)message_storage);
-        if (session && session->leaving_session() && session->m_local_state == 5)
+        if (session && session->leaving_session() && session->m_local_state == _network_session_state_peer_leaving)
         {
             if (session->m_session_membership.get_peer_from_incoming_address(incoming_address) == session->m_session_membership.m_shared_network_membership.host_peer_index)
                 session->disconnect();
@@ -467,7 +467,7 @@ void c_network_message_handler::handle_out_of_band_message(
     case _network_message_election_refuse:
     {
         c_network_session *session = m_session_manager->get_session((const s_transport_secure_identifier *)message_storage);
-        if (session && session->m_local_state == 10)
+        if (session && session->m_local_state == _network_session_state_election)
             session->handle_election_refuse(incoming_address);
         break;
     }
@@ -496,16 +496,16 @@ void c_network_message_handler::handle_out_of_band_message(
         {
             switch (message->connect_refuse_reason)
             {
-            case 0:
-            case 1:
-            case 2:
-            case 5:
-            case 6:
+            case _network_connect_refuse_reason_none:
+            case _network_connect_refuse_reason_invalid_channel_flags:
+            case _network_connect_refuse_reason_old_identifier:
+            case _network_connect_refuse_reason_too_many_channels:
+            case _network_connect_refuse_reason_session_failed_to_add:
                 channel->close(_network_channel_reason_connect_refuse);
                 break;
-            case 3:
-            case 4:
-            case 7:
+            case _network_connect_refuse_reason_unknown_stranger:
+            case _network_connect_refuse_reason_security_failed:
+            case _network_connect_refuse_reason_invalid_topology:
                 break;
             default:
                 // match: 0x40ce10: unreachable hint omits dead branch check
@@ -616,7 +616,7 @@ void c_network_message_handler::handle_channel_message(
             return;
         if (session->m_session_membership.host_transition_peer_index() != session->m_session_membership.local_peer_index())
             return;
-        if (session->m_local_state == 5)
+        if (session->m_local_state == _network_session_state_peer_leaving)
             return;
 #if !defined(_XBOX) || defined(__clang__)
         {
@@ -698,7 +698,7 @@ void c_network_message_handler::handle_channel_message(
             return;
         transport_address remote_address = incoming_channel->m_remote_address;
         c_network_session *session = m_session_manager->get_session((const s_transport_secure_identifier *)&g_network_message_decode_buffer);
-        if (!session || session->m_local_state != 10)
+        if (!session || session->m_local_state != _network_session_state_election)
             return;
         session->handle_election_refuse(&remote_address);
         return;
@@ -795,7 +795,7 @@ void c_network_message_handler::handle_channel_message(
         bool session_active = (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
         if (!session_active)
         {
-            if (session->m_local_state != 2)
+            if (session->m_local_state != _network_session_state_peer_joining)
                 return;
         }
         if (session->leaving_session())
@@ -846,12 +846,12 @@ void c_network_message_handler::handle_channel_message(
             return;
         c_simulation_view *view = simulation_get_remote_view_by_channel(incoming_channel);
         bool handled = false;
-        if (view && view->m_view_type == 1)
+        if (view && view->m_view_type == _simulation_view_type_synchronous_to_remote_authority)
         {
             c_simulation_world *world = view->m_world;
             bool accepted = false;
 #ifdef HALO3_64BIT
-            if (world->m_world_state == 4)
+            if (world->m_world_state == _simulation_world_state_active)
                 accepted = simulation_world_handle_synchronous_update(world, (const simulation_update *)&g_network_message_decode_buffer,
                     (const s_simulation_update_metadata *)network_message_offset_pointer(&g_network_message_decode_buffer,
                         offsetof(s_network_message_synchronous_update, metadata)));
@@ -872,7 +872,7 @@ void c_network_message_handler::handle_channel_message(
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
         c_simulation_view *view = simulation_get_remote_view_by_channel(incoming_channel);
-        if (!view || view->m_view_type != 1)
+        if (!view || view->m_view_type != _simulation_view_type_synchronous_to_remote_authority)
             return;
         if (!view->m_world->is_playback() || view->m_world->is_authority())
             return;
@@ -887,7 +887,7 @@ void c_network_message_handler::handle_channel_message(
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
         c_simulation_view *view = simulation_get_remote_view_by_channel(incoming_channel);
-        if (!view || view->m_view_type != 2)
+        if (!view || view->m_view_type != _simulation_view_type_synchronous_to_remote_client)
             return;
         const s_network_message_synchronous_actions *message = (const s_network_message_synchronous_actions *)&g_network_message_decode_buffer;
         view->handle_synchronous_actions(message->action_number, message->current_update_number, message->valid_user_mask,
@@ -900,7 +900,7 @@ void c_network_message_handler::handle_channel_message(
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
         c_simulation_view *view = simulation_get_remote_view_by_channel(incoming_channel);
-        if (!view || view->m_view_type != 2 || view->m_world->m_world_state != 4)
+        if (!view || view->m_view_type != _simulation_view_type_synchronous_to_remote_client || view->m_world->m_world_state != _simulation_world_state_active)
             return;
         view->m_synchronous_acknowledged_update_number = *(const long *)network_message_offset_pointer(&g_network_message_decode_buffer, 0);
         return;
@@ -910,7 +910,7 @@ void c_network_message_handler::handle_channel_message(
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
         c_simulation_view *view = simulation_get_remote_view_by_channel(incoming_channel);
-        if (!view || view->m_view_type != 3)
+        if (!view || view->m_view_type != _simulation_view_type_distributed_to_remote_authority)
             return;
         const s_network_message_distributed_game_results *message = (const s_network_message_distributed_game_results *)&g_network_message_decode_buffer;
         long establishment_identifier = message->establishment_identifier;
@@ -942,7 +942,7 @@ void c_network_message_handler::handle_channel_message(
         const s_network_message_synchronous_gamestate *message = (const s_network_message_synchronous_gamestate *)&g_network_message_decode_buffer;
         if (message_storage_size - 16 != message->chunk_size)
             return;
-        if (!view || view->m_view_type != 1)
+        if (!view || view->m_view_type != _simulation_view_type_synchronous_to_remote_authority)
             return;
         view->handle_synchronous_gamestate(message, network_message_offset_pointer(&g_network_message_decode_buffer, 16));
         return;
@@ -950,7 +950,7 @@ void c_network_message_handler::handle_channel_message(
     case _network_message_synchronous_client_ready:
     {
         c_simulation_view *view = simulation_get_remote_view_by_channel(incoming_channel);
-        if (!view || view->m_view_type != 2 || view->m_synchronous_catchup_buffer_offset == -1)
+        if (!view || view->m_view_type != _simulation_view_type_synchronous_to_remote_client || view->m_synchronous_catchup_buffer_offset == -1)
             return;
         view->synchronous_catchup_complete();
         return;

@@ -112,6 +112,15 @@ struct s_network_session_player_request
     unsigned long request_time;
 };
 
+// values of c_network_session::m_disconnection_policy
+enum e_network_session_disconnection_policy
+{
+    _network_session_disconnection_allow_waiting_for_establishment = 0,
+    _network_session_disconnection_allow,
+    _network_session_disconnection_reestablishes_as_host,
+    k_network_session_disconnection_policy_count
+};
+
 class c_network_session : public c_network_channel_owner
 {
 public:
@@ -330,7 +339,7 @@ public:
     bool disconnected() const { return current_local_state() == _network_session_state_none; }     
     bool host_established() const { return current_local_state() == _network_session_state_host_established; }
     bool peer_joining() const { return current_local_state() == _network_session_state_peer_joining; }     
-    void leave_session() { m_disconnection_policy = 1; initiate_leave_protocol(false); }
+    void leave_session() { m_disconnection_policy = _network_session_disconnection_allow; initiate_leave_protocol(false); }
     c_network_observer *get_observer() { return m_observer; }
     const c_network_observer *get_observer() const { return m_observer; }
     long get_connection_identifier() const { return m_local_connection_identifier; }

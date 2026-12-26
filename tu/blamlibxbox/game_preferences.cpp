@@ -408,7 +408,7 @@ extern "C" void *global_preferences_create_default(void)
     preferences_globals->current.data.last_xbox_live_private_privacy_setting = _network_advertise_xbox_live_friends_only;
     long *subtitle = &preferences_globals->current.data.subtitle_setting;
     *subtitle = 0;
-    preferences_globals->current.data.display_brightness = 2;
+    preferences_globals->current.data.display_brightness = _display_brightness_normal;
     cleared_shadow = memset(&preferences_globals->writing.data, 0, sizeof(s_global_preferences_data));
     preferences_globals->dirty = true;
     return cleared_shadow;
@@ -487,7 +487,7 @@ void global_preferences_init(void)
         s_global_preferences buffer;
         c_synchronized_long bytes_read;
         async_read_position(global_preferences_thread_storage()->file,
-            (void *)&buffer, sizeof(s_global_preferences), 0, 8, 9, &bytes_read,
+            (void *)&buffer, sizeof(s_global_preferences), 0, _async_category_saved_games, _async_priority_blocking_generic, &bytes_read,
             &global_preferences_thread_storage()->ready_to_write);
         internal_async_yield_until_done(&global_preferences_thread_storage()->ready_to_write, simple_yield_function, 0, 0, 0, 0);
         bool hash_ok = security_calculate_hash((const char *)&buffer.data.version, sizeof(s_global_preferences_data), true, &hash);
@@ -500,17 +500,17 @@ void global_preferences_init(void)
         }
         if (valid)
         {
-            if (buffer.data.last_language < 0 || buffer.data.last_language >= 12)
+            if (buffer.data.last_language < 0 || buffer.data.last_language >= k_language_count)
                 buffer.data.last_language = -1;
-            if (buffer.data.last_font_language < 0 || buffer.data.last_font_language >= 12)
+            if (buffer.data.last_font_language < 0 || buffer.data.last_font_language >= k_language_count)
                 buffer.data.last_font_language = -1;
-            if (buffer.data.subtitle_setting < 0 || buffer.data.subtitle_setting >= 3)
-                buffer.data.subtitle_setting = 0;
-            if (buffer.data.display_brightness < 0 || buffer.data.display_brightness >= 5)
-                buffer.data.display_brightness = 2;
-            if (buffer.data.last_xbox_live_private_privacy_setting != 0
-                && buffer.data.last_xbox_live_private_privacy_setting != 1
-                && buffer.data.last_xbox_live_private_privacy_setting != 2)
+            if (buffer.data.subtitle_setting < 0 || buffer.data.subtitle_setting >= k_subtitle_setting_count)
+                buffer.data.subtitle_setting = _subtitle_setting_automatic;
+            if (buffer.data.display_brightness < 0 || buffer.data.display_brightness >= k_number_of_display_brightness_settings)
+                buffer.data.display_brightness = _display_brightness_normal;
+            if (buffer.data.last_xbox_live_private_privacy_setting != _network_advertise_xbox_live_public
+                && buffer.data.last_xbox_live_private_privacy_setting != _network_advertise_xbox_live_friends_only
+                && buffer.data.last_xbox_live_private_privacy_setting != _network_advertise_xbox_live_invite_only)
                 buffer.data.last_xbox_live_private_privacy_setting = _network_advertise_xbox_live_friends_only;
             volatile long *sync_value = &global_preferences_thread_storage()->ready_to_write.value;
             __lwsync();

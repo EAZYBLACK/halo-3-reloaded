@@ -1026,11 +1026,11 @@ void player_training_notify_kill(long killing_player_index, long dead_object_ind
             long breakdown_type = damage_reporting_type_get_breakdown_type(damage_type);
             if (damage_type == 3 && modifier == 2)
                 entry_data->recent_stealth_melee_kill_timer = (unsigned char)game_tick_rate();
-            else if (breakdown_type == 4)
+            else if (breakdown_type == _game_results_damage_breakdown_type_grenade)
                 entry_data->recent_grenade_kill_timer = (unsigned char)game_tick_rate();
-            else if (breakdown_type == 3)
+            else if (breakdown_type == _game_results_damage_breakdown_type_melee)
                 entry_data->recent_melee_kill_timer = (unsigned char)game_tick_rate();
-            else if (breakdown_type == 2)
+            else if (breakdown_type == _game_results_damage_breakdown_type_weapon)
                 entry_data->recent_weapon_kill_timer = (unsigned char)game_tick_rate();
         }
     }
@@ -1161,7 +1161,7 @@ void player_training_save_changes_to_profiles(e_training_data_save save_type)
         if (user != -1)
             player = player_mapping_globals->input_user_player_mapping[user];
         long controller_index = player_mapping_globals->player_input_controller_mapping[(unsigned short)player];
-        if (controller_index < 0 || controller_index >= 4)
+        if (controller_index < 0 || controller_index >= k_number_of_controllers)
             continue;
         s_controller *controller = &controller_globals().controller[controller_index];
         c_player_profile_interface *profile = controller->get_player_profile_interface();

@@ -14,6 +14,20 @@ struct s_screenshot_capture_storage;
 class c_saved_film_take_screenshot : public c_gui_screen_widget
 {
 public:
+    // values of c_saved_film_take_screenshot::m_state
+    enum e_take_screenshot_state
+    {
+        _take_screenshot_state_start_screenshot = 0,
+        _take_screenshot_state_getting_screenshot,
+        _take_screenshot_state_idle,
+        _take_screenshot_state_open_title,
+        _take_screenshot_state_getting_title,
+        _take_screenshot_state_open_description,
+        _take_screenshot_state_getting_description,
+        _take_screenshot_state_start_writing_content,
+        _take_screenshot_state_writing_content
+    };
+
     static s_screenshot_capture_storage m_screenshot_storage;
     __forceinline c_saved_film_take_screenshot(long name) :
         c_gui_screen_widget(name),

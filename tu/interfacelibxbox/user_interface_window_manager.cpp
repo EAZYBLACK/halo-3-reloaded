@@ -383,7 +383,7 @@ c_gui_screen_widget *c_window_manager::get_responding_screen(e_controller_index 
     } else {
         screen = get_responding_screen_in_window(k_any_controller, _console_window);
         if (!screen) {
-            if (controller_index == 255) {
+            if (controller_index == k_any_controller) {
                 for (long window = 0; window < 4; ++window) {
                     screen = get_responding_screen_in_window(controller_index, (e_window_index)window);
                     if (screen) {
@@ -620,7 +620,7 @@ void user_interface_controller_initialize()
         controller->m_marketplace = marketplace;
         g_controller_globals.controller[controller_index].m_player_profile.m_controller_index = controller_index;
         marketplace->m_controller_index = (e_controller_index)index;
-        g_controller_globals.in_use_controller_game_window_indices[controller_index] = 4;
+        g_controller_globals.in_use_controller_game_window_indices[controller_index] = _console_window;
     }
     g_controller_globals.input_devices_changed = true;
     xenon_player_profile_storage_initialize();
@@ -761,7 +761,7 @@ extern "C" void window_manager_update_fade(c_window_manager *state, unsigned lon
                 : 0;
             sound_classes *definition = TAG_GET('sncl', sound_classes, sound_globals->sound_classes_reference.index);
             if (!(definition->classes[class_index].external_flags & 1))
-                sound_class_set_gain_by_index(class_index, real_gain_to_decibels(gain), k_window_manager_sound_class_fade_time, 3);
+                sound_class_set_gain_by_index(class_index, real_gain_to_decibels(gain), k_window_manager_sound_class_fade_time, _sound_class_gain_modifier_ui_fade);
         }
     }
 }
@@ -914,7 +914,7 @@ void c_window_manager::close_all_screens(c_gui_screen_widget *const *except_thes
             for (long i = 0; i < except_these_count; ++i)
                 excluded = excluded || screen == except_these[i];
             if (!excluded && !screen->transitioning_out())
-                screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+                screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         }
     }
 }
@@ -963,7 +963,7 @@ c_gui_screen_widget *c_window_manager::get_screen_above(e_window_index window_in
 }
 __forceinline bool c_gui_pregame_setup_manager::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
     {
-        if (dialog_result_message->get_dialog_result() == 0) {
+        if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first) {
             user_interface_networking_set_session_advertisement(m_network_mode_change_request);
             if (m_network_mode_change_request == _network_advertise_xbox_live_public ||
                 m_network_mode_change_request == _network_advertise_xbox_live_friends_only ||
@@ -973,7 +973,7 @@ __forceinline bool c_gui_pregame_setup_manager::handle_dialog_result(const c_dia
             if (dialog_result_message->get_dispose_on_success_screen_index() != -1) {
                 c_gui_screen_widget *screen = g_window_manager.get_screen_by_screen_index(dialog_result_message->get_dispose_on_success_screen_index());
                 if (screen)
-                    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+                    screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             }
         }
         return true;
@@ -983,7 +983,7 @@ static __forceinline bool window_manager_storage_device_selection_handle_dialog_
 {
     bool handled = false;
     if (dialog_result_message->get_screen_name() == _string_id_gui__controller_no_storage_device_chosen) {
-        if (dialog_result_message->get_dialog_result() == 0)
+        if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
         handled = true;
     }
@@ -1125,7 +1125,7 @@ extern "C" void window_manager_render(
             }
         }
     }
-    if (window_index == 4)
+    if (window_index == _console_window)
         window_manager_render_fade(window_manager);
 }
 
@@ -1478,11 +1478,11 @@ __forceinline c_gui_screen_carnage_report::c_gui_screen_carnage_report(long name
     c_gui_screen_widget(name), m_current_page_element_handle(0), m_mvp_index(NONE)
 {
     if (tls_game_globals()->options.game_mode == 1)
-        m_mode = 2;
+        m_mode = _mode_campaign;
     else if (user_interface_networking_get_final_game_results())
-        m_mode = 1;
+        m_mode = _mode_multiplayer;
     else
-        m_mode = 0;
+        m_mode = _mode_none;
 }
 
 c_gui_screen_widget *c_window_manager::allocate_named_screen(long screen_name)
@@ -1745,7 +1745,7 @@ static __forceinline void window_manager_update_last_input_time()
 static __forceinline void window_manager_accept_sign_in_dialog(e_controller_index controller)
 {
     user_interface_networking_globals.start_game_when_ready = false;
-    user_interface_networking_globals.last_game_was_started_from_main_menu_mode = 0;
+    user_interface_networking_globals.last_game_was_started_from_main_menu_mode = _last_game_was_started_from_main_menu_mode_none;
     user_interface_networking_globals.start_game_when_ready_controller_index = controller;
 }
 static __forceinline bool window_manager_player_slot_in_state(short user_index, long state)
@@ -1778,7 +1778,7 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
     window_manager_update_last_input_time();
     if (game_in_progress() && window_game_is_ui_shell() && user_interface_networking_globals.start_game_when_ready)
     {
-        if (event->type == 13 && event->component == 1)
+        if (event->type == _event_type_button_press && event->component == _controller_component_button_b)
         {
             window_manager_accept_sign_in_dialog(event->controller);
             user_interface_leave_squad(1);
@@ -1790,7 +1790,7 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
     respond |= screen && screen->get_driving_controller() == k_any_controller
         && window_manager_screen_accepts_any_controller(screen->m_name);
     respond |= user_interface_networking_globals.active_alert != -1 || user_interface_networking_globals.active_dialog != -1;
-    respond |= screen && screen->m_name == _string_id_gui__main_menu && (event->type == 1 || event->type == 3);
+    respond |= screen && screen->m_name == _string_id_gui__main_menu && (event->type == _event_type_tab_up || event->type == _event_type_tab_down);
     if (respond && !window_manager_bink_blocks_rendering())
     {
         void *storage = user_interface_malloc_tracked(sizeof(c_controller_input_message), 0, 0);
@@ -1802,7 +1802,7 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
             user_interface_messaging_post(message);
         return;
     }
-    if (event->type == 13 && (event->component == 0 || event->component == 12))
+    if (event->type == _event_type_button_press && (event->component == _controller_component_button_a || event->component == _controller_component_button_start))
     {
         long user_index = controller_interface_get_or_create_user_index(controller);
         window_manager_play_controller_sound(-1, event->type, event->component);
@@ -1875,7 +1875,7 @@ c_gui_screen_widget *c_window_manager::load_screen(
                 if (existing_screen->m_name == message->get_screen_name()) {
                     if (found_count == 0) {
                         if (!existing_screen->transitioning_out())
-                            screen_stacks->m_channels[window_index][screen_position]->transition_out_with_transition_type(0, message->get_transition_type());
+                            screen_stacks->m_channels[window_index][screen_position]->transition_out_with_transition_type(_transition_out_normal, message->get_transition_type());
                     }
                     else {
                         window_manager->dispose_screen(existing_screen);
@@ -1915,7 +1915,7 @@ c_gui_screen_widget *c_window_manager::load_screen(
                     window_manager->insert_screen_after_named_screen(window_index, screen, message->get_layered_position());
                 }
                 screen->m_flags &= ~0xfui64;
-                if ((unsigned long)controller_index >= 4)
+                if ((unsigned long)controller_index >= k_number_of_controllers)
                     screen->m_flags |= 0xfui64;
                 else
                     screen->m_flags |= 1ui64 << controller_index;
@@ -2244,9 +2244,9 @@ void c_window_manager::update(unsigned long current_ui_milliseconds)
         {
             const c_network_session_parameters *parameters = session->get_session_parameters();
             if (parameters->m_parameters.request_campaign_quit.get_allowed())
-                join_in_progress = parameters->m_parameters.request_campaign_quit.get()->quit_reason != 0;
+                join_in_progress = parameters->m_parameters.request_campaign_quit.get()->quit_reason != _campaign_quit_reason_none;
         }
-        if (!join_in_progress && !network_squad_session_request_campaign_quit(1, -1))
+        if (!join_in_progress && !network_squad_session_request_campaign_quit(_campaign_quit_reason_quit_from_ui, -1))
             fade_state->m_fade_out_and_quit_campaign = false;
         }
     }

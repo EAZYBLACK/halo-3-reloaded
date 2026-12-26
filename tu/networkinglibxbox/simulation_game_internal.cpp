@@ -159,7 +159,7 @@ static __forceinline bool simulation_game_internal_damage_flag_test(const biped_
 bool object_is_dead_or_dying_biped(long object_index)
 {
     bool result = false;
-    if (object_get_type(object_index) == 0)
+    if (object_get_type(object_index) == _object_type_biped)
     {
         biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, 1);
         if ((simulation_game_internal_damage_flag_test(biped) && !motor_system_in_airborne_state(object_index)) ||
@@ -652,7 +652,7 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
         !((1 << object_get_type(object_index)) & _object_mask_crate) &&
         !((1 << object_get_type(object_index)) & _object_mask_item))
         result = _position_update_result_warp;
-    if (!simulation_game_internal_is_predicted() && position && object_get_type(object_index) == 0 &&
+    if (!simulation_game_internal_is_predicted() && position && object_get_type(object_index) == _object_type_biped &&
         (result == _position_update_result_warp || result == _position_update_result_warp_preserve_facing))
     {
         biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, 1);

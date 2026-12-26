@@ -392,6 +392,7 @@ struct s_parameter_update { void *data; };
 #include "game/game_engine_variant.h"
 #include "scenario/scenario_map_variant.h"
 #include "cseries/cseries.h"
+#include "networking/session/network_session_peer_state_types.h"
 
 // Parameter type collection registered by network_initialize (March: network_session_parameters_register_parameter_type_collection).
 c_network_session_parameter_type_collection *g_network_session_parameter_type_collection;
@@ -1083,7 +1084,7 @@ void c_network_session_parameters::add_parameters_to_update(long peer_index, boo
     {
         c_network_session_parameter_base *parameter = m_parameter_interfaces[index];
         if (parameter->peer_requires_update(peer_index) &&
-            (!required_parameters_only || parameter->get_update_priority() == 1))
+            (!required_parameters_only || parameter->get_update_priority() == _parameter_update_priority_high))
         {
             long parameter_size = parameter->get_update_size();
             if (size + parameter_size < 6144)
@@ -3176,7 +3177,7 @@ void c_network_session_parameters::check_to_send_updates()
         memset(&message.initial_update, 0, sizeof(message) - 8);
         unsigned __int64 update_mask = 0;
         long update_size = 0;
-        add_parameters_to_update(peer_index, membership->get_peer(peer_index)->peer_connection_state != 8, message.payload,
+        add_parameters_to_update(peer_index, membership->get_peer(peer_index)->peer_connection_state != _network_session_peer_state_established, message.payload,
             sizeof(message.payload), &update_mask, &update_size);
         if (update_mask == 0)
             continue;

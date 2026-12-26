@@ -81,7 +81,7 @@ __forceinline bool weapon_uses_3rd_person_camera(long weapon_index)
 
 // match: 0xaa1a0: seat_state stores keep global_tag_instances in r11; removal emits an extra lwz reload of it
 enum e_director_perspective director_game_desired_perspective(long unit_index, enum e_seat_state * __restrict seat_state) {
- long perspective=0;
+ long perspective=_director_perspective_first_person;
  *((long *)seat_state)=0;
  if(unit_index!=-1) {
   unit_datum *unit=(unit_datum *)object_get(unit_index);
@@ -93,7 +93,7 @@ enum e_director_perspective director_game_desired_perspective(long unit_index, e
     unit_definition *definition=(unit_definition *)tag_get(0, parent->definition);
     unit_seat *s=&definition->seats[unit->unit.parent_seat_index];
     special_seat=(bool)((s->flags>>_unit_seat_third_person_on_enter_bit)&1);
-    if((bool)((s->flags>>_unit_seat_has_third_person_camera_bit)&1)) perspective=1;
+    if((bool)((s->flags>>_unit_seat_has_third_person_camera_bit)&1)) perspective=_director_perspective_third_person;
    }
    if(special_seat && mover_is_in_entering_state(unit_index)) *((long *)seat_state)=1;
    else if(special_seat && (animation_state==85 || animation_state==1190)) *((long *)seat_state)=3;
@@ -104,7 +104,7 @@ enum e_director_perspective director_game_desired_perspective(long unit_index, e
   if(slot!=-1) weapon=((unit_datum *)object_get(unit_index))->unit.weapon_object_indices[slot];
   if(weapon!=-1 && weapon_uses_3rd_person_camera(weapon)) *((long *)seat_state)=4;
  }
- if(*((long *)seat_state)==1 || *((long *)seat_state)==3 || *((long *)seat_state)==4) perspective=1;
+ if(*((long *)seat_state)==1 || *((long *)seat_state)==3 || *((long *)seat_state)==4) perspective=_director_perspective_third_person;
  return (e_director_perspective)perspective;
 }
 
@@ -426,7 +426,7 @@ void c_game_director::update(float dt)
                     mode = _camera_mode_orbiting;
                 if (set_camera_mode((e_camera_mode)mode, 0.0f))
                 {
-                    if (mode != 1)
+                    if (mode != _camera_mode_orbiting)
                     {
                         camera->set_target(unit_index);
                         camera->set_forward(&get_last_observer_command()->forward);
@@ -458,7 +458,7 @@ void c_game_director::update(float dt)
                 camera->set_target(unit_index);
                 changed = true;
             }
-            if (perspective == 0)
+            if (perspective == _director_perspective_first_person)
                 set_camera_mode(_camera_mode_first_person, changed ? 0.0f : g_camera_globals.game_director_exit_vehicle_transition_time);
             else
                 set_camera_mode(_camera_mode_following, changed ? 0.0f : g_camera_globals.game_director_enter_vehicle_transition_time);

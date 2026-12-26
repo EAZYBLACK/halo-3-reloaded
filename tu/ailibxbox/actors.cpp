@@ -235,7 +235,7 @@ struct actors3_hash_table {
 
 static __forceinline void actors_direction_flush_prop(c_ai_direction *dir, long prop_ref_index)
 {
-  if (dir->m_type == 1 && dir->m_object_index == prop_ref_index)
+  if (dir->m_type == _ai_direction_prop && dir->m_object_index == prop_ref_index)
     dir->clear();
 }
 
@@ -402,7 +402,7 @@ bool actor_is_giant(actor_datum *actor)
 {
   bool result = false;
   if (actor->unit_index != -1) {
-    if (object_get_type(actor->unit_index) == 12)
+    if (object_get_type(actor->unit_index) == _object_type_giant)
       return true;
     long object_index = actor->unit_index;
     do {
@@ -412,7 +412,7 @@ bool actor_is_giant(actor_datum *actor)
       object_index = object->parent_object_index;
     } while (object_index != -1);
     if (object_index != actor->unit_index)
-      result = object_get_type(object_index) == 12;
+      result = object_get_type(object_index) == _object_type_giant;
   }
   return result;
 }
@@ -1873,7 +1873,7 @@ template void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(
 // 0x54eb88
 void c_ai_direction::flush_object(long object_index)
 {
-  if (m_type == 7 && m_object_index == object_index)
+  if (m_type == _ai_direction_object && m_object_index == object_index)
     clear();
 }
 
@@ -1938,7 +1938,7 @@ static __forceinline long actors_create_internal_inline(long unit_index, long sw
         definition = (squad_definition *)((char *)global_scenario->ai_squads.address + (squad_index & 0xffff) * sizeof(squad_definition));
       if (definition && definition->team_index)
         ::actor_set_team(actor_index, definition->team_index);
-      else if (unit && ((unit_datum *)unit)->unit.team_index != -1 && ((unit_datum *)unit)->unit.team_index != 0)
+      else if (unit && ((unit_datum *)unit)->unit.team_index != -1 && ((unit_datum *)unit)->unit.team_index != _campaign_team_default)
         ::actor_set_team(actor_index, (short)((unit_datum *)unit)->unit.team_index);
       else
         ::actor_set_team(actor_index, g_actor_type_default_team[actor->type]);
@@ -2278,7 +2278,7 @@ void actor_input_update(long actor_index)
       actor->root_vehicle_index = root_vehicle_index;
       if (vehicle->unit.motion_control_unit_index == actor->unit_index || vehicle->unit.actor_index == actor_index) {
         vehicle_definition *definition = actors_input_definition_get(vehicle->object.definition);
-        if (vehicle_type != 5) {
+        if (vehicle_type != _vehicle_type_turret) {
           actor->driver = true;
           actor->vehicle_driver_type = 1;
           if (actors_input_test_flag(definition->flags, _vehicle_ai_driver_enable_bit)) {
@@ -2614,7 +2614,7 @@ void actor_delete(long actor_index, bool died)
   }
   for (short i = 0; i < 4; i = (short)(i + 1)) {
     invitation_data *invitation = &actors8_actor_from_offset(actor_offset)->invitation[i];
-    if (actors8_invitation_valid(invitation) && invitation->joint_type == 1)
+    if (actors8_invitation_valid(invitation) && invitation->joint_type == _joint_type_invitation)
       joint_decline(invitation);
   }
   if (actor->attached_vehicle_index != -1)
@@ -2705,7 +2705,7 @@ extern "C" void actor_handle_get_attention(long actor_index, long object_index)
     timer = ticks;
   actors_set_attention_to_object(actor, object_index);
   c_ai_action *event = &actor->actions;
-  event->m_ai_action = 9;
+  event->m_ai_action = _ai_action_face;
   event->m_point_valid = false;
   event->m_alignment = actor->glance_direction;
   event->m_ticks = ticks;
@@ -2946,7 +2946,7 @@ void actor_died(long actor_index)
 }
 static __forceinline void actors_direction_flush_object(c_ai_direction *direction, long object_index)
 {
-  if (direction->m_type == 7 && direction->m_object_index == object_index)
+  if (direction->m_type == _ai_direction_object && direction->m_object_index == object_index)
     direction->clear();
 }
 
@@ -2957,7 +2957,7 @@ extern "C" void actor_looking_flush_deleted_object(long actor_index, long delete
   actors_direction_flush_object(&actor->aim_direction, deleted_object_index);
   actors_direction_flush_object(&actor->look_direction, deleted_object_index);
   actors_direction_flush_object(&actor->glance_direction, deleted_object_index);
-  if (actor->idle_major_direction.m_type == 7 && actor->idle_major_direction.m_object_index == deleted_object_index)
+  if (actor->idle_major_direction.m_type == _ai_direction_object && actor->idle_major_direction.m_object_index == deleted_object_index)
   {
     c_ai_direction direction = actor->idle_major_direction;
     real_vector3d vector;
@@ -3250,7 +3250,7 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
       else if (prop->enemy != 0 && pref_unassailable(prop_index))
       {
         actor_datum *actor = actor_damage_actor_get(actor_index);
-        if (actor->attached_vehicle_index != -1 && vehicle_get_type(actor->attached_vehicle_index) == 5)
+        if (actor->attached_vehicle_index != -1 && vehicle_get_type(actor->attached_vehicle_index) == _vehicle_type_turret)
           actor_attach_to_vehicle(actor_index, -1, false);
       }
       if (prop->player != 0 && prop->enemy == 0)
@@ -3558,7 +3558,7 @@ static __forceinline void actors_new_clear_invitation(invitation_data *invitatio
     invitation->expiration_time = 0;
     invitation->jindex = -1;
     invitation->slot = -1;
-    invitation->joint_type = 0;
+    invitation->joint_type = _joint_type_undefined;
 }
 static __forceinline void actors_new_reset_activity(long actor_index)
 {
@@ -3569,7 +3569,7 @@ static __forceinline void actors_new_reset_activity(long actor_index)
 }
 static __forceinline void actors_new_clear_action(c_ai_action *action)
 {
-    action->m_ai_action = 0;
+    action->m_ai_action = _ai_action_none;
     action->m_point_valid = false;
     action->m_pad0 = false;
     action->m_ticks = 0;

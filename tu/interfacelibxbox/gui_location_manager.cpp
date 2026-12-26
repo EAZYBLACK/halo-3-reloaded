@@ -111,7 +111,7 @@ void c_gui_location_manager::change_location(long new_location_name)
                 if (location_screen->get_name() == _string_id_gui__matchmaking_searching)
                     transition_type = 5;
             }
-            location_screen->transition_out_with_transition_type(0, (e_screen_transition_type)transition_type);
+            location_screen->transition_out_with_transition_type(_transition_out_normal, (e_screen_transition_type)transition_type);
         }
         c_window_manager *window_manager = &g_window_manager;
         if (new_location_name == _string_id_gui__matchmaking_searching)
@@ -192,7 +192,7 @@ void c_gui_location_manager::update()
         return;
     long current_location = get_current_ui_location();
     c_gui_screen_widget *location_screen = get_location_screen();
-    if (m_location_mode == 0 || network_location != 0)
+    if (m_location_mode == _location_mode_unset || network_location != 0)
         m_location_mode = (!user_interface_squad_exists()) + 1;
     c_network_session *session[4];
     bool in_session = network_life_cycle_in_session(session);
@@ -220,7 +220,7 @@ void c_gui_location_manager::update()
         if (current_location != network_location)
         {
             bool skip_change = false;
-            if (network_location == 0 && current_location == 4 && m_location_mode == 2)
+            if (network_location == 0 && current_location == 4 && m_location_mode == _location_mode_editor_or_game_start)
             {
                 skip_change = true;
             }
@@ -289,7 +289,7 @@ void c_gui_location_manager::update()
         {
             if (screen->transitioning_out())
                 return;
-            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+            screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             screen = g_window_manager.get_screen_below(_console_window, screen);
         }
     }

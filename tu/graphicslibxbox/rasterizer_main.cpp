@@ -142,10 +142,6 @@ struct _D3DLOCKED_BOX {
     long SlicePitch;
     void *pBits;
 };
-enum memory_stage {
-    _memory_stage_initial = 0,
-    _memory_stage_game_initialize,
-};
 enum {
     k_rasterizer_main_decltype_color = 0x1a2286,
     k_rasterizer_main_decltype_color_float = 0x1a23a6,

@@ -56,6 +56,7 @@
 struct biped_datum;
 
 #include "game/player_mapping_inlines.h"
+#include "rasterizer/rasterizer.h"
 
 void c_chud_navpoint_manager::submit_scripted_navpoints(long user_index)
 {
@@ -265,7 +266,7 @@ extern "C" bool chud_build_text_geometry(s_widget_geometry *result_geometry, con
             active_font = &invalid_texture;
         }
         long texture_handle = *active_font;
-        result_geometry->texture_address_mode = 3;
+        result_geometry->texture_address_mode = c_rasterizer::_sampler_address_border;
         result_geometry->texture_reference = texture_handle;
         result = true;
     }

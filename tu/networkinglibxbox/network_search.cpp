@@ -170,9 +170,9 @@ extern "C" bool network_search_begin(long controller_index)
     g.available_sessions_count = g.maximum_sessions;
     switch (g.search_category)
     {
-    case 0: result = network_search_broadcast_search_begin(controller_index, g.available_sessions_count, g.available_sessions); break;
-    case 1: result = network_search_recruiting_search_begin(controller_index, g.squad_search_flags, g.available_sessions_count, g.available_sessions); break;
-    case 2: result = true; break;
+    case _category_system_link: result = network_search_broadcast_search_begin(controller_index, g.available_sessions_count, g.available_sessions); break;
+    case _category_xbox_live: result = network_search_recruiting_search_begin(controller_index, g.squad_search_flags, g.available_sessions_count, g.available_sessions); break;
+    case _category_dummy_sessions: result = true; break;
     // match: 0x419908: without it the switch gains a cmplwi 3/bge range check before the jump table
     default: __assume(0);
     }
@@ -202,8 +202,8 @@ void network_search_end()
   s_network_search_globals &g = g_network_search_globals;
   switch (g.search_category)
   {
-  case 0: network_broadcast_search_end(); break;
-  case 1: network_search_recruiting_search_end(); break;
+  case _category_system_link: network_broadcast_search_end(); break;
+  case _category_xbox_live: network_search_recruiting_search_end(); break;
   }
   if (g.available_sessions)
   {

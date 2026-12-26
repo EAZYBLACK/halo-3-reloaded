@@ -194,7 +194,6 @@ c_game_engine *game_engines[11] = {
 
 enum e_statborg_entry;
 
-enum { k_maximum_teams = 8 };
 
 /* ---- game engines and variants ------------------------------------------------ */
 template<long size> class c_static_wchar_string;
@@ -274,7 +273,7 @@ static __forceinline int game_team_out_of_range(long team)
 {
     if (team < 0)
         return 1;
-    if (team >= k_maximum_teams)
+    if (team >= k_multiplayer_team_count)
         return 1;
     return 0;
 }
@@ -564,7 +563,7 @@ void game_engine_dispose_from_old_map(void)
   if ((current_index() >= 1) && (current_index() <= 10)) {
     if (game_engines[game_engine_index] != 0) {
       game_engines[game_engine_index]->dispose_from_old_map();
-      game_engine_globals->game_engine_index = 0;
+      game_engine_globals->game_engine_index = _game_engine_type_none;
     }
   }
   return;
@@ -732,7 +731,7 @@ short get_ever_active_team_or_player_count(void)
 {
     long count = 0;
     if (game_engine_has_teams()) {
-        for (long team = 0; team < k_maximum_teams; team++) {
+        for (long team = 0; team < k_multiplayer_team_count; team++) {
             if (team_is_ever_active(team))
                 count++;
         }
@@ -759,7 +758,7 @@ bool game_engine_should_end_round(long *winner_index, bool *end_game_instead_of_
         long ever_active = get_ever_active_team_or_player_count();
         long living, connecting;
         get_living_or_connecting_team_count(&last_player, &living, &connecting);
-        if (ever_active > 1 && current_game_engine()->get_type() != 5)
+        if (ever_active > 1 && current_game_engine()->get_type() != _game_engine_type_sandbox)
         {
             end_round |= living < 2;
             dead |= connecting < 2;
@@ -878,7 +877,7 @@ static __forceinline long game_engine_get_team_place_inline(long team)
 bool game_engine_are_teams_tied(void)
 {
     bool tied = true;
-    for (long team = 0; team < k_maximum_teams; team++)
+    for (long team = 0; team < k_multiplayer_team_count; team++)
     {
         if (team_is_ever_active(team) && game_engine_get_team_place_inline(team) > 0)
         {
@@ -937,7 +936,7 @@ void game_engine_get_winning_status(long player_index, long *__restrict win_stat
 bool game_engine_player_has_infinite_ammo(long player_index)
 {
     bool result = false;
-    if (current_game_engine_entry() && player_get(player_index)->player_traits.m_weapons.m_infinite_ammo_setting == 2)
+    if (current_game_engine_entry() && player_get(player_index)->player_traits.m_weapons.m_infinite_ammo_setting.get() == _infinite_ammo_on)
         result = true;
     return result;
 }
@@ -946,7 +945,7 @@ bool game_engine_player_has_infinite_ammo(long player_index)
 // @address 0x218bf0 ?game_engine_get_type@@YAJXZ
 long game_engine_get_type(void)
 {
-    long type = 0;
+    long type = _game_engine_type_none;
     if (game_engine_running())
         type = get_current_entry()->get_type();
     return type;
@@ -1019,7 +1018,7 @@ bool game_engine_adjust_player_score(long player_index, long score_adjustment)
         player_datum *player = player_get(player_index);
         game_engine_get_statborg()->adjust_player_stat(absolute_index, _statborg_entry_round_score, (short)score_adjustment, 6, false);
         result = true;
-        if (game_engine_has_teams() && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_maximum_teams)
+        if (game_engine_has_teams() && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_multiplayer_team_count)
             game_engine_recompute_team_score(player->configuration.host.team_index, score_adjustment);
         for (long i = 0; i < 2; i++)
             g_game_engine_score_cache[i].last_ranking_calculation_tick = -1;
@@ -1088,11 +1087,11 @@ void game_engine_end_round_with_winner(long winner_index, bool end_game_instead_
                 if (iterator.m_player_iterator.m_datum->configuration.host.team_index == winner_index) {
                     long player_index = iterator.m_player_iterator.m_iterator.index;
                     game_engine_get_statborg()->adjust_player_stat(player_index, _statborg_entry_rounds_won, 1, 5, false);
-                    if (game_engine_get_current_variant()->m_game_engine_index == 2) {
+                    if (game_engine_get_current_variant()->m_game_engine_index == _game_engine_type_slayer) {
                         const short *stats = game_engine_get_statborg()->m_player_stats[datum_index_to_absolute_index(player_index)];
                         if (stats[3] == 0 && stats[2] >= 15) {
                             long event = 0;
-                            ::game_engine_award_medal(1, (short)player_index, player_index, -1, (int *)(&event));
+                            ::game_engine_award_medal(_game_results_medal_perfection, (short)player_index, player_index, -1, (int *)(&event));
                         }
                     }
                 }
@@ -1103,9 +1102,9 @@ void game_engine_end_round_with_winner(long winner_index, bool end_game_instead_
             long absolute_index = winner_index & 0xffff;
             const short *stats = game_engine_get_statborg()->m_player_stats[absolute_index];
             winner_score = stats[7];
-            if (current_game_variant()->m_game_engine_index == 2 && stats[3] == 0 && stats[2] >= 15) {
+            if (current_game_variant()->m_game_engine_index == _game_engine_type_slayer && stats[3] == 0 && stats[2] >= 15) {
                 long event = 0;
-                ::game_engine_award_medal(1, absolute_index, winner_index, -1, (int *)(&event));
+                ::game_engine_award_medal(_game_results_medal_perfection, absolute_index, winner_index, -1, (int *)(&event));
             }
         }
     }
@@ -1121,7 +1120,7 @@ void game_engine_end_round_with_winner(long winner_index, bool end_game_instead_
                 game_results_statistic_increment(-1, (e_game_team)team, _game_results_statistic_rounds_completed, 1);
         }
     }
-    long round_limit = (end_condition == 22 || end_condition == 21) ? -1 : current_game_variant()->round_limit;
+    long round_limit = (end_condition == _game_engine_round_end_editor_change_mode || end_condition == _game_engine_round_end_editor_reset) ? -1 : current_game_variant()->round_limit;
     long early_victory_win_count = current_game_variant()->early_victory_win_count;
     if (round_limit > 0 && round_limit <= game_engine_globals->round_index + 1) {
         end_condition = _game_engine_game_end_rounds;
@@ -1200,7 +1199,7 @@ static __forceinline bool game_engine_session_is_established(const c_network_ses
 }
 static __forceinline bool game_engine_session_is_offline(const c_network_session *session)
 {
-    return game_engine_session_is_established(session) && session->m_session_class == 0;
+    return game_engine_session_is_established(session) && session->m_session_class == _network_session_class_offline;
 }
 }
 
@@ -1483,7 +1482,7 @@ long game_engine_compare_players(long player_index_a, long player_index_b, bool 
                 if (!has_teams || (result = game_engine_compare_teams(player->configuration.host.team_index,
                     other_player->configuration.host.team_index, true)) == 0) {
                     if (!game_is_finished()) {
-                        result = statborg->get_player_stat(player_index_b, 0) - statborg->get_player_stat(player_index_a, 0);
+                        result = statborg->get_player_stat(player_index_b, _statborg_entry_round_score) - statborg->get_player_stat(player_index_a, _statborg_entry_round_score);
                         if (result == 0)
                             result = statborg->get_player_stat(player_index_b, _statborg_entry_rounds_won)
                                 - statborg->get_player_stat(player_index_a, _statborg_entry_rounds_won);
@@ -1491,14 +1490,14 @@ long game_engine_compare_players(long player_index_a, long player_index_b, bool 
                         result = statborg->get_player_stat(player_index_b, _statborg_entry_rounds_won)
                             - statborg->get_player_stat(player_index_a, _statborg_entry_rounds_won);
                         if (result == 0)
-                            result = statborg->get_player_stat(player_index_b, 1) - statborg->get_player_stat(player_index_a, 1);
+                            result = statborg->get_player_stat(player_index_b, _statborg_entry_total_score) - statborg->get_player_stat(player_index_a, _statborg_entry_total_score);
                     }
                     if (result == 0) {
-                        result = statborg->get_player_stat(player_index_b, 2) - statborg->get_player_stat(player_index_a, 2);
+                        result = statborg->get_player_stat(player_index_b, _statborg_entry_kills) - statborg->get_player_stat(player_index_a, _statborg_entry_kills);
                         if (result == 0) {
-                            result = statborg->get_player_stat(player_index_a, 3) - statborg->get_player_stat(player_index_b, 3);
+                            result = statborg->get_player_stat(player_index_a, _statborg_entry_deaths) - statborg->get_player_stat(player_index_b, _statborg_entry_deaths);
                             if (result == 0)
-                                result = statborg->get_player_stat(player_index_b, 6) - statborg->get_player_stat(player_index_a, 6);
+                                result = statborg->get_player_stat(player_index_b, _statborg_entry_assists) - statborg->get_player_stat(player_index_a, _statborg_entry_assists);
                         }
                     }
                 }
@@ -1519,20 +1518,20 @@ long game_engine_compare_teams(long team_index_a, long team_index_b, bool full_c
     long result = (second_active != 0) - (first_active != 0);
     if (result == 0) {
         if (!game_is_finished()) {
-            result = statborg->get_team_stat(second, 0) - statborg->get_team_stat(first, 0);
+            result = statborg->get_team_stat(second, _statborg_entry_round_score) - statborg->get_team_stat(first, _statborg_entry_round_score);
             if (result == 0)
                 result = statborg->get_team_stat(second, _statborg_entry_rounds_won) - statborg->get_team_stat(first, _statborg_entry_rounds_won);
         } else {
             result = statborg->get_team_stat(second, _statborg_entry_rounds_won) - statborg->get_team_stat(first, _statborg_entry_rounds_won);
             if (result == 0)
-                result = statborg->get_team_stat(second, 1) - statborg->get_team_stat(first, 1);
+                result = statborg->get_team_stat(second, _statborg_entry_total_score) - statborg->get_team_stat(first, _statborg_entry_total_score);
         }
         if (result == 0) {
-            result = statborg->get_team_stat(second, 2) - statborg->get_team_stat(first, 2);
+            result = statborg->get_team_stat(second, _statborg_entry_kills) - statborg->get_team_stat(first, _statborg_entry_kills);
             if (result == 0) {
-                result = statborg->get_team_stat(first, 3) - statborg->get_team_stat(second, 3);
+                result = statborg->get_team_stat(first, _statborg_entry_deaths) - statborg->get_team_stat(second, _statborg_entry_deaths);
                 if (result == 0)
-                    result = statborg->get_team_stat(second, 6) - statborg->get_team_stat(first, 6);
+                    result = statborg->get_team_stat(second, _statborg_entry_assists) - statborg->get_team_stat(first, _statborg_entry_assists);
             }
         }
     }
@@ -1606,7 +1605,7 @@ void game_engine_update_player_target(long player_index)
 bool game_engine_weapon_is_bomb(long weapon_index)
 {
     bool result = false;
-    if (current_game_variant()->m_game_engine_index == 9 && weapon_index != -1) {
+    if (current_game_variant()->m_game_engine_index == _game_engine_type_assault && weapon_index != -1) {
         object_datum *object = (object_datum *)object_get(weapon_index);
         if (((weapon_definition *)tag_get('weap', object->definition_index))->multiplayer_weapon_type == 1)
             result = true;
@@ -1896,7 +1895,7 @@ void game_statborg_stats_start(c_game_statborg *statborg)
     {
         for (long player_index = 0; player_index < 16; player_index++)
             statborg->m_stats_valid_mask |= 1 << player_index;
-        for (long team_index = 0; team_index < k_maximum_teams; team_index++)
+        for (long team_index = 0; team_index < k_multiplayer_team_count; team_index++)
             statborg->m_stats_valid_mask |= 1 << (team_index + 16);
     }
 }
@@ -2069,7 +2068,7 @@ void game_engine_initialize(void)
         "local game engine globals", 0, sizeof(*g_local_game_engine_globals), 0);
     memset(game_engine_globals, 0, sizeof(*game_engine_globals));
     memset(g_local_game_engine_globals, 0, sizeof(*g_local_game_engine_globals));
-    game_engine_globals->game_engine_index = 0;
+    game_engine_globals->game_engine_index = _game_engine_type_none;
     for (long index = 0; index < 64; index++)
         game_engine_globals->dead_player_records[index].player_index = -1;
 }
@@ -2136,7 +2135,7 @@ void game_engine_initialize_for_new_map(void)
 {
     memset(game_engine_globals, 0, sizeof(*game_engine_globals));
     memset(g_local_game_engine_globals, 0, sizeof(*g_local_game_engine_globals));
-    game_engine_globals->game_engine_index = 0;
+    game_engine_globals->game_engine_index = _game_engine_type_none;
     if (current_game_variant()) {
         game_engine_globals->game_engine_index = current_game_variant()->m_game_engine_index;
         game_engine_globals->game_engine_gamestate_index = -1;
@@ -2177,12 +2176,12 @@ void game_engine_initialize_for_new_map(void)
             if (tag_index == -1 || ((s_multiplayer_globals_definition *)tag_get('mulg', tag_index))->runtime.count == 0)
                 no_multiplayer_globals = true;
             if (no_multiplayer_globals) {
-                game_engine_globals->game_engine_index = 0;
+                game_engine_globals->game_engine_index = _game_engine_type_none;
             } else {
                 game_engine_intialize_queued_sounds();
                 game_engine_globals->candy_monitor_manager.initialize_for_new_map();
                 if (!current_game_engine()->initialize_for_new_map())
-                    game_engine_globals->game_engine_index = 0;
+                    game_engine_globals->game_engine_index = _game_engine_type_none;
                 if (game_engine_has_teams()) {
                     game_engine_globals->valid_team_designators = -1;
                     game_engine_globals->valid_teams = -1;
@@ -2344,7 +2343,7 @@ static __forceinline long game_engine_check_round_time_limit_seconds(void)
 static __forceinline long game_engine_check_first_active_team(void)
 {
     long result = -1;
-    for (long team = 0; team < k_maximum_teams; team++)
+    for (long team = 0; team < k_multiplayer_team_count; team++)
     {
         if (game_engine_globals->active_teams & (1 << team))
         {
@@ -2578,10 +2577,10 @@ extern "C" void game_engine_update_player(long player_index)
             if (!thread_state_test()) {
                 bool in_seat;
                 switch (player->player_traits.m_movement.m_vehicle_usage_setting) {
-                case 1:
+                case _vehicle_use_none:
                     in_seat = true;
                     break;
-                case 2:
+                case _vehicle_use_passenger_only:
                     in_seat = unit_seat_test_flag(unit->object.parent_object_index, unit->unit.parent_seat_index, _unit_seat_is_driver_bit);
                     break;
                 default:
@@ -2812,7 +2811,7 @@ void game_engine_update_score_and_standing(void)
             player_datum *player = static_cast<player_datum *>(datum_try_and_get_absolute(player_data, player_index));
             if (player)
             {
-                if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_maximum_teams)
+                if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_multiplayer_team_count)
                 {
                     long index = (player->identifier << 16) | player_index;
                     short score = game_engine_get_statborg()->get_player_stat(index, 1);
@@ -2829,7 +2828,7 @@ void game_engine_update_score_and_standing(void)
                                     _game_results_statistic_games_won, 1);
                         }
                     }
-                    if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_maximum_teams &&
+                    if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_multiplayer_team_count &&
                         ((1 << player->configuration.host.team_index) & completed_teams) == 0)
                     {
                         short team_score = game_engine_get_statborg()->get_team_stat(player->configuration.host.team_index, 1);
@@ -2840,11 +2839,11 @@ void game_engine_update_score_and_standing(void)
                 }
             }
         }
-        for (long team_index = 0; team_index <= k_maximum_teams - 1; team_index++)
+        for (long team_index = 0; team_index <= k_multiplayer_team_count - 1; team_index++)
         {
             if (((1 << team_index) & completed_teams) == 0 && team_is_ever_active(team_index))
             {
-                long score = game_engine_get_statborg()->get_team_stat(team_index, 1);
+                long score = game_engine_get_statborg()->get_team_stat(team_index, _statborg_entry_total_score);
                 long place = game_engine_scoring_get_team_compound_rank(team_index, game_engine_score_list_mode());
                 long standing = place == -1 ? -1 : place / 2;
                 game_results_set_final_team_score_and_standing((e_game_team)team_index, score, standing);
@@ -2860,7 +2859,7 @@ void game_engine_update_score_and_standing(void)
             player_datum *player = static_cast<player_datum *>(datum_try_and_get_absolute(player_data, player_index));
             if (player)
             {
-                if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 16)
+                if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_maximum_teams)
                 {
                     long index = (player->identifier << 16) | player_index;
                     short score = game_engine_get_statborg()->get_player_stat(index, 1);
@@ -3304,7 +3303,7 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
             state_data->talking_player_available = true;
             usnzprintf(state_data->talking_player_name_string, 32, L"%s", talker->configuration.host.name);
         }
-        if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 16)
+        if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_maximum_teams)
         {
             usnzprintf(state_data->variant_name_string, 32, L"%s", current_game_variant()->name);
             state_data->timed_game = game_engine_check_round_time_limit_seconds() != 0;
@@ -3511,7 +3510,7 @@ extern "C" void game_engine_interface_update(float world_seconds_elapsed)
                             unsigned long flags = player->flags;
                             if ((flags & 0x1000) == 0 && !game_engine_player_is_out_of_lives(player_index) && now > limit && (flags & 1) != 0) {
                                 unsigned char ok = game_is_playback()
-                                    && g_director_globals->directors[user].get_director()->get_type() == 1
+                                    && g_director_globals->directors[user].get_director()->get_type() == _director_mode_saved_film
                                     && director_in_free_camera_mode((c_observer_director *)&g_director_globals->directors[user]);
                                 if (!ok)
                                     show = true;
@@ -3716,7 +3715,7 @@ void game_engine_garbage_collect_for_round_switch(void)
         hs_runtime_dispose_from_old_map();
         hs_runtime_initialize_for_new_map();
         game_create_objects(_game_create_inside_game_tick);
-        ::object_placement_create_active_zone_set_objects(0);
+        ::object_placement_create_active_zone_set_objects(_object_placement_zone_set_create_always);
     }
 
     unlock_resources_and_resume_render_thread(lock);
@@ -3986,7 +3985,7 @@ void game_engine_initialize_for_new_round(void)
         if (game_engine_globals->round_index > 0)
         {
             game_engine_garbage_collect_for_round_switch();
-            if (current_game_engine()->get_type() != 5)
+            if (current_game_engine()->get_type() != _game_engine_type_sandbox)
             {
                 bool reset_map = false;
                 if (game_globals->options.game_simulation == 4)

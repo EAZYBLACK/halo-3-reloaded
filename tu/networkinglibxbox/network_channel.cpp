@@ -603,7 +603,7 @@ bool c_network_channel::idle()
     if (m_channel_state == _network_channel_state_established)
     {
         if (network_channel_time_since(m_established_timestamp) > m_configuration->establish_timeout_msec)
-            close(static_cast<e_network_channel_closure_reason>(7));
+            close(_network_channel_reason_establish_timeout);
     }
     if (network_channel_established())
     {
@@ -667,9 +667,9 @@ bool c_network_channel::idle()
                 &size_on_wire, &game_bytes, &voice_bytes);
             (this)->update_activity(_network_channel_activity_send);
             if (sequenced)
-                (this)->update_activity((static_cast<e_network_channel_activity>(1)));
+                (this)->update_activity((_network_channel_activity_send_sequenced));
             if (voice_data_size > 0)
-                (this)->update_activity((static_cast<e_network_channel_activity>(2)));
+                (this)->update_activity((_network_channel_activity_send_voice));
         }
     }
     if (network_channel_established())
@@ -677,7 +677,7 @@ bool c_network_channel::idle()
     if (m_destination_unreachable)
     {
         if (!closed())
-            close(static_cast<e_network_channel_closure_reason>(9));
+            close(_network_channel_reason_destination_unreachable);
         m_destination_unreachable = false;
     }
     return sent_packet;

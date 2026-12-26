@@ -9,12 +9,20 @@ class c_network_storage_item_interface;
 
 enum e_network_storage_queue_task_result
 {
-    _network_storage_queue_task_result_unknown_error = 2,
-    _network_storage_queue_task_result_service_error = 3,
-    _network_storage_queue_task_result_permission_error = 4,
-    _network_storage_queue_task_result_location_error = 5,
-    _network_storage_queue_task_result_file_not_found = 6,
-    _network_storage_queue_task_result_aborted = 13
+    _network_storage_queue_task_result_invalid = 0,
+    _network_storage_queue_task_result_success,
+    _network_storage_queue_task_result_unknown_error,
+    _network_storage_queue_task_result_service_error,
+    _network_storage_queue_task_result_permission_error,
+    _network_storage_queue_task_result_location_error,
+    _network_storage_queue_task_result_file_not_found,
+    _network_storage_queue_task_result_communication_failed,
+    _network_storage_queue_task_result_crc_failed,
+    _network_storage_queue_task_result_buffer_size_mismatch,
+    _network_storage_queue_task_result_header_invalid,
+    _network_storage_queue_task_result_old_version,
+    _network_storage_queue_task_result_new_version,
+    _network_storage_queue_task_result_aborted
 };
 
 struct s_network_storage_file_header

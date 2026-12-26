@@ -25,6 +25,7 @@
 #include "ai/pureform_types.h"
 #include "ai/ai_point3d.h"
 #include "ai/actor_types.h"
+#include "ai/prop_stimulus_types.h"
 
 
 extern "C" {
@@ -204,7 +205,7 @@ short pureform_tank_distance_damage_morph_get_impulse(long actor_index, c_behavi
         return -1;
     }
 
-    if (prop_ref->stimulus == 3)
+    if (prop_ref->stimulus == _prop_stimulus_damage)
     {
         actor->morph.ticks_getting_damaged_outside_range = damage_ticks + 1;
         actor->morph.ticks_since_getting_damaged_outside_range = 0;
@@ -222,7 +223,7 @@ short pureform_tank_distance_damage_morph_get_impulse(long actor_index, c_behavi
     }
 
     if (actor->morph.ticks_getting_damaged_outside_range > game_seconds_to_ticks_round(morph->distance_damage_time)
-        && actor_get_current_form(actor_index) != 0
+        && actor_get_current_form(actor_index) != _pureform_ranged
         && ::actor_allowed_to_morph(actor_index, false, _pureform_ranged)
         && !motor_animation_busy(actor->unit_index)
         && actor_morph_impl(actor_index, _pureform_ranged, true, false))

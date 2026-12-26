@@ -106,7 +106,7 @@ void c_life_cycle_state_handler_end_game_write_stats::enter(c_life_cycle_state_h
 {
     c_life_cycle_state_handler::enter(from_handler, 0, 0);
     m_flags.clear();
-    if (from_handler->get_state() != 3)
+    if (from_handler->get_state() != _life_cycle_state_in_game)
         m_flags.set(_end_game_write_stats_bypassed_bit, true);
     m_end_game_write_stats_start_time = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
     network_group_session_set_disable_host_election(0);

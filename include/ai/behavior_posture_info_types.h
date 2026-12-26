@@ -3,6 +3,15 @@
 
 #include <stddef.h>
 
+// values of s_posture_info::category
+enum e_posture_category
+{
+    _posture_category_none = 0,
+    _posture_category_open,
+    _posture_category_closed,
+    k_posture_category_count
+};
+
 // behavior.cpp owns the 20-byte posture records. actor_get_posture searches the
 // name at +4; unit_update_aiming reads peek_type at +8 from the same table.
 struct s_posture_info

@@ -17,6 +17,7 @@
 #include "networking/logic/life_cycle/life_cycle_handler_leaving.h"
 #include "networking/logic/life_cycle/life_cycle_handler_joining.h"
 #include "cseries/cseries.h"
+#include "interface/gui_game_mode_types.h"
 
 
 // @address 0x3fc420 ?update_for_state_transition@c_life_cycle_state_handler_joining@@UAA?AW4e_life_cycle_state_transition_type@@XZ
@@ -55,7 +56,7 @@ void c_life_cycle_state_handler_leaving::update()
     if (m_leave_and_disconnect) {
         if (session->disconnected()) m_flags |= FLAG(_leaving_ready_for_state_transition);
         else if (!session->leaving_session()) {
-            session->m_disconnection_policy = 1;
+            session->m_disconnection_policy = _network_session_disconnection_allow;
             session->initiate_leave_protocol(false);
         }
     } else {
@@ -99,7 +100,7 @@ void c_life_cycle_state_handler_joining::enter(c_life_cycle_state_handler *from_
     c_network_session *squad_session = handler->get_manager()->m_active_squad_session;
     ((c_life_cycle_state_handler *)handler)->c_life_cycle_state_handler::enter(from_handler, 0, 0);
     handler->m_flags = 0;
-    handler->m_failure_game_mode = 2;
+    handler->m_failure_game_mode = _gui_game_setup_mode_multiplayer;
     handler->m_previous_state = from_handler->get_state();
     if (g_network_join_data.join_queue_mode != _network_join_closed_to_all_joins) {
         network_join_flush_join_queue();
@@ -110,8 +111,8 @@ void c_life_cycle_state_handler_joining::enter(c_life_cycle_state_handler *from_
     if (!squad_session->disconnected() && squad_session->get_session_parameters()->m_parameters.ui_game_mode.get_allowed())
         handler->m_failure_game_mode = *squad_session->get_session_parameters()->m_parameters.ui_game_mode.get();
     else
-        handler->m_failure_game_mode = 2;
-    user_interface_networking_globals.last_game_was_started_from_main_menu_mode = 0;
+        handler->m_failure_game_mode = _gui_game_setup_mode_multiplayer;
+    user_interface_networking_globals.last_game_was_started_from_main_menu_mode = _last_game_was_started_from_main_menu_mode_none;
 }
 // @address 0x3fc218 ?update_for_state_transition@c_life_cycle_state_handler_leaving@@UAA?AW4e_life_cycle_state_transition_type@@XZ
 e_life_cycle_state_transition_type c_life_cycle_state_handler_leaving::update_for_state_transition()

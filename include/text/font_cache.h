@@ -1,6 +1,14 @@
 #ifndef TEXT_FONT_CACHE_H
 #define TEXT_FONT_CACHE_H
 
+enum e_character_status
+{
+    _character_status_invalid = 0,
+    _character_status_loading,
+    _character_status_ready,
+    k_character_status_count
+};
+
 // Functions defined in tu/blamlibxbox/font_cache.cpp.
 
 void internal_critical_section_leave(long critical_section_id);

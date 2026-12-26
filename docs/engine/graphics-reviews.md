@@ -20,19 +20,19 @@ Builds the camera for each kind of picture: the player's view, a full-screen vie
 
 ### One player's picture, from start to finish
 
-**Understood** · [`main_render_view`](../../tu/graphicslibxbox/render_player_view.cpp#L1808)
+**Understood** · [`main_render_view`](../../tu/graphicslibxbox/render_player_view.cpp#L1809)
 
 Runs once per player on the screen, up to four times. It works out the lighting, finds what can be seen, hands that list to the drawing code and then draws it in a fixed order. The world is drawn twice: first only its colours and surface directions, then again with the map's light applied. The player's own weapon has a separate camera, and is not drawn while zoomed. Water, see-through things, lens flares, blur and the HUD come later, in that order. On PC the same file also takes the extra pictures used for reflections.
 
 ### The order things are drawn in, and how objects are drawn
 
-**Understood** · [`c_player_view::render`](../../tu/graphicslibxbox/render_objects.cpp#L2334)
+**Understood** · [`c_player_view::render`](../../tu/graphicslibxbox/render_objects.cpp#L2335)
 
 Holds the order of one view: solid things, object shadows, moving lights, the first-person weapon, water, fog, see-through things, screen effects and finally the HUD. For each visible object it collects the parts to draw, their lighting and any special look. Camouflage draws the object using a copy of the picture behind it. A shield hit is drawn as an extra glowing layer over the same model. It also blends the fog settings of nearby rooms, so walking between rooms does not make the fog jump.
 
 ### How the light on a moving object is worked out
 
-**Understood** · [`object_refresh_lighting`](../../tu/graphicslibxbox/render_objects_static_lighting.cpp#L1893)
+**Understood** · [`object_refresh_lighting`](../../tu/graphicslibxbox/render_objects_static_lighting.cpp#L1894)
 
 A moving object takes its light from the level around it, and the result is remembered between frames. The light is measured again only after the object has moved far enough, and less often when the object looks small: every few pictures up close, at most once in sixty pictures far away. Between measurements the light slides towards the new value, faster for fast objects. The file also decides how far away each object, its shadow and its detail fade out. When the memory is full, PC replaces a result that has not been used for a long time.
 
@@ -76,7 +76,7 @@ See-through things must be drawn from back to front, or they hide each other wro
 
 ### The soft shadow under a character or vehicle
 
-**Understood** · [`render_lightmap_shadow_calculate_radius`](../../tu/graphicslibxbox/render_lightmap_shadows.cpp#L108)
+**Understood** · [`render_lightmap_shadow_calculate_radius`](../../tu/graphicslibxbox/render_lightmap_shadows.cpp#L109)
 
 Each object close enough gets its own shadow, cast along the main direction of the light it stands in. The object is drawn from the light into a small picture, whose size depends on how big the object looks on screen, and that picture then darkens the scene inside a box. Objects held by another object share one shadow with it. If more shadows are needed than the budget allows, the distance at which they fade is slowly pulled in, and it is let out again when there is room. Shadows are also tinted by the fog in front of them.
 
@@ -154,7 +154,7 @@ Turns the five steps of the player's brightness option into a table that maps ev
 
 ### Drawing letters
 
-**Understood** · [`hardware_cache_load_character`](../../tu/graphicslibxbox/rasterizer_text.cpp#L471)
+**Understood** · [`hardware_cache_load_character`](../../tu/graphicslibxbox/rasterizer_text.cpp#L472)
 
 Letters are read from the font files as they are needed and kept in one 512 by 512 picture. Text is collected first and then drawn in one go for each font and colour, with a shadow or an outline behind it if asked. A letter that is not loaded yet is left out and tried again in a later frame. On PC, text in the game's two main typefaces can be drawn from sharp outlines at the real screen size; other characters still use the original pictures.
 
@@ -238,7 +238,7 @@ Each room has one or more recorded pictures of its surroundings. An object uses 
 
 ### The drawing thread
 
-**Understood** · [`rasterizer_main_try_render_frame`](../../tu/graphicslibxbox/rasterizer_main.cpp#L346)
+**Understood** · [`rasterizer_main_try_render_frame`](../../tu/graphicslibxbox/rasterizer_main.cpp#L342)
 
 Drawing runs beside the game on its own thread. It waits for the game to finish a step, takes a copy of the state, draws from that copy and then waits again, so the two do not disturb each other. This file also starts the graphics system, creates 68 picture surfaces, works out the screen's safe area and builds the grid and glow of the loading screen.
 

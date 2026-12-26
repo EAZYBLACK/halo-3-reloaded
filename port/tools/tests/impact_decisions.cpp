@@ -16,6 +16,7 @@
 constexpr int NONE = -1;
 constexpr float k_real_epsilon = 0.0001f;
 using real = float;
+struct c_character_physics_component { enum { _mode_dead = 3, _mode_melee = 6 }; };
 struct c_character_physics_mode_melee_datum { enum { _multiplayer_dash_bit = 1 }; };
 struct s_melee_clamp_data { real_vector3d initial_velocity; };
 struct s_melee_magnitude { float value; };

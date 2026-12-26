@@ -229,13 +229,13 @@ Eight checks follow 194 and four follow 8 in their root. The rest replace or joi
 | 160 | arrival morph | Reached the place where a planned change is due. [`pureform_arrival_morph_get_impulse`](../../tu/ailibxbox/actor_type_pureform.cpp#L342) | Changes form. Side effect only | Any |
 | 163 | stealth active camo control | Always checked. [`pureform_stealth_active_camo_control_get_impulse`](../../tu/ailibxbox/actor_type_flood_stalker.cpp#L299) | Keeps camouflage up to date | Any |
 | 164 | stealth damage morph | Hurt past the limit by a player. [`pureform_stealth_damage_morph_get_impulse`](../../tu/ailibxbox/actor_type_flood_stalker.cpp#L305) | Plans tank form if near, ranged form if far | Any |
-| 170 | tank distance damage morph | A player keeps hurting it from out of reach. [`pureform_tank_distance_damage_morph_get_impulse`](../../tu/ailibxbox/actor_type_flood_tank.cpp#L178) | Becomes ranged form | Level 6–9; on foot |
+| 170 | tank distance damage morph | A player keeps hurting it from out of reach. [`pureform_tank_distance_damage_morph_get_impulse`](../../tu/ailibxbox/actor_type_flood_tank.cpp#L179) | Becomes ranged form | Level 6–9; on foot |
 | 169 | ranged proximity morph | Target within 2 by default. [`pureform_ranged_proximity_morph_get_impulse`](../../tu/ailibxbox/actor_type_flood_ranged.cpp#L149) | Becomes a tank, or a stalker first | Level 6–9; on foot |
 | 159 | group morph | A friend nearby is changing form. [`group_morph_get_impulse`](../../tu/ailibxbox/actor_type_pureform.cpp#L309) | Copies it. Side effect only | Level 6–9; on foot |
-| 171 | tank throttle control | Always checked. [`pureform_tank_throttle_control_get_impulse`](../../tu/ailibxbox/actor_type_flood_tank.cpp#L116) | Walks near, runs far, holds its pace for 3 s when hurt | Any |
+| 171 | tank throttle control | Always checked. [`pureform_tank_throttle_control_get_impulse`](../../tu/ailibxbox/actor_type_flood_tank.cpp#L117) | Walks near, runs far, holds its pace for 3 s when hurt | Any |
 | 161 | default form | Calm (threat 3 or less). [`pureform_default_form_get_impulse`](../../tu/ailibxbox/actor_type_pureform.cpp#L198) | Plans a return to its original form | Level 1–3; on foot |
 | 172 | stealth morph | A change to another form is planned. [`stealth_morph_get_desire`](../../tu/ailibxbox/actor_type_flood_stalker.cpp#L165) | Finds a spot and changes | Any |
-| 173 | tank morph | A change to another form is planned. [`tank_morph_get_desire`](../../tu/ailibxbox/actor_type_flood_tank.cpp#L46) | Finds a spot and changes | Any |
+| 173 | tank morph | A change to another form is planned. [`tank_morph_get_desire`](../../tu/ailibxbox/actor_type_flood_tank.cpp#L47) | Finds a spot and changes | Any |
 | 174 | ranged morph | A change to another form is planned. [`ranged_morph_get_desire`](../../tu/ailibxbox/actor_type_flood_ranged.cpp#L255) | Finds a spot and changes | Any |
 | 175 | ranged turtle | Hurt by more than 0.2, or told to, with no enemy right beside it. [`ranged_turtle_get_desire`](../../tu/ailibxbox/actor_type_flood_ranged.cpp#L180) | Curls up; friends of its form within 5 do too | Any |
 | 167 | stealth stalk group | Has noticed its target. [`behavior_stealth_stalk_group_get_desire`](../../tu/ailibxbox/actor_type_flood_stalker.cpp#L509) | Opens the stalking branch | Level 4–9; on foot |

@@ -210,11 +210,11 @@ void creature_update_movement_desires(long creature_index, s_animation_control_d
   {
     switch (animation_state)
     {
-    case 1: animation_control_data->state_desired = 12; break;
-    case 2: animation_control_data->state_desired = 24; break;
-    case 3: animation_control_data->state_desired = 23; break;
-    case 4: animation_control_data->state_desired = 21; break;
-    case 5: animation_control_data->state_desired = 22; break;
+    case s_character_physics_update_output_datum::_state_idle: animation_control_data->state_desired = 12; break;
+    case s_character_physics_update_output_datum::_state_move_right: animation_control_data->state_desired = 24; break;
+    case s_character_physics_update_output_datum::_state_move_left: animation_control_data->state_desired = 23; break;
+    case s_character_physics_update_output_datum::_state_move_front: animation_control_data->state_desired = 21; break;
+    case s_character_physics_update_output_datum::_state_move_back: animation_control_data->state_desired = 22; break;
     }
   }
 }

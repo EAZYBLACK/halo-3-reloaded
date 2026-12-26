@@ -550,39 +550,39 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
                 result = true;
             } else if (status->game_details.game_engine_type >= 1 && status->game_details.game_engine_type <= 10) {
                 switch (status->game_details.game_engine_type) {
-                case 1:
+                case _game_engine_type_ctf:
                     gui_game_browser_global_string_get(233, buffer);
                     result = true;
                     break;
-                case 2:
+                case _game_engine_type_slayer:
                     gui_game_browser_global_string_get(235, buffer);
                     result = true;
                     break;
-                case 3:
+                case _game_engine_type_oddball:
                     gui_game_browser_global_string_get(236, buffer);
                     result = true;
                     break;
-                case 4:
+                case _game_engine_type_king:
                     gui_game_browser_global_string_get(237, buffer);
                     result = true;
                     break;
-                case 5:
+                case _game_engine_type_sandbox:
                     gui_game_browser_global_string_get(242, buffer);
                     result = true;
                     break;
-                case 6:
+                case _game_engine_type_vip:
                     gui_game_browser_global_string_get(239, buffer);
                     result = true;
                     break;
-                case 7:
+                case _game_engine_type_juggernaut:
                     gui_game_browser_global_string_get(238, buffer);
                     result = true;
                     break;
-                case 8:
+                case _game_engine_type_territories:
                     gui_game_browser_global_string_get(240, buffer);
                     result = true;
                     break;
-                case 9:
+                case _game_engine_type_assault:
                     gui_game_browser_global_string_get(234, buffer);
                     result = true;
                     break;
@@ -608,16 +608,16 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
         case _string_id_gui__privacy:
             if (status) {
                 switch (status->game_details.session_privacy_mode) {
-                case 0:
+                case _network_game_privacy_open:
                     gui_game_browser_global_string_get(_string_id_global__open, buffer);
                     break;
-                case 1:
+                case _network_game_privacy_friends_only:
                     gui_game_browser_global_string_get(_string_id_global__friends_only, buffer);
                     break;
-                case 2:
+                case _network_game_privacy_invitation_only:
                     gui_game_browser_global_string_get(_string_id_global__invitation_only, buffer);
                     break;
-                case 3:
+                case _network_game_privacy_closed:
                     gui_game_browser_global_string_get(_string_id_global__closed, buffer);
                     break;
                 default:
@@ -887,17 +887,17 @@ bool parse_game_browser_title(void *context, wchar_t *buffer, long buffer_length
     bool success;
     switch (game_browser->get_type())
     {
-    case 0:
+    case _browse_system_link:
         success = game_browser->get_string_by_string_id(_string_id_gui__system_link_games, &title);
         if (success == true)
             title.copy_to(buffer, buffer_length);
         break;
-    case 1:
+    case _browse_friends:
         success = game_browser->get_string_by_string_id(_string_id_gui__friends_games, &title);
         if (success == true)
             title.copy_to(buffer, buffer_length);
         break;
-    case 2:
+    case _browse_xbox_live:
         success = game_browser->get_string_by_string_id(_string_id_gui__xbox_live_games, &title);
         if (success == true)
             title.copy_to(buffer, buffer_length);
@@ -937,7 +937,7 @@ bool c_gui_game_browser::handle_list_item_chosen(
                                         &details->session_id,
                                         &details->secure_address,
                                         &details->session_key);
-                                    transition_out_with_transition_type(0, _screen_transition_type_normal);
+                                    transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
                                 } else {
                                     ::user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
                                 }
@@ -1006,10 +1006,10 @@ void c_gui_game_browser::show_list_item_details(e_controller_index controller_in
 // @address 0x4eb050 ?handle_controller_input_message@c_gui_game_browser@@UAA_NPBVc_controller_input_message@@@Z
 bool c_gui_game_browser::handle_controller_input_message(const c_controller_input_message *message)
 {
-    if (message->m_event_type == 13) {
+    if (message->m_event_type == _event_type_button_press) {
         long datasource_index;
         if (get_data(_string_id_gui__game_browser, &datasource_index) != 0) {
-            if (message->m_component == 2)
+            if (message->m_component == _controller_component_button_x)
                 show_list_item_details(message->m_controller);
         }
     }

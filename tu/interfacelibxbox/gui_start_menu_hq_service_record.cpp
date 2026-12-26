@@ -396,7 +396,7 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
 
     bool model_name_valid = false;
     c_static_wchar_string<1024> model_name;
-    if (dynamic_identity->appearance.player_model_choice == 1)
+    if (dynamic_identity->appearance.player_model_choice == _player_model_choice_elite)
         model_name_valid = get_global_string(198, &model_name);
     else
         model_name_valid = get_global_string(197, &model_name);

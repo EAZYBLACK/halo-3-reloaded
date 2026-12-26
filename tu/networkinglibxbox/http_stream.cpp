@@ -121,7 +121,7 @@ bool c_http_post_stream::read(char *buffer, long buffer_max_length, long *bytes_
                         copy_size = remaining > m_http_post_source.get_contents_length() - content_position
                             ? m_http_post_source.get_contents_length() - content_position
                             : remaining;
-                        if (m_http_post_source.get_source_type() == 1)
+                        if (m_http_post_source.get_source_type() == c_http_post_source::_contents_source_buffer)
                         {
                             memcpy(cursor, m_http_post_source.get_contents_buffer() + content_position, copy_size);
                         }
@@ -173,7 +173,7 @@ bool c_http_post_stream::at_end()
 bool c_http_post_stream::reset()
 {
     bool result = true;
-    if (m_http_post_source.get_source_type() == 2) {
+    if (m_http_post_source.get_source_type() == c_http_post_source::_contents_source_file) {
         if (!file_set_position(m_http_post_source.get_contents_file(), m_http_post_source.get_start_position(), true))
             result = false;
     }

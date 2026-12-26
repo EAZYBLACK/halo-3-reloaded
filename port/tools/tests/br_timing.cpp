@@ -67,6 +67,7 @@ int main() {
 
 namespace cutoff {
 using capacity::s_simulation_queue_element;
+using capacity::_simulation_queue_element_type_game_global_event;
 struct c_simulation_queue : capacity::c_simulation_queue {
     void transfer_elements(c_simulation_queue *);
 };

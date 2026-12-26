@@ -2755,7 +2755,7 @@ short behavior_cover_peek_next(long actor_index, c_behavior_state *data, c_behav
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     actor_datum *fields = (actor_datum *)actor;
     cover_peek_state *peek = (cover_peek_state *)data;
-    if (mover_get_motor_program(actor->unit_index) != 6) {
+    if (mover_get_motor_program(actor->unit_index) != _motor_program_biped_bunker) {
         result = 67;
     } else if (fields->recent_shield_damage + fields->recent_body_damage > k_behavior_cover_peek_zero && !motor_animation_busy(actor->unit_index)) {
         peek->timer += (short)cover_peek_seconds_to_ticks_round((float)random_range(get_random_seed_address(), 2, 5));
@@ -2798,12 +2798,12 @@ bool behavior_cover_peek_perform(long actor_index, c_behavior_state *data)
     bool result = false;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     long posture = actor_get_posture(actor_index);
-    if (posture != 0) {
+    if (posture != _ai_posture_none) {
         switch (k_behavior_posture_info[posture].category) {
-        case 1:
+        case _posture_category_open:
             result = true;
             break;
-        case 2:
+        case _posture_category_closed:
             result = action_submit(actor->unit_index, _action_wall_lean_open);
             break;
         }
@@ -2839,7 +2839,7 @@ void behavior_cover_deactivate(long actor_index, c_behavior_state *data)
     actor_datum *fields = (actor_datum *)actor;
     actor_set_covered(actor_index, true);
     if ((cover->flags & 64) == 0) {
-        if (mover_get_motor_program(actor->unit_index) == 6)
+        if (mover_get_motor_program(actor->unit_index) == _motor_program_biped_bunker)
             ::actor_exit_posture(actor_index);
         if (fields->squad_limbo == 0 && fields->dynamic_firing_set_index != NONE && fields->attached_vehicle_index == NONE)
             actor_dynamic_firing_set_support_object(actor_index, NONE);
@@ -3784,7 +3784,7 @@ void behavior_guard_control(long actor_index, c_behavior_state *data)
         actor->stationary_crouch = guard->crouch;
     if (guard->cached_guard_state == 1 && actor->squad_index != NONE) {
         s_task *task = ::squad_get_task(BEHAVIOR_DATUM_GET(squad_data, squad_datum, actor->squad_index));
-        if (task && objective_task_get_movement(actor->team_index, task) == 3)
+        if (task && objective_task_get_movement(actor->team_index, task) == _task_movement_crouch)
             actor->moving_crouch = true;
     }
 }
@@ -4793,7 +4793,7 @@ long behavior_pursuit_sync_activate(long actor_index, c_behavior_state *state)
                             accepted = true;
                     }
                 }
-                if (!accepted && invitation->joint_type == 1)
+                if (!accepted && invitation->joint_type == _joint_type_invitation)
                     joint_decline(invitation);
             }
             if (joint_index == NONE)
@@ -5132,7 +5132,7 @@ short player_endangered_cover_get_impulse(long actor_index, c_behavior_state *ne
     short result = -1;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     bool endangered = false;
-    if (game_globals->options.game_mode != 1 || !(unsigned char)game_team_is_enemy(actor->team_index, 1)) {
+    if (game_globals->options.game_mode != 1 || !(unsigned char)game_team_is_enemy(actor->team_index, _campaign_team_player)) {
         c_multi_unit_passenger_iterator iterator;
         iterator.begin(actor->root_vehicle_index);
         while (iterator.next()) {
@@ -6059,7 +6059,7 @@ long behavior_emerge_activate(long actor_index, c_behavior_state *data)
     while (invitation != 0) {
         if (result == NONE) {
             result = joint_accept(actor_index, invitation, (c_joint_behavior_data *)data);
-        } else if (invitation->joint_type == 1) {
+        } else if (invitation->joint_type == _joint_type_invitation) {
             joint_decline(invitation);
         }
         invitation = joint_invitation_iterator_next(&iterator);
@@ -7008,7 +7008,7 @@ short behavior_posture_get_desire(long actor_index, const s_behavior_input *inpu
     short activity = input->type == 5 ? input->activity_index : -1;
     short desire = 0;
     if (activity >= 0 && activity < 35) {
-        if (g_activity_info[activity].type == 2 && actor->unit_index != NONE && !motor_animation_busy(actor->unit_index))
+        if (g_activity_info[activity].type == _activity_type_posture && actor->unit_index != NONE && !motor_animation_busy(actor->unit_index))
             desire = 3;
     }
     return desire;
@@ -7025,7 +7025,7 @@ short behavior_posture_next(long actor_index, c_behavior_state *data, c_behavior
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     short result = -2;
-    if (mover_get_motor_program(actor->unit_index) != 9)
+    if (mover_get_motor_program(actor->unit_index) != _motor_program_biped_posture)
         result = -1;
     return result;
 }
@@ -7089,7 +7089,7 @@ void behavior_activity_default_control(long actor_index, c_behavior_state *data)
         short activity_index = data->input.activity_index;
         if (activity_index >= 0 && activity_index < 35) {
             const s_activity_info *activity = &g_activity_info[activity_index];
-            if (activity->default_behavior == 1) {
+            if (activity->default_behavior == _activity_default_crouch) {
                 actor->stationary_crouch = true;
                 actor_unit_control_lower_weapon(actor_index, true);
             }
@@ -7190,7 +7190,7 @@ short behavior_activity_next(long actor_index, c_behavior_state *data, c_behavio
                 prop_ref_chain_iterator_new(&iterator, actor_index);
                 prop_ref_datum *reference;
                 while ((reference = prop_ref_chain_iterator_next(&iterator)) != 0) {
-                    if (reference->stimulus == 2 && BEHAVIOR_DATUM_GET(prop_data, prop_datum, reference->prop_index)->player) {
+                    if (reference->stimulus == _prop_stimulus_bump && BEHAVIOR_DATUM_GET(prop_data, prop_datum, reference->prop_index)->player) {
                         finished = true;
                         break;
                     }
@@ -8951,7 +8951,7 @@ short behavior_leap_on_cover_next(long actor_index, c_behavior_state *data, c_be
         if (leap->jumped || speed_squared < 0.1f * 0.1f) {
             unit_datum *unit = (unit_datum *)object_get_and_verify_type(actor->unit_index, 8195);
             result = -2;
-            if (unit->object.object_type == 0 && leap->airborne && behavior13_motor_get(unit)->motor.m_program_type == 0) {
+            if (unit->object.object_type == 0 && leap->airborne && behavior13_motor_get(unit)->motor.m_program_type == _motor_program_biped_ground) {
                 unit_datum *object = (unit_datum *)object_get_and_verify_type(actor->unit_index, 1);
                 c_biped_ground_state *block = behavior13_motor_get(object);
                 if ((unsigned short)block->landing != 0xffff) {
@@ -9225,7 +9225,7 @@ bool behavior_posture_activate(long actor_index, c_behavior_state *data)
             activity = data->input.activity_index;
             variant = data->input.variant;
         }
-        if (activity >= 0 && activity < 35 && g_activity_info[activity].type == 2
+        if (activity >= 0 && activity < 35 && g_activity_info[activity].type == _activity_type_posture
             && variant >= 0 && variant < g_behavior_posture_variant_counts[activity]) {
             s_posture_info *info = &k_behavior_posture_info[k_posture_variant_indices[activity][variant]];
             if (info) {
@@ -9415,7 +9415,7 @@ short behavior_melee_charge_get_desire(long actor_index, const s_behavior_input 
                         natural_game_ticks_to_seconds((float)(game_time_globals->time - actor->behavior_check_timer[2])) >
                             game_difficulty_get_value_by_difficulty(21, difficulty_level_from_globals()) * properties->melee_attack_delay_timer)
                     {
-                        if (target->distance >= 0.8f && target->stimulus != 2) {
+                        if (target->distance >= 0.8f && target->stimulus != _prop_stimulus_bump) {
                             if (behavior_game_options_bit2())
                                 desire = 3;
                             else {
@@ -11741,7 +11741,7 @@ static __forceinline bool behavior_cover_should_leave(long actor_index, c_cover_
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     if (actor->situation.highest_prop_class >= 13)
         result = true;
-    else if (mover_get_motor_program(actor->unit_index) == 5)
+    else if (mover_get_motor_program(actor->unit_index) == _motor_program_biped_perch)
     {
         if (reference->distance < behavior_cover_recent_time)
             result = true;
@@ -13231,7 +13231,7 @@ static __forceinline void perimeter_evaluate_next_behavior(long actor_index, con
                 FLAG(_actor_pureform_ranged))) != 0)
             break;
 
-        if ((!actor_path_executing(actor_index) || data->damage_ticks > 0) && target->stimulus == 3)
+        if ((!actor_path_executing(actor_index) || data->damage_ticks > 0) && target->stimulus == _prop_stimulus_damage)
         {
             float duration = 2.0f;
             if (properties && properties->perimeter_damage_timeout > 0.0f)
@@ -14693,7 +14693,7 @@ bool behavior_cure_isolation_perform(long actor_index, c_behavior_state *state)
                 {
                     data->flags = 0;
                     ++data->attempts;
-                    if (mover_get_motor_program(actor->unit_index) == 7)
+                    if (mover_get_motor_program(actor->unit_index) == _motor_program_biped_climb)
                     {
                         object_datum *unit = (object_datum *)object_get_and_verify_type(actor->unit_index, 8195);
                         zeroed_action_request action;
@@ -15065,15 +15065,15 @@ bool behavior_vehicle_cover_perform(long actor_index, c_behavior_state *state)
                             vector_from_points3d(&actor->position.body_position, firing_point, &to_position);
                             float length = normalize3d(&to_position);
                             if (dot_product3d(&to_position, &forward) > 0.70710677f) {
-                                long trick = 0;
+                                long trick = _vehicle_trick_type_none;
                                 real_vector3d cross;
                                 cross_product3d_buffered(&up, &forward, &cross);
                                 float dot = length * dot_product3d(&cross, &to_position);
                                 if (dot > 1.0f)
-                                    trick = 1;
+                                    trick = _vehicle_trick_type_left_barrel_roll;
                                 else if (dot < -1.0f)
-                                    trick = 2;
-                                if (trick != 0 && vehicle_get_type(vehicle_index) == _vehicle_type_alien_fighter) {
+                                    trick = _vehicle_trick_type_right_barrel_roll;
+                                if (trick != _vehicle_trick_type_none && vehicle_get_type(vehicle_index) == _vehicle_type_alien_fighter) {
                                     vehicle_datum *vehicle =
                                         (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
                                     vehicle->vehicle.get_alien_fighter()->start_trick(vehicle_index, (e_vehicle_trick_type)trick);
@@ -15123,7 +15123,7 @@ void actor_attach_equipment(long actor_index)
     unit_datum *unit = (unit_datum *)BEHAVIOR_DATUM_GET(object_header_data, s_object_header, actor->unit_index)->datum;
     long definition_index = ((object_datum *)BEHAVIOR_DATUM_GET(object_header_data, s_object_header,
         unit->unit.equipment_object_index)->datum)->definition_index;
-    if (equipment_definition_get_type(definition_index, 0) == 2)
+    if (equipment_definition_get_type(definition_index, 0) == _equipment_type_spawner)
     {
         equipment_definition *equipment_tag =
             (equipment_definition *)tag_get('eqip', definition_index);
@@ -15171,7 +15171,7 @@ extern "C" void actor_throw_equipment(long actor_index, short mode)
         do
         {
             which++;
-            if (type == 2)
+            if (type == _equipment_type_spawner)
             {
                 has_type = true;
                 break;
@@ -15611,7 +15611,7 @@ bool behavior_melee_charge_perform(long actor_index, c_behavior_state *data)
             }
             else if (motor_animation_busy(actor->unit_index))
                 can_melee = false;
-            else if (mover_get_motor_program(actor->unit_index) != 0)
+            else if (mover_get_motor_program(actor->unit_index) != _motor_program_biped_ground)
                 can_melee = false;
             if (can_melee)
             {

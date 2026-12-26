@@ -97,7 +97,7 @@ phys_job_queue::job_status phys_single_thread_island_jobs::run_broadphase_job(ph
             reinterpret_cast<phys_agent_sector_job &>(agent_next_job_out).m_header = phys_agent_sector_header::allocate(count);
             reinterpret_cast<phys_agent_sector_job &>(agent_next_job_out).m_task_count = count;
         }
-        return shared_job_queue.add_job_get_next((phys_job_queue::job_kind)0, phys_job_queue::JOB_PRIORITY_LOW, tl.m_thread_type,
+        return shared_job_queue.add_job_get_next(phys_job_queue::JOB_KIND_HOST, phys_job_queue::JOB_PRIORITY_LOW, tl.m_thread_type,
             agent_next_job_out, phys_job_queue::JOB_WAIT_FOR_NEXT);
     }
     return shared_job_queue.finish_job_get_next(tl.m_thread_type, &agent_next_job_out, agent_next_job_out, &tl, phys_job_queue::JOB_WAIT_FOR_NEXT);

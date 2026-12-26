@@ -42,6 +42,11 @@ struct utf8;
 #include "text/utf8_conversion.h"
 #include "game/game_results_player_data.h"
 #include "cseries/cseries.h"
+#include "game/game_types.h"
+#include "networking/logic/logic_matchmaking_seeker_search_types.h"
+#include "networking/online/online_nat_types.h"
+#include "networking/session/network_session_class.h"
+#include "networking/session/network_session_types.h"
 // @address 0x45ef8 k_fake_host_name_digits
 // @rdata 0x82045ef8..0x82045f3c
 extern "C" {
@@ -270,8 +275,8 @@ bool player_configuration_host_decode(c_bitstream *packet, s_player_configuratio
         }
     }
 
-    success = success && (player_from_host->team_index == -1 || (player_from_host->team_index >= 0 && player_from_host->team_index < 16));
-    success = success && (player_from_host->assigned_team_index == -1 || (player_from_host->assigned_team_index >= 0 && player_from_host->assigned_team_index < 16));
+    success = success && (player_from_host->team_index == -1 || (player_from_host->team_index >= 0 && player_from_host->team_index < k_maximum_teams));
+    success = success && (player_from_host->assigned_team_index == -1 || (player_from_host->assigned_team_index >= 0 && player_from_host->assigned_team_index < k_maximum_teams));
     if (player_from_host->global_stats_valid)
     {
         success = success && player_from_host->global_rank >= 0 && player_from_host->global_rank < 14;
@@ -308,7 +313,7 @@ void matchmaking_calculate_best_possible_host(
  {
      const s_network_session_peer *p = m->get_peer(i);
      bool skip = g_network_configuration.perform_nat_check;
-     if (skip && p->properties.peer_nat_type == 3)
+     if (skip && p->properties.peer_nat_type == _online_nat_type_strict)
          continue;
  if (p->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.minimum_host_downstream_bandwidth_bps &&
      p->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.minimum_host_upstream_bandwidth_bps
@@ -471,10 +476,10 @@ extern "C" bool squad_status_verify(const s_network_squad_status_data *squad_sta
     is_valid = false;
   }
   is_valid = (unsigned char)is_valid;
-  if (squad_status_data->session_mode == 1) {
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.session_class >= 0 && squad_status_data->game_details.session_class < 3;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.session_type >= 0 && squad_status_data->game_details.session_type < 3;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.session_privacy_mode >= 0 && squad_status_data->game_details.session_privacy_mode < 4;
+  if (squad_status_data->session_mode == _network_session_qos_status_data_lobby_or_game) {
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.session_class >= 0 && squad_status_data->game_details.session_class < k_network_session_class_count;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.session_type >= 0 && squad_status_data->game_details.session_type < k_network_session_type_count;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.session_privacy_mode >= 0 && squad_status_data->game_details.session_privacy_mode < k_network_game_privacy_count;
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.life_cycle_state >= 0 && squad_status_data->game_details.life_cycle_state < 18;
     is_valid = (unsigned char)(unsigned char)is_valid && ((short)squad_status_data->game_details.open_public_slot_count) >= 0
         && ((short)squad_status_data->game_details.open_public_slot_count) < 17;
@@ -488,9 +493,9 @@ extern "C" bool squad_status_verify(const s_network_squad_status_data *squad_sta
     is_valid = (unsigned char)(unsigned char)is_valid && (squad_status_data->game_details.valid_team_mask & 0xffffff00) == 0;
     return (unsigned char)is_valid &&
         (squad_status_data->game_details.campaign_difficulty_level == -1
-            || (squad_status_data->game_details.campaign_difficulty_level >= 0 && squad_status_data->game_details.campaign_difficulty_level < 4));
+            || (squad_status_data->game_details.campaign_difficulty_level >= 0 && squad_status_data->game_details.campaign_difficulty_level < k_campaign_difficulty_levels_count));
   }
-  else if (squad_status_data->session_mode == 2) {
+  else if (squad_status_data->session_mode == _network_session_qos_status_data_matchmaking) {
     return (unsigned char)is_valid &&
         (network_matchmaking_gather_party_properties_valid(&squad_status_data->matchmaking.gather_party_properties) !=
             0);
@@ -561,7 +566,7 @@ bool player_configuration_client_decode(
     success = success && wcslen(player_from_client->name) < 16;
     success = success && appearance_valid;
     success = success && (player_from_client->user_selected_team_index == -1 || (player_from_client->user_selected_team_index >= 0 && player_from_client->user_selected_team_index < 16));
-    success = success && player_from_client->campaign_difficulty_completed >= 0 && player_from_client->campaign_difficulty_completed < 9;
+    success = success && player_from_client->campaign_difficulty_completed >= 0 && player_from_client->campaign_difficulty_completed < k_campaign_progress_complete_count;
     if (encoding_type == _player_configuration_encoding_type_full)
         success = success &&
             (player_from_client->repeated_play_coefficient == -1 ||
@@ -739,7 +744,7 @@ __assume(packet != 0);
     packet->write_integer("executable-version", status_data->header.executable_version + 1, 16);
     packet->write_integer("compatible-version", status_data->header.compatible_version + 1, 16);
     packet->write_integer("session-mode", status_data->session_mode, 2);
-    if (status_data->session_mode == 1)
+    if (status_data->session_mode == _network_session_qos_status_data_lobby_or_game)
     {
         packet->write_integer("session-class", status_data->game_details.session_class, 2);
         packet->write_integer("session-type", status_data->game_details.session_type, 2);
@@ -826,11 +831,11 @@ __assume(packet != 0);
             }
         }
     }
-    else if (status_data->session_mode == 2)
+    else if (status_data->session_mode == _network_session_qos_status_data_matchmaking)
     {
         const s_matchmaking_gather_party_properties *gather_party = &status_data->matchmaking.gather_party_properties;
         packet->write_integer("skill-preference", gather_party->preferences.preference, 2);
-        if (gather_party->preferences.preference == 1)
+        if (gather_party->preferences.preference == _matchmaking_search_preference_skill)
         {
             packet->write_integer("skill-minimum", gather_party->preferences.minimum_skill_level, 6);
             packet->write_integer("skill-maximum", gather_party->preferences.maximum_skill_level, 6);
@@ -856,7 +861,7 @@ bool squad_status_decode(c_bitstream *packet, s_network_squad_status_data *statu
     bool success = true;
     network_session_qos_status_header_decode(packet, &status_data->header);
     status_data->session_mode = packet->read_integer("session-mode", 2);
-    if (status_data->session_mode == 1)
+    if (status_data->session_mode == _network_session_qos_status_data_lobby_or_game)
     {
         char session_name[32] = {0};
         status_data->game_details.session_class = packet->read_integer("session-class", 2);
@@ -925,7 +930,7 @@ bool squad_status_decode(c_bitstream *packet, s_network_squad_status_data *statu
             }
         }
     }
-    else if (status_data->session_mode == 2)
+    else if (status_data->session_mode == _network_session_qos_status_data_matchmaking)
     {
         network_matchmaking_gather_party_properties_decode(packet, &status_data->matchmaking.gather_party_properties);
     }

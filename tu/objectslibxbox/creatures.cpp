@@ -48,6 +48,7 @@
 #include "game/game_globals_inline.h"
 #include "game/game_time_inline.h"
 #include "objects/damage_response_data.h"
+#include "physics/collision_result_types.h"
 
 // @address 0xe3420 ?creature_control_clear@@YAXPAUs_creature_control_data@@@Z
 // @address 0xe3ab0 ?creature_set_actively_controlled@@YAXJ_N@Z
@@ -354,7 +355,7 @@ bool creature_try_to_impact(long creature_index)
         {
           collision_result collision;
           s_collision_test_flags flags = { 0x1800, 7 };
-          if (object_test_vector(object_index, flags, &creature->object.bounding_sphere_center, &test_vector, -1, -1, &collision) && collision.type == 4)
+          if (object_test_vector(object_index, flags, &creature->object.bounding_sphere_center, &test_vector, -1, -1, &collision) && collision.type == _collision_result_object)
           {
             if (object_header_get(collision.object_index)->object_type == 0 && collision.fraction < closest_fraction)
             {

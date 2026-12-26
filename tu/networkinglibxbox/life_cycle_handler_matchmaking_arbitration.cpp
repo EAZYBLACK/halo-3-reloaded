@@ -54,6 +54,7 @@ struct s_networking_join_data;
 #include "networking/network_configuration.h"
 #include "xbox/xnet_services.h"
 #include "cseries/cseries.h"
+#include "networking/logic/life_cycle/life_cycle_matchmaking_progress.h"
 extern "C" {
 #include "game/multiplayer_game_hopper_playability.h"
 }
@@ -148,7 +149,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::exit(c_life_cycle_state
         c_matchmaking_quality *quality = manager->get_matchmaking_quality();
         long arbitration_time = arbitration_network_time_since(arbitration_start_time) / 1000;
         quality->set_arbitration_time(arbitration_time);
-        if (next_handler->get_state() != 13) {
+        if (next_handler->get_state() != _life_cycle_state_matchmaking_select_host) {
             c_network_session_parameters *parameters = session->get_session_parameters();
             if (parameters->m_parameters.matchmaking_abort_requested.get_allowed() && *parameters->m_parameters.matchmaking_abort_requested.get())
                 quality->set_aborted();
@@ -365,7 +366,7 @@ static __forceinline void life_cycle_arbitration_start_match_mark_failed(unsigne
 static __forceinline bool life_cycle_arbitration_update_results(long index, s_arbitration_registration_result *dest)
 {
     bool result = false;
-    if (index == network_arbitration_globals.arbitration_managed_session_index && network_arbitration_globals.arbitration_status == 2) {
+    if (index == network_arbitration_globals.arbitration_managed_session_index && network_arbitration_globals.arbitration_status == _network_arbitration_status_registered) {
         memcpy(dest, (char *)&network_arbitration_globals + 16, sizeof(s_arbitration_registration_result));
         result = true;
     }
@@ -487,7 +488,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update_initial_stats_wr
     long managed_session_index = life_cycle_arbitration_session_index(group_session);
     if (!life_cycle_arbitration_update_test(&m_flags, _matchmaking_arbitration_start_match_initial_stats_write_initiated_bit)) {
         long write_status = network_leaderboard_get_write_status();
-        if (write_status == 1) {
+        if (write_status == _network_leaderboard_write_in_progress) {
             if (!life_cycle_arbitration_update_test(&m_flags, _matchmaking_arbitration_start_match_initial_stats_write_blocked_bit)) {
                 life_cycle_arbitration_update_set(&m_flags, _matchmaking_arbitration_start_match_initial_stats_write_blocked_bit, 1);
             }
@@ -509,11 +510,11 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update_initial_stats_wr
     }
     if (life_cycle_arbitration_update_test(&m_flags, _matchmaking_arbitration_start_match_initial_stats_write_initiated_bit) && !life_cycle_arbitration_update_test(&m_flags, _matchmaking_arbitration_start_match_initial_stats_write_completed_bit)) {
         long write_status = network_leaderboard_get_write_status();
-        if (write_status != 1) {
-        if (write_status == 2) {
+        if (write_status != _network_leaderboard_write_in_progress) {
+        if (write_status == _network_leaderboard_write_completed) {
             session_interface_globals.peer.flags |= FLAG(_network_session_peer_properties_status_match_initial_stats_written_bit);
             life_cycle_arbitration_update_set(&m_flags, _matchmaking_arbitration_start_match_initial_stats_write_completed_bit, 1);
-        } else if (write_status == 0) {
+        } else if (write_status == _network_leaderboard_write_status_none) {
             session_interface_globals.peer.flags |= FLAG(_network_session_peer_properties_status_match_started_bit);
             life_cycle_arbitration_update_set(&m_flags, _matchmaking_arbitration_start_match_session_completed_bit, 1);
             session_interface_globals.peer.flags |= FLAG(_network_session_peer_properties_status_match_initial_stats_write_failed_bit);
@@ -657,7 +658,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update()
     if (((const c_network_session *)(group_session))->is_host()) {
         s_replicated_life_cycle_matchmaking_progress progress;
         memset(&progress, 0, sizeof(progress));
-        progress.progress_type = 3;
+        progress.progress_type = _life_cycle_matchmaking_progress_setting_up_match;
         c_network_session_parameters *parameters = group_session->get_session_parameters();
         parameters->m_parameters.matchmaking_progress.set(&progress);
     }

@@ -81,7 +81,7 @@ public:
  __forceinline void initialize() {
   flags.clear(); m_squad_search_flags=0; m_controller_index=::user_interface_controller_get_first_xbox_live_signed_in_non_guest();
   m_session_search_count=0; m_current_session_search_index=-1; m_total_session_search_failures=0; m_total_session_searches=0; m_total_session_contacted_count=0; m_total_sessions_found=0; m_current_sessions_contacted_count=0;
-  memset(m_session_searches,0,sizeof(m_session_searches)); m_search_start_time=0; m_current_search_completed_time=0; m_game_mode=0; m_game_type=0;
+  memset(m_session_searches,0,sizeof(m_session_searches)); m_search_start_time=0; m_current_search_completed_time=0; m_game_mode=_online_context_value_default; m_game_type=_online_context_value_default;
  }
  bool search_begin(e_controller_index controller_index, long squad_search_flags, bool, c_matchmaking_quality *matchmaking_quality);
 private:

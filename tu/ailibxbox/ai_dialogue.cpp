@@ -731,7 +731,7 @@ extern "C" bool actor_can_vocalize(long actor_index, c_dialogue_event *event, s_
     if (can_vocalize)
     {
         long posture = actor_get_posture(actor_index);
-        if (posture != 0)
+        if (posture != _ai_posture_none)
         {
             s_posture_info *posture_info = &k_behavior_posture_info[posture];
             if (posture_info && posture_info->debilitated_value != 0)
@@ -872,7 +872,7 @@ long dialogue_find_speaker_joint(ai_dialogue_definitions *dialogue_globals, c_di
                 if ((short)definition->type == 2 || (short)definition->type == 1) {
                     if (static_cast<Behavior *>(definition)->joint) {
                         joint_state_datum *joint = datum_get<joint_state_datum>(joint_state_data(), state->jindex);
-                        if (joint->joint_type == 1) {
+                        if (joint->joint_type == _joint_type_invitation) {
                             joint_layer = layer;
                             break;
                         }
@@ -1096,7 +1096,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
             result = object->object.type == 0 && (_rotl(object->object.damage_flags, 32 - _object_dead_bit) & 1) != 0;
             break;
         case _pattern_cause_type_vehicle:
-            result = object->object.type == 1 && vehicle_get_type(object_index) != 5;
+            result = object->object.type == 1 && vehicle_get_type(object_index) != _vehicle_type_turret;
             break;
         case _pattern_cause_type_projectile:
             result = object->object.type - 5 == 0;
@@ -1188,7 +1188,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
                 long player_index = unit->unit.player_index;
                 if (player_index == NONE)
                     break;
-                result = player_get_character_type(player_index) == 0;
+                result = player_get_character_type(player_index) == _player_character_type_masterchief;
             }
             break;
         case _pattern_cause_type_player_dervish:
@@ -1264,7 +1264,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
                 break;
             {
                 unsigned char damage_type = ((projectile_definition *)dialogue_tag_get('proj', object->object.definition))->damage_reporting_type;
-                if (damage_type > 60 || g_game_results_damage_type_descriptions[damage_type].breakdown_type != 4)
+                if (damage_type > 60 || g_game_results_damage_type_descriptions[damage_type].breakdown_type != _game_results_damage_breakdown_type_grenade)
                     break;
             }
             result = true;
@@ -1614,7 +1614,7 @@ static __forceinline void ai_dialogue_direction_clear(c_ai_direction *direction)
 }
 static __forceinline void ai_dialogue_action_setup_animation(c_ai_action *action, const c_ai_direction *alignment, long animation_name)
 {
-    action->m_ai_action = 5;
+    action->m_ai_action = _ai_action_animation;
     action->m_point_valid = false;
     if (alignment)
     {
@@ -2155,7 +2155,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                 valid = false;
                 if (game_is_campaign() && event->cause_unit && event->cause_unit->unit.player_index != NONE)
                 {
-                    if (unit->unit.team_index == 1)
+                    if (unit->unit.team_index == _campaign_team_player)
                     {
                         valid = true;
                     }
@@ -2164,11 +2164,11 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                         long character = player_get_character_type(event->cause_unit->unit.player_index);
                         switch (unit->unit.team_index)
                         {
-                        case 2:
+                        case _campaign_team_human:
                             valid = character == 0;
                             break;
-                        case 3:
-                        case 7:
+                        case _campaign_team_covenant:
+                        case _campaign_team_prophet:
                             valid = character == 1 || character == 4;
                             break;
                         default:

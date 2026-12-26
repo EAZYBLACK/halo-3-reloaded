@@ -77,7 +77,7 @@ extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *
         return false;
 
     const auto *shader_template = (const rasterizer_implicit_geometry_template *)tag_get('rmt2', template_index);
-    if (!is_implicit_geometry && entry_point != 1 && entry_point != 10)
+    if (!is_implicit_geometry && entry_point != _entry_point_albedo && entry_point != _entry_point_shadow_generate)
     {
         if (render_method->flags & 2)
             atmosphere_fog_interface_set_atmosphere_constants_by_index(render_method->m_custom_setting_index);
@@ -97,7 +97,7 @@ extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *
         (e_vertex_type)vertex_type, (e_transfer_vector_vertex_types)prt_vertex_type, (e_entry_point)entry_point, is_implicit_geometry))
         return false;
 
-    if (entry_point == 9 || entry_point == 17)
+    if (entry_point == _entry_point_dynamic_lighting || entry_point == _entry_point_dynamic_lighting_cinematic)
     {
         if (c_rasterizer::g_current_alpha_blend_mode != c_rasterizer::_alpha_blend_additive)
         {
@@ -109,7 +109,7 @@ extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *
             D3DDevice_SetRenderState_DestBlend(device, 1);
         }
     }
-    else if (entry_point != 12 && !g_use_motion_blur_alpha_blend_mode)
+    else if (entry_point != _entry_point_active_camo && !g_use_motion_blur_alpha_blend_mode)
     {
         long mode = postprocess->m_blend_mode;
         if (mode != c_rasterizer::g_current_alpha_blend_mode)

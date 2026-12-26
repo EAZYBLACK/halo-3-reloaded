@@ -22,6 +22,17 @@ enum e_tag_resource_page_datum_bit
     _tag_resource_page_dont_need_system_memory
 };
 
+// values of s_tag_resource_page_datum::m_state
+enum e_tag_resource_page_datum_state
+{
+    _tag_resource_page_state_unready = 0,
+    _tag_resource_page_state_ready_to_read,
+    _tag_resource_page_state_read_in_progress,
+    _tag_resource_page_state_valid,
+    _tag_resource_page_state_pinned,
+    k_number_of_tag_resource_page_datum_states
+};
+
 struct s_tag_resource_page_datum
 {
     unsigned short identifier;

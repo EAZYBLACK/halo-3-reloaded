@@ -1,6 +1,24 @@
 #ifndef SOUND_SOUND_MANAGER_H
 #define SOUND_SOUND_MANAGER_H
 
+enum e_sound_fade_mode
+{
+    _sound_fade_mode_linear = 0,
+    _sound_fade_mode_crossfade,
+    _sound_fade_mode_inverse_power
+};
+
+enum e_sound_impulse_new_failure_reason
+{
+    _sound_impulse_no_failure = 0,
+    _sound_impulse_skipped,
+    _sound_impulse_promotion_suppressed,
+    _sound_impulse_datum_new_failed,
+    _sound_impulse_silent,
+    _sound_impulse_unknown,
+    k_number_of_sound_impulse_new_failure_reasons
+};
+
 // Functions defined in tu/blamlibxbox/sound_manager.cpp.
 
 union real_point3d;

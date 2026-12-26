@@ -6,7 +6,8 @@ enum e_ai_direction_mode
     _ai_direction_mode_default = 0,
     _ai_direction_mode_alignment = 1,
     _ai_direction_mode_look = 2,
-    k_ai_direction_mode_count = 3
+    _ai_direction_mode_aim = 3,
+    k_ai_direction_mode_count = 4
 };
 
 #endif

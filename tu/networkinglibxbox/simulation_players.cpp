@@ -35,7 +35,7 @@ struct s_game_state;
 namespace {
 static __forceinline bool simulation_players_is_authority(const c_simulation_world *world)
 {
-    return !(world->m_world_type == 4 || world->m_world_type == 6 || world->m_world_type == 8);
+    return !(world->m_world_type == _simulation_world_type_synchronous_game_client || world->m_world_type == _simulation_world_type_synchronous_playback_client || world->m_world_type == _simulation_world_type_distributed_client);
 }
 static __forceinline c_simulation_view *simulation_players_get_authority_view(const c_simulation_world *world)
 {
@@ -338,7 +338,7 @@ bool simulation_player_update_apply_added(const simulation_player_update *player
     bool valid = false;
     long machine_index = -1;
     if (player_update->player_left_game ||
-        (player_update->user_index >= 0 && player_update->user_index < 4 && player_update->controller_index >= 0 && player_update->controller_index < 4))
+        (player_update->user_index >= 0 && player_update->user_index < 4 && player_update->controller_index >= 0 && player_update->controller_index < k_number_of_controllers))
         valid = true;
     if (valid && !player_update->player_left_game) {
         players_global_data *machine_globals = tls_players_globals();
@@ -400,9 +400,9 @@ bool simulation_player_update_apply_added(const simulation_player_update *player
         if (game_globals->options.multiplayer_variant.flags & 1) {
             if (options.configuration_data.host.team_index > 0) {
                 if (options.configuration_data.host.team_index >= 7)
-                    options.configuration_data.host.team_index = 7;
+                    options.configuration_data.host.team_index = _multiplayer_team_last;
             } else {
-                options.configuration_data.host.team_index = 0;
+                options.configuration_data.host.team_index = _multiplayer_team_first;
             }
         } else {
             options.configuration_data.host.team_index = player_update->player_index;

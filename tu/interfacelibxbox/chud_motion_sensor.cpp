@@ -352,13 +352,13 @@ bool c_chud_motion_sensor::object_should_be_tracked(long object_index, const rea
             if (blip_type != _blip_type_none) {
                 if (game_is_multiplayer()) {
                     switch (blip_type) {
-                    case 1: result = true; break;
-                    case 2: result = tracking_flag_test(0) || tracking_flag_test(2); break;
-                    case 3: result = tracking_flag_test(1) || tracking_flag_test(3); break;
-                    case 4: result = tracking_flag_test(4); break;
-                    case 5: result = true; break;
-                    case 6: result = true; break;
-                    case 7: result = true; break;
+                    case _blip_type_self: result = true; break;
+                    case _blip_type_friend: result = tracking_flag_test(0) || tracking_flag_test(2); break;
+                    case _blip_type_enemy: result = tracking_flag_test(1) || tracking_flag_test(3); break;
+                    case _blip_type_neutral: result = tracking_flag_test(4); break;
+                    case _blip_type_custom_onscreen: result = true; break;
+                    case _blip_type_custom_offscreen: result = true; break;
+                    case _blip_type_ping: result = true; break;
                     }
                 } else {
                     result = true;

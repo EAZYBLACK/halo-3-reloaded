@@ -141,7 +141,7 @@ union real_euler_angles2d;
 extern "C" void simulation_game_reconstruct_simulated_control(const s_player_motion *motion, unit_control_data *__restrict control)
 {
     unit_control_clear(control);
-    if (motion->control_context == 1)
+    if (motion->control_context == _player_action_control_context_unit)
     {
         vector3d_from_euler_angles2d(&control->aiming_vector, (const real_euler_angles2d *)&motion->desired_facing_angles);
         control->facing_vector = control->aiming_vector;
@@ -187,8 +187,8 @@ void simulation_game_build_predicted_aim_assist(struct s_aim_assist_targeting_re
         return;
     if (object_try_and_get_and_verify_type(object_index, (unsigned long)-1) == 0)
         return;
-    authoritative = g_simulation_globals.world->m_world_type != 4 && g_simulation_globals.world->m_world_type != 6
-        && g_simulation_globals.world->m_world_type != 8;
+    authoritative = g_simulation_globals.world->m_world_type != _simulation_world_type_synchronous_game_client && g_simulation_globals.world->m_world_type != _simulation_world_type_synchronous_playback_client
+        && g_simulation_globals.world->m_world_type != _simulation_world_type_distributed_client;
     if (authoritative)
         entity = simulation_object_get_authoritative_entity_internal(object_index, true);
     else
@@ -438,62 +438,62 @@ void simulation_game_register_types(c_simulation_type_collection *simulation_typ
  long * entity_type_count=entity_count;
  // match: 0x3ec2c8: the event-count qualifier keeps the final count store in r10 through the pointer in r11.
  long *__restrict event_type_count=event_count;
- types->register_entity_definition(0,&g_simulation_slayer_engine_globals_definition);
- types->register_entity_definition(1,&g_simulation_ctf_engine_globals_definition);
- types->register_entity_definition(2,&g_simulation_assault_engine_globals_definition);
- types->register_entity_definition(3,&g_simulation_oddball_engine_globals_definition);
- types->register_entity_definition(4,&g_simulation_king_engine_globals_definition);
- types->register_entity_definition(5,&g_simulation_territories_engine_globals_definition);
- types->register_entity_definition(6,&g_simulation_juggernaut_engine_globals_definition);
- types->register_entity_definition(7,&c_simulation_sandbox_engine_globals_definition::instance());
- types->register_entity_definition(8,&g_simulation_infection_engine_globals_definition);
- types->register_entity_definition(9,&g_simulation_vip_engine_globals_definition);
- types->register_entity_definition(10,&g_simulation_game_engine_player_entity_definition);
- types->register_entity_definition(11,&g_simulation_game_statborg_entity_definition);
- types->register_entity_definition(12,&g_simulation_breakable_surface_group_entity_definition);
- types->register_entity_definition(13,&g_simulation_map_variant_entity_definition);
- types->register_entity_definition(14,&g_simulation_unit_entity_definition);
- types->register_entity_definition(15,&g_simulation_item_entity_definition);
- types->register_entity_definition(16,&g_simulation_generic_entity_definition);
- types->register_entity_definition(17,&g_simulation_generic_garbage_entity_definition);
- types->register_entity_definition(18,&g_simulation_vehicle_entity_definition);
- types->register_entity_definition(19,&g_simulation_projectile_entity_definition);
- types->register_entity_definition(20,&g_simulation_weapon_entity_definition);
- types->register_entity_definition(21,&g_simulation_device_entity_definition);
- types->register_event_definition(0,&g_simulation_damage_aftermath_event_definition);
- types->register_event_definition(1,&g_simulation_damage_section_response_event_definition);
- types->register_event_definition(3,&g_simulation_projectile_attached_event_definition);
- types->register_event_definition(4,&g_simulation_projectile_effect_event_definition);
- types->register_event_definition(5,&g_simulation_projectile_impact_effect_event_definition);
- types->register_event_definition(6,&g_simulation_projectile_object_impact_effect_event_definition);
- types->register_event_definition(7,&g_simulation_game_engine_event_definition);
- types->register_event_definition(8,&g_simulation_unit_board_vehicle_event_definition);
- types->register_event_definition(9,&g_simulation_unit_pickup_event_definition);
- types->register_event_definition(2,&g_simulation_breakable_surface_damage_event_definition);
- types->register_event_definition(10,&g_simulation_weapon_effect_event_definition);
- types->register_event_definition(11,&g_simulation_weapon_empty_click_event_definition);
- types->register_event_definition(12,&g_simulation_unit_exit_vehicle_event_definition);
- types->register_event_definition(13,&g_simulation_weapon_fire_event_definition);
- types->register_event_definition(14,&g_simulation_weapon_reload_event_definition);
- types->register_event_definition(15,&g_simulation_unit_throw_initiate_event_definition);
- types->register_event_definition(16,&g_simulation_unit_melee_initiate_event_definition);
- types->register_event_definition(17,&g_simulation_weapon_pickup_event_definition);
- types->register_event_definition(18,&g_simulation_weapon_put_away_event_definition);
- types->register_event_definition(19,&g_simulation_weapon_drop_event_definition);
- types->register_event_definition(20,&g_simulation_vehicle_flip_event_definition);
- types->register_event_definition(21,&g_simulation_vehicle_trick_event_definition);
- types->register_event_definition(22,&g_simulation_device_touch_event_definition);
- types->register_event_definition(23,&g_simulation_unit_throw_release_event_definition);
- types->register_event_definition(24,&g_simulation_unit_melee_damage_event_definition);
- types->register_event_definition(25,&g_simulation_unit_melee_clang_event_definition);
- types->register_event_definition(26,&g_simulation_unit_enter_vehicle_event_definition);
- types->register_event_definition(27,&g_simulation_game_engine_request_boot_player_event_definition);
- types->register_event_definition(29,&g_simulation_unit_equipment_use_event_definition);
- types->register_event_definition(30,&g_simulation_unit_equipment_pickup_event_definition);
- types->register_event_definition(28,&g_simulation_player_respawn_request_event_definition);
- types->register_event_definition(33,&g_simulation_player_editor_request_event_definition);
- types->register_event_definition(31,&g_simulation_projectile_supercombine_request_event_definition);
- types->register_event_definition(32,&g_simulation_object_refresh_event_definition);
+ types->register_entity_definition(_simulation_entity_type_slayer_engine_globals,&g_simulation_slayer_engine_globals_definition);
+ types->register_entity_definition(_simulation_entity_type_ctf_engine_globals,&g_simulation_ctf_engine_globals_definition);
+ types->register_entity_definition(_simulation_entity_type_assault_engine_globals,&g_simulation_assault_engine_globals_definition);
+ types->register_entity_definition(_simulation_entity_type_oddball_engine_globals,&g_simulation_oddball_engine_globals_definition);
+ types->register_entity_definition(_simulation_entity_type_king_engine_globals,&g_simulation_king_engine_globals_definition);
+ types->register_entity_definition(_simulation_entity_type_territories_engine_globals,&g_simulation_territories_engine_globals_definition);
+ types->register_entity_definition(_simulation_entity_type_juggernaut_engine_globals,&g_simulation_juggernaut_engine_globals_definition);
+ types->register_entity_definition(_simulation_entity_type_sandbox_engine_globals,&c_simulation_sandbox_engine_globals_definition::instance());
+ types->register_entity_definition(_simulation_entity_type_infection_engine_globals,&g_simulation_infection_engine_globals_definition);
+ types->register_entity_definition(_simulation_entity_type_vip_engine_globals,&g_simulation_vip_engine_globals_definition);
+ types->register_entity_definition(_simulation_entity_type_game_engine_player,&g_simulation_game_engine_player_entity_definition);
+ types->register_entity_definition(_simulation_entity_type_game_statborg,&g_simulation_game_statborg_entity_definition);
+ types->register_entity_definition(_simulation_entity_type_breakable_surface_group,&g_simulation_breakable_surface_group_entity_definition);
+ types->register_entity_definition(_simulation_entity_type_map_variant,&g_simulation_map_variant_entity_definition);
+ types->register_entity_definition(_simulation_entity_type_unit,&g_simulation_unit_entity_definition);
+ types->register_entity_definition(_simulation_entity_type_item,&g_simulation_item_entity_definition);
+ types->register_entity_definition(_simulation_entity_type_generic,&g_simulation_generic_entity_definition);
+ types->register_entity_definition(_simulation_entity_type_generic_garbage,&g_simulation_generic_garbage_entity_definition);
+ types->register_entity_definition(_simulation_entity_type_vehicle,&g_simulation_vehicle_entity_definition);
+ types->register_entity_definition(_simulation_entity_type_projectile,&g_simulation_projectile_entity_definition);
+ types->register_entity_definition(_simulation_entity_type_weapon,&g_simulation_weapon_entity_definition);
+ types->register_entity_definition(_simulation_entity_type_device,&g_simulation_device_entity_definition);
+ types->register_event_definition(_simulation_event_type_damage_aftermath,&g_simulation_damage_aftermath_event_definition);
+ types->register_event_definition(_simulation_event_type_damage_section_response,&g_simulation_damage_section_response_event_definition);
+ types->register_event_definition(_simulation_event_type_projectile_attached,&g_simulation_projectile_attached_event_definition);
+ types->register_event_definition(_simulation_event_type_projectile_effect,&g_simulation_projectile_effect_event_definition);
+ types->register_event_definition(_simulation_event_type_projectile_impact_effect,&g_simulation_projectile_impact_effect_event_definition);
+ types->register_event_definition(_simulation_event_type_projectile_object_impact_effect,&g_simulation_projectile_object_impact_effect_event_definition);
+ types->register_event_definition(_simulation_event_type_game_engine,&g_simulation_game_engine_event_definition);
+ types->register_event_definition(_simulation_event_type_unit_board_vehicle,&g_simulation_unit_board_vehicle_event_definition);
+ types->register_event_definition(_simulation_event_type_unit_pickup,&g_simulation_unit_pickup_event_definition);
+ types->register_event_definition(_simulation_event_type_breakable_surface_damage,&g_simulation_breakable_surface_damage_event_definition);
+ types->register_event_definition(_simulation_event_type_weapon_effect,&g_simulation_weapon_effect_event_definition);
+ types->register_event_definition(_simulation_event_type_weapon_empty_click,&g_simulation_weapon_empty_click_event_definition);
+ types->register_event_definition(_simulation_event_type_unit_exit_vehicle,&g_simulation_unit_exit_vehicle_event_definition);
+ types->register_event_definition(_simulation_event_type_weapon_fire,&g_simulation_weapon_fire_event_definition);
+ types->register_event_definition(_simulation_event_type_weapon_reload,&g_simulation_weapon_reload_event_definition);
+ types->register_event_definition(_simulation_event_type_unit_throw_initiate,&g_simulation_unit_throw_initiate_event_definition);
+ types->register_event_definition(_simulation_event_type_unit_melee_initiate,&g_simulation_unit_melee_initiate_event_definition);
+ types->register_event_definition(_simulation_event_type_weapon_pickup,&g_simulation_weapon_pickup_event_definition);
+ types->register_event_definition(_simulation_event_type_weapon_put_away,&g_simulation_weapon_put_away_event_definition);
+ types->register_event_definition(_simulation_event_type_weapon_drop,&g_simulation_weapon_drop_event_definition);
+ types->register_event_definition(_simulation_event_type_vehicle_flip,&g_simulation_vehicle_flip_event_definition);
+ types->register_event_definition(_simulation_event_type_vehicle_trick,&g_simulation_vehicle_trick_event_definition);
+ types->register_event_definition(_simulation_event_type_device_touch,&g_simulation_device_touch_event_definition);
+ types->register_event_definition(_simulation_event_type_unit_throw_release,&g_simulation_unit_throw_release_event_definition);
+ types->register_event_definition(_simulation_event_type_unit_melee_damage,&g_simulation_unit_melee_damage_event_definition);
+ types->register_event_definition(_simulation_event_type_unit_melee_clang,&g_simulation_unit_melee_clang_event_definition);
+ types->register_event_definition(_simulation_event_type_unit_enter_vehicle,&g_simulation_unit_enter_vehicle_event_definition);
+ types->register_event_definition(_simulation_event_type_game_engine_request_boot_player,&g_simulation_game_engine_request_boot_player_event_definition);
+ types->register_event_definition(_simulation_event_type_unit_equipment_use,&g_simulation_unit_equipment_use_event_definition);
+ types->register_event_definition(_simulation_event_type_unit_equipment_pickup,&g_simulation_unit_equipment_pickup_event_definition);
+ types->register_event_definition(_simulation_event_type_player_respawn_request,&g_simulation_player_respawn_request_event_definition);
+ types->register_event_definition(_simulation_event_type_player_edit_request,&g_simulation_player_editor_request_event_definition);
+ types->register_event_definition(_simulation_event_type_projectile_supercombine_request,&g_simulation_projectile_supercombine_request_event_definition);
+ types->register_event_definition(_simulation_event_type_object_refresh,&g_simulation_object_refresh_event_definition);
  *entity_type_count=22;
  *event_type_count=34;
 }
@@ -560,7 +560,7 @@ extern "C" void simulation_game_build_motion_data_from_control(const unit_contro
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
     memset(motion_data, 0, sizeof(s_player_motion));
-    motion_data->control_context = 1;
+    motion_data->control_context = _player_action_control_context_unit;
     motion_data->control_context_identifier = unit->unit.control_context_identifier;
     euler_angles2d_from_vector3d((real_euler_angles2d *)&motion_data->desired_facing_angles, &control_data->aiming_vector);
     if (motion_data->desired_facing_angles.yaw < 0.0f)

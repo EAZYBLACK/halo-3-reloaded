@@ -3,6 +3,12 @@
 #include "cache/tag_resource_cache_thread_lock.h"
 #include "memory/wrapped_flags.h"
 #include "game/cached_resource_state_types.h"
+
+enum e_tag_resource_access_state_bit
+{
+    _tag_resource_access_state_optional_data_available_bit = 0,
+    _tag_resource_access_state_demanded_bit
+};
 class c_allocation_base;
 class c_tag_resource_address_cache;
 

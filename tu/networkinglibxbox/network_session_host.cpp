@@ -30,6 +30,8 @@
 #include "simulation/simulation_world_types.h"
 #include "networking/network_configuration.h"
 #include "networking/session/network_session.h"
+#include "networking/online/online_nat_types.h"
+#include "networking/session/network_session_peer_state_types.h"
 
 class c_network_session;
 
@@ -61,7 +63,7 @@ bool c_network_session::does_peer_have_gamestate(long peer_index)
 
 static __forceinline bool network_session_host_peer_connection_ready(const c_network_session_membership *membership, long peer_index)
 {
-    return membership->m_shared_network_membership.peers[peer_index].peer_connection_state == 8 || membership->m_shared_network_membership.peers[peer_index].peer_connection_state == 1;
+    return membership->m_shared_network_membership.peers[peer_index].peer_connection_state == _network_session_peer_state_established || membership->m_shared_network_membership.peers[peer_index].peer_connection_state == _network_session_peer_state_rejoining;
 }
 static __forceinline long network_bandwidth_get_estimated_desired_machine_capacity_of_bandwidth(long bandwidth)
 {
@@ -90,7 +92,7 @@ static __forceinline unsigned long network_session_host_compute_peer_score(c_net
     long bandwidth = peer->properties.peer_estimated_upstream_bandwidth_bps;
     if (membership->host_peer_index() == peer_index)
         connectivity_mask &= ~ignored_connectivity_mask;
-    if (session->m_session_class != 2)
+    if (session->m_session_class != _network_session_class_xbox_live)
         bandwidth = 0xa00000;
     unsigned long latency_bucket = (peer->properties.peer_connectivity.latency_estimate_msec + 49) / 50;
     long desired_capacity = maximum(1L, network_bandwidth_get_estimated_desired_machine_capacity_of_bandwidth(bandwidth));
@@ -112,7 +114,7 @@ static __forceinline unsigned long network_session_host_compute_peer_score(c_net
     score += latency_score * weights->latency_table_multiplier;
     if (session->does_peer_have_gamestate(peer_index))
         score += weights->gamestate_bonus;
-    if (peer->properties.peer_nat_type == 1)
+    if (peer->properties.peer_nat_type == _online_nat_type_open)
         score += weights->open_nat_bonus;
     if (probe_mask != valid_peer_mask)
         *all_peers_connected = false;
@@ -224,7 +226,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
             continue;
 #endif
         long observer_channel_index = membership->m_local_peer_state[peer_index].observer_channel_index;
-        if (observer_channel_index != NONE && m_observer->m_channel_observers[observer_channel_index].state != 7)
+        if (observer_channel_index != NONE && m_observer->m_channel_observers[observer_channel_index].state != _observer_state_connected)
             continue;
         if (!network_session_host_peer_connection_ready(membership, peer_index))
             continue;

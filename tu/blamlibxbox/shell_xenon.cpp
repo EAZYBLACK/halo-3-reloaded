@@ -363,7 +363,7 @@ extern "C" unsigned char shell_initialize(long null_device) {
     initialize_synchronization_objects();
     game_state_shell_gobble_first_physical_allocation();
 #ifdef HALO3_64BIT
-    g_runtime_state_globals.base_address = _physical_memory_malloc((memory_stage)1, 0, 0x600000, 3, 0, -1);
+    g_runtime_state_globals.base_address = _physical_memory_malloc(_memory_stage_game_initialize, 0, 0x600000, 3, 0, -1);
 #else
     g_runtime_state_globals.base_address = _physical_memory_malloc((memory_stage)1, 0, 0x2f0000, 3, 0, -1);
 #endif
@@ -374,7 +374,7 @@ extern "C" unsigned char shell_initialize(long null_device) {
     shell_initialize_utility_drive();
     {
         s_shell_memory_buffer buffer;
-        buffer.address = _physical_memory_malloc((memory_stage)1, 0, 0x1b0000, 2, 0, -1);
+        buffer.address = _physical_memory_malloc(_memory_stage_game_initialize, 0, 0x1b0000, 2, 0, -1);
         buffer.size = 0x1b0000;
         g_shell_physical_memory_stage.initialize_buffer(buffer);
     }
@@ -429,7 +429,7 @@ extern "C" unsigned char shell_initialize(long null_device) {
     input_globals.shell_initialization_flags |= 1;
     input_update();
     sound_initialize();
-    g_shell_havok_memory = _physical_memory_malloc((memory_stage)1, 0, 0x4b000, 0, 0, -1);
+    g_shell_havok_memory = _physical_memory_malloc(_memory_stage_game_initialize, 0, 0x4b000, 0, 0, -1);
     return true;
 }
 

@@ -25,6 +25,16 @@ extern "C" void sound_class_update_ui_gain_suppression(short sound_class_index);
 
 #include "cache/restricted_memory_regions.h"
 
+enum e_sound_class_gain_modifier
+{
+    _sound_class_gain_modifier_scripting = 0,
+    _sound_class_gain_modifier_saved_films,
+    _sound_class_gain_modifier_suppress_for_ui,
+    _sound_class_gain_modifier_ui_fade,
+    _sound_class_gain_modifier_skip_cinematic,
+    k_number_of_gain_modifiers
+};
+
 // Named allocator objects owned by this unit.
 void __tls_set_g_sound_class_data_allocator(void *new_address);
 typedef t_restricted_allocation_manager<1,

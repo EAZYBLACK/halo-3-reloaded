@@ -22,6 +22,7 @@
 
 #include "networking/replication/replication_motion.h"
 #include "math/real_math_types.h"
+#include "simulation/player_action.h"
 
 
 
@@ -44,8 +45,8 @@ bool player_motion_valid(const s_player_motion *motion)
 {
     bool valid = true;
     valid = valid && motion != 0;
-    valid = valid && motion->control_context >= 0 && motion->control_context < 2;
-    if (motion->control_context == 1)
+    valid = valid && motion->control_context >= 0 && motion->control_context < k_player_action_control_context_count;
+    if (motion->control_context == _player_action_control_context_unit)
         valid = valid && motion->control_context_identifier < 16;
     else
         valid = valid && motion->control_context_identifier == 255;
@@ -180,7 +181,7 @@ void player_prediction_encode(c_bitstream *packet, const s_player_prediction *pr
 void player_motion_encode(c_bitstream *packet, const s_player_motion *motion)
 {
     packet->write_integer("type", motion->control_context, 1);
-    if (motion->control_context == 1)
+    if (motion->control_context == _player_action_control_context_unit)
         packet->write_integer("identifier", motion->control_context_identifier, 4);
     packet->write_quantized_real("yaw", motion->desired_facing_angles.yaw, 0.0f, 6.2831855f, 13, false, false);
     packet->write_quantized_real("pitch", motion->desired_facing_angles.pitch, -3.1415927f, 3.1415927f, 12, false, false);
@@ -213,7 +214,7 @@ bool player_motion_decode(c_bitstream *packet, s_player_motion *motion)
     motion->predicted_aim_assist.entity_index = -1;
     motion->predicted_aim_assist.model_target_index = -1;
     motion->control_context = packet->read_integer("type", 1);
-    if (motion->control_context == 1)
+    if (motion->control_context == _player_action_control_context_unit)
         motion->control_context_identifier = (unsigned char)packet->read_integer("identifier", 4);
     motion->desired_facing_angles.yaw = packet->read_quantized_real("yaw", 0.0f, 6.2831855f, 13, false);
     motion->desired_facing_angles.pitch = packet->read_quantized_real("pitch", -3.1415927f, 3.1415927f, 12, false);

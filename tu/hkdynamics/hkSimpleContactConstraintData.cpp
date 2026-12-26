@@ -106,17 +106,17 @@ void phys_simple_contact_data::collision_response_begin_callback(const phys_cont
     phys_atom *atom = instance->m_constraint_modifiers;
     while (atom->is_modifier_type()) {
         switch (atom->get_type_id()) {
-        case 24: {
+        case phys_atom::ATOM_MOD_MASS_CHANGER: {
             phys_mass_changer_atom *c = reinterpret_cast<phys_mass_changer_atom *>(atom);
             c->collision_response_begin_callback(cp, init_input_a, body_vel_a, init_input_b, body_vel_b);
             break;
         }
-        case 23: {
+        case phys_atom::ATOM_MOD_SOFT_CONTACT: {
             phys_soft_contact_modifier_atom *c = reinterpret_cast<phys_soft_contact_modifier_atom *>(atom);
             c->collision_response_begin_callback(cp, init_input_a, body_vel_a, init_input_b, body_vel_b);
             break;
         }
-        case 26: {
+        case phys_atom::ATOM_MOD_MOVING_SURFACE: {
             phys_moving_surface_atom *c = reinterpret_cast<phys_moving_surface_atom *>(atom);
             c->collision_response_begin_callback(cp, init_input_a, body_vel_a, init_input_b, body_vel_b);
             break;
@@ -138,17 +138,17 @@ void phys_simple_contact_data::collision_response_end_callback(class phys_contac
     phys_atom *atom = instance->m_constraint_modifiers;
     while (atom->is_modifier_type()) {
         switch (atom->get_type_id()) {
-        case 23: {
+        case phys_atom::ATOM_MOD_SOFT_CONTACT: {
             phys_soft_contact_modifier_atom *c = reinterpret_cast<phys_soft_contact_modifier_atom *>(atom);
             c->collision_response_end_callback(p0, p1, p2, p3, p4, p5);
             break;
         }
-        case 24: {
+        case phys_atom::ATOM_MOD_MASS_CHANGER: {
             phys_mass_changer_atom *c = reinterpret_cast<phys_mass_changer_atom *>(atom);
             c->collision_response_end_callback(p0, p1, p2, p3, p4, p5);
             break;
         }
-        case 26: {
+        case phys_atom::ATOM_MOD_MOVING_SURFACE: {
             phys_moving_surface_atom *c = reinterpret_cast<phys_moving_surface_atom *>(atom);
             c->collision_response_end_callback(p0, p1, p2, p3, p4, p5);
             break;

@@ -15,6 +15,16 @@ struct s_player_information
     s_player_identifier identifier;
     s_player_configuration configuration_data;
 };
+// values of s_network_squad_status_data_game_details::session_privacy_mode
+enum e_network_game_privacy
+{
+    _network_game_privacy_open = 0,
+    _network_game_privacy_friends_only,
+    _network_game_privacy_invitation_only,
+    _network_game_privacy_closed,
+    k_network_game_privacy_count
+};
+
 struct s_network_squad_status_data_game_details {
   long session_class;
   long session_type;
@@ -58,6 +68,15 @@ struct s_network_squad_status_data_matchmaking {
   s_matchmaking_gather_party_properties gather_party_properties;
 };
 
+// values of s_network_squad_status_data::session_mode, c_session_tracker::m_expected_qos_data_type
+enum e_network_session_qos_status_data_type
+{
+    _network_session_qos_status_data_none = 0,
+    _network_session_qos_status_data_lobby_or_game,
+    _network_session_qos_status_data_matchmaking,
+    k_network_session_qos_status_data_type_count
+};
+
 struct s_network_squad_status_data {
   struct s_header {
     unsigned short network_protocol_version;
@@ -86,6 +105,15 @@ struct s_available_session
     // Alignment before the eight-aligned status payload.
     s_network_squad_status_data status_data;
 };
+// values of s_network_search_globals::search_category
+enum e_session_search_category
+{
+    _category_system_link = 0,
+    _category_xbox_live,
+    _category_dummy_sessions,
+    k_number_of_session_search_categories
+};
+
 struct s_network_search_globals
 {
     long search_category;

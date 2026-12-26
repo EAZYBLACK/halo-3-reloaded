@@ -11,13 +11,13 @@
 #include <xtl.h>
 #include <math.h>
 #include "rasterizer/rasterizer_dynamic_render_targets.h"
+#include "bitmaps/bitmap_data.h"
 #include "rasterizer/rasterizer_sampler_filter_state.h"
 #include "rasterizer/rasterizer_dynamic_render_target_types.h"
 #include "memory/data.h"
 #include "rasterizer/rasterizer_textures_cache.h"
 #include "rasterizer/rasterizer_d3d_allocations.h"
 
-enum e_bitmap_type { _bitmap_type_2d = 0 };
 #include "rasterizer/rasterizer_render_target_types.h"
 #include "rasterizer/rasterizer_render_targets.h"
 #include "rasterizer/rasterizer.h"

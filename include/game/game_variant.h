@@ -106,7 +106,7 @@ public:
 
     c_game_variant()
     {
-        m_game_engine_index = 0;
+        m_game_engine_index = _game_engine_type_none;
         memset(m_variant_storage, 0, sizeof(m_variant_storage));
         memset(m_variant_storage, 0, sizeof(m_variant_storage));
     }
@@ -138,7 +138,7 @@ public:
     }
     __forceinline bool has_teams() const { return (m_variant_storage[0x100 + sizeof(void *) - 4] & 1) != 0; }
     __forceinline void initialize() {
-        m_game_engine_index = 0;
+        m_game_engine_index = _game_engine_type_none;
         memset(variant_storage, 0, sizeof(variant_storage));
         memset(variant_storage, 0, sizeof(variant_storage));
     }

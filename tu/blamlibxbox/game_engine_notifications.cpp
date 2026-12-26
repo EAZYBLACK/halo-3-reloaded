@@ -57,6 +57,7 @@
 #include "game/game_engine_simulation_externs.h"
 #include "memory/datum_index.h"
 #include "objects/damage_reporting_types.h"
+#include "game/game_achievements_types.h"
 
 // @address 0x33bfc global_invalid_dead_point
 
@@ -670,7 +671,7 @@ void game_engine_unit_entered_vehicle(long unit_index, long vehicle_index)
                 if (player != 0 && player->last_evicted_vehicle_index == vehicle_index) {
                     float elapsed = (float)(double)(int)(game_time_get() - player->last_evicted_vehicle_game_time) * game_tick_length();
                     if (!(elapsed > 1e+01f))
-                        game_grant_achievement_to_player(player_index, 43);
+                        game_grant_achievement_to_player(player_index, _achievement_reboard_vehicle);
                 }
             }
         }
@@ -956,48 +957,48 @@ extern "C" void game_engine_player_killed(long killing_player_index,
         bool ended_streak = victim_stats->values[11] >= 5 || victim_stats->values[18] >= 5 ||
             victim_stats->values[19] >= 5 || victim_stats->values[20] >= 5 || victim_stats->values[21] >= 5;
         killer_streak = streak;
-        if (multiple == 10) ::game_engine_award_medal(10, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (multiple == 9) ::game_engine_award_medal(9, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (multiple == 8) ::game_engine_award_medal(8, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (multiple == 7) ::game_engine_award_medal(7, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (multiple == 6) ::game_engine_award_medal(6, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (multiple == 5) ::game_engine_award_medal(5, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (multiple == 4) ::game_engine_award_medal(4, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (multiple == 3) ::game_engine_award_medal(3, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (multiple == 2) ::game_engine_award_medal(2, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        if (streak == 5) ::game_engine_award_medal(11, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (streak == 10) ::game_engine_award_medal(12, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (streak == 15) ::game_engine_award_medal(13, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (streak == 20) ::game_engine_award_medal(14, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (streak == 25) ::game_engine_award_medal(15, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (streak == 30) ::game_engine_award_medal(16, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        if (sniper == 5) ::game_engine_award_medal(17, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (sniper == 10) ::game_engine_award_medal(18, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        if (shotgun == 5) ::game_engine_award_medal(19, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (shotgun == 10) ::game_engine_award_medal(20, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        if (sword == 5) ::game_engine_award_medal(23, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (sword == 10) ::game_engine_award_medal(24, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        if (vehicle == 5) ::game_engine_award_medal(21, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
-        else if (vehicle == 10) ::game_engine_award_medal(22, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        if (multiple == 10) ::game_engine_award_medal(_game_results_medal_multiple_kill_10, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 9) ::game_engine_award_medal(_game_results_medal_multiple_kill_9, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 8) ::game_engine_award_medal(_game_results_medal_multiple_kill_8, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 7) ::game_engine_award_medal(_game_results_medal_multiple_kill_7, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 6) ::game_engine_award_medal(_game_results_medal_multiple_kill_6, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 5) ::game_engine_award_medal(_game_results_medal_multiple_kill_5, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 4) ::game_engine_award_medal(_game_results_medal_multiple_kill_4, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 3) ::game_engine_award_medal(_game_results_medal_multiple_kill_3, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 2) ::game_engine_award_medal(_game_results_medal_multiple_kill_2, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        if (streak == 5) ::game_engine_award_medal(_game_results_medal_5_kills_in_a_row, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (streak == 10) ::game_engine_award_medal(_game_results_medal_10_kills_in_a_row, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (streak == 15) ::game_engine_award_medal(_game_results_medal_15_kills_in_a_row, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (streak == 20) ::game_engine_award_medal(_game_results_medal_20_kills_in_a_row, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (streak == 25) ::game_engine_award_medal(_game_results_medal_25_kills_in_a_row, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (streak == 30) ::game_engine_award_medal(_game_results_medal_30_kills_in_a_row, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        if (sniper == 5) ::game_engine_award_medal(_game_results_medal_sniper_kill_5, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (sniper == 10) ::game_engine_award_medal(_game_results_medal_sniper_kill_10, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        if (shotgun == 5) ::game_engine_award_medal(_game_results_medal_shotgun_kill_5, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (shotgun == 10) ::game_engine_award_medal(_game_results_medal_shotgun_kill_10, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        if (sword == 5) ::game_engine_award_medal(_game_results_medal_sword_kill_5, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (sword == 10) ::game_engine_award_medal(_game_results_medal_sword_kill_10, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        if (vehicle == 5) ::game_engine_award_medal(_game_results_medal_collision_kill_5, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (vehicle == 10) ::game_engine_award_medal(_game_results_medal_collision_kill_10, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         if (team_streak >= 4 && game_engine_has_teams())
         {
             e_game_team team = (e_game_team)victim_player->configuration.host.team;
             if (::game_engine_is_team_active(team) && game_engine_teams_get_number_of_players_alive(team) <= 1)
-                ::game_engine_award_medal(0, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(_game_results_medal_extermination, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         }
         if (damage_flags == 0 || damage_flags == 1)
         {
             switch (damage_type)
             {
             case _damage_reporting_type_sniper_rifle: case _damage_reporting_type_beam_rifle:
-                if (damage_flags == 1) ::game_engine_award_medal(41, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+                if (damage_flags == 1) ::game_engine_award_medal(_game_results_medal_sniper_kill, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
                 break;
             case _damage_reporting_type_flame_thrower:
             case _damage_reporting_type_firebomb_grenade:
-                ::game_engine_award_medal(44, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(_game_results_medal_flame_kill, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
                 break;
             case _damage_reporting_type_spartan_laser:
-                ::game_engine_award_medal(39, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(_game_results_medal_spartanlaser_kill, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
                 break;
             }
         }
@@ -1019,7 +1020,7 @@ extern "C" void game_engine_player_killed(long killing_player_index,
                                 .definition;
                         bool action = notifications_kill_unit_is_action(unit_header);
                         if (definition->weapon_class_name == 0x306 && action && damage_type != 25)
-                        { ::game_engine_award_medal(33,
+                        { ::game_engine_award_medal(_game_results_medal_shotgun_kill_sword,
                             absolute_killer,
                             killing_player_index,
                             dead_player_index,
@@ -1029,14 +1030,14 @@ extern "C" void game_engine_player_killed(long killing_player_index,
             }
         }
         if (damage_type == 2 || damage_flags == 3)
-            ::game_engine_award_medal(34, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+            ::game_engine_award_medal(_game_results_medal_vehicle_impact_kill, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         if (damage_class == 4 && damage_flags == 2)
-            ::game_engine_award_medal(40, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+            ::game_engine_award_medal(_game_results_medal_stickygrenade_kill, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         player_datum *killer_player = notifications_kill_player_get(killing_player_index);
         if (killer_player->unit_index == -1)
         {
             if ((float)killer_player->dead_timer * game_tick_length() > k_kill_notification_airborne_time && killer_did_death_blow)
-            { ::game_engine_award_medal(37, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags)); message = 51; }
+            { ::game_engine_award_medal(_game_results_medal_deadplayer_kill, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags)); message = 51; }
         }
         else if (game_engine_has_teams())
         {
@@ -1063,7 +1064,7 @@ extern "C" void game_engine_player_killed(long killing_player_index,
                                 !game_engine_team_is_enemy((e_game_team)killer_player->configuration.host.team,
                                     (e_game_team)notifications_kill_player_get(datum_index_to_absolute_index(player_index))->configuration.host.team))
                             {
-                                ::game_engine_award_medal(45,
+                                ::game_engine_award_medal(_game_results_medal_driver_assist_gunner,
                                     datum_index_to_absolute_index(player_index),
                                     driver->unit.player_index,
                                     killing_player_index,
@@ -1084,13 +1085,13 @@ extern "C" void game_engine_player_killed(long killing_player_index,
             }
         }
         if (ended_streak)
-            ::game_engine_award_medal(38, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+            ::game_engine_award_medal(_game_results_medal_player_kill_spreeplayer, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         if (damage_class == 3)
         {
             if (kill_flags.test(_game_engine_special_kill_assassination_bit))
-                ::game_engine_award_medal(42, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(_game_results_medal_bashbehind_kill, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
             else
-                ::game_engine_award_medal(43, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(_game_results_medal_bash_kill, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         }
     }
     if (!notifications_game_is_predicted() && message != -1)

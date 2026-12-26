@@ -32,7 +32,7 @@ long c_simulation_vip_engine_globals_definition::update_minimum_required_bits(co
     unsigned int flags = update_data->update_mask;
     long minimum_bits = global_update_minimum_required_bits(update_data) + 23;
     for (e_multiplayer_team_designator team = _multiplayer_team_designator_first;
-        team < k_multiplayer_team_designator_count; team = (e_multiplayer_team_designator)(team + 1)) {
+        team < _multiplayer_team_designator_neutral; team = (e_multiplayer_team_designator)(team + 1)) {
         if ((flags & (1 << (team + 6))) != 0) {
             long team_bits = 34;
             minimum_bits = team_bits > minimum_bits ? minimum_bits : team_bits;
@@ -177,7 +177,7 @@ bool c_simulation_vip_engine_globals_definition::entity_update_decode(bool initi
     if (((c_bitstream *)(packet))->read_bool("vip-defending-team-exists"))
     {
         state->defending_team_index = ((c_bitstream *)(packet))->read_integer("vip-defending-team", 4) - 1;
-        success = success && state->defending_team_index >= -1 && state->defending_team_index < 8;
+        success = success && state->defending_team_index >= -1 && state->defending_team_index < k_multiplayer_team_count;
         mask |= 1 << _simulation_vip_update_defending_team_index;
     }
     success = success && mask != 0;

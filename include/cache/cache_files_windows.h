@@ -10,6 +10,15 @@
 #include "saved_games/game_state_procs_types.h"
 #include <stddef.h>
 
+enum e_cache_file_status
+{
+    _cache_file_not_loaded = 0,
+    _cache_file_pending,
+    _cache_file_loading,
+    _cache_file_loaded,
+    _cache_file_failed_to_load
+};
+
 // Functions defined in tu/blamlibxbox/cache_files_windows.cpp.
 
 extern "C" long cache_files_get_file_status(const char *map_name);

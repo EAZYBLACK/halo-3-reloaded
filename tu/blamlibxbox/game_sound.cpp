@@ -268,7 +268,7 @@ static __forceinline const s_portal_reference *game_sound_portal_reference_set(s
 }
 static __forceinline void game_sound_class_set_gain(const char *name, float gain, float time)
 {
-    sound_class_set_gain_db(name, real_gain_to_decibels(gain), time, 0);
+    sound_class_set_gain_db(name, real_gain_to_decibels(gain), time, _sound_class_gain_modifier_scripting);
 }
 }
 
@@ -1403,7 +1403,7 @@ void game_sound_reset_at_round_finish()
         {
             sound_datum *sound = (sound_datum *)((sound_datum *)g_sound_data->data) + (sound_index & 0xffff);
             if (!sound->type)
-                sound_stop_and_notify(sound_index, 10);
+                sound_stop_and_notify(sound_index, _sound_stopped_all);
         }
     }
 }
@@ -3162,7 +3162,7 @@ bool track_object_impulse_sound(long object_index, long definition_index, const 
                 if (unit_is_playing_custom_animation(tracked_object_index))
                     scenario_location_from_point(&location, &sound_location->position);
             }
-            else if (object_type == 7)
+            else if (object_type == _object_type_machine)
             {
                 const _machine_datum *device = (const _machine_datum *)object_header_get(tracked_object_index)->datum;
                 if (device->door_machine_first_portal_index != -1 && game_sound_tracking_first_user() != -1)

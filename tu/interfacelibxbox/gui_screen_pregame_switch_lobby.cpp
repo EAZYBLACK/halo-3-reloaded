@@ -24,6 +24,7 @@
 #include "interface/gui_screens/pregame_lobby/gui_screen_pregame_switch_lobby.h"
 #include "interface/gui_screens/pregame_lobby/gui_screen_pregame_lobby.h"
 #include "tag_files/string_ids.h"
+#include "networking/logic/logic_matchmaking_seeker_search_types.h"
 
 // switches the lobby's start options for alpha builds
 void c_gui_screen_pregame_switch_lobby::post_initialize()
@@ -72,19 +73,19 @@ bool c_gui_screen_pregame_switch_lobby::handle_list_item_chosen(
             switch (value)
             {
             case _string_id_gui__campaign:
-                game_mode = 0;
+                game_mode = _gui_game_setup_mode_campaign;
                 break;
             case _string_id_gui__matchmaking:
-                game_mode = 1;
+                game_mode = _gui_game_setup_mode_matchmaking;
                 break;
             case _string_id_global__multiplayer:
-                game_mode = 2;
+                game_mode = _gui_game_setup_mode_multiplayer;
                 break;
             case _string_id_gui__mapeditor:
-                game_mode = 3;
+                game_mode = _gui_game_setup_mode_mapeditor;
                 break;
             case _string_id_gui__theater:
-                game_mode = 4;
+                game_mode = _gui_game_setup_mode_theater;
                 break;
             default:
                 game_mode = -1;
@@ -93,11 +94,11 @@ bool c_gui_screen_pregame_switch_lobby::handle_list_item_chosen(
             if (game_mode != -1 && game_mode != ((long)::network_life_cycle_squad_session_get_ui_game_mode()))
             {
                 global_preferences_set_last_main_menu_item(value);
-                if (game_mode == 1)
-                    user_interface_matchmaking_squad_set_search_preference(0);
+                if (game_mode == _gui_game_setup_mode_matchmaking)
+                    user_interface_matchmaking_squad_set_search_preference(_matchmaking_search_preference_none);
                 user_interface_networking_enter_pregame_location(game_mode);
             }
-            transition_out_with_transition_type(0, _screen_transition_type_normal);
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             handled = true;
         }
     }

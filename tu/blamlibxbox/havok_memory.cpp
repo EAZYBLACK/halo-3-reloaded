@@ -174,7 +174,7 @@ extern "C" int havok_get_memory_condition_type(int)
         }
         havok_memory_condition_type = runtime_condition;
     } else {
-        havok_memory_condition_type = 0;
+        havok_memory_condition_type = _havok_memory_condition_type_green;
     }
     worst_condition = havok_memory_condition_type > second_overflow_condition ? havok_memory_condition_type : second_overflow_condition;
     if (!((overflow_condition <= worst_condition))) {

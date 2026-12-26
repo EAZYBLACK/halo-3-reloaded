@@ -144,6 +144,7 @@ extern "C" void port_bot_shot_landed(long owner_player_index, long victim_player
 #include "game/player_training_externs.h"
 #include "hs/object_list_inlines.h"
 #include "game/game_engine_base_variant.h"
+#include "effects/effect_deterministic_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "objects/blast_trace.h"
 #endif
@@ -1745,7 +1746,7 @@ extern "C" float compute_total_damage(s_damage_data *damage_data, const s_damage
                 s_damage_object_datum *object = (s_damage_object_datum *)object_header_get(object_index)->datum;
                 if (owner->unit.weapon_control_unit_index != -1) owner = (unit_datum *)object_header_get(owner->unit.weapon_control_unit_index)->datum;
                 unit_datum *unit = (unit_datum *)object;
-                if (((1 << object->object_type) & _object_mask_unit) && (bool)((unit->unit.unit_flags >> _unit_only_takes_damage_from_players_team_bit) & 1) && owner->unit.team_index != 1)
+                if (((1 << object->object_type) & _object_mask_unit) && (bool)((unit->unit.unit_flags >> _unit_only_takes_damage_from_players_team_bit) & 1) && owner->unit.team_index != _campaign_team_player)
                     damage = 0.0f;
             }
         }
@@ -2280,7 +2281,7 @@ void object_apply_damage_aftermath(long object_index, const s_damage_aftermath_r
                 if (weapon_slot != -1)
                 {
                     long weapon_index = owner_object->unit.weapon_object_indices[weapon_slot];
-                    if (weapon_index != -1 && damage_reporting_info_get_type(result_data->damage_reporting_info) == 25)
+                    if (weapon_index != -1 && damage_reporting_info_get_type(result_data->damage_reporting_info) == _damage_reporting_type_energy_blade)
                         weapon_report_kill(weapon_index, object_index);
                 }
             }
@@ -2714,7 +2715,7 @@ void object_deplete_shield_internal(long object_index, const s_damage_owner *dep
         response_data->being_damaged_flags |= FLAG(_object_being_damaged_shield_depleted_bit);
         if (info) {
             if (object->maximum_shield_vitality > zero && !response_data->suppress_damage_effects)
-                effect_new_from_object(info->shield_depleted_effect.index, damage_owner_unknown(), 0, object_index, zero, zero, 0, 0, 1);
+                effect_new_from_object(info->shield_depleted_effect.index, damage_owner_unknown(), 0, object_index, zero, zero, 0, 0, _effect_deterministic);
             if (info->flags & (1 << _damage_info_shield_depletion_is_permanent_bit))
                 object->m_damage_flags.set(_object_shield_depleted_permanently_bit, true);
             if (!game_uses_predicted_simulation()) {
@@ -2744,7 +2745,7 @@ static __forceinline bool damage_player_is_immune_to_headshot(long player_index)
     if (game_globals->options.game_mode == 1)
         immune = true;
     else if (game_globals->options.game_mode == 2)
-        immune = datum_get<player_datum>(player_data, player_index)->player_traits.m_shield_vitality.m_headshot_immunity_setting.m_value == 1;
+        immune = datum_get<player_datum>(player_data, player_index)->player_traits.m_shield_vitality.m_headshot_immunity_setting.m_value == _headshot_immunity_on;
     return immune;
 }
 
@@ -2848,7 +2849,7 @@ void object_damage_body(long object_index, const damage_definition *damage, s_da
             (!(unsigned char)((object->damage_flags >> _object_dead_bit) & 1) && body_damage > 10.0f ||
              ((damage_response_data->being_damaged_flags) & (1 << _object_being_damaged_body_depleted_bit)) || ((damage_response_data->being_damaged_flags) & (1 << _object_being_damaged_killed_instantly_bit))))
         {
-            effect_new_from_object(definition->area_damage_effect.index, &damage_data->damage_owner, 0, object_index, 0.0f, 0.0f, 0, 0, 1);
+            effect_new_from_object(definition->area_damage_effect.index, &damage_data->damage_owner, 0, object_index, 0.0f, 0.0f, 0, 0, _effect_deterministic);
         }
     }
 
@@ -2861,7 +2862,7 @@ void damage_spawn_effect_from_marker_name(long definition_index, long object_ind
     c_tag_index tag_storage;
     if (!unattached) {
         c_tag_index *tag = new (&tag_storage) c_tag_index(definition_index);
-        effect_new_attached_from_marker_name(*tag, damage_owner, 0, object_index, -1, marker_name, 1.0f, 1.0f, 0, 0, ignore_sounds != 0, 1);
+        effect_new_attached_from_marker_name(*tag, damage_owner, 0, object_index, -1, marker_name, 1.0f, 1.0f, 0, 0, ignore_sounds != 0, _effect_deterministic);
     } else {
         object_datum *object = (object_datum *)OBJECT_GET(object_index, s_damage_object_datum, ~0u);
         if (marker_name == 0)
@@ -2876,7 +2877,7 @@ void damage_spawn_effect_from_marker_name(long definition_index, long object_ind
         vectors[2].position = marker.matrix.position;
         vectors[2].forward = marker.matrix.forward;
         c_tag_index *tag = new (&tag_storage) c_tag_index(definition_index);
-        effect_new_unattached_from_markers_ex(*tag, damage_owner, marker_name, &velocity, 3, vectors, 0, &object->location, 1.0f, 1.0f, 0, 0, ignore_sounds != 0, 1);
+        effect_new_unattached_from_markers_ex(*tag, damage_owner, marker_name, &velocity, 3, vectors, 0, &object->location, 1.0f, 1.0f, 0, 0, ignore_sounds != 0, _effect_deterministic);
     }
 }
 
@@ -3615,7 +3616,7 @@ void object_damage_shield(long object_index, const damage_definition *damage_def
             if (!(def->shield_damaged_effect_threshold <= object->shield_vitality) && damage_response_data->suppress_damage_effects == 0) {
                 c_tag_index tag_storage;
                 c_tag_index *tag = new (&tag_storage) c_tag_index(def->shield_damaged_effect.index);
-                effect_new_from_object(*tag, &damage_data->damage_owner, 0, object_index, 0.0f, 0.0f, (const real_rgb_color *)0, (const effect_vector_field *)0, 1);
+                effect_new_from_object(*tag, &damage_data->damage_owner, 0, object_index, 0.0f, 0.0f, (const real_rgb_color *)0, (const effect_vector_field *)0, _effect_deterministic);
                 object->damage_flags = object->damage_flags | 2;
             }
         }
@@ -4078,7 +4079,7 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
             long player_index = damage_data->damage_owner.damage_owner_player_index;
             if (player_index != NONE)
             {
-                if (damage_reporting_info_get_type(damage_data->damage_reporting_info) == 59 && driver_is_enemy)
+                if (damage_reporting_info_get_type(damage_data->damage_reporting_info) == _damage_reporting_type_proximity_mine && driver_is_enemy)
                     game_grant_achievement_to_player(player_index, _achievement_tripmine_vehicle_kill);
                 if (enemy_passenger_count >= 3)
                     game_grant_achievement_to_player(player_index, _achievement_full_vehicle_kill);
@@ -4362,7 +4363,7 @@ bool object_damage_update(long object_index)
                         {
                             s_damage_owner owner;
                             damage_compute_damage_owner_from_object_index(object_index, &owner);
-                            effect_new_from_object(damage_info->shield_recharging_effect.index, &owner, 0, object_index, 0.0f, 0.0f, 0, 0, 1);
+                            effect_new_from_object(damage_info->shield_recharging_effect.index, &owner, 0, object_index, 0.0f, 0.0f, 0, 0, _effect_deterministic);
                         }
                     }
                     object->shield_vitality += recharge;

@@ -566,19 +566,19 @@ extern "C" void network_update(void)
         network_leaderboard_update_queries();
         network_leaderboard_update_writes_in_progress();
         network_leaderboard_update_highest_skill();
-        if (network_arbitration_globals.arbitration_status == 1)
+        if (network_arbitration_globals.arbitration_status == _network_arbitration_status_registration_in_progress)
         {
             switch (g_online_arbitration_globals.arbitration_overlapped_task->get_task_state())
             {
-            case 0:
-            case 5:
-                network_arbitration_globals.arbitration_status = 3;
+            case _overlapped_task_state_none:
+            case _overlapped_task_state_failed:
+                network_arbitration_globals.arbitration_status = _network_arbitration_status_registration_failed;
                 break;
-            case 1:
-            case 2:
-            case 3:
+            case _overlapped_task_state_starting:
+            case _overlapped_task_state_pending:
+            case _overlapped_task_state_completing:
                 break;
-            case 4:
+            case _overlapped_task_state_succeeded:
                 network_arbitration_globals.arbitration_status = 2 + !online_arbitration_registration_get_result(&network_arbitration_globals.registration_result);
                 break;
             default:
@@ -668,12 +668,12 @@ static __forceinline void network_globals_destroy_session(c_network_session *ses
         session->m_session_manager->m_sessions[session->m_session_index] = 0;
     if (session->m_local_state != -1)
     {
-        session->m_disconnection_policy = 1;
+        session->m_disconnection_policy = _network_session_disconnection_allow;
         session->disconnect();
     }
     session->m_local_state = static_cast<e_network_session_state>(-1);
     session->m_session_class = static_cast<e_network_session_class>(-1);
-    session->m_session_type = static_cast<e_network_session_type>(0);
+    session->m_session_type = _network_session_type_none;
     session->m_message_gateway = 0;
     session->m_observer = 0;
 }
@@ -784,8 +784,8 @@ static __forceinline bool network_leaderboard_initialize()
     memset(storage, 0, sizeof(*storage));
     storage->initialized = true;
     memset(storage->query_user_stats, 0, sizeof(storage->query_user_stats));
-    storage->global_arbitrated_leaderboard_id = static_cast<e_online_leaderboard_id>(1);
-    storage->global_unarbitrated_leaderboard_id = static_cast<e_online_leaderboard_id>(2);
+    storage->global_arbitrated_leaderboard_id = _online_leaderboard_id_global_arbitrated;
+    storage->global_unarbitrated_leaderboard_id = _online_leaderboard_id_global_unarbitrated;
     storage->hopper_identifier = 0xffff;
     storage->hopper_leaderboard_id = k_online_leaderboard_id_none;
     storage->hopper_skill_leaderboard_id = k_online_leaderboard_id_none;
@@ -901,25 +901,25 @@ void network_initialize()
             network_message_types_register_session_membership(message_types);
             {
                 c_network_message_type_collection *types = message_types;
-                network_globals_register_message(types, static_cast<e_network_message_type>(34), "parameters-update", 0, 0x1820, 0x1820,
+                network_globals_register_message(types, _network_message_parameters_update, "parameters-update", 0, 0x1820, 0x1820,
                     c_network_message_parameters_update::encode, c_network_message_parameters_update::decode, 0, 0);
-                network_globals_register_message(types, static_cast<e_network_message_type>(35), "parameters-request", 0, 0x1810, 0x1810,
+                network_globals_register_message(types, _network_message_parameters_request, "parameters-request", 0, 0x1810, 0x1810,
                     c_network_message_parameters_request::encode, c_network_message_parameters_request::decode, 0, 0);
             }
             {
                 c_network_message_type_collection *types = message_types;
-                network_globals_register_message(types, static_cast<e_network_message_type>(36), "view-establishment", 0, 76, 76,
+                network_globals_register_message(types, _network_message_view_establishment, "view-establishment", 0, 76, 76,
                     c_network_message_view_establishment::encode, c_network_message_view_establishment::decode, 0, 0);
-                network_globals_register_message(types, static_cast<e_network_message_type>(37), "player-acknowledge", 0, 136, 136,
+                network_globals_register_message(types, _network_message_player_acknowledge, "player-acknowledge", 0, 136, 136,
                     c_network_message_player_acknowledge::encode, c_network_message_player_acknowledge::decode, 0, 0);
             }
             network_message_types_register_simulation_synchronous(message_types);
-            network_globals_register_message(message_types, static_cast<e_network_message_type>(43), "game-results", 0, 0x63e0,
+            network_globals_register_message(message_types, _network_message_distributed_game_results, "game-results", 0, 0x63e0,
                 0x63e0, reinterpret_cast<void (*)(c_bitstream *, long, const void *)>(network_message_synchronous_encode_game_results),
                     network_message_synchronous_decode_game_results, 0, 0);
 #if !defined(_XBOX) || defined(__clang__)
             // Up to a predicted campaign's script commands (simulation_campaign_state.h); retail's 8-byte message is unchanged.
-            network_globals_register_message(message_types, static_cast<e_network_message_type>(45), "test", 0, 8,
+            network_globals_register_message(message_types, _network_message_test, "test", 0, 8,
                 k_simulation_campaign_state_message_size_max,
                 network_message_test_encode, c_network_message_test::decode, 0, 0);
 #else

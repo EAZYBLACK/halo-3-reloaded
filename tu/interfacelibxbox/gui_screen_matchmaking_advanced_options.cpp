@@ -36,6 +36,7 @@
 #include "interface/user_interface_messages.h"
 #include "cseries/crt_xdk.h"
 #include "tag_files/string_ids.h"
+#include "networking/online/online_service_record.h"
 
 
 struct s_hopper_information;
@@ -88,10 +89,10 @@ static bool parse_xml_search_preference(void *context, wchar_t *buffer, long buf
     long string_id;
     switch (user_interface_matchmaking_squad_get_search_preference())
     {
-    case 0: string_id = _string_id_gui__search_preference_none; break;
-    case 1: string_id = _string_id_gui__search_preference_skill; break;
-    case 2: string_id = _string_id_gui__search_preference_connection; break;
-    case 3: string_id = _string_id_gui__search_preference_language; break;
+    case _matchmaking_search_preference_none: string_id = _string_id_gui__search_preference_none; break;
+    case _matchmaking_search_preference_skill: string_id = _string_id_gui__search_preference_skill; break;
+    case _matchmaking_search_preference_good_connection: string_id = _string_id_gui__search_preference_connection; break;
+    case _matchmaking_search_preference_language: string_id = _string_id_gui__search_preference_language; break;
     // match: 0x4e3978: hint omits the switch range check (cmplwi r3,3 + bgt) and the string_id stack spill (frame stays 0x880)
     default: __assume(0);
     }
@@ -116,10 +117,10 @@ bool parse_xml_search_preference_description(void *context, wchar_t *buffer, lon
     long string_id;
     switch (user_interface_matchmaking_squad_get_search_preference())
     {
-    case 0: string_id = _string_id_gui__search_preference_none_description; break;
-    case 1: string_id = _string_id_gui__search_preference_skill_description; break;
-    case 2: string_id = _string_id_gui__search_preference_connection_description; break;
-    case 3: string_id = _string_id_gui__search_preference_language_description; break;
+    case _matchmaking_search_preference_none: string_id = _string_id_gui__search_preference_none_description; break;
+    case _matchmaking_search_preference_skill: string_id = _string_id_gui__search_preference_skill_description; break;
+    case _matchmaking_search_preference_good_connection: string_id = _string_id_gui__search_preference_connection_description; break;
+    case _matchmaking_search_preference_language: string_id = _string_id_gui__search_preference_language_description; break;
     // match: 0x4e3a40: hint omits the switch range check (cmplwi r3,3 + bgt) and the string_id stack spill (frame stays 0x880)
     default: __assume(0);
     }
@@ -223,7 +224,7 @@ bool c_gui_screen_matchmaking_advanced_options::handle_list_item_chosen(
                     if ((unsigned int)selection <= 3)
                         user_interface_matchmaking_squad_set_search_preference(selection);
                 }
-                transition_out_with_transition_type(0, _screen_transition_type_normal);
+                transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             }
         } else {
             g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__party_leader_only, 0, 0, message->get_controller(), false, true);
@@ -270,7 +271,7 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         }
         online_url_make_matchmaking_histogram(&url, network_squad_session_get_hopper(), user_hopper_skill);
         m_downloader.set_url(&url);
-        if (m_downloader.get_data(&buffer, &buffer_size) == 2 && buffer && buffer_size > 0)
+        if (m_downloader.get_data(&buffer, &buffer_size) == _http_download_status_succeeded && buffer && buffer_size > 0)
         {
             if (!m_histogram_download_completed)
             {
@@ -283,7 +284,7 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         {
             m_histogram_download_completed = false;
         }
-        set_child_visible(_gui_group, _string_id_gui__in_progress, m_downloader.get_download_status() == 1 || histogram->m_async_task_id != -1);
+        set_child_visible(_gui_group, _string_id_gui__in_progress, m_downloader.get_download_status() == _http_download_status_pending || histogram->m_async_task_id != -1);
         long status = m_downloader.get_download_status();
         set_child_visible(_gui_bitmap, _string_id_gui__failed, status == 3 || status == 4);
     }

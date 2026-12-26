@@ -7,6 +7,15 @@
 #include "simulation/simulation_queue.h"
 #include "simulation/simulation_view.h"
 
+enum e_game_playback_type
+{
+    _game_playback_none = 0,
+    _game_playback_film,
+    _game_playback_network_server,
+    _game_playback_network_client,
+    k_game_playback_count
+};
+
 // March assertions locate the class in simulation\simulation_world.h. This
 // sibling holds its definition until users of the declaration header adopt it.
 // Playback worlds use types 5 and 6; distributed worlds use 7 and 8.
@@ -62,6 +71,24 @@ struct s_simulation_world_view_iterator
     long next_world_view_index;
 };
 
+// values of c_simulation_world::m_update_queue_latest_entry_received_type, s_simulation_queued_update::node_type
+enum e_update_queue_node
+{
+    _update_queue_node_update = 0,
+    _update_queue_node_playback_event,
+    k_update_queue_node_count
+};
+
+// values of c_simulation_world::m_update_queue_state
+enum e_update_queue_state
+{
+    _update_queue_state_normal = 0,
+    _update_queue_state_peaking,
+    _update_queue_state_throttling,
+    _update_queue_state_cooling,
+    k_update_queue_state_count
+};
+
 class c_simulation_world
 {
 public:
@@ -70,11 +97,11 @@ public:
     bool exists() const { return m_world_type != _simulation_world_type_none; }
     bool is_local() const
     {
-        bool is_local = m_world_type == 1 || m_world_type == 2;
+        bool is_local = m_world_type == _simulation_world_type_local || m_world_type == _simulation_world_type_local_playback;
         return is_local;
     }
-    bool is_authority() const { return m_world_type != 4 && m_world_type != 6 && m_world_type != 8; }
-    bool is_playback() const { return m_world_type == 2 || m_world_type == 5 || m_world_type == 6; }
+    bool is_authority() const { return m_world_type != _simulation_world_type_synchronous_game_client && m_world_type != _simulation_world_type_synchronous_playback_client && m_world_type != _simulation_world_type_distributed_client; }
+    bool is_playback() const { return m_world_type == _simulation_world_type_local_playback || m_world_type == _simulation_world_type_synchronous_playback_authority || m_world_type == _simulation_world_type_synchronous_playback_client; }
     bool is_connected() const
     {
         bool result = false;
@@ -102,7 +129,7 @@ public:
         return result;
     }
     e_simulation_world_type get_world_type() const { return (e_simulation_world_type)m_world_type; }
-    bool is_distributed() const { return m_world_type == 7 || m_world_type == 8; }
+    bool is_distributed() const { return m_world_type == _simulation_world_type_distributed_authority || m_world_type == _simulation_world_type_distributed_client; }
     long get_next_update_number() const { return m_next_update_number; }
     // March 824a9a48 calls game_time_get(); its shared inline helper is not available yet.
     long get_time() const;

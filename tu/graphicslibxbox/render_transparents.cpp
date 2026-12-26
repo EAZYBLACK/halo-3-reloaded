@@ -66,7 +66,7 @@ void c_transparency_renderer::render(bool depth_test)
     if (use_command_buffers)
         render_objects_set_hiz_stencil_state(&g_command_buffer_cache);
     if (depth_test)
-        ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)1);
+        ::c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 7);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), D3DCULL_CW);
     if (!g_render_structure_globals.lightmaps_available_on_all_active_bsps)

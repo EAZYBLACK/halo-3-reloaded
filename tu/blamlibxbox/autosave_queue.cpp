@@ -410,7 +410,7 @@ e_async_completion levels_dlc_enumeration_callback(s_autosave_queue_enumeration_
         {
             task->stage = 1;
             if (content_catalogue_content_item_get_game_content_type(catalogue,
-                content_item_index) == 0 && content_catalogue_content_item_mount(catalogue, task->content_item_index, true))
+                content_item_index) == _game_content_dlc && content_catalogue_content_item_mount(catalogue, task->content_item_index, true))
                 task->stage = 2;
         }
         break;
@@ -870,7 +870,7 @@ extern "C" bool saved_game_files_filename_match(long game_file_type, const s_fil
         extension_matches = strncmp(extension.text.get_string(),
             saved_game_filename_extension_by_game_file_type((e_saved_game_file_type)game_file_type, true), 256) == 0;
     }
-    else if (game_file_type == 14)
+    else if (game_file_type == k_saved_game_file_type_any)
     {
         for (long file_type = 0; file_type < 14; file_type++)
         {
@@ -880,7 +880,7 @@ extern "C" bool saved_game_files_filename_match(long game_file_type, const s_fil
                 break;
         }
     }
-    else if (game_file_type == 15)
+    else if (game_file_type == k_saved_game_file_type_any_game_variant)
     {
         for (long file_type = 1; file_type <= 9; file_type++)
         {
@@ -915,7 +915,7 @@ void c_autosave_queue_enumerator::start(e_saved_game_file_type game_file_type)
 bool c_gui_saved_film_subitem_datasource::initialize(long name)
 {
     m_name = name;
-    if (m_category == 1)
+    if (m_category == _saved_film_category_recent_films)
         m_autosave_enumerator.start(_saved_game_film);
     return true;
 }
@@ -1121,15 +1121,15 @@ extern "C" void autosave_queue_initialize_for_new_map()
 
     if (!((unsigned char)game_is_playback() != 0 && (unsigned char)saved_film_manager_snippets_available() == 0))
     {
-        free_up_autosave_space(2);
+        free_up_autosave_space(_autosave_queue_type_film);
     }
 
     game = tls_game_globals();
     if (game->options.game_mode == 2 && (unsigned char)game_engine_is_sandbox() == 0)
     {
-        free_up_autosave_space(0);
+        free_up_autosave_space(_autosave_queue_type_game_variant);
         autosave_queue_save_current_game_variant_to_queue();
-        autosave_queue_save_current_map_to_queue(free_up_autosave_space(1));
+        autosave_queue_save_current_map_to_queue(free_up_autosave_space(_autosave_queue_type_map_variant));
     }
 }
 
@@ -1143,7 +1143,7 @@ extern "C" bool enumerate_synchronously(
     long total;
     if (autosave_queue_type >= 1u)
     {
-        if (autosave_queue_type != 1u)
+        if (autosave_queue_type != _autosave_queue_type_map_variant)
         {
             enumerator.start(_saved_game_film);
             total = 0x6400000;

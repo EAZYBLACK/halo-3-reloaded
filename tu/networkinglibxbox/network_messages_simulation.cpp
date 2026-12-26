@@ -5,6 +5,7 @@
 // @address 0x40bd60 ?encode@c_network_message_view_establishment@@SAXPAVc_bitstream@@JPBX@Z
 
 #include "networking/messages/network_messages_simulation.h"
+#include "simulation/simulation_view_establishment_mode_types.h"
 void c_network_message_view_establishment::encode(c_bitstream *packet, long message_storage_size, const void *message_storage)
 {
     const s_network_message_view_establishment *message = (const s_network_message_view_establishment *)message_storage;
@@ -43,7 +44,7 @@ bool c_network_message_view_establishment::decode(c_bitstream *packet, long mess
             packet->read_raw_data("data", message->signature_data, message->signature_size_bytes * 8);
     }
     success = success && !packet->error_occurred();
-    success = success && message->establishment_mode >= 0 && message->establishment_mode < 6;
+    success = success && message->establishment_mode >= 0 && message->establishment_mode < k_simulation_view_establishment_mode_count;
     success = success && (message->establishment_identifier == -1 || message->establishment_identifier >= 0);
     success = success && (!message->signature_exists || (message->signature_size_bytes >= 0 && message->signature_size_bytes <= 60U));
     return success;

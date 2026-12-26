@@ -21,6 +21,10 @@ source = r"""
 #define __forceinline inline
 using e_gui_widget_type = int;
 using e_widget_anchoring = int;
+enum {
+    _anchor_UNUSED, _anchor_center, _anchor_top, _anchor_bottom, _anchor_left, _anchor_right,
+    _anchor_top_left, _anchor_top_right, _anchor_bottom_right, _anchor_bottom_left
+};
 struct real_rectangle2d { float x0, x1, y0, y1; };
 struct rectangle2d { short x0, x1, y0, y1; };
 struct real_point3d { float x, y, z; };

@@ -84,6 +84,8 @@
 
 #include "items/projectile_types.h"
 #include "units/unit_seat_flags.h"
+#include "effects/effect_deterministic_types.h"
+#include "units/unit_weapon_config_types.h"
 
 struct s_weapon_actions_grenade_aim_options {
     float walking_speed;
@@ -167,7 +169,7 @@ bool unit_weapon_in_overheated_loop(long unit_index, long weapon_slot)
 
 void unit_action_send_message_to_first_person(long unit_index, e_unit_messages unit_message)
 {
-    long hand = unit_message == 19 || unit_message == 21 || unit_message == 25;
+    long hand = unit_message == _unit_message_put_away_secondary || unit_message == _unit_message_ready_secondary || unit_message == _unit_message_unready_secondary;
     long weapon_index = -1;
     unit_datum *unit = (unit_datum *)object_get(unit_index);
     long current_weapon_index = unit->unit.current_weapon_indices[hand];
@@ -266,16 +268,16 @@ bool unit_action_weapon_switch_submit(long unit_index, const action_request *req
 // @address 0x394c50 ?unit_action_weapon_switch_interrupt@@YAXJW4e_action@@@Z
 void unit_action_weapon_switch_interrupt(long unit_index, e_action action_type)
 {
-    bool primary = action_type == 54;
-    if (unit_action_weapon_put_away(unit_index, 54, true, false, false, primary))
+    bool primary = action_type == _action_primary_weapon_switch;
+    if (unit_action_weapon_put_away(unit_index, _action_primary_weapon_switch, true, false, false, primary))
         unit_action_weapon_ready(unit_index, 226, true, false, primary);
 }
 
 // @address 0x394cc8 ?unit_action_weapon_switch_finished@@YAXJW4e_action@@@Z
 void unit_action_weapon_switch_finished(long unit_index, e_action action_type)
 {
-    bool primary = action_type == 54;
-    if (unit_action_weapon_put_away(unit_index, 54, true, false, false, primary))
+    bool primary = action_type == _action_primary_weapon_switch;
+    if (unit_action_weapon_put_away(unit_index, _action_primary_weapon_switch, true, false, false, primary))
         unit_action_weapon_ready(unit_index, 226, false, false, primary);
 }
 
@@ -288,7 +290,7 @@ bool unit_action_weapon_put_away(long unit_index, long action, bool immediate, b
     if (weapon_index != -1)
     {
         long animation = primary_weapon ? 39 : 467;
-        c_animation_channel *channel = motor_animation_resource_get_channel(unit_index, (e_motor_resource)(primary_weapon ? 2 : 3));
+        c_animation_channel *channel = motor_animation_resource_get_channel(unit_index, (e_motor_resource)(primary_weapon ? _motor_resource_primary_impulse : _motor_resource_secondary_impulse));
         if (channel->m_impulse_name == animation && !immediate)
         {
             result = false;
@@ -325,7 +327,7 @@ bool unit_action_weapon_put_away(long unit_index, long action, bool immediate, b
             else
             {
                 c_motor_request request;
-                request.setup_weapon_animation((e_action)action, animation, primary_weapon ? 0 : 3, k_standard_interpolation_time);
+                request.setup_weapon_animation((e_action)action, animation, primary_weapon ? k_unit_animation_current_weapon_config : k_unit_animation_secondary_weapon_only, k_standard_interpolation_time);
                 request.set_force(true);
                 result = !motor_system_submit(unit_index, &request);
             }
@@ -402,7 +404,7 @@ bool unit_action_weapon_reaction_submit_helper(long unit_index, const action_req
     }
     c_motor_request request;
     request.setup_weapon_animation((e_action)index, animation, config, interpolation);
-    return motor_system_submit(unit_index, &request) != 0;
+    return motor_system_submit(unit_index, &request) != _motor_failed;
 }
 
 // @address 0x394f10 unit_action_weapon_reaction_finished
@@ -1087,7 +1089,7 @@ bool action_stow_submit(long unit_index, const action_request *request)
 {
     c_motor_request motor;
     motor.setup_weapon_stow(_action_stow);
-    return motor_system_submit(unit_index, &motor) != 0;
+    return motor_system_submit(unit_index, &motor) != _motor_failed;
 }
 
 bool action_draw_submit(long unit_index, const action_request *request)
@@ -1098,7 +1100,7 @@ bool action_draw_submit(long unit_index, const action_request *request)
     if (current_weapon_index == -1 || unit->unit.weapon_object_indices[current_weapon_index] != 0) {
         c_motor_request motor;
         motor.setup_weapon_draw((e_action)request->type, request->weapon_draw.to_weapon_up, false);
-        result = motor_system_submit(unit_index, &motor) != 0;
+        result = motor_system_submit(unit_index, &motor) != _motor_failed;
     }
     return result;
 }
@@ -1334,13 +1336,13 @@ void unit_action_weapon_ready(long unit_index, long desired_mode, bool immediate
                     if (overheated)
                     {
                         c_motor_request request;
-                        request.setup_weapon_animation(_action_none, primary_weapon ? 114 : 466, primary_weapon ? 0 : 3, k_standard_interpolation_time);
+                        request.setup_weapon_animation(_action_none, primary_weapon ? 114 : 466, primary_weapon ? k_unit_animation_current_weapon_config : k_unit_animation_secondary_weapon_only, k_standard_interpolation_time);
                         submitted = motor_system_submit(unit_index, &request) == _motor_persistent;
                     }
                     if (!submitted)
                     {
                         c_motor_request request;
-                        request.setup_weapon_animation(_action_none, primary_weapon ? 38 : 465, primary_weapon ? 0 : 3, k_standard_interpolation_time);
+                        request.setup_weapon_animation(_action_none, primary_weapon ? 38 : 465, primary_weapon ? k_unit_animation_current_weapon_config : k_unit_animation_secondary_weapon_only, k_standard_interpolation_time);
                         motor_system_submit(unit_index, &request);
                     }
                 }
@@ -1535,7 +1537,7 @@ bool throw_grenade_submit(long unit_index, const action_request *request)
                     {
                         long effect_storage;
                         c_tag_index *effect = new (&effect_storage) c_tag_index(grenades->throwing_effect.index);
-                        effect_new_from_object(*effect, 0, 0, unit_index, 0.0f, 0.0f, 0, 0, 1);
+                        effect_new_from_object(*effect, 0, 0, unit_index, 0.0f, 0.0f, 0, 0, _effect_deterministic);
                     }
                     simulation_action_unit_grenade_initiate(unit_index, unit->unit.current_grenade_index);
                     result = true;
@@ -1562,8 +1564,8 @@ bool unit_action_weapon_trade_submit(long unit_index, const action_request *requ
         {
             switch (program)
             {
-            case 0:
-            case 1:
+            case _motor_program_biped_ground:
+            case _motor_program_biped_airborne:
             {
                 real_vector3d forward;
                 real_point3d player_head_position;
@@ -1577,9 +1579,9 @@ bool unit_action_weapon_trade_submit(long unit_index, const action_request *requ
                 facing_checked = true;
                 break;
             }
-            case 3:
-            case 6:
-            case 9:
+            case _motor_program_biped_vehicle:
+            case _motor_program_biped_bunker:
+            case _motor_program_biped_posture:
                 trade = true;
                 break;
             }
@@ -1597,7 +1599,7 @@ bool unit_action_weapon_trade_submit(long unit_index, const action_request *requ
                 drop_request.type = _action_primary_weapon_drop;
                 drop_request.weapon_drop.dont_ready_next_weapon = true;
                 unit_action_weapon_drop_submit(unit_index, &drop_request);
-                result = ::unit_add_weapon_to_inventory(player_unit_index, weapon_index, (::e_weapon_addition_method)4);
+                result = ::unit_add_weapon_to_inventory(player_unit_index, weapon_index, (::e_weapon_addition_method)_unit_add_weapon_swap_for_primary_weapon);
                 if (result)
                 {
                     bool traded = false;
@@ -1605,7 +1607,7 @@ bool unit_action_weapon_trade_submit(long unit_index, const action_request *requ
                     {
                         if (weapon_actions_ready_weapon_get(player_weapon_index)->inventory_state != 0)
                             unit_force_drop_weapon(player_unit_index, player_weapon_index, false, 0);
-                        traded = ::unit_add_weapon_to_inventory(unit_index, player_weapon_index, (::e_weapon_addition_method)3);
+                        traded = ::unit_add_weapon_to_inventory(unit_index, player_weapon_index, (::e_weapon_addition_method)_unit_add_weapon_as_primary_weapon);
                     }
                     if (unit->unit.actor_index != NONE)
                     {
@@ -1623,7 +1625,7 @@ bool unit_action_weapon_trade_submit(long unit_index, const action_request *requ
                 }
                 else
                 {
-                    ::unit_add_weapon_to_inventory(unit_index, weapon_index, (::e_weapon_addition_method)3);
+                    ::unit_add_weapon_to_inventory(unit_index, weapon_index, (::e_weapon_addition_method)_unit_add_weapon_as_primary_weapon);
                 }
             }
         }

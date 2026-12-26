@@ -118,6 +118,7 @@ struct utf8;
 #include "sound/sound_cache_file_gestalt.h"
 #include "networking/transport/transport_security_globals.h"
 #include "memory/datum_index.h"
+#include "interface/user_interface_timespan_format_types.h"
 
 // Element handles of the experience-rank icons by rank and grade (-1 where a rank has no icon at that grade).
 // @address 0x7e97c0 g_experience_rank_icon_element_handles
@@ -174,10 +175,10 @@ real_argb_color *get_tint_color(int tint_color_type, int change_color_index, rea
     const real_argb_color &default_color = global_real_argb_colors[_global_color_white];
     *tint_color = default_color;
 #if !defined(_XBOX) || defined(__clang__)
-    if ((tint_color_type == 0 || tint_color_type == 2) && change_color_index == k_old_white) change_color_index = 2;
+    if ((tint_color_type == _tint_color_type_text_widget_player || tint_color_type == _tint_color_type_bitmap_widget_player) && change_color_index == k_old_white) change_color_index = 2;
     // Player text and plate backgrounds have separate tints. Keep team tints untouched.
-    if ((tint_color_type == 0 || tint_color_type == 2) && player_color_needs_custom_tint(change_color_index)) {
-        const bool text = tint_color_type == 0;
+    if ((tint_color_type == _tint_color_type_text_widget_player || tint_color_type == _tint_color_type_bitmap_widget_player) && player_color_needs_custom_tint(change_color_index)) {
+        const bool text = tint_color_type == _tint_color_type_text_widget_player;
         if (text) {
             tint_color->rgb.red = tint_color->rgb.green = tint_color->rgb.blue = change_color_index == k_zombie ? 0.0f : 1.0f;
         } else {
@@ -189,10 +190,10 @@ real_argb_color *get_tint_color(int tint_color_type, int change_color_index, rea
     if (definition && definition->tint_colors.count > 0) {
         s_tint_color_list *list = (s_tint_color_list *)definition->tint_colors.address;
         switch (tint_color_type) {
-        case 0: break;
-        case 1: list += 1; break;
-        case 2: list += 2; break;
-        case 3: list += 3; break;
+        case _tint_color_type_text_widget_player: break;
+        case _tint_color_type_text_widget_team: list += 1; break;
+        case _tint_color_type_bitmap_widget_player: list += 2; break;
+        case _tint_color_type_bitmap_widget_team: list += 3; break;
         // match: 0x49be00: __assume(0) keeps the 4-case jump table instead of compare chains
         default: __assume(0);
         }
@@ -523,13 +524,13 @@ extern "C" long user_interface_get_player_appearance_biped(const s_player_appear
             const char *object_name = 0;
             const char *squad_name = 0;
             long starting_location_name = NONE;
-            if (player_appearance->player_model_choice == 0)
+            if (player_appearance->player_model_choice == _player_model_choice_spartan)
             {
                 object_name = shared_globals->characters[0].object_name;
                 squad_name = shared_globals->characters[0].squad_name;
                 starting_location_name = shared_globals->characters[0].starting_location_name;
             }
-            else if (player_appearance->player_model_choice == 1)
+            else if (player_appearance->player_model_choice == _player_model_choice_elite)
             {
                 object_name = shared_globals->characters[1].object_name;
                 squad_name = shared_globals->characters[1].squad_name;
@@ -831,32 +832,32 @@ extern "C" bool user_interface_get_timespan_string(long length_in_seconds, long 
     long minutes = (length_in_seconds / 60) % 60;
     long remainder = length_in_seconds % 60;
     c_static_wchar_string<1024> format_string;
-    if (format == 0 && days == 0)
-        format = 1;
-    if (format == 1 && hours == 0)
-        format = 2;
-    if (format == 2 && minutes == 0)
-        format = 3;
+    if (format == _user_interface_timespan_format_days_hours_minutes_seconds && days == 0)
+        format = _user_interface_timespan_format_hours_minutes_seconds;
+    if (format == _user_interface_timespan_format_hours_minutes_seconds && hours == 0)
+        format = _user_interface_timespan_format_minutes_seconds;
+    if (format == _user_interface_timespan_format_minutes_seconds && minutes == 0)
+        format = _user_interface_timespan_format_seconds;
     switch (format) {
-    case 0:
+    case _user_interface_timespan_format_days_hours_minutes_seconds:
         if (user_interface_utilities_global_string_get(_string_id_global__date_format_days_hours_minutes_seconds, &format_string)) {
             text->print(format_string.get_string(), days, hours, minutes, remainder);
             result = true;
         }
         break;
-    case 1:
+    case _user_interface_timespan_format_hours_minutes_seconds:
         if (user_interface_utilities_global_string_get(_string_id_global__date_format_hours_minutes_seconds, &format_string)) {
             text->print(format_string.get_string(), hours, minutes, remainder);
             result = true;
         }
         break;
-    case 2:
+    case _user_interface_timespan_format_minutes_seconds:
         if (user_interface_utilities_global_string_get(_string_id_global__date_format_minutes_seconds, &format_string)) {
             text->print(format_string.get_string(), minutes, remainder);
             result = true;
         }
         break;
-    case 3:
+    case _user_interface_timespan_format_seconds:
         if (user_interface_utilities_global_string_get(_string_id_global__date_format_seconds, &format_string)) {
             text->print(format_string.get_string(), remainder);
             result = true;

@@ -34,7 +34,7 @@ public:
         do
         {
             --count;
-            m_systems[index].state = 0;
+            m_systems[index].state = _system_state_none;
             m_systems[index].reference_count = 0;
             m_systems[index].buffer = 0;
             m_systems[index].buffer_length = 0;

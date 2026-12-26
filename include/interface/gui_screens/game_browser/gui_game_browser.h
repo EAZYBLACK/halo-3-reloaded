@@ -4,7 +4,13 @@
 #include "interface/c_gui_screen_widget.h"
 #include "interface/user_interface_messages.h"
 
-enum e_browser_type { _browse_system_link = 0 };
+enum e_browser_type
+{
+    _browse_system_link = 0,
+    _browse_friends,
+    _browse_xbox_live,
+    k_number_of_game_browser_types
+};
 
 class c_gui_game_browser : public c_gui_screen_widget
 {

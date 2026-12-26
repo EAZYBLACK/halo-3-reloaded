@@ -56,8 +56,19 @@ enum e_animation_state {
     k_number_of_animation_states
 };
 
-enum e_widget_anchoring {
-    _anchor_UNUSED = 0
+enum e_widget_anchoring
+{
+    _anchor_UNUSED = 0,
+    _anchor_center,
+    _anchor_top,
+    _anchor_bottom,
+    _anchor_left,
+    _anchor_right,
+    _anchor_top_left,
+    _anchor_top_right,
+    _anchor_bottom_right,
+    _anchor_bottom_left,
+    k_number_of_widget_anchor_settings
 };
 
 enum e_authored_ui_aspect_ratio {

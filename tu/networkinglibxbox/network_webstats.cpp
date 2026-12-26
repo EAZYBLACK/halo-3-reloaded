@@ -51,7 +51,7 @@ struct s_upload_response
 // 0x95f68
 void network_webstats_update(void)
 {
-  if (g_webstats_globals_initialized && !update_lsp() && g_webstats_globals.upload_ready != 0) {
+  if (g_webstats_globals_initialized && !update_lsp() && g_webstats_globals.upload_ready != _webstats_state_none) {
     upload_failed(false);
   }
 }
@@ -63,7 +63,7 @@ void network_webstats_initialize(void)
     g_webstats_globals.disabled = false;
     g_webstats_globals.upload_buffer_count = 0;
     memset(&g_webstats_globals.upload_file, 0, sizeof(g_webstats_globals.upload_file));
-    g_webstats_globals.upload_ready = 0;
+    g_webstats_globals.upload_ready = _webstats_state_none;
     g_webstats_globals.connection_token = -1;
     g_webstats_globals.upload_fail_count = 0;
     g_webstats_globals.initial_timeout_seconds = 0;
@@ -109,7 +109,7 @@ bool network_webstats_submit_buffer(e_online_lsp_service_type service_type, cons
 {
     bool success = false;
     if (g_webstats_globals_initialized) {
-        if (g_webstats_globals.upload_ready == 0 && !g_webstats_globals.disabled) {
+        if (g_webstats_globals.upload_ready == _webstats_state_none && !g_webstats_globals.disabled) {
             long scratch_size = 307200;
             char scratch_buffer[307200];
             if (network_webstats_runtime_data_compress(buffer, buffer_size, &g_webstats_globals.upload_buffer,
@@ -126,8 +126,8 @@ bool network_webstats_submit_buffer(e_online_lsp_service_type service_type, cons
                 g_webstats_globals.upload_fail_count = 0;
                 g_webstats_globals.initial_timeout_seconds = -1;
                 g_webstats_globals.timeout_time = -1;
-                g_webstats_globals.service_type = 3;
-                g_webstats_globals.upload_ready = 1;
+                g_webstats_globals.service_type = _online_lsp_service_type_webstats;
+                g_webstats_globals.upload_ready = _webstats_state_buffer_ready_for_upload;
                 success = true;
             } else {
                 success = true;
@@ -204,10 +204,10 @@ void upload_failed(bool force_reset)
 
 void upload_complete(void)
 {
-  if (g_webstats_globals.upload_ready == 4) {
+  if (g_webstats_globals.upload_ready == _webstats_state_file_ready_for_upload) {
     file_close(&g_webstats_globals.upload_file);
   }
-  g_webstats_globals.upload_ready = 0;
+  g_webstats_globals.upload_ready = _webstats_state_none;
 }
 
 bool upload_step_is_taking_too_long(void)
@@ -219,8 +219,8 @@ bool upload_step_is_taking_too_long(void)
 bool update_lsp(void)
 {
     bool success = false;
-    if (g_webstats_globals.upload_ready != 0) {
-        if (g_webstats_globals.upload_ready == 1 || g_webstats_globals.upload_ready == 4) {
+    if (g_webstats_globals.upload_ready != _webstats_state_none) {
+        if (g_webstats_globals.upload_ready == _webstats_state_buffer_ready_for_upload || g_webstats_globals.upload_ready == _webstats_state_file_ready_for_upload) {
             if (upload_step_is_taking_too_long()) {
                 upload_failed(false);
             } else if (g_webstats_globals.connection_token == -1) {

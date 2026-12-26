@@ -48,6 +48,8 @@
 #include "interface/gui_screen_pregame_lobby_externs.h"
 #include "interface/gui_widget_hierarchy.h"
 #include "tag_files/string_ids.h"
+#include "interface/gui_screens/campaign/gui_screen_campaign_select_difficulty.h"
+#include "interface/gui_screens/campaign/gui_screen_campaign_select_level.h"
 
 class c_message;
 struct s_data_array;
@@ -257,7 +259,7 @@ bool c_gui_screen_pregame_lobby_campaign::handle_list_item_chosen(
                     long name = m_name;
                     e_controller_index controller = message->m_controller;
                     e_window_index window = get_render_window();
-                    new (load) c_load_campaign_select_level_screen_message(controller, window, name, 1, campaign_id, map_id);
+                    new (load) c_load_campaign_select_level_screen_message(controller, window, name, _campaign_level_setup_mode_lobby, campaign_id, map_id);
                     load->set_parent_screen_index(m_screen_index);
                     ::user_interface_messaging_post(load);
                 }
@@ -275,7 +277,7 @@ bool c_gui_screen_pregame_lobby_campaign::handle_list_item_chosen(
                     e_campaign_difficulty_level difficulty = user_interface_game_settings_get_campaign_difficulty();
                     e_window_index window = get_render_window();
                     new (load) c_load_campaign_select_difficulty_screen_message(
-                        controller, window, name, 2, _campaign_id_default, _map_id_none, difficulty);
+                        controller, window, name, _campaign_difficulty_setup_mode_lobby, _campaign_id_default, _map_id_none, difficulty);
                     load->set_parent_screen_index(m_screen_index);
                     ::user_interface_messaging_post(load);
                 }
@@ -419,7 +421,7 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long current_milliseco
         c_gui_screen_widget *screen = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _string_id_gui__in_progress));
         if (screen && !screen->transitioning_out() && gui_screen_pregame_lobby_campaign_milliseconds() - m_progress_dialog_start_time_milliseconds >= 3000)
         {
-            screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+            screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             m_progress_dialog_start_time_milliseconds = 0;
         }
     }

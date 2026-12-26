@@ -9,6 +9,7 @@
 enum e_map_file_index { _first_ui_cached_map_file, k_cached_map_files_count = 15, k_maximum_cached_map_files_count = 16 };
 enum e_cache_file_shared_file_type { _shared_file_mainmenu, _shared_file_multiplayer, _shared_file_campaign };
 enum { NONE = -1, _async_category_none, _async_priority_blocking_generic, simple_yield_function };
+enum { _cache_file_not_loaded, _cache_file_pending, _cache_file_loading, _cache_file_loaded, _cache_file_failed_to_load };
 using FILETIME = int;
 struct c_synchronized_long {
     long value;

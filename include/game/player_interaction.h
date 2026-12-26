@@ -3,6 +3,23 @@
 
 #include <stddef.h>
 
+// values of s_player_interaction::type
+enum e_player_interaction
+{
+    _player_interaction_none = 0,
+    _player_interaction_pick_up_weapon,
+    _player_interaction_pick_up_equipment,
+    _player_interaction_touch_device,
+    _player_interaction_evict_from_vehicle,
+    _player_interaction_enter_vehicle,
+    _player_interaction_banned_vehicle_entrance,
+    _player_interaction_trade_weapon,
+    _player_interaction_board_vehicle,
+    _player_interaction_pick_up_multiplayer_weapon,
+    _player_interaction_flip_vehicle,
+    k_player_interaction_count
+};
+
 struct s_player_interaction
 {
     unsigned short type;

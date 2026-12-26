@@ -72,7 +72,7 @@ e_network_read_result c_simulation_event_handler::read_incoming_event(
     c_bitstream *packet)
 {
     void *payload = 0;
-    long result = 0;
+    long result = _network_read_result_ok;
     if (event_type >= 0 && event_type < m_type_collection->get_event_definition_count()) {
         c_simulation_event_definition *definition = m_type_collection->get_event_definition((e_simulation_event_type)event_type);
         long payload_size = definition->payload_size();
@@ -87,14 +87,14 @@ e_network_read_result c_simulation_event_handler::read_incoming_event(
                     block->block_data = payload;
                     payload = 0;
                 } else {
-                    result = 3;
+                    result = _network_read_result_corrupt;
                 }
             } else {
-                result = 2;
+                result = _network_read_result_discard;
             }
         }
     } else {
-        result = 3;
+        result = _network_read_result_corrupt;
     }
     if (payload) {
         ::network_heap_free_block((void *)(payload));

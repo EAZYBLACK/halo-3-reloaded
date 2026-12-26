@@ -93,6 +93,17 @@ void __tls_set_g_user_widget_allocator_2(void *new_address);
 void __tls_set_g_user_widget_allocator_3(void *new_address);
 void __tls_set_g_chud_persistent_global_data_allocator(void *new_address);
 #include "cache/restricted_memory_regions.h"
+
+enum e_chud_skin_type
+{
+    _chud_skin_type_default = 0,
+    _chud_skin_type_dervish,
+    _chud_skin_type_monitor,
+    _chud_skin_type_multiplayer_ffa,
+    _chud_skin_type_multiplayer_red_team,
+    _chud_skin_type_multiplayer_blue_team,
+    k_chud_skin_type_count
+};
 // Specialization is owned by chud.cpp; declare it before allocator users.
 template<>
 void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),

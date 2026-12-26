@@ -45,6 +45,7 @@
 #include "objects/object_node_matrices_inline.h"
 #include "memory/data_absolute_index.h"
 #include "cache/render_model_region_types.h"
+#include "effects/effect_deterministic_types.h"
 // @address 0x252c08 ?__tls_set_g_havok_proxy_data_allocator@@YAXPAX@Z
 
 typedef object_render_state muffins_render_state;
@@ -287,7 +288,7 @@ void muffin_check_for_delete(long muffin_datum_index)
     if (object_index != -1)
     {
         object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_all);
-        if (object_get_type(object_index) == 0 && (bool)((object->damage_flags >> _object_dead_bit) & 1))
+        if (object_get_type(object_index) == _object_type_biped && (bool)((object->damage_flags >> _object_dead_bit) & 1))
         {
             float time = game_ticks_to_seconds((float)(tls_game_time_globals()->time - object->last_motion_time));
             if (time > 10.0f)
@@ -372,13 +373,13 @@ extern "C" void muffin_kill_muffin(s_muffin *piece, s_muffin_datum *muffin,
             {
                 ::effect_new_attached_from_marker_name(piece_definition->death_effect.index, 0, 0, muffin->object_index,
                     (unsigned short)piece->attached_node_index, piece->marker_name, 1.0f, 1.0f, 0,
-                    0, 0, 0);
+                    0, 0, _effect_not_deterministic);
                 return;
             }
             if ((piece->flags & 0x10) != 0)
             {
                 effect_new_from_point_vector(piece_definition->death_effect.index, &piece->fixed_world_to_muffin_matrices[0].position,
-                    &piece->fixed_world_to_muffin_matrices[0].rotation.forward, &piece->fixed_world_to_muffin_matrices[0].rotation.forward, 1, 0, 0, 0);
+                    &piece->fixed_world_to_muffin_matrices[0].rotation.forward, &piece->fixed_world_to_muffin_matrices[0].rotation.forward, _match_all_markers, _effect_not_deterministic, 0, 0);
             }
         }
     }

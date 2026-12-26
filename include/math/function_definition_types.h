@@ -58,8 +58,8 @@ private:
         long size;
         switch (type)
         {
-        case 4: size = 16; break;
-        case 7: size = 24; break;
+        case c_function_definition::_function_type_linear: size = 16; break;
+        case c_function_definition::_function_type_spline: size = 24; break;
         default: size = 36; break;
         }
         return size;

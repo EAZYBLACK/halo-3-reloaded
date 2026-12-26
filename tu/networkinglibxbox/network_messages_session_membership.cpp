@@ -28,6 +28,8 @@
 #include "networking/network_globals.h"
 #include "cseries/cseries.h"
 #include "networking/session/network_session_peer_properties_status_flags_types.h"
+#include "networking/session/network_session_peer_state_types.h"
+#include "shell/shell_types.h"
 
 // the 64-bit window internals (no name in the March 2007 build)
 
@@ -126,11 +128,11 @@ bool c_network_message_membership_update::decode(c_bitstream *packet, long messa
             peer->peer_index = packet->read_integer("peer-index", 4);
             peer->peer_update_type = packet->read_integer("peer-update-type", 1);
             valid = valid && peer->peer_index >= 0 && peer->peer_index < 16;
-            valid = valid && peer->peer_update_type >= 0 && peer->peer_update_type < 2;
-            if (peer->peer_update_type == 1)
+            valid = valid && peer->peer_update_type >= 0 && peer->peer_update_type < k_network_peer_update_type_count;
+            if (peer->peer_update_type == _network_peer_update_type_set)
             {
                 peer->peer_connection_state = packet->read_integer("peer-connection-state", 4);
-                valid = valid && peer->peer_connection_state >= 0 && peer->peer_connection_state < 9;
+                valid = valid && peer->peer_connection_state >= 0 && peer->peer_connection_state < k_network_session_peer_state_count;
                 peer->peer_info_updated = packet->read_bool("peer-info-updated");
                 if (peer->peer_info_updated)
                 {
@@ -160,7 +162,7 @@ bool c_network_message_membership_update::decode(c_bitstream *packet, long messa
                     {
                         peer->properties_update.peer_map_status = packet->read_integer("peer-map-status", 3);
                         peer->properties_update.peer_map_progress_percentage = packet->read_integer("peer-map-progress-percentage", 7);
-                        valid = valid && peer->properties_update.peer_map_status >= 0 && peer->properties_update.peer_map_status < 5;
+                        valid = valid && peer->properties_update.peer_map_status >= 0 && peer->properties_update.peer_map_status < k_network_session_map_status_count;
                         valid = valid && peer->properties_update.peer_map_progress_percentage >= 0 && peer->properties_update.peer_map_progress_percentage <= 100;
                     }
                     peer->properties_update.peer_game_instance_updated = packet->read_bool("peer-game-instance-updated");
@@ -218,8 +220,8 @@ bool c_network_message_membership_update::decode(c_bitstream *packet, long messa
             player->player_index = packet->read_integer("player-index", 4);
             player->player_update_type = packet->read_integer("update-type", 1);
             valid = valid && player->player_index >= 0 && player->player_index < 16;
-            valid = valid && player->player_update_type >= 0 && player->player_update_type < 2;
-            if (player->player_update_type == 1)
+            valid = valid && player->player_update_type >= 0 && player->player_update_type < k_network_player_update_type_count;
+            if (player->player_update_type == _network_player_update_type_set)
             {
                 player->player_location_updated = packet->read_bool("player-location-updated");
                 if (player->player_location_updated)
@@ -346,7 +348,7 @@ bool c_network_message_peer_properties::decode(c_bitstream *packet, long message
     valid = valid && out->properties.connectivity_badness_rating >= 0 && out->properties.connectivity_badness_rating <= 100;
     valid = valid && out->properties.host_badness_rating >= 0 && out->properties.host_badness_rating <= 100;
     valid = valid && out->properties.client_badness_rating >= 0 && out->properties.client_badness_rating <= 100;
-    valid = valid && out->properties.peer_map_status >= 0 && out->properties.peer_map_status < 5;
+    valid = valid && out->properties.peer_map_status >= 0 && out->properties.peer_map_status < k_network_session_map_status_count;
     valid = valid && out->properties.peer_map_progress_percentage >= 0 && out->properties.peer_map_progress_percentage <= 100;
     valid = valid && (((out->properties.flags.get_unsafe() & ~0x1ffff) == 0) & FLAG(_network_session_peer_properties_status_game_stats_written_bit));
     return valid;
@@ -391,7 +393,7 @@ bool c_network_message_player_add::decode(c_bitstream *packet, long message_stor
     message->player_voice_settings = packet->read_integer("player-voice", 32);
     success = success && !bitstream_overflowed(packet);
     success = success && message->user_index >= 0 && message->user_index < 4;
-    success = success && message->controller_index >= 0 && message->controller_index < 4;
+    success = success && message->controller_index >= 0 && message->controller_index < k_number_of_controllers;
     return success;
 }
 
@@ -435,7 +437,7 @@ bool c_network_message_player_properties::decode(c_bitstream *packet, long messa
     message->player_voice_settings = packet->read_integer("player-voice", 32);
     success = success && !bitstream_overflowed(packet);
     success = success && message->user_index >= 0 && message->user_index < 4;
-    success = success && message->controller_index >= 0 && message->controller_index < 4;
+    success = success && message->controller_index >= 0 && message->controller_index < k_number_of_controllers;
     return success;
 }
 
@@ -462,7 +464,7 @@ void c_network_message_membership_update::encode(c_bitstream *packet, long messa
         const s_network_message_membership_update_peer *peer = &message->peer_updates[peer_index];
         packet->write_integer("peer-index", peer->peer_index, 4);
         packet->write_integer("peer-update-type", peer->peer_update_type, 1);
-        if (peer->peer_update_type == 1)
+        if (peer->peer_update_type == _network_peer_update_type_set)
         {
             packet->write_integer("peer-connection-state", peer->peer_connection_state, 4);
             packet->write_bool("peer-info-updated", peer->peer_info_updated);
@@ -539,7 +541,7 @@ void c_network_message_membership_update::encode(c_bitstream *packet, long messa
         const s_network_message_membership_update_player *player = &message->player_updates[player_index];
         packet->write_integer("player-index", player->player_index, 4);
         packet->write_integer("update-type", player->player_update_type, 1);
-        if (player->player_update_type == 1)
+        if (player->player_update_type == _network_player_update_type_set)
         {
             packet->write_bool("player-location-updated", player->player_location_updated);
             if (player->player_location_updated)

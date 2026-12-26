@@ -66,27 +66,6 @@ public:
     bool next() { return object_iterator_next_with_match_flags_internal(); }
 };
 
-enum e_dynamic_spawn_influencer_type
-{
-    _spawn_influencer_type_enemy_forbid = 0,
-    _spawn_influencer_type_enemy_bias,
-    _spawn_influencer_type_ally_bias,
-    _spawn_influencer_type_selected_ally_bias,
-    _spawn_influencer_type_dead_teammate,
-    _spawn_influencer_type_respawn_zone,
-    _spawn_influencer_type_weapon,
-    _spawn_influencer_type_vehicle,
-    _spawn_influencer_type_projectile,
-    _spawn_influencer_type_equipment,
-    _spawn_influencer_type_koth_hill,
-    _spawn_influencer_type_oddball,
-    _spawn_influencer_type_ctf_flag_away,
-    _spawn_influencer_type_territory_ally,
-    _spawn_influencer_type_territory_enemy,
-    _spawn_influencer_type_infection_safe_zone_human,
-    _spawn_influencer_type_infection_safe_zone_zombie,
-    _spawn_influencer_type_vip,
-};
 
 static __forceinline void spawn_influencer_copy_vector3d(const real_vector3d *source, real_vector3d *destination) { *destination = *source; }
 
@@ -216,7 +195,7 @@ extern "C" bool game_engine_spawn_influencer_test_point(const real_point3d *poin
     *out_percentage_of_nominal_weight = 0.0f;
     switch (influencer->shape)
     {
-    case 0:
+    case _spawn_influencer_shape_cylinder:
         {
             float distance;
             result = ::collision_point_in_cylinder(point, &influencer->transform,
@@ -226,13 +205,13 @@ extern "C" bool game_engine_spawn_influencer_test_point(const real_point3d *poin
                 game_engine_spawn_influencer_distance_weight(influencer, distance, out_percentage_of_nominal_weight);
         }
         break;
-    case 1:
+    case _spawn_influencer_shape_pill:
         result = ::collision_point_in_pill(point, &influencer->transform,
             influencer->full_weight_radius, influencer->falloff_radius, (float *)(0));
         if (result)
             *out_percentage_of_nominal_weight = 1.0f;
         break;
-    case 2:
+    case _spawn_influencer_shape_cone:
         {
             real_vector3d axis;
             float distance;
@@ -246,13 +225,13 @@ extern "C" bool game_engine_spawn_influencer_test_point(const real_point3d *poin
                 game_engine_spawn_influencer_distance_weight(influencer, distance, out_percentage_of_nominal_weight);
         }
         break;
-    case 3:
+    case _spawn_influencer_shape_box:
         result = ::collision_point_in_box(point, &influencer->transform,
             influencer->full_weight_radius, influencer->falloff_radius, influencer->height);
         if (result)
             *out_percentage_of_nominal_weight = 1.0f;
         break;
-    case 4:
+    case _spawn_influencer_shape_sphere:
         result = ::collision_point_in_sphere(
             point, &influencer->transform.position, influencer->full_weight_radius);
         if (result)
@@ -398,7 +377,7 @@ bool game_engine_spawn_influencer_build(e_dynamic_spawn_influencer_type type, lo
     bool result = false;
     memset(out_influencer, 0, sizeof(*out_influencer));
     out_influencer->type = (unsigned char)type;
-    out_influencer->team_designator = 8;
+    out_influencer->team_designator = _multiplayer_team_designator_neutral;
     if (object_index != NONE)
         object_get_world_matrix(object_index, &out_influencer->transform);
     else
@@ -579,7 +558,7 @@ bool game_engine_build_player_spawn_influencer(
     spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.forward, &out_influencer->transform.forward);
     spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.left, &out_influencer->transform.left);
     spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.up, &out_influencer->transform.up);
-    out_influencer->shape = 0;
+    out_influencer->shape = _spawn_influencer_shape_cylinder;
     out_influencer->full_weight_radius = source_influencer->full_weight_radius;
     out_influencer->falloff_radius = source_influencer->falloff_radius;
     out_influencer->height = height;
@@ -607,7 +586,7 @@ bool game_engine_build_netgame_goal_spawn_influencer(
     spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.forward, &out->transform.forward);
     spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.left, &out->transform.left);
     spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.up, &out->transform.up);
-    out->shape = 0;
+    out->shape = _spawn_influencer_shape_cylinder;
     out->full_weight_radius = influence->full_weight_radius;
     out->falloff_radius = influence->falloff_radius;
     out->height = height;
@@ -722,7 +701,7 @@ bool game_engine_build_projectile_spawn_influencer(long object_index, s_dynamic_
                 point_from_line3d(&out_influencer->transform.position, &velocity, distance * 0.5f, &out_influencer->transform.position);
             }
             result = true;
-            out_influencer->shape = 1;
+            out_influencer->shape = _spawn_influencer_shape_pill;
             out_influencer->full_weight_radius = influence->collision_cylinder_radius;
             out_influencer->falloff_radius = distance;
             out_influencer->raw_weight = influence->weight;
@@ -742,17 +721,17 @@ bool game_engine_build_equipment_spawn_influencer(long object_index, struct s_dy
         {
             switch (p->shape)
             {
-            case 1: out_influencer->shape = 4; out_influencer->full_weight_radius = p->boundary_width_or_radius; out_influencer->raw_weight = inf->weight; result = true; break;
-            case 2:
-            out_influencer->shape = 0;
+            case _shape_sphere: out_influencer->shape = _spawn_influencer_shape_sphere; out_influencer->full_weight_radius = p->boundary_width_or_radius; out_influencer->raw_weight = inf->weight; result = true; break;
+            case _shape_cylinder:
+            out_influencer->shape = _spawn_influencer_shape_cylinder;
             out_influencer->falloff_radius = p->boundary_width_or_radius;
             out_influencer->full_weight_radius = p->boundary_width_or_radius;
             out_influencer->height = p->boundary_positive_height + fabsf(p->boundary_negative_height);
             out_influencer->raw_weight = inf->weight;
             result = true;
             break;
-            case 3:
-            out_influencer->shape = 3;
+            case _shape_box:
+            out_influencer->shape = _spawn_influencer_shape_box;
             out_influencer->full_weight_radius = p->boundary_width_or_radius;
             out_influencer->falloff_radius = p->boundary_box_length;
             out_influencer->height = p->boundary_positive_height + fabsf(p->boundary_negative_height);
@@ -786,7 +765,7 @@ static __forceinline bool game_engine_spawn_influencer_build_player_influencer(
     bool result = false;
     memset(influencer, 0, sizeof(*influencer));
     influencer->type = (unsigned char)type;
-    influencer->team_designator = 8;
+    influencer->team_designator = _multiplayer_team_designator_neutral;
     if (object_index != -1)
         ::object_get_world_matrix(object_index, &influencer->transform);
     else
@@ -942,8 +921,8 @@ static __forceinline bool game_engine_spawn_influencer_build_projectile(long obj
 {
     bool result = false;
     memset(influencer, 0, sizeof(*influencer));
-    influencer->type = 8;
-    influencer->team_designator = 8;
+    influencer->type = _spawn_influencer_type_projectile;
+    influencer->team_designator = _multiplayer_team_designator_neutral;
     if (object_index != -1)
         ::object_get_world_matrix(object_index, &influencer->transform);
     else
@@ -957,7 +936,7 @@ static __forceinline bool game_engine_spawn_influencer_build_object_influencer(l
     bool result = false;
     memset(influencer, 0, sizeof(s_dynamic_spawn_influencer));
     influencer->type = (unsigned char)type;
-    influencer->team_designator = 8;
+    influencer->team_designator = _multiplayer_team_designator_neutral;
     if (object_index != -1)
         ::object_get_world_matrix(object_index, &influencer->transform);
     else
@@ -1230,8 +1209,8 @@ static __forceinline bool game_engine_spawn_influencer_user_build_respawn_zone(l
 {
     bool result = false;
     memset(entry, 0, sizeof(*entry));
-    entry->type = 5;
-    entry->team_designator = 8;
+    entry->type = _spawn_influencer_type_respawn_zone;
+    entry->team_designator = _multiplayer_team_designator_neutral;
     if (object_index != -1)
         ::object_get_world_matrix(object_index, &entry->transform);
     else
@@ -1473,7 +1452,7 @@ bool game_engine_build_weapon_spawn_influencer(long object_index, s_dynamic_spaw
                 real_matrix4x3 *matrix = &out_influencer->transform;
                 matrix4x3_rotation_from_vectors(matrix, &forward, up_vector);
                 matrix->position = position;
-                out_influencer->shape = 2;
+                out_influencer->shape = _spawn_influencer_shape_cone;
                 out_influencer->full_weight_radius = influence->full_weight_range;
                 out_influencer->falloff_radius = influence->falloff_range;
                 out_influencer->height = influence->falloff_cone_radius;
@@ -1535,7 +1514,7 @@ bool game_engine_build_vehicle_spawn_influencer(long object_index, s_dynamic_spa
                 }
                 out_influencer->full_weight_radius = radius;
                 out_influencer->falloff_radius = distance;
-                out_influencer->shape = 1;
+                out_influencer->shape = _spawn_influencer_shape_pill;
                 out_influencer->raw_weight = influence->weight;
                 result = true;
             }
@@ -1553,7 +1532,7 @@ bool game_engine_build_respawn_zone_influencer(long object_index, s_dynamic_spaw
         out_influencer->team_designator = multiplayer->team_designator;
         out_influencer->raw_weight = multiplayer->respawn_weight;
         const c_game_engine *engine = (const c_game_engine *)game_engine_spawn_influencer_current_engine_inline();
-        if (engine->get_type() == 1)
+        if (engine->get_type() == _game_engine_type_ctf)
         {
             e_game_team team = (e_game_team)game_engine_globals->team_designator_to_team_index[multiplayer->team_designator];
             if (game_engine_spawn_influencer_flag_is_at_home(team))
@@ -1565,21 +1544,21 @@ bool game_engine_build_respawn_zone_influencer(long object_index, s_dynamic_spaw
         multiplayer_object_calculate_boundary_geometry(object_index, &geometry, 0);
         switch (multiplayer->shape)
         {
-        case 1:
-            out_influencer->shape = 4;
+        case _shape_sphere:
+            out_influencer->shape = _spawn_influencer_shape_sphere;
             out_influencer->full_weight_radius = geometry.width_or_radius;
             result = true;
             break;
-        case 2:
-            out_influencer->shape = 0;
+        case _shape_cylinder:
+            out_influencer->shape = _spawn_influencer_shape_cylinder;
             memcpy(&out_influencer->transform, &geometry.boundary_transform, sizeof(geometry.boundary_transform));
             out_influencer->full_weight_radius = geometry.width_or_radius;
             out_influencer->falloff_radius = geometry.width_or_radius;
             out_influencer->height = (float)fabs(geometry.negative_height) + geometry.positive_height;
             result = true;
             break;
-        case 3:
-            out_influencer->shape = 3;
+        case _shape_box:
+            out_influencer->shape = _spawn_influencer_shape_box;
             memcpy(&out_influencer->transform, &geometry.boundary_transform, sizeof(geometry.boundary_transform));
             out_influencer->full_weight_radius = geometry.width_or_radius;
             out_influencer->falloff_radius = geometry.box_length;

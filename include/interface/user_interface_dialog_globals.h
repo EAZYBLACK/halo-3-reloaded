@@ -3,6 +3,14 @@
 #include <stddef.h>
 #include "networking/transport/transport_security_types.h"
 
+// values of s_user_interface_networking_globals::last_game_was_started_from_main_menu_mode
+enum e_last_game_was_started_from_main_menu_mode
+{
+    _last_game_was_started_from_main_menu_mode_none = 0,
+    _last_game_was_started_from_main_menu_mode_set,
+    _last_game_was_started_from_main_menu_mode_in_game
+};
+
 struct s_user_interface_networking_globals {
     short minutes_spent_in_current_state;
     short minutes_remaining_in_current_state;

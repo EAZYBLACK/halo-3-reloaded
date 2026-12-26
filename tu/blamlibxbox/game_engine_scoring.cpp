@@ -216,7 +216,7 @@ long game_engine_get_best_player_score(void)
             {
                 if (::game_engine_is_team_active((e_game_team)(unsigned int)team))
                 {
-                    long score = statborg->get_team_stat(team, round_to_win ? 7 : 0);
+                    long score = statborg->get_team_stat(team, round_to_win ? _statborg_entry_rounds_won : _statborg_entry_round_score);
                     if (score > best_score)
                         best_score = score;
                 }
@@ -228,7 +228,7 @@ long game_engine_get_best_player_score(void)
             iterator.begin();
             while (iterator.next())
             {
-                long score = statborg->get_player_stat(iterator.get_index(), round_to_win ? 7 : 0);
+                long score = statborg->get_player_stat(iterator.get_index(), round_to_win ? _statborg_entry_rounds_won : _statborg_entry_round_score);
                 if (score > best_score)
                     best_score = score;
             }
@@ -269,25 +269,25 @@ long game_engine_scoring_compare_players_by_key(long player_index_a, long player
         result = 0;
         break;
     case _game_engine_rank_compare_key_rounds_won:
-        result = statborg->get_player_stat(player_index_b, 7) - statborg->get_player_stat(player_index_a, 7);
+        result = statborg->get_player_stat(player_index_b, _statborg_entry_rounds_won) - statborg->get_player_stat(player_index_a, _statborg_entry_rounds_won);
         break;
     case _game_engine_rank_compare_key_round_score:
-        result = statborg->get_player_stat(player_index_b, 0) - statborg->get_player_stat(player_index_a, 0);
+        result = statborg->get_player_stat(player_index_b, _statborg_entry_round_score) - statborg->get_player_stat(player_index_a, _statborg_entry_round_score);
         break;
     case _game_engine_rank_compare_key_total_score:
-        result = statborg->get_player_stat(player_index_b, 1) - statborg->get_player_stat(player_index_a, 1);
+        result = statborg->get_player_stat(player_index_b, _statborg_entry_total_score) - statborg->get_player_stat(player_index_a, _statborg_entry_total_score);
         break;
     case _game_engine_rank_compare_key_kills:
         if (building_list_for_display)
-            result = statborg->get_player_stat(player_index_b, 2) - statborg->get_player_stat(player_index_a, 2);
+            result = statborg->get_player_stat(player_index_b, _statborg_entry_kills) - statborg->get_player_stat(player_index_a, _statborg_entry_kills);
         break;
     case _game_engine_rank_compare_key_deaths:
         if (building_list_for_display)
-            result = statborg->get_player_stat(player_index_a, 3) - statborg->get_player_stat(player_index_b, 3);
+            result = statborg->get_player_stat(player_index_a, _statborg_entry_deaths) - statborg->get_player_stat(player_index_b, _statborg_entry_deaths);
         break;
     case _game_engine_rank_compare_key_assists:
         if (building_list_for_display)
-            result = statborg->get_player_stat(player_index_b, 6) - statborg->get_player_stat(player_index_a, 6);
+            result = statborg->get_player_stat(player_index_b, _statborg_entry_assists) - statborg->get_player_stat(player_index_a, _statborg_entry_assists);
         break;
     case _game_engine_rank_compare_key_game_type_custom_player:
         if (building_list_for_display)
@@ -323,7 +323,7 @@ long game_engine_scoring_compare_teams_by_key(e_game_team team_index_a, e_game_t
     if (game_engine_get())
         statborg = &tls_game_engine_globals()->stats;
     long result = 0;
-    if (first >= 0 && first < 8 && second >= 0 && second < 8 && game_engine_has_teams() && first != second)
+    if (first >= 0 && first < k_multiplayer_team_count && second >= 0 && second < k_multiplayer_team_count && game_engine_has_teams() && first != second)
     {
         switch (key)
         {
@@ -338,25 +338,25 @@ long game_engine_scoring_compare_teams_by_key(e_game_team team_index_a, e_game_t
             result = !game_engine_team_is_out_of_lives(second) - !game_engine_team_is_out_of_lives(first);
             break;
         case _game_engine_rank_compare_key_team_rounds_won:
-            result = statborg->get_team_stat(second, 7) - statborg->get_team_stat(first, 7);
+            result = statborg->get_team_stat(second, _statborg_entry_rounds_won) - statborg->get_team_stat(first, _statborg_entry_rounds_won);
             break;
         case _game_engine_rank_compare_key_team_round_score:
-            result = statborg->get_team_stat(second, 0) - statborg->get_team_stat(first, 0);
+            result = statborg->get_team_stat(second, _statborg_entry_round_score) - statborg->get_team_stat(first, _statborg_entry_round_score);
             break;
         case _game_engine_rank_compare_key_team_total_score:
-            result = statborg->get_team_stat(second, 1) - statborg->get_team_stat(first, 1);
+            result = statborg->get_team_stat(second, _statborg_entry_total_score) - statborg->get_team_stat(first, _statborg_entry_total_score);
             break;
         case _game_engine_rank_compare_key_team_kills:
             if (building_list_for_display)
-                result = statborg->get_team_stat(second, 2) - statborg->get_team_stat(first, 2);
+                result = statborg->get_team_stat(second, _statborg_entry_kills) - statborg->get_team_stat(first, _statborg_entry_kills);
             break;
         case _game_engine_rank_compare_key_team_deaths:
             if (building_list_for_display)
-                result = statborg->get_team_stat(first, 3) - statborg->get_team_stat(second, 3);
+                result = statborg->get_team_stat(first, _statborg_entry_deaths) - statborg->get_team_stat(second, _statborg_entry_deaths);
             break;
         case _game_engine_rank_compare_key_team_assists:
             if (building_list_for_display)
-                result = statborg->get_team_stat(second, 6) - statborg->get_team_stat(first, 6);
+                result = statborg->get_team_stat(second, _statborg_entry_assists) - statborg->get_team_stat(first, _statborg_entry_assists);
             break;
         case _game_engine_rank_compare_key_team_index:
             if (building_list_for_display)

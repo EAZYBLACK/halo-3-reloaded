@@ -71,6 +71,14 @@ struct s_network_message_membership_update_peer_properties
     unsigned long flags;
 };
 
+// values of s_network_message_membership_update_peer::peer_update_type
+enum e_network_peer_update_type
+{
+    _network_peer_update_type_clear = 0,
+    _network_peer_update_type_set,
+    k_network_peer_update_type_count
+};
+
 struct s_network_message_membership_update_peer
 {
     s_network_message_membership_update_peer() { properties_update.flags = 0; }
@@ -85,6 +93,14 @@ struct s_network_message_membership_update_peer
     long creation_timestamp;
     bool peer_properties_updated;
     s_network_message_membership_update_peer_properties properties_update;
+};
+
+// values of s_network_message_membership_update_player::player_update_type
+enum e_network_player_update_type
+{
+    _network_player_update_type_clear = 0,
+    _network_player_update_type_set,
+    k_network_player_update_type_count
 };
 
 struct s_network_message_membership_update_player

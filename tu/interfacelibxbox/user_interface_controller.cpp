@@ -66,6 +66,7 @@
 #include "main/game_preferences_game_setup_inline.h"
 #include "game/game_state_accessors.h"
 #include "tag_files/string_ids.h"
+#include "interface/user_interface_messages.h"
 
 static const long k_ui_button_left_trigger = 0;
 static const long k_ui_button_right_trigger = 1;
@@ -264,7 +265,7 @@ static __forceinline unsigned long user_interface_controller_get_ban_flags(e_con
 bool user_interface_controller_voice_allowed(e_controller_index controller_index)
 {
   bool result = false;
-  if (network_squad_session_get_session_class() == 1) {
+  if (network_squad_session_get_session_class() == _network_session_class_system_link) {
     result = true;
   } else {
     c_controller_interface *controller = controller_get(controller_index);
@@ -284,7 +285,7 @@ bool user_interface_controller_voice_allowed(e_controller_index controller_index
 bool user_interface_controller_voice_is_for_friends_only(e_controller_index controller_index)
 {
   bool result = false;
-  if (network_squad_session_get_session_class() != 1) {
+  if (network_squad_session_get_session_class() != _network_session_class_system_link) {
     c_controller_interface *controller = controller_get(controller_index);
     bool friends_only = false;
     result = user_interface_controller_voice_allowed(controller_index) && user_interface_controller_voice_communications(controller, &friends_only);
@@ -296,7 +297,7 @@ bool user_interface_controller_voice_is_for_friends_only(e_controller_index cont
 extern "C" unsigned char user_interface_any_controller_voice_not_allowed(void)
 {
   bool result = false;
-  if (network_squad_session_get_session_class() != 1) {
+  if (network_squad_session_get_session_class() != _network_session_class_system_link) {
     for (long controller_index = 0; controller_index != -1; controller_index = controller_next(controller_index)) {
       c_controller_interface *controller = controller_get((e_controller_index)controller_index);
       bool friends_only = false;
@@ -313,7 +314,7 @@ extern "C" unsigned char user_interface_any_controller_voice_not_allowed(void)
 extern "C" unsigned char user_interface_any_controller_voice_is_for_friends_only(void)
 {
   bool result = false;
-  if (network_squad_session_get_session_class() != 1) {
+  if (network_squad_session_get_session_class() != _network_session_class_system_link) {
     for (long controller_index = 0; controller_index != -1; controller_index = controller_next(controller_index)) {
       c_controller_interface *controller = controller_get((e_controller_index)controller_index);
       bool friends_only = false;
@@ -389,18 +390,18 @@ void event_manager_tab(e_gamepad_stick gamepad_stick, e_controller_index control
     event.event_value = -1;
     if (event_manager_abs(x) >= 15000) {
       if (x != 0 && x >= 0)
-        event.type = gamepad_stick ? 12 : 4;
+        event.type = gamepad_stick ? _event_type_alt_tab_right : _event_type_tab_right;
       else
-        event.type = gamepad_stick ? 10 : 2;
+        event.type = gamepad_stick ? _event_type_alt_tab_left : _event_type_tab_left;
       g_window_manager.handle_global_controller_event(&event);
       g_event_manager_last_tab_times[controller_index] = now;
       if (g_event_manager_repeat_start_times[controller_index] == 0)
         g_event_manager_repeat_start_times[controller_index] = now;
     } else if (event_manager_abs(y) >= 15000) {
       if (y != 0 && y >= 0)
-        event.type = gamepad_stick ? 9 : 1;
+        event.type = gamepad_stick ? _event_type_alt_tab_up : _event_type_tab_up;
       else
-        event.type = gamepad_stick ? 11 : 3;
+        event.type = gamepad_stick ? _event_type_alt_tab_down : _event_type_tab_down;
       g_window_manager.handle_global_controller_event(&event);
       g_event_manager_last_tab_times[controller_index] = now;
       if (g_event_manager_repeat_start_times[controller_index] == 0)
@@ -413,21 +414,21 @@ void event_manager_tab(e_gamepad_stick gamepad_stick, e_controller_index control
 void event_manager_button_pressed(e_controller_index controller_index, unsigned char button)
 {
   s_event_record event;
-  event.type = 13;
+  event.type = _event_type_button_press;
   event.controller = controller_index;
   switch (button) {
-  case k_ui_button_a: event.component = 0; break;
-  case k_ui_button_b: event.component = 1; break;
-  case k_ui_button_x: event.component = 2; break;
-  case k_ui_button_y: event.component = 3; break;
-  case k_ui_button_left_shoulder: event.component = 5; break;
-  case k_ui_button_right_shoulder: event.component = 4; break;
-  case k_ui_button_left_trigger: event.component = 6; break;
-  case k_ui_button_right_trigger: event.component = 7; break;
-  case k_ui_button_start: event.component = 12; break;
-  case k_ui_button_back: event.component = 13; break;
-  case k_ui_button_left_thumb: event.component = 14; break;
-  case k_ui_button_right_thumb: event.component = 15; break;
+  case k_ui_button_a: event.component = _controller_component_button_a; break;
+  case k_ui_button_b: event.component = _controller_component_button_b; break;
+  case k_ui_button_x: event.component = _controller_component_button_x; break;
+  case k_ui_button_y: event.component = _controller_component_button_y; break;
+  case k_ui_button_left_shoulder: event.component = _controller_component_button_left_shoulder; break;
+  case k_ui_button_right_shoulder: event.component = _controller_component_button_right_shoulder; break;
+  case k_ui_button_left_trigger: event.component = _controller_component_button_left_trigger; break;
+  case k_ui_button_right_trigger: event.component = _controller_component_button_right_trigger; break;
+  case k_ui_button_start: event.component = _controller_component_button_start; break;
+  case k_ui_button_back: event.component = _controller_component_button_back; break;
+  case k_ui_button_left_thumb: event.component = _controller_component_button_left_thumb; break;
+  case k_ui_button_right_thumb: event.component = _controller_component_button_right_thumb; break;
   // match: 0x487ce8: __assume(0) keeps the button switch an unchecked jump table; without it c2 emits a cmplwi-15 guard plus a default store.
   default: __assume(0);
   }
@@ -536,10 +537,10 @@ static __forceinline void event_manager_stick_moved(e_controller_index controlle
   event.component = component;
   event.event_value = -1;
   if (event_manager_abs(vector->x) >= 15000) {
-    event.type = event_manager_sign(vector->x) > 0 ? 8 : 6;
+    event.type = event_manager_sign(vector->x) > 0 ? _event_type_alt_stick_right : _event_type_alt_stick_left;
     g_window_manager.handle_global_controller_event(&event);
   } else if (event_manager_abs(vector->y) >= 15000) {
-    event.type = event_manager_sign(vector->y) > 0 ? 5 : 7;
+    event.type = event_manager_sign(vector->y) > 0 ? _event_type_alt_stick_up : _event_type_alt_stick_down;
     g_window_manager.handle_global_controller_event(&event);
   }
 }
@@ -671,7 +672,7 @@ static __forceinline void user_interface_controller_configuration_initialize(s_p
 {
   memset(configuration, 0, sizeof(*configuration));
   memset(&configuration->client.appearance, 0, sizeof(configuration->client.appearance));
-  configuration->host.team_index = 0;
+  configuration->host.team_index = _multiplayer_team_first;
   configuration->client.user_selected_team_index = 0;
   configuration->client.repeated_play_coefficient = -1;
 }
@@ -773,7 +774,7 @@ static __forceinline bool user_interface_controller_progress_test(const c_player
 // @address 0x487ee0 calculate_campaign_completion
 extern "C" long calculate_campaign_completion(c_player_profile_interface *player_profile)
 {
-  long result = 4;
+  long result = _campaign_progress_none;
   long map_count = levels_get_campaign_level_count(1);
   if (0 < map_count) {
     bool completed[4][64];
@@ -797,21 +798,21 @@ extern "C" long calculate_campaign_completion(c_player_profile_interface *player
       } while (level < map_count);
     }
     if (all_completed[3])
-      result = 3;
+      result = _campaign_progress_complete_impossible;
     else if (all_completed[2])
-      result = 2;
+      result = _campaign_progress_complete_hard;
     else if (all_completed[1])
-      result = 1;
+      result = _campaign_progress_complete_normal;
     else if (all_completed[0])
-      result = 0;
+      result = _campaign_progress_complete_easy;
     else if (any_completed[3])
-      result = 8;
+      result = _campaign_progress_partial_impossible;
     else if (any_completed[2])
-      result = 7;
+      result = _campaign_progress_partial_hard;
     else if (any_completed[1])
-      result = 6;
+      result = _campaign_progress_partial_normal;
     else if (any_completed[0])
-      result = 5;
+      result = _campaign_progress_partial_easy;
   }
   return result;
 }

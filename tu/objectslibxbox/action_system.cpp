@@ -264,7 +264,7 @@ void unit_align_facing2d(long unit_index, const real_vector2d *alignment_vector)
 extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_index, long unit_message, long weapon_slot)
 {
     switch (unit_message) {
-    case 1: case 2: case 3: case 4: {
+    case _unit_message_weapon_primary_fire: case _unit_message_weapon_secondary_fire: case _unit_message_weapon_primary_misfire: case _unit_message_weapon_secondary_misfire: {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (weapon_slot == 0)
             unit->unit.primary_fire_timer = (unsigned char)game_seconds_to_ticks_round(0.3f);

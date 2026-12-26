@@ -40,12 +40,12 @@ void c_game_engine_infection_variant::set(const c_game_engine_infection_variant 
     if ((unsigned int)safe_havens <= 2)
         m_safe_havens = safe_havens;
     else
-        m_safe_havens = 0;
+        m_safe_havens = _infection_safe_havens_off;
     int next_zombie = variant->m_next_zombie;
     if ((unsigned int)next_zombie <= 3)
         m_next_zombie = next_zombie;
     else
-        m_next_zombie = 0;
+        m_next_zombie = _infection_next_zombie_winner;
     int initial_zombie_count = variant->m_initial_zombie_count;
     if ((unsigned int)initial_zombie_count > 16)
         initial_zombie_count = 2;
@@ -97,17 +97,17 @@ void c_game_engine_infection_variant::set(const s_game_engine_infection_variant_
     if (safe_havens >= 0 && safe_havens <= 2)
         m_safe_havens = safe_havens;
     else
-        m_safe_havens = 0;
+        m_safe_havens = _infection_safe_havens_off;
     int next_zombie = definition->next_zombie_settings;
     if (next_zombie >= 0 && next_zombie <= 3)
         m_next_zombie = next_zombie;
     else
-        m_next_zombie = 0;
+        m_next_zombie = _infection_next_zombie_winner;
     int initial_zombie_count = definition->initial_zombie_count;
     if (initial_zombie_count >= 0 && initial_zombie_count <= 16)
         m_initial_zombie_count = initial_zombie_count;
     else
-        m_initial_zombie_count = 2;
+        m_initial_zombie_count = _infection_initial_zombie_count_1;
     short time = definition->safe_haven_movement_time;
     if (time < 0 || time > 120)
         time = 30;
@@ -161,14 +161,14 @@ extern "C" int game_engine_king_variant_get_hill_move_in_seconds(void)
 {
     short seconds;
     switch (king_variant->m_moving_hill) {
-    case 1: seconds = 10; break;
-    case 2: seconds = 15; break;
-    case 3: seconds = 30; break;
-    case 4: seconds = 60; break;
-    case 5: seconds = 120; break;
-    case 6: seconds = 180; break;
-    case 7: seconds = 240; break;
-    case 8: seconds = 300; break;
+    case c_game_engine_king_variant::_koth_moving_hill_10_seconds: seconds = 10; break;
+    case c_game_engine_king_variant::_koth_moving_hill_15_seconds: seconds = 15; break;
+    case c_game_engine_king_variant::_koth_moving_hill_30_seconds: seconds = 30; break;
+    case c_game_engine_king_variant::_koth_moving_hill_1_minute: seconds = 60; break;
+    case c_game_engine_king_variant::_koth_moving_hill_2_minute: seconds = 120; break;
+    case c_game_engine_king_variant::_koth_moving_hill_3_minute: seconds = 180; break;
+    case c_game_engine_king_variant::_koth_moving_hill_4_minute: seconds = 240; break;
+    case c_game_engine_king_variant::_koth_moving_hill_5_minute: seconds = 300; break;
     default: seconds = 0; break;
     }
     return seconds;
@@ -187,12 +187,12 @@ void c_game_engine_king_variant::decode(c_bitstream *packet)
     if (moving_hill <= 8)
         m_moving_hill = (signed char)moving_hill;
     else
-        m_moving_hill = 3;
+        m_moving_hill = _koth_moving_hill_30_seconds;
     unsigned long moving_hill_order = packet->read_integer("king-moving-hill-order", 2);
     if (moving_hill_order <= 1)
         m_moving_hill_order = (signed char)moving_hill_order;
     else
-        m_moving_hill_order = 1;
+        m_moving_hill_order = _koth_moving_hill_order_sequential;
     unsigned long value = packet->read_integer("king_inside_hill_points", 5);
     if (value & 16)
         value |= -32;
@@ -234,8 +234,8 @@ void c_game_engine_king_variant::initialize()
     m_flags.clear();
     m_flags.set(_king_opaque_hill, false);
     m_score_to_win = 100;
-    m_moving_hill = 3;
-    m_moving_hill_order = 1;
+    m_moving_hill = _koth_moving_hill_30_seconds;
+    m_moving_hill_order = _koth_moving_hill_order_sequential;
     m_inside_hill_points = 1;
     m_outside_hill_points = 0;
     m_uncontested_hill_bonus = 0;

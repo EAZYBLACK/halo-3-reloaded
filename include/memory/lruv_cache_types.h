@@ -14,6 +14,15 @@ struct s_lruv_procs
     unsigned char (*usage_proc)(void *, long);
 };
 
+// values of s_lruv_cache::hole_algorithm
+enum e_hole_algorithm
+{
+    _lruv_hole_algorithm_age = 0,
+    _lruv_hole_algorithm_fragmentation,
+    _lruv_hole_algorithm_blend,
+    k_number_of_lruv_hole_algorithms
+};
+
 // The paging cache installs and invokes the move callback at +0x30.
 struct s_lruv_cache
 {

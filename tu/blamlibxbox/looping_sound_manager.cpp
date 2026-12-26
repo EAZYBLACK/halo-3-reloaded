@@ -699,7 +699,7 @@ bool track_loop_detail_impulse_sound(long looping_sound_index, long definition_i
 {
     looping_sound_datum *loop = (looping_sound_datum *)looping_sound_datum_try_and_get(g_looping_sound_data, looping_sound_index);
     bool result = false;
-    if ((!loop || loop->last_refresh_state == 2) && (track_data->detail_flags & 16))
+    if ((!loop || loop->last_refresh_state == _looping_sound_refresh_stop) && (track_data->detail_flags & 16))
     {
         source->source_flags.set(_sound_source_stop_bit, true);
         source->source_flags.set(_sound_source_long_tail_bit, true);
@@ -1053,13 +1053,13 @@ bool sound_commit_looping_definition(struct looping_sound_datum * looping_sound,
         }
         else
         {
-            sound_stop_and_notify(sound_index, 16);
+            sound_stop_and_notify(sound_index, _sound_stopped_not_valid_for_platform);
             result = true;
         }
     }
     else
     {
-        sound_stop_and_notify(sound_index, 16);
+        sound_stop_and_notify(sound_index, _sound_stopped_not_valid_for_platform);
         result = true;
     }
     return result;
@@ -1228,8 +1228,8 @@ void loop_track_fade_out(sound_event_fade_reason reason, float fade_seconds, lon
             s_cache_file_sound_definition *definition = (s_cache_file_sound_definition *)tag_get(0, sound->definition_index);
             long sound_class = definition->class_index;
             short mode = !looping_sound_fadeout_class_get(sound_class)->loop_fade_out_linear();
-            if (reason == 5 || reason == 6)
-                mode = 2;
+            if (reason == _sound_fade_out_loop_forced_stop || reason == _sound_fade_out_loop_by_definition)
+                mode = _sound_fade_mode_inverse_power;
             looping_sound_fadeout_start_fade(mode, reason, fade_seconds, -1, sound_index);
         }
     }
@@ -1477,7 +1477,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
             {
                 if ((loop_flags & 16) && refresh_state == _looping_sound_refresh_start)
                     refresh_state = _looping_sound_refresh_loop;
-                if (looping_sound_get_loop_unchecked(index)->last_refresh_state == 2 && refresh_state != _looping_sound_refresh_stop)
+                if (looping_sound_get_loop_unchecked(index)->last_refresh_state == _looping_sound_refresh_stop && refresh_state != _looping_sound_refresh_stop)
                 {
                     looping_sound_delete(index);
                     index = -1;
@@ -1494,7 +1494,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
                 loop->playback_flags = (unsigned short)playback_flags;
                 if (!looping_sound_source_test(in_source, 1))
                     *(s_sound_source *)&loop->flags = *in_source;
-                if (((refresh_state == _looping_sound_refresh_stop && loop->last_refresh_state == 2) || loop->loop_flags.test(_looping_sound_datum_ordered_permutations_finished_bit)) && loop->component_sound_count == 0)
+                if (((refresh_state == _looping_sound_refresh_stop && loop->last_refresh_state == _looping_sound_refresh_stop) || loop->loop_flags.test(_looping_sound_datum_ordered_permutations_finished_bit)) && loop->component_sound_count == 0)
                 {
                     looping_sound_delete(index);
                 }
@@ -1532,22 +1532,22 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
                                 {
                                     looping_sound_new_sound(index, track_definition->start_sound.index, -1, (short)track_index, 0, seed);
                                     if (previous != -1)
-                                        looping_sound_refresh_start_fade(1, (sound_event_fade_reason)1, track_definition->fade_in_duration, -1, previous);
-                                    loop_track_fade_in(1, (sound_event_fade_reason)1, track_definition->fade_in_duration, track->primary_sound_index);
+                                        looping_sound_refresh_start_fade(1, _sound_fade_in_loop_start, track_definition->fade_in_duration, -1, previous);
+                                    loop_track_fade_in(1, _sound_fade_in_loop_start, track_definition->fade_in_duration, track->primary_sound_index);
                                 }
                                 track->current_playback_state = _looping_sound_playback_start;
                                 track->queued_playback_state = track->current_playback_state;
                             }
                             if (refresh_state == _looping_sound_refresh_stop || loop->loop_flags.test(_looping_sound_datum_ordered_permutations_finished_bit))
                             {
-                                if (loop->last_refresh_state != 2)
+                                if (loop->last_refresh_state != _looping_sound_refresh_stop)
                                 {
                                     if (force_stop_time != 0.0f)
                                     {
                                         if (track->primary_sound_index != -1)
                                         {
                                             track->applying_fixed_fade = true;
-                                            loop_track_fade_out((sound_event_fade_reason)5, force_stop_time, track->primary_sound_index);
+                                            loop_track_fade_out(_sound_fade_out_loop_forced_stop, force_stop_time, track->primary_sound_index);
                                         }
                                     }
                                     else
@@ -1561,7 +1561,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
                                             float fade = looping_sound_refresh_alternate(track) && (track_definition->flags & 16)
                                                 ? track_definition->alternate_fade_out_duration
                                                 : track_definition->fade_out_duration;
-                                            loop_track_fade_out((sound_event_fade_reason)6, fade, track->primary_sound_index);
+                                            loop_track_fade_out(_sound_fade_out_loop_by_definition, fade, track->primary_sound_index);
                                         }
                                         if (end_sound != -1)
                                         {
@@ -1594,7 +1594,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
                                             if (iterator.get_index() != -1 && !track->applying_fixed_fade && track->primary_sound_index != -1)
                                             {
                                                 track->applying_fixed_fade = true;
-                                                loop_track_fade_out((sound_event_fade_reason)5, force_stop_time, track->primary_sound_index);
+                                                loop_track_fade_out(_sound_fade_out_loop_forced_stop, force_stop_time, track->primary_sound_index);
                                             }
                                         }
                                     }
@@ -1654,10 +1654,10 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
                                                 if (refresh_state == _looping_sound_refresh_start)
                                                 {
                                                     if (track_definition->flags & 1)
-                                                        sound_start_fade(1, (sound_event_fade_reason)1, track_definition->fade_in_duration, sound, -1);
+                                                        sound_start_fade(1, _sound_fade_in_loop_start, track_definition->fade_in_duration, sound, -1);
                                                 }
                                                 else
-                                                    sound_start_fade(1, (sound_event_fade_reason)2, k_looping_sound_default_fade_seconds, sound, -1);
+                                                    sound_start_fade(1, _sound_fade_in_loop_component, k_looping_sound_default_fade_seconds, sound, -1);
                                                 track->primary_sound_index = sound;
                                                 track->current_playback_state = track->queued_playback_state;
                                             }
@@ -1669,7 +1669,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
                                         long sound = next_sound != -1 ? looping_sound_refresh_find_or_new(index, next_sound, -1, (short)track_index, seed) : -1;
                                         if (sound != -1 || next_sound == -1)
                                         {
-                                            sound_start_fade(1, (sound_event_fade_reason)3, track_definition->alternate_crossfade_duration, sound, track->primary_sound_index);
+                                            sound_start_fade(1, _sound_fade_in_alternate_loop, track_definition->alternate_crossfade_duration, sound, track->primary_sound_index);
                                             track->primary_sound_index = sound;
                                             track->current_playback_state = (e_looping_sound_playback_state)((alternate ? 3 : 0) + 1);
                                             track->queued_playback_state = track->current_playback_state;
@@ -1931,7 +1931,7 @@ void process_looping_sounds(bool game_sound_updated_this_frame)
                 sizeof(looping_sound_track));
             looping_sound_track_datum *track = &loop->tracks[i];
             track->playing_sound_count = 0;
-            if (loop->last_refresh_state == 2)
+            if (loop->last_refresh_state == _looping_sound_refresh_stop)
                 continue;
             if (track->primary_sound_index != -1)
             {
@@ -2027,11 +2027,11 @@ void process_looping_sounds(bool game_sound_updated_this_frame)
                     continue;
                 sound_datum *new_sound = looping_sound_get_sound(found);
                 new_sound->pitch = sound->pitch;
-                sound_start_fade(1, (sound_event_fade_reason)10, k_looping_sound_process_crossfade_seconds, found, track->primary_sound_index);
+                sound_start_fade(1, _sound_fade_crossfade_to_more_appropriate_pitch, k_looping_sound_process_crossfade_seconds, found, track->primary_sound_index);
                 track->primary_sound_index = found;
             }
         }
-        if (loop->last_refresh_state == 2)
+        if (loop->last_refresh_state == _looping_sound_refresh_stop)
             continue;
         if (!loop->can_play_details())
             continue;

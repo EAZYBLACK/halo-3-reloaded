@@ -83,6 +83,7 @@
 #include "interface/gui_selected_items_game_variant.h"
 #include "interface/controller_inline.h"
 #include "tag_files/string_ids.h"
+#include "saved_games/saved_film_category_types.h"
 
 enum e_network_session_privacy;
 struct s_saved_film_description;
@@ -350,7 +351,7 @@ bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *
       long maximum_players = slot_count;
       if (maximum_players > 16)
         maximum_players = 16;
-      if (game_data->game_details.player_count >= maximum_players || game_data->session_mode != 1 ||
+      if (game_data->game_details.player_count >= maximum_players || game_data->session_mode != _network_session_qos_status_data_lobby_or_game ||
           (game_data->game_details.game_mode == 1 && game_data->game_details.game_state != 2)) {
         result = false;
       } else {
@@ -947,14 +948,14 @@ e_campaign_difficulty_level user_interface_game_settings_get_campaign_difficulty
 
 bool user_interface_squad_in_or_after_countdown(void)
 {
-    long life_cycle_state = 0;
+    long life_cycle_state = _life_cycle_state_none;
     long game_start_status = ((long)::user_interface_get_session_game_start_status(0, (unsigned long *)(0)));
     bool result = false;
     if (network_globals.initialized)
         life_cycle_state = network_life_cycle_get_state();
     if (game_start_status == 6)
         result = true;
-    else if (life_cycle_state == 3 || life_cycle_state == 2)
+    else if (life_cycle_state == _life_cycle_state_in_game || life_cycle_state == _life_cycle_state_start_game)
         result = true;
     return result;
 }
@@ -973,7 +974,7 @@ bool user_interface_interactive_session_is_group(void)
   bool result = false;
   c_network_session *session = 0;
   if (user_interface_session_try_and_get_session(&session))
-    result = session->session_type() == 2;
+    result = session->session_type() == _network_session_type_group;
   return result;
 }
 
@@ -983,7 +984,7 @@ extern "C" bool user_interface_interactive_session_is_squad(void)
   bool result = false;
   c_network_session *session = 0;
   if (user_interface_session_try_and_get_session(&session))
-    result = session->session_type() == 1;
+    result = session->session_type() == _network_session_type_squad;
   return result;
 }
 
@@ -1117,7 +1118,7 @@ bool user_interface_session_can_new_user_join(long user_index)
   if (result == true)
   {
     if (user_index != -1)
-      return session_interface_globals.users[user_index].user_state != 1;
+      return session_interface_globals.users[user_index].user_state != _network_session_interface_user_state_exists;
   }
   return result;
 }
@@ -1136,14 +1137,14 @@ bool user_interface_squad_start_countdown_timer(e_controller_index controller_in
   long user_index = user_interface_session_controller_user_index(controller_index);
   bool result = false;
   if (user_index != -1) {
-    if (game_start_status == 5) {
+    if (game_start_status == _session_game_start_status_ready) {
       if (::network_life_cycle_squad_local_peer_is_leader()) {
         if (network_squad_session_set_countdown_timer(true, countdown_timer,
             _network_game_countdown_delayed_reason_none, user_index))
           result = true;
       }
     }
-    else if (game_start_status == 6) {
+    else if (game_start_status == _session_game_start_status_countdown) {
       long current_timer = maximum(user_interface_squad_get_countdown_timer(), 0L);
       if (current_timer > accelerate_countdown_timer) {
         if (network_squad_session_set_countdown_timer(true, current_timer - 1,
@@ -1168,7 +1169,7 @@ bool user_interface_squad_stop_countdown_timer(e_controller_index controller_ind
       allowed = true;
       delayed = false;
     }
-    else if (((long)::user_interface_get_session_game_start_status(0, (unsigned long *)(0))) == 6) {
+    else if (((long)::user_interface_get_session_game_start_status(0, (unsigned long *)(0))) == _session_game_start_status_countdown) {
       allowed = true;
       delayed = true;
       delayed_reason = _network_game_countdown_delayed_reason_player;
@@ -1418,7 +1419,7 @@ extern "C"
 
 static __forceinline void user_interface_session_post_verification_error(long error)
 {
-  g_gui_error_manager.post_error_with_custom_message(error, 0, 0, static_cast<e_controller_index>(255), false, true);
+  g_gui_error_manager.post_error_with_custom_message(error, 0, 0, k_any_controller, false, true);
 }
 
 // @address 0x484f00 user_interface_session_string_verify_update
@@ -1687,9 +1688,9 @@ extern "C" bool user_interface_squad_set_film_internal(const s_saved_film_descri
 {
   bool result = false;
   bool valid = true;
-  if (description->category != 0)
+  if (description->category != _saved_film_category_none)
   {
-    if (description->category == 6)
+    if (description->category == _saved_film_category_invalid)
       valid = false;
     else if (description->controller_index != -1)
       valid = saved_film_manager_film_valid(description->controller_index, description->film_path);
@@ -1733,7 +1734,7 @@ extern "C" bool user_interface_squad_set_film_internal(const s_saved_film_descri
     memset(&film, 0, sizeof(film));
     film.difficulty = _campaign_difficulty_level_normal;
     film.controller_index = -1;
-    film.category = valid ? 0 : 6;
+    film.category = valid ? _saved_film_category_none : _saved_film_category_invalid;
     return network_squad_session_set_film(&film);
   }
   return result;

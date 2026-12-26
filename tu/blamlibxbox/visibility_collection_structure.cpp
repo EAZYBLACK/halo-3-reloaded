@@ -406,7 +406,7 @@ void c_visibility_collection::generate_cluster_visible_parts(s_visible_clusters 
         if (mesh->subparts.count > 0) {
             visible->part_bitvector = get_part_bitvector_space(mesh->parts.count);
             if (visible->part_bitvector) {
-                if (m_input->collection_shape == 0) {
+                if (m_input->collection_shape == _visibility_collection_shape_projections) {
                     for (long projection_index = 0; projection_index < region->projection_count; projection_index++) {
                         for (long volume_index = 0; volume_index < region_cluster->volume_counts[projection_index]; volume_index++) {
                             const visibility_volume *volume = visibility_collection_structure_visibility_region_get_cluster_volume(
@@ -420,7 +420,7 @@ void c_visibility_collection::generate_cluster_visible_parts(s_visible_clusters 
                         success |= convert_part_keys_to_bitvector(geometry, cluster->mesh_index, visible->part_bitvector,
                             mesh->parts.count, mesh->subparts.count, subpart_hits, subpart_partial_hits);
                     }
-                } else if (m_input->collection_shape == 1) {
+                } else if (m_input->collection_shape == _visibility_collection_shape_sphere) {
                     phys_vec4 position;
                     phys_sphere sphere;
                     position.set(m_input->sphere_center.x, m_input->sphere_center.y, m_input->sphere_center.z, 0.0f);

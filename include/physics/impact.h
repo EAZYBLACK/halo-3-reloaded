@@ -89,7 +89,7 @@ public:
     __forceinline long get_reference_count() const { return m_reference_count; }
     __forceinline void disconnect_from_physics()
     {
-        if (get_type() != 3 && get_type() != 0)
+        if (get_type() != _type_water && get_type() != _type_friction)
             m_reference_count = 0;
     }
     static __forceinline void initialize_contact_description(s_contact_description *description, e_type type, bool use_marker,

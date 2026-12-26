@@ -412,7 +412,7 @@ static __forceinline bool alien_fighter_can_select_new_trick(long vehicle_index,
 static __forceinline bool alien_fighter_vehicle_is_running_trick(long vehicle_index)
 {
   bool result;
-  if (vehicle_get_type(vehicle_index) != 4)
+  if (vehicle_get_type(vehicle_index) != _vehicle_type_alien_fighter)
     result = false;
   else {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, NONE);

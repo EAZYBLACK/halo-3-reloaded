@@ -1,6 +1,8 @@
 #ifndef EFFECTS_EFFECT_CREATION_H
 #define EFFECTS_EFFECT_CREATION_H
 
+#include "effects/effect_match_markers_types.h"
+
 class c_tag_index;
 struct s_damage_owner;
 struct s_location;

@@ -168,9 +168,9 @@ void c_gui_game_details_menu_datasource::show_only_necessary_fields(const s_netw
     if (!local_player && user_interface_remote_squad_is_joinable(game_data))
         join = true;
     if (live_player && online) {
-        if (::user_interface_squad_exists() && !local_player && ::user_interface_squad_is_joinable() == 0) {
+        if (::user_interface_squad_exists() && !local_player && ::user_interface_squad_is_joinable() == _network_join_refuse_reason_none) {
             long maximum_player_count = ::network_squad_session_get_maximum_player_count();
-            if (::user_interface_squad_get_player_count() < maximum_player_count && ::network_squad_session_get_session_class() == 2 &&
+            if (::user_interface_squad_get_player_count() < maximum_player_count && ::network_squad_session_get_session_class() == _network_session_class_xbox_live &&
                 user_interface_squad_get_join_mode() != 3)
                 invite = true;
         }
@@ -561,7 +561,7 @@ void c_gui_game_details::update_render_state(unsigned long current_milliseconds)
   c_gui_widget *widget = get_child_widget(_gui_bitmap, _string_id_gui__connection_quality);
   s_player_configuration *entry = &view->players[m_selected_player_index].configuration_data;
   if (widget) {
-    if (view->session_class == 2) {
+    if (view->session_class == _network_session_class_xbox_live) {
       short frame_count = 0;
       c_gui_bitmap_widget *frame = static_cast<c_gui_bitmap_widget *>(widget);
       bitmap_group *definition = (bitmap_group *)tag_get('bitm', frame->m_definition.bitmap_reference_index);
@@ -757,16 +757,16 @@ extern "C" bool parse_difficulty(c_gui_screen_widget *screen, wchar_t *buffer, l
   c_static_wchar_string<1024> text;
   bool success = false;
   switch (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.campaign_difficulty_level) {
-  case 0:
+  case _campaign_difficulty_level_easy:
     gui_game_details_global_string_get(281, &text);
     break;
-  case 1:
+  case _campaign_difficulty_level_normal:
     gui_game_details_global_string_get(173, &text);
     break;
-  case 2:
+  case _campaign_difficulty_level_hard:
     gui_game_details_global_string_get(282, &text);
     break;
-  case 3:
+  case _campaign_difficulty_level_impossible:
     gui_game_details_global_string_get(283, &text);
     break;
   default:
@@ -816,7 +816,7 @@ bool parse_time_remaining(void *screen, wchar_t *buffer, long buffer_length)
   bool success = false;
   if (user_interface_get_timespan_string(
       static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_timer_seconds,
-      1, 0, &text)) {
+      _user_interface_timespan_format_hours_minutes_seconds, 0, &text)) {
     text.copy_to(buffer, buffer_length);
     success = true;
   }
@@ -1024,14 +1024,14 @@ bool c_gui_game_details::handle_controller_input_message(const c_controller_inpu
         }
         break;
     case _event_type_tab_right:
-        if (parent == menu && details->session_class == 2) {
+        if (parent == menu && details->session_class == _network_session_class_xbox_live) {
             transfer_focus_to_list(
                     players, (players)->get_focused_element_handle(), true, false);
             handled = true;
         }
         break;
     case _event_type_button_press:
-        if (input->get_component() == 0 && parent == players) {
+        if (input->get_component() == _controller_component_button_a && parent == players) {
             void *controller = &g_controller_globals.controller[input->get_controller()];
             if (controller) {
                 const s_player_identifier *identifier = &details->players[(players)->get_focused_element_handle()].identifier;
@@ -1078,11 +1078,11 @@ bool c_gui_game_details::handle_list_item_chosen(const c_controller_input_messag
             switch (action) {
             case _string_id_gui__option_join: {
                 const s_network_squad_status_data_game_details *details = &m_game_data.game_details;
-                if (details->player_count < 16 && details->session_class != 0) {
+                if (details->player_count < 16 && details->session_class != _network_session_class_offline) {
                     user_interface_join_remote_session(false, (e_network_session_class)details->session_class,
                         &details->session_id, &details->secure_address,
                         &details->session_key);
-                    transition_out_with_transition_type(0, _screen_transition_type_normal);
+                    transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
                 } else {
                     ::user_interface_play_sound(_ui_global_sound_effect_failure, m_definition.sound_override_reference_index);
                 }

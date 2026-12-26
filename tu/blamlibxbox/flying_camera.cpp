@@ -195,7 +195,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
                 m_time_boosting = 0.0f;
             }
 
-            if (director_get(user_index)->get_type() == 5)
+            if (director_get(user_index)->get_type() == _director_mode_editor)
                 movement_scale *= (float)k_flying_camera_editor_speeds[g_flying_camera_editor_speed_index] * g_director_camera_speed_scale;
         }
 
@@ -310,7 +310,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
                 point_flags.object_flags = 0x7fff;
                 e_collision_result_type result_type;
                 collision_test_point(point_flags, &m_position, -1, -1, &result_type);
-                if ((long)result_type == 4)
+                if ((long)result_type == _collision_result_object)
                 {
                     real_point3d sample = m_position;
                     scale_vector3d(&result->forward, -0.08f, &forward);
@@ -334,7 +334,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
                 -1, -1, &position, &delta, 3, planes);
         }
 
-        if (director_get(user_index)->get_type() == 3 && input_state->abstract_gamepad_buttons[10].down_frames() == 1)
+        if (director_get(user_index)->get_type() == _director_mode_debug && input_state->abstract_gamepad_buttons[10].down_frames() == 1)
         {
             collision_result collision;
             real_vector3d ray;
@@ -348,7 +348,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
                 position.z = collision.point.z - ray.k * 0.0005f;
             }
         }
-        if (director_get(user_index)->get_type() == 3 && input_state->abstract_gamepad_buttons[11].down_frames() >= 1)
+        if (director_get(user_index)->get_type() == _director_mode_debug && input_state->abstract_gamepad_buttons[11].down_frames() >= 1)
             flying_camera_cheat_teleport_to_camera();
 
         m_position = position;

@@ -403,11 +403,11 @@ void c_tag_resource_cache_controller_demand_collector::predict_resource(long ext
 }
 
 void c_tag_resource_cache_controller_demand_collector::demand_resource(const s_tag_resource *tag_resource) {
-    predict_resource(tag_resource->resource_handle, 1);
+    predict_resource(tag_resource->resource_handle, _tag_resource_lod_optional);
 }
 
 void c_tag_resource_cache_controller_demand_collector::demand_required_resource(const s_tag_resource *tag_resource) {
-    predict_resource(tag_resource->resource_handle, 0);
+    predict_resource(tag_resource->resource_handle, _tag_resource_lod_required);
 }
 
 // 0x21d0c8
@@ -432,7 +432,7 @@ void c_tag_resource_cache_new::begin_tracking_page(long page_handle, long resour
     datum_new_at_index(m_cache_page_table.m_resource_page_data, page_handle);
     s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(m_cache_page_table.m_resource_page_data, page_handle);
     int old_state = page->m_state;
-    page->m_state = 0;
+    page->m_state = _tag_resource_page_state_unready;
     if (old_state > 0) {
         if (old_state >= 4)
         { int word = page_index >> 5; unsigned long *bits = m_cache_page_table.m_pinned_pages_flags.m_bit_storage; bits[word] &= ~(1 << (page_index & 31)); }
@@ -1061,7 +1061,7 @@ extern "C" bool tag_resource_cache_new_copy_resource_data(c_tag_resource_cache_n
     else
         page_offset = cache->m_resource_datum_handler->get_pageable_location_offset(external_resource_handle);
     s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)cache->m_cache_page_table.m_resource_page_data->data)[(unsigned short)page_index];
-    if (page->m_state == 4)
+    if (page->m_state == _tag_resource_page_state_pinned)
     {
 #ifdef HALO3_64BIT
         c_basic_buffer<void> page_buffer = page->buffer;

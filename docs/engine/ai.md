@@ -19,7 +19,7 @@ An **actor** is the brain. It drives a body, or a whole swarm of them. A **prop*
 | Step | Main function |
 | --- | --- |
 | Take a share of the slow work | [`actor_get_timeslices`](../../tu/ailibxbox/actors.cpp#L906) |
-| Sense, remember, pick a target | [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2396), [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1648) |
+| Sense, remember, pick a target | [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2395), [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1647) |
 | Update danger | [`actor_emotion_update`](../../tu/ailibxbox/character_definitions.cpp#L402) |
 | Run the script, check invitations | [`cs_actor_update`](../../tu/ailibxbox/cl_engine.cpp#L759), [`actor_invitations_update`](../../tu/ailibxbox/joint_behavior.cpp#L72) |
 | Choose a behavior | [`action_selection`](../../tu/ailibxbox/behavior.cpp#L10924) |
@@ -33,16 +33,16 @@ Slow work is rationed. Ten actors per tick get a full sight check, or five when 
 
 Knowledge sits in three layers. The group's record says where something was last known to be. The actor's own record says whether it can see or hear it. A tracking record, held for about four enemies per actor, says how long it has been lost.
 
-- **Group.** [`clumps_update`](../../tu/ailibxbox/clump.cpp#L1495) joins actors within about 5 units (15 for giants). [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1297) keeps the best 20 things within 50 units, or further if a member can see further. When one member notices an enemy, the others can start from the shared record.
-- **Sight.** [`prop_status_refresh`](../../tu/ailibxbox/actor_perception.cpp#L1869) tests distance, angle, camouflage and cover. A partial view fills a meter in [`get_awareness_delta`](../../tu/ailibxbox/actor_perception.cpp#L1184), and the actor reacts when it is full. The meter is why an enemy can look straight at a player for a moment before reacting.
+- **Group.** [`clumps_update`](../../tu/ailibxbox/clump.cpp#L1496) joins actors within about 5 units (15 for giants). [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1298) keeps the best 20 things within 50 units, or further if a member can see further. When one member notices an enemy, the others can start from the shared record.
+- **Sight.** [`prop_status_refresh`](../../tu/ailibxbox/actor_perception.cpp#L1868) tests distance, angle, camouflage and cover. A partial view fills a meter in [`get_awareness_delta`](../../tu/ailibxbox/actor_perception.cpp#L1183), and the actor reacts when it is full. The meter is why an enemy can look straight at a player for a moment before reacting.
 - **Sound.** [`handle_sound`](../../tu/ailibxbox/event_handling.cpp#L264) offers a noise to groups within 30 units, or 40 for the louder kinds. It follows the map's connected spaces through [`calculate_pas`](../../tu/ailibxbox/event_handling.cpp#L202). Being bumped goes through [`actor_handle_bump`](../../tu/ailibxbox/event_handling.cpp#L341).
 - **Memory.** A lost enemy counts as "just lost" for a third of a second and is then remembered for about 30 seconds.
-- **Attention.** [`calculate_awareness`](../../tu/ailibxbox/actor_perception.cpp#L1270) measures how closely an enemy is watching this actor. It rises at once and fades slowly. Surprise attacks and flanking need it low. Taking cover from something frightening needs it high.
+- **Attention.** [`calculate_awareness`](../../tu/ailibxbox/actor_perception.cpp#L1269) measures how closely an enemy is watching this actor. It rises at once and fades slowly. Surprise attacks and flanking need it low. Taking cover from something frightening needs it high.
 - **Events.** [`stimulus_register`](../../tu/ailibxbox/actor_stimulus.cpp#L175) holds up to five short events, such as "leader killed" or "shield gone". Several behaviors exist only to answer one of them.
 
 ## The threat ladder
 
-[`calculate_prop_class`](../../tu/ailibxbox/actor_perception.cpp#L1069) gives every known enemy one number.
+[`calculate_prop_class`](../../tu/ailibxbox/actor_perception.cpp#L1068) gives every known enemy one number.
 
 | Score | Meaning | Combat level |
 | ---: | --- | ---: |
@@ -59,13 +59,13 @@ Knowledge sits in three layers. The group's record says where something was last
 | 12 | Within 2 | 9 |
 | 13 | Has just hurt it | 9 |
 
-[`actor_combat_status_update`](../../tu/ailibxbox/actor_perception.cpp#L1719) sets the combat level to the highest of three things: its highest threat score, the state of its group and any danger zone it stands in. The level rises at once. After a fight it waits at 2 for 15 seconds before it returns to 1, unless the task or style keeps it higher. The level is the main gate on behaviors: a search needs 2 or more, the normal gunfight 3 or more, and a surprise attack 7 or more.
+[`actor_combat_status_update`](../../tu/ailibxbox/actor_perception.cpp#L1718) sets the combat level to the highest of three things: its highest threat score, the state of its group and any danger zone it stands in. The level rises at once. After a fight it waits at 2 for 15 seconds before it returns to 1, unless the task or style keeps it higher. The level is the main gate on behaviors: a search needs 2 or more, the normal gunfight 3 or more, and a surprise attack 7 or more.
 
 Danger is separate. Only scores of 9 and above create it, by amounts set in the game's shared AI data. [`actor_emotion_update`](../../tu/ailibxbox/character_definitions.cpp#L402) closes half the gap every quarter of a second when it rises and every second when it falls. Cover, crouching and retreat compare it with limits in the character's data.
 
 ## Who it attacks
 
-The target is not simply the biggest threat. [`actor_compute_prop_salience`](../../tu/ailibxbox/actor_perception.cpp#L400) adds up points for each enemy it may attack, and [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1648) takes the highest.
+The target is not simply the biggest threat. [`actor_compute_prop_salience`](../../tu/ailibxbox/actor_perception.cpp#L399) adds up points for each enemy it may attack, and [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1647) takes the highest.
 
 | Points up to | For |
 | ---: | --- |
@@ -110,7 +110,7 @@ A character that finds nothing reachable, several searches in a row, counts as i
 
 ## How it gets there
 
-[`path_state_build_path`](../../tu/ailibxbox/path.cpp#L1283) searches the walkable map (at most 2,048 steps), straightens the result with [`path_smooth`](../../tu/ailibxbox/path_smoothing.cpp#L370), bends it around objects with [`path_avoid_obstacles`](../../tu/ailibxbox/path_obstacles.cpp#L554) and keeps the next four points. Flyers use [`path_3d_build_path`](../../tu/ailibxbox/path_flying.cpp#L413), which flies straight if it can and otherwise hops between points placed in the map. Jumps, hoists and vaults come from hints in the map that [`ai_hint_test_jump`](../../tu/ailibxbox/ai_hint_definitions.cpp#L337) and its neighbours check.
+[`path_state_build_path`](../../tu/ailibxbox/path.cpp#L1283) searches the walkable map (at most 2,048 steps), straightens the result with [`path_smooth`](../../tu/ailibxbox/path_smoothing.cpp#L370), bends it around objects with [`path_avoid_obstacles`](../../tu/ailibxbox/path_obstacles.cpp#L554) and keeps the next four points. Flyers use [`path_3d_build_path`](../../tu/ailibxbox/path_flying.cpp#L414), which flies straight if it can and otherwise hops between points placed in the map. Jumps, hoists and vaults come from hints in the map that [`ai_hint_test_jump`](../../tu/ailibxbox/ai_hint_definitions.cpp#L337) and its neighbours check.
 
 [`actor_move_calculate_ground_movement`](../../tu/ailibxbox/actor_moving_ground.cpp#L400) turns the path into stick input for actors on foot. Vehicles use one of four others, by how the vehicle steers. An actor that makes no progress for two seconds counts as stuck.
 
@@ -192,8 +192,8 @@ Elites, Brutes, Hunters and Marines have almost no code of their own. They diffe
 
 | Question | Start at |
 | --- | --- |
-| Why did it not notice the player? | [`actor_visibility_at_point`](../../tu/ailibxbox/actor_perception.cpp#L220), [`get_awareness_delta`](../../tu/ailibxbox/actor_perception.cpp#L1184) |
-| Why did it pick that target? | [`actor_compute_prop_salience`](../../tu/ailibxbox/actor_perception.cpp#L400) |
+| Why did it not notice the player? | [`actor_visibility_at_point`](../../tu/ailibxbox/actor_perception.cpp#L219), [`get_awareness_delta`](../../tu/ailibxbox/actor_perception.cpp#L1183) |
+| Why did it pick that target? | [`actor_compute_prop_salience`](../../tu/ailibxbox/actor_perception.cpp#L399) |
 | Why is it doing that? | The slot number in [the catalogue](ai-behaviors.md), then its trigger |
 | Why will it not fight, search or retreat? | [`generate_style_vector`](../../tu/ailibxbox/behavior.cpp#L7992), [`squad_update_style`](../../tu/ailibxbox/squads.cpp#L1072), the task flags |
 | Why did it stand there? | [`firing_position_pre_evaluate`](../../tu/ailibxbox/actor_firing_position.cpp#L980) |

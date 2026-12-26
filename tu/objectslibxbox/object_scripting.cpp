@@ -69,7 +69,7 @@ void object_scripting_clear_all_function_variables(long object_index)
                 if (g_object_scripting_state->variable_owner_indexes[variable_index] == object_index)
                     g_object_scripting_state->variable_owner_indexes[variable_index] = -1;
             }
-            object->m_physics_flags.set(static_cast<e_object_physics_flags>(11), false);
+            object->m_physics_flags.set(_object_has_scripted_function_variables_bit, false);
         }
     }
 }
@@ -186,7 +186,7 @@ void object_scripting_set_function_variable(long object_index, long function_var
         g_object_scripting_state->variables[working_variable_index].new_value_set_time = game_time_get();
         g_object_scripting_state->variables[working_variable_index].interpolation_time =
             game_seconds_to_ticks_round(duration_seconds > 0.0f ? duration_seconds : 0.0f);
-        object->m_physics_flags.set(static_cast<e_object_physics_flags>(11), true);
+        object->m_physics_flags.set(_object_has_scripted_function_variables_bit, true);
     }
 }
 
@@ -218,7 +218,7 @@ void object_scripting_set_shield_effect(long object_index, float shield_value, f
     if (object_index != -1) {
         object_datum *object = object_scripting_get_and_verify_type(object_index, ~0UL);
         if (shield_value == 0.0f && shield_time == 0.0f) {
-            object->m_damage_flags.set(static_cast<e_object_damage_flags>(13), false);
+            object->m_damage_flags.set(_object_shield_damage_scripted_bit, false);
             object->current_shield_damage = 0.0f;
             object->recent_shield_damage = 0.0f;
             object->shield_decay_timer = -1;
@@ -231,7 +231,7 @@ void object_scripting_set_shield_effect(long object_index, float shield_value, f
             } else {
                 object->recent_shield_damage = (shield_value - object->current_shield_damage) / (float)object->shield_decay_timer;
             }
-            object->m_damage_flags.set(static_cast<e_object_damage_flags>(13), true);
+            object->m_damage_flags.set(_object_shield_damage_scripted_bit, true);
         }
     }
 }

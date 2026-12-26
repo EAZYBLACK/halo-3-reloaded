@@ -280,7 +280,7 @@ void game_state_set_header_address(void *new_address)
 void game_state_shell_gobble_first_physical_allocation(void)
 {
     game_state_globals.guard_page_size = 0;
-    void *base = ::_physical_memory_malloc((memory_stage)1, (char const *)(0), 0xff0000, 0, (char const *)(0), -1);
+    void *base = ::_physical_memory_malloc(_memory_stage_game_initialize, (char const *)(0), 0xff0000, 0, (char const *)(0), -1);
     unsigned long random_value;
     transport_secure_random(sizeof(random_value), (unsigned char *)&random_value);
     char *aligned = (char *)base + ((random_value << 7) & 0xff80);
@@ -598,7 +598,7 @@ bool game_state_header_valid_for_saving(const game_state_header *header)
 {
     bool valid = true;
     valid &= header->options.game_mode == 1;
-    valid &= header->options.language >= 0 && header->options.language < 12;
+    valid &= header->options.language >= 0 && header->options.language < k_language_count;
     valid &= levels_get_campaign_level_index(header->options.campaign_id, header->options.map_id) != -1;
     valid &= header->options.campaign_difficulty >= 0 && header->options.campaign_difficulty < 4;
     valid &= header->options.campaign_insertion_point >= 0 && header->options.campaign_insertion_point < 4;
@@ -726,7 +726,7 @@ extern "C" bool game_state_security_verify_signature_internal(game_state_header 
 void game_state_set_revert_time(long)
 {
     game_state_globals.revert_time = game_time_globals->time;
-    game_time_set_paused(0, 2);
+    game_time_set_paused(0, _game_time_pause_debug_menu);
 }
 
 // 0x19c240
@@ -1176,7 +1176,7 @@ extern "C" void game_state_write_to_file(int p0)
     s_game_state_file_handle file = game_state4_file_handle(g_game_state_async_file_state.file_handles[p0]);
     async_write_position_ex(file.value, g_game_state_async_file_state.primary_buffer_address,
         g_game_state_async_file_state.save_buffer_size, 0,
-        flags, 8, 6, true, &bytes_written, &done);
+        flags, _async_category_saved_games, _async_priority_blocking_below_sound, true, &bytes_written, &done);
     internal_async_yield_until_done(&done, simple_yield_function, 1, 0, 0, 0);
     g_game_state_async_file_state.slot_valid[p0] = (bytes_written.peek() == g_game_state_async_file_state.save_buffer_size);
     if (g_game_state_async_file_state.slot_valid[p0] && autosave)
@@ -1244,7 +1244,7 @@ extern "C" bool game_state_read_from_file(long index, unsigned long flags)
         c_synchronized_long bytes_read(0);
         async_read_position(g_game_state_async_file_state.file_handles[index],
             buffer != 0 ? buffer : g_game_state_async_file_state.primary_buffer_address,
-                g_game_state_async_file_state.save_buffer_size, 0, 8, 9,
+                g_game_state_async_file_state.save_buffer_size, 0, _async_category_saved_games, _async_priority_blocking_generic,
             &bytes_read, &done);
         internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
         success = bytes_read.peek() == g_game_state_async_file_state.save_buffer_size;
@@ -1434,7 +1434,7 @@ extern "C" void saved_film_manager_notify_gamestate_decompression_after_load_pro
             // match: 0x1f2340: a plain pointer local swaps the directors[user] address add to add r3,r11,r30.
             s_director_globals *const &controllers = tls_director_globals();
             c_director *user_director = controllers->directors[user].get_director();
-            if (user_director->get_type() == 1) {
+            if (user_director->get_type() == _director_mode_saved_film) {
                 s_director_globals *g = tls_director_globals();
                 c_saved_film_director *director = static_cast<c_saved_film_director *>(g->directors[user].get_director());
                 director->m_speed_controlled_by_trigger = false;
@@ -1571,7 +1571,7 @@ extern "C" unsigned char game_state_header_prepare_to_load(game_state_header *he
 {
     unsigned char result = true;
     if (!allow_networking) {
-        if ((*network_life_cycle_globals_get()).manager.get_current_state() == 3)
+        if ((*network_life_cycle_globals_get()).manager.get_current_state() == _life_cycle_state_in_game)
             (*network_life_cycle_globals_get()).life_cycle_state_handler_in_game.get_flags().bits |= FLAG(_life_cycle_state_handler_in_game_core_load_pending);
         network_life_cycle_end();
     }
@@ -1740,7 +1740,7 @@ void game_state_try_and_load_from_persistent_storage(e_controller_index controll
 #endif
         if (loaded)
         {
-            if (saved_film_manager_globals.saved_film.get_film_state() == 1)
+            if (saved_film_manager_globals.saved_film.get_film_state() == _saved_film_open_for_write)
                 saved_film_manager_notify_gamestate_load();
             game_state_save();
             game_state_globals.loaded_from_persistent_storage = true;
@@ -1776,7 +1776,7 @@ extern "C" void main_game_change_update()
             if (game_is_playback()) {
                 c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__carnage_report);
                 if (screen != 0)
-                    screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+                    screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             } else {
                 if (tls_game_globals() != 0 && game_state_is_local_saveable_campaign(&tls_game_globals()->options))
                     game_state_delete_campaign_session_autosave(&tls_game_globals()->options);
@@ -1906,7 +1906,7 @@ void game_state_shell_initialize(void)
     else
     {
         g_game_state_async_file_state.storage_mode = 1;
-        g_game_state_async_file_state.memory_save_address = _physical_memory_malloc((memory_stage)1, 0, k_game_state_file_size, 0, 0, -1);
+        g_game_state_async_file_state.memory_save_address = _physical_memory_malloc(_memory_stage_game_initialize, 0, k_game_state_file_size, 0, 0, -1);
     }
     g_optional_cache_globals.cache_users[_optional_cache_user_game_state_saving].callback = &g_game_state_saving_optional_cache_callback;
     g_optional_cache_globals.cache_users[_optional_cache_user_game_state_loading].callback = &g_game_state_loading_optional_cache_callback;

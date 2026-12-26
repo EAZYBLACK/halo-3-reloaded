@@ -305,7 +305,7 @@ bool c_assault_engine::allow_weapon_pickup(long player_index, long weapon_index)
         if (assault_weapon_get_multiplayer_type(weapon_index) == 1 && team_index != -1) {
             if ((assault_globals_get()->bomb_flags[team_index] & 4) != 0)
                 result = false;
-            else if (assault_variant->m_game_type == 2 && team_index == 8)
+            else if (assault_variant->m_game_type.get() == _game_type_neutral && team_index == 8)
                 result = true;
             else if (team_index != player->configuration.host.team_index)
                 result = false;
@@ -523,7 +523,7 @@ void c_assault_engine::player_killed_player(long killing_player_index, long kill
     if (killing_player_index != -1 && dead_player_index != -1 && !friendly_fire &&
         game_engine_get_carried_multiplayer_weapon_index(dead_player_index, 1) != -1) {
         int time_message_data = 0;
-        ::game_engine_award_medal(47, (unsigned short)killing_player_index, killing_player_index, dead_player_index, (int *)(&time_message_data));
+        ::game_engine_award_medal(_game_results_medal_assault_player_kill_carrier, (unsigned short)killing_player_index, killing_player_index, dead_player_index, (int *)(&time_message_data));
     }
 }
 
@@ -579,7 +579,7 @@ e_multiplayer_team_designator assault_find_bomb_placed_post_team_designator(long
         real_point3d point;
         object_get_origin(weapon_index, &point);
         c_area_set<c_area, 3> *team_areas = assault_globals_get()->goal_areas_by_team_designator.begin();
-        for (long team = 0; team < 9; team++, team_areas++) {
+        for (long team = 0; team < k_multiplayer_team_designator_count; team++, team_areas++) {
             if (!team_areas->exist())
                 continue;
             if (!team_areas->point_in_set(&point, bombed_area))
@@ -869,7 +869,7 @@ extern "C" void defuse_bomb(long bomb_id)
             origin.z += 0.1f;
             object_set_position_direct(weapon_index, &origin, 0, 0, 0, false);
             simulation_action_object_update(weapon_index, 0x802);
-            show_effect(weapon_index, constants->bomb_defuse_effect.index, -1, -1, 1);
+            show_effect(weapon_index, constants->bomb_defuse_effect.index, -1, -1, _simulation_weapon_effect_type_bomb_defuse);
         }
     }
 }
@@ -885,13 +885,13 @@ void explode_bomb(long bomb_id)
     if (bomb_id != -1 && weapon_index != -1)
     {
         e_multiplayer_team_designator designator = assault_find_bomb_placed_post_team_designator(weapon_index, 0);
-        if (designator != 9)
+        if (designator != _multiplayer_team_designator_invalid)
         {
             long team = ((s_game_engine_globals *)tls_game_engine_globals())->team_designator_to_team_index[designator];
             long planter_index = assault_globals_get()->player_that_placed_bomb[bomb_id];
             const player_datum *planter = (const player_datum *)datum_try_and_get(player_data, planter_index);
             show_effect(weapon_index, constants->bomb_explode_effect.index,
-        constants->bomb_secondary_explode_effect.index, constants->bomb_explode_damage_effect.index, 0);
+        constants->bomb_secondary_explode_effect.index, constants->bomb_explode_damage_effect.index, _simulation_weapon_effect_type_bomb_explode);
             if (team != -1 && planter_index != -1 && datum_try_and_get(player_data, planter_index))
             {
                 if (game_engine_adjust_player_score(planter_index, 1))
@@ -1004,7 +1004,7 @@ void bomb_place_on_enemy_post(long weapon_index, long player_index, c_area *area
         game_results_statistic_increment(absolute_player_index,
             (e_game_team)assault_player_get(player_index)->configuration.host.team_index, _game_results_statistic_assault_bomb_arms, 1);
         int time_message_data = 0;
-        ::game_engine_award_medal(46, absolute_player_index, player_index, -1, (int *)(&time_message_data));
+        ::game_engine_award_medal(_game_results_medal_assault_bomb_planted, absolute_player_index, player_index, -1, (int *)(&time_message_data));
         {
             real_point3d center; area->get_center(&center);
             assault_globals_get()->helper_flags |= FLAG(_shared_helper_suppress_flag_dropped_message_bit);
@@ -1195,7 +1195,7 @@ void c_assault_engine::submit_nav_points(long user_index, long named_player_inde
             else
                 has_offensive_bomb = true;
         }
-        for (long team_index = 0; team_index < 8; ++team_index)
+        for (long team_index = 0; team_index < k_multiplayer_team_count; ++team_index)
         {
             if (game_engine_is_team_active((e_game_team)team_index))
             {
@@ -1310,7 +1310,7 @@ void c_assault_engine::get_hud_interface_state(long player_index, game_engine_in
     long team_index = player->configuration.host.team_index;
     long bomb_index = team_index;
     get_shared_hud_interface_state(player_index, interface_state);
-    if (assault_variant->m_game_type == 2)
+    if (assault_variant->m_game_type.get() == _game_type_neutral)
         bomb_index = 8;
     const s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get((short)bomb_index);
     long bomb_time = assault_variant->m_bomb_arming_time;

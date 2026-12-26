@@ -102,6 +102,16 @@ struct s_matchmaking_session_search {          /* 824 bytes */
 class c_matchmaking_quality;
 struct s_suitable_matchmaking_session;
 
+// values of c_matchmaking_seeker::m_search_stage, s_matchmaking_session_search_query::stage
+enum e_matchmaking_search_stage
+{
+    _matchmaking_search_stage_strict_skill = 0,
+    _matchmaking_search_stage_skill,
+    _matchmaking_search_stage_any,
+    _matchmaking_search_stage_desparation,
+    k_matchmaking_search_stage_count
+};
+
 class c_matchmaking_seeker
 {
 public:

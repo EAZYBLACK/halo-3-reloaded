@@ -2364,7 +2364,7 @@ void c_spartan_program_handler::update()
         do {
             s_player_state *entry = &m_player_state[controller_index];
             if (entry->valid) {
-                if (entry->player_stats.rank == 7)
+                if (entry->player_stats.rank == _experience_rank_lieutenant)
                     game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_dlc_vidmaster_challenge_lightswitch, true);
                 s_date_and_time date_and_time;
                 game_time_get_date_and_time(&date_and_time);
@@ -3807,13 +3807,13 @@ static void main_crash_set_test_options()
 
 static __forceinline void network_webstats_force_reset()
 {
-    if (g_webstats_globals_initialized && g_webstats_globals.upload_ready != 0)
+    if (g_webstats_globals_initialized && g_webstats_globals.upload_ready != _webstats_state_none)
         upload_failed(true);
 }
 
 static __forceinline void network_webstats_update_inline()
 {
-    if (g_webstats_globals_initialized && !update_lsp() && g_webstats_globals.upload_ready != 0)
+    if (g_webstats_globals_initialized && !update_lsp() && g_webstats_globals.upload_ready != _webstats_state_none)
         upload_failed(false);
 }
 

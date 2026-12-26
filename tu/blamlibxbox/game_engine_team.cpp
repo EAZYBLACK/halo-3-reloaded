@@ -81,7 +81,7 @@ static __forceinline bool game_engine_is_team_designator_valid(e_multiplayer_tea
 static __forceinline e_game_team game_engine_next_team(e_game_team team, bool active)
 {
     e_game_team result = _game_team_none;
-    for (team = (e_game_team)(team + 1); team < 8; team = (e_game_team)(team + 1)) {
+    for (team = (e_game_team)(team + 1); team < k_multiplayer_team_count; team = (e_game_team)(team + 1)) {
         if (((tls_game_engine_globals()->active_teams & (1 << team)) != 0) == active) {
             result = team;
             break;
@@ -196,10 +196,10 @@ extern "C" bool game_engine_teams_player_can_change_teams(int player_index)
     player_datum *player = (player_datum *)datum_try_and_get_inline(tls_player_data(), player_index);
     bool result = false;
     if (player && variant && variant->get_active_variant()->get_miscellaneous_options()->get_teams_enabled() &&
-        ((variant->get_active_variant()->get_social_options()->get_team_changing_setting() != 0) ||
-         (variant->get_active_variant()->get_social_options()->get_team_changing_setting() == 2))) {
+        ((variant->get_active_variant()->get_social_options()->get_team_changing_setting() != _team_changing_disabled) ||
+         (variant->get_active_variant()->get_social_options()->get_team_changing_setting() == _team_changing_balancing_only))) {
         result = true;
-        if ((variant->get_active_variant()->get_social_options()->get_team_changing_setting() == 2)) {
+        if ((variant->get_active_variant()->get_social_options()->get_team_changing_setting() == _team_changing_balancing_only)) {
             result = false;
             if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 9) {
                 int maximum_players = 0;
@@ -250,7 +250,7 @@ void game_engine_build_initial_teams()
     }
     maximum_team_count = maximum_team_count > valid_team_count ? valid_team_count : maximum_team_count;
     if (initial_team_count > 0 && initial_team_count < maximum_team_count) {
-        for (e_game_team team_index = _campaign_team_default; team_index < 8; team_index = (e_game_team)(team_index + 1)) {
+        for (e_game_team team_index = _campaign_team_default; team_index < k_multiplayer_team_count; team_index = (e_game_team)(team_index + 1)) {
             if ((initial_team_mask & (1 << team_index)) == 0) {
                 initial_team_mask |= 1 << team_index;
                 initial_team_count++;

@@ -768,7 +768,7 @@ void impact_delete(long impact_datum_index)
     if (impact->m_score_sorted_order != -1)
         g_impacts_globals->sorted_indexes[impact->m_score_sorted_order] = -1;
     if (impact->get_reference_count() != 0) {
-        if (impact->get_type() == 3 || impact->get_type() == 0) {
+        if (impact->get_type() == c_impact::_type_water || impact->get_type() == c_impact::_type_friction) {
             impact->remove_reference(impact_datum_index, true);
         } else {
             c_havok_component *component = impacts_contact_component_get(g_havok_component_data, object->havok_component);
@@ -1829,7 +1829,7 @@ void c_impact::update_state(long impact_datum_index, long rigid_body_index_a, lo
         } else {
             m_state = 1;
         }
-    } else if (type == 2 || type == 1 || type == 0) {
+    } else if (type == _type_constraint || type == _type_contact || type == _type_friction) {
         float minimum_rolling_speed = k_impact_minimum_rolling_speed;
         float maximum_rolling_speed = m_vehicle_friction_point_index != -1 ? k_impact_vehicle_maximum_rolling_speed : k_impact_maximum_rolling_speed;
         float minimum_sliding_speed = k_impact_minimum_rolling_speed;
@@ -1856,7 +1856,7 @@ void c_impact::update_state(long impact_datum_index, long rigid_body_index_a, lo
         } else {
             m_state = 1;
         }
-    } else if (type == 3) {
+    } else if (type == _type_water) {
         m_state = m_grinding_scale > m_rolling_scale ? 3 : 2;
     }
     if (m_state == 0) {

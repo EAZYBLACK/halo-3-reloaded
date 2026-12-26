@@ -71,7 +71,7 @@
 #include "networking/logic/network_session_interface_globals.h"
 #include "game/multiplayer_game_hopper.h" // multiplayer_game_hopper_check_required_files
 #include "tag_files/string_ids.h"
-enum e_matchmaking_search_stage { _matchmaking_search_stage_strict_skill };
+#include "networking/session/network_session_peer_state_types.h"
 // @address 0xa3cb8 ?current_state_ready_for_state_transition_or_query@c_life_cycle_state_manager@@QBA_NXZ
 // @address 0x3e2e80 ?all_peers_established@c_network_session_membership@@QBA_NXZ
 // @address 0x3f6050 ?get_minimum_player_count@c_hopper_configuration@@QBAJXZ
@@ -271,7 +271,7 @@ bool c_network_session_membership::all_peers_established() const
   bool result = true;
   for (long peer_index = (membership)->get_first_peer(); peer_index != -1;
        peer_index = (membership)->get_next_peer(peer_index)) {
-    if (membership->m_shared_network_membership.peers[peer_index].peer_connection_state != 8) {
+    if (membership->m_shared_network_membership.peers[peer_index].peer_connection_state != _network_session_peer_state_established) {
       result = false;
       break;
     }
@@ -288,11 +288,11 @@ long c_hopper_configuration::get_maximum_team_imbalance() const
     long result = 0;
     switch (get_hopper_type())
     {
-    case 2:
+    case _hopper_type_unranked_teams:
         if (m_universal.team_configuration.configuration.unranked.allow_uneven_teams)
             result = 15;
         break;
-    case 3:
+    case _hopper_type_ranked_teams:
         result = m_universal.team_configuration.configuration.ranked.maximum_team_imbalance;
         break;
     }
@@ -313,12 +313,12 @@ long c_hopper_configuration::get_maximum_player_count() const
 #endif
   int result = 0;
   switch (m_universal.hopper_type) {
-  case 0:
-  case 1:
+  case _hopper_type_unranked_ffa:
+  case _hopper_type_ranked_ffa:
     result = m_universal.team_configuration.minimum_team_size;
     break;
-  case 2:
-  case 3:
+  case _hopper_type_unranked_teams:
+  case _hopper_type_ranked_teams:
     result = m_universal.team_configuration.maximum_team_size * m_universal.team_configuration.team_count;
     break;
   }
@@ -336,14 +336,14 @@ long c_hopper_configuration::get_team_count() const
     long result = 0;
     switch (get_hopper_type())
     {
-    case 0:
-    case 1:
+    case _hopper_type_unranked_ffa:
+    case _hopper_type_ranked_ffa:
         result = m_universal.team_configuration.minimum_team_size;
         break;
-    case 2:
+    case _hopper_type_unranked_teams:
         result = m_universal.team_configuration.team_count;
         break;
-    case 3:
+    case _hopper_type_ranked_teams:
         result = m_universal.team_configuration.team_count;
         break;
     }
@@ -359,10 +359,10 @@ long c_hopper_configuration::get_maximum_team_size() const
     long result = 1;
     switch (get_hopper_type())
     {
-    case 2:
+    case _hopper_type_unranked_teams:
         result = m_universal.team_configuration.maximum_team_size;
         break;
-    case 3:
+    case _hopper_type_ranked_teams:
         result = m_universal.team_configuration.maximum_team_size;
         break;
     }
@@ -474,7 +474,7 @@ void c_life_cycle_state_handler::squad_session_host_abort_matchmaking()
 // @address 0x3f61b0 ?enter@c_life_cycle_state_handler@@UAAXPAV1@JPAX@Z
 void c_life_cycle_state_handler::enter(c_life_cycle_state_handler *from_handler, long entry_data_size, void *entry_data)
 {
-    if (!test_flag(1) && !test_flag(2))
+    if (!test_flag(_life_cycle_state_handler_requires_group_session_bit) && !test_flag(_life_cycle_state_handler_allows_group_session_bit))
     {
         c_network_session *group_session = get_manager()->get_group_session();
         if (!group_session->disconnected() && !group_session->leaving_session())
@@ -512,7 +512,7 @@ void c_life_cycle_state_handler::build_player_options(const s_network_session_pl
     }
     if (!variant) return;
     if (variant->has_teams())
-        player_options->configuration_data.host.team_index = min(max(player_options->configuration_data.host.team_index, 0), 7);
+        player_options->configuration_data.host.team_index = min(max(player_options->configuration_data.host.team_index, _multiplayer_team_first), _multiplayer_team_last);
     else
         player_options->configuration_data.host.team_index = player_index;
 }
@@ -539,7 +539,7 @@ void c_life_cycle_state_handler::get_matchmaking_progress_for_squad_search(s_lif
         && squad_parameters->m_parameters.matchmaking_hopper.get_allowed())
     {
         const s_replicated_life_cycle_matchmaking_progress *matchmaking_progress = squad_parameters->m_parameters.matchmaking_progress.get();
-        if (matchmaking_progress->progress_type == 1)
+        if (matchmaking_progress->progress_type == _life_cycle_matchmaking_progress_searching_for_match)
         {
             const e_matchmaking_search_preference *search_preference = squad_parameters->m_parameters.matchmaking_search_preference.get();
             const s_replicated_life_cycle_matchmaking_progress_search_criteria *search_criteria =
@@ -584,7 +584,7 @@ void c_life_cycle_state_handler::get_matchmaking_progress_for_setting_up_match(s
         && squad_parameters->m_parameters.matchmaking_progress_search_criteria.get_allowed())
     {
         const s_replicated_life_cycle_matchmaking_progress *matchmaking_progress = group_parameters->m_parameters.matchmaking_progress.get();
-        if (matchmaking_progress->progress_type == 3)
+        if (matchmaking_progress->progress_type == _life_cycle_matchmaking_progress_setting_up_match)
         {
             const e_matchmaking_search_preference *search_preference = squad_parameters->m_parameters.matchmaking_search_preference.get();
             const s_replicated_life_cycle_matchmaking_progress_search_criteria *search_criteria =
@@ -622,7 +622,7 @@ void c_life_cycle_state_handler::update_search_progress(const c_matchmaking_seek
         c_network_session_parameters *squad_parameters = squad_session->get_session_parameters();
         s_replicated_life_cycle_matchmaking_progress progress;
         memset(&progress, 0, sizeof(progress));
-        progress.progress_type = 1;
+        progress.progress_type = _life_cycle_matchmaking_progress_searching_for_match;
         progress.searching.contacted_session_count = matchmaking_seeker->get_total_sessions_contacted_count();
         progress.searching.potential_session_count = matchmaking_seeker->get_current_sessions_joinable_count();
         progress.searching.search_stage = matchmaking_seeker->get_session_search_stage();
@@ -742,7 +742,7 @@ extern "C" bool life_cycle_state_handler_all_peers_have_main_menu_ready(c_life_c
         const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[peer_index];
         if (peer->properties.peer_map_id != 0x10231971)
             return false;
-        if (peer->properties.peer_map_status == 0 || peer->properties.peer_map_status == 2)
+        if (peer->properties.peer_map_status == _network_session_map_status_none || peer->properties.peer_map_status == _network_session_map_status_precaching)
             result = false;
     }
     return result;
@@ -820,7 +820,7 @@ extern "C" void life_cycle_state_handler_update_main_menu_precaching(void)
         strncpy(path, g_level_globals.main_menu.scenario_file, 128);
         path[127] = 0;
         internal_critical_section_leave(22);
-        main_load_map_with_insertion_point(-1, path, 1);
+        main_load_map_with_insertion_point(-1, path, _map_load_type_pending);
     }
 }
 
@@ -872,12 +872,12 @@ static __forceinline const long &life_cycle_manager_pin_skill(const long &value)
 
 static __forceinline bool life_cycle_manager_team_based(const c_hopper_configuration *hopper)
 {
-    return hopper->m_universal.hopper_type == 2 || hopper->m_universal.hopper_type == 3;
+    return hopper->m_universal.hopper_type == _hopper_type_unranked_teams || hopper->m_universal.hopper_type == _hopper_type_ranked_teams;
 }
 static __forceinline long life_cycle_manager_minimum_team_size(const c_hopper_configuration *hopper)
 {
     long result = 1;
-    if (hopper->m_universal.hopper_type == 2 || hopper->m_universal.hopper_type == 3)
+    if (hopper->m_universal.hopper_type == _hopper_type_unranked_teams || hopper->m_universal.hopper_type == _hopper_type_ranked_teams)
         result = hopper->m_universal.team_configuration.minimum_team_size;
     return result;
 }
@@ -886,8 +886,8 @@ static __forceinline bool life_cycle_manager_keep_parties(const c_hopper_configu
     bool result = false;
     switch (hopper->m_universal.hopper_type)
     {
-    case 1: case 3: result = false; break;
-    case 0: case 2: result = true; break;
+    case _hopper_type_ranked_ffa: case _hopper_type_ranked_teams: result = false; break;
+    case _hopper_type_unranked_ffa: case _hopper_type_unranked_teams: result = true; break;
     }
     return result;
 }
@@ -897,15 +897,15 @@ static __forceinline long life_cycle_manager_team_count(const c_hopper_configura
     long result = 0;
     switch (hopper->m_universal.hopper_type)
     {
-    case 0: case 1: result = hopper->m_universal.team_configuration.minimum_team_size; break;
-    case 2: case 3: result = hopper->m_universal.team_configuration.team_count; break;
+    case _hopper_type_unranked_ffa: case _hopper_type_ranked_ffa: result = hopper->m_universal.team_configuration.minimum_team_size; break;
+    case _hopper_type_unranked_teams: case _hopper_type_ranked_teams: result = hopper->m_universal.team_configuration.team_count; break;
     }
     return result;
 }
 static __forceinline long life_cycle_manager_maximum_team_size(const c_hopper_configuration *hopper)
 {
     long result = 1;
-    if (hopper->m_universal.hopper_type == 2 || hopper->m_universal.hopper_type == 3)
+    if (hopper->m_universal.hopper_type == _hopper_type_unranked_teams || hopper->m_universal.hopper_type == _hopper_type_ranked_teams)
         result = hopper->m_universal.team_configuration.maximum_team_size;
     return result;
 }
@@ -914,8 +914,8 @@ static __forceinline long life_cycle_manager_team_imbalance(const c_hopper_confi
     long result = 0;
     switch (hopper->m_universal.hopper_type)
     {
-    case 2: if (hopper->m_universal.team_configuration.configuration.unranked.allow_uneven_teams) result = 15; break;
-    case 3: result = hopper->m_universal.team_configuration.configuration.ranked.maximum_team_imbalance; break;
+    case _hopper_type_unranked_teams: if (hopper->m_universal.team_configuration.configuration.unranked.allow_uneven_teams) result = 15; break;
+    case _hopper_type_ranked_teams: result = hopper->m_universal.team_configuration.configuration.ranked.maximum_team_imbalance; break;
     }
     return result;
 }
@@ -1002,7 +1002,7 @@ bool c_life_cycle_state_handler::pick_teams_for_group_internal(bool apply_teams_
 
 static __forceinline void life_cycle_manager_join_local_squad()
 {
-    g_network_join_data.group_join_result = 1;
+    g_network_join_data.group_join_result = _life_cycle_join_result_in_progress;
     memset(&g_network_join_data.requested_group_join, 0, sizeof(g_network_join_data.requested_group_join));
     g_network_join_data.request_join_squad_to_group = true;
     g_network_join_data.request_join_group_to_group = false;
@@ -1013,15 +1013,15 @@ static __forceinline void life_cycle_manager_join_local_squad()
 bool c_life_cycle_state_handler::setup_initial_participants(c_network_session *session)
 {
     bool result = false;
-    if (session->m_local_state == 6)
+    if (session->m_local_state == _network_session_state_host_established)
     {
         const c_network_session_membership *membership = session->get_session_membership();
         c_network_session_parameters *parameters = session->get_session_parameters();
         do
         {
-            if (session->m_session_type == 1 && parameters->m_parameters.ui_game_mode.get() && *parameters->m_parameters.ui_game_mode.get() == 4)
+            if (session->m_session_type == _network_session_type_squad && parameters->m_parameters.ui_game_mode.get() && *parameters->m_parameters.ui_game_mode.get() == 4)
                 break;
-            if (session->m_session_type == 1 && parameters->m_parameters.initial_participants.get_allowed())
+            if (session->m_session_type == _network_session_type_squad && parameters->m_parameters.initial_participants.get_allowed())
             {
                 const game_machine_options *existing_machines = 0;
                 const game_player_options *existing_players = 0;
@@ -1034,9 +1034,9 @@ bool c_life_cycle_state_handler::setup_initial_participants(c_network_session *s
             game_machine_options machines;
             memset(&machines, 0, sizeof(machines));
             memset(players, 0, sizeof(players));
-            if (session->m_session_type == 2)
+            if (session->m_session_type == _network_session_type_group)
                 hopper = parameters->m_parameters.matchmaking_hopper.get()->hopper_identifier;
-            if (session->m_session_type == 1 && parameters->m_parameters.game_variant.get_allowed())
+            if (session->m_session_type == _network_session_type_squad && parameters->m_parameters.game_variant.get_allowed())
             {
                 variant = life_cycle_manager_get_variant(&parameters->m_parameters.game_variant);
             }
@@ -1054,7 +1054,7 @@ bool c_life_cycle_state_handler::setup_initial_participants(c_network_session *s
             }
             long quality = 0;
             bool adjust_skill = false;
-            if (session->m_session_type == 2)
+            if (session->m_session_type == _network_session_type_group)
             {
                 adjust_skill = true;
                 quality = multiplayer_game_hopper_compute_match_quality(membership);
@@ -1234,18 +1234,18 @@ extern "C" void life_cycle_state_manager_update_messaging(c_life_cycle_state_man
                 }
                 if (game_end->display_cookie != manager->m_matchmaking_messaging_current_cookie && player_sequence < game_end->player_sequence_number) {
                     switch (game_end->type) {
-                    case 0: g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__party_leader_idle_controller, 0, 0, k_any_controller, false, true); break;
-                    case 1: g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__matchmaking_search_timed_out, 0, 0, k_any_controller, false, true); break;
-                    case 2: g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__toast_restarting_search, 0, 0, k_any_controller, false, false); break;
-                    case 3: g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__rematch_error_encountered, 0, 0, k_any_controller, false, false); break;
-                    case 4:
+                    case _network_session_parameter_matchmaking_messaging_idle_controller: g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__party_leader_idle_controller, 0, 0, k_any_controller, false, true); break;
+                    case _network_session_parameter_matchmaking_messaging_search_timed_out: g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__matchmaking_search_timed_out, 0, 0, k_any_controller, false, true); break;
+                    case _network_session_parameter_matchmaking_messaging_restarting_search: g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__toast_restarting_search, 0, 0, k_any_controller, false, false); break;
+                    case _network_session_parameter_matchmaking_messaging_rematch_error: g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__rematch_error_encountered, 0, 0, k_any_controller, false, false); break;
+                    case _network_session_parameter_matchmaking_messaging_campaign_quit_error:
                         if (parameters->m_parameters.request_campaign_quit.get_allowed()) {
                             const s_network_session_parameter_request_campaign_quit *campaign_quit = parameters->m_parameters.request_campaign_quit.get();
-                            if (campaign_quit->quit_reason != 0) {
-                                if (campaign_quit->quit_reason == 1) {
+                            if (campaign_quit->quit_reason != _campaign_quit_reason_none) {
+                                if (campaign_quit->quit_reason == _campaign_quit_reason_quit_from_ui) {
                                     if (campaign_quit->quitting_peer != squad->get_session_membership_for_update()->m_local_peer_index)
                                         g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__player_quit_from_campaign_error, 0, 0, k_any_controller, false, true);
-                                } else if (campaign_quit->quit_reason == 3)
+                                } else if (campaign_quit->quit_reason == _campaign_quit_reason_player_left)
                                     g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__player_dropped_from_campaign_error, 0, 0, k_any_controller, false, true);
                             }
                         }
@@ -1258,8 +1258,8 @@ extern "C" void life_cycle_state_manager_update_messaging(c_life_cycle_state_man
     }
     e_life_cycle_state state = manager->get_current_state();
     bool matchmaking = false;
-    if (state >= 11 && (state <= 14 || state == 17)) matchmaking = true;
-    if (matchmaking && manager->get_group_session()->m_local_state == 10)
+    if (state >= 11 && (state <= 14 || state == _life_cycle_state_post_match)) matchmaking = true;
+    if (matchmaking && manager->get_group_session()->m_local_state == _network_session_state_election)
         g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__toast_matchmaking_problem_migration, 0, 0, k_any_controller, false, false);
 }
 

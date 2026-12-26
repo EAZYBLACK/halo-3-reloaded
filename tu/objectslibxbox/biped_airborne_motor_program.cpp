@@ -113,7 +113,7 @@ bool biped_airborne_activate(long biped_index)
 
     biped = biped_airborne_object_get(biped_index);
     c_motor_task *task = (c_motor_task *)biped_airborne_block_get(biped_index, &biped->unit.motor_tasks);
-    if (biped_airborne_task_valid(task) && (task->action == 6 || task->action == 42))
+    if (biped_airborne_task_valid(task) && (task->action == _action_hard_ping || task->action == _action_ai_impulse))
         motor_task_interrupt(biped_index, 1, 0);
     return true;
 }

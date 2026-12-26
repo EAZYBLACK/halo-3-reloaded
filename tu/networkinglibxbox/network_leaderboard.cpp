@@ -35,6 +35,7 @@
 #include "networking/network_configuration.h"
 #include "networking/online/online_constants.h"
 #include "networking/logic/network_life_cycle_session_helpers.h"
+#include "networking/online_property_id_types.h"
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
 // @address 0x4de4e0 ??_Gc_http_buffer_downloader@@UAAPAXI@Z
@@ -1012,25 +1013,25 @@ void network_leaderboard_update_writes_in_progress(void)
 extern "C" int network_leaderboard_get_property_id_by_statistic(int leaderboard_statistic) {
     // TU2 (12070): the two playlist experience statistics use the new properties 14 and 15; later ids move up 2.
     switch (leaderboard_statistic) {
-    case _leaderboard_statistic_hopper_skill: return 10;
-    case _leaderboard_statistic_hopper_games_played: return 11;
-    case _leaderboard_statistic_hopper_games_completed: return 12;
-    case _leaderboard_statistic_hopper_games_won: return 13;
-    case _leaderboard_statistic_hopper_experience_base: return 14;
-    case _leaderboard_statistic_hopper_experience_penalty: return 15;
-    case _leaderboard_statistic_global_experience_base: return 16;
-    case _leaderboard_statistic_global_experience_penalty: return 17;
-    case _leaderboard_statistic_global_highest_skill_level_attained: return 18;
-    case _leaderboard_statistic_global_matchmade_ranked_games_played: return 19;
-    case _leaderboard_statistic_global_matchmade_ranked_games_completed: return 20;
-    case _leaderboard_statistic_global_matchmade_ranked_games_won: return 21;
-    case _leaderboard_statistic_global_matchmade_unranked_games_played: return 22;
-    case _leaderboard_statistic_global_matchmade_unranked_games_completed: return 23;
-    case _leaderboard_statistic_global_matchmade_unranked_games_won: return 24;
-    case _leaderboard_statistic_global_custom_games_completed: return 26;
-    case _leaderboard_statistic_global_custom_games_won: return 27;
-    case _leaderboard_statistic_global_first_game_played_date: return 28;
-    case _leaderboard_statistic_global_last_game_played_date: return 29;
+    case _leaderboard_statistic_hopper_skill: return _online_property_id_hopper_skill;
+    case _leaderboard_statistic_hopper_games_played: return _online_property_id_hopper_games_played;
+    case _leaderboard_statistic_hopper_games_completed: return _online_property_id_hopper_games_completed;
+    case _leaderboard_statistic_hopper_games_won: return _online_property_id_hopper_games_won;
+    case _leaderboard_statistic_hopper_experience_base: return _online_property_id_hopper_experience_base;
+    case _leaderboard_statistic_hopper_experience_penalty: return _online_property_id_hopper_experience_penalty;
+    case _leaderboard_statistic_global_experience_base: return _online_property_id_global_experience_base;
+    case _leaderboard_statistic_global_experience_penalty: return _online_property_id_global_experience_penalty;
+    case _leaderboard_statistic_global_highest_skill_level_attained: return _online_property_id_global_highest_skill_level_attained;
+    case _leaderboard_statistic_global_matchmade_ranked_games_played: return _online_property_id_global_matchmade_ranked_games_played;
+    case _leaderboard_statistic_global_matchmade_ranked_games_completed: return _online_property_id_global_matchmade_ranked_games_completed;
+    case _leaderboard_statistic_global_matchmade_ranked_games_won: return _online_property_id_global_matchmade_ranked_games_won;
+    case _leaderboard_statistic_global_matchmade_unranked_games_played: return _online_property_id_global_matchmade_unranked_games_played;
+    case _leaderboard_statistic_global_matchmade_unranked_games_completed: return _online_property_id_global_matchmade_unranked_games_completed;
+    case _leaderboard_statistic_global_matchmade_unranked_games_won: return _online_property_id_global_matchmade_unranked_games_won;
+    case _leaderboard_statistic_global_custom_games_completed: return _online_property_id_global_custom_games_completed;
+    case _leaderboard_statistic_global_custom_games_won: return _online_property_id_global_custom_games_won;
+    case _leaderboard_statistic_global_first_game_played_date: return _online_property_id_global_first_game_played_date;
+    case _leaderboard_statistic_global_last_game_played_date: return _online_property_id_global_last_game_played_date;
     // match: 0x3c6f10: without __assume(0), c2 emits the switch range check (cmplwi 16; bgtlr)
     default: __assume(0);
     }
@@ -1065,6 +1066,13 @@ void network_leaderboard_notify_user_stats_updated(long user_index)
  }
 }
 
+enum e_network_leaderboard_player_stats_clear_type
+{
+    _network_leaderboard_player_stats_clear_hopper = 0,
+    _network_leaderboard_player_stats_clear_global,
+    _network_leaderboard_player_stats_clear_all
+};
+
 // 0x3c70c0
 extern "C" void network_leaderboard_clear_user_stats(long user_index, unsigned long clear_type)
 {
@@ -1075,7 +1083,7 @@ extern "C" void network_leaderboard_clear_user_stats(long user_index, unsigned l
          &configuration, &voice_settings))
  {
   s_queried_player_statistics *statistics = (s_queried_player_statistics *)(&configuration.client.global_statistics);
-  bool equals_one = clear_type == 1;
+  bool equals_one = clear_type == _network_leaderboard_player_stats_clear_global;
   if (clear_type >= 1) {
    if (!equals_one)
     memset(statistics, 0, sizeof(s_queried_player_statistics));
@@ -1242,7 +1250,7 @@ void network_leaderboard_write_stats_internal(long managed_session_index, const 
  if (leaderboard_game_results->matchmade) {
   s_online_stat_write write;
   memset(&write,0,sizeof(write));
-  write.leaderboard_id=0;
+  write.leaderboard_id=_online_leaderboard_id_skill;
   write.property_count=3;
   write.properties[0].dwPropertyId=4;
   write.properties[0].value.type=1;
@@ -1271,7 +1279,7 @@ void network_leaderboard_write_stats_internal(long managed_session_index, const 
     if (leaderboard_game_results->matchmade) {
      s_online_stat_write writes[3];
      memset(writes,0,sizeof(writes));
-     writes[0].leaderboard_id=0;
+     writes[0].leaderboard_id=_online_leaderboard_id_skill;
      writes[0].property_count=3;
      writes[0].properties[0].dwPropertyId=7;
      writes[0].properties[0].value.type=1;
@@ -1304,7 +1312,7 @@ static __forceinline bool network_leaderboard_join_to_squad_in_progress()
   if (network_life_cycle_globals_get()->initialized)
     session = network_life_cycle_globals_get()->manager.m_target_session;
   return !session->disconnected()
-      && session->session_type() == 1;
+      && session->session_type() == _network_session_type_squad;
 }
 
 // match: 0x3dc1f8: early inlining retains both get_allowed calls.
@@ -1343,7 +1351,7 @@ void network_leaderboard_update_leaderboards(void)
  long playlist_leaderboard = -1;
  bool update = true;
  if (network_life_cycle_in_squad_session_inline(&session)
-      && session->session_class() == 2) {
+      && session->session_class() == _network_session_class_xbox_live) {
   if (session->current_local_state() == 10) {
    update = false;
   } else if (session->established()) {
@@ -1366,7 +1374,7 @@ void network_leaderboard_update_leaderboards(void)
   for (long user_index = 0; user_index < 4; user_index++) {
    s_network_leaderboard_query_user_statistics *user = &globals->query_user_stats[user_index];
    if (user->valid) {
-    network_leaderboard_clear_user_stats(user_index, 0);
+    network_leaderboard_clear_user_stats(user_index, _network_leaderboard_player_stats_clear_hopper);
     user->queried_stats.state = _network_leaderboard_statistics_query_none;
    }
   }

@@ -9,6 +9,14 @@ extern "C" void gui_screen_campaign_select_difficulty_check_blocked(bool *blocke
 #include "interface/c_gui_screen_widget.h"
 
 
+// values of c_gui_screen_campaign_select_difficulty::m_campaign_setup_mode
+enum e_gui_campaign_difficulty_setup_mode
+{
+    _campaign_difficulty_setup_mode_start_new_campaign = 0,
+    _campaign_difficulty_setup_mode_replay_level,
+    _campaign_difficulty_setup_mode_lobby
+};
+
 class c_gui_screen_campaign_select_difficulty : public c_gui_screen_widget
 {
 public:

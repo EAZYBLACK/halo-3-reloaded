@@ -139,13 +139,13 @@ bool c_network_session_parameter_countdown_timer::set_internal(bool countdown_ti
 {
     bool delay = false;
     bool update = false;
-    if (m_data.countdown_delayed_reason != 0 && m_data.countdown_delayed_timer > countdown_timer) {
+    if (m_data.countdown_delayed_reason != _network_game_countdown_delayed_reason_none && m_data.countdown_delayed_timer > countdown_timer) {
         m_data.countdown_delayed_reason = _network_game_countdown_delayed_reason_none;
         m_data.countdown_delayed_timer = -1;
         memset(&m_data.countdown_delayed_culprit, 0, sizeof(m_data.countdown_delayed_culprit));
         update = true;
     }
-    if (delayed_reason != 0 && countdown_timer_running && m_data.countdown_timer_running)
+    if (delayed_reason != _network_game_countdown_delayed_reason_none && countdown_timer_running && m_data.countdown_timer_running)
         delay = true;
     if (m_data.countdown_timer_running != countdown_timer_running || m_data.countdown_timer != countdown_timer || m_data.countdown_delayed_reason != delayed_reason) {
         m_data.countdown_timer_running = countdown_timer_running;
@@ -153,7 +153,7 @@ bool c_network_session_parameter_countdown_timer::set_internal(bool countdown_ti
         if (delay) {
             m_data.countdown_delayed_reason = delayed_reason;
             m_data.countdown_delayed_timer = countdown_timer;
-            if (delayed_reason == 1)
+            if (delayed_reason == _network_game_countdown_delayed_reason_player)
                 m_data.countdown_delayed_culprit = *responsible_player;
             else
                 memset(&m_data.countdown_delayed_culprit, 0, sizeof(m_data.countdown_delayed_culprit));
@@ -190,7 +190,7 @@ bool countdown_timer_decode_function(c_bitstream *bitstream, void *update_messag
     bitstream->read_raw_data("responsible-identifier", countdown->countdown_delayed_culprit.data, 64);
     success = success && !bitstream->error_occurred();
     success = success && countdown->countdown_timer >= 0;
-    success = success && countdown->countdown_delayed_reason >= 0 && countdown->countdown_delayed_reason < 3;
+    success = success && countdown->countdown_delayed_reason >= 0 && countdown->countdown_delayed_reason < k_network_game_countdown_delayed_reason_count;
     return success;
 }
 
@@ -462,7 +462,7 @@ extern "C" bool request_campaign_quit_decode_function(c_bitstream *bitstream, vo
     parameter->quit_reason = bitstream->read_integer("quit-request-type", 2);
     parameter->quitting_peer = bitstream->read_integer("quit-request-peer-index", 5) - 1;
     success = success && !bitstream->error_occurred();
-    success = success && parameter->quit_reason >= 0 && parameter->quit_reason < 4;
+    success = success && parameter->quit_reason >= 0 && parameter->quit_reason < k_campaign_quit_reason_count;
     return success;
 }
 

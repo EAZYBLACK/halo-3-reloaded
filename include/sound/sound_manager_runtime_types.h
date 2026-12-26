@@ -105,6 +105,16 @@ enum e_platform_sound_source_bit
 };
 // how loud a sound is through something in the way, and how much of its low end is left
 struct s_platform_sound_reverb_filter { float gain; float low_frequency_ratio; };
+// values of s_platform_sound_source_properties::effect_type
+enum e_sound_speaker_encoding
+{
+    _sound_effect_none = 0,
+    _sound_output_front_speakers,
+    _sound_output_rear_speakers,
+    _sound_output_center_speakers,
+    k_number_of_platform_sound_effects
+};
+
 struct s_platform_sound_source_properties {
     long listener_index;
     long samples_per_second;

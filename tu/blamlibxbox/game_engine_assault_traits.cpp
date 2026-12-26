@@ -207,22 +207,22 @@ void c_game_engine_juggernaut_variant::set(const s_game_engine_juggernaut_varian
     if ((unsigned long)initial_juggernaut <= 2)
         m_initial_juggernaut.m_storage = (unsigned char)initial_juggernaut;
     else
-        m_initial_juggernaut.m_storage = 0;
+        m_initial_juggernaut.m_storage = _juggernaut_initial_juggernaut_random;
     long next_juggernaut = definition->next_juggernaut;
     if ((unsigned long)next_juggernaut <= 3)
         m_next_juggernaut.m_storage = (unsigned char)next_juggernaut;
     else
-        m_next_juggernaut.m_storage = 0;
+        m_next_juggernaut.m_storage = _juggernaut_next_juggernaut_kill;
     long zone_movement = definition->zone_movement;
     if ((unsigned long)zone_movement <= 10)
         m_zone_movement.m_storage = (unsigned char)zone_movement;
     else
-        m_zone_movement.m_storage = 0;
+        m_zone_movement.m_storage = _juggernaut_zone_movement_off;
     long zone_order = definition->zone_order;
     if ((unsigned long)zone_order <= 1)
         m_zone_order.m_storage = (unsigned char)zone_order;
     else
-        m_zone_order.m_storage = 1;
+        m_zone_order.m_storage = _juggernaut_zone_order_sequence;
     if (definition->kill_points >= -10 && definition->kill_points <= 10)
         m_kill_points = definition->kill_points;
     else

@@ -295,12 +295,12 @@ bool c_network_session_membership::host_exists_at_incoming_address(const transpo
     bool result = false;
     const c_network_session *network_session = get_session();
     bool waiting_for_host_connection = false;
-    if (network_session->m_local_state == 2)
+    if (network_session->m_local_state == _network_session_state_peer_joining)
         waiting_for_host_connection = transport_address_equivalent(incoming_address,
             &network_session->m_local_state_data.peer_joining.join_usable_address, false);
     if (waiting_for_host_connection) {
         result = true;
-    } else if (network_session->established() || network_session->m_local_state == 2) {
+    } else if (network_session->established() || network_session->m_local_state == _network_session_state_peer_joining) {
         long peer_index = get_peer_from_incoming_address(incoming_address);
         if (peer_index != -1 && peer_index != m_local_peer_index && peer_index == host_peer_index())
             result = true;
@@ -464,7 +464,7 @@ long c_network_session_membership::get_player_from_identifier(const s_player_ide
 {
     long player_index = -1;
     const c_network_session *network_session = get_session();
-    if ((network_session == 0 || network_session->m_local_state != 0) &&
+    if ((network_session == 0 || network_session->m_local_state != _network_session_state_none) &&
         m_shared_network_membership.update_number != -1) {
         player_index = (this)->get_first_player();
         while (player_index != -1) {
@@ -1084,7 +1084,7 @@ void c_network_session_membership::build_membership_update(const s_network_sessi
             removed_peer_mask |= peer_bit;
             s_network_message_membership_update_peer *peer_update = &update->peer_updates[update->peer_update_count++];
             peer_update->peer_index = peer_index;
-            peer_update->peer_update_type = 0;
+            peer_update->peer_update_type = _network_peer_update_type_clear;
             continue;
         }
         if (!BIT_VECTOR_TEST_FLAG(membership->peer_valid_flags.m_storage, peer_index))
@@ -1099,7 +1099,7 @@ void c_network_session_membership::build_membership_update(const s_network_sessi
             continue;
         s_network_message_membership_update_peer *peer_update = &update->peer_updates[update->peer_update_count++];
         peer_update->peer_index = peer_index;
-        peer_update->peer_update_type = 1;
+        peer_update->peer_update_type = _network_peer_update_type_set;
         peer_update->peer_connection_state = (e_network_session_peer_state)peer->peer_connection_state;
         peer_update->peer_info_updated = info_updated;
         if (info_updated) {
@@ -1126,7 +1126,7 @@ void c_network_session_membership::build_membership_update(const s_network_sessi
                 continue;
             s_network_message_membership_update_player *player_update = &update->player_updates[update->player_update_count++];
             player_update->player_index = player_index;
-            player_update->player_update_type = 0;
+            player_update->player_update_type = _network_player_update_type_clear;
             continue;
         }
         if (!BIT_VECTOR_TEST_FLAG(membership->player_valid_flags.m_storage, player_index))
@@ -1137,7 +1137,7 @@ void c_network_session_membership::build_membership_update(const s_network_sessi
         }
         s_network_message_membership_update_player *player_update = &update->player_updates[update->player_update_count++];
         player_update->player_index = player_index;
-        player_update->player_update_type = 1;
+        player_update->player_update_type = _network_player_update_type_set;
         bool location_updated = previous_player == 0 || (peer_mask & changed_peer_mask) != 0 ||
             memcmp(&player->player_identifier.data, &previous_player->player_identifier.data, sizeof(player->player_identifier.data)) != 0 ||
             player->peer_index != previous_player->peer_index ||
@@ -1210,7 +1210,7 @@ bool c_network_session_membership::handle_membership_update(const s_network_mess
             for (long player_index = 0; player_index < message->player_update_count; ++player_index) {
                 const s_network_message_membership_update_player *player = &message->player_updates[player_index];
                 if (is_player_valid(player->player_index)) {
-                    if (player->player_update_type == 0 || player->player_location_updated)
+                    if (player->player_update_type == _network_player_update_type_clear || player->player_location_updated)
                         remove_player_internal(player->player_index);
                 }
             }
@@ -1218,11 +1218,11 @@ bool c_network_session_membership::handle_membership_update(const s_network_mess
                 const s_network_message_membership_update_peer *peer = &message->peer_updates[peer_index];
                 if (is_peer_valid(peer->peer_index)) {
                     long observer_channel = m_local_peer_state[peer->peer_index].observer_channel_index;
-                    if (peer->peer_update_type == 0) {
-                        if (observer_channel != -1 && network_session->m_session_class == 2)
+                    if (peer->peer_update_type == _network_peer_update_type_clear) {
+                        if (observer_channel != -1 && network_session->m_session_class == _network_session_class_xbox_live)
                             network_session->m_observer->quality_statistics_notify_peer_left_gracefully(network_session->observer_owner(), observer_channel); // TU2
                     }
-                    if (peer->peer_update_type == 0 || peer->peer_info_updated) {
+                    if (peer->peer_update_type == _network_peer_update_type_clear || peer->peer_info_updated) {
                         s_network_session_peer *session_peer = &m_shared_network_membership.peers[peer->peer_index];
                         for (long user_index = 0; user_index < 4; ++user_index) {
                             if (session_peer->user_player_indices[user_index] != -1)
@@ -1258,7 +1258,7 @@ bool c_network_session_membership::handle_membership_update(const s_network_mess
         ++m_local_membership_update_number;
         for (long peer_index = 0; !failure && peer_index < message->peer_update_count; ++peer_index) {
             const s_network_message_membership_update_peer *peer = &message->peer_updates[peer_index];
-            if (peer->peer_update_type != 1)
+            if (peer->peer_update_type != _network_peer_update_type_set)
                 continue;
             long peer_index_value = peer->peer_index;
             if (peer->peer_info_updated) {
@@ -1289,7 +1289,7 @@ bool c_network_session_membership::handle_membership_update(const s_network_mess
     if (!failure) {
         for (long player_index = 0; player_index < message->player_update_count; ++player_index) {
             const s_network_message_membership_update_player *player = &message->player_updates[player_index];
-            if (player->player_update_type != 1)
+            if (player->player_update_type != _network_player_update_type_set)
                 continue;
             long player_index_value = player->player_index;
             if (player->player_location_updated)
@@ -1360,7 +1360,7 @@ bool c_network_session_membership::handle_membership_update(const s_network_mess
         add_peer_internal(1, _network_session_peer_state_established, (long)(unsigned long)(local_machine_nonce & 0xffffffff),
             &g_transport_security_globals.local_secure_address, 0, 0, start_time);
         if (network_session != 0)
-            network_session->disband_and_reestablish_as_host(network_session->m_session_type == 2);
+            network_session->disband_and_reestablish_as_host(network_session->m_session_type == _network_session_type_group);
     }
     return !failure;
 }

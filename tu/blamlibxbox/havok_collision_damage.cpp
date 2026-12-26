@@ -156,7 +156,7 @@ extern "C" bool havok_collision_damage_game_can_apply_to_object(long object_inde
     bool biped1_state6 = false;
     if ((1 << header1->object_type) & _object_mask_biped) {
       biped_datum *biped = (biped_datum *)header1->datum;
-      if (biped->biped.physics.get_mode() == 6)
+      if (biped->biped.physics.get_mode() == c_character_physics_component::_mode_melee)
         biped1_state6 = true;
     }
     if (biped1_state6) {
@@ -166,7 +166,7 @@ extern "C" bool havok_collision_damage_game_can_apply_to_object(long object_inde
       bool biped2_state6 = false;
       if ((1 << header2->object_type) & _object_mask_biped) {
         biped_datum *biped = (biped_datum *)header2->datum;
-        if (biped->biped.physics.get_mode() == 6)
+        if (biped->biped.physics.get_mode() == c_character_physics_component::_mode_melee)
           biped2_state6 = true;
       }
       if (biped2_state6)
@@ -441,7 +441,7 @@ static __forceinline bool havok_collision_damage_biped_is_melee(long object_inde
   bool result = false;
   if (TEST_BIT(1 << havok_collision_damage_get_object_type(object_index), _object_type_biped)) {
     biped_datum *biped = (biped_datum *)havok_collision_damage_get_object_datum(object_index);
-    if (biped->biped.physics.get_mode() == 6)
+    if (biped->biped.physics.get_mode() == c_character_physics_component::_mode_melee)
       result = true;
   }
   return result;
@@ -461,7 +461,7 @@ static __forceinline bool havok_collision_damage_object_can_take_damage(long obj
       else if (absolute_damage && havok_collision_damage_biped_is_sentinel_mode(biped))
         result = false;
       else if (((1 << havok_collision_damage_get_object_type(object_index)) & _object_mask_mover) != 0 &&
-          mover_get_motor_program(object_index) == 11)
+          mover_get_motor_program(object_index) == _motor_program_unit_custom_animation)
         result = false;
       else if (havok_collision_damage_biped_is_melee(object_index))
         result = false;
@@ -723,7 +723,7 @@ extern "C" bool havok_collision_damage_apply_game_damage(const s_collision_damag
                 if (dot < 0.0f)
                   point_from_line3d(&impulse, &direction, -dot, &impulse);
                 limit3d(&impulse, magnitude);
-                bool dead_mode = biped->biped.physics.get_mode() == 3;
+                bool dead_mode = biped->biped.physics.get_mode() == c_character_physics_component::_mode_dead;
                 if (dead_mode) {
                   real_vector3d impulse_direction = impulse;
                   float impulse_magnitude = normalize3d(&impulse_direction);

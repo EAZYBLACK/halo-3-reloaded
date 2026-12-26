@@ -445,7 +445,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
     long object_type = obstacle_object_get_type(object);
     switch (object_type)
     {
-    case 0:
+    case _object_type_biped:
     {
         unit_datum *unit = (unit_datum *)object;
         if (actor && actor_is_giant(actor))
@@ -512,14 +512,14 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
         }
         break;
     }
-    case 1:
+    case _object_type_vehicle:
     {
         unit_datum *unit = (unit_datum *)object;
         if (actor && actor->root_vehicle_index == -1 && !game_team_is_enemy((e_game_team)unit->unit.team_index, (e_game_team)actor->team_index))
             friendly = true;
         break;
     }
-    case 7:
+    case _object_type_machine:
     {
         _machine_datum *machine = (_machine_datum *)object;
         machine_definition *machine_tag = (machine_definition *)tag_get('mach', object->definition_index);
@@ -540,7 +540,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
         if (havok_component && havok_component->get_maximum_rigid_body_size() <= 1)
             return false;
         break;
-    case 3:
+    case _object_type_equipment:
     {
         equipment_definition *equipment_tag = (equipment_definition *)tag_get('eqip', object->definition_index);
         if (!(equipment_tag->flags & 1))
@@ -568,7 +568,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
         if (valid && size > 0) {
             if (profile->ignore_size >= size) {
                 valid = false;
-                if (object_type == 1) {
+                if (object_type == _object_type_vehicle) {
                     unit_datum *unit = (unit_datum *)object;
                     if (!game_team_is_enemy((e_game_team)unit->unit.team_index, (e_game_team)actor->team_index) && unit->unit.motion_control_unit_index != -1)
                         valid = true;

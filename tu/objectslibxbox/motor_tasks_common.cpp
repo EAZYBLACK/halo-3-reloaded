@@ -177,7 +177,7 @@ extern "C" int animated_task_submit(long biped_index, long motor_task, const c_m
 
 e_motor_result animation_task_submit(long biped_index, const c_motor_request *request)
 {
-    return (e_motor_result)animated_task_submit(biped_index, 35, request);
+    return (e_motor_result)animated_task_submit(biped_index, _motor_task_animation, request);
 }
 
 
@@ -195,7 +195,7 @@ e_motor_result biped_stun_submit(long biped_index, const c_motor_request *reques
             ? game_seconds_to_ticks_round(definition->stun_duration)
             : 255);
     ::unit_scream(biped_index, 21, -1, 13, 0, 0);
-    if (biped->biped.stun_ticks > 1 && motor_tasks_common_biped_test_flag(definition, _biped_dead_physics_when_stunned_bit) && biped->biped.physics.get_mode() != 3)
+    if (biped->biped.stun_ticks > 1 && motor_tasks_common_biped_test_flag(definition, _biped_dead_physics_when_stunned_bit) && biped->biped.physics.get_mode() != c_character_physics_component::_mode_dead)
     {
         long half_ticks = biped->biped.stun_ticks >> 1;
         if (half_ticks > 0)
@@ -257,7 +257,7 @@ static __forceinline c_motor_task *motor_tasks_common_motor_task_exit_seat(long 
     if (force || motor_task_allow(unit_index, action, 15))
     {
         bool exited = false;
-        if (motor_animation_exit_seat_internal(unit_index, action == 14 ? 1190 : 85, &exited) && !exited)
+        if (motor_animation_exit_seat_internal(unit_index, action == _action_vehicle_exit_and_detach ? 1190 : 85, &exited) && !exited)
             task = motor_task_new(unit_index, _motor_resource_state, 1, 15, type, action);
     }
     return task;
@@ -352,7 +352,7 @@ void biped_accelerate(long biped_index, const real_vector3d *acceleration)
             linear_acceleration.k *= magnitude;
         }
         biped->biped.physics.m_flags |= FLAG(c_character_physics_component::_slipping_bit);
-        if ((bool)((biped->object.damage_flags >> _object_dead_bit) & 1) || (bool)((definition->physics.flags >> s_character_physics_definition::_climb_any_surface_bit) & 1) || biped->biped.physics.get_mode() == 2)
+        if ((bool)((biped->object.damage_flags >> _object_dead_bit) & 1) || (bool)((definition->physics.flags >> s_character_physics_definition::_climb_any_surface_bit) & 1) || biped->biped.physics.get_mode() == c_character_physics_component::_mode_flying)
         {
             unsigned long *seed = tls_random_seed();
             random_seed_next(seed);
@@ -372,10 +372,10 @@ void biped_accelerate(long biped_index, const real_vector3d *acceleration)
             request.setup_force_airborne(_action_none);
             motor_system_submit(biped_index, &request);
         }
-        bool apply_linear = biped->biped.physics.get_mode() != 3 || airborne;
+        bool apply_linear = biped->biped.physics.get_mode() != c_character_physics_component::_mode_dead || airborne;
         if (apply_linear || apply_angular)
             object_apply_acceleration(biped_index, -1, NULL, apply_linear ? &linear_acceleration : NULL, apply_angular ? &angular_acceleration : NULL);
-        if ((bool)((biped->object.damage_flags >> _object_dead_bit) & 1) && airborne && biped->object.parent_object_index == -1 && biped->biped.physics.get_mode() == 3 &&
+        if ((bool)((biped->object.damage_flags >> _object_dead_bit) & 1) && airborne && biped->object.parent_object_index == -1 && biped->biped.physics.get_mode() == c_character_physics_component::_mode_dead &&
             motor_system_relaxation_state(biped_index) == 0 && acceleration->i * acceleration->i + (acceleration->j * acceleration->j +
                 acceleration->k * acceleration->k) > 1.4f * 1.4f)
         {
@@ -538,7 +538,7 @@ e_motor_result weapon_draw_submit(long unit_index, const c_motor_request *reques
                         motor_animation_set_mode_weapons_and_state(
                             unit_index, mode, weapon_class, weapon_type, 12, 0.0f, 2, 29, false))
                     {
-                        ::weapon_draw_event(unit_index, task, (e_motor_event)0);
+                        ::weapon_draw_event(unit_index, task, _motor_event_animation_event);
                         result = _motor_immediate;
                     }
                 }
@@ -607,7 +607,7 @@ e_motor_result ping_task_submit(long unit_index, const c_motor_request *request)
     if (motor_task_set_ping(unit_index, _motor_task_ping, request->m_action, resource, animation, mode, damage, request->m_ping.damage_direction,
             request->m_ping.damage_part, &actual_direction, &actual_region))
     {
-        if (resource == 0)
+        if (resource == _motor_resource_state)
         {
             object_start_interpolation(unit_index, 0.13333334f);
             *ping_flags |= FLAG(_unit_animation_postpone_weapon_ik_until_interpolation_ends_bit);
@@ -729,12 +729,12 @@ e_motor_result biped_force_airborne_submit(long biped_index, const c_motor_reque
 
 e_motor_result leap_anticipation_task_submit(long biped_index, const c_motor_request *request)
 {
-    return (e_motor_result)animated_task_submit(biped_index, 41, request);
+    return (e_motor_result)animated_task_submit(biped_index, _motor_task_leap_anticipation, request);
 }
 
 e_motor_result leap_recovery_task_submit(long biped_index, const c_motor_request *request)
 {
-    return (e_motor_result)animated_task_submit(biped_index, 43, request);
+    return (e_motor_result)animated_task_submit(biped_index, _motor_task_leap_recovery, request);
 }
 
 

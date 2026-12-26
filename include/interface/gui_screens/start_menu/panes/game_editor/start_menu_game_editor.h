@@ -20,6 +20,33 @@ class c_start_menu_game_editor : public c_start_menu_pane_screen_widget
 {
     friend class c_gui_map_subitem_selectable_item_datasource;
 public:
+    // values of c_start_menu_game_editor::m_confirmation_action
+    enum e_variant_save_options_dialog_result
+    {
+        _invalid_result = -1,
+        _save,
+        _save_as_new,
+        _cancel,
+        k_number_of_variant_save_options_dialog_results
+    };
+
+    // values of c_start_menu_game_editor::m_asynchronous_operation
+    enum e_asynchronous_operation
+    {
+        _operation_none = 0,
+        _operation_save,
+        _operation_save_as_new,
+        k_number_of_variant_desired_operations
+    };
+
+    // values of c_start_menu_game_editor::m_confirmation_result
+    enum e_destructive_action_confirmation_result
+    {
+        _result_indeterminate = 0,
+        _result_confirmation,
+        _result_cancellation
+    };
+
     c_start_menu_game_editor(long name);
     virtual ~c_start_menu_game_editor() {}
     virtual void initialize();

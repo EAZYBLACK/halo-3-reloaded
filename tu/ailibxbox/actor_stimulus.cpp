@@ -154,7 +154,7 @@ void actor_stimulus_allegiance_update(long actor_index, long prop_ref_index)
             prop_view *view = prop_view_get(prop_ref);
             bool dead = prop->enemy;
             bool respond = prop_ref->distance < (dead ? 15.0f : (view && view->quantized_facing <= 2 ? 10.0f : 3.0f));
-            if (dead && prop_ref->stimulus == 3)
+            if (dead && prop_ref->stimulus == _prop_stimulus_damage)
                 respond = true;
             if (respond) {
                 actor_dialogue_event(actor_index, 93, prop->object_index, 0);

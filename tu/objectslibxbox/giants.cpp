@@ -736,7 +736,7 @@ void giant_adjust_node_matrices(long giant_index, long node_matrices_count, real
             s_giant_foot_data *foot = &giant->foot_data[foot_index];
             object_marker foot_marker;
             object_marker ankle_marker;
-            if (foot->state.get() != 0 && foot->foot_flags.test(k_giant_foot_target_ready_bit))
+            if (foot->state.get() != k_foot_tracking_unlocked && foot->foot_flags.test(k_giant_foot_target_ready_bit))
             {
                 const s_giant_foot_tracking_member *member = TAG_BLOCK_GET_ELEMENT(&graph->m_foot_markers, foot_index, const s_giant_foot_tracking_member);
                 if (member->foot_marker_name != -1)

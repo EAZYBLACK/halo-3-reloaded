@@ -4,6 +4,35 @@
 #include <stddef.h>
 #include "cseries/cseries_wrapped.h"
 
+enum e_multiplayer_object_type
+{
+    _ordinary_object = 0,
+    _weapon_object,
+    _grenade_object,
+    _projectile_object,
+    _powerup_object,
+    _equipment_object,
+    _light_land_vehicle,
+    _heavy_land_vehicle,
+    _flying_vehicle,
+    _teleporter_2way,
+    _teleporter_sender,
+    _teleporter_receiver,
+    _player_spawn_location,
+    _player_respawn_zone,
+    _oddball_spawn_location,
+    _ctf_flag_spawn_location,
+    _target_spawn_location,
+    _ctf_flag_return_area,
+    _koth_hill_area,
+    _infection_safe_area,
+    _territory_area,
+    _vip_influence_area,
+    _vip_destination_zone,
+    _juggernaut_destination_zone,
+    k_multiplayer_object_type_count
+};
+
 enum e_scenario_game_engine
 {
     _scenario_game_engine_type_ctf = 0,
@@ -53,7 +82,7 @@ struct s_variant_multiplayer_object_properties_definition {
         boundary_width_or_radius = 0.0f;
         shared_storage = 0;
         team_affiliation = _map_variant_team_designator_invalid;
-        cached_object_type = 0;
+        cached_object_type = _ordinary_object;
     }
 
     c_flags<e_scenario_game_engine, unsigned short, k_scenario_game_engine_type_count> game_engine_flags;

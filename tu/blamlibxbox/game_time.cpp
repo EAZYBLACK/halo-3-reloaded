@@ -224,7 +224,7 @@ extern "C" void game_time_update_paused_flags(void)
         can_pause = false;
 
     if (flag_test(globals->paused_flags, 2) && !can_pause)
-        game_time_set_paused(0, 2);
+        game_time_set_paused(0, _game_time_pause_debug_menu);
 
     const long *pause_reasons = k_game_time_pause_reason_for_controller;
     e_controller_index controller_index = _controller0;
@@ -241,9 +241,9 @@ extern "C" void game_time_update_paused_flags(void)
 
     if (g_message_globals.m_xbox_guide_active) {
         if (can_pause && !game_time_pause_reason_test(7))
-            game_time_set_paused(1, 7);
+            game_time_set_paused(1, _game_time_pause_controller3_removal);
     } else if (game_time_pause_reason_test(7)) {
-        game_time_set_paused(0, 7);
+        game_time_set_paused(0, _game_time_pause_controller3_removal);
     }
     game_time_pause_flag_set(0, false);
 }
@@ -288,7 +288,7 @@ extern "C" unsigned char saved_film_manager_seeking(long *seek_time_available_ou
 {
     bool result = false;
     s_saved_film_manager_globals *timers = &saved_film_manager_globals;
-    if (game_time_saved_film_in_progress() && game_is_playback() && timers->saved_film.get_film_state() == 0) {
+    if (game_time_saved_film_in_progress() && game_is_playback() && timers->saved_film.get_film_state() == _saved_film_open_for_read) {
         long limit = timers->seek_film_tick;
         long now = g_universal_saved_film_tick.peek();
         if (timers->seek_film_tick != -1 && limit >= now) {
@@ -319,7 +319,7 @@ static __forceinline long game_time_simulation_time_get_maximum_available(bool *
     if (g_simulation_globals.initialized)
     {
         c_simulation_world *world = g_simulation_globals.world;
-        if (world->m_world_type != 0)
+        if (world->m_world_type != _simulation_world_type_none)
         {
             if (world->is_out_of_sync())
                 maximum_available = 0;

@@ -2,6 +2,8 @@
 #include "effects/effect_message_queue_tls.h"
 // @address 0x1201e88 effect_data
 #include "effects/effect_data.h"
+#include "effects/effect_match_markers_types.h"
+#include "game/director_perspective_types.h"
 __declspec(thread) s_data_array *effect_data;
 // @address 0x1202064 g_effect_message_queue
 extern "C" {
@@ -2395,6 +2397,13 @@ extern "C" void effect_update_particle_system(c_particle_system *particle_system
     }
     particle_system->m_effect_index = -1;
 }
+enum e_effect_reuse_result
+{
+    _effect_reuse_none = 0,
+    _effect_reuse_continue,
+    _effect_reuse_restart
+};
+
 // @address 0x1074b0 effect_is_reusable
 extern "C" long effect_is_reusable(const s_effect_creation_data *creation_data, long effect_index)
 {
@@ -2406,12 +2415,12 @@ extern "C" long effect_is_reusable(const s_effect_creation_data *creation_data, 
         if (location) {
             float distance_squared = distance_squared3d(&location->position, creation_data->position);
             if (!(distance_squared >= definition->continue_threshold * definition->continue_threshold))
-                return 1;
+                return _effect_reuse_continue;
             if (distance_squared < definition->overlap_threshold * definition->overlap_threshold)
-                return 2;
+                return _effect_reuse_restart;
         }
     }
-    return 0;
+    return _effect_reuse_none;
 }
 
 // @address 0x2455d8 ?effect_destroy@@YAXJ_N@Z
@@ -3654,9 +3663,9 @@ static __forceinline unsigned char effects_system_test_render_flag(unsigned shor
 // @address 0x189620 ?submit_all@c_contrail_system@@SAXJJ@Z
 void c_contrail_system::submit_all(long user_index, long pass)
 {
-    if (pass == 1) {
+    if (pass == _effect_pass_transparent) {
         bool valid_user = false;
-        if (user_index != -1 && ((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 0)
+        if (user_index != -1 && ((s_director_globals *)g_director_globals)->director_info[user_index].perspective == _director_perspective_first_person)
             valid_user = true;
         long user = valid_user ? user_index : -1;
         c_data_iterator<c_contrail_system> iterator;
@@ -3729,7 +3738,7 @@ extern "C" void light_volume_systems_submit_all(int user_index, int render_pass)
     c_data_iterator<c_light_volume_system> contrail_iterator;
     if (render_pass != 1) return;
     viewer_valid = 0;
-    if (user_index != -1 && ((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 0)
+    if (user_index != -1 && ((s_director_globals *)g_director_globals)->director_info[user_index].perspective == _director_perspective_first_person)
         viewer_valid = 1;
     submit_user = ((unsigned char)viewer_valid != 0) ? user_index : -1;
     contrail_iterator.m_iterator.absolute_index = -1;
@@ -3754,9 +3763,9 @@ extern "C" void effects_render(int user_index, int effect_pass)
     c_beam_system *beam_system;
     int effective_user;
     c_data_iterator<c_beam_system> beam_iterator;
-    if (effect_pass != 1 && effect_pass != 3) return;
+    if (effect_pass != _effect_pass_transparent && effect_pass != _effect_pass_first_person) return;
     valid_effect_user = 0;
-    if (user_index != -1 && ((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 0)
+    if (user_index != -1 && ((s_director_globals *)g_director_globals)->director_info[user_index].perspective == _director_perspective_first_person)
         valid_effect_user = 1;
     effective_user = valid_effect_user ? user_index : -1;
     beam_iterator.m_iterator.absolute_index = -1;
@@ -4748,7 +4757,7 @@ long effect_new_from_object(class c_tag_index definition_index, struct s_damage_
     effect_creation_data_initialize(&creation_data);
     creation_data.definition_index = definition_index;
     creation_data.object_index = object_index;
-    if (deterministic == 1)
+    if (deterministic == _effect_deterministic)
         creation_data.flags |= FLAG(_effect_creation_create_deterministic_bit);
     else
         creation_data.flags &= ~FLAG(_effect_creation_create_deterministic_bit);
@@ -5106,7 +5115,7 @@ extern "C" int effect_new_from_point_vector(c_tag_index definition_index, char *
         s_effect_vector effect_vectors[8];
         long effect_vector_count = 7;
         build_common_effect_vectors(point, forward, up, effect_vectors);
-        if (match_all_markers == 1) {
+        if (match_all_markers == _match_all_markers) {
             effect_vectors[7].position = *point;
             effect_vectors[7].forward = *forward;
             effect_vectors[7].name = _string_id_global__any;
@@ -5131,7 +5140,7 @@ long effect_new_attached_from_marker_name(c_tag_index definition_index, const s_
     effect_creation_data_initialize(&creation_data);
 
     creation_data.flags |= FLAG(_effect_creation_create_attached_bit);
-    if (deterministic == 1)
+    if (deterministic == _effect_deterministic)
         creation_data.flags |= FLAG(_effect_creation_create_deterministic_bit);
     else
         creation_data.flags &= ~FLAG(_effect_creation_create_deterministic_bit);

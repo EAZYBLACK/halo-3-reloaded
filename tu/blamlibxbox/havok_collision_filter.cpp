@@ -332,7 +332,7 @@ extern "C" bool group_filter_is_disabled_shape_vs_phantom_collision(const phys_c
             long component_b = ::havok_entity_get_havok_component_index(rigid_b);
             if (component_b != -1) {
                 const phys_rigid_body *rigid_a = phys_get_rigid_body(collidable_a);
-                if (rigid_a->m_motion.m_type == 7 || rigid_a->m_motion.m_type == 6) {
+                if (rigid_a->m_motion.get_type_id() == phys_motion::MOTION_FIXED || rigid_a->m_motion.get_type_id() == phys_motion::MOTION_KEYFRAMED) {
                     disabled = true;
                 } else {
                     long component_a = ::havok_entity_get_havok_component_index(rigid_a);
@@ -366,23 +366,23 @@ e_soft_surface_sink_class havok_group_soft_surface_sink_class_get(e_havok_group 
 {
   switch (havok_group) {
   case _havok_group_bipeds:
-    return (e_soft_surface_sink_class)1;
+    return _soft_surface_sink_class_biped;
   case _havok_group_crates:
   case _havok_group_super_collidable_crates:
   case _havok_group_vehicles:
   case _havok_group_huge_vehicles:
   case _havok_group_vehicle_friction_points:
-    return (e_soft_surface_sink_class)3;
+    return _soft_surface_sink_class_crates;
   case _havok_group_dead_bipeds:
   case _havok_group_super_collidable_ragdoll_bipeds:
   case _havok_group_ragdoll_bipeds:
-    return (e_soft_surface_sink_class)2;
+    return _soft_surface_sink_class_dead_biped;
   case _havok_group_small_crates:
   case _havok_group_item:
   case _havok_group_collidable_item:
   case _havok_group_gravity_lift:
   case _havok_group_creatures:
-    return (e_soft_surface_sink_class)4;
+    return _soft_surface_sink_class_debris;
   default:
     return _soft_surface_sink_class_none;
   }
@@ -495,7 +495,7 @@ extern "C" bool group_filter_is_no_collision_with_environment_rigid_body_vs_envi
  const phys_rigid_body *body_a=phys_get_rigid_body(collidable_a);
  const phys_rigid_body *body_b=phys_get_rigid_body(collidable_b);
  bool result=false;
- if(body_a && body_b && (body_b->m_motion.m_type==7 || body_b->m_motion.m_type==6)) {
+ if(body_a && body_b && (body_b->m_motion.m_type==phys_motion::MOTION_FIXED || body_b->m_motion.m_type==phys_motion::MOTION_KEYFRAMED)) {
   long component_index=::havok_entity_get_havok_component_index(body_a);
   if(component_index!=-1) {
    long body_index=::havok_entity_get_havok_component_rigid_body_index(body_a);

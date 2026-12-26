@@ -39,6 +39,18 @@ enum e_simulation_view_type
     _simulation_view_type_distributed_to_remote_client
 };
 
+// values of c_simulation_view::m_synchronous_catchup_stage
+enum e_simulation_view_synchronous_catchup_stage
+{
+    _synchronous_catchup_not_in_progress = 0,
+    _synchronous_catchup_intiate,
+    _synchronous_catchup_preparing_for_gamestate,
+    _synchronous_catchup_in_progress,
+    _synchronous_catchup_finish,
+    _synchronous_catchup_client_decompressing_gamestate,
+    k_synchronous_catchup_stage_count
+};
+
 class c_simulation_view
 {
 public:
@@ -85,12 +97,12 @@ public:
     void synchronous_catchup_complete();
     bool handle_synchronous_gamestate(const s_network_message_synchronous_gamestate *message, const void *gamestate_data);
 
-    bool exists() const { return m_view_type != 0; }
+    bool exists() const { return m_view_type != _simulation_view_type_none; }
     bool active() const { return m_simulation_active; }
     bool established() const { bool result = false; if (m_channel) result = m_channel_interface.established(); return result; }
-    bool is_distributed() const { return m_view_type == 3 || m_view_type == 4; }
+    bool is_distributed() const { return m_view_type == _simulation_view_type_distributed_to_remote_authority || m_view_type == _simulation_view_type_distributed_to_remote_client; }
     bool is_client_view() const { return ((1 << m_view_type) & (FLAG(_simulation_view_type_synchronous_to_remote_client) | FLAG(_simulation_view_type_distributed_to_remote_client))) != 0; }
-    bool is_dead(long *death_reason = 0) const { if (death_reason) *death_reason = m_view_death_reason; return m_view_death_reason != 0; }
+    bool is_dead(long *death_reason = 0) const { if (death_reason) *death_reason = m_view_death_reason; return m_view_death_reason != _simulation_view_reason_none; }
     c_simulation_world *get_world() const { return m_world; }
     long get_world_view_index() const { return m_world_view_index; }
     long get_machine_index() const { return m_remote_machine_index; }
@@ -106,7 +118,7 @@ public:
     bool client_in_game() const
     {
         bool result;
-        if (m_view_type == 2)
+        if (m_view_type == _simulation_view_type_synchronous_to_remote_client)
             result = m_view_establishment_mode >= 5;
         else
             result = m_view_establishment_mode >= 3;

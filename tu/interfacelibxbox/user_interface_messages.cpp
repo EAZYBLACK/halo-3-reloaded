@@ -305,7 +305,7 @@ static __forceinline void user_interface_messages_content_changed(c_window_manag
     content_catalogue_storage_devices_changed();
     c_gui_screen_widget *screen = window_manager->get_screen_by_name(_console_window, _string_id_gui__pregame_selection);
     if (screen)
-        screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
+        screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
 }
 // PC (port/GAME-CHANGES.md, "Game invites and lobby codes"): the console's XAM delivers invites only to Xbox Live
 // sessions (an online peer XNKID), which the invite joins as Xbox Live; the port's lobby codes also carry System Link

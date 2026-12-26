@@ -1227,10 +1227,10 @@ void breakable_surface_render_cracks(long structure_bsp_index, long instanced_ge
     const s_breakable_surface_definition *crack = 0;
     const bitmap_group_sequence *sequence = 0;
     if (g_render_state_cache_should_be_invalidated) {
-        c_rasterizer::g_current_alpha_blend_mode = static_cast<c_rasterizer::e_alpha_blend_mode>(13);
-        c_rasterizer::g_current_separate_alpha_blend_mode = (c_rasterizer::e_separate_alpha_blend_mode)5;
-        c_rasterizer::g_current_z_buffer_mode = static_cast<c_rasterizer::e_z_buffer_mode>(8);
-        c_rasterizer::g_current_stencil_mode = static_cast<c_rasterizer::e_stencil_mode>(17);
+        c_rasterizer::g_current_alpha_blend_mode = c_rasterizer::k_number_of_alpha_blend_modes;
+        c_rasterizer::g_current_separate_alpha_blend_mode = c_rasterizer::k_number_of_separate_alpha_blend_modes;
+        c_rasterizer::g_current_z_buffer_mode = c_rasterizer::k_number_of_z_buffer_modes;
+        c_rasterizer::g_current_stencil_mode = c_rasterizer::_stencil_mode_tron_read_pc;
         XMemSet(c_rasterizer::x_last_sampler_textures, 0, sizeof(c_rasterizer::x_last_sampler_textures));
         tag_instances = global_tag_instances;
     }

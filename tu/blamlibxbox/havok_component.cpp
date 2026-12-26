@@ -234,7 +234,6 @@ enum
     k_motion_type_keyframed = 6,
     k_motion_type_fixed = 7,
 };
-enum e_rigid_body_size { _rigid_body_size_default = 0 };
 struct s_physics_model_damped_spring_motor { long name; float maximum_force; float minimum_force; float inverse_spring_constant, damping, initial_position; };
 struct s_physics_model_position_motor { long name; float maximum_force; float minimum_force; float tau, damping, proportion_recover_velocity, constant_recover_velocity, initial_position; };
 namespace {
@@ -582,7 +581,7 @@ void c_havok_component::get_rigid_body_center_of_mass(long rigid_body_index, uni
     if (has_nodes) {
         c_rigid_body *marker = &m_rigid_bodies[rigid_body_index];
         int node_index;
-        if (marker->m_rigid_body->get_motion_type() == 7 && marker->m_rigid_body_indexes.getSize() > 0
+        if (marker->m_rigid_body->get_motion_type() == phys_motion::MOTION_FIXED && marker->m_rigid_body_indexes.getSize() > 0
             && (node_index = marker->m_rigid_body_indexes[0]) != -1) {
             object_datum *object = object_get(m_object_index);
             _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
@@ -610,7 +609,7 @@ void c_havok_component::get_rigid_body_center_of_mass(long rigid_body_index, uni
 void c_havok_component::set_rigid_body_linear_velocity(long rigid_body_index, const real_vector3d *linear_velocity)
 {
     phys_rigid_body *body = m_rigid_bodies[rigid_body_index].m_rigid_body;
-    if (body->get_motion_type() != 7) {
+    if (body->get_motion_type() != phys_motion::MOTION_FIXED) {
         phys_vec4 v;
         v.m_simd_quad = XMVectorSet(linear_velocity->n[0], linear_velocity->n[1], linear_velocity->n[2], 0.0f);
         body->set_linear_velocity(v);
@@ -646,7 +645,7 @@ void c_havok_component::get_rigid_body_angular_velocity(long rigid_body_index, r
 void c_havok_component::set_rigid_body_angular_velocity(long rigid_body_index, const real_vector3d *angular_velocity)
 {
     const float *p = angular_velocity->n;
-    if (!(m_rigid_bodies[rigid_body_index].m_flags & 2) && m_rigid_bodies[rigid_body_index].m_rigid_body->get_motion_type() != 7) {
+    if (!(m_rigid_bodies[rigid_body_index].m_flags & 2) && m_rigid_bodies[rigid_body_index].m_rigid_body->get_motion_type() != phys_motion::MOTION_FIXED) {
         phys_vec4 v;
         v.set(p[0], p[1], p[2], 0.0f);
         m_rigid_bodies[rigid_body_index].m_rigid_body->set_angular_velocity(v);
@@ -751,7 +750,7 @@ void c_havok_contact_point::update_contact_point_properties(phys_contact_point_p
             override_friction = vehicle->unit.motion_control_unit_index != -1 || (bool)((vehicle->unit.unit_flags >> _unit_actively_controlled_bit) & 1);
             friction = 0.0f;
         }
-        if (vehicle_get_type(object_index) == 6) {
+        if (vehicle_get_type(object_index) == _vehicle_type_mantis) {
             override_friction = false;
             friction = 1.0f;
         }
@@ -930,7 +929,7 @@ c_global_material_type c_havok_contact_point::calculate_global_material_type_b()
 void c_havok_component::get_rigid_body_linear_velocity_at_point(long rigid_body_index, union real_vector3d * linear_velocity, union real_point3d const * world_point)
 {
   phys_rigid_body *body = m_rigid_bodies[rigid_body_index].m_rigid_body;
-  if (body->get_motion_type() != 7) {
+  if (body->get_motion_type() != phys_motion::MOTION_FIXED) {
     phys_motion *state = &body->m_motion;
     __vector4 p;
     p.x = world_point->x;
@@ -1811,7 +1810,7 @@ extern "C" void havok_component_force_activate(c_havok_component *component, uns
         if (owner == 0)
             continue;
         phys_rigid_body *body = rigid_body;
-        if (body->m_motion.m_type == 7)
+        if (body->m_motion.get_type_id() == phys_motion::MOTION_FIXED)
             continue;
         body->m_motion.m_inactive_frame_counts[0] = 0;
         body->m_motion.m_inactive_frame_counts[1] = 0;
@@ -1865,7 +1864,7 @@ c_havok_component::s_powered_chain_link_reference c_havok_component::find_powere
     result.link_index = -1;
     for (long constraint_index = 0; constraint_index < get_constraint_count(); constraint_index++) {
         c_constraint &constraint = m_constraints[constraint_index];
-        if (constraint.get_constraint_type() == 6) {
+        if (constraint.get_constraint_type() == _physics_model_constraint_type_powered_chain) {
             s_physics_model_powered_chain *chain = tag_block_get_element<s_physics_model_powered_chain>(
                 &physics_model->powered_chains_block, constraint.get_constraint_type_index());
             for (long link_index = 0; link_index < chain->nodes_block.count - 1; link_index++) {
@@ -2249,7 +2248,7 @@ void c_havok_component::disconnect_from_havok_world()
     while (get_impact_count() != 0) {
         long impact_index = havok_component_impact_array_impact_get(m_impact_array_index, 0);
         c_impact *impact = havok_component_impact_datum_get(impact_index);
-        if (impact->get_type() == 3 && impact->get_reference_count() == 1)
+        if (impact->get_type() == c_impact::_type_water && impact->get_reference_count() == 1)
             impact->remove_reference(impact_index, false);
         impact_delete(impact_index);
     }
@@ -2451,7 +2450,7 @@ void c_havok_component::scale_constraint_motor_power(long constraint_index, floa
         }
         if (constraint_reference) {
             switch (constraint.get_constraint_type()) {
-            case 1:
+            case _physics_model_constraint_type_limited_hinge:
                 if (constraint_reference->limited_hinge_motors.count) {
                     s_physics_model_motor_reference *motor = tag_block_get_element<s_physics_model_motor_reference>(
                         &constraint_reference->limited_hinge_motors, 0);
@@ -2461,7 +2460,7 @@ void c_havok_component::scale_constraint_motor_power(long constraint_index, floa
                             static_cast<phys_limited_force_motor *>(havok_component_limited_hinge_motor(data)), scale);
                 }
                 break;
-            case 2:
+            case _physics_model_constraint_type_ragdoll:
                 if (constraint_reference->ragdoll_motors.count) {
                     s_physics_model_ragdoll_motors *motors = tag_block_get_element<s_physics_model_ragdoll_motors>(&constraint_reference->ragdoll_motors, 0);
                     phys_ragdoll_data *data = (phys_ragdoll_data *)constraint.get_constraint()->get_chain_data();
@@ -2978,7 +2977,7 @@ bool c_havok_component::build_physics_model_rigid_body_for_node(const s_physics_
 // @address 0x267a88 ?build_physics_model_component@c_havok_component@@AAA?AW4e_rigid_body_size@@_N0@Z
 e_rigid_body_size c_havok_component::build_physics_model_component(bool force_fixed_rigid_bodies, bool animated_nodes_are_keyframed)
 {
-    long rigid_body_size_max = 0;
+    long rigid_body_size_max = _rigid_body_size_default;
     s_object_header *object_header = object_header_get(get_object_index());
     s_object_header *parent_header = object_header_get(object_get_ultimate_parent(get_object_index()));
     if ((parent_header->flags & 1) == 0 && ((1 << object_header->object_type) & _object_mask_machine) == 0)
@@ -3002,7 +3001,7 @@ e_rigid_body_size c_havok_component::build_physics_model_component(bool force_fi
             rigid_body_motion_types[rigid_body_index] = (char)adjusted;
         }
         long construction_templates_count = 0;
-        long rigid_body_size = 0;
+        long rigid_body_size = _rigid_body_size_default;
         if (build_physics_model_rigid_body_for_node(&instance, -1, (e_rigid_body_size *)&rigid_body_size, &nodes_done,
                 rigid_body_motion_types, &mapping, &construction_templates[construction_templates_count]))
         {
@@ -3011,7 +3010,7 @@ e_rigid_body_size c_havok_component::build_physics_model_component(bool force_fi
         } else {
             for (long node_index = 0; node_index < instance.physics_model->nodes.count; node_index++) {
                 if (!nodes_done.test(node_index)) {
-                    rigid_body_size = 0;
+                    rigid_body_size = _rigid_body_size_default;
                     if (build_physics_model_rigid_body_for_node(&instance, node_index, (e_rigid_body_size *)&rigid_body_size, &nodes_done,
                             rigid_body_motion_types, &mapping, &construction_templates[construction_templates_count]))
                     {
@@ -3562,7 +3561,7 @@ void c_havok_component::pre_simulation_update()
             }
         }
         for (long rigid_body_index = 0; rigid_body_index < get_rigid_body_count(); rigid_body_index++) {
-            if (m_rigid_bodies[rigid_body_index].m_rigid_body->m_motion.m_type != 6) {
+            if (m_rigid_bodies[rigid_body_index].m_rigid_body->m_motion.get_type_id() != phys_motion::MOTION_KEYFRAMED) {
                 real_vector3d linear_velocity;
                 real_vector3d angular_velocity;
                 get_rigid_body_linear_velocity( rigid_body_index, &linear_velocity);
@@ -4338,7 +4337,7 @@ void c_havok_component::build_powered_chain_constraints(s_physics_model_instance
                             havok_component_chain_remove_reference((phys_ref_object *)motors[dimension]);
                     }
                 }
-                add_constraint(constraint, 6, chain_index, true);
+                add_constraint(constraint, _physics_model_constraint_type_powered_chain, chain_index, true);
                 if (m_flags & 8)
                     havok_component_chain_add_to_world(constraint);
             }
@@ -4540,7 +4539,7 @@ void c_havok_component::build_constraints(s_physics_model_instance *instance, co
                 for (long constraint_index = 0; !in_powered_chain && constraint_index < get_constraint_count(); constraint_index++)
                 {
                     c_constraint &constraint = m_constraints[constraint_index];
-                    if (constraint.get_constraint_type() == 6)
+                    if (constraint.get_constraint_type() == _physics_model_constraint_type_powered_chain)
                     {
                         const s_physics_model_powered_chain *chain = tag_block_get_element<s_physics_model_powered_chain>(
                             &instance->physics_model->powered_chains_block, constraint.get_constraint_type_index());
@@ -4576,7 +4575,7 @@ void c_havok_component::build_constraints(s_physics_model_instance *instance, co
     m_flags &= ~FLAG(_is_constrained_to_world_bit);
     for (long constraint_index = 0; constraint_index < get_constraint_count(); constraint_index++)
     {
-        if (m_constraints[constraint_index].get_constraint_type() != 6 &&
+        if (m_constraints[constraint_index].get_constraint_type() != _physics_model_constraint_type_powered_chain &&
             m_constraints[constraint_index].get_constraint()->get_entity_b() == (phys_entity *)g_havok_world->get_fixed_rigid_body())
         {
             if (m_object_postion_controlling_rigid_body_index != -1 &&
@@ -4685,7 +4684,7 @@ e_havok_group c_havok_component::calculate_physics_model_rigid_body_havok_compon
     long object_index = get_object_index();
     s_object_header *header = object_header_get(object_index);
     object_datum *object = (object_datum *)header->datum;
-    if (motion_type == 7)
+    if (motion_type == phys_motion::MOTION_FIXED)
     {
         switch (header->object_type)
         {
@@ -4693,16 +4692,16 @@ e_havok_group c_havok_component::calculate_physics_model_rigid_body_havok_compon
         {
             const vehicle_definition *definition =
                 (const vehicle_definition *)tag_get('vehi', object->definition_index);
-            return (e_havok_group)(havok_component_group_flag(definition->flags, _vehicle_in_huge_vehicle_physics_group_bit) ? 16 : 15);
+            return (e_havok_group)(havok_component_group_flag(definition->flags, _vehicle_in_huge_vehicle_physics_group_bit) ? _havok_group_huge_vehicles : _havok_group_vehicles);
         }
         case 6:
-            return (e_havok_group)(havok_component_group_flag(object->physics_flags, _object_physics_force_dynamic) ? 24 : 1);
+            return (e_havok_group)(havok_component_group_flag(object->physics_flags, _object_physics_force_dynamic) ? _havok_group_dynamic_scenery : _havok_group_environment);
         case _object_type_crate:
             if ((instance->physics_model->flags & 2) != 0)
                 return (e_havok_group)havok_component_size_group(rigid_body_size, (instance->physics_model->flags & 2) != 0);
             break;
         }
-        return (e_havok_group)1;
+        return _havok_group_environment;
     }
     return (e_havok_group)havok_object_havok_group_estimate(object_index, rigid_body_size);
 }

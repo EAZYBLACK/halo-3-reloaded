@@ -22,6 +22,33 @@ protected:
     virtual long get_game_engine_name_string_id() const;
     virtual long get_game_engine_default_description_string_id() const;
 public:
+    // values of c_game_engine_vip_variant::m_zone_movement
+    enum e_vip_zone_movement_settings
+    {
+        _vip_zone_movement_off = 0,
+        _vip_zone_movement_10_seconds,
+        _vip_zone_movement_15_seconds,
+        _vip_zone_movement_30_seconds,
+        _vip_zone_movement_1_minute,
+        _vip_zone_movement_2_minutes,
+        _vip_zone_movement_3_minutes,
+        _vip_zone_movement_4_minutes,
+        _vip_zone_movement_5_minutes,
+        _vip_zone_movement_on_arrival,
+        _vip_zone_movement_on_switch,
+        k_number_of_vip_zone_movement_settings
+    };
+
+    // values of c_game_engine_vip_variant::m_vip_selection
+    enum e_vip_vip_selection_settings
+    {
+        _vip_selection_random = 0,
+        _vip_selection_next_respawn,
+        _vip_selection_next_kill,
+        _vip_selection_unchanged,
+        k_number_of_vip_vip_selection_settings
+    };
+
     virtual void initialize();
     virtual void validate();
     virtual void encode(c_bitstream *packet) const;

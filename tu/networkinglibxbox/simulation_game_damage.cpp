@@ -67,6 +67,7 @@ union real_rectangle3d;
 #include "objects/object_type_access.h"
 #include "simulation/simulation_game_entity_definitions.h"
 #include "simulation/simulation_game_event_definitions.h"
+#include "objects/damage_section_response_types.h"
 
 // @address 0x48d10 ??_7c_simulation_breakable_surface_group_entity_definition@@6B@
 // @address 0x720108 ??__Eg_simulation_breakable_surface_group_entity_definition@@YAXXZ
@@ -664,7 +665,7 @@ static __forceinline void damage_section_response_fire_from_simulation_event(
     if (damage_info)
     {
         s_damage_owner damage_owner = k_damage_owner_unknown;
-        if (response_type == 1)
+        if (response_type == _damage_section_response_effect_only)
         {
             s_model_damage_section *section = &((s_model_damage_section *)damage_info->damage_sections.address)[damage_section_index];
             s_instantaneous_damage_response *response = &((s_instantaneous_damage_response *)section->instantaneous_health_responses.address)[response_index];

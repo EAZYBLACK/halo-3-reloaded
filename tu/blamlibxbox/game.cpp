@@ -192,19 +192,6 @@ enum e_campaign_game_mode
     k_campaign_game_mode_count
 };
 
-enum e_game_time_holiday
-{
-    _game_time_holiday_none = 0,
-    _game_time_holiday_new_years,
-    _game_time_holiday_earth_day,
-    _game_time_cinco_de_mayo,
-    _game_time_holiday_american_independence,
-    _game_time_holiday_bungie_day,
-    _game_time_holiday_american_halloween,
-    _game_time_holiday_veterans_day,
-    _game_time_holiday_kenyan_independence,
-    _game_time_holiday_christmas,
-};
 
 #include "game/game_simulation_accessors.h"
 #include "networking/logic/life_cycle/life_cycle_globals_types.h"
@@ -371,7 +358,7 @@ extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_
             reason = 3;
         } else {
             mode_hit = false;
-            if (network_life_cycle_in_session(&session) && static_cast<c_network_session *>(session)->m_local_state == 9) mode_hit = true;
+            if (network_life_cycle_in_session(&session) && static_cast<c_network_session *>(session)->m_local_state == _network_session_state_host_reestablish) mode_hit = true;
             if (mode_hit) {
                 reason = 4;
             } else if (simulation_starting_up()) {
@@ -1213,8 +1200,8 @@ extern "C" void game_options_encode(c_bitstream *bitstream, const game_options *
     bitstream->write_integer("secondary-skulls", options->campaign_active_secondary_skulls, 32);
     bitstream->write_bool("matchmade-game", options->matchmade_game);
     bitstream->write_raw_data("matchmaking-options", &options->matchmaking_options, 736);
-    bitstream->write_bool("game-engine-index", options->multiplayer_variant.m_game_engine_index != 0);
-    if (options->multiplayer_variant.m_game_engine_index != 0)
+    bitstream->write_bool("game-engine-index", options->multiplayer_variant.m_game_engine_index != _game_engine_type_none);
+    if (options->multiplayer_variant.m_game_engine_index != _game_engine_type_none)
         options->multiplayer_variant.encode(bitstream);
     options->map_variant.encode(bitstream);
     bitstream->write_raw_data("machines", &options->machines.machine_valid_mask, 864);
@@ -2409,7 +2396,7 @@ extern "C" unsigned long game_options_decode(c_bitstream *bitstream, game_option
     if (bitstream->read_bool("game-variant-present"))
     {
         success = success && game_variant_decode(&options->multiplayer_variant, bitstream);
-        success = success && options->multiplayer_variant.m_game_engine_index != 0;
+        success = success && options->multiplayer_variant.m_game_engine_index != _game_engine_type_none;
         success = success && game_engine_variant_is_valid(&options->multiplayer_variant);
     }
     else

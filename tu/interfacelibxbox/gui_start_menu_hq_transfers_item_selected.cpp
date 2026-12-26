@@ -99,11 +99,11 @@ bool c_gui_start_menu_hq_transfers_item_selected::handle_list_item_chosen(
             switch(chosen) {
             case _string_id_gui__cancel_transfer:
                 online_file_manager_cancel_transfer(&g_online_file_manager, filename);
-                transition_out_with_transition_type(0, _screen_transition_type_normal);
+                transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
                 break;
             case _string_id_gui__transfer_now:
                 g_online_file_manager.bump_transfer_priority(filename);
-                transition_out_with_transition_type(0, _screen_transition_type_normal);
+                transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
                 break;
             }
         }

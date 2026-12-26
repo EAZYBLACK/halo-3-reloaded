@@ -106,16 +106,16 @@ bool c_gui_screen_boot_betrayer::handle_dialog_result(const c_dialog_result_mess
 {
     bool handled = false;
     if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__confirm_boot_betrayer) {
-        if (dialog_result_message->get_dialog_result() == 0) {
+        if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first) {
             boot_player();
-            transition_out_with_transition_type(0, _screen_transition_type_normal);
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         }
         handled = true;
     }
     if ((unsigned char)handled == 0) {
         handled = false;
         if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
-            if (dialog_result_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
                 content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
             handled = true;
         }
@@ -146,7 +146,7 @@ bool parse_griefer_name(void *context, wchar_t *buffer, long buffer_length)
 bool c_gui_screen_boot_betrayer::handle_controller_input_message(const c_controller_input_message *message)
 {
     bool handled = false;
-    if (message->get_event_type() == 13 && message->get_component() == 2) {
+    if (message->get_event_type() == _event_type_button_press && message->get_component() == _controller_component_button_x) {
         void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
         if (memory) {
             long value = m_name;
@@ -205,7 +205,7 @@ static __forceinline bool gui_screen_boot_betrayer_is_predicted()
 static __forceinline bool gui_screen_boot_betrayer_is_distributed(c_simulation_world *world)
 {
     bool result;
-    if (world->m_world_type == 7 || world->m_world_type == 8)
+    if (world->m_world_type == _simulation_world_type_distributed_authority || world->m_world_type == _simulation_world_type_distributed_client)
         result = true;
     else
         result = false;

@@ -54,6 +54,7 @@ class c_matchmaking_quality;
 
 // @address 0x8e64d8 network_time_globals
 #include "networking/network_time_access.h"
+#include "networking/online_property_id_types.h"
 typedef char recruiting_search_size[(sizeof(s_recruiting_session_search) == 0x2e0) ? 1 : -1];
 typedef char recruiting_search_query_offset[(offsetof(s_recruiting_session_search, online_query) == 0xb8) ? 1 : -1];
 // @address 0x81d3e8 g_transport_security_globals
@@ -70,7 +71,7 @@ bool c_recruiting_seeker::search_begin(e_controller_index controller_index, long
     m_search_start_time = network_time_get();
     flags.set(_recruiting_seeker_expect_local_machine_in_search_results_bit, false);
     m_squad_search_flags = squad_search_flags;
-    if (!session_tracker_globals.session_tracker.allocate_storage(1, 2, matchmaking_quality))
+    if (!session_tracker_globals.session_tracker.allocate_storage(_network_session_tracker_sort_desirability, _network_session_qos_status_data_matchmaking, matchmaking_quality))
         flags.set(_recruiting_seeker_search_failed_bit, true);
     else
         flags.set(_recruiting_seeker_search_in_progress_bit, true);
@@ -92,7 +93,7 @@ void c_recruiting_seeker::update_session_search()
         for (session_index = 0; session_index < session_count; ++session_index)
         {
             session_tracker_globals.session_tracker.get_session_status(session_index, &status);
-            if (status.status != 3)
+            if (status.status != _tracked_session_completed_full_qos)
                 continue;
             s_network_session_tracker_session_data session_data;
             if (!session_tracker_globals.session_tracker.get_session_data(session_index, &session_data))
@@ -206,11 +207,11 @@ void c_recruiting_seeker::update_tracked_session_statistics()
         session_tracker_globals.session_tracker.get_session_status(index, (s_network_session_tracker_session_status *)&status);
         switch (status.status)
         {
-        case 1: stats->qos_desired_count++; break;
-        case 2: stats->probe_only_qos_completed_count++; break;
-        case 3: stats->full_qos_completed_count++; break;
-        case 5: stats->unsuitable_session_count++; stats->unsuitable_reasons_count[status.unsuitable_reason]++; break;
-        case 4: stats->undesirable_session_count++; stats->undesirable_reasons_count[status.undesirable_reason]++; break;
+        case _tracked_session_qos_needed: stats->qos_desired_count++; break;
+        case _tracked_session_completed_probe_only_qos: stats->probe_only_qos_completed_count++; break;
+        case _tracked_session_completed_full_qos: stats->full_qos_completed_count++; break;
+        case _tracked_session_unsuitable: stats->unsuitable_session_count++; stats->unsuitable_reasons_count[status.unsuitable_reason]++; break;
+        case _tracked_session_undesireable: stats->undesirable_session_count++; stats->undesirable_reasons_count[status.undesirable_reason]++; break;
         // match: 0x45c3f8: default __assume(0) omits the cmplwi-4/bgt status guard and pins the tracker-base colors r27/r28
         default: __assume(0);
         }
@@ -286,80 +287,80 @@ void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_sessi
 {
     online_query_out->controller_index = m_controller_index;
     if (online_query_out->controller_index == -1)
-        online_query_out->controller_index = 0;
-    online_query_out->query = 1;
+        online_query_out->controller_index = _controller0;
+    online_query_out->query = _online_session_search_query_id_recruiting;
     online_query_out->context_count = 0;
-    online_query_out->contexts[online_query_out->context_count].id = 1;
-    online_query_out->contexts[online_query_out->context_count].value = 3;
+    online_query_out->contexts[online_query_out->context_count].id = _online_context_id_game_type;
+    online_query_out->contexts[online_query_out->context_count].value = _online_context_value_game_type_standard;
     online_query_out->context_count++;
-    online_query_out->contexts[online_query_out->context_count].id = 0;
-    online_query_out->contexts[online_query_out->context_count].value = 22;
+    online_query_out->contexts[online_query_out->context_count].id = _online_context_id_game_mode;
+    online_query_out->contexts[online_query_out->context_count].value = _online_context_value_game_mode_non_matchmaking;
     online_query_out->context_count++;
 
     long value = -1;
-    if (m_squad_search_flags & (1 << _restrict_game_mode_campaign_bit)) value = 56;
-    else if (m_squad_search_flags & (1 << _restrict_game_mode_custom_game_bit)) value = 55;
-    else if (m_squad_search_flags & (1 << _restrict_game_mode_map_editor_bit)) value = 57;
-    else if (m_squad_search_flags & (1 << _restrict_game_mode_theater_bit)) value = 58;
+    if (m_squad_search_flags & (1 << _restrict_game_mode_campaign_bit)) value = _online_context_value_game_mode_campaign;
+    else if (m_squad_search_flags & (1 << _restrict_game_mode_custom_game_bit)) value = _online_context_value_game_mode_custom;
+    else if (m_squad_search_flags & (1 << _restrict_game_mode_map_editor_bit)) value = _online_context_value_game_mode_map_editor;
+    else if (m_squad_search_flags & (1 << _restrict_game_mode_theater_bit)) value = _online_context_value_game_mode_theater;
     if (value != -1) {
-        online_query_out->contexts[online_query_out->context_count].id = 2;
+        online_query_out->contexts[online_query_out->context_count].id = _online_context_id_non_matchmade_game_mode;
         online_query_out->contexts[online_query_out->context_count].value = value;
         online_query_out->context_count++;
     }
     value = -1;
-    if (m_squad_search_flags & (1 << _restrict_game_size_small_bit)) value = 5;
-    else if (m_squad_search_flags & (1 << _restrict_game_size_medium_bit)) value = 6;
-    else if (m_squad_search_flags & (1 << _restrict_game_size_large_bit)) value = 7;
+    if (m_squad_search_flags & (1 << _restrict_game_size_small_bit)) value = _online_context_value_game_size_small;
+    else if (m_squad_search_flags & (1 << _restrict_game_size_medium_bit)) value = _online_context_value_game_size_medium;
+    else if (m_squad_search_flags & (1 << _restrict_game_size_large_bit)) value = _online_context_value_game_size_large;
     if (value != -1) {
-        online_query_out->contexts[online_query_out->context_count].id = 3;
+        online_query_out->contexts[online_query_out->context_count].id = _online_context_id_game_size;
         online_query_out->contexts[online_query_out->context_count].value = value;
         online_query_out->context_count++;
     }
     value = -1;
-    if (m_squad_search_flags & (1 << _restrict_map_size_small_bit)) value = 8;
-    else if (m_squad_search_flags & (1 << _restrict_map_size_medium_bit)) value = 9;
-    else if (m_squad_search_flags & (1 << _restrict_map_size_large_bit)) value = 10;
+    if (m_squad_search_flags & (1 << _restrict_map_size_small_bit)) value = _online_context_value_map_size_small;
+    else if (m_squad_search_flags & (1 << _restrict_map_size_medium_bit)) value = _online_context_value_map_size_medium;
+    else if (m_squad_search_flags & (1 << _restrict_map_size_large_bit)) value = _online_context_value_map_size_large;
     if (value != -1) {
-        online_query_out->contexts[online_query_out->context_count].id = 4;
+        online_query_out->contexts[online_query_out->context_count].id = _online_context_id_map_size;
         online_query_out->contexts[online_query_out->context_count].value = value;
         online_query_out->context_count++;
     }
     value = -1;
-    if (m_squad_search_flags & (1 << _restrict_game_rules_ctf_bit)) value = 12;
-    else if (m_squad_search_flags & (1 << _restrict_game_rules_slayer_bit)) value = 13;
-    else if (m_squad_search_flags & (1 << _restrict_game_rules_oddball_bit)) value = 14;
-    else if (m_squad_search_flags & (1 << _restrict_game_rules_king_bit)) value = 15;
-    else if (m_squad_search_flags & (1 << _restrict_game_rules_sandbox_bit)) value = 16;
-    else if (m_squad_search_flags & (1 << _restrict_game_rules_vip_bit)) value = 17;
-    else if (m_squad_search_flags & (1 << _restrict_game_rules_juggernaut_bit)) value = 18;
-    else if (m_squad_search_flags & (1 << _restrict_game_rules_territories_bit)) value = 19;
-    else if (m_squad_search_flags & (1 << _restrict_game_rules_assault_bit)) value = 20;
-    else if (m_squad_search_flags & (1 << _restrict_game_rules_infection_bit)) value = 21;
+    if (m_squad_search_flags & (1 << _restrict_game_rules_ctf_bit)) value = _online_context_value_game_rules_ctf;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_slayer_bit)) value = _online_context_value_game_rules_slayer;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_oddball_bit)) value = _online_context_value_game_rules_oddball;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_king_bit)) value = _online_context_value_game_rules_king;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_sandbox_bit)) value = _online_context_value_game_rules_sandbox;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_vip_bit)) value = _online_context_value_game_rules_vip;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_juggernaut_bit)) value = _online_context_value_game_rules_juggernaut;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_territories_bit)) value = _online_context_value_game_rules_territories;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_assault_bit)) value = _online_context_value_game_rules_assault;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_infection_bit)) value = _online_context_value_game_rules_infection;
     if (value != -1) {
-        online_query_out->contexts[online_query_out->context_count].id = 5;
+        online_query_out->contexts[online_query_out->context_count].id = _online_context_game_rules;
         online_query_out->contexts[online_query_out->context_count].value = value;
         online_query_out->context_count++;
     }
 
     online_query_out->property_count = 0;
     if (m_squad_search_flags & (1 << _restrict_language_bit)) {
-        online_query_out->properties[online_query_out->property_count].id = 0;
+        online_query_out->properties[online_query_out->property_count].id = _online_property_id_gamer_language;
         // match: 0x45c850: __restrict on type hoists the g_current_language load+cmpwi above the property stores (bare pointer sinks them 2 instrs)
         c_enum<e_online_data_type, unsigned char, 0, 255> *__restrict type = &online_query_out->properties[online_query_out->property_count].type;
-        *type = online_constant_get_property_data_type(0);
+        *type = online_constant_get_property_data_type(_online_property_id_gamer_language);
         online_query_out->properties[online_query_out->property_count].value_as_long = get_current_language();
         online_query_out->property_count++;
     }
     if (m_squad_search_flags & (1 << _restrict_gamerzone_bit)) {
         long gamer_zone = MIN(MAX(get_gamer_zone(MIN(MAX((long)m_controller_index, 0), 3)), 0), 4);
-        online_query_out->properties[online_query_out->property_count].id = 1;
-        online_query_out->properties[online_query_out->property_count].type = online_constant_get_property_data_type(1);
+        online_query_out->properties[online_query_out->property_count].id = _online_property_id_gamer_zone;
+        online_query_out->properties[online_query_out->property_count].type = online_constant_get_property_data_type(_online_property_id_gamer_zone);
         online_query_out->properties[online_query_out->property_count].value_as_long = gamer_zone;
         online_query_out->property_count++;
     }
     if (m_squad_search_flags & (1 << _restrict_rating_bit)) {
-        online_query_out->properties[online_query_out->property_count].id = 34;   // TU2 (12070): 34; TU0: 32
-        online_query_out->properties[online_query_out->property_count].type = online_constant_get_property_data_type(34);
+        online_query_out->properties[online_query_out->property_count].id = _online_property_id_average_experience_rating;   // TU2 (12070): 34; TU0: 32
+        online_query_out->properties[online_query_out->property_count].type = online_constant_get_property_data_type(_online_property_id_average_experience_rating);
         online_query_out->properties[online_query_out->property_count].value_as_long = 0;
         online_query_out->property_count++;
     }

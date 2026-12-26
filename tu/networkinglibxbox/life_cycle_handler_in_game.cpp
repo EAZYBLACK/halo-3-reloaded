@@ -47,6 +47,7 @@ enum e_controller_index;
 #include "networking/session/network_session_parameter_variant_types.h"
 #include "saved_games/saved_film_globals.h"
 #include "networking/session/network_session_peer_properties_status_flags_types.h"
+#include "networking/session/session_game_start_error_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "game/game_simulation_types.h"
 extern "C" void port_write_error(const char *text);
@@ -166,7 +167,7 @@ void c_life_cycle_state_handler_in_game::update()
                         timeout = true;
                     if (timeout && params->m_parameters.request_campaign_quit.get_allowed()) {
                         const s_network_session_parameter_request_campaign_quit *request_campaign_quit = params->m_parameters.request_campaign_quit.get();
-                        if (request_campaign_quit->quit_reason != 0) {
+                        if (request_campaign_quit->quit_reason != _campaign_quit_reason_none) {
                             bool solo = false;
                             if (game_time_get_paused() && membership->get_peer_count() == 1 && membership->get_player_count() > 1)
                                 solo = true;
@@ -233,22 +234,22 @@ void c_life_cycle_state_handler_in_game::update()
             long progress = 0;
             unsigned long player_mask = 0;
             switch (network_life_cycle_session_get_global_map_precache_status(map_id, &progress, &player_mask, 0)) {
-            case 1:
-                status.game_start_error = 12;
+            case _network_session_map_status_failed:
+                status.game_start_error = _session_game_start_error_map_load_failure;
                 status.player_error_mask = (short)player_mask;
                 break;
-            case 0:
-            case 2:
+            case _network_session_map_status_none:
+            case _network_session_map_status_precaching:
                 status.player_error_mask = 0;
-                status.game_start_error = 13;
-            case 3:
-            case 4:
+                status.game_start_error = _session_game_start_error_map_load_precaching;
+            case _network_session_map_status_precached:
+            case _network_session_map_status_loaded:
                 status.map_load_progress = (short)PIN(progress, 0, 100);
                 break;
             }
         }
-        if (status.game_start_error != 0)
-            status.game_start_status = 7;
+        if (status.game_start_error != _session_game_start_error_none)
+            status.game_start_status = _session_game_start_status_error;
         if (current == 0 || memcmp(current, &status, sizeof(status)) != 0)
             params->m_parameters.game_start_status.set(&status);
     }
@@ -267,13 +268,13 @@ extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_net
     bool result = true;
     if (!*handled_simulation_abort) {
         switch (g_simulation_globals.simulation_aborted_reason) {
-        case 6:
+        case _simulation_abort_reason_lost_connection:
             if (game_in_progress() && game_is_playback() && !game_is_authoritative_playback())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
                         _string_id_gui_alert__saved_film_lost_connection, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             break;
-        case 7:
+        case _simulation_abort_reason_out_of_sync:
             if (game_in_progress() && game_is_playback())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
@@ -283,7 +284,7 @@ extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_net
                     ->post_error_with_custom_message(
                         _string_id_gui_alert__network_coop_oos_alert, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             break;
-        case 9:
+        case _simulation_abort_reason_film_playback_error:
             if (game_in_progress() && game_is_playback())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
@@ -385,7 +386,7 @@ unsigned __int64 c_life_cycle_state_handler_in_game::end_load_map(c_network_sess
                 special = false;
             session->set_close_session_for_matchmaking(special);
         } else {
-            ((c_network_session *)(session))->disband_and_reestablish_as_host(session->session_type() == 2);
+            ((c_network_session *)(session))->disband_and_reestablish_as_host(session->session_type() == _network_session_type_group);
             parameters->m_parameters.session_mode.set(_network_session_mode_end_game);
         }
     }

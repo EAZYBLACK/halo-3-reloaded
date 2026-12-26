@@ -5,6 +5,16 @@
 #include "networking/online/online_arbitration_types.h"
 #include <stddef.h>
 
+// values of s_network_arbitration_globals::arbitration_status
+enum e_network_arbitration_status
+{
+    _network_arbitration_status_none = 0,
+    _network_arbitration_status_registration_in_progress,
+    _network_arbitration_status_registered,
+    _network_arbitration_status_registration_failed,
+    k_network_arbitration_status_count
+};
+
 struct s_network_arbitration_globals
 {
     bool initialized;

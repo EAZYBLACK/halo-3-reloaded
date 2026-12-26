@@ -8,6 +8,17 @@
 
 enum e_network_game_countdown_delayed_reason;
 
+// values of s_network_session_privacy_mode::closed_mode
+enum e_network_session_closed_status
+{
+    _network_session_closed_none = -1,
+    _network_session_closed_not_closed,
+    _network_session_closed_campaign,
+    _network_session_closed_theater,
+    _network_session_closed_matchmaking,
+    k_network_session_closed_count
+};
+
 // Replicated payload layouts shared by the parameter owner and its consumers.
 struct s_network_session_privacy_mode
 {
@@ -42,12 +53,33 @@ struct s_network_session_parameter_voice_repeater
 {
     long peer_index;
 };
+// values of s_network_session_parameter_matchmaking_messaging::type
+enum e_network_session_parameter_matchmaking_messaging_type
+{
+    _network_session_parameter_matchmaking_messaging_idle_controller = 0,
+    _network_session_parameter_matchmaking_messaging_search_timed_out,
+    _network_session_parameter_matchmaking_messaging_restarting_search,
+    _network_session_parameter_matchmaking_messaging_rematch_error,
+    _network_session_parameter_matchmaking_messaging_campaign_quit_error,
+    k_network_session_parameter_matchmaking_messaging_type_count
+};
+
 struct s_network_session_parameter_matchmaking_messaging
 {
     long type;
     long display_cookie;
     long player_sequence_number;
 };
+// values of s_network_session_parameter_request_campaign_quit::quit_reason
+enum e_network_session_request_campaign_quit_reason
+{
+    _campaign_quit_reason_none = 0,
+    _campaign_quit_reason_quit_from_ui,
+    _campaign_quit_reason_quit_from_command,
+    _campaign_quit_reason_player_left,
+    k_campaign_quit_reason_count
+};
+
 struct s_network_session_parameter_request_campaign_quit
 {
     long quit_reason;

@@ -205,8 +205,8 @@ void c_screenshot_render_engine::composite_single_tile(long tile_x, long tile_y)
     if (m_depth_of_field)
     {
         c_rasterizer::g_HDR_alpha_blend = false;
-        c_screen_postprocess::copy(51, (c_rasterizer::e_surface)13, (c_rasterizer::e_surface)50, (c_rasterizer::e_sampler_filter_mode)2,
-            (c_rasterizer::e_sampler_address_mode)1, 1.0f, 1.0f, 1.0f, 1.0f, 0);
+        c_screen_postprocess::copy(51, (c_rasterizer::e_surface)13, (c_rasterizer::e_surface)50, c_rasterizer::_sampler_filter_bilinear,
+            c_rasterizer::_sampler_address_clamp, 1.0f, 1.0f, 1.0f, 1.0f, 0);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)50, 0, 0, 0, 0);
         float sigma = main_screenshot_blur_sigma() * 0.25f;
         float sigma_y;
@@ -278,8 +278,8 @@ void c_screenshot_render_engine::composite_single_tile(long tile_x, long tile_y)
     if (!globals->raw_HDR)
     {
         c_screen_postprocess::setup_rasterizer_for_postprocess(false);
-        c_screen_postprocess::copy(42, (c_rasterizer::e_surface)target, (c_rasterizer::e_surface)10, (c_rasterizer::e_sampler_filter_mode)1,
-            (c_rasterizer::e_sampler_address_mode)1, 0.5128205f, 1.0f, 1.0f, 1.0f, 0);
+        c_screen_postprocess::copy(42, (c_rasterizer::e_surface)target, (c_rasterizer::e_surface)10, c_rasterizer::_sampler_filter_point,
+            c_rasterizer::_sampler_address_clamp, 0.5128205f, 1.0f, 1.0f, 1.0f, 0);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)10, 0, 0, 0, 0);
     }
     c_screen_postprocess::x_editable_settings.m_accum = old_composite_mask;

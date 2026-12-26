@@ -46,7 +46,7 @@ class c_gui_spartan_milestone : public c_gui_screen_spartan_dialog
 {
 public:
     __forceinline c_gui_spartan_milestone(long name) :
-        c_gui_screen_spartan_dialog(name), m_player_milestone((e_experience_milestone)0), m_allow_dismiss_time(0)
+        c_gui_screen_spartan_dialog(name), m_player_milestone(_experience_milestone_none), m_allow_dismiss_time(0)
     {
         m_allow_dismiss_time = GetTickCount() + 2000;
     }
@@ -68,8 +68,8 @@ class c_gui_spartan_rank : public c_gui_screen_spartan_dialog
 {
 public:
     __forceinline c_gui_spartan_rank(long name) :
-        c_gui_screen_spartan_dialog(name), m_old_player_rank((e_experience_rank)0), m_old_player_grade((e_experience_grade)0),
-        m_new_player_rank((e_experience_rank)0), m_new_player_grade((e_experience_grade)0)
+        c_gui_screen_spartan_dialog(name), m_old_player_rank(_experience_rank_none), m_old_player_grade(_experience_grade_one),
+        m_new_player_rank(_experience_rank_none), m_new_player_grade(_experience_grade_one)
     {
     }
 

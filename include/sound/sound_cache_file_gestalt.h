@@ -89,6 +89,16 @@ struct s_sound_promotion_parameters
     long runtime_last_promotion_time;
     long runtime_suppression_timeout;
 };
+// values of s_cache_file_sound_codec::encoding
+enum e_sound_encoding
+{
+    _sound_encoding_mono = 0,
+    _sound_encoding_stereo,
+    _sound_encoding_quad,
+    _sound_encoding_5_dot_1,
+    _sound_encoding_codec
+};
+
 struct s_cache_file_sound_codec
 {
     signed char sample_rate;

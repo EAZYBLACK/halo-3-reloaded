@@ -32,6 +32,14 @@ enum
     _player_action_pickup_secondary_weapon_bit
 };
 
+// values of player_action::control_context, s_player_motion::control_context
+enum e_player_action_control_context
+{
+    _player_action_control_context_none = 0,
+    _player_action_control_context_unit,
+    k_player_action_control_context_count
+};
+
 struct player_action
 {
     long control_context;

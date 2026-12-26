@@ -25,6 +25,20 @@ enum
     _simulation_game_engine_player_update_player_control_aiming_bit
 };
 
+// values of s_player_editor_request_event_data::type
+enum e_player_editor_request_type
+{
+    _player_editor_request_change_mode = 0,
+    _player_editor_request_edit_object,
+    _player_editor_place_object,
+    _player_editor_delete_object_at_variant_index,
+    _player_editor_reset_map,
+    _player_editor_create_object,
+    _player_editor_edit_object_properties,
+    _player_editor_edit_budget,
+    k_number_of_player_editor_request_type
+};
+
 struct s_player_editor_request_event_data {
     unsigned int type;
     short requesting_player_absolute_index;

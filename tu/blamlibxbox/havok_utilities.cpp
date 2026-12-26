@@ -412,7 +412,7 @@ void havok_object_halt_keyframed_rigid_bodies(long object_index)
         if (0 < component->m_rigid_bodies.m_size) {
             do {
                 c_havok_component::c_rigid_body *body = &component->m_rigid_bodies.m_data[body_index];
-                if (body->m_rigid_body->get_motion_type() == 6) {
+                if (body->m_rigid_body->get_motion_type() == phys_motion::MOTION_KEYFRAMED) {
                     if (component->m_rigid_bodies.m_data[body_index].m_rigid_body->is_body_active()) {
                         component->set_rigid_body_linear_velocity(body_index,
                             global_zero_vector3d);
@@ -657,7 +657,7 @@ static void hu_vector4_from_point(phys_vec4 *v, const real_point3d *origin);
 }
 static __forceinline bool hu_component_get_rigid_body_is_fixed(const c_havok_component *component, long rigid_body_index)
 {
-    return component->m_rigid_bodies.m_data[rigid_body_index].m_rigid_body->get_motion_type() == 7;
+    return component->m_rigid_bodies.m_data[rigid_body_index].m_rigid_body->get_motion_type() == phys_motion::MOTION_FIXED;
 }
 static __forceinline const phys_collider *hu_component_get_rigid_body_collidable(const c_havok_component *component, long rigid_body_index)
 {
@@ -1133,7 +1133,7 @@ extern "C" bool calculate_sphere_fixed_position(float radius, float initial_sear
 extern "C" int havok_object_activation_region_calculate(long object_index, real_rectangle3d *bounds)
 {
     long header_index = object_index & 0xffff;
-    long rigid_body_size = 0;
+    long rigid_body_size = _rigid_body_size_default;
     int result = 3;
     bool bounds_valid = false;
     bool filtered = false;
@@ -1350,7 +1350,7 @@ extern "C" int havok_object_havok_group_estimate(long object_index, long rigid_b
     object_datum *object = header->datum;
     long type_mask = 1 << header->object_type;
     if (type_mask & 0x410) {
-        if (rigid_body_size != 0) {
+        if (rigid_body_size != _rigid_body_size_default) {
             bool large = false;
             long model_index = ((s_object_material_definition *)tag_get('obje', object->definition_index))->model.index;
             if (model_index != -1) {

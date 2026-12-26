@@ -830,40 +830,40 @@ void player_effect_render(long user_index)
         real_argb_color color = flash.color;
         switch (flash.type) {
         case 0:
-            blend_mode = 1;
+            blend_mode = c_rasterizer::_alpha_blend_additive;
             real_rgb_color_scale(&color.rgb, intensity, &color.rgb);
             color.alpha = color.alpha * intensity;
             break;
         case 1: {
-            blend_mode = 2;
+            blend_mode = c_rasterizer::_alpha_blend_multiply;
             float bias = 1.0f - intensity;
             real_argb_color_scale(&color, intensity, &color);
             real_argb_color_bias(&color, bias, &color);
             break;
         }
         case 2:
-            blend_mode = 3;
+            blend_mode = c_rasterizer::_alpha_blend_alpha_blend;
             color.alpha = color.alpha * intensity;
             break;
         case 3: {
-            blend_mode = 4;
+            blend_mode = c_rasterizer::_alpha_blend_double_multiply;
             float bias = 1.0f - intensity;
             real_argb_color_scale(&color, intensity, &color);
             real_argb_color_bias(&color, bias, &color);
             break;
         }
         case 4:
-            blend_mode = 6;
+            blend_mode = c_rasterizer::_alpha_blend_maximum;
             real_argb_color_scale(&color, intensity, &color);
             break;
         case 5: {
-            blend_mode = 7;
+            blend_mode = c_rasterizer::_alpha_blend_multiply_add;
             color.alpha = color.alpha * intensity;
             real_argb_color_scale(&color, intensity, &color);
             break;
         }
         case 6:
-            blend_mode = 10;
+            blend_mode = c_rasterizer::_alpha_blend_inv_alpha_blend;
             color.alpha = color.alpha * (1.0f - intensity);
             break;
         default:

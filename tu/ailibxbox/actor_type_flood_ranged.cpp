@@ -159,14 +159,14 @@ short pureform_ranged_proximity_morph_get_impulse(long actor_index, c_behavior_s
             threshold = 2.0f;
         if (prop->distance < threshold)
         {
-            long form = 0;
+            long form = _pureform_ranged;
             if (::actor_allowed_to_morph(actor_index, false, _pureform_tank))
-                form = 1;
+                form = _pureform_tank;
             else if (::actor_allowed_to_morph(actor_index, false, _pureform_stealth))
-                form = 2;
-            if (form != 0 && properties->morph_reference[form].index != character
-                && ::actor_morph_impl(actor_index, (e_pureform)form, form == 1, false)
-                && form != 1 && !actor_morph_inhibited(actor_index, _pureform_tank))
+                form = _pureform_stealth;
+            if (form != _pureform_ranged && properties->morph_reference[form].index != character
+                && ::actor_morph_impl(actor_index, (e_pureform)form, form == _pureform_tank, false)
+                && form != _pureform_tank && !actor_morph_inhibited(actor_index, _pureform_tank))
                 actor_set_pending_form_impl(actor_index, _pureform_tank, true, _morph_priority_behavior, false);
         }
     }

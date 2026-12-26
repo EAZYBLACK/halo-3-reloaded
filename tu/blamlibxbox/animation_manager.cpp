@@ -124,11 +124,6 @@ c_mixing_board_definition g_mixing_board_definition_list[3] = {
 class c_model_animation;
 struct s_animation_goal_settings;
 
-enum { _mixing_board_facial_animation_channel = 4 };
-
-
-
-
 struct label_remap {
     int placed_object_name;
     int replacement;
@@ -1320,12 +1315,12 @@ bool c_animation_manager::update_mixing_board_components(void (*event_callback)(
  {
   c_mixing_board_component_iterator<c_mixing_board_slider> slider_iterator;
   c_mixing_board_slider *slider;
-  slider_iterator.setup(get_mixing_board_buffer(), definition, 0);
+  slider_iterator.setup(get_mixing_board_buffer(), definition, _mixing_board_slider);
   while (slider_iterator.next(&slider))
    result |= mixing_board_slider_update(slider);
   c_mixing_board_component_iterator<c_animation_channel> channel_iterator;
   c_animation_channel *channel;
-  channel_iterator.setup(get_mixing_board_buffer(), definition, 1);
+  channel_iterator.setup(get_mixing_board_buffer(), definition, _mixing_board_animation_channel);
   while (channel_iterator.next(&channel))
   {
    if (!channel->valid())
@@ -1334,7 +1329,7 @@ bool c_animation_manager::update_mixing_board_components(void (*event_callback)(
   }
   c_mixing_board_component_iterator<c_aiming_channel> aiming_iterator;
   c_aiming_channel *aiming;
-  aiming_iterator.setup(get_mixing_board_buffer(), definition, 3);
+  aiming_iterator.setup(get_mixing_board_buffer(), definition, _mixing_board_aiming_channel);
   while (aiming_iterator.next(&aiming))
   {
    if (!aiming->valid())
@@ -1386,7 +1381,7 @@ void c_animation_manager::get_mixing_board_node_orientations(const render_model_
     {
         c_mixing_board_component_iterator<c_animation_channel> iterator;
         c_animation_channel *channel;
-        iterator.setup(get_mixing_board_buffer(), definition, 1);
+        iterator.setup(get_mixing_board_buffer(), definition, _mixing_board_animation_channel);
         while (iterator.next(&channel))
         {
             if (!channel->valid())
@@ -1406,7 +1401,7 @@ void c_animation_manager::get_mixing_board_node_orientations(const render_model_
     {
         c_mixing_board_component_iterator<c_auxilary_channel> aux_iterator;
         c_auxilary_channel *aux_channel;
-        aux_iterator.setup(get_mixing_board_buffer(), definition, 2);
+        aux_iterator.setup(get_mixing_board_buffer(), definition, _mixing_board_auxilary_channel);
 #if defined(_XBOX) && !defined(__clang__)
         const float half = k_real_half_pool[0];
 #else
@@ -1444,7 +1439,7 @@ void c_animation_manager::get_mixing_board_node_orientations(const render_model_
     {
         c_mixing_board_component_iterator<c_aiming_channel> aim_iterator;
         c_aiming_channel *aim_channel;
-        aim_iterator.setup(get_mixing_board_buffer(), definition, 3);
+        aim_iterator.setup(get_mixing_board_buffer(), definition, _mixing_board_aiming_channel);
         while (aim_iterator.next(&aim_channel))
         {
             if (!aim_channel->valid())
@@ -1810,14 +1805,14 @@ extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant)
   long first = map_variant->m_object_type_start_index[10];
   for (long index = first; index < scenario_count; index++) {
     s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-    if (object->multiplayer_game_object_properties.cached_object_type == 20 && !object->flags.test(_map_variant_scenario_object_removed)) {
+    if (object->multiplayer_game_object_properties.cached_object_type == _territory_area && !object->flags.test(_map_variant_scenario_object_removed)) {
       if (object->multiplayer_game_object_properties.flags.test(_map_variant_symmetric_placement)) symmetric++;
       if (object->multiplayer_game_object_properties.flags.test(_map_variant_asymmetric_placement)) asymmetric++;
     }
   }
   for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
     s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-    if (!object->flags.is_empty() && object->multiplayer_game_object_properties.cached_object_type == 20) {
+    if (!object->flags.is_empty() && object->multiplayer_game_object_properties.cached_object_type == _territory_area) {
       if (object->multiplayer_game_object_properties.flags.test(_map_variant_symmetric_placement)) symmetric++;
       if (object->multiplayer_game_object_properties.flags.test(_map_variant_asymmetric_placement)) asymmetric++;
     }
@@ -1825,15 +1820,15 @@ extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant)
   if (!symmetric || !asymmetric) {
     for (long index = first; index < scenario_count; index++) {
       s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-      if (object->multiplayer_game_object_properties.cached_object_type == 20) {
+      if (object->multiplayer_game_object_properties.cached_object_type == _territory_area) {
         const s_scenario_multiplayer_object_properties *properties = map_variant_get_object_scenario_multiplayer_properties(map_variant, index);
-        if (properties && (properties->game_engine_symmetric_placement == 0 || (properties->game_engine_symmetric_placement == 2 && !asymmetric) || (properties->game_engine_symmetric_placement == 1 && !symmetric))) {
+        if (properties && (properties->game_engine_symmetric_placement == _game_engine_disregard_symmetry_for_placement || (properties->game_engine_symmetric_placement == _game_engine_asymmetric_placement && !asymmetric) || (properties->game_engine_symmetric_placement == _game_engine_symmetric_placement && !symmetric))) {
           object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) | FLAG(_map_variant_scenario_object_removed))) | 9);
           object->multiplayer_game_object_properties.team_affiliation = static_cast<e_variant_team_designator>(_multiplayer_team_designator_neutral);
           object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, true);
           object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, true);
-          if (properties->game_engine_symmetric_placement != 0) {
-            if (properties->game_engine_symmetric_placement == 2) {
+          if (properties->game_engine_symmetric_placement != _game_engine_disregard_symmetry_for_placement) {
+            if (properties->game_engine_symmetric_placement == _game_engine_asymmetric_placement) {
               object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, false);
               asymmetric++;
             } else {
@@ -1853,17 +1848,17 @@ extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant)
     long count = 0;
     for (long index = first; index < scenario_count; index++) {
       s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-      if (object->multiplayer_game_object_properties.cached_object_type == 18 && !object->flags.test(_map_variant_scenario_object_removed)) count++;
+      if (object->multiplayer_game_object_properties.cached_object_type == _koth_hill_area && !object->flags.test(_map_variant_scenario_object_removed)) count++;
     }
     if (!count) {
       for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
         s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-        if (!object->flags.is_empty() && object->multiplayer_game_object_properties.cached_object_type == 18) count++;
+        if (!object->flags.is_empty() && object->multiplayer_game_object_properties.cached_object_type == _koth_hill_area) count++;
       }
       if (!count) {
         for (long index = first; index < scenario_count; index++) {
           s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-          if (object->multiplayer_game_object_properties.cached_object_type == 18 && object->flags.test(_map_variant_scenario_object_removed)) {
+          if (object->multiplayer_game_object_properties.cached_object_type == _koth_hill_area && object->flags.test(_map_variant_scenario_object_removed)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) | FLAG(_map_variant_scenario_object_removed))) | 9);
             break;
           }
@@ -1875,17 +1870,17 @@ extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant)
     long count = 0;
     for (long index = first; index < scenario_count; index++) {
       s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-      if (object->multiplayer_game_object_properties.cached_object_type == 14 && !object->flags.test(_map_variant_scenario_object_removed)) count++;
+      if (object->multiplayer_game_object_properties.cached_object_type == _oddball_spawn_location && !object->flags.test(_map_variant_scenario_object_removed)) count++;
     }
     if (!count) {
       for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
         s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-        if (!object->flags.is_empty() && object->multiplayer_game_object_properties.cached_object_type == 14) count++;
+        if (!object->flags.is_empty() && object->multiplayer_game_object_properties.cached_object_type == _oddball_spawn_location) count++;
       }
       if (!count) {
         for (long index = first; index < scenario_count; index++) {
           s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-          if (object->multiplayer_game_object_properties.cached_object_type == 14 && object->flags.test(_map_variant_scenario_object_removed)) {
+          if (object->multiplayer_game_object_properties.cached_object_type == _oddball_spawn_location && object->flags.test(_map_variant_scenario_object_removed)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) | FLAG(_map_variant_scenario_object_removed))) | 9);
             break;
           }
@@ -1897,17 +1892,17 @@ extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant)
     long count = 0;
     for (long index = first; index < scenario_count; index++) {
       s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-      if (object->multiplayer_game_object_properties.cached_object_type == 23 && !object->flags.test(_map_variant_scenario_object_removed)) count++;
+      if (object->multiplayer_game_object_properties.cached_object_type == _juggernaut_destination_zone && !object->flags.test(_map_variant_scenario_object_removed)) count++;
     }
     if (!count) {
       for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
         s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-        if (!object->flags.is_empty() && object->multiplayer_game_object_properties.cached_object_type == 23) count++;
+        if (!object->flags.is_empty() && object->multiplayer_game_object_properties.cached_object_type == _juggernaut_destination_zone) count++;
       }
       if (!count) {
         for (long index = first; index < scenario_count; index++) {
           s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-          if (object->multiplayer_game_object_properties.cached_object_type == 23 && object->flags.test(_map_variant_scenario_object_removed)) {
+          if (object->multiplayer_game_object_properties.cached_object_type == _juggernaut_destination_zone && object->flags.test(_map_variant_scenario_object_removed)) {
             object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) | FLAG(_map_variant_scenario_object_removed))) | 9);
             break;
           }
@@ -1919,14 +1914,14 @@ extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant)
   symmetric = 0;
 for (long index = first; index < scenario_count; index++) {
     s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-    if (object->multiplayer_game_object_properties.cached_object_type == 22 && !object->flags.test(_map_variant_scenario_object_removed)) {
+    if (object->multiplayer_game_object_properties.cached_object_type == _vip_destination_zone && !object->flags.test(_map_variant_scenario_object_removed)) {
       if (object->multiplayer_game_object_properties.flags.test(_map_variant_symmetric_placement)) symmetric++;
       if (object->multiplayer_game_object_properties.flags.test(_map_variant_asymmetric_placement)) asymmetric++;
     }
   }
   for (long index = map_variant->m_number_of_scenario_objects; index < map_variant->m_number_of_variant_objects; index++) {
     s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-    if (!object->flags.is_empty() && object->multiplayer_game_object_properties.cached_object_type == 22) {
+    if (!object->flags.is_empty() && object->multiplayer_game_object_properties.cached_object_type == _vip_destination_zone) {
       if (object->multiplayer_game_object_properties.flags.test(_map_variant_symmetric_placement)) symmetric++;
       if (object->multiplayer_game_object_properties.flags.test(_map_variant_asymmetric_placement)) asymmetric++;
     }
@@ -1934,15 +1929,15 @@ for (long index = first; index < scenario_count; index++) {
   if (!symmetric || !asymmetric) {
     for (long index = first; index < scenario_count; index++) {
       s_variant_object_datum *object = &map_variant->m_variant_objects[index];
-      if (object->multiplayer_game_object_properties.cached_object_type == 22) {
+      if (object->multiplayer_game_object_properties.cached_object_type == _vip_destination_zone) {
         const s_scenario_multiplayer_object_properties *properties = map_variant_get_object_scenario_multiplayer_properties(map_variant, index);
-        if (properties && (properties->game_engine_symmetric_placement == 0 || (properties->game_engine_symmetric_placement == 2 && !asymmetric) || (properties->game_engine_symmetric_placement == 1 && !symmetric))) {
+        if (properties && (properties->game_engine_symmetric_placement == _game_engine_disregard_symmetry_for_placement || (properties->game_engine_symmetric_placement == _game_engine_asymmetric_placement && !asymmetric) || (properties->game_engine_symmetric_placement == _game_engine_symmetric_placement && !symmetric))) {
           object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) | FLAG(_map_variant_scenario_object_removed))) | 9);
           object->multiplayer_game_object_properties.team_affiliation = static_cast<e_variant_team_designator>(_multiplayer_team_designator_neutral);
           object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, true);
           object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, true);
-          if (properties->game_engine_symmetric_placement != 0) {
-            if (properties->game_engine_symmetric_placement == 2) {
+          if (properties->game_engine_symmetric_placement != _game_engine_disregard_symmetry_for_placement) {
+            if (properties->game_engine_symmetric_placement == _game_engine_asymmetric_placement) {
               object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, false);
               asymmetric++;
             } else {

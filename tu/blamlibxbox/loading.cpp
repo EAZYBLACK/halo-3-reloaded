@@ -31,6 +31,7 @@
 #include "main/game_preferences_game_setup.h"
 #include "interface/gui_pregame_setup_types.h"
 #include "game/game_state_accessors.h"
+#include "cache/cache_file_progress_types.h"
 // @address 0x8c3f05 g_utility_drive_mounted
 // @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x9900b8 ?g_level_globals@@3Us_level_globals@@A
@@ -110,7 +111,7 @@ extern "C" bool main_loading_get_action(s_main_loading_action *out_action)
         int campaign_id;
         int map_id;
         loading_get_campaign_map(&campaign_id, &map_id);
-        is_intro = campaign_id == 1 && map_id == 0xbbd;
+        is_intro = campaign_id == _campaign_id_default && map_id == 0xbbd;
     }
     bool matchmaking = network_life_cycle_in_matchmaking();
     {
@@ -126,17 +127,17 @@ extern "C" bool main_loading_get_action(s_main_loading_action *out_action)
         }
     }
     if (has_scenario) {
-        is_mainmenu = current->type == 2;
-        is_campaign = 0 == current->type;
+        is_mainmenu = current->type == _scenario_type_main_menu;
+        is_campaign = _scenario_type_solo == current->type;
     }
     s_main_loading_action result;
     result.start_only = true;
     result.kill_intro_and_campaign = false;
     result.map_name[0] = 0;
     result.action = _cache_file_load_action_precache_level;
-    if (cache_files_get_file_status("levels\\shared\\shared\\shared") == 0)
+    if (cache_files_get_file_status("levels\\shared\\shared\\shared") == _cache_file_not_loaded)
         main_loading_action_set(&result, "levels\\shared\\shared\\shared", _cache_file_load_action_precache_multiplayer_shared_level);
-    else if (cache_files_get_file_status("levels\\ui\\mainmenu\\mainmenu") == 0)
+    else if (cache_files_get_file_status("levels\\ui\\mainmenu\\mainmenu") == _cache_file_not_loaded)
         main_loading_action_set(&result, "levels\\ui\\mainmenu\\mainmenu", _cache_file_load_action_precache_main_menu);
     else if (matchmaking)
         result.kill_intro_and_campaign = true;
@@ -146,7 +147,7 @@ extern "C" bool main_loading_get_action(s_main_loading_action *out_action)
         result.start_only = false;
         main_loading_action_set(&result, "levels\\solo\\005_intro\\005_intro", _cache_file_load_action_precache_level);
     }
-    else if (cache_files_get_file_status("levels\\shared\\shared\\campaign") == 0)
+    else if (cache_files_get_file_status("levels\\shared\\shared\\campaign") == _cache_file_not_loaded)
         main_loading_action_set(&result, "levels\\shared\\shared\\campaign", _cache_file_load_action_precache_single_player_shared_level);
     else if (is_campaign) {
         char name[256];
@@ -212,10 +213,10 @@ extern "C" long main_load_map_with_insertion_point(short campaign_insertion_poin
         bool full = false;
         long level;
         switch (map_load_type) {
-        case 0:
+        case _map_load_type_precache:
             level = 0;
             break;
-        case 1:
+        case _map_load_type_pending:
             level = 1;
             break;
         default:
@@ -256,11 +257,11 @@ extern "C" long main_load_map_with_insertion_point(short campaign_insertion_poin
             state = cache_files_get_file_status(map_name);
         }
     }
-    if (map_load_type == 2) {
+    if (map_load_type == _map_load_type_immediate) {
         if (state == 4)
             result = 0;
     }
-    else if (map_load_type == 1 && g_resource_runtime_manager.m_live_object != 0) {
+    else if (map_load_type == _map_load_type_pending && g_resource_runtime_manager.m_live_object != 0) {
         cache_file_tag_resource_runtime_manager_start_prefetching_map((s_cache_files_windows_load_status *)g_resource_runtime_manager.m_live_object,campaign_insertion_point_index,map_name);
     }
     return result;
@@ -284,17 +285,17 @@ extern "C" long main_load_map_status_with_insertion_point(short campaign_inserti
 {
     long result;
     switch (cache_files_get_file_status(map_name)) {
-    case 0:
+    case _cache_file_not_loaded:
         result = 0;
         break;
-    case 1:
-    case 2:
+    case _cache_file_pending:
+    case _cache_file_loading:
         result = 1;
         break;
-    case 3:
+    case _cache_file_loaded:
         result = 3;
         break;
-    case 4:
+    case _cache_file_failed_to_load:
         result = 4;
         break;
     default:

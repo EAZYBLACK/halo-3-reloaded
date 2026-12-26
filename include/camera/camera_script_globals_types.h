@@ -35,9 +35,15 @@ struct s_scripted_camera_control_point {
 };
 enum e_easing_type { _easing_type_off, _easing_type_in, _easing_type_out };
 
-enum e_camera_script_mode {
-  _camera_script_mode_none,
-  _camera_script_mode_point,
+enum e_camera_script_mode
+{
+    _camera_script_mode_none = 0,
+    _camera_script_mode_point,
+    _camera_script_mode_point_pan,
+    _camera_script_mode_animation,
+    _camera_script_mode_first_person,
+    _camera_script_mode_cinematic,
+    k_camera_script_modes_count
 };
 struct s_scripted_camera_globals {
   bool enabled;

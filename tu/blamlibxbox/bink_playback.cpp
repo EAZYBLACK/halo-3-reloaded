@@ -93,6 +93,7 @@
 // @address 0x8e4a14 g_bink_allocation_count
 #include "cache/restricted_memory_regions.h"
 #include "ai/ai_orders.h"
+#include "interface/controller_types.h"
 _bink_globals bink_globals;
 
 // @address 0x7e6a88 g_bink_available_physical_memory
@@ -178,7 +179,7 @@ static __forceinline void bink_critical_section_leave(long index)
 
 static __forceinline bool bink_prediction_active()
 {
-    return bink_globals.queued_predict_message.state != 0;
+    return bink_globals.queued_predict_message.state != _bink_prediction_state_available;
 }
 static __forceinline bool bink_predicting_movie(const char *path, long index)
 {
@@ -352,7 +353,7 @@ extern "C" void bink_playback_terminate(void)
         runtime->bink_playback_start = 0;
         runtime->bink_playback_stop = 0;
         bink_close(runtime);
-        bink_globals.queued_predict_message.state = 0;
+        bink_globals.queued_predict_message.state = _bink_prediction_state_available;
         if (bink_globals.memory_pool_base) {
             bink_globals.memory_pool_base = 0;
             bink_globals.memory_pool_size = 0;
@@ -455,7 +456,7 @@ bool bink_query_analog_controller_buttons(void)
     bool pressed = false;
     int buttons[10] = {10, 11, 12, 13, 14, 15, 0, 1, 6, 7};
     if (bink_globals.playback_flags & 1024) {
-        if (input_any_controller_button_down(10))
+        if (input_any_controller_button_down(_gamepad_binary_button_a))
             pressed = true;
     } else {
         for (unsigned int index = 0; index < 10; index = index + 1) {
@@ -511,7 +512,7 @@ extern "C" bool predict_bink_movie_fullpath(const char *fullpath, long tag_index
         bink_globals.queued_predict_message.bink_path = name;
         bink_globals.queued_predict_message.tag_index = tag_index;
         bink_globals.queued_predict_message.mask_load_times = bink_globals.use_large_bink_size && (flags & 128) != 0;
-        bink_globals.queued_predict_message.state = 1;
+        bink_globals.queued_predict_message.state = _bink_prediction_state_queued;
         bink_globals.queued_predict_message.flags = flags;
     }
     return success;
@@ -541,13 +542,13 @@ extern "C" s_allocation_description bink_needs_unions_get_plane_description(void
 // @address 0x220be0 bink_prediction_update
 extern "C" void bink_prediction_update(void)
 {
-    if (bink_globals.queued_predict_message.state != 1)
+    if (bink_globals.queued_predict_message.state != _bink_prediction_state_queued)
         return;
     bool active = bink_globals.initialized && bink_globals.playing;
     if (active)
         return;
     internal_critical_section_enter(33);
-    if (bink_globals.bink_runtime.predict_message.state == 0) {
+    if (bink_globals.bink_runtime.predict_message.state == _bink_prediction_state_available) {
         unsigned long size = bink_globals.use_large_bink_size ? 0x1d00000 : 0x8fffe0;
         bink_globals.memory_pool_size = size;
         bink_globals.memory_pool_offset = 0;
@@ -562,10 +563,10 @@ extern "C" void bink_prediction_update(void)
         if (bink_globals.memory_pool_base != 0) {
             bink_globals.bink_runtime.predict_message = bink_globals.queued_predict_message;
             if (prepare_bink_movie_for_playback_async(&bink_globals.bink_runtime, &bink_globals.bink_runtime.predict_message))
-                bink_globals.queued_predict_message.state = 0;
+                bink_globals.queued_predict_message.state = _bink_prediction_state_available;
             else
                 bink_playback_terminate();
-            bink_globals.bink_runtime.predict_message.state = 0;
+            bink_globals.bink_runtime.predict_message.state = _bink_prediction_state_available;
         }
     }
     bink_critical_section_leave(33);
@@ -609,16 +610,27 @@ void *bink_alloc(unsigned int size_in_bytes) {
     return result;
 }
 
+enum e_movie_type
+{
+    _bink_attract1_movie = 0,
+    _bink_attract2_movie,
+    _bink_attract3_movie,
+    _bink_intro_movie,
+    k_attract_mode_movie_count = 3,
+    _bink_outro_movie,
+    k_bink_movie_count
+};
+
 // @address 0x492920 attract_mode_get_built_in_movie_path
 extern "C" bool attract_mode_get_built_in_movie_path(int movie, c_static_string<256> *out_fullpath)
 {
     const char *movie_name;
     switch (movie) {
-        case 3: movie_name = "intro"; break;
-        case 4: movie_name = "credits"; break;
-        case 0: movie_name = "attract_1"; break;
-        case 1: movie_name = "attract_2"; break;
-        case 2: movie_name = "attract_3"; break;
+        case _bink_intro_movie: movie_name = "intro"; break;
+        case _bink_outro_movie: movie_name = "credits"; break;
+        case _bink_attract1_movie: movie_name = "attract_1"; break;
+        case _bink_attract2_movie: movie_name = "attract_2"; break;
+        case _bink_attract3_movie: movie_name = "attract_3"; break;
         // match: 0x492920: drops the cmplwi 4/bgt range check before the jump table and the movie_name stack slot
         default: __assume(0);
     }
@@ -1623,7 +1635,7 @@ extern "C" void bink_playback_update(void)
         {
             if (!prepare_bink_movie_for_playback_async(&bink_globals.bink_runtime, &message))
             {
-                bink_globals.queued_predict_message.state = 0;
+                bink_globals.queued_predict_message.state = _bink_prediction_state_available;
                 bink_playback_terminate();
             }
             bink_playback_start_internal(message.flags);

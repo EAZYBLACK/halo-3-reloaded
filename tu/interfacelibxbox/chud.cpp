@@ -190,6 +190,7 @@ struct s_chud_widget_collection;
 #include "multithreading/thread_tls.h"
 #include "interface/chud/chud_external_input_types.h"
 #include "units/unit_seat_flags.h"
+#include "game/director_perspective_types.h"
 
 // March 2007 TLS: ?x_persistent_user_data@c_chud_manager@@2PAVc_chud_persistent_user_data@@A.
 __declspec(thread) c_chud_persistent_user_data *c_chud_manager::x_persistent_user_data;
@@ -362,22 +363,22 @@ extern "C" long chud_get_active_skin_index(long user_index)
 extern "C" long chud_get_active_skin_type(long user_index)
 {
     long player_index = player_index_from_user_index_render(user_index);
-    long result = 0;
+    long result = _chud_skin_type_default;
     if (player_index != -1)
     {
         switch (player_get_character_type(player_index))
         {
-        case 0:
-        case 2:
-            result = 0;
+        case _player_character_type_masterchief:
+        case _player_character_type_chief_multiplayer:
+            result = _chud_skin_type_default;
             break;
-        case 1:
-        case 3:
-        case 4:
-            result = 1;
+        case _player_character_type_dervish:
+        case _player_character_type_elite_multiplayer:
+        case _player_character_type_elite_coop:
+            result = _chud_skin_type_dervish;
             break;
-        case 5:
-            result = 2;
+        case _player_character_type_monitor:
+            result = _chud_skin_type_monitor;
             break;
         }
     }
@@ -391,7 +392,7 @@ static __forceinline bool chud_player_is_immune_to_headshot(long player_index)
     if (game_globals->options.game_mode == 1)
         immune = true;
     else if (game_globals->options.game_mode == 2)
-        immune = player_get(player_index)->player_traits.get_shield_vitality_traits()->get_headshot_immunity_setting() == 1;
+        immune = player_get(player_index)->player_traits.get_shield_vitality_traits()->get_headshot_immunity_setting() == _headshot_immunity_on;
     return immune;
 }
 
@@ -2545,7 +2546,7 @@ void c_chud_persistent_user_data::reset()
     m_flags[2] = false;
     s_chud_shared_persistent_user_data *update_data = &m_shared_data;
     chud_persistent_display_state_reset(update_data);
-    update_data->first_person_theta = ((s_director_globals *)g_director_globals)->director_info[m_user_index].perspective == 0 ? 1.0f : 0.0f;
+    update_data->first_person_theta = ((s_director_globals *)g_director_globals)->director_info[m_user_index].perspective == _director_perspective_first_person ? 1.0f : 0.0f;
     update_data->firebomb_before_spike = false;
 }
 
@@ -2768,7 +2769,7 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
     }
 
     float perspective_step = 1.0f / ((float)game_time_globals->tick_rate * 0.5f);
-    if (((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 0)
+    if (((s_director_globals *)g_director_globals)->director_info[user_index].perspective == _director_perspective_first_person)
         display->first_person_theta += perspective_step;
     else
         display->first_person_theta -= perspective_step;
@@ -3620,15 +3621,15 @@ extern "C" void set_texture_proc_render_composite(void)
     c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)67);
     c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)17);
     c_rasterizer::set_sampler_address_mode(
-        1, (c_rasterizer::e_sampler_address_mode)(3), (c_rasterizer::e_sampler_address_mode)(3), (c_rasterizer::e_sampler_address_mode)(3));
+        1, (c_rasterizer::e_sampler_address_mode)(c_rasterizer::_sampler_address_border), (c_rasterizer::e_sampler_address_mode)(c_rasterizer::_sampler_address_border), (c_rasterizer::e_sampler_address_mode)(c_rasterizer::_sampler_address_border));
     long tag_index = chud_globals->flood_texture.index;
     if (tag_index != -1) {
         c_rasterizer_texture_ref texture_ref;
         void *entry;
         texture_ref.clear();
         ::bitmap_group_get_xenon_hardware_format(tag_index, 0, &texture_ref, (bitmap_data const **)((void **)&entry), (__int64 *)(0));
-        c_rasterizer::set_sampler_address_mode(2, (c_rasterizer::e_sampler_address_mode)(0), (c_rasterizer::e_sampler_address_mode)(0),
-            (c_rasterizer::e_sampler_address_mode)(0));
+        c_rasterizer::set_sampler_address_mode(2, (c_rasterizer::e_sampler_address_mode)(c_rasterizer::_sampler_address_wrap), (c_rasterizer::e_sampler_address_mode)(c_rasterizer::_sampler_address_wrap),
+            (c_rasterizer::e_sampler_address_mode)(c_rasterizer::_sampler_address_wrap));
         long texture_value = texture_ref.get_datum_ref();
         // match: preserve the accepted compiler barrier before binding the sampler reference.
         void __cdecl _ReadWriteBarrier(void);
@@ -3834,12 +3835,12 @@ extern "C" bool chud_should_draw_motion_sensor(long user_index)
         long player_index = player_mapping_globals->output_user_player_mapping[user_index];
         if (player_index != -1) {
             if ((unsigned short)player_control_globals->output_state[user_index].output.desired_zoom_level == 0xffff
-                || ((s_director_globals *)g_director_globals)->director_info[user_index].perspective != 0) {
+                || ((s_director_globals *)g_director_globals)->director_info[user_index].perspective != _director_perspective_first_person) {
                 if (c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(6, user_index))
                     result = true;
             }
             bool alive = true;
-            if (game_engine_running() && player_get(player_index)->player_traits.get_sensor_traits()->m_motion_tracker_setting == 1)
+            if (game_engine_running() && player_get(player_index)->player_traits.get_sensor_traits()->m_motion_tracker_setting.get() == _motion_tracker_off)
                 alive = false;
             if (!alive)
                 result = false;
@@ -4111,7 +4112,7 @@ static __forceinline int chud_grenade_type_valid(long grenade_type)
 extern "C" bool chud_user_zoomed_with_binoculars(long user_index)
 {
     const long player_index = player_index_from_user_index_render(user_index);
-    if (player_index == -1 || ((s_director_globals *)g_director_globals)->director_info[user_index].perspective != 0)
+    if (player_index == -1 || ((s_director_globals *)g_director_globals)->director_info[user_index].perspective != _director_perspective_first_person)
         return false;
     const long unit_index = player_get(player_index)->unit_index;
     if (unit_index == -1 || OBJECT_GET(unit_index, unit_datum, _object_mask_unit)->unit.current_zoom_level == -1)
@@ -4160,7 +4161,7 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
         is_single_wielding = interface_state.is_single_wielding;
         is_dual_wielding = interface_state.is_dual_wielding;
         long zoom_level;
-        if (((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 0)
+        if (((s_director_globals *)g_director_globals)->director_info[user_index].perspective == _director_perspective_first_person)
             zoom_level = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.current_zoom_level;
         else
             zoom_level = -1;
@@ -4359,9 +4360,9 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
     SET_BIT(active_flags[2], _chud_voice_open_broadcasting_icon, voice_state == 4 && voice_talking == 2);
     switch ((unsigned long)chud_get_active_skin_type(user_index))
     {
-    case 0: active_flags[1] |= FLAG(_chud_skin_state_spartan); break;
-    case 1: active_flags[1] |= FLAG(_chud_skin_state_elite); break;
-    case 2: active_flags[1] |= FLAG(_chud_skin_state_monitor); break;
+    case _chud_skin_type_default: active_flags[1] |= FLAG(_chud_skin_state_spartan); break;
+    case _chud_skin_type_dervish: active_flags[1] |= FLAG(_chud_skin_state_elite); break;
+    case _chud_skin_type_monitor: active_flags[1] |= FLAG(_chud_skin_state_monitor); break;
     }
     chud_bit_flag_set(active_flags[0], _chud_game_state_film_playback, chud_game_session_active() && game_globals->options.game_playback != 0);
     active_flags[3] |= FLAG(chud_get_current_resolution(user_index));
@@ -4455,7 +4456,7 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
             active_flags[11] |= FLAG(_chud_unit_misc_state_binoculars_enabled);
         else
             active_flags[11] |= FLAG(_chud_unit_misc_state_binoculars_disabled);
-        if (((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 1)
+        if (((s_director_globals *)g_director_globals)->director_info[user_index].perspective == _director_perspective_third_person)
             active_flags[11] |= FLAG(_chud_unit_misc_state_third_person);
         else
             active_flags[11] |= FLAG(_chud_unit_misc_state_first_person);

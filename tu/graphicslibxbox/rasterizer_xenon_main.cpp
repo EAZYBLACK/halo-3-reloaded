@@ -850,7 +850,7 @@ extern "C" void render_state_cache_initialize_for_new_structure_bsp(unsigned lon
 bool c_command_buffer_cache::initialize()
 {
     g_command_buffer_cache.m_runtime_buffer = ::runtime_state_malloc("", "", 0xc0000);
-    void *physical_buffer = ::_physical_memory_malloc((memory_stage)1, (char const *)(NULL), 0x1c0000, 0, (char const *)(NULL), -1);
+    void *physical_buffer = ::_physical_memory_malloc(_memory_stage_game_initialize, (char const *)(NULL), 0x1c0000, 0, (char const *)(NULL), -1);
     g_command_buffer_cache.m_physical_buffer = physical_buffer;
     if (physical_buffer)
     {
@@ -1070,12 +1070,12 @@ void c_rasterizer::update_tiling_configuration()
     if (c_rasterizer::g_screen_resolution != c_rasterizer::g_screen_resolution_debug)
     {
         c_rasterizer::g_screen_resolution = (e_screen_resolution)PIN(c_rasterizer::g_screen_resolution_debug,
-        0,
+        _screen_resolution_1152x640,
         k_number_of_screen_resolutions - 1);
         c_rasterizer::g_screen_resolution_debug = c_rasterizer::g_screen_resolution;
         D3DPRESENT_PARAMETERS parameters;
         get_presentation_parameters((presentation_parameters *)&parameters);
-        if (c_rasterizer::g_screen_resolution == 0)
+        if (c_rasterizer::g_screen_resolution == _screen_resolution_1152x640)
         {
 #if !defined(_XBOX) || defined(__clang__)
             // PC: screen resolution 0 is the size initialize_device chose (1152x640, or a custom resolution's)

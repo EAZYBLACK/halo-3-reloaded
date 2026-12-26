@@ -1238,7 +1238,7 @@ void c_water_renderer::render_water_part(const s_render_geometry *render_geometr
         return;
     }
 
-    if (entry_point != 6) {
+    if (entry_point != _entry_point_static_lighting_prt_ambient) {
         c_rasterizer::set_vertex_stream((const c_rasterizer_vertex_buffer *)
             render_geometry_get_vertex_buffer(render_geometry, (unsigned short)mesh->vertex_buffer_indices[0]));
         c_rasterizer::set_vertex_stream((const c_rasterizer_vertex_buffer *)
@@ -1263,7 +1263,7 @@ void c_water_renderer::render_water_part(const s_render_geometry *render_geometr
 #endif
     render_water_set_vertex_shader_constant_f(g_rasterizer_device, 131, triangle_count.n, 1);
 
-    if (entry_point == 3 || entry_point == 4) {
+    if (entry_point == _entry_point_static_lighting_per_pixel || entry_point == _entry_point_static_lighting_per_vertex) {
         render_water_set_vertex_shader_constant_f(g_rasterizer_device, 133, render_water_ripple_register().n, 1);
 
         int interaction_enabled = render_water_interaction_on && render_water_interaction_recent();
@@ -1276,18 +1276,18 @@ void c_water_renderer::render_water_part(const s_render_geometry *render_geometr
         int refraction_enabled = g_water_refraction_enabled;
         D3DDevice_SetVertexShaderConstantB(g_rasterizer_device, 102, &refraction_enabled, 1);
 
-        if (entry_point == 3) {
+        if (entry_point == _entry_point_static_lighting_per_pixel) {
             const c_rasterizer_vertex_buffer *index_buffer =
                 (const c_rasterizer_vertex_buffer *)render_geometry_get_index_buffer(render_geometry, (unsigned short)mesh->index_buffer_indices[1]);
             D3DDevice_SetRenderState_TessellationMode(g_rasterizer_device, 2);
             render_water_set_tessellation_level(15.0f, 1.0f);
 
             render_water_draw_indexed_tessellated_primitive(index_buffer, first_indices[part_index], part->index_count / 3);
-        } else if (entry_point == 4) {
+        } else if (entry_point == _entry_point_static_lighting_per_vertex) {
             c_rasterizer::draw_primitive(c_rasterizer_index_buffer::_primitive_type_triangle_list,
                 first_indices[part_index], part->index_count / 3);
         }
-    } else if (entry_point == 15) {
+    } else if (entry_point == _entry_point_water_tessellation) {
         const c_rasterizer_vertex_buffer *export_buffer =
             (const c_rasterizer_vertex_buffer *)render_geometry_get_index_buffer(render_geometry, (unsigned short)mesh->index_buffer_indices[1]);
         D3DDevice *device = g_rasterizer_device;
@@ -1329,9 +1329,9 @@ void c_water_renderer::initialize()
         g_water_interaction_event_allocator.reserve_memory("interaction ripples",
             0, sizeof(s_new_interaction_event) * 128, 0);
     water_interaction_events_dispose();
-    bool success = g_water_ripple_globals.vertex_buffer.create((c_rasterizer_vertex_buffer::e_vertex_buffer_declaration)28, 2048);
+    bool success = g_water_ripple_globals.vertex_buffer.create(c_rasterizer_vertex_buffer::_vertex_buffer_declaration_ripple_particle, 2048);
     for (unsigned long buffer_index = 0; buffer_index < 2; ++buffer_index)
-        success &= g_new_ripple_buffer[buffer_index].create((c_rasterizer_vertex_buffer::e_vertex_buffer_declaration)28, 128);
+        success &= g_new_ripple_buffer[buffer_index].create(c_rasterizer_vertex_buffer::_vertex_buffer_declaration_ripple_particle, 128);
     if (success)
     {
         s_ripple_particle *vertices = (s_ripple_particle *)water_vertex_buffer_write_lock(&g_water_ripple_globals.vertex_buffer);

@@ -356,13 +356,13 @@ Moves a value such as an engine's speed towards a wish, with different rates for
 
 ### Movement of small things
 
-**Understood** · [`point_physics_update`](../../tu/blamlibxbox/point_physics.cpp#L62)
+**Understood** · [`point_physics_update`](../../tu/blamlibxbox/point_physics.cpp#L63)
 
 Moves a single point with gravity, air drag and up to three bounces in a tick, always in steps of 0.0333 seconds. In this source only the antennas on vehicles call it; particles have their own movement.
 
 ### Floating and swimming in water
 
-**Understood** · [`water_physics_update`](../../tu/blamlibxbox/water_physics.cpp#L661)
+**Understood** · [`water_physics_update`](../../tu/blamlibxbox/water_physics.cpp#L674)
 
 For each body part of an object it works out how much is under water, and adds lift, drag and the current of a river. Going in makes a splash with a size that fits the object, if it was out of the water for at least half a second. Moving makes ripples. Coming out makes no splash here. After some time in the water the next value in a list of densities is used, so how well something floats can change with time.
 
@@ -406,9 +406,9 @@ Turns a flying character towards its aim and leans it into the curve. Going into
 
 ### From controller to action
 
-**Understood** · [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2059)
+**Understood** · [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2060)
 
-Turns sticks and buttons into one action record per player: move, look, fire, grenade, chosen weapon and zoom. This record is the main thing the simulation gets from a player, and it is also what goes over the network and into films. Online, a few actions, such as grenades and melee hits, are also sent as separate requests. A short press on the zoom button changes the zoom; one held for more than 15 ticks goes back when released. On foot, with automatic centring switched on, the view levels out after the player has moved for a while without looking up or down. In a vehicle it can level out at once, if the vehicle's data asks for it. The port holds a quick tap until the next tick has seen it, because it may draw several pictures in one tick ([`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1995)).
+Turns sticks and buttons into one action record per player: move, look, fire, grenade, chosen weapon and zoom. This record is the main thing the simulation gets from a player, and it is also what goes over the network and into films. Online, a few actions, such as grenades and melee hits, are also sent as separate requests. A short press on the zoom button changes the zoom; one held for more than 15 ticks goes back when released. On foot, with automatic centring switched on, the view levels out after the player has moved for a while without looking up or down. In a vehicle it can level out at once, if the vehicle's data asks for it. The port holds a quick tap until the next tick has seen it, because it may draw several pictures in one tick ([`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1996)).
 
 ### Help with aiming
 
@@ -468,9 +468,9 @@ Alive on foot means first person; most vehicles, and weapons that ask for it, me
 
 ### Smooth movement of every camera
 
-**Understood** · [`observer_update`](../../tu/blamlibxbox/observer.cpp#L1747)
+**Understood** · [`observer_update`](../../tu/blamlibxbox/observer.cpp#L1748)
 
-Takes the place where the camera wants to be and moves the real one there. Position, distance, direction and field of view each have their own remaining time and follow a curve that starts with the present speed, so there is no jerk even if the target changes on the way. After that the shake from hits is added, and the camera is pulled in if a wall is in between ([`observer_perform_collision`](../../tu/blamlibxbox/observer.cpp#L1690)). Everything that draws or plays sound uses this result.
+Takes the place where the camera wants to be and moves the real one there. Position, distance, direction and field of view each have their own remaining time and follow a curve that starts with the present speed, so there is no jerk even if the target changes on the way. After that the shake from hits is added, and the camera is pulled in if a wall is in between ([`observer_perform_collision`](../../tu/blamlibxbox/observer.cpp#L1691)). Everything that draws or plays sound uses this result.
 
 ### Watching other players
 

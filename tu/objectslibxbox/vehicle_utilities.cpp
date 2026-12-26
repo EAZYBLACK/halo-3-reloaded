@@ -195,15 +195,15 @@ extern "C" void vehicle_update_engine_scales(vehicle_utilities_engine_input *inp
     float first_scale;
     float second_scale;
     switch (vehicle_get_type(object_index)) {
-    case 0:
-    case 1:
-    case 4:
-    case 5:
-    case 6:
-    case 8:
-    case 9:
+    case _vehicle_type_human_tank:
+    case _vehicle_type_human_jeep:
+    case _vehicle_type_alien_fighter:
+    case _vehicle_type_turret:
+    case _vehicle_type_mantis:
+    case _vehicle_type_chopper:
+    case _vehicle_type_guardian:
         return;
-    case 2: {
+    case _vehicle_type_human_plane: {
         vehicle_datum *vehicle = (vehicle_datum *)object_get(object_index);
         vehicle_definition *definition =
             (vehicle_definition *)tag_get('vehi', vehicle->object.definition_index);
@@ -221,10 +221,10 @@ extern "C" void vehicle_update_engine_scales(vehicle_utilities_engine_input *inp
             PIN(second_scale, 0.0f, 1.0f));
         return;
     }
-    case 3:
+    case _vehicle_type_alien_scout:
         c_vehicle_type_alien_scout::create_effects(object_index);
         return;
-    case 7: {
+    case _vehicle_type_vtol: {
         float scales[2];
         ((const c_vehicle_type_vtol *)input)->compute_engine_scales(&scales[0], &scales[1]);
         first_scale = MAX(scales[0], scales[1]);

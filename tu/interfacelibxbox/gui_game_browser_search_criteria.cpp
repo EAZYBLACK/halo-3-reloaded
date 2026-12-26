@@ -4,6 +4,7 @@
 
 #include "interface/gui_screens/game_browser/gui_game_browser_search_criteria.h"
 #include "interface/gui_model_widget_types.h"
+#include "interface/player_model_choice.h"
 __forceinline s_model_widget_camera_settings_block *c_gui_model_widget::find_model_element(long key)
 {
   s_model_widget_camera_settings_block *result = 0;
@@ -21,10 +22,10 @@ s_model_widget_camera_settings_block *c_gui_model_widget::get_camera_settings_bl
 {
   long key;
   switch (m_player_appearance.player_model_choice) {
-  case 0:
+  case _player_model_choice_spartan:
     key = 197;
     break;
-  case 1:
+  case _player_model_choice_elite:
     key = 198;
     break;
   default:

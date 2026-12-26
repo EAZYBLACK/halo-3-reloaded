@@ -75,6 +75,7 @@
 #include "tag_files/tag_types.h"
 #include "game/game_engine_scoring_globals.h"
 #include "objects/object_definitions.h"
+#include "game/director_perspective_types.h"
 
 // @address 0x120207c g_observer_gamestate_globals
 // @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
@@ -886,7 +887,7 @@ static void observer_interpolate_weapon_camera(long user_index, bool has_weapon_
     const s_director_info &slot, bool paused, real_matrix4x3 *effect)
 {
     s_observer_weapon_camera &camera = g_observer_weapon_cameras[user_index];
-    if (slot.perspective != 0 || paused || !port_d3d_frame_interpolation() ||
+    if (slot.perspective != _director_perspective_first_person || paused || !port_d3d_frame_interpolation() ||
         !game_time_globals || !game_time_globals->initialized) {
         camera.animation.valid = false;
         camera.recoil_pitch = 0.0f;
@@ -940,7 +941,7 @@ void observer_apply_camera_effect(long user_index)
     if (user_index != -1) {
         const s_director_info &slot = tls_director_globals()->director_info[user_index];
         const real_matrix4x3 *weapon_matrix =
-            slot.perspective == 0 ? observer_camera_effect_get_weapon_matrix(user_index) : 0;
+            slot.perspective == _director_perspective_first_person ? observer_camera_effect_get_weapon_matrix(user_index) : 0;
         if (weapon_matrix)
             matrix4x3_multiply(&effect_matrix, weapon_matrix, &effect_matrix);
         const bool paused = game_time_get_paused();

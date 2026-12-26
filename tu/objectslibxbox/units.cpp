@@ -306,6 +306,9 @@ typedef char emp_stun_shield_stun_offset[(offsetof(s_emp_stun_globals, shield_st
 #include "game/game_simulation_predicates.h"
 #include "objects/object_type_access.h"
 #include "objects/object_animation_manager_inline.h"
+#include "ai/actor_perception.h"
+#include "effects/effect_deterministic_types.h"
+#include "physics/collision_result_types.h"
 
 struct s_seat_acceleration_entry { float seconds; float scale; };
 
@@ -1304,7 +1307,7 @@ extern "C" void unit_respond_to_emp(long unit_index, bool applied_new_damage)
         {
             long effect_storage;
             c_tag_index *effect = new (&effect_storage) c_tag_index(definition->emp_disabled_effect.index);
-            effect_new_from_object(*effect, damage_owner_unknown(), 0, unit_index, 0.0f, 0.0f, NULL, NULL, 1);
+            effect_new_from_object(*effect, damage_owner_unknown(), 0, unit_index, 0.0f, 0.0f, NULL, NULL, _effect_deterministic);
         }
         object_wake(unit_index);
     }
@@ -1423,12 +1426,12 @@ bool unit_update_control(long unit_index)
                 if (mover_is_in_entering_state(unit->unit.motion_control_unit_index)) {
                     e_unit_animation_key_frame_status key_frame = unit_animation_get_key_frame_status(unit->unit.motion_control_unit_index, true);
                     if (driver->unit.player_index != NONE && units_control_player_input_enabled())
-                        copy_control = key_frame != 2;
+                        copy_control = key_frame != _unit_animation_key_frame_status_future;
                     else
-                        copy_control = key_frame == 1;
+                        copy_control = key_frame == _unit_animation_key_frame_status_past;
                 } else if (state == 85 || state == 185 || state == 1190) {
                     e_unit_animation_key_frame_status key_frame = unit_animation_get_key_frame_status(unit->unit.motion_control_unit_index, true);
-                    copy_control = key_frame == 2;
+                    copy_control = key_frame == _unit_animation_key_frame_status_future;
                 }
                 if (copy_control) {
                     unit->unit.control_flags |= driver->unit.control_flags & 0x3ffff;
@@ -1448,10 +1451,10 @@ bool unit_update_control(long unit_index)
                 bool copy_control;
                 if (mover_is_in_entering_state(unit->unit.weapon_control_unit_index)) {
                     e_unit_animation_key_frame_status key_frame = unit_animation_get_key_frame_status(unit->unit.weapon_control_unit_index, true);
-                    entering = key_frame == 2 || key_frame == 0;
+                    entering = key_frame == _unit_animation_key_frame_status_future || key_frame == _unit_animation_key_frame_status_none;
                 } else if (state == 85 || state == 185 || state == 1190) {
                     e_unit_animation_key_frame_status key_frame = unit_animation_get_key_frame_status(unit->unit.weapon_control_unit_index, true);
-                    exiting = key_frame == 1 || key_frame == 0;
+                    exiting = key_frame == _unit_animation_key_frame_status_past || key_frame == _unit_animation_key_frame_status_none;
                 }
                 if (gunner->unit.player_index != NONE && units_control_player_input_enabled()) {
                     copy_aiming = !exiting;
@@ -2150,24 +2153,24 @@ bool unit_test_pickup_with_mode(long unit_index, struct unit_weapon_pickup_resul
     short mask = 0;
     bool result = false;
     switch (((long)_sym_p2)) {
-    case 0:
-    case 1:
+    case _unit_add_weapon_normally:
+    case _unit_add_weapon_silently:
         result = pickup_result->can_pick_up[0] && unit_inventory_try_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_index) == NONE;
         mask = 4;
         break;
-    case 3:
+    case _unit_add_weapon_as_primary_weapon:
         result = pickup_result->can_pick_up[0];
         mask = 4;
         break;
-    case 4:
+    case _unit_add_weapon_swap_for_primary_weapon:
         result = pickup_result->can_swap_for_current[0];
         mask = 4;
         break;
-    case 5:
+    case _unit_add_weapon_as_secondary_weapon:
         result = pickup_result->can_pick_up[1];
         mask = 8;
         break;
-    case 6:
+    case _unit_add_weapon_swap_for_secondary_weapon:
         result = pickup_result->can_swap_for_current[1];
         mask = 8;
         break;
@@ -2481,7 +2484,7 @@ void unit_show_weapon_from_inventory(long weapon_index, long unit_index, e_unit_
     unit_datum *weapon = unit_get(weapon_index);
     struct weapon_definition *weapon_definition = (struct weapon_definition *)tag_get(0, weapon->object.definition_index);
     long parent_marker;
-    if (hand == 0)
+    if (hand == _unit_hand_primary)
         parent_marker = definition->hand_nodes[0];
     else
         parent_marker = definition->hand_nodes[1];
@@ -3366,7 +3369,7 @@ void unit_drop_item(long unit_index, long item_index, e_unit_drop_type drop_type
     else if (object->unit.kind == 2)
         ::item_show_inventory_unattached(item_index, unit_index);
     ::item_in_unit_inventory(item_index, NONE);
-    if ((int)drop_type == 1)
+    if ((int)drop_type == _unit_drop_type_delete)
     {
         object_delete(item_index);
         return;
@@ -3375,11 +3378,11 @@ void unit_drop_item(long unit_index, long item_index, e_unit_drop_type drop_type
     bool flag = true;
     switch ((int)drop_type)
     {
-    case 2:
+    case _unit_drop_type_dual_primary:
         value = 583;
         flag = false;
         break;
-    case 3:
+    case _unit_drop_type_dual_secondary:
         value = 464;
         flag = false;
         break;
@@ -3402,7 +3405,7 @@ void unit_inventory_set_weapon_index(long unit_index, short inventory_index, lon
     {
         weapon_index = unit->unit.weapon_object_indices[inventory_index];
         unit->unit.weapon_object_indices[inventory_index] = NONE;
-        if ((int)unit_drop_type != 4)
+        if ((int)unit_drop_type != _unit_drop_type_response_to_deletion)
             unit_drop_item(unit_index, weapon_index, unit_drop_type);
     }
     ::simulation_action_object_update(unit_index, (1 << (inventory_index + 22)) | (1 << (inventory_index + 18)));
@@ -3512,12 +3515,12 @@ bool unit_can_pickup_equipment(long unit_index, long equipment_index)
     long equipment_type = equipment_definition_get_type(definition_index, 0);
     unit_datum *unit = (unit_datum *)headers[datum_index_to_absolute_index(unit_index)].datum;
     long current_equipment_index = unit->unit.equipment_object_index;
-    bool result = equipment_type == 1 || (equipment_type >= 0 && equipment_type < 9 && equipment_remaining_charges(equipment_index) != 0);
+    bool result = equipment_type == _equipment_type_multiplayer_powerup || (equipment_type >= 0 && equipment_type < k_equipment_type_count && equipment_remaining_charges(equipment_index) != 0);
     result = result && equipment->inventory_state == 0;
     result = result && !action_executing(unit_index, _action_equipment);
     if (result) {
         long player_index = unit->unit.player_index;
-        if (equipment_type == 1) {
+        if (equipment_type == _equipment_type_multiplayer_powerup) {
             result = game_globals->options.game_mode == 2 && game_engine_running();
         } else {
             if (current_equipment_index != NONE) {
@@ -4538,7 +4541,7 @@ extern "C" void unit_force_detach_from_parent_object(long unit_index)
             {
                 unit_datum *biped = (unit_datum *)header->datum;
                 c_motor_program_state *motor = (c_motor_program_state *)((char *)biped + biped->unit.motor_offset);
-                if (motor->m_program_type != 1)
+                if (motor->m_program_type != _motor_program_biped_airborne)
                     motor->set_program(unit_index, _motor_program_biped_airborne);
             }
         }
@@ -4647,7 +4650,7 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
                 unit->unit.grenade_counts[definition->grenade_type] = (signed char)definition->grenade_count;
             units_object_flags_set(&unit->object.object_flags, _object_static_lighting_recompute_bit, true);
             unit->unit.team_index = (e_game_team)placement->creator_team_index;
-            if (game_is_campaign() && (unit->unit.team_index == 0 || unit->unit.team_index == NONE))
+            if (game_is_campaign() && (unit->unit.team_index == _campaign_team_default || unit->unit.team_index == NONE))
                 unit->unit.team_index = (e_game_team)definition->default_team;
             motor_animation_set_mode_weapons_and_state(unit_index, 1, 0xe2, 0xe2, 1, 0.0f, 2, 0x1d, false);
             unit->unit.left_eye_node = (signed char)model_find_node(definition->model.index, 0x101);
@@ -4752,9 +4755,9 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
                 area_of_effect_cause_damage(&damage_data, NONE, NONE);
             }
             if (chud_globals != NULL && chud_globals->grunt_birthday_party_effect.index != NONE)
-                effect_new_from_object(chud_globals->grunt_birthday_party_effect.index, &owner, 0, unit_index, 0.0f, 0.0f, NULL, NULL, 1);
+                effect_new_from_object(chud_globals->grunt_birthday_party_effect.index, &owner, 0, unit_index, 0.0f, 0.0f, NULL, NULL, _effect_deterministic);
             else
-                effect_new_from_object(item->detonation_effect.index, &owner, 0, unit_index, 0.0f, 0.0f, NULL, NULL, 1);
+                effect_new_from_object(item->detonation_effect.index, &owner, 0, unit_index, 0.0f, 0.0f, NULL, NULL, _effect_deterministic);
         }
     }
     long flags = (result_data->flags >> _object_damage_aftermath_any_damage_dealt_bit) & 1;
@@ -5162,7 +5165,7 @@ extern "C" void unit_resolve_melee_attack(long unit_index, long damage_definitio
                     midpoint.y = (unit_camera.y + target_camera.y) * 0.5f;
                     midpoint.z = (unit_camera.z + target_camera.z) * 0.5f;
                     effect_new_from_point_vector(definition->melee_clang_effect, &midpoint, &unit->unit.aiming_vector,
-                        &k_real_math_identity_matrix_storage.up, 1, 1, NULL, NULL);
+                        &k_real_math_identity_matrix_storage.up, _match_all_markers, _effect_deterministic, NULL, NULL);
                     simulation_action_unit_melee_clang(definition->melee_clang_effect, &midpoint, &unit->unit.aiming_vector);
                 }
             }
@@ -6208,7 +6211,7 @@ bool unit_update_aiming(long unit_index)
                 if (unit->unit.actor_index != NONE)
                 {
                     long posture = actor_get_posture(unit->unit.actor_index);
-                    if (posture != 0 && k_behavior_posture_info[posture].category == 2)
+                    if (posture != _ai_posture_none && k_behavior_posture_info[posture].category == _posture_category_closed)
                         negate_vector3d(&matrix.forward, &matrix.forward);
                 }
                 matrix.scale = 1.0f;
@@ -6436,10 +6439,10 @@ bool unit_can_enter_seat(long unit_index, long parent_unit_index, short seat_ind
             (unit->unit.player_index & 0xffff) * sizeof(player_datum));
         switch ((long)player->player_traits.m_movement.m_vehicle_usage_setting)
         {
-        case 1:
+        case _vehicle_use_none:
             can_enter = false;
             break;
-        case 2:
+        case _vehicle_use_passenger_only:
             can_enter = !FLAG_TEST(seat->flags, _unit_seat_is_driver_bit) && !FLAG_TEST(seat->flags, _unit_seat_is_gunner_bit);
             break;
         }
@@ -6831,7 +6834,7 @@ void unit_damage_aftermath_compute(long unit_index, long being_damaged_flags, co
     result_data->ping_type = 0;
     if (ignore_ping || (damage_info->flags & 0x10) || units_aftermath_flag_test(object->unit.unit_flags, _unit_impervious_bit)) no_ping = true;
     long type_mask = 1 << object_header_get(unit_index)->object_type;
-    if (((type_mask & 1) && ((biped_datum *)object_header_get(unit_index)->datum)->biped.physics.get_mode() == 2)
+    if (((type_mask & 1) && ((biped_datum *)object_header_get(unit_index)->datum)->biped.physics.get_mode() == c_character_physics_component::_mode_flying)
         || (type_mask & 2)) blocked = true;
     else if ((being_damaged_flags & 2) || (being_damaged_flags & 0x80) || ((being_damaged_flags & 8) && model_damage && (*model_damage & 0x400))) reaction = true;
     else {
@@ -7168,7 +7171,7 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
                     long hit_index = NONE;
                     unit_datum *hit_object = 0;
                     long distance = units_melee_attack_abs(horizontal) + units_melee_attack_abs(vertical);
-                    if (collision.type == 4)
+                    if (collision.type == _collision_result_object)
                     {
                         original_hit_index = collision.object_index;
                         hit_index = original_hit_index;
@@ -7189,7 +7192,7 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
                         {
                             hit_index = ray.object_index;
                             collision.object_index = ray.object_index;
-                            collision.type = 4;
+                            collision.type = _collision_result_object;
                             collision.fraction = ray.t;
                             float normal_j = ray.collision_normal.j;
                             float normal_k = ray.collision_normal.k;
@@ -7201,8 +7204,8 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
                     }
                     switch (collision.type)
                     {
-                    case 1:
-                    case 3:
+                    case _collision_result_structure:
+                    case _collision_result_instanced_geometry:
                         if (target_index == NONE && distance == 0)
                         {
                             best_distance = 0;
@@ -7219,7 +7222,7 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
                             }
                         }
                         break;
-                    case 4:
+                    case _collision_result_object:
                     {
                         bool ignore = false;
                         bool hit_allied = false;
@@ -7862,7 +7865,7 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, e_weapon_additio
             }
         }
 
-        if (can_pickup && unit->unit.player_index != NONE && mode != 1)
+        if (can_pickup && unit->unit.player_index != NONE && mode != _unit_add_weapon_silently)
             can_pickup = units_pickup_game_engine_allow_weapon_pickup(unit->unit.player_index, weapon_index);
     }
     return can_pickup;
@@ -7927,11 +7930,11 @@ bool unit_add_weapon_to_inventory(long unit_index, long weapon_index, e_weapon_a
     {
         bool success = true;
         units_swap_weapons_begin(unit_index);
-        if (addition_method == 2)
+        if (addition_method == _unit_add_weapon_as_only_weapon)
         {
             unit_delete_all_weapons(unit_index);
         }
-        else if (addition_method == 3 || addition_method == 4)
+        else if (addition_method == _unit_add_weapon_as_primary_weapon || addition_method == _unit_add_weapon_swap_for_primary_weapon)
         {
             long secondary_weapon_index = unit_inventory_try_get_weapon(unit_index, unit_get(unit_index)->unit.desired_weapon_index);
             if (secondary_weapon_index != NONE && (!weapon_can_be_dual_wielded(weapon_index)
@@ -7944,7 +7947,7 @@ bool unit_add_weapon_to_inventory(long unit_index, long weapon_index, e_weapon_a
                 if (!put_away)
                     action_submit(unit_index, _action_secondary_weapon_drop);
             }
-            if (success && addition_method == 4)
+            if (success && addition_method == _unit_add_weapon_swap_for_primary_weapon)
             {
                 if (unit_get_current_backpack_weapon(unit_index) != NONE)
                 {
@@ -7963,12 +7966,12 @@ bool unit_add_weapon_to_inventory(long unit_index, long weapon_index, e_weapon_a
                 }
             }
         }
-        else if (addition_method == 5 || addition_method == 6 || addition_method == 7)
+        else if (addition_method == _unit_add_weapon_as_secondary_weapon || addition_method == _unit_add_weapon_swap_for_secondary_weapon || addition_method == _unit_add_weapon_as_secondary_weapon_silently)
         {
             long primary_weapon_index = unit_inventory_try_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_index);
             success = primary_weapon_index != NONE && weapon_can_be_dual_wielded(primary_weapon_index)
                 && weapon_can_be_dual_wielded(weapon_index);
-            if (success && addition_method == 6)
+            if (success && addition_method == _unit_add_weapon_swap_for_secondary_weapon)
             {
                 memset(&dual_wield_request, 0, sizeof(dual_wield_request));
                 units_action_request_new(&dual_wield_request, _action_secondary_weapon_drop);
@@ -7976,7 +7979,7 @@ bool unit_add_weapon_to_inventory(long unit_index, long weapon_index, e_weapon_a
                 success = action_submit(unit_index, &dual_wield_request);
             }
         }
-        if (success && addition_method == 3)
+        if (success && addition_method == _unit_add_weapon_as_primary_weapon)
         {
             long primary_weapon_index = unit_inventory_try_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_index);
             if (primary_weapon_index != NONE && weapon_is_support_weapon(primary_weapon_index))
@@ -7985,7 +7988,7 @@ bool unit_add_weapon_to_inventory(long unit_index, long weapon_index, e_weapon_a
         if (success)
         {
             short weapon_set_index = 0;
-            if (addition_method == 5 || addition_method == 6 || addition_method == 7)
+            if (addition_method == _unit_add_weapon_as_secondary_weapon || addition_method == _unit_add_weapon_swap_for_secondary_weapon || addition_method == _unit_add_weapon_as_secondary_weapon_silently)
                 weapon_set_index = 1;
             else
                 weapon_set_index = 0;
@@ -8006,10 +8009,10 @@ bool unit_add_weapon_to_inventory(long unit_index, long weapon_index, e_weapon_a
             unit_inventory_set_weapon_index(unit_index, inventory_index, weapon_index, (e_unit_drop_type)NONE);
             switch (addition_method)
             {
-            case 0:
-            case 1:
+            case _unit_add_weapon_normally:
+            case _unit_add_weapon_silently:
                 unit->unit.desired_weapon_indices[0] = (signed char)unit_weapon_next_index(unit_index, NONE, unit->unit.current_weapon_index, 0);
-                if (addition_method == 1 && unit->unit.desired_weapon_indices[0] == inventory_index)
+                if (addition_method == _unit_add_weapon_silently && unit->unit.desired_weapon_indices[0] == inventory_index)
                 {
                     memset(&primary_request, 0, sizeof(primary_request));
                     units_action_request_new(&primary_request, _action_primary_weapon_switch);
@@ -8017,24 +8020,24 @@ bool unit_add_weapon_to_inventory(long unit_index, long weapon_index, e_weapon_a
                     primary_request.weapon_switch.switch_silently = true;
                     action_submit(unit_index, &primary_request);
                 }
-                else if (addition_method == 1)
+                else if (addition_method == _unit_add_weapon_silently)
                 {
                     item_show_inventory_unattached(weapon_index, unit_index);
                     weapon_stow(weapon_index, unit_index);
                 }
                 break;
-            case 2:
-            case 3:
-            case 4:
+            case _unit_add_weapon_as_only_weapon:
+            case _unit_add_weapon_as_primary_weapon:
+            case _unit_add_weapon_swap_for_primary_weapon:
                 unit->unit.desired_weapon_indices[0] = (signed char)inventory_index;
                 action_submit(unit_index, _action_primary_weapon_switch);
                 break;
-            case 5:
-            case 6:
+            case _unit_add_weapon_as_secondary_weapon:
+            case _unit_add_weapon_swap_for_secondary_weapon:
                 unit->unit.desired_weapon_indices[1] = (signed char)inventory_index;
                 action_submit(unit_index, _action_secondary_weapon_switch);
                 break;
-            case 7:
+            case _unit_add_weapon_as_secondary_weapon_silently:
             {
                 unit->unit.desired_weapon_indices[1] = (signed char)inventory_index;
                 memset(&secondary_request, 0, sizeof(secondary_request));
@@ -8050,7 +8053,7 @@ bool unit_add_weapon_to_inventory(long unit_index, long weapon_index, e_weapon_a
             }
             if (unit->unit.player_index != NONE)
                 units_player_handle_weapon_put_away(unit->unit.player_index, inventory_index);
-            if (addition_method != 1 && addition_method != 7)
+            if (addition_method != _unit_add_weapon_silently && addition_method != _unit_add_weapon_as_secondary_weapon_silently)
                 unit_generate_pickup_weapon_event(unit_index, weapon->object.definition_index);
             result = true;
         }

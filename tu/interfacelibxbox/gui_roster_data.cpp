@@ -249,8 +249,8 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
             // TU2 (12070): both ranks come from the new helper (0 when the stats aren't valid, so an
             // unranked row shows icon [0][0] instead of none); matchmaking rows show the computed rank.
             long global_experience = 0;
-            long global_rank = 0;
-            long global_grade = 0;
+            long global_rank = _experience_rank_none;
+            long global_grade = _experience_grade_one;
             long computed_difference = 0;
             long computed_rank = 0;
             long computed_grade = 0;
@@ -316,12 +316,12 @@ bool c_gui_roster_data::get_text_value(long element_handle, long value_name, c_s
                         result = true;
                     }
                 }
-                else if (row->player_row_type == 3) {
+                else if (row->player_row_type == _player_row_type_press_a_to_join) {
                     gui_roster_data_global_string_get(_string_id_global__press_a_to_join, value);
                     result = true;
                 }
             }
-            else if (row->player_row_type == 2) {
+            else if (row->player_row_type == _player_row_type_searching) {
                 gui_roster_data_global_string_get(_string_id_gui__looking_for_player, value);
                 result = true;
             }
@@ -343,7 +343,7 @@ bool c_gui_roster_data::get_text_value(long element_handle, long value_name, c_s
                 }
                 }
             }
-            else if (row->player_row_type == 1) {
+            else if (row->player_row_type == _player_row_type_found) {
                 gui_roster_data_global_string_get(_string_id_gui__player_found, value);
                 result = true;
             }
@@ -368,7 +368,7 @@ static __forceinline void gui_roster_data_add_slot(c_gui_roster_data *roster, in
         s->local_controller_index = k_no_controller;
         s->voice_state = c_gui_roster_data::_voice_state_none;
         s->party_bar_length = 0;
-        s->special_status = 0;
+        s->special_status = c_gui_roster_data::_special_status_none;
         s->in_matchmaking = false;
         roster->m_player_count = roster->m_player_count + 1;
     }
@@ -430,7 +430,7 @@ void gui_roster_data_merge_duplicate_rows(c_gui_roster_data *roster)
         if (leader != 0)
         {
             match = 0;
-            if (current->player_row_type == 0 && leader->player_row_type == 0)
+            if (current->player_row_type == c_gui_roster_data::_player_row_type_player && leader->player_row_type == c_gui_roster_data::_player_row_type_player)
             {
                 same_id = (current->squad_nonce == leader->squad_nonce) ? 1 : 0;
                 match = (int)same_id;
@@ -531,7 +531,7 @@ void c_gui_squad_roster_data::update_press_a_to_join_slots()
         row->local_controller_index = (e_controller_index)controller_index;
         row->voice_state = _voice_state_none;
         row->party_bar_length = 0;
-        row->special_status = 0;
+        row->special_status = c_gui_roster_data::_special_status_none;
         row->in_matchmaking = false;
         ++m_player_count;
     }
@@ -575,7 +575,7 @@ long squad_roster_sort_proc(const c_gui_roster_data::s_player_row *a, const c_gu
 {
     long result = 0;
     bool equal = gui_roster_data_compare_long(a->player_row_type, b->player_row_type, &result);
-    if (equal && a->player_row_type != 0)
+    if (equal && a->player_row_type != c_gui_roster_data::_player_row_type_player)
     {
         result = 0;
         equal = false;
@@ -628,7 +628,7 @@ long gui_roster_data_compare_group_rows(const c_gui_roster_data::s_player_row *a
     long result = 0;
     bool equal = true;
     gui_roster_data_compare_long(a->player_row_type, b->player_row_type, &result);
-    if (a->player_row_type != 0)
+    if (a->player_row_type != c_gui_roster_data::_player_row_type_player)
     {
         result = 0;
         equal = false;
@@ -685,7 +685,7 @@ c_gui_roster_data::e_voice_talking_state c_gui_roster_data::get_voice_for_player
     e_voice_talking_state voice = _voice_state_none;
     if (gui_roster_data_voice_get_session() == 1 || gui_roster_data_voice_get_session() == 2) {
         bool communication = false;
-        if (driving_controller_index == 255) {
+        if (driving_controller_index == k_any_controller) {
             if (voice_any_local_player_can_communicate(session_player_index)) communication = true;
         } else {
             if (driving_controller_index != -1) {
@@ -697,7 +697,7 @@ c_gui_roster_data::e_voice_talking_state c_gui_roster_data::get_voice_for_player
             if (voice_player_has_voice(session_player_index)) {
                 if (voice == _voice_state_none)
                     voice = voice_player_is_talking(session_player_index) ? _voice_state_talking : _voice_state_has_voice;
-                if (driving_controller_index == 255) {
+                if (driving_controller_index == k_any_controller) {
                     if (voice_any_local_player_muting(session_player_index)) voice = _voice_state_muted;
                 } else {
                     if (driving_controller_index != -1) {
@@ -714,7 +714,7 @@ c_gui_roster_data::e_voice_talking_state c_gui_roster_data::get_voice_for_player
 static __forceinline bool gui_roster_data_rows_match(const c_gui_roster_data::s_player_row *row, const c_gui_roster_data::s_player_row *other)
 {
     bool match = false;
-    if (other->player_row_type == 0 && row->player_row_type == 0) {
+    if (other->player_row_type == c_gui_roster_data::_player_row_type_player && row->player_row_type == c_gui_roster_data::_player_row_type_player) {
         match = other->squad_nonce == row->squad_nonce;
         if (other->show_teams)
             match = match & (other->player_configuration.host.team_index == row->player_configuration.host.team_index);
@@ -729,7 +729,7 @@ extern "C" void gui_active_roster_data_calculate_group_aggregates_for_sorting(c_
         c_gui_roster_data::s_player_row *row = &roster->m_players[index];
         c_gui_roster_data::e_player_row_type row_type = row->player_row_type;
         roster->m_players[index].party_skill = 0;
-        if (row_type == 0) {
+        if (row_type == c_gui_roster_data::_player_row_type_player) {
             for (long other_index = 0; other_index < roster->m_player_count; ++other_index) {
                 c_gui_roster_data::s_player_row *other = &roster->m_players[other_index];
                 if (gui_roster_data_rows_match(row, other)) {
@@ -760,7 +760,7 @@ static __forceinline bool gui_roster_data_interactive_session_is_squad_1(void)
     bool result = false;
     c_network_session *session = 0;
     if (user_interface_session_try_and_get_session(&session))
-        result = session->m_session_type == 1;
+        result = session->m_session_type == _network_session_type_squad;
     return result;
 }
 
@@ -769,7 +769,7 @@ static __forceinline bool gui_roster_data_interactive_session_is_squad_2(void)
     bool result = false;
     c_network_session *session = 0;
     if (gui_roster_data_get_established_interactive_session(&session))
-        result = session->m_session_type == 1;
+        result = session->m_session_type == _network_session_type_squad;
     return result;
 }
 

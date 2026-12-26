@@ -296,7 +296,7 @@ void lens_flares_reset_rasterizer_parameters(void)
         D3DDevice_SetRenderState_AlphaBlendEnable(c_rasterizer::get_device(), 0);
     }
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
-    ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)0);
+    ::c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
 }
 
 
@@ -385,7 +385,7 @@ extern "C" void lens_flares_submit_occlusions(long user_index, int rendering_typ
         c_rasterizer::g_current_alpha_blend_mode = c_rasterizer::_alpha_blend_opaque;
         D3DDevice_SetRenderState_AlphaBlendEnable(c_rasterizer::get_device(), 0);
     }
-    ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)1);
+    ::c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 6);
     for (long index = table->iterator_next(-1); index != -1; index = table->iterator_next(index)) {
         int frame = globals->frame;
@@ -423,7 +423,7 @@ void lens_flares_render(long user_index)
 {
     c_lens_flare_hash_table *table = (c_lens_flare_hash_table *)&g_lens_flare_globals;
     lens_flare_globals *globals = &g_lens_flare_globals;
-    ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)1);
+    ::c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     c_rasterizer::set_explicit_shaders(46, _vertex_type_screen, _transfer_vertex_none, _entry_point_default);
     for (long index = table->iterator_next(-1); index != -1; index = table->iterator_next(index)) {
         long occlusion[2];
@@ -446,7 +446,7 @@ void lens_flares_render(long user_index)
         D3DDevice_SetRenderState_AlphaBlendEnable(c_rasterizer::get_device(), 0);
     }
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
-    ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)0);
+    ::c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
 }
 
 

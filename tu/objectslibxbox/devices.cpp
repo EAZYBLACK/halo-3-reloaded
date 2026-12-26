@@ -60,6 +60,7 @@
 #include "physics/havok_component_class.h"
 #include "structures/structure_portal_reference_types.h"
 #include "objects/object_header_access.h"
+#include "effects/effect_deterministic_types.h"
 
 
 // @flags /TP /O2
@@ -840,7 +841,7 @@ static __forceinline bool devices_terminal_allow_interaction(long terminal_index
 {
     _terminal_datum *terminal = (_terminal_datum *)devices_touched_object_get(terminal_index);
     bool result = false;
-    if ((unsigned short)terminal->state == 0 && !devices_terminal_flag_bits(terminal).test(_terminal_start_bit))
+    if ((unsigned short)terminal->state.get() == _terminal_state_default && !devices_terminal_flag_bits(terminal).test(_terminal_start_bit))
         result = true;
     return result;
 }
@@ -1030,7 +1031,7 @@ void device_effect_new(long device_index, long effect_index)
         {
         case 'effe':
             effect_new_from_object(effect_index, &owner, 0, device_index,
-                device->position, device->power, 0, 0, 1);
+                device->position, device->power, 0, 0, _effect_deterministic);
             break;
         case 'snd!':
             object_impulse_sound_new(device_index, effect_index, NONE, global_origin3d, global_forward3d, 1.0f);

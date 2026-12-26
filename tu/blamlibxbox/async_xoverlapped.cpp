@@ -189,7 +189,7 @@ void overlapped_task_wait_for_all_tasks_to_finish()
     for (unsigned long slot_index = 0; slot_index < 64; slot_index++) {
         async_xoverlapped_critical_section_enter(24);
         s_task_slot *slot = &g_overlapped_globals.overlapped[slot_index];
-        if (slot->task && slot->task->get_task_state() == 2)
+        if (slot->task && slot->task->get_task_state() == _overlapped_task_state_pending)
             task_block_until_finished(slot);
         internal_critical_section_leave(24);
     }
@@ -206,7 +206,7 @@ bool task_is_complete(s_task_slot *task_slot, unsigned long *return_result, unsi
     *calling_result = task_slot->calling_result;
     *overlapped_error = 0;
     *overlapped_extended_error = 0;
-    if (task_slot->task->get_task_state() != 1) {
+    if (task_slot->task->get_task_state() != _overlapped_task_state_starting) {
         if (task_slot->calling_result != ERROR_IO_PENDING) {
             complete = true;
         } else {
@@ -228,7 +228,7 @@ bool task_is_complete(s_task_slot *task_slot, unsigned long *return_result, unsi
 // @address 0x21f2f0 task_now_finished
 extern "C" void task_now_finished(s_task_slot *task_slot,unsigned long return_result,unsigned long calling_result,unsigned long overlapped_error,unsigned long overlapped_extended_error) {
  bool successful;
- if(task_slot->task->get_task_state() == 1) successful=false;
+ if(task_slot->task->get_task_state() == _overlapped_task_state_starting) successful=false;
  else successful=!task_slot->cancelled && task_slot->task->is_result_successful(calling_result,overlapped_error,overlapped_extended_error);
  task_slot->task->set_task_state_internal(_overlapped_task_state_completing);
  e_overlapped_task_state final_state;
@@ -290,7 +290,7 @@ void overlapped_update()
             c_overlapped_task *update_task = 0;
             bool finished = false;
             unsigned long return_result = 0, calling_result = 0, overlapped_error = 0, overlapped_extended_error = 0;
-            if (slot->task && slot->task->get_task_state() == 2) {
+            if (slot->task && slot->task->get_task_state() == _overlapped_task_state_pending) {
                 if (task_is_complete(slot, &return_result, &calling_result, &overlapped_error, &overlapped_extended_error, false)) {
                     slot->task->set_task_state_internal(_overlapped_task_state_completing);
                     finished = true;
@@ -319,10 +319,10 @@ void overlapped_update()
         {
             async_xoverlapped_critical_section_enter(24);
             s_task_slot *slot = &g_overlapped_globals.overlapped[slot_index];
-            if (slot->task && slot->task->get_task_state() == 1) {
+            if (slot->task && slot->task->get_task_state() == _overlapped_task_state_starting) {
                 long pending_count = 0;
                 for (unsigned long index = 0; index < 64; index++) {
-                    if (g_overlapped_globals.overlapped[index].task && g_overlapped_globals.overlapped[index].task->get_task_state() == 2)
+                    if (g_overlapped_globals.overlapped[index].task && g_overlapped_globals.overlapped[index].task->get_task_state() == _overlapped_task_state_pending)
                         pending_count++;
                 }
                 if (pending_count < 3) {

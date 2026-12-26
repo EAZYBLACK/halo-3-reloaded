@@ -149,6 +149,14 @@ typedef char object_placement_data_ai_state_alignment_bits_offset[(offsetof(obje
 
 #include "objects/object_type_definition.h"
 
+enum e_object_placement_zone_set_create_mode
+{
+    _object_placement_zone_set_create_always = 0,
+    _object_placement_zone_set_create_default,
+    _object_placement_zone_set_create_during_cinematic,
+    k_number_of_object_placement_create_modes
+};
+
 static __forceinline void object_type_get_placement_tag_block(e_object_type object_type, long *tag_block_offset, long *tag_block_element_size)
 {
     *tag_block_offset = object_type_definition_get(object_type)->placement_tag_block_offset;

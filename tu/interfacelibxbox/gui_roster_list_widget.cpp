@@ -15,6 +15,7 @@
 #include "interface/c_gui_list_widget.h"
 #include "tag_files/string_ids.h"
 #include "interface/bitmap_widget_definition.h"
+#include "interface/gui_roster_data.h"
 // c_gui_roster_list_widget::update_render_state (gui_roster_list_widget.obj)
 // @address 0x5050b0 ?update_render_state@c_gui_roster_list_widget@@UAAXK@Z
 // @address 0x573c8 ??_7c_gui_roster_list_widget@@6B@
@@ -102,7 +103,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
             long player_state = 0;
             long status_frame = -1;
             long status_type = 0;
-            long voice_state = 0;
+            long voice_state = c_gui_roster_data::_voice_state_none;
             long experience_frame = -1;
             long skill_frame = -1;
             long rank_flags = 0;
@@ -342,7 +343,7 @@ void c_gui_roster_list_widget::update_render_state(unsigned long current_millise
                 c_gui_widget *status = list_item->get_child_widget(_gui_bitmap, 0x10000 + 11);
                 if (status) {
                     real_argb_color ink;
-                    status->get_animated_state()->color.rgb = get_tint_color(0, color, &ink)->rgb;
+                    status->get_animated_state()->color.rgb = get_tint_color(_tint_color_type_text_widget_player, color, &ink)->rgb;
                 }
             }
 #endif

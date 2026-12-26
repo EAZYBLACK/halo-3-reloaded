@@ -52,7 +52,7 @@ bool c_network_message_pong::decode(c_bitstream *packet, long message_storage_si
     message->origin_timestamp = packet->read_integer("timestamp", 32);
     message->qos_response = packet->read_integer("qos_response", 2);
     bool success = !packet->error_occurred();
-    success = success && message->qos_response >= 0 && message->qos_response < 3;
+    success = success && message->qos_response >= 0 && message->qos_response < k_network_qos_response_count;
     return success;
 }
 

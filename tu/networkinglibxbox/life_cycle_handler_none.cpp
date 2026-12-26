@@ -13,7 +13,7 @@ void c_life_cycle_state_handler_none::enter(c_life_cycle_state_handler *from_han
     c_life_cycle_state_handler::enter(from_handler, 0, 0);
     c_network_session *target_session = m_manager->m_target_session;
     if (!target_session->disconnected()) {
-        target_session->m_disconnection_policy = 1;
+        target_session->m_disconnection_policy = _network_session_disconnection_allow;
         target_session->disconnect();
     }
     network_group_session_set_disable_host_election(0);

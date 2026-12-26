@@ -106,7 +106,7 @@ static __forceinline bool gui_screen_main_menu_widget_handle_dialog_result(const
 {
     bool result = false;
     if (message->m_dialog_name == _string_id_gui_dialog__need_to_select_storage_device_to_save) {
-        if (message->m_dialog_result == 0)
+        if (message->m_dialog_result == _gui_dialog_choice_first)
             content_catalogue_display_device_selection_guide_interface((e_controller_index)message->m_controller);
         result = true;
     }
@@ -206,7 +206,7 @@ static e_controller_index gui_screen_main_menu_find_resume_controller(
     game_options local_options;
     game_options *target_options = out_options ? out_options : &local_options;
 
-    if ((unsigned long)preferred_controller < 4 &&
+    if ((unsigned long)preferred_controller < k_number_of_controllers &&
         saved_game_files_controller_can_persist((long)preferred_controller) &&
         saved_game_files_get_personal_storage_content_item(preferred_controller, false) != -1 &&
         saved_game_files_read_game_options_for_player_count(preferred_controller, active_count, target_options))
@@ -416,7 +416,7 @@ bool c_main_menu_screen_widget::handle_dialog_result(const c_dialog_result_messa
 {
     bool handled = false;
     if (message->m_dialog_name == _string_id_gui_dialog__back_out_main_menu_no_profile) {
-        if (message->m_dialog_result == 0)
+        if (message->m_dialog_result == _gui_dialog_choice_first)
             controller_get((e_controller_index)message->m_controller)->set_as_unsigned_in_user(false);
         handled = true;
     }
@@ -460,7 +460,7 @@ bool c_main_menu_screen_widget::handle_controller_input_message(const c_controll
                 handled = true;
             }
             break;
-        case 3:
+        case _controller_component_button_y:
             if (::online_is_connected_to_live()) {
                 online_guide_show_friends_ui(message->m_controller);
                 handled = true;
@@ -562,7 +562,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                                     e_controller_index controller = message->m_controller;
                                     e_window_index window = this->get_render_window();
                                     c_load_screen_message *posted = new (load) c_load_campaign_select_difficulty_screen_message(
-                                        controller, window, name, 0, _campaign_id_default, _map_id_first, difficulty);
+                                        controller, window, name, _campaign_difficulty_setup_mode_start_new_campaign, _campaign_id_default, _map_id_first, difficulty);
                                     load->set_parent_screen_index(this->m_screen_index);
                                     ::user_interface_messaging_post(posted);
                                 }
@@ -583,7 +583,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                     long active_count = gui_screen_main_menu_signed_in_count();
                     if (active_count >= 1 && active_count <= max_coop_players) {
                         e_controller_index caller_ctrl = (e_controller_index)message->m_controller;
-                        if ((unsigned long)caller_ctrl < 4 && controller_in_use(controller_get(caller_ctrl))) {
+                        if ((unsigned long)caller_ctrl < k_number_of_controllers && controller_in_use(controller_get(caller_ctrl))) {
                             game_options options;
                             e_controller_index save_controller =
                                 gui_screen_main_menu_find_resume_controller(caller_ctrl, &options);
@@ -604,10 +604,10 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                                     setup.campaign.map_id = options.map_id;
                                     global_preferences_set_last_game_setup(&setup);
                                     gui_screen_main_menu_set_campaign_controller(save_controller);
-                                    if (user_interface_networking_enter_pregame_location(0)) {
+                                    if (user_interface_networking_enter_pregame_location(_gui_game_setup_mode_campaign)) {
                                         user_interface_networking_globals.start_game_when_ready = true;
                                         user_interface_networking_globals.start_game_when_ready_controller_index = start_controller;
-                                        user_interface_networking_globals.last_game_was_started_from_main_menu_mode = 1;
+                                        user_interface_networking_globals.last_game_was_started_from_main_menu_mode = _last_game_was_started_from_main_menu_mode_set;
                                     }
                                 }
                             } else {

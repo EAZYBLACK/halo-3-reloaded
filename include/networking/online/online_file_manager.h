@@ -99,6 +99,13 @@ union u_online_file_transfer_data {
 
 class c_online_files_active_transfer_tracker {
 public:
+    // values of c_online_files_active_transfer_tracker::m_state
+    enum e_tracker_state
+    {
+        _tracker_state_none = 0,
+        _tracker_state_refresh_running
+    };
+
     void set_transfers(s_queued_work_item_status_tracker *new_active_transfers, long new_active_transfer_count, bool *transfers_list_changed);
     void update_transfer_status(const char *base_filename, e_queued_work_item_status_state status_state, float progress_ratio);
     bool get_transfer_status(long transfer_index, s_queued_work_item_status *out_transfer_status) const;

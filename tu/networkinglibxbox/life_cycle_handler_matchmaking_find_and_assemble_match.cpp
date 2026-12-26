@@ -39,6 +39,7 @@
 #include "networking/network_configuration_types.h"
 #include "networking/network_time_types.h"
 #include "networking/logic/life_cycle/life_cycle_handler_matchmaking_find_and_assemble_match_internals.h"
+#include "networking/transport/transport_platform_types.h"
 
 // @address 0x8e64d8 network_time_globals
 // @address 0x3fe150 ?get_established_peer_count@c_network_session_membership@@QBAJXZ
@@ -62,22 +63,22 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_a
     e_life_cycle_state_transition_type result = _life_cycle_state_transition_unhandled;
     if (squad->is_host()) {
         switch (squad->get_session_parameters()->m_parameters.session_mode.get()) {
-        case 7:
+        case _network_session_mode_matchmaking_searching:
             result = _life_cycle_state_transition_unchanged;
             break;
-        case 6:
+        case _network_session_mode_matchmaking_start:
             {
                 int start_mode = 0;
                 m_manager->request_state_change(_life_cycle_state_matchmaking_start, 4, &start_mode);
                 result = _life_cycle_state_transition_change_requested;
             }
             break;
-        case 9:
+        case _network_session_mode_matchmaking_slave:
             m_manager->request_state_change(_life_cycle_state_matchmaking_assemble_match, 0, 0);
             result = _life_cycle_state_transition_change_requested;
             break;
         }
-        if (result == _life_cycle_state_transition_unchanged && group->is_host() && group->get_session_parameters()->m_parameters.session_mode.get() == 10) {
+        if (result == _life_cycle_state_transition_unchanged && group->is_host() && group->get_session_parameters()->m_parameters.session_mode.get() == _network_session_mode_matchmaking_disbanding) {
             squad->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_start);
             m_manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_default_matchmaking_start_data);
             result = _life_cycle_state_transition_change_requested;
@@ -120,7 +121,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::enter(c_lif
     for (long i = 0; i < 9; i++)
         session_address_words[i] = 0;
     network_group_session_set_disable_host_election(3);
-    if (g_network_join_data.join_queue_mode != 2)
+    if (g_network_join_data.join_queue_mode != _network_join_queue_joins_to_group)
         network_join_flush_join_queue();
     g_network_join_data.join_queue_mode = _network_join_queue_joins_to_group;
 }
@@ -133,7 +134,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::exit(c_life
         quality->search_time = find_assemble_network_time_since(search_start_time) / 1000;
         m_matchmaking_seeker.add_session_searches_to_matchmaking_quality((c_matchmaking_quality *)quality);
         find_assemble_seeker_search_end(&m_matchmaking_seeker);
-        if (next_handler->get_state() != 11) {
+        if (next_handler->get_state() != _life_cycle_state_matchmaking_assemble_match) {
             quality->aborted = 1;
             ((c_matchmaking_quality *)quality)->submit_to_webstats();
         }
@@ -143,7 +144,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::exit(c_life
 void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_leaving()
 {
     if (flags.test(_matchmaking_find_and_assemble_match_search_started_bit)) {
-        if (m_matchmaking_seeker.get_session_search_stage() == 3 && !flags.test(_matchmaking_find_and_assemble_match_search_in_desperation_bit)) {
+        if (m_matchmaking_seeker.get_session_search_stage() == _matchmaking_search_stage_desparation && !flags.test(_matchmaking_find_and_assemble_match_search_in_desperation_bit)) {
             m_desperation_start_time = find_assemble_network_time_get();
             flags.set(_matchmaking_find_and_assemble_match_search_in_desperation_bit, true);
         }
@@ -222,8 +223,8 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_gath
     c_network_session_membership *group_membership = group->get_session_membership_for_update();
     c_network_session_parameters *squad_parameters = squad->get_session_parameters();
     s_networking_join_data *join = life_cycle_handler_matchmaking_find_and_assemble_match_join_data();
-    if (join->join_queue_mode == 2 && find_assemble_network_time_since(m_gather_start_time) >= g_network_configuration.join_request_wait_time_ms) {
-        if (join->join_queue_mode != 3 && join->join_queue_mode != 2)
+    if (join->join_queue_mode == _network_join_queue_joins_to_group && find_assemble_network_time_since(m_gather_start_time) >= g_network_configuration.join_request_wait_time_ms) {
+        if (join->join_queue_mode != _network_join_process_queued_group_joins && join->join_queue_mode != _network_join_queue_joins_to_group)
             network_join_flush_join_queue();
         join->join_queue_mode = _network_join_process_queued_group_joins;
     }
@@ -260,13 +261,13 @@ static __forceinline void network_join_local_squad_to_remote_target_group(const 
     const s_transport_secure_address *remote_address, const s_transport_secure_key *key, const s_matchmaking_search_party_properties *properties)
 {
     s_networking_join_data *join = life_cycle_handler_matchmaking_find_and_assemble_match_join_data();
-    join->group_join_result = 1;
+    join->group_join_result = _life_cycle_join_result_in_progress;
     join->requested_group_join.session_class = _network_session_class_xbox_live;
     join->requested_group_join.session_id = *session_id;
     memcpy(&join->requested_group_join.session_key, key, sizeof(join->requested_group_join.session_key));
     memcpy(&join->requested_group_join.host_secure_address, remote_address, sizeof(join->requested_group_join.host_secure_address));
     join->requested_group_join.join_nonce = transport_secure_nonce_generate();
-    join->requested_group_join.platform = 0;
+    join->requested_group_join.platform = _transport_platform_xenon;
     join->requested_group_join.join_to_public_slots = true;
     join->group_join_state = 2;
     memcpy(&join->search_properties, properties, sizeof(*properties));
@@ -336,7 +337,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_join
                     flags.set(_matchmaking_find_and_assemble_match_leaving_group_after_joining_another_bit, true);
                 }
                 flags.set(_matchmaking_find_and_assemble_match_joining_remote_session_bit, false);
-                join->group_join_result = 0;
+                join->group_join_result = _life_cycle_join_result_none;
             }
         } else if (flags.test(_matchmaking_find_and_assemble_match_leaving_group_after_joining_another_bit) && !network_join_is_leaving_group()) {
             flags.set(_matchmaking_find_and_assemble_match_leaving_group_after_joining_another_bit, false);

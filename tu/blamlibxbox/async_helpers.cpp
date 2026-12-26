@@ -86,6 +86,13 @@ struct s_write_buffer_to_file_task
 typedef c_flags<e_write_position_flags, unsigned long, k_write_position_flags_count> c_write_position_flags;
 
 namespace {
+// values of s_copy_position_task::state
+enum e_copy_position_state
+{
+    _copy_position_state_read = 0,
+    _copy_position_state_write
+};
+
 struct s_copy_position_task
 {
     void *src,*dst;
@@ -151,6 +158,17 @@ struct s_async_nuke_file_task
 }
 
 namespace {
+// values of s_copy_file_task::state
+enum e_copy_file_work_state
+{
+    _copy_file_task_state_create_src = 0,
+    _copy_file_task_state_create_dst,
+    _copy_file_task_state_read,
+    _copy_file_task_state_write,
+    _copy_file_task_close,
+    k_number_of_copy_file_work_states
+};
+
 struct s_copy_file_task
 {
     long state;
@@ -326,7 +344,7 @@ extern "C" int async_validify_file_callback(s_async_helpers_write_header_task *i
     if (success && in_task->flush && g_utility_drive_mounted)
         XFlushUtilityDrive();
     *in_task->success_out = success;
-    return 1;
+    return _async_completion_done;
 }
 
 
@@ -361,7 +379,7 @@ extern "C" long async_nuke_file_callback(s_async_nuke_file_task *in_task)
         }
     }
     *in_task->out_success = done;
-    return 1;
+    return _async_completion_done;
 }
 
 
@@ -373,30 +391,30 @@ extern "C" e_async_completion async_copy_file_callback(s_async_task *in_task)
     bool finished = false;
     switch (task->state)
     {
-    case 0:
-        task->state = 1;
+    case _copy_file_task_state_create_src:
+        task->state = _copy_file_task_state_create_dst;
         task->source_file_size = GetFileSize(task->source_file, 0);
         failed = async_helpers_seek(task->source_file, 0) != 0;
         break;
-    case 1:
-        task->state = 2;
+    case _copy_file_task_state_create_dst:
+        task->state = _copy_file_task_state_read;
         failed = async_helpers_seek(task->dest_file, 0) != 0;
         break;
-    case 2:
+    case _copy_file_task_state_read:
         failed = ReadFile(task->source_file, task->copy_buffer, task->copy_buffer_size, &task->bytes_read, 0) == 0;
-        task->state = 3;
+        task->state = _copy_file_task_state_write;
         break;
-    case 3:
+    case _copy_file_task_state_write:
     {
         unsigned long written;
         failed = WriteFile(task->dest_file, task->copy_buffer, task->bytes_read, &written, 0) == 0;
         task->bytes_written += written;
-        task->state = 2;
+        task->state = _copy_file_task_state_read;
         if (task->bytes_read < task->copy_buffer_size)
-            task->state = 4;
+            task->state = _copy_file_task_close;
         break;
     }
-    case 4:
+    case _copy_file_task_close:
         finished = true;
         break;
     default:
@@ -592,7 +610,7 @@ extern "C" long async_copy_position_callback(s_copy_position_task *in_task){
  s_copy_position_task *copy=in_task;
  unsigned long transfer_limit=0x20000;
  unsigned long transfer_size=copy->size-copy->total_bytes_copied>transfer_limit?transfer_limit:copy->size-copy->total_bytes_copied;
- if(copy->state==0){
+ if(copy->state==_copy_position_state_read){
   unsigned long bytes_read=0;
   unsigned long position=async_helpers_seek(copy->src,copy->src_offset);
   async_helpers_report_io_error(position!=-1);
@@ -603,7 +621,7 @@ extern "C" long async_copy_position_callback(s_copy_position_task *in_task){
    copy->src_offset+=bytes_read;
   }
   if(bytes_read<transfer_size)complete=1;
-  copy->state=1;
+  copy->state=_copy_position_state_write;
  }else{
   unsigned long bytes_written=0;
   unsigned long position=async_helpers_seek(copy->dst,copy->dst_offset);
@@ -616,7 +634,7 @@ extern "C" long async_copy_position_callback(s_copy_position_task *in_task){
    copy->dst_offset+=bytes_written;
   }
   if(copy->size==copy->total_bytes_copied || bytes_written<transfer_size)complete=1;
-  copy->state=0;
+  copy->state=_copy_position_state_read;
  }
  if(copy->bytes_copied)copy->bytes_copied->set(copy->total_bytes_copied);
  return complete;
@@ -660,7 +678,7 @@ extern "C" int read_entire_file_callback(s_read_entire_file_task *in_task) {
         if (in_task->hFile != (void *)-1) CloseHandle(in_task->hFile);
         if (in_task->success) *in_task->success = success;
     }
-    int result = complete || !success ? 1 : 0;
+    int result = complete || !success ? _async_completion_done : _async_completion_retry;
     return result;
 }
 
@@ -710,7 +728,7 @@ extern "C" int write_buffer_to_file_callback(s_async_task *in_task)
         if (task->success)
             *task->success = success;
     }
-    long result = (!complete && success) ? 0 : 1;
+    long result = (!complete && success) ? _async_completion_retry : _async_completion_done;
     return result;
 }
 
@@ -847,7 +865,7 @@ bool c_async_double_buffer::close_file()
         complete_pending_async_buffer_activity();
         c_synchronized_long done(0);
         s_file_handle file = handle;
-        if (async_close_file(file, 0, 9, &done) != -1)
+        if (async_close_file(file, _async_category_none, _async_priority_blocking_generic, &done) != -1)
         {
             internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
             result = true;
@@ -1053,7 +1071,7 @@ void c_async_double_buffer::async_write_buffer(long index)
 {
     s_async_buffer *buffer = &buffers[index];
     buffer->async_expected_bytes = buffer->data_size;
-    if (async_write_position(handle.handle, buffer->data, buffer->async_expected_bytes, file_position, 0, 5, unbuffered, &buffer->async_bytes, &buffer->async_ready) == -1)
+    if (async_write_position(handle.handle, buffer->data, buffer->async_expected_bytes, file_position, _async_category_none, _async_priority_important_non_blocking, unbuffered, &buffer->async_bytes, &buffer->async_ready) == -1)
     {
         close_file();
     }
@@ -1068,7 +1086,7 @@ void c_async_double_buffer::async_read_buffer(long index)
 {
     s_async_buffer *buffer = &buffers[index];
     buffer->async_expected_bytes = buffer->allocated_size > total_transferred - file_position ? total_transferred - file_position : buffer->allocated_size;
-    if (async_read_position(handle.handle, buffer->data, buffer->async_expected_bytes, file_position, 0, 5, &buffer->async_bytes, &buffer->async_ready) == -1)
+    if (async_read_position(handle.handle, buffer->data, buffer->async_expected_bytes, file_position, _async_category_none, _async_priority_important_non_blocking, &buffer->async_bytes, &buffer->async_ready) == -1)
     {
         close_file();
     }
@@ -1172,34 +1190,34 @@ void async_create_file(const char *file_name, unsigned long access, e_file_open_
     e_async_category category, e_async_priority priority, s_file_handle *file, s_create_file_task *task)
 {
     bool create_directories = false;
-    unsigned long creation_disposition = 0;
+    unsigned long creation_disposition = _open_disposition_open_existing;
     unsigned long desired_access = 0;
     unsigned long share_mode = 0;
     unsigned long flags_and_attributes = 0;
     memset(task, 0, sizeof(*task));
     switch (disposition)
     {
-    case 0:
-        creation_disposition = 3;
+    case _open_disposition_open_existing:
+        creation_disposition = _open_disposition_open_always;
         break;
-    case 1:
-        creation_disposition = 2;
+    case _open_disposition_open_create_always:
+        creation_disposition = _open_disposition_create_new;
         break;
-    case 2:
-        creation_disposition = 1;
+    case _open_disposition_create_new:
+        creation_disposition = _open_disposition_open_create_always;
         break;
-    case 3:
-    case 4:
-        creation_disposition = 4;
+    case _open_disposition_open_always:
+    case _open_disposition_open_always_create_directories:
+        creation_disposition = _open_disposition_open_always_create_directories;
         break;
-    case 5:
-        creation_disposition = 5;
+    case _open_disposition_truncate_existing:
+        creation_disposition = _open_disposition_truncate_existing;
         break;
     default:
         // match: 0x1fd748: unreachable hint omits dead branch check
         __assume(0);
     }
-    if (disposition == 4)
+    if (disposition == _open_disposition_open_always_create_directories)
         create_directories = true;
     if (access & FLAG(_permission_read_bit))
         desired_access |= GENERIC_READ;

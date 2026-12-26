@@ -169,7 +169,7 @@ bool actor_activity_set(long actor_datum_index, short new_activity_index, short 
     bool result = false;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_datum_index);
     if (!activities_posture_out_of_range(activity_index)) {
-        if (g_activity_info[activity_index].type == 2) {
+        if (g_activity_info[activity_index].type == _activity_type_posture) {
             if (g_behavior_posture_variant_counts[activity_index] > 0) {
                 if (variant_index < 0 || variant_index >= g_behavior_posture_variant_counts[activity_index])
                     variant_index = 0;

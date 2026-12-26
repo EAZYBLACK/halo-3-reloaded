@@ -8,6 +8,14 @@
 
 class c_matchmaking_quality;
 
+// values of c_session_tracker::m_sort_method
+enum e_network_session_tracker_sort_method
+{
+    _network_session_tracker_sort_none = 0,
+    _network_session_tracker_sort_desirability,
+    k_network_session_tracker_sort_method_count
+};
+
 class c_session_tracker {
 public:
     bool initialize(bool verify);

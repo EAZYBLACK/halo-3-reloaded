@@ -794,7 +794,7 @@ void *c_cache_file_resource_optional_cache_backend::try_to_steal_memory(int slot
     tag_resource_cache_stoler_hint_pending_steal(&m_cache_stoler, slot_index, size);
     if (m_cache_stoler.m_stolen_blocks[(__int64)slot_index].pointer == NULL)
     {
-        if (priority == 2)
+        if (priority == _optional_cache_user_cant_fail_blocking)
             try_to_steal_memory_blocking(slot_index);
         else
             cache_file_resource_optional_cache_backend_try_to_steal_memory_internal(this, slot_index);
@@ -2137,8 +2137,8 @@ static __forceinline void cache_file_tag_resource_cursor_reset(s_cache_file_reso
 extern "C" void cache_file_tag_resource_runtime_manager_initialize(c_cache_file_tag_resource_runtime_manager *storage, c_allocation_base *initialization_allocator)
 {
     storage->m_cache_streaming_data = CACHE_FILES_ENABLED && !g_utility_drive_mounted;
-    storage->m_last_game_mode = 0;
-    storage->m_active_game_mode = 0;
+    storage->m_last_game_mode = _game_mode_none;
+    storage->m_active_game_mode = _game_mode_none;
     storage->m_cache_file_resource_gestalt_index = -1;
     thread_safeish_tag_resource_cache_initialize(&storage->m_threaded_tag_resource_cache);
     physical_memory_globals.listener = storage;
@@ -4089,7 +4089,7 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
     long previous_game_mode = manager->m_last_game_mode;
     cache_file_tag_resource_physical_memory_push_stage();
     c_basic_buffer<void> region = cache_file_tag_resource_physical_memory_get_stage_buffer();
-    _physical_memory_malloc((memory_stage)6, NULL, region.m_size, 10, NULL, NONE);
+    _physical_memory_malloc(_memory_stage_resize_locked, NULL, region.m_size, 10, NULL, NONE);
     manager->m_cache_file_resource_allocation_region = region;
     c_cache_file_tag_resource_runtime_control_allocation *allocator = &manager->m_cache_file_resource_allocation;
     allocator->set_allocation_space(region);
@@ -4238,7 +4238,7 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
 
     if (manager->m_cache_pages_for_next_map)
     {
-        if (game_mode == 3)
+        if (game_mode == _game_mode_ui_shell)
         {
             if (previous_game_mode == 3)
                 cache_file_tag_resource_runtime_manager_start_prefetching_map(manager, (short)manager->m_last_ui_prefetch_state.insertion_point_index, manager->m_last_ui_prefetch_state.map_name.get_string());

@@ -112,7 +112,7 @@ static __forceinline float matchmaking_start_compute_gather_chance(long party_si
 namespace {
 static __forceinline void network_join_local_squad_to_local_group()
 {
-    g_network_join_data.group_join_result = 1;
+    g_network_join_data.group_join_result = _life_cycle_join_result_in_progress;
     memset(&g_network_join_data.requested_group_join, 0, sizeof(g_network_join_data.requested_group_join));
     g_network_join_data.request_join_squad_to_group = true;
     g_network_join_data.request_join_group_to_group = false;
@@ -185,7 +185,7 @@ bool c_life_cycle_state_handler_matchmaking_start::squad_allowed_to_start_matchm
     const c_network_session_membership *membership = squad_session->get_session_membership();
     const s_network_session_matchmaking_hopper_list *hopper_list = parameters->m_parameters.matchmaking_hopper_list.get();
     const s_network_session_matchmaking_hopper *hopper = parameters->m_parameters.matchmaking_hopper.get();
-    if (hopper_list->hopper_load_status != 2)
+    if (hopper_list->hopper_load_status != _network_files_load_complete)
     {
         success = false;
     }
@@ -373,11 +373,11 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_start:
     case _network_session_mode_matchmaking_searching:
         switch (m_matchmaking_find_match_role)
         {
-        case 0:
+        case _life_cycle_matchmaking_find_match_role_client:
             manager->request_state_change(_life_cycle_state_matchmaking_find_match_client, 0, 0);
             result = _life_cycle_state_transition_change_requested;
             break;
-        case 1:
+        case _life_cycle_matchmaking_find_match_role_search:
             manager->request_state_change(_life_cycle_state_matchmaking_find_match, 0, 0);
             result = _life_cycle_state_transition_change_requested;
             break;
@@ -408,10 +408,10 @@ void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_hand
     m_flags = 0;
     m_waiting_to_start_timer = 0;
     m_entry_data = *(const s_matchmaking_start_data *)entry_data;
-    m_matchmaking_find_match_role = 0;
+    m_matchmaking_find_match_role = _life_cycle_matchmaking_find_match_role_client;
     if (squad->is_host()) {
         c_network_session_parameters *parameters = squad->get_session_parameters();
-        if (m_entry_data.start_mode == 0) {
+        if (m_entry_data.start_mode == _matchmaking_start_mode_default) {
             bool from_game = false;
             if ((unsigned long)(from->get_state() - 8) <= 6) from_game = true;
             if (from_game)
@@ -429,8 +429,8 @@ void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_hand
     c_network_session *group = manager->m_group_session;
     group->leave_session();
     c_network_session *target = manager->m_target_session;
-    if (target->m_local_state != 0) {
-        target->m_disconnection_policy = 1;
+    if (target->m_local_state != _network_session_state_none) {
+        target->m_disconnection_policy = _network_session_disconnection_allow;
         target->disconnect();
     }
     c_matchmaking_quality *quality = manager->get_matchmaking_quality();
@@ -498,7 +498,7 @@ void c_life_cycle_state_handler_matchmaking_start::update_group_creation()
     c_network_session *squad = manager->m_active_squad_session;
     if (!matchmaking_start_test_flag(m_flags, _matchmaking_start_group_creation_initiated_bit))
     {
-        g_network_join_data.group_join_result = 0;
+        g_network_join_data.group_join_result = _life_cycle_join_result_none;
         create_group_session();
         m_flags |= FLAG(_matchmaking_start_group_creation_initiated_bit);
     }
@@ -517,7 +517,7 @@ void c_life_cycle_state_handler_matchmaking_start::update_group_creation()
                     c_network_session_parameters *parameters = squad->get_session_parameters();
                     parameters->m_parameters.session_mode.set(_network_session_mode_idle);
                 }
-                g_network_join_data.group_join_result = 0;
+                g_network_join_data.group_join_result = _life_cycle_join_result_none;
             }
         }
         if (matchmaking_start_test_flag(m_flags, _matchmaking_start_group_created_bit))
@@ -562,7 +562,7 @@ void c_life_cycle_state_handler_matchmaking_start::update()
     if (!matchmaking_start_test_flag(m_flags, _matchmaking_start_left_initial_group_bit))
     {
         c_network_session *group_session = manager->m_group_session;
-        if (group_session->m_local_state == 0)
+        if (group_session->m_local_state == _network_session_state_none)
         {
             session_interface_globals.peer.flags |= FLAG(_network_session_peer_properties_status_match_ready_to_start_bit);
             matchmaking_start_set_flag(&m_flags, _matchmaking_start_left_initial_group_bit, true);
@@ -613,7 +613,7 @@ void c_life_cycle_state_handler_matchmaking_start::update()
             }
             if (matchmaking_start_test_flag(m_flags, _matchmaking_start_allowed_to_start_bit) && matchmaking_start_test_flag(m_flags, _matchmaking_start_squad_ready_bit))
             {
-                if (m_matchmaking_find_match_role == 0)
+                if (m_matchmaking_find_match_role == _life_cycle_matchmaking_find_match_role_client)
                 {
                     if (session_has_minimum_player_count_to_start_game_in_hopper(squad_session))
                     {
@@ -637,13 +637,13 @@ void c_life_cycle_state_handler_matchmaking_start::update()
                 }
                 switch (m_matchmaking_find_match_role)
                 {
-                case 0:
+                case _life_cycle_matchmaking_find_match_role_client:
                     squad_parameters->m_parameters.session_mode.set(_network_session_mode_idle);
                     break;
-                case 1:
+                case _life_cycle_matchmaking_find_match_role_search:
                     squad_parameters->m_parameters.session_mode.set(_network_session_mode_matchmaking_searching);
                     break;
-                case 2:
+                case _life_cycle_matchmaking_find_match_role_search_gather:
                     update_group_creation();
                     break;
                 default:

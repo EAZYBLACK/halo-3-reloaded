@@ -36,6 +36,15 @@ private:
     unsigned long m_content_creation_flags;
     unsigned long m_maximum_content_size_bytes;
 };
+// values of c_content_enumeration_overlapped_task::m_content_origin
+enum e_content_origin
+{
+    _content_origin_invalid = -1,
+    _content_origin_user_created,
+    _content_origin_downloaded_content,
+    k_content_origin_count
+};
+
 class c_content_enumeration_overlapped_task : public c_overlapped_task {
 public:
     __forceinline c_content_enumeration_overlapped_task(const char *file, long line) :
@@ -47,7 +56,7 @@ public:
     {
         m_content_catalogue = content_catalogue;
         m_controller_index = controller_index;
-        m_content_origin = 0;
+        m_content_origin = _content_origin_user_created;
         m_device_id = device_id;
         m_user_content_data_count = 0;
         m_dlc_content_data_count = 0;

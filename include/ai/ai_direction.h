@@ -6,6 +6,21 @@
 
 enum e_ai_direction_mode;
 
+// values of c_ai_direction::m_type
+enum e_ai_direction
+{
+    _ai_direction_none = -1,
+    _ai_direction_movement,
+    _ai_direction_prop,
+    _ai_direction_target,
+    _ai_direction_point,
+    _ai_direction_ai_point,
+    _ai_direction_vector,
+    _ai_direction_danger,
+    _ai_direction_object,
+    k_direction_type_count
+};
+
 // 20-byte AI direction: a type tag plus an object, point, or vector payload.
 class c_ai_direction {
 public:
@@ -31,7 +46,7 @@ public:
     __forceinline void to_prop(long prop_ref_index) { direction_type = 1; object_index = prop_ref_index; }
     __forceinline void to_target() { direction_type = 2; }
     __forceinline void to_point(const real_point3d *p) { direction_type = 3; point = *p; }
-    __forceinline void set_point(const real_point3d *p) { m_type = 3; m_ai_point.m_point = *p; }
+    __forceinline void set_point(const real_point3d *p) { m_type = _ai_direction_point; m_ai_point.m_point = *p; }
     __forceinline void to_vector(const real_vector3d *v) { direction_type = 5; vector = *v; }
     __forceinline void to_danger() { direction_type = 6; }
     __forceinline void to_object(long index) { direction_type = 7; object_index = index; }

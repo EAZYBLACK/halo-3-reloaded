@@ -160,6 +160,7 @@
 #include "physics/havok_component_datum_access.h"
 #include "game/game_simulation_predicates.h"
 #include "scenario/scenario_objects.h"
+#include "physics/collision_result_types.h"
 
 enum e_biped_default_movement_type { _biped_default_movement_none, _biped_default_movement_ground, _biped_default_movement_flying };
 
@@ -1560,8 +1561,8 @@ void biped_fix_transform(long biped_index, real_point3d *position, real_vector3d
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
     biped_definition *definition = (biped_definition *)tag_get('bipd', biped->object.definition_index);
     if (biped->object.parent_object_index == NONE && !(bool)((definition->physics.flags >> s_character_physics_definition::_climb_any_surface_bit) & 1) &&
-        mover_get_motor_program(biped_index) != 7 &&
-        mover_get_motor_program(biped_index) != 8 && biped->biped.physics.get_mode() != c_character_physics_component::_mode_dead)
+        mover_get_motor_program(biped_index) != _motor_program_biped_climb &&
+        mover_get_motor_program(biped_index) != _motor_program_biped_leap && biped->biped.physics.get_mode() != c_character_physics_component::_mode_dead)
     {
         if (up != 0 && up->k != 1.0f)
             *up = *global_up3d;
@@ -1605,7 +1606,7 @@ void biped_died(long biped_index, long death_acceleration_node_index, const real
             }
         }
     }
-    if (mover_get_motor_program(biped_index) != 2)
+    if (mover_get_motor_program(biped_index) != _motor_program_biped_dead)
     {
         c_motor_request request;
         request.setup_die(_action_none, created_dead);
@@ -1815,7 +1816,7 @@ bool biped_find_surface(long biped_index, long only_against_this_object_index, l
         long material = collision.object_index;
         if (structure_index)
         {
-            if (collision.structure_bsp_index == NONE && collision.type == 4 && material != NONE)
+            if (collision.structure_bsp_index == NONE && collision.type == _collision_result_object && material != NONE)
                 *structure_index = object_header_get(material)->cluster_reference.bsp_index;
             else
                 *structure_index = (short)collision.structure_bsp_index;
@@ -2584,7 +2585,7 @@ void biped_adjust_node_matrices(long biped_index, long node_matrices_count, real
     const c_animation_manager *animation = (const c_animation_manager *)((char *)biped + biped->object.animation.offset);
     biped_update_moving_turn_constraints(biped_index);
     bool grounded = biped->biped.physics.get_mode() == c_character_physics_component::_mode_ground
-        && mover_get_motor_program(biped_index) == 0
+        && mover_get_motor_program(biped_index) == _motor_program_biped_ground
         && !motor_system_in_airborne_state(biped_index);
     if (biped->object.parent_object_index != NONE)
         return;
@@ -3409,7 +3410,7 @@ bool biped_update(long biped_index)
             if ((bool)((biped->object.damage_flags >> _object_dead_bit) & 1) ||
                 biped->biped.physics.get_mode() != c_character_physics_component::_mode_flying && !(bool)((definition->physics.flags >>
                     s_character_physics_definition::_climb_any_surface_bit) & 1) &&
-                    mover_get_motor_program(biped_index) != 7)
+                    mover_get_motor_program(biped_index) != _motor_program_biped_climb)
             {
                 biped->unit.desired_facing_vector.k = 0.0f;
                 if (normalize3d(&biped->unit.desired_facing_vector) == 0.0f)

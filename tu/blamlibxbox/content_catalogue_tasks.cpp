@@ -212,7 +212,7 @@ unsigned long c_content_enumeration_overlapped_task::start(void *platform_handle
     remaining_count = 151 - other_content_count - *content_count;
     if (remaining_count > 0) {
         bool is_marketplace_content;
-        is_marketplace_content = (unsigned long)m_content_origin == 1;
+        is_marketplace_content = (unsigned long)m_content_origin == _content_origin_downloaded_content;
         int content_type;
         if ((unsigned long)m_content_origin >= 1) {
             content_type = 2;
@@ -226,13 +226,13 @@ unsigned long c_content_enumeration_overlapped_task::start(void *platform_handle
             int buffer_size[2];
             int enumerator_result;
             // TU2: marketplace content is enumerated on every device (device id 0), not only the selected one
-            enumerator_result = XContentCreateEnumerator(m_controller_index, m_content_origin == 1 ? 0 : m_device_id, content_type, 0,
+            enumerator_result = XContentCreateEnumerator(m_controller_index, m_content_origin == _content_origin_downloaded_content ? 0 : m_device_id, content_type, 0,
                 remaining_count, (unsigned long *)&buffer_size, enumeration_handle);
             result = enumerator_result;
             if ((unsigned int)enumerator_result == 0) {
                 int enumeration_size;
                 enumeration_size = remaining_count * sizeof(_XCONTENT_DATA);
-                if (m_xcontent_data_array == 0 && m_content_origin == 0) {
+                if (m_xcontent_data_array == 0 && m_content_origin == _content_origin_user_created) {
                     s_content_item_array *array = (s_content_item_array *)::overlapped_malloc_tracked(
                         sizeof(s_content_item_array), 0, 0);
                     s_content_item *items = (s_content_item *)array;

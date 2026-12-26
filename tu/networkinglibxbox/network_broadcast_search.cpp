@@ -98,7 +98,7 @@ void network_broadcast_search_handle_reply(const transport_address *incoming_add
                 existing_session_index = session_index;
                 break;
             } else if (((const s_network_squad_status_data *)&message->status_data)->game_details.life_cycle_state != 0 &&
-                       ((const s_network_squad_status_data *)&message->status_data)->game_details.session_privacy_mode == 0 &&
+                       ((const s_network_squad_status_data *)&message->status_data)->game_details.session_privacy_mode == _network_game_privacy_open &&
                        ((const s_network_squad_status_data *)&message->status_data)->game_details.life_cycle_state < session->status_data.game_details.life_cycle_state) {
                 replacement_session_index = session_index;
             }

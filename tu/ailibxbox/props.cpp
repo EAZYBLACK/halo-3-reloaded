@@ -489,7 +489,7 @@ void prop_state_new(prop_state *state)
     state->pathfinding_sector_ref.clear();
     state->pathfinding_data_valid = false;
     state->death_time = -1;
-    state->posture = 0;
+    state->posture = _ai_posture_none;
 }
 
 void __tls_set_g_effect_data_allocator(void *new_address)
@@ -1437,7 +1437,7 @@ bool prop_state_refresh(prop_state *state, long object_index, short stimulus, ac
             state->death_time = tls_game_time_globals()->time;
         state->dead = damaged;
 
-        long posture = 0;
+        long posture = _ai_posture_none;
         bool noncombat;
         bool in_combat;
         bool fighting;

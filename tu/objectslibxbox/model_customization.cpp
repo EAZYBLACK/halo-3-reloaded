@@ -61,7 +61,7 @@ s_multiplayer_customized_model_character *get_multiplayer_customized_model_chara
 void model_customization_get_overrides_for_placement(struct s_player_appearance const * appearance, struct object_placement_data * placement_data)
 {
     s_multiplayer_customized_model_character *model = get_multiplayer_customized_model_character((e_player_model_choice)appearance->player_model_choice);
-    if (model && appearance->player_model_choice >= 0 && (unsigned long)appearance->player_model_choice < 2) {
+    if (model && appearance->player_model_choice >= 0 && (unsigned long)appearance->player_model_choice < k_player_model_choice_count) {
         const unsigned char *choices = appearance->model_permutations[appearance->player_model_choice];
         for (long region_index = 0; region_index < 4; ++region_index) {
             s_multiplayer_customized_model_region *region_data = &model->customized_areas[region_index];

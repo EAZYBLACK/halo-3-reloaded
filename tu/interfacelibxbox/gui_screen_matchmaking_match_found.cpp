@@ -474,15 +474,15 @@ void c_gui_screen_matchmaking_match_found::update_status()
 
     switch (veto->m_current_progress.configuring_match.state)
     {
-    case 0:
+    case _matchmaking_configuring_match_loading:
         text_a->set_text_from_string_id(this, _string_id_gui__status_configuring_loading);
         break;
-    case 3:
+    case _matchmaking_configuring_match_countdown:
         text_a->set_text_from_string_id(this, _string_id_gui__status_configuring_game_start);
         text_b->set_text_from_string_id(this, _string_id_gui__status_configuring_veto_disabled);
         text_b->set_visible(true);
         return;
-    case 1:
+    case _matchmaking_configuring_match_veto:
         {
             bool all_local_players_vetoed = true;
             for (long player_index = 0; player_index < 16; player_index++)
@@ -505,15 +505,15 @@ void c_gui_screen_matchmaking_match_found::update_status()
             text_e->set_visible(true);
         }
         return;
-    case 4:
+    case _matchmaking_configuring_match_veto_failed_countdown:
         text_a->set_text_from_string_id(this, _string_id_gui__status_configuring_veto_failed);
         break;
-    case 2:
+    case _matchmaking_configuring_match_vetoed_loading:
         text_a->set_text_from_string_id(this, _string_id_gui__status_configuring_veto_succeeded);
         text_b->set_text_from_string_id(this, _string_id_gui__status_configuring_loading);
         text_b->set_visible(true);
         return;
-    case 5:
+    case _matchmaking_configuring_match_vetoed_countdown:
         text_a->set_text_from_string_id(this, _string_id_gui__status_configuring_game_start);
         break;
     default:
@@ -596,8 +596,8 @@ static __forceinline void match_found_set_desires_veto(e_controller_index contro
 bool c_gui_screen_matchmaking_match_found::handle_controller_input_message(const c_controller_input_message *message)
 {
     c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)this;
-    if (message->get_event_type() == 13 && message->get_component() == 2
-        && veto->m_current_progress.type == 4 && veto->m_current_progress.configuring_match.state == 1)
+    if (message->get_event_type() == _event_type_button_press && message->get_component() == _controller_component_button_x
+        && veto->m_current_progress.type == 4 && veto->m_current_progress.configuring_match.state == _matchmaking_configuring_match_veto)
     {
         e_controller_index controller_index = message->get_controller();
         match_found_set_desires_veto(controller_index, &g_user_interface_controller_globals.controllers[controller_index]);

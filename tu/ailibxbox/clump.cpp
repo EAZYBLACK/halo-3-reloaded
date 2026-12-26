@@ -71,6 +71,7 @@
 #include "objects/object_globals.h"
 #include "ai/clump_iterator.h"
 #include "ai/dialogue_event.h"
+#include "ai/joint_behavior.h"
 
 
 // @address 0x1201ea0 clump_data
@@ -170,7 +171,7 @@ void clump_invitations_update(long clump_index)
                 invitation->expiration_time = 0;
                 invitation->jindex = -1;
                 invitation->slot = -1;
-                invitation->joint_type = 0;
+                invitation->joint_type = _joint_type_undefined;
             }
         }
     }
@@ -388,7 +389,7 @@ static __forceinline void clump_delete_invitation_clear(invitation_data *invitat
     invitation->expiration_time = 0;
     invitation->jindex = -1;
     invitation->slot = -1;
-    invitation->joint_type = 0;
+    invitation->joint_type = _joint_type_undefined;
 }
 // @address 0x56ee48 ?clump_delete@@YAXJ@Z
 void clump_delete(long clump_index)
@@ -1735,13 +1736,13 @@ long clump_new(real_point3d *__restrict origin, short team_index, bool giant)
         clump->nearest_player_distance = 0.0f;
         clump->contains_disposable = 0;
         clump->death_count = 0;
-        clump->dialogue_state = 1;
+        clump->dialogue_state = _prop_dialogue_state_unacknowledged;
         clump->fought_flags = 0;
         short i;
         for (i = 0; i < 1; i++) clump->behavior_check_timer[i] = -1;
         for (i = 0; i < 10; i++) {
             invitation_data *inv = &clump->invitations[i];
-            inv->behavior_index = -1; inv->expiration_time = 0; inv->jindex = -1; inv->slot = -1; inv->joint_type = 0;
+            inv->behavior_index = -1; inv->expiration_time = 0; inv->jindex = -1; inv->slot = -1; inv->joint_type = _joint_type_undefined;
         }
     }
     return index;
@@ -1835,7 +1836,7 @@ void clump_update_behavior_state(long clump_index)
                     clump_datum *speaker = clump_bs_get(clump_index);
                     c_dialogue_event event(54, unit, -1, -1, -1, 0);
                     ai_dialogue_event(&event);
-                    if (dialogue_state != 0) speaker->dialogue_state = dialogue_state;
+                    if (dialogue_state != _prop_dialogue_state_none) speaker->dialogue_state = dialogue_state;
                 }
             }
         }

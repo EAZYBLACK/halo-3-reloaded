@@ -255,9 +255,9 @@ bool actor_allowed_to_morph(long actor_index, bool lenient, enum e_pureform targ
     if (result) {
         long motor_program = pureform_motor_program(unit_index);
         if (motor_program == 7) {
-            if (((int)::actor_get_current_form(actor_index)) == 2 && ((long)target_form) == 0)
+            if (((int)::actor_get_current_form(actor_index)) == _pureform_stealth && ((long)target_form) == _pureform_ranged)
                 result = true;
-            else if (((int)::actor_get_current_form(actor_index)) == 0 && ((long)target_form) == 2)
+            else if (((int)::actor_get_current_form(actor_index)) == _pureform_ranged && ((long)target_form) == _pureform_stealth)
                 result = true;
             else result = false;
         } else if (motor_program != 0)
@@ -474,7 +474,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
                         for (short i = 0; i < 3; i++) {
                             if (!TEST_BIT(task->inhibitions, (short)pureform_preferences[range].preferences[i] + 6)) {
                                 actor_type_pureform_set_pending_form_impl(
-                                    iterator.index, pureform_preferences[range].preferences[i], false, (e_morph_priority)1, true);
+                                    iterator.index, pureform_preferences[range].preferences[i], false, _morph_priority_order_change, true);
                                 break;
                             }
                         }
@@ -551,7 +551,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
                     }
                     if (best_actor_index != NONE) {
                         actor_datum *best_actor = datum_get<actor_datum>(actor_data, best_actor_index);
-                        actor_type_pureform_set_pending_form_impl(best_actor_index, (e_pureform)form, false, (e_morph_priority)1, true);
+                        actor_type_pureform_set_pending_form_impl(best_actor_index, (e_pureform)form, false, _morph_priority_order_change, true);
                         if (form == 1) {
                             if (!fp_ref_equals(best_actor->current_position_index, FP_REF_NONE)) {
                                 firing_position_definition *element = (firing_position_definition
@@ -578,7 +578,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
                 actor->morph.pending_form == NONE &&
                 actor->first_active_time != NONE &&
                 TLS_GAME_TIME_GLOBALS->time - actor->first_active_time > game_seconds_to_ticks_round(0.5f)) {
-                actor_type_pureform_set_pending_form_impl(iterator.index, _pureform_ranged, false, (e_morph_priority)1, true);
+                actor_type_pureform_set_pending_form_impl(iterator.index, _pureform_ranged, false, _morph_priority_order_change, true);
             }
         }
     }
@@ -603,7 +603,7 @@ bool pureform_pathfind_to_firing_position(long actor_index, e_pureform target_fo
                 memset(&context, 0, sizeof(context));
                 context.evaluation_mode = 0;
                 context.target_line_of_sight_optional = line_of_sight_optional;
-                context.disallow_perch = (target_form == 1);
+                context.disallow_perch = (target_form == _pureform_tank);
                 if (prefer_former_position) {
                     if (!fp_ref_equals(actor->current_position_index, FP_REF_NONE)) {
                         context.former_position_valid = true;
@@ -670,7 +670,7 @@ bool pureform_pathfind_to_firing_position(long actor_index, e_pureform target_fo
         bool path_finished = datum_get<actor_datum>(actor_data, actor_index)->path_status == 2;
         if (path_finished) {
             long unit_index = actor->unit_index;
-            if (unit_index != NONE && target_form == 1 && pureform_motor_program(unit_index) == 7)
+            if (unit_index != NONE && target_form == _pureform_tank && pureform_motor_program(unit_index) == 7)
                 path_finished = false;
         }
         *ready_ref = path_finished;

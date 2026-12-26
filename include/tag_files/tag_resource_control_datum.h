@@ -23,7 +23,15 @@ public:
     __forceinline void dispose_from_old_map() { m_cache_controller = 0; }
 };
 
-enum e_tag_resource_control_datum_state { _tag_resource_control_state_valid = 4 };
+enum e_tag_resource_control_datum_state
+{
+    _tag_resource_control_state_unready = 0,
+    _tag_resource_control_state_reserved,
+    _tag_resource_control_state_ready_to_fixup,
+    _tag_resource_control_state_fixupped,
+    _tag_resource_control_state_valid,
+    k_number_of_tag_resource_control_states
+};
 // bits of s_tag_resource_control_datum::m_flags
 enum e_tag_resource_control_datum_bit
 {

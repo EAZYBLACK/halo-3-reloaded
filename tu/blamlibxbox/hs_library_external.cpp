@@ -81,6 +81,7 @@
 #include "objects/object_runtime_tls.h"
 #include "hs/object_list_inlines.h"
 #include "models/model_material.h"
+#include "effects/effect_deterministic_types.h"
 
  static __forceinline long hs_flag_list_first(long list, long *iterator) {
     long result = -1;
@@ -451,7 +452,7 @@ extern "C" void hs_effect_new_from_object_marker(long definition_index, long obj
         long tag_storage;
         c_tag_index *tag = new (&tag_storage) c_tag_index(definition_index);
         ::effect_new_attached_from_marker_name(*tag, 0, 0, object_index, -1, marker_id, 1.0f, 1.0f,
-            0, 0, 0, 1);
+            0, 0, 0, _effect_deterministic);
     }
 }
 
@@ -517,7 +518,7 @@ void hs_effect_new_on_ground(long definition_index, long object_index)
         if (collision_test_vector(flags, false, &origin, global_down3d, -1, -1, -1, &collision)) {
             real_point3d effect_point;
             point_from_line3d(&collision.point, &collision.plane.normal, 0.01f, &effect_point);
-            effect_new_from_point_vector(definition_index, &effect_point, global_down3d, &collision.plane.normal, 0, 1, 0, 0);
+            effect_new_from_point_vector(definition_index, &effect_point, global_down3d, &collision.plane.normal, _match_normal_markers, _effect_deterministic, 0, 0);
         }
     }
 }
@@ -805,7 +806,7 @@ void hs_effect_new(long definition_index, short flag_index)
         real_vector3d forward;
         vector3d_from_euler_angles2d(&forward, &flag->facing);
         if (group_tag == 0x65666665) {
-            effect_new_from_point_vector(definition_index, &flag->position, &forward, global_up3d, 1, 1, 0, 0);
+            effect_new_from_point_vector(definition_index, &flag->position, &forward, global_up3d, _match_all_markers, _effect_deterministic, 0, 0);
             return;
         }
         if (group_tag == 0x6a707421) {
@@ -836,7 +837,7 @@ void hs_effect_new_at_ai_point(long definition_index, long point_ref)
         vector3d_from_euler_angles2d(&forward, &point->facing);
         ai_point_get_position(&point->position, &position);
         if (group_tag == 0x65666665) {
-            effect_new_from_point_vector(definition_index, &position, &forward, global_up3d, 1, 1, 0, 0);
+            effect_new_from_point_vector(definition_index, &position, &forward, global_up3d, _match_all_markers, _effect_deterministic, 0, 0);
             return;
         }
         if (group_tag == 0x6a707421) {

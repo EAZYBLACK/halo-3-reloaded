@@ -1,6 +1,30 @@
 #ifndef GAME_GAME_ENGINE_SPAWN_INFLUENCER_H
 #define GAME_GAME_ENGINE_SPAWN_INFLUENCER_H
 
+// values of s_netgame_goal_influencer::type, s_dynamic_spawn_influencer::type
+enum e_dynamic_spawn_influencer_type
+{
+    _spawn_influencer_type_enemy_forbid = 0,
+    _spawn_influencer_type_enemy_bias,
+    _spawn_influencer_type_ally_bias,
+    _spawn_influencer_type_selected_ally_bias,
+    _spawn_influencer_type_dead_teammate,
+    _spawn_influencer_type_respawn_zone,
+    _spawn_influencer_type_weapon,
+    _spawn_influencer_type_vehicle,
+    _spawn_influencer_type_projectile,
+    _spawn_influencer_type_equipment,
+    _spawn_influencer_type_koth_hill,
+    _spawn_influencer_type_oddball,
+    _spawn_influencer_type_ctf_flag_away,
+    _spawn_influencer_type_territory_ally,
+    _spawn_influencer_type_territory_enemy,
+    _spawn_influencer_type_infection_safe_zone_human,
+    _spawn_influencer_type_infection_safe_zone_zombie,
+    _spawn_influencer_type_vip,
+    k_spawn_influencer_type_count
+};
+
 // Functions defined in tu/blamlibxbox/game_engine_spawn_influencer.cpp.
 
 struct s_dynamic_spawn_influencer_collection;

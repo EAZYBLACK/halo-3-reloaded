@@ -264,7 +264,7 @@ extern "C" long levels_get_campaign_level_count()
         c_data_iterator<s_campaign_datum> iterator;
         iterator.begin(g_level_globals.campaigns);
         while (iterator.next()) {
-            if (iterator.get_datum()->campaign_id == 1) {
+            if (iterator.get_datum()->campaign_id == _campaign_id_default) {
                 s_campaign_datum *campaign = iterator.get_datum();
                 for (long index = 0; index < 64; index++) {
                     if (campaign->map_ids[index] != 0 && campaign->map_ids[index] != -1) {
@@ -351,7 +351,7 @@ extern "C" bool levels_legendary_dlc_maps_available()
         for (long entry_index = 0; entry_index < NUMBEROF(g_network_configuration.map_list); entry_index++) {
             const s_map_information *entry = &g_network_configuration.map_list[entry_index];
             if (entry->map_id == map_ids[index]) {
-                if (entry->dlc_pack == 2)
+                if (entry->dlc_pack == _dlc_pack_legendary)
                     return true;
                 break;
             }
@@ -466,7 +466,7 @@ extern "C" char *levels_path_find_dlc_level_datum(const char *original_dlc_path,
         s_level_datum map;
         bool map_found = false;
         if (levels_path_find_dlc_map_id(original_dlc_path, -1, g_level_globals.multiplayer_levels, &map) ||
-            levels_path_find_dlc_map_id(original_dlc_path, 1, g_level_globals.campaign_levels, &map))
+            levels_path_find_dlc_map_id(original_dlc_path, _campaign_id_default, g_level_globals.campaign_levels, &map))
             map_found = true;
         if (map_found) {
             strncpy(out_level_datum, map.scenario_file, 256);

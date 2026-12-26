@@ -116,8 +116,8 @@ void sound_cache_new(void)
     globals->cache_sounds = data_new("xbox sound", 512, sizeof(s_cache_sound_datum), 0, &g_runtime_state_allocation);
     globals->cache = lruv_new("xbox sound cache", 512, 14, 512, 0, sound_cache_delete_block_proc,
         sound_cache_locked_block_proc, 0, &g_runtime_state_allocation, -1);
-    globals->cache->hole_algorithm = 2;
-    globals->base_address = ::_physical_memory_malloc((memory_stage)1, (char const *)(0), 0x800000, 0, (char const *)(0), -1);
+    globals->cache->hole_algorithm = _lruv_hole_algorithm_blend;
+    globals->base_address = ::_physical_memory_malloc(_memory_stage_game_initialize, (char const *)(0), 0x800000, 0, (char const *)(0), -1);
 }
 
 
@@ -234,7 +234,7 @@ extern "C" long cache_file_read_single_request_synchronous(c_asynchronous_io_are
             if (read_iterator)
                 read_iterator->read_progress(0, true);
         }
-        result = marker.get_io_status() == 1 ? 0 : 2;
+        result = marker.get_io_status() == _asynchronous_io_success ? 0 : 2;
         *in_out_total_load_size += read_iterator ? marker.unaligned_requested_size : xbox_sound_cache_align_size(marker.unaligned_requested_size);
     } else {
         result = 5;

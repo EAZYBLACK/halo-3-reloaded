@@ -282,7 +282,7 @@ void c_ui_view::render()
         window_bounds.x1 = 640;
         window_bounds.y1 = 480;
     }
-    user_interface_render(-1, -1, 4, &window_bounds, m_render_surface, m_is_screenshot);
+    user_interface_render(-1, -1, _console_window, &window_bounds, m_render_surface, m_is_screenshot);
 }
 
 // @address 0x464cf0 ?initialize_for_new_map@s_render_game_state@@SAXXZ

@@ -16,13 +16,28 @@ struct s_game_engine_miscellaneous_options_definition;
 struct s_game_engine_respawn_options_definition;
 struct s_game_engine_social_options_definition;
 struct s_game_engine_map_override_options_definition;
-enum e_team_changing_type { _team_changing_enabled = 1 };
+enum e_team_changing_type
+{
+    _team_changing_disabled = 0,
+    _team_changing_enabled,
+    _team_changing_balancing_only,
+    k_number_of_team_changing_type_settings
+};
 
 // Option classes shared by every game-engine base variant.
 // game/game_engine_traits.cpp rather than a header; this leaf isolates the variant classes.
 class c_game_engine_miscellaneous_options
 {
 public:
+    // values of s_game_engine_miscellaneous_options_definition::round_reset
+    enum e_round_reset
+    {
+        _reset_nothing = 0,
+        _reset_players_only,
+        _reset_everything,
+        k_number_of_round_reset_options
+    };
+
     void initialize();
     void set(const c_game_engine_miscellaneous_options *options, bool force);
     void set(const s_game_engine_miscellaneous_options_definition *definition);

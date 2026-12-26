@@ -101,7 +101,7 @@
 
 
 #define UNIT_PAD(a, b) char pad_##a[(b) - (a)]
-enum { k_maximum_teams = 8, k_ctf_flag_count = 9 };
+enum { k_ctf_flag_count = 9 };
 
 /* ---- data arrays ---------------------------------------------------------- */
 
@@ -164,7 +164,7 @@ struct s_ctf_object_datum {
 static __forceinline long game_engine_next_active_team(long input_team_index)
 {
     long result = -1;
-    for (long i = input_team_index + 1; i < k_maximum_teams; i++) {
+    for (long i = input_team_index + 1; i < k_multiplayer_team_count; i++) {
         if (TEST_BIT(game_engine_globals->active_teams, i)) {
             result = i;
             break;
@@ -379,7 +379,7 @@ void c_ctf_engine::emit_object_returned_event(long object_id, bool returned_by_p
 void c_ctf_engine::player_activated(long player_index) const
 {
     player_datum *player = ctf_player_get(player_index);
-    if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 8 && game_engine_get_round() == 0) {
+    if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_multiplayer_team_count && game_engine_get_round() == 0) {
         emit_game_start_event(player_index);
         if (side_switch_ctf())
             side_switch_ctf_generate_side_event(player_index);
@@ -442,7 +442,7 @@ void c_ctf_engine::process_player_holding_object(long player_index, long object_
             player_score(player_index, flag_team);
             flag_reset(weapon_index, false);
             initialize_object_data(object_id);
-            if (ctf_variant->m_respawn != 0) {
+            if (ctf_variant->m_respawn.get() != _respawn_normal) {
                 c_player_in_game_iterator iterator;
                 iterator.begin();
                 while (iterator.next()) {
@@ -450,9 +450,9 @@ void c_ctf_engine::process_player_holding_object(long player_index, long object_
                     if ((other->flags & 2) == 0 && (other->flags & 1) && other->unit_index == NONE) {
                         bool respawn = false;
                         switch (ctf_variant->m_respawn) {
-                        case 1: if (other->configuration.host.team_index == player->configuration.host.team_index) respawn = true; break;
-                        case 2: if (other->configuration.host.team_index != player->configuration.host.team_index) respawn = true; break;
-                        case 3: respawn = true; break;
+                        case _respawn_on_friendly_capture: if (other->configuration.host.team_index == player->configuration.host.team_index) respawn = true; break;
+                        case _respawn_on_enemy_capture: if (other->configuration.host.team_index != player->configuration.host.team_index) respawn = true; break;
+                        case _respawn_on_any_capture: respawn = true; break;
                         }
                         if (respawn)
                             player_force_spawn(iterator.get_index());
@@ -681,7 +681,7 @@ void c_ctf_engine::assemble_spawn_influencers_for_player(long player_index, s_ne
         long weapon_index = -1;
         bool flag_is_away = team_flag_is_away((e_multiplayer_team_designator)team, &weapon_index);
         if (flag_is_away && weapon_index != -1) {
-            influencers[*in_out_count].type = 12;
+            influencers[*in_out_count].type = _spawn_influencer_type_ctf_flag_away;
             influencers[*in_out_count].object_index = weapon_index;
             *in_out_count = *in_out_count + 1;
             if (*in_out_count == 16)
@@ -694,7 +694,7 @@ long c_ctf_engine::compare_teams(e_game_team team_a, e_game_team team_b) const
 {
     long result = 0;
     if (::game_engine_is_team_active(team_a) && ::game_engine_is_team_active(team_b))
-        result = game_results_statistic_get_current(-1, team_b, 16) - game_results_statistic_get_current(-1, team_a, 16);
+        result = game_results_statistic_get_current(-1, team_b, _game_results_statistic_ctf_flag_grabs) - game_results_statistic_get_current(-1, team_a, _game_results_statistic_ctf_flag_grabs);
     return result;
 }
 // @address 0x2fa448 ?multiplayer_weapon_register@c_ctf_engine@@UBAXJ@Z
@@ -702,7 +702,7 @@ static __forceinline void game_engine_ctf_flag_update_color(long weapon_index)
 {
     s_ctf_object_datum *weapon = ctf_object_get(weapon_index);
     if (weapon->multiplayer_weapon_identifier != -1) {
-        long team = (weapon->multiplayer_weapon_identifier >= 0 && weapon->multiplayer_weapon_identifier < k_maximum_teams) ?
+        long team = (weapon->multiplayer_weapon_identifier >= 0 && weapon->multiplayer_weapon_identifier < k_multiplayer_team_count) ?
             weapon->multiplayer_weapon_identifier : -1;
         real_rgb_color color = network_get_team_color((e_game_team)team);
         object_set_base_change_color_by_index(weapon_index, 0, &color);
@@ -949,7 +949,7 @@ void c_ctf_engine::submit_nav_points(long user_index, long named_player_index) c
 
     if (game_engine_in_round())
     {
-        for (long team_index = 0; team_index < k_maximum_teams; ++team_index)
+        for (long team_index = 0; team_index < k_multiplayer_team_count; ++team_index)
         {
             const s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get((short)team_index);
             if (tracker != 0 && tracker->owner_player_index == NONE)
@@ -1140,7 +1140,7 @@ void player_score(long player_index, e_game_team scored_upon_team_index)
             (e_game_team)ctf_player_get(player_index)->configuration.host.team_index,
             _game_results_statistic_ctf_flag_scores, 1);
         int medal_data = 0;
-        ::game_engine_award_medal(51, datum_index_to_absolute_index(player_index), player_index, NONE, (int *)(&medal_data));
+        ::game_engine_award_medal(_game_results_medal_ctf_flag_captured, datum_index_to_absolute_index(player_index), player_index, NONE, (int *)(&medal_data));
     }
     s_game_engine_event_data event;
     game_engine_ctf_initialize_event(3, 6, &event);
@@ -1398,7 +1398,7 @@ bool c_ctf_engine::verify_state() const
                     needs_update = true;
                 } else {
                     long parent_index = ctf_object_get(tracker->weapon_index)->parent_object_index;
-                    if (parent_index == NONE || ctf_object_get(parent_index)->identifier.get_type() == 0)
+                    if (parent_index == NONE || ctf_object_get(parent_index)->identifier.get_type() == _object_type_biped)
                         needs_update = true;
                 }
                 if (needs_update) {
@@ -1543,7 +1543,7 @@ void c_ctf_engine::update() const
             }
         }
         if (!game_engine_ctf_is_predicted() && side_switch_ctf() &&
-            ctf_globals_get()->defensive_team_index >= 0 && ctf_globals_get()->defensive_team_index < 8 &&
+            ctf_globals_get()->defensive_team_index >= 0 && ctf_globals_get()->defensive_team_index < k_multiplayer_team_count &&
             !::game_engine_is_team_active((e_game_team)ctf_globals_get()->defensive_team_index))
             game_engine_end_round_with_winner(-1, false, _game_engine_round_end_ctf_sides);
     }
@@ -1567,7 +1567,7 @@ void c_ctf_engine::player_killed_player(long killing_player_index, long killing_
                     _game_results_statistic_ctf_flag_carrier_kills, 1);
                 if (get_type() == _game_engine_type_ctf) {
                     int time_message_data = 0;
-                    ::game_engine_award_medal(52, killer_absolute_index, killing_player_index, victim_index,
+                    ::game_engine_award_medal(_game_results_medal_ctf_flag_player_kill_carrier, killer_absolute_index, killing_player_index, victim_index,
                         (int *)(&time_message_data));
                 }
             }
@@ -1575,7 +1575,7 @@ void c_ctf_engine::player_killed_player(long killing_player_index, long killing_
         if (game_engine_get_carried_multiplayer_weapon_index(killing_player_index, 1) != -1) {
             if (get_type() == _game_engine_type_ctf) {
                 int time_message_data = 0;
-                ::game_engine_award_medal(53, (unsigned short)killing_player_index, killing_player_index,
+                ::game_engine_award_medal(_game_results_medal_ctf_flag_carrier_kill_player, (unsigned short)killing_player_index, killing_player_index,
                     victim_index, (int *)(&time_message_data));
             }
         }

@@ -25,6 +25,18 @@ extern "C" const char k_file_share_keyboard_task_name[];
 class c_gui_start_menu_hq_service_record_file_share_item_selected : public c_gui_screen_widget
 {
 public:
+    // values of c_gui_start_menu_hq_service_record_file_share_item_selected::m_prepare_to_download_state
+    enum e_prepare_to_download_state
+    {
+        _prepare_to_download_state_none = 0,
+        _prepare_to_download_state_enumerating_friends_for_download,
+        _prepare_to_download_state_enumerating_friends_for_preview,
+        _prepare_to_download_state_download_running,
+        _prepare_to_download_state_preview_running,
+        _prepare_to_download_state_waiting_on_dialog,
+        _prepare_to_download_state_waiting_on_vkeyboard
+    };
+
     __forceinline c_gui_start_menu_hq_service_record_file_share_item_selected(long name) :
         c_gui_screen_widget(name),
         m_deleter(),

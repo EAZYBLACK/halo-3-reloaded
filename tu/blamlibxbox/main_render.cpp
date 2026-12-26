@@ -174,6 +174,7 @@ public:
 #include "bitmaps/bitmap_group_definitions.h"
 #include "bitmaps/bitmap_data.h"
 #include "bitmaps/bitmap_hardware_resource.h"
+#include "game/director_perspective_types.h"
 extern "C" {
 #include "multithreading/interlocked_slist.h"
 #include "multithreading/interlocked_slist_push.h"
@@ -913,7 +914,7 @@ extern "C" unsigned char main_render_test_loading_buttons(void)
     float first_button_amount;
     char buttons_held;
     buttons_held = 0;
-    if (game_time_get_holiday() == 9) {
+    if (game_time_get_holiday() == _game_time_holiday_christmas) {
         first_button_amount = (&input_abstraction_globals.input_state[0].abstract_gamepad_buttons[8])->down_amount();
         if (first_button_amount > 0.0f && (&input_abstraction_globals.input_state[0].abstract_gamepad_buttons[9])->down_amount() > 0.0f)
             buttons_held = 1;
@@ -1009,7 +1010,7 @@ void c_fullscreen_view::render()
     rectangle2d title_safe_bounds;
     rectangle2d render_bounds;
     interface_get_current_display_settings(&display_bounds, &title_safe_bounds, &render_bounds, NULL);
-    user_interface_render(-1, -1, 4, &render_bounds, 1, false);
+    user_interface_render(-1, -1, _console_window, &render_bounds, 1, false);
 }
 
 
@@ -1061,7 +1062,7 @@ void main_render_pregame(e_main_pregame_frame pregame_frame_type, const char *pr
         draw_text = false;
     if (draw_text)
         render_fullscreen_text(&style, main_render_pregame_frame_has_text(pregame_frame_type));
-    if (pregame_frame_type == 1)
+    if (pregame_frame_type == _main_pregame_frame_normal)
     {
         view.render();
         if (main_render_bink_active())
@@ -1263,7 +1264,7 @@ void c_main_render_demand_callback::demand_callback(long priority, c_tag_resourc
                 long user_index = iterator.get_user_index();
                 if (user_index != -1) {
                     long unit_index = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
-                    if (unit_index != -1 && tls_director_globals()->director_info[user_index].perspective == 0) {
+                    if (unit_index != -1 && tls_director_globals()->director_info[user_index].perspective == _director_perspective_first_person) {
                         s_first_person_render_info render_info;
                         main_render_first_person_get_render_info(user_index, &render_info);
                         for (long weapon_index = 0; weapon_index < 2; weapon_index++)
@@ -1510,7 +1511,7 @@ static __forceinline bool main_render_async_available(c_tag_resource_page_table 
 {
     return table->m_pending_resource_requests->actual_count < table->m_pending_resource_requests->maximum_count;
 }
-static __forceinline bool main_render_datum_has_state(const c_tag_resource_control_datum &datum) { return datum.m_resource_datum->m_state != 0; }
+static __forceinline bool main_render_datum_has_state(const c_tag_resource_control_datum &datum) { return datum.m_resource_datum->m_state != _tag_resource_control_state_unready; }
 static __forceinline bool main_render_control_active(s_tag_resource_control_datum *data)
 {
     return (data->m_flags & 2) != 0 || (data->m_flags & 4) != 0;
@@ -1552,7 +1553,7 @@ extern "C" void tag_resource_cache_controller_demand_resource(c_tag_resource_cac
             || main_render_async_available(controller->m_resource_page_table->m_page_table)))
     {
         if (!data->m_state)
-            data->m_state = 1;
+            data->m_state = _tag_resource_control_state_reserved;
         controller->m_resource_page_table->m_page_table->demand_page(data->page_handle, page_io_listener);
         *out_allocation_succeeded = !main_render_page_is_idle(controller, data->page_handle);
     }

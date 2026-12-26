@@ -475,9 +475,9 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
 {
     bool handled = false;
     long component = message->m_component;
-    if (message->m_event_type == 13)
+    if (message->m_event_type == _event_type_button_press)
     {
-        if (component == 2)
+        if (component == _controller_component_button_x)
         {
             c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, m_category);
             if (list)
@@ -519,14 +519,14 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
             }
             handled = true;
         }
-        else if (component == 4 || component == 5)
+        else if (component == _controller_component_button_right_shoulder || component == _controller_component_button_left_shoulder)
         {
             c_gui_data *categories = gui_screen_sandbox_menu_find_data(this, _string_id_gui__categories_datasource);
             if (categories)
             {
                 long original = m_category;
                 long handle = gui_data_find_element_handle_from_string_id_value((c_gui_data *)categories, 668, original);
-                if (component == 4)
+                if (component == _controller_component_button_right_shoulder)
                 {
                     long next = categories->get_next_element_handle(handle);
                     handle = next != -1 ? next : categories->get_first_element_handle();
@@ -587,7 +587,7 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
                         unsigned int count = 8;
                         do { *p++ = 0; } while (--count);
                     }
-                    action.type = 0;
+                    action.type = _sandbox_event_create_object;
                     action.object_definition_index = object.object_definition_index;
                     action.player_absolute_index = player_index & 0xffff;
                     s_sandbox_globals *sandbox = &globals->sandbox;
@@ -598,7 +598,7 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
             handled = true;
             local_last_selected_category = m_category;
             local_last_selected_element_handle = list_item_widget->get_element_handle();
-            transition_out_with_transition_type(0, _screen_transition_type_normal);
+            transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         }
     }
     return handled;
@@ -929,12 +929,12 @@ bool c_sandbox_budget_summary_screen_widget::handle_global_messages(const c_cont
     if (!g_window_manager.get_responding_screen_in_window(gui_screen_sandbox_menu_message_controller(message),
         gui_screen_sandbox_menu_message_window(message)) &&
         game_in_progress() && tls_game_globals()->options.game_mode == 2 && !game_is_playback() &&
-        game_engine_in_round() && message->m_event_type == 13 &&
-        (message->m_component == 1 || message->m_component == 2))
+        game_engine_in_round() && message->m_event_type == _event_type_button_press &&
+        (message->m_component == _controller_component_button_b || message->m_component == _controller_component_button_x))
     {
         e_window_index window = gui_screen_sandbox_menu_message_window(message);
         const c_game_engine *engine = current_game_engine();
-        if (engine && engine->get_type() == 5)
+        if (engine && engine->get_type() == _game_engine_type_sandbox)
         {
             const c_controller_interface *controller = controller_get(gui_screen_sandbox_menu_message_controller(message));
             if (controller)
@@ -949,7 +949,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_global_messages(const c_cont
                     long editor_index = -1;
                     if (game_engine_is_player_in_edit_mode(player, &object_index, &editor_index))
                     {
-                        if (message->m_component == 2)
+                        if (message->m_component == _controller_component_button_x)
                         {
                             c_message *load = 0;
 #ifdef HALO3_64BIT
@@ -1103,7 +1103,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
             action.object_definition_index = quota->object_definition_index;
             action.quota_min = quota->minimum_count;
             action.quota_max = quota->maximum_count;
-            action.type = 6;
+            action.type = _sandbox_event_edit_budget;
             action.player_absolute_index = player_index & 0xffff;
             switch (name)
             {

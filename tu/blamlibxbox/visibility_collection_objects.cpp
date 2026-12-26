@@ -196,7 +196,7 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
             if (alphas.model_alpha != 0)
             {
                 bool add = get_collection_type() == _visibility_collection_type_camera ||
-                    ((object_datum *)object_get_and_verify_type(object_index, -1))->object_identifier.get_source() != 4;
+                    ((object_datum *)object_get_and_verify_type(object_index, -1))->object_identifier.get_source() != _object_source_sky;
                 if (add)
                     c_visibility_collection::add_root_object(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
                         m_input->player_window_index, lit, shadow, fully_contained, -1, alphas, get_collection_type() == _visibility_collection_type_camera, true,
@@ -499,7 +499,7 @@ void c_visibility_collection::collect_objects_and_lights_from_regions()
                 if (!TEST_BIT(payload->object_visibility_cull_flags, _object_payload_visibility_invisible_bit))
                 {
                     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, -1);
-                    bool sky_object = object->object_identifier.get_source() == 4;
+                    bool sky_object = object->object_identifier.get_source() == _object_source_sky;
                     if (!sky_object)
                     {
                         object_try_and_add_to_collection(object_index, cluster_index, payload);

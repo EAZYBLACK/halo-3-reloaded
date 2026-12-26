@@ -33,6 +33,48 @@ protected:
     virtual long get_game_engine_name_string_id() const;
     virtual long get_game_engine_default_description_string_id() const;
 public:
+    // values of c_game_engine_infection_variant::m_initial_zombie_count
+    enum e_infection_initial_zombie_count_settings
+    {
+        _infection_initial_zombie_count_25_percent = 0,
+        _infection_initial_zombie_count_50_percent,
+        _infection_initial_zombie_count_1,
+        _infection_initial_zombie_count_2,
+        _infection_initial_zombie_count_3,
+        _infection_initial_zombie_count_4,
+        _infection_initial_zombie_count_5,
+        _infection_initial_zombie_count_6,
+        _infection_initial_zombie_count_7,
+        _infection_initial_zombie_count_8,
+        _infection_initial_zombie_count_9,
+        _infection_initial_zombie_count_10,
+        _infection_initial_zombie_count_11,
+        _infection_initial_zombie_count_12,
+        _infection_initial_zombie_count_13,
+        _infection_initial_zombie_count_14,
+        _infection_initial_zombie_count_15,
+        k_number_of_infection_initial_zombie_count_settings
+    };
+
+    // values of c_game_engine_infection_variant::m_next_zombie
+    enum e_infection_next_zombie_settings
+    {
+        _infection_next_zombie_winner = 0,
+        _infection_next_zombie_chump,
+        _infection_next_zombie_unchanged,
+        _infection_next_zombie_random,
+        k_number_of_infection_next_zombie_settings
+    };
+
+    // values of c_game_engine_infection_variant::m_safe_havens
+    enum e_infection_safe_havens_settings
+    {
+        _infection_safe_havens_off = 0,
+        _infection_safe_havens_sequential,
+        _infection_safe_havens_random,
+        k_number_of_infection_safe_havens_settings
+    };
+
     virtual void initialize();
     virtual void validate();
     virtual void encode(c_bitstream *packet) const;

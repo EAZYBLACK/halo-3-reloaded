@@ -1233,7 +1233,7 @@ bool find_assignment(short objective_index, short first_task_index, short task_c
                         valid_task = false;
                     else if (task->maximum_count > 0 && info->original_number + current_count + squad->current_non_swarm_count > task->maximum_count)
                     {
-                        if (task->filter_type == 1 && ((unsigned short)task->filter_flags & 1U) &&
+                        if (task->filter_type == _objective_filter_leader && ((unsigned short)task->filter_flags & 1U) &&
                             squad->highest_rank > info->highest_rank && current_count + squad->current_non_swarm_count <= task->maximum_count)
                             valid_task = true;
                         else
@@ -1777,7 +1777,7 @@ void finalize_task_change(long squad_index)
     {
         s_task_record *record = objective_get_task_record(objective_index_unsigned, task_index_unsigned);
         squad->follow_target_unit_index = NONE;
-        if (task->follow_type == 1)
+        if (task->follow_type == _task_follow_player)
             calculate_dynamic_areas(squad_index, &task->areas, task->follow_radius);
 
         s_pureform_distribution *distribution = NULL;
@@ -2186,7 +2186,7 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
  }
  if(result && task->filter_type>=_objective_filter_vehicle && task->filter_type<=_objective_filter_mongoose) {
   result=test_vehicle_filter(squad_index,task,task_info,task_record,highest_rank,already_part_this_task);
- } else if(result && task->filter_type!=0) {
+ } else if(result && task->filter_type!=_objective_filter_none) {
   squad_datum *squad=&((squad_datum *)squad_data->data)[(unsigned short)squad_index];
   switch(task->filter_type) {
   case _objective_filter_leader:
@@ -2200,10 +2200,10 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
   case _objective_filter_no_leader:
    result=highest_rank==-1 || squad->highest_rank<highest_rank;
    break;
-  case 5:
+  case _objective_filter_sighted_player:
    result=(squad->flags & 8)!=0;
    break;
-  case 6:
+  case _objective_filter_sighted_enemy:
    result=(squad->flags & 16)!=0;
    break;
   case _objective_filter_strength_above_25:

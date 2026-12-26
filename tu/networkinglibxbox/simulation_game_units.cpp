@@ -109,6 +109,7 @@
 #include "game/game_types.h"
 #include "units/unit_facing.h"
 #include "units/unit_seat_flags.h"
+#include "effects/effect_deterministic_types.h"
 union real_point3d;
 class c_bitstream;
 union real_rectangle3d;
@@ -1600,7 +1601,7 @@ bool c_simulation_unit_melee_clang_event_definition::apply_game_event(long refer
     bool result = false;
     long definition_index = event_data->clang_effect_index;
     if (tag_try_and_get_unsafe('effe', definition_index)) {
-        effect_new_from_point_vector(definition_index, &event_data->position, &event_data->forward, global_up3d, 1, 1, NULL, NULL);
+        effect_new_from_point_vector(definition_index, &event_data->position, &event_data->forward, global_up3d, _match_all_markers, _effect_deterministic, NULL, NULL);
         result = true;
     }
     return result;

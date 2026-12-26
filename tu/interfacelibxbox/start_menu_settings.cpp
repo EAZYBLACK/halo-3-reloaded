@@ -602,7 +602,7 @@ extern "C" void gui_start_menu_hq_screenshots_update_screenshot_preview_images(c
                 c_gui_widget *last = 0;
                 while (child)
                 {
-                    if (child->get_type() == 5)
+                    if (child->get_type() == _gui_list_item)
                         last = child;
                     child = child->get_next();
                 }
@@ -669,15 +669,15 @@ bool c_gui_start_menu_hq_screenshots::handle_controller_input_message(const c_co
 {
     bool handled = false;
     c_gui_widget *list = get_child_widget(_gui_list, _string_id_gui__screenshots_list);
-    if (message->get_event_type() == 13)
+    if (message->get_event_type() == _event_type_button_press)
     {
         switch (message->get_component())
         {
-        case 1:
+        case _controller_component_button_b:
             close_current_subpane();
             handled = true;
             break;
-        case 2:
+        case _controller_component_button_x:
             if (m_screenshots_handler != 0 && m_screenshots_handler->m_screenshots_handler_task != _screenshots_handler_task_enumerate)
             {
                 c_gui_list_item_widget *item = (c_gui_list_item_widget *)gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(
@@ -1151,7 +1151,7 @@ static __forceinline bool start_menu_settings_request_type_is_passive(short type
 
 __forceinline void c_start_menu_settings_appearance::cancel_service_tag_request()
 {
-    if (m_virtual_keyboard_task->get_task_state() == 4)
+    if (m_virtual_keyboard_task->get_task_state() == _overlapped_task_state_succeeded)
         set_service_tag((e_controller_index)m_virtual_keyboard_task->m_controller_index,
             m_virtual_keyboard_task->get_keyboard_results());
     m_virtual_keyboard_task->reset();
@@ -1162,7 +1162,7 @@ __forceinline void c_start_menu_settings_appearance::cancel_service_tag_request(
 void c_start_menu_settings_appearance::update(unsigned long current_milliseconds)
 {
     c_virtual_keyboard_task *request = m_virtual_keyboard_task;
-    if (request && request->m_controller_index >= 0 && request->m_controller_index < 4)
+    if (request && request->m_controller_index >= 0 && request->m_controller_index < k_number_of_controllers)
     {
         if (!start_menu_settings_request_type_is_passive(request->get_task_state()))
             cancel_service_tag_request();
