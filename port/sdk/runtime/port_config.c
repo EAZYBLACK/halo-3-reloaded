@@ -149,6 +149,9 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
       "split-screen graphics quality: 0 (original console reductions) or 1 (full single-player quality)" },
     { k_section_display, "splitscreen_symmetric_hud", "HALO3_SPLITSCREEN_SYMMETRIC_HUD", k_kind_flag, 1, 0, 0, 0, "1",
       "split-screen HUD margins: 0 (retail TV overscan) or 1 (symmetric margins in each player's view)" },
+    { k_section_display, "splitscreen_hud_shapes", "HALO3_SPLITSCREEN_HUD_SHAPES", k_kind_flag, 1, 0, 0, 0, "0",
+      "split-screen HUD: 0 (original, stretched to fill each player's view) or 1 (its single-player shape, centered in\n"
+      "each view; best on ultrawide displays)" },
     { k_section_display, "splitscreen_layout", "HALO3_SPLITSCREEN_LAYOUT", k_kind_choice, 1, 0, 0, k_splitscreen_layouts, "stacked",
       "two-player split-screen: stacked (original, one view above the other), side_by_side, or auto (side by side\n"
       "on displays wider than 16:9)" },
@@ -292,7 +295,8 @@ static int exported(int setting)
            setting != PORT_SETTING_MATERIAL_DETAIL &&
            setting != PORT_SETTING_SHADOW_RES && setting != PORT_SETTING_SHADOW_QUALITY &&
            setting != PORT_SETTING_AMBIENT_OCCLUSION && setting != PORT_SETTING_REFLECTIONS &&
-           setting != PORT_SETTING_SPLITSCREEN_QUALITY && setting != PORT_SETTING_SPLITSCREEN_LAYOUT &&
+           setting != PORT_SETTING_SPLITSCREEN_QUALITY && setting != PORT_SETTING_SPLITSCREEN_HUD_SHAPES &&
+           setting != PORT_SETTING_SPLITSCREEN_LAYOUT &&
            setting != PORT_SETTING_SPLITSCREEN_SYMMETRIC_HUD && setting != PORT_SETTING_FIELD_OF_VIEW &&
            setting != PORT_SETTING_EXTENDED_COLORS && setting != PORT_SETTING_MAIN_MENU_SCENE &&
            setting != PORT_SETTING_CROSSHAIR_POSITION && setting != PORT_SETTING_MIC_DEVICE &&
@@ -1733,6 +1737,7 @@ PORT_MS_ABI unsigned int port_config_reflections(void) { return quality_settings
 
 PORT_MS_ABI int port_config_splitscreen_full_quality(void) { return flag_now(PORT_SETTING_SPLITSCREEN_QUALITY, 1); }
 PORT_MS_ABI unsigned int port_config_splitscreen_layout(void) { return quality_settings_now()[4]; }
+PORT_MS_ABI int port_config_splitscreen_hud_shapes(void) { return flag_now(PORT_SETTING_SPLITSCREEN_HUD_SHAPES, 0); }
 PORT_MS_ABI int port_config_splitscreen_symmetric_hud(void) { return flag_now(PORT_SETTING_SPLITSCREEN_SYMMETRIC_HUD, 1); }
 
 PORT_MS_ABI int port_config_extended_colors(void) { return flag_now(PORT_SETTING_EXTENDED_COLORS, 0); }

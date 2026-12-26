@@ -228,6 +228,17 @@
       "defaults": { "display/splitscreen_layout": "stacked" }
     },
     {
+      "id": "splitscreen_hud_shapes",
+      "label": "Split-screen HUD shapes",
+      "group": "Display",
+      "help": "Natural keeps the HUD's single-player shape, centered in each player's view. Best on ultrawide displays.",
+      "choices": [
+        { "label": "Original", "set": { "display/splitscreen_hud_shapes": "0" } },
+        { "label": "Natural", "set": { "display/splitscreen_hud_shapes": "1" } }
+      ],
+      "defaults": { "display/splitscreen_hud_shapes": "0" }
+    },
+    {
       "id": "splitscreen_symmetric_hud",
       "label": "Split-screen HUD",
       "group": "Display",

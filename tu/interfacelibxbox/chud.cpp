@@ -986,6 +986,8 @@ extern "C" long chud_get_layout_index(long user_index)
 #if !defined(_XBOX) || defined(__clang__)
     if (splitscreen_side_by_side(player_count))
         player_count = 1; // a full-height view takes the single-player layout
+    else if (widescreen && player_count > 1 && port_config_splitscreen_hud_shapes())
+        player_count = 4; // the HUD of a full-width view takes its centred 16:9 part, as a quarter of the screen does
 #endif
     if (!widescreen) {
         if (player_count > 1) {
@@ -4790,6 +4792,35 @@ extern "C" unsigned char chud_initialize_draw_state(long user_index, float globa
         g_chud_draw_globals.pixel_bounds.y1 =
             (short)((real)g_chud_draw_globals.pixel_bounds.y1 > pixel_y1 ? pixel_y1 : (real)g_chud_draw_globals.pixel_bounds.y1);
     }
+
+#if !defined(_XBOX) || defined(__clang__)
+    if (view->window_count > 1 && port_config_splitscreen_hud_shapes())
+    {
+        // The HUD is authored for a 16:9 view, which is left as it is (but for the pixel or two its size may be off). In a wider
+        // view, keep to the centred 16:9 part.
+        const rectangle2d *window = &rasterizer_camera->window_pixel_bounds;
+        const real stretch = (real)(window->x1 - window->x0) * 9.0f / ((real)(window->y1 - window->y0) * 16.0f);
+        if (stretch < 0.99f || stretch > 1.01f)
+        {
+            rectangle2d *bounds = &g_chud_draw_globals.pixel_bounds;
+            if (stretch > 1.0f)
+            {
+                const real center = 0.5f * (real)(bounds->x0 + bounds->x1);
+                const real half_width = 0.5f * (real)(bounds->x1 - bounds->x0) / stretch;
+                bounds->x0 = (short)(center - half_width);
+                bounds->x1 = (short)(center + half_width);
+            }
+
+            // The layout is stretched over the bounds: make it as wide (or as high) as they are, so both directions have one scale.
+            const real scale_x = (real)(bounds->x1 - bounds->x0) / g_chud_draw_globals.width;
+            const real scale_y = (real)(bounds->y1 - bounds->y0) / g_chud_draw_globals.height;
+            if (scale_x > scale_y)
+                g_chud_draw_globals.width *= scale_x / scale_y;
+            else
+                g_chud_draw_globals.height *= scale_y / scale_x;
+        }
+    }
+#endif
 
     g_chud_draw_globals.curvature_amount = curved_hud ? 0.0f : persistent_user_data->curvature_amount;
     c_curved_hud_test curved_hud_test;
