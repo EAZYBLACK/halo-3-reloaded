@@ -15,13 +15,13 @@ void c_network_message_view_establishment::encode(c_bitstream *packet, long mess
     {
         packet->write_integer("establishment-identifier", message->establishment_identifier, 32);
     }
-    packet->write_bool("has-data", message->signature_exists);
+    packet->write_bool("signature-exists", message->signature_exists);
     if (message->signature_exists)
     {
-        packet->write_integer("data-size", message->signature_size_bytes, 7);
+        packet->write_integer("signature-size", message->signature_size_bytes, 7);
         if (message->signature_size_bytes > 0)
         {
-            packet->write_raw_data("data", message->signature_data, message->signature_size_bytes * 8);
+            packet->write_raw_data("signature-data", message->signature_data, message->signature_size_bytes * 8);
         }
     }
 }
@@ -36,12 +36,12 @@ bool c_network_message_view_establishment::decode(c_bitstream *packet, long mess
         message->establishment_identifier = packet->read_integer("establishment-identifier", 32);
     else
         message->establishment_identifier = -1;
-    message->signature_exists = packet->read_bool("has-data");
+    message->signature_exists = packet->read_bool("signature-exists");
     if (message->signature_exists)
     {
-        message->signature_size_bytes = packet->read_integer("data-size", 7);
+        message->signature_size_bytes = packet->read_integer("signature-size", 7);
         if (message->signature_size_bytes > 0 && message->signature_size_bytes <= 60U)
-            packet->read_raw_data("data", message->signature_data, message->signature_size_bytes * 8);
+            packet->read_raw_data("signature-data", message->signature_data, message->signature_size_bytes * 8);
     }
     success = success && !packet->error_occurred();
     success = success && message->establishment_mode >= 0 && message->establishment_mode < k_simulation_view_establishment_mode_count;

@@ -13,7 +13,7 @@
 // @address 0x45b688 saved_film_decode_function
 extern "C" bool saved_film_decode_function(c_bitstream *packet, s_saved_film_description *record)
 {
-    record->category = packet->read_integer("category", 4);
+    record->category = packet->read_integer("film-category", 4);
     record->campaign_id = packet->read_integer("campaign-id", 32);
     record->map_id = packet->read_integer("map-id", 32);
     record->difficulty = packet->read_integer("difficulty", 2);
@@ -29,7 +29,7 @@ extern "C" bool saved_film_decode_function(c_bitstream *packet, s_saved_film_des
 // @address 0x45b4c0 saved_film_encode_function
 extern "C" void saved_film_encode_function(c_bitstream *packet, const s_saved_film_description *record)
 {
-    packet->write_integer("category", record->category, 4);
+    packet->write_integer("film-category", record->category, 4);
     packet->write_integer("campaign-id", record->campaign_id, 32);
     packet->write_integer("map-id", record->map_id, 32);
     packet->write_integer("difficulty", record->difficulty, 2);

@@ -1304,7 +1304,7 @@ extern "C" bool game_results_statistics_decode(c_bitstream *bitstream, s_integer
     bool success = true;
     for (long index = 0; index < statistics_count; ++index)
     {
-        statistic_updates[index].flag = bitstream->read_bool("flag");
+        statistic_updates[index].flag = bitstream->read_bool("statistic-valid");
         if (statistic_updates[index].flag)
         {
             long value = statistic_definitions[index].minimum_value + bitstream->read_integer("statistic-value", statistic_definitions[index].encoding_bits);
@@ -1354,53 +1354,53 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *bitstream, s
     for (long player_index = 0; player_index < 16; ++player_index)
     {
         s_game_results_player_data_update *player = &incremental_update->players[player_index];
-        player->valid = bitstream->read_bool("exists");
+        player->valid = bitstream->read_bool("player-valid");
         if (player->valid)
         {
-            player->data_valid = bitstream->read_bool("has-definition");
+            player->data_valid = bitstream->read_bool("player-data-valid");
             if (player->data_valid)
             {
                 game_results_decode_player_data(bitstream, &player->data);
             }
             else
             {
-                player->data.exists = bitstream->read_bool("valid");
-                player->data.standing = (signed char)(bitstream->read_integer("standing", 5) - 1);
+                player->data.exists = bitstream->read_bool("player-exists");
+                player->data.standing = (signed char)(bitstream->read_integer("player-standing", 5) - 1);
             }
         }
     }
     for (long team_index = 0; team_index < 16; ++team_index)
     {
         s_game_results_team_data_update *team = &incremental_update->teams[team_index];
-        team->valid = bitstream->read_bool("exists");
+        team->valid = bitstream->read_bool("team-valid");
         if (team->valid)
         {
-            team->data_valid = bitstream->read_bool("has-identifier");
+            team->data_valid = bitstream->read_bool("team-data-valid");
             if (team->data_valid)
             {
                 game_results_read_bytes(bitstream, team->data, 32);
             }
             else
             {
-                team->flag = bitstream->read_bool("flag");
-                team->standing = (signed char)(bitstream->read_integer("standing", 5) - 1);
-                team->final_score = (short)game_results_read_signed_integer(bitstream, "score", 16);
+                team->exists = bitstream->read_bool("team-exists");
+                team->standing = (signed char)(bitstream->read_integer("team-standing", 5) - 1);
+                team->score = (short)game_results_read_signed_integer(bitstream, "team-score", 16);
             }
         }
     }
     for (long player_index = 0; player_index < 16; ++player_index)
     {
         s_game_results_player_statistics_update *player = &incremental_update->player_statistics[player_index];
-        player->valid = bitstream->read_bool("exists");
+        player->valid = bitstream->read_bool("player-valid");
         if (player->valid)
         {
-            player->statistics_valid = bitstream->read_bool("statistics-valid");
+            player->statistics_valid = bitstream->read_bool("player-statistics-valid");
             if (player->statistics_valid)
                 success = success && game_results_statistics_decode(bitstream, player->statistics, 51, g_game_results_statistic_definitions, 51);
-            player->medals_valid = bitstream->read_bool("statistics-58-valid");
+            player->medals_valid = bitstream->read_bool("player-medals-valid");
             if (player->medals_valid)
                 success = success && game_results_statistics_decode(bitstream, player->medals, 58, g_game_results_medal_statistic_definitions, 58);
-            player->achievements_valid = bitstream->read_bool("statistics-49-valid");
+            player->achievements_valid = bitstream->read_bool("player-achievements-valid");
             if (player->achievements_valid)
                 success = success && game_results_statistics_decode(bitstream, player->achievements, 49, g_game_results_achievement_statistic_definitions, 49);
             for (long damage_index = 0; damage_index < 61; ++damage_index)
@@ -1408,7 +1408,7 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *bitstream, s
                 s_game_results_damage_statistics *damage = &player->damage[damage_index];
                 s_integer_statistic *values = damage->statistics;
                 bool &active = game_results_packet_damage_active(values);
-                active = bitstream->read_bool("active");
+                active = bitstream->read_bool("player-damage");
                 if (active)
                     success = success && game_results_statistics_decode(bitstream, values, 5, g_game_results_damage_statistic_definitions, 5);
             }
@@ -1419,7 +1419,7 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *bitstream, s
         for (long opponent_index = 0; opponent_index < 16; ++opponent_index)
         {
             s_game_results_player_vs_player_statistics_update *statistics = &incremental_update->player_vs_player[player_index][opponent_index];
-            statistics->valid = bitstream->read_bool("valid");
+            statistics->valid = bitstream->read_bool("player-vs-player-valid");
             if (statistics->valid)
                 success = success &&
                     game_results_statistics_decode(
@@ -1429,23 +1429,23 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *bitstream, s
     for (long team_index = 0; team_index < 16; ++team_index)
     {
         s_game_results_team_statistics_update *statistics = &incremental_update->team_statistics[team_index];
-        statistics->valid = bitstream->read_bool("valid");
+        statistics->valid = bitstream->read_bool("team-valid");
         if (statistics->valid)
             success = success && game_results_statistics_decode(bitstream, statistics->statistics, 51, g_game_results_statistic_definitions, 51);
     }
     for (long machine_index = 0; machine_index < 16; ++machine_index)
     {
         s_game_results_machine_data_update *machine = &incremental_update->machines[machine_index];
-        machine->valid = bitstream->read_bool("valid");
+        machine->valid = bitstream->read_bool("machine-valid");
         if (machine->valid)
         {
             game_results_read_bytes(bitstream, machine->identifier, 48);
-            machine->exists = bitstream->read_bool("exists");
-            machine->connected_to_host = bitstream->read_bool("connected");
-            machine->initial_host = bitstream->read_bool("initial-host");
-            machine->host = bitstream->read_bool("host");
-            machine->voluntary_quit = bitstream->read_bool("voluntary-quit");
-            bitstream->read_raw_data("bandwidth-estimate", machine->bandwidth_events, 80);
+            machine->exists = bitstream->read_bool("machine-exists");
+            machine->connected_to_host = bitstream->read_bool("machine-connected");
+            machine->initial_host = bitstream->read_bool("machine-initial-host");
+            machine->host = bitstream->read_bool("machine-host");
+            machine->voluntary_quit = bitstream->read_bool("machine-voluntary-quit");
+            bitstream->read_raw_data("machine-bandwidth-estimate", machine->bandwidth_events, 80);
         }
     }
     return success && !bitstream->error_occurred();
@@ -1661,9 +1661,9 @@ void game_results_apply_incremental_update(s_game_results_incremental *current_s
         s_game_results_team_data *team = &current_state->teams.team[index];
         if (team_update->valid)
         {
-            team->exists = team_update->flag;
+            team->exists = team_update->exists;
             team->standing = team_update->standing;
-            team->score = team_update->final_score;
+            team->score = team_update->score;
             if (team_update->data_valid)
                 *team = *(const s_game_results_team_data *)team_update->data;
         }
@@ -1786,9 +1786,9 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
         if (memcmp(team, previous_team, sizeof(s_game_results_team_data)) != 0)
         {
             team_update->valid = true;
-            team_update->flag = team->exists;
+            team_update->exists = team->exists;
             team_update->standing = team->standing;
-            team_update->final_score = team->score;
+            team_update->score = team->score;
             s_game_results_team_data test_team = *previous_team;
             test_team.exists = team->exists;
             test_team.standing = team->standing;

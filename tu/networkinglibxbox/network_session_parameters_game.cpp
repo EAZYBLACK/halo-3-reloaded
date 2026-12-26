@@ -28,21 +28,11 @@
 #include "game/game_options.h"
 
 
-struct s_parameter {
-    long mode;
-    long kind;
-    long value;
-    bool flag;
-};
-
-
-
-
 // @address 0x427e68 matchmaking_tip_encode_function
 extern "C" void matchmaking_tip_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size)
 {
     const long *value = (const long *)update_message;
-    bitstream->write_integer("matchmaking-tip", *value, 6);
+    bitstream->write_integer("tip_text", *value, 6);
 }
 
 // @address 0x427e78 matchmaking_tip_decode_function
@@ -50,7 +40,7 @@ extern "C" bool matchmaking_tip_decode_function(c_bitstream *bitstream, void *up
 {
     long *value = (long *)update_message;
     bool success = true;
-    *value = bitstream->read_integer("matchmaking-tip", 6);
+    *value = bitstream->read_integer("tip_text", 6);
     success = success && !bitstream->error_occurred();
     return success;
 }
@@ -380,33 +370,33 @@ void end_game_encode_function(c_bitstream *bitstream, const void *update_message
 // @address 0x4291a8 privacy_mode_encode_function
 extern "C" void privacy_mode_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size)
 {
-    const s_parameter *parameter = (const s_parameter *)update_message;
-    bitstream->write_integer("mode", parameter->mode, 2);
-    bitstream->write_integer("kind", parameter->kind, 2);
-    bitstream->write_integer("privacy-value", parameter->value, 4);
-    bitstream->write_bool("flag", parameter->flag);
+    const s_network_session_privacy_mode *parameter = (const s_network_session_privacy_mode *)update_message;
+    bitstream->write_integer("privacy-mode", parameter->privacy_mode, 2);
+    bitstream->write_integer("closed-mode", parameter->closed_mode, 2);
+    bitstream->write_integer("maximum-player-count", parameter->maximum_player_count, 4);
+    bitstream->write_bool("is-closed-by-user", parameter->is_closed_by_user);
 }
 
 // @address 0x429200 privacy_mode_decode_function
 extern "C" bool privacy_mode_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size)
 {
-    s_parameter *parameter = (s_parameter *)update_message;
-    parameter->mode = bitstream->read_integer("mode", 2);
-    parameter->kind = bitstream->read_integer("kind", 2);
-    parameter->value = bitstream->read_integer("privacy-value", 4);
-    parameter->flag = bitstream->read_bool("flag");
-    bool success = parameter->mode >= 0 && parameter->mode < 3;
-    success = success && parameter->kind >= 0 && parameter->kind < 4;
+    s_network_session_privacy_mode *parameter = (s_network_session_privacy_mode *)update_message;
+    parameter->privacy_mode = (e_network_session_privacy)bitstream->read_integer("privacy-mode", 2);
+    parameter->closed_mode = bitstream->read_integer("closed-mode", 2);
+    parameter->maximum_player_count = bitstream->read_integer("maximum-player-count", 4);
+    parameter->is_closed_by_user = bitstream->read_bool("is-closed-by-user");
+    bool success = parameter->privacy_mode >= 0 && parameter->privacy_mode < 3;
+    success = success && parameter->closed_mode >= 0 && parameter->closed_mode < 4;
     success = success && !bitstream->error_occurred();
     return success;
 }
 
 bool start_mode_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size)
 {
-    long *privacy_mode = (long *)update_message;
+    long *start_mode = (long *)update_message;
     bool success = true;
-    *privacy_mode = bitstream->read_integer("privacy-mode", 2);
-    success = success && *privacy_mode >= 0 && *privacy_mode < 4;
+    *start_mode = bitstream->read_integer("start-mode", 2);
+    success = success && *start_mode >= 0 && *start_mode < 4;
     success = success && !bitstream->error_occurred();
     return success;
 }
@@ -431,15 +421,15 @@ bool voice_repeater_decode_function(c_bitstream *bitstream, void *update_message
 extern "C" void synchronous_out_of_sync_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size)
 {
     const bool *flags = (const bool *)update_message;
-    bitstream->write_bool("flag", flags[0]);
-    bitstream->write_bool("flag", flags[1]);
+    bitstream->write_bool("out-of-sync", flags[0]);
+    bitstream->write_bool("determinism-failure", flags[1]);
 }
 
 // @address 0x4294c0 synchronous_out_of_sync_decode_function
 extern "C" int synchronous_out_of_sync_decode_function(c_bitstream *stream, bool *flags)
 {
-    flags[0] = stream->read_bool("flag");
-    flags[1] = stream->read_bool("flag");
+    flags[0] = stream->read_bool("out-of-sync");
+    flags[1] = stream->read_bool("determinism-failure");
     bool success = true;
     success = success && !stream->error_occurred();
     success = success && (flags[0] || !flags[1]);

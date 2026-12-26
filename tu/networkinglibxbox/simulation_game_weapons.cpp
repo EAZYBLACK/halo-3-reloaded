@@ -515,9 +515,9 @@ bool c_simulation_weapon_entity_definition::entity_update_decode(
     bool success = true;
     bool item_success = simulation_item_entity_definition_item_update_decode(this, initial_update, update_mask, state, packet, decode_for_network);
     success = success && item_success;
-    if (packet->read_bool("multiplayer-flags-exist"))
+    if (packet->read_bool("multiplayer-state-exists"))
     {
-        state->multiplayer_state_flags = (unsigned char)packet->read_integer("multiplayer-flags", 4);
+        state->multiplayer_state_flags = (unsigned char)packet->read_integer("multiplayer-state-flags", 4);
         *update_mask |= 1UL << _simulation_weapon_update_multiplayer_flags_bit;
     }
     if (packet->read_bool("multiplayer-weapon-identifier-exists"))
@@ -527,7 +527,7 @@ bool c_simulation_weapon_entity_definition::entity_update_decode(
         if (state->multiplayer_weapon_identifier != -1)
             success = success && state->multiplayer_weapon_identifier >= 0 && state->multiplayer_weapon_identifier < 9;
     }
-    if (packet->read_bool("rounds-exist"))
+    if (packet->read_bool("weapon-ammo-exists"))
     {
         state->rounds_loaded = (unsigned short)packet->read_integer("rounds-loaded", 8);
         state->rounds_inventory = (unsigned short)packet->read_integer("rounds-inventory", 11);
@@ -594,7 +594,7 @@ void c_simulation_weapon_fire_event_definition::event_payload_encode(long payloa
     packet->write_integer("unit-inventory-index", data->unit_inventory_index + 1, 3);
     simulation_write_definition_index("weapon-definition", packet, data->weapon_definition_index);
     packet->write_integer("barrel-index", data->barrel_index, 1);
-    packet->write_bool("primary-trigger", data->barrel_should_recover);
+    packet->write_bool("barrel-should-recover", data->barrel_should_recover);
     packet->write_integer("proj-impact-target-count", data->predicted_impact_target_count, 4);
     for (long target_index = 0; target_index < data->predicted_impact_target_count; target_index++)
     {
@@ -650,7 +650,7 @@ bool c_simulation_weapon_fire_event_definition::event_payload_decode(long payloa
     data->weapon_definition_index = simulation_read_definition_index("weapon-definition", packet);
     data->barrel_index = packet->read_integer("barrel-index", 1);
     valid = valid && data->barrel_index >= 0 && data->barrel_index < k_weapon_barrel_count;
-    data->barrel_should_recover = packet->read_bool("primary-trigger");
+    data->barrel_should_recover = packet->read_bool("barrel-should-recover");
     data->predicted_impact_target_count = packet->read_integer("proj-impact-target-count", 4);
     for (long target_index = 0; target_index < data->predicted_impact_target_count; target_index++)
     {

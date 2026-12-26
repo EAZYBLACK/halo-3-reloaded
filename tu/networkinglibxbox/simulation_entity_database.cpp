@@ -207,7 +207,7 @@ bool c_simulation_entity_database::write_creation_to_packet(
   unsigned long valid_mask = entity_definition->initial_update_mask();
   if (valid_mask) {
     unsigned long mask = valid_mask & update_mask;
-    packet->write_bool("has-initial-update", mask != 0);
+    packet->write_bool("initial-update-exists", mask != 0);
     if (mask) {
       if (!entity_definition->entity_update_encode(
               true, mask, out_update_mask, entity->state_data_size, entity->state_data, 
@@ -408,7 +408,7 @@ e_network_read_result c_simulation_entity_database::read_creation_from_packet(lo
         unsigned long valid_mask = definition->initial_update_mask();
         bool success = true;
         unsigned long update_mask = 0;
-        if (valid_mask && packet->read_bool("initial-update")) {
+        if (valid_mask && packet->read_bool("initial-update-exists")) {
           if (!definition->entity_update_decode(true, &update_mask, state_size, state_data, packet, true))
             success = false;
           else if (update_mask & ~valid_mask)

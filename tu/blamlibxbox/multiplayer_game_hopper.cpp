@@ -833,7 +833,7 @@ bool multiplayer_game_hopper_decode(c_bitstream *packet, s_hopper_configuration_
     entry->hopper_type = packet->read_integer("hopper-type", 2);
     entry->image_index = packet->read_integer("image-index", 6);
     entry->xlast_index = packet->read_integer("xlast-index", 5);
-    entry->rich_presence_context_id = (unsigned char)packet->read_integer("rich-presence-context-id", 16);
+    entry->rich_presence_context_id = (unsigned char)packet->read_integer("rich-presence-id", 16);
     packet->read_raw_data("start-time", &entry->hopper_start_time, 64);
     packet->read_raw_data("end-time", &entry->hopper_end_time, 64);
 #if !defined(_XBOX) || defined(__clang__)
@@ -943,8 +943,8 @@ bool multiplayer_game_hopper_decode(c_bitstream *packet, s_hopper_configuration_
     valid = valid && entry->quality_update_weight_q75 >= 0 && entry->quality_update_weight_q75 < 101;
     valid = valid && entry->quality_update_weight_q100 >= 0 && entry->quality_update_weight_q100 < 101;
     if (entry->is_ffa()) {
-      entry->team_configuration.team_count = packet->read_integer("team_count", 4) + 1;
-      entry->team_configuration.minimum_team_size = packet->read_integer("minimum_team_size", 4) + 1;
+      entry->team_configuration.team_count = packet->read_integer("minimum_player_count", 4) + 1;
+      entry->team_configuration.minimum_team_size = packet->read_integer("maximum_player_count", 4) + 1;
       valid = valid && entry->team_configuration.team_count >= 2 && entry->team_configuration.team_count <= 16;
       valid = valid && entry->team_configuration.minimum_team_size >= 2 && entry->team_configuration.minimum_team_size <= 16;
     } else {
@@ -987,13 +987,13 @@ bool multiplayer_game_hopper_decode(c_bitstream *packet, s_hopper_configuration_
 // @address 0x2bb350 multiplayer_game_hopper_description_decode
 extern "C" bool multiplayer_game_hopper_description_decode(c_bitstream *packet, s_game_hopper_description_table *description_table)
 {
-  description_table->hopper_description_count = packet->read_integer("count", 6);
+  description_table->hopper_description_count = packet->read_integer("hopper_description_count", 6);
   bool valid = description_table->hopper_description_count >= 0 && description_table->hopper_description_count < 64u;
   for (long index = 0; valid && index < description_table->hopper_description_count; ++index) {
     s_game_hopper_description_table_entry *entry = &description_table->hopper_descriptions[index];
     entry->hopper_identifier = (unsigned short)packet->read_integer("hopper-identifier", 16);
-    entry->type = packet->read_integer("type", 1);
-    packet->read_string("description", (char *)entry->hopper_description, 256);
+    entry->type = packet->read_integer("hopper-description-type", 1);
+    packet->read_string("hopper-description", (char *)entry->hopper_description, 256);
   }
   return valid;
 }
@@ -1001,7 +1001,7 @@ extern "C" bool multiplayer_game_hopper_description_decode(c_bitstream *packet, 
 // @address 0x2bb440 multiplayer_game_set_decode
 extern "C" unsigned char multiplayer_game_set_decode(c_bitstream *packet, s_game_set *game_set)
 {
-    long entry_count = packet->read_integer("game-count", 6);
+    long entry_count = packet->read_integer("game_entry_count", 6);
     game_set->game_entry_count = entry_count;
     bool valid = entry_count >= 0 && (unsigned long)entry_count < 128;
     long entry_index = 0;
@@ -1011,15 +1011,15 @@ extern "C" unsigned char multiplayer_game_set_decode(c_bitstream *packet, s_game
         if (entry_index >= game_set->game_entry_count)
             break;
         s_game_set_entry *entry = &game_set->entries[entry_index];
-        entry->game_entry_weight = packet->read_integer("weight", 32);
-        entry->minimum_player_count = packet->read_integer("minimum-player-count", 4);
-        entry->skip_after_veto = packet->read_bool("skip-after-veto");
+        entry->game_entry_weight = packet->read_integer("game_entry_weight", 32);
+        entry->minimum_player_count = packet->read_integer("minimum_player_count", 4);
+        entry->skip_after_veto = packet->read_bool("skip_after_veto");
         entry->optional = packet->read_bool("optional-content");
-        entry->map_id = packet->read_integer("map-id", 32);
-        packet->read_string("game-variant-name", entry->game_variant_file_name, sizeof(entry->game_variant_file_name));
-        packet->read_raw_data("data", &entry->game_variant_hash, 160);
-        packet->read_string("map-variant-name", entry->map_variant_file_name, sizeof(entry->map_variant_file_name));
-        packet->read_raw_data("data", &entry->map_variant_hash, 160);
+        entry->map_id = packet->read_integer("map_id", 32);
+        packet->read_string("game_variant_file_name", entry->game_variant_file_name, sizeof(entry->game_variant_file_name));
+        packet->read_raw_data("game_variant_hash", &entry->game_variant_hash, 160);
+        packet->read_string("map_variant_file_name", entry->map_variant_file_name, sizeof(entry->map_variant_file_name));
+        packet->read_raw_data("map_variant_hash", &entry->map_variant_hash, 160);
         valid = valid && entry->minimum_player_count >= 0 && entry->minimum_player_count < 16;
         ++entry_index;
     }

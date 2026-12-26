@@ -149,7 +149,11 @@ struct s_simulation_unit_weapon_state_data {
     float age;
 };
 struct s_simulation_unit_state_data : s_simulation_object_state_data {
-    short control_values[5];
+    short controlling_player_absolute_index;
+    short controlling_simulation_actor_index;
+    short controlling_simulation_actor_squad_index;
+    short controlling_simulation_actor_fire_team_index;
+    short controlling_simulation_actor_starting_location_index;
     long parent_vehicle_entity_index;
     short parent_seat_index;
     real_vector3d desired_aiming_vector;
@@ -563,11 +567,11 @@ bool c_simulation_unit_entity_definition::build_baseline_state_data(long creatio
     bool result = false;
     memset(state, 0, sizeof(*state));
     if (object_build_baseline_state_data((const s_simulation_object_creation_data *)creation_data, (s_simulation_object_state_data *)baseline_state_data)) {
-        state->control_values[0] = -1;
-        state->control_values[1] = -1;
-        state->control_values[2] = -1;
-        state->control_values[3] = -1;
-        state->control_values[4] = -1;
+        state->controlling_player_absolute_index = -1;
+        state->controlling_simulation_actor_index = -1;
+        state->controlling_simulation_actor_squad_index = -1;
+        state->controlling_simulation_actor_fire_team_index = -1;
+        state->controlling_simulation_actor_starting_location_index = -1;
         state->parent_vehicle_entity_index = -1;
         state->parent_seat_index = -1;
         state->desired_aiming_vector = state->forward;
@@ -865,7 +869,7 @@ void c_simulation_unit_throw_initiate_event_definition::event_payload_encode(lon
     packet->write_integer("unit-throw-type", event_data->throw_type, 1);
     switch (event_data->throw_type) {
     case _simulation_throw_type_grenade: packet->write_integer("grenade-type", event_data->grenade_definition_index, 2); break;
-    case _simulation_throw_type_equipment: simulation_write_definition_index("unit-throw-definition-index", packet, event_data->grenade_definition_index); break;
+    case _simulation_throw_type_equipment: simulation_write_definition_index("equipment-definition-index", packet, event_data->grenade_definition_index); break;
     }
 }
 
@@ -878,7 +882,7 @@ bool c_simulation_unit_throw_initiate_event_definition::event_payload_decode(lon
     if (event_data->throw_type >= 0 && event_data->throw_type < k_simulation_throw_type_count) {
         switch (event_data->throw_type) {
         case _simulation_throw_type_grenade: event_data->grenade_definition_index = packet->read_integer("grenade-type", 2); break;
-        case _simulation_throw_type_equipment: event_data->grenade_definition_index = simulation_read_definition_index("grenade-definition-index", packet); break;
+        case _simulation_throw_type_equipment: event_data->grenade_definition_index = simulation_read_definition_index("equipment-definition-index", packet); break;
         }
         if (event_data->throw_type == _simulation_throw_type_grenade)
             result = event_data->grenade_definition_index >= 0 && event_data->grenade_definition_index < k_unit_grenade_types_count;
@@ -1327,8 +1331,8 @@ void c_simulation_unit_melee_damage_event_definition::event_payload_encode(long 
             packet->write_integer("instanced-geometry-instance-index", event_data->instanced_geometry_instance_index, 12);
         packet->write_integer("surface-index", event_data->surface_index, 17);
     }
-    packet->write_integer("material-index", event_data->global_material_index + 1, 8);
-    packet->write_integer("global-material-index", event_data->object_material_index + 1, 6);
+    packet->write_integer("global-material-index", event_data->global_material_index + 1, 8);
+    packet->write_integer("object-material-index", event_data->object_material_index + 1, 6);
     packet->write_integer("scale", quantize_real(event_data->scale, 0.0f, k_simulation_game_units_quantize_maximum, 8, false, false), 8);
     packet->m_potential_bit_position += 8;
     packet->write_integer("damage-reporting-info", event_data->damage_reporting_info, 8);
@@ -1401,7 +1405,7 @@ void c_simulation_unit_throw_release_event_definition::event_payload_encode(long
     packet->write_integer("unit-throw-type", event_data->throw_type, 1);
     switch (event_data->throw_type) {
     case _simulation_throw_type_grenade: packet->write_integer("grenade-type", event_data->grenade_type, 2); break;
-    case _simulation_throw_type_equipment: simulation_write_definition_index("unit-throw-definition-index", packet, event_data->grenade_type); break;
+    case _simulation_throw_type_equipment: simulation_write_definition_index("equipment-definition-index", packet, event_data->grenade_type); break;
     }
     simulation_write_quantized_position(packet, &event_data->aiming_origin, 16, false, 0);
     packet->write_integer("aiming-vector", quantize_unit_vector3d(&event_data->aiming_vector), 19);
@@ -1512,8 +1516,8 @@ bool c_simulation_unit_melee_damage_event_definition::event_payload_decode(long 
         event_data->instanced_geometry_instance_index = -1;
         event_data->surface_index = -1;
     }
-    event_data->global_material_index = packet->read_integer("material-index", 8) - 1;
-    event_data->object_material_index = packet->read_integer("global-material-index", 6) - 1;
+    event_data->global_material_index = packet->read_integer("global-material-index", 8) - 1;
+    event_data->object_material_index = packet->read_integer("object-material-index", 6) - 1;
     event_data->scale = dequantize_real(packet->read_integer("scale", 8), 0.0f, k_simulation_game_units_quantize_maximum, 8, false);
     event_data->damage_reporting_info = (unsigned char)packet->read_integer("damage-reporting-info", 8);
     return true;
@@ -1591,7 +1595,7 @@ void c_simulation_unit_melee_clang_event_definition::event_payload_encode(long p
 bool c_simulation_unit_melee_clang_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network)
 {
     s_simulation_unit_melee_clang_event_data *event_data = (s_simulation_unit_melee_clang_event_data *)payload;
-    event_data->clang_effect_index = simulation_read_definition_index("definition-index", packet);
+    event_data->clang_effect_index = simulation_read_definition_index("clang-effect-index", packet);
     ::simulation_read_quantized_position(packet, &event_data->position, 12, 0);
     long direction = packet->read_integer("direction", 19);
     bitstream_read_unit_vector(direction, &event_data->forward);
@@ -1639,9 +1643,9 @@ static __forceinline void simulation_game_units_write_quantized_real(c_bitstream
 }
 static __forceinline void simulation_game_units_weapon_set_encode(c_bitstream *packet, const s_unit_weapon_set *weapon_set)
 {
-    packet->write_integer("set-index", weapon_set->set_identifier + 1, 5);
-    packet->write_integer("primary-weapon-index", weapon_set->weapon_indices[0] + 1, 3);
-    packet->write_integer("secondary-weapon-index", weapon_set->weapon_indices[1] + 1, 3);
+    packet->write_integer("desired-weapon-set-identifier", weapon_set->set_identifier + 1, 5);
+    packet->write_integer("desired-primary-weapon", weapon_set->weapon_indices[0] + 1, 3);
+    packet->write_integer("desired-secondary-weapon", weapon_set->weapon_indices[1] + 1, 3);
 }
 }
 
@@ -1659,21 +1663,21 @@ bool c_simulation_unit_entity_definition::entity_update_encode(bool initial_upda
         c_entity_update_encode_helper helper;
         if (helper.make_room_for_update(packet, must_leave_space_bits, 14, 18, update_mask & 0xffffc000)) {
             if (helper.write_component_header(14, "control-exists")) {
-                packet->write_bool("aiming-speed-exists", state->control_values[0] != -1);
-                if (state->control_values[0] != -1)
-                    packet->write_integer("aiming-speed", state->control_values[0], 4);
-                packet->write_bool("looking-speed-exists", state->control_values[1] != -1);
-                if (state->control_values[1] != -1)
-                    packet->write_integer("looking-speed", state->control_values[1], 4);
-                packet->write_bool("animation-state-exists", state->control_values[2] != -1);
-                if (state->control_values[2] != -1)
-                    packet->write_integer("animation-state", state->control_values[2], 9);
-                packet->write_bool("aiming-mode-exists", state->control_values[3] != -1);
-                if (state->control_values[3] != -1)
-                    packet->write_integer("aiming-mode", state->control_values[3], 5);
-                packet->write_bool("weapon-mode-exists", state->control_values[4] != -1);
-                if (state->control_values[4] != -1)
-                    packet->write_integer("weapon-mode", state->control_values[4], 5);
+                packet->write_bool("controlling-player-exists", state->controlling_player_absolute_index != -1);
+                if (state->controlling_player_absolute_index != -1)
+                    packet->write_integer("controlling-player-index", state->controlling_player_absolute_index, 4);
+                packet->write_bool("controlling-actor-exists", state->controlling_simulation_actor_index != -1);
+                if (state->controlling_simulation_actor_index != -1)
+                    packet->write_integer("controlling-actor-index", state->controlling_simulation_actor_index, 4);
+                packet->write_bool("controlling-actor-squad-index-exists", state->controlling_simulation_actor_squad_index != -1);
+                if (state->controlling_simulation_actor_squad_index != -1)
+                    packet->write_integer("controlling-actor-squad-index", state->controlling_simulation_actor_squad_index, 9);
+                packet->write_bool("controlling-actor-fire-team-index-exists", state->controlling_simulation_actor_fire_team_index != -1);
+                if (state->controlling_simulation_actor_fire_team_index != -1)
+                    packet->write_integer("controlling-actor-fire-team-index", state->controlling_simulation_actor_fire_team_index, 5);
+                packet->write_bool("controlling-actor-starting-location-index-exists", state->controlling_simulation_actor_starting_location_index != -1);
+                if (state->controlling_simulation_actor_starting_location_index != -1)
+                    packet->write_integer("controlling-actor-starting-location-index", state->controlling_simulation_actor_starting_location_index, 5);
             }
             helper.finish_component();
             if (helper.write_component_header(15, "parent-vehicle-exists")) {
@@ -1683,19 +1687,19 @@ bool c_simulation_unit_entity_definition::entity_update_encode(bool initial_upda
                     if (parent_vehicle_entity_index != -1 && telemetry_data)
                         parent_vehicle_active = telemetry_data->provider->entity_is_active(parent_vehicle_entity_index);
                     if (parent_vehicle_active) {
-                        packet->write_bool("parent-vehicle-valid", parent_vehicle_entity_index != -1);
+                        packet->write_bool("parent-vehicle-exists", parent_vehicle_entity_index != -1);
                         if (state->parent_vehicle_entity_index != -1) {
                             replication_entity_index_encode(packet, state->parent_vehicle_entity_index);
-                            packet->write_integer("parent-seat-index", state->parent_seat_index, 6);
+                            packet->write_integer("parent-seat", state->parent_seat_index, 6);
                         }
                     } else {
                         helper.skip_component();
                     }
                 } else {
-                    packet->write_bool("parent-vehicle-valid", state->parent_vehicle_gamestate_index != -1);
+                    packet->write_bool("parent-gamestate-exists", state->parent_vehicle_gamestate_index != -1);
                     if (state->parent_vehicle_gamestate_index != -1) {
-                        packet->write_integer("parent-vehicle-gamestate-index", state->parent_vehicle_gamestate_index, 32);
-                        packet->write_integer("parent-seat-index", state->parent_seat_index, 6);
+                        packet->write_integer("parent-gamestate-index", state->parent_vehicle_gamestate_index, 32);
+                        packet->write_integer("parent-seat", state->parent_seat_index, 6);
                     }
                 }
             }
@@ -1731,9 +1735,9 @@ bool c_simulation_unit_entity_definition::entity_update_encode(bool initial_upda
                 packet->write_bool("active-camo-active", state->active_camouflage_active);
                 simulation_game_units_write_quantized_real(packet, "active-camo-maximum", state->active_camouflage_maximum,
                     k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true, false);
-                simulation_game_units_write_quantized_real(packet, "active-camo-regrowth", state->active_camouflage,
+                simulation_game_units_write_quantized_real(packet, "active-camo", state->active_camouflage,
                     k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true, false);
-                simulation_game_units_write_quantized_real(packet, "active-camo-level", state->active_camouflage_regrowth_rate,
+                simulation_game_units_write_quantized_real(packet, "active-camo-regrowth", state->active_camouflage_regrowth_rate,
                     k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true, false);
             }
             helper.finish_component();
@@ -1748,8 +1752,8 @@ bool c_simulation_unit_entity_definition::entity_update_encode(bool initial_upda
             if (helper.write_component_header(30, "map-editor-flags-exist"))
                 packet->write_integer("map-editor-flags", state->map_editor_helper_flags, 8);
             helper.finish_component();
-            if (helper.write_component_header(31, "control-context-exists"))
-                packet->write_integer("control-context", state->control_context_identifier, 4);
+            if (helper.write_component_header(31, "control-context-identifier-exists"))
+                packet->write_integer("control-context-identifier", state->control_context_identifier, 4);
             helper.finish_component();
             helper.finish_update(update_mask_written);
             result = true;
@@ -1769,46 +1773,46 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
     bool valid = true;
     valid = object_update_decode(initial_update, update_mask, (s_simulation_object_state_data *)state, packet, decode_for_network) && valid;
     if (packet->read_bool("control-exists")) {
-        if (packet->read_bool("aiming-speed-exists")) {
-            state->control_values[0] = (short)packet->read_integer("aiming-speed", 4);
-            valid = valid && state->control_values[0] >= 0 && state->control_values[0] <= 16;
+        if (packet->read_bool("controlling-player-exists")) {
+            state->controlling_player_absolute_index = (short)packet->read_integer("controlling-player-index", 4);
+            valid = valid && state->controlling_player_absolute_index >= 0 && state->controlling_player_absolute_index <= 16;
         } else {
-            state->control_values[0] = -1;
+            state->controlling_player_absolute_index = -1;
         }
-        if (packet->read_bool("looking-speed-exists")) {
-            state->control_values[1] = (short)packet->read_integer("looking-speed", 4);
-            valid = valid && state->control_values[1] >= 0 && state->control_values[1] <= 16;
+        if (packet->read_bool("controlling-actor-exists")) {
+            state->controlling_simulation_actor_index = (short)packet->read_integer("controlling-actor-index", 4);
+            valid = valid && state->controlling_simulation_actor_index >= 0 && state->controlling_simulation_actor_index <= 16;
         } else {
-            state->control_values[1] = -1;
+            state->controlling_simulation_actor_index = -1;
         }
-        if (packet->read_bool("animation-state-exists")) {
-            state->control_values[2] = (short)packet->read_integer("animation-state", 9);
-            valid = valid && state->control_values[2] >= 0 && state->control_values[2] < 335;
+        if (packet->read_bool("controlling-actor-squad-index-exists")) {
+            state->controlling_simulation_actor_squad_index = (short)packet->read_integer("controlling-actor-squad-index", 9);
+            valid = valid && state->controlling_simulation_actor_squad_index >= 0 && state->controlling_simulation_actor_squad_index < 335;
         } else {
-            state->control_values[2] = -1;
+            state->controlling_simulation_actor_squad_index = -1;
         }
-        if (packet->read_bool("aiming-mode-exists")) {
-            state->control_values[3] = (short)packet->read_integer("aiming-mode", 5);
-            valid = valid && state->control_values[3] != -1;
+        if (packet->read_bool("controlling-actor-fire-team-index-exists")) {
+            state->controlling_simulation_actor_fire_team_index = (short)packet->read_integer("controlling-actor-fire-team-index", 5);
+            valid = valid && state->controlling_simulation_actor_fire_team_index != -1;
         } else {
-            state->control_values[3] = -1;
+            state->controlling_simulation_actor_fire_team_index = -1;
         }
-        if (packet->read_bool("weapon-mode-exists")) {
-            state->control_values[4] = (short)packet->read_integer("weapon-mode", 5);
-            valid = valid && state->control_values[4] != -1;
+        if (packet->read_bool("controlling-actor-starting-location-index-exists")) {
+            state->controlling_simulation_actor_starting_location_index = (short)packet->read_integer("controlling-actor-starting-location-index", 5);
+            valid = valid && state->controlling_simulation_actor_starting_location_index != -1;
         } else {
-            state->control_values[4] = -1;
+            state->controlling_simulation_actor_starting_location_index = -1;
         }
-        valid = valid && (state->control_values[0] == -1 || state->control_values[1] == -1);
+        valid = valid && (state->controlling_player_absolute_index == -1 || state->controlling_simulation_actor_index == -1);
         *update_mask |= FLAG(_simulation_unit_update_control_bit);
     }
     if (packet->read_bool("parent-vehicle-exists")) {
-        if (packet->read_bool("parent-vehicle-valid")) {
+        if (packet->read_bool("parent-vehicle-exists")) {
             if (decode_for_network)
                 replication_entity_index_decode(packet, &state->parent_vehicle_entity_index);
             else
-                state->parent_vehicle_gamestate_index = packet->read_integer("parent-vehicle-gamestate-index", 32);
-            state->parent_seat_index = (short)packet->read_integer("parent-seat-index", 6);
+                state->parent_vehicle_gamestate_index = packet->read_integer("parent-gamestate-index", 32);
+            state->parent_seat_index = (short)packet->read_integer("parent-seat", 6);
         } else {
             state->parent_vehicle_gamestate_index = -1;
             state->parent_vehicle_entity_index = -1;
@@ -1827,9 +1831,9 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
         valid = valid && ::valid_real_normal3d(&state->desired_aiming_vector);
     }
     if (packet->read_bool("desired-weapon-set-exists")) {
-        state->desired_weapon_set.set_identifier = (short)(packet->read_integer("set-index", 5) - 1);
-        state->desired_weapon_set.weapon_indices[0] = (signed char)(packet->read_integer("primary-weapon-index", 3) - 1);
-        state->desired_weapon_set.weapon_indices[1] = (signed char)(packet->read_integer("secondary-weapon-index", 3) - 1);
+        state->desired_weapon_set.set_identifier = (short)(packet->read_integer("desired-weapon-set-identifier", 5) - 1);
+        state->desired_weapon_set.weapon_indices[0] = (signed char)(packet->read_integer("desired-primary-weapon", 3) - 1);
+        state->desired_weapon_set.weapon_indices[1] = (signed char)(packet->read_integer("desired-secondary-weapon", 3) - 1);
         *update_mask |= FLAG(_simulation_unit_update_desired_weapon_bit);
         if (state->desired_weapon_set.weapon_indices[0] != -1 &&
             state->desired_weapon_set.weapon_indices[0] == state->desired_weapon_set.weapon_indices[1])
@@ -1846,9 +1850,9 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
             valid = weapon_valid &
                 (weapon->multiplayer_weapon_identifier == -1 ||
                     (weapon->multiplayer_weapon_identifier >= 0 && weapon->multiplayer_weapon_identifier < 9));
-            state->desired_weapon_set.set_identifier = (short)(packet->read_integer("set-index", 5) - 1);
-            state->desired_weapon_set.weapon_indices[0] = (signed char)(packet->read_integer("primary-weapon-index", 3) - 1);
-            state->desired_weapon_set.weapon_indices[1] = (signed char)(packet->read_integer("secondary-weapon-index", 3) - 1);
+            state->desired_weapon_set.set_identifier = (short)(packet->read_integer("desired-weapon-set-identifier", 5) - 1);
+            state->desired_weapon_set.weapon_indices[0] = (signed char)(packet->read_integer("desired-primary-weapon", 3) - 1);
+            state->desired_weapon_set.weapon_indices[1] = (signed char)(packet->read_integer("desired-secondary-weapon", 3) - 1);
             if (state->desired_weapon_set.weapon_indices[0] != -1 &&
                 state->desired_weapon_set.weapon_indices[0] == state->desired_weapon_set.weapon_indices[1])
                 valid = false;
@@ -1873,9 +1877,9 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
         state->active_camouflage_active = packet->read_bool("active-camo-active");
         state->active_camouflage_maximum = dequantize_real(packet->read_integer("active-camo-maximum", 6),
             k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true);
-        state->active_camouflage = dequantize_real(packet->read_integer("active-camo-regrowth", 6),
+        state->active_camouflage = dequantize_real(packet->read_integer("active-camo", 6),
             k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true);
-        state->active_camouflage_regrowth_rate = dequantize_real(packet->read_integer("active-camouflage-regrowth-rate", 6), k_simulation_game_units_quantize_minimum,
+        state->active_camouflage_regrowth_rate = dequantize_real(packet->read_integer("active-camo-regrowth", 6), k_simulation_game_units_quantize_minimum,
             k_simulation_game_units_quantize_maximum, 6, true);
         *update_mask |= 1 << _simulation_unit_update_active_camouflage_bit;
     }
@@ -1892,8 +1896,8 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
         state->map_editor_helper_flags = (signed char)packet->read_integer("map-editor-flags", 8);
         *update_mask |= 1 << _simulation_unit_update_map_editor_flags_bit;
     }
-    if (packet->read_bool("control-context-exists")) {
-        state->control_context_identifier = (unsigned char)packet->read_integer("control-context", 4);
+    if (packet->read_bool("control-context-identifier-exists")) {
+        state->control_context_identifier = (unsigned char)packet->read_integer("control-context-identifier", 4);
         *update_mask |= 1 << _simulation_unit_update_control_context_bit;
     }
     return valid && !packet->overflowed();
@@ -1995,7 +1999,7 @@ bool c_simulation_unit_throw_release_event_definition::event_payload_decode(long
     if (event_data->throw_type >= 0 && event_data->throw_type < k_simulation_throw_type_count) {
         switch (event_data->throw_type) {
         case _simulation_throw_type_grenade: event_data->grenade_type = packet->read_integer("grenade-type", 2); break;
-        case _simulation_throw_type_equipment: event_data->grenade_type = simulation_read_definition_index("grenade-type", packet); break;
+        case _simulation_throw_type_equipment: event_data->grenade_type = simulation_read_definition_index("equipment-definition-index", packet); break;
         }
         ::simulation_read_quantized_position(packet, &event_data->aiming_origin, 16, 0);
         long aiming_quantization = (long)packet->read_integer("aiming-vector", 19);
@@ -2052,28 +2056,28 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
     {
         short player_absolute_index = -1;
         short simulation_actor_index = (short)object->unit.simulation_actor_index;
-        short animation_state = -1;
-        short weapon_mode = -1;
-        short aiming_mode = -1;
+        short actor_squad_index = -1;
+        short actor_starting_location_index = -1;
+        short actor_fire_team_index = -1;
         if (object->unit.player_index != -1)
             player_absolute_index = (short)(object->unit.player_index & 0xffff);
         if (object->unit.actor_index != -1)
         {
             actor_datum *actor = datum_get<actor_datum>(actor_data, object->unit.actor_index);
-            animation_state = (short)actor->squad_index;
-            aiming_mode = actor->fire_team_index;
-            weapon_mode = actor->starting_location_index;
+            actor_squad_index = (short)actor->squad_index;
+            actor_fire_team_index = actor->fire_team_index;
+            actor_starting_location_index = actor->starting_location_index;
         }
         // a unit controlled by both a player and an actor keeps its current control values
         if ((player_absolute_index == -1 || simulation_actor_index == -1) &&
-            (state->control_values[0] != player_absolute_index || state->control_values[1] != simulation_actor_index ||
-            state->control_values[2] != animation_state || state->control_values[4] != weapon_mode))
+            (state->controlling_player_absolute_index != player_absolute_index || state->controlling_simulation_actor_index != simulation_actor_index ||
+            state->controlling_simulation_actor_squad_index != actor_squad_index || state->controlling_simulation_actor_starting_location_index != actor_starting_location_index))
         {
-            state->control_values[0] = player_absolute_index;
-            state->control_values[1] = simulation_actor_index;
-            state->control_values[2] = animation_state;
-            state->control_values[3] = aiming_mode;
-            state->control_values[4] = weapon_mode;
+            state->controlling_player_absolute_index = player_absolute_index;
+            state->controlling_simulation_actor_index = simulation_actor_index;
+            state->controlling_simulation_actor_squad_index = actor_squad_index;
+            state->controlling_simulation_actor_fire_team_index = actor_fire_team_index;
+            state->controlling_simulation_actor_starting_location_index = actor_starting_location_index;
             SET_BIT(result, _simulation_unit_update_control_bit, true);
         }
     }
@@ -2176,11 +2180,11 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
     {
         bool active_changed = false;
         bool maximum_changed = false;
-        bool regrowth_changed = false;
-        bool level_changed = false;
+        bool active_camouflage_changed = false;
+        bool regrowth_rate_changed = false;
         float maximum = PIN(object->unit.active_camo_maximum, 0.0f, 1.0f);
-        float regrowth = PIN(object->unit.active_camo_regrowth, 0.0f, 1.0f);
-        float level = PIN(object->unit.active_camouflage_regrowth, 0.0f, 1.0f);
+        float active_camouflage = PIN(object->unit.active_camo_regrowth, 0.0f, 1.0f);
+        float regrowth_rate = PIN(object->unit.active_camouflage_regrowth, 0.0f, 1.0f);
         if (state->active_camouflage_active != object->unit.m_unit_flags.test(_unit_active_camouflaged_bit))
         {
             state->active_camouflage_active = object->unit.m_unit_flags.test(_unit_active_camouflaged_bit);
@@ -2191,17 +2195,17 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
             state->active_camouflage_maximum = maximum;
             maximum_changed = true;
         }
-        if (state->active_camouflage != regrowth)
+        if (state->active_camouflage != active_camouflage)
         {
-            state->active_camouflage = regrowth;
-            regrowth_changed = true;
+            state->active_camouflage = active_camouflage;
+            active_camouflage_changed = true;
         }
-        if (state->active_camouflage_regrowth_rate != level)
+        if (state->active_camouflage_regrowth_rate != regrowth_rate)
         {
-            state->active_camouflage_regrowth_rate = level;
-            level_changed = true;
+            state->active_camouflage_regrowth_rate = regrowth_rate;
+            regrowth_rate_changed = true;
         }
-        if (active_changed || maximum_changed || regrowth_changed || level_changed)
+        if (active_changed || maximum_changed || active_camouflage_changed || regrowth_rate_changed)
             SET_BIT(result, _simulation_unit_update_active_camouflage_bit, true);
     }
     if (TEST_BIT(update_mask, _simulation_unit_update_equipment_bit))
@@ -2745,9 +2749,9 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
     }
     if (TEST_BIT(update_mask, _simulation_unit_update_control_bit))
     {
-        long control_unit_index = simulation_game_units_apply_player_index_from_absolute(player_data, &state->control_values[0]);
-        simulation_game_units_set_predicted_controller(unit_index, control_unit_index, state->control_values[1], state->control_values[2],
-            state->control_values[3], state->control_values[4]);
+        long control_unit_index = simulation_game_units_apply_player_index_from_absolute(player_data, &state->controlling_player_absolute_index);
+        simulation_game_units_set_predicted_controller(unit_index, control_unit_index, state->controlling_simulation_actor_index, state->controlling_simulation_actor_squad_index,
+            state->controlling_simulation_actor_fire_team_index, state->controlling_simulation_actor_starting_location_index);
     }
 }
 
@@ -2891,7 +2895,7 @@ void c_simulation_unit_enter_vehicle_event_definition::event_payload_encode(long
     c_bitstream *packet, bool encode_for_network)
 {
     const s_simulation_unit_enter_vehicle_event_data *event_data = (const s_simulation_unit_enter_vehicle_event_data *)payload;
-    packet->write_integer("seat-index", event_data->parent_seat_index, 6);
+    packet->write_integer("parent-seat-index", event_data->parent_seat_index, 6);
 }
 
 // @address 0x4482c8 ?event_payload_decode@c_simulation_unit_enter_vehicle_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
@@ -2899,7 +2903,7 @@ bool c_simulation_unit_enter_vehicle_event_definition::event_payload_decode(long
     c_bitstream *packet, bool decode_for_network)
 {
     s_simulation_unit_enter_vehicle_event_data *event_data = (s_simulation_unit_enter_vehicle_event_data *)payload;
-    event_data->parent_seat_index = packet->read_integer("seat-index", 6);
+    event_data->parent_seat_index = packet->read_integer("parent-seat-index", 6);
     return true;
 }
 

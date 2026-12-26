@@ -320,7 +320,7 @@ __forceinline float c_bitstream::read_logarithmic_quantized_real(const char *deb
 // @address 0x231690 ?read_vector@c_bitstream@@QAAXPBDPATreal_vector3d@@MMJ@Z
 void c_bitstream::read_vector(const char *debug_string, real_vector3d *value, float min_magnitude, float max_magnitude, long magnitude_size_in_bits)
 {
-    if (!read_bool("is-zero"))
+    if (!read_bool("vector-is-zero"))
     {
         real_vector3d direction;
         read_unit_vector("direction", &direction);
@@ -340,7 +340,7 @@ void c_bitstream::read_vector(const char *debug_string, real_vector3d *value, fl
 // @address 0x2317b8 ?read_axes@c_bitstream@@QAAXPBDPATreal_vector3d@@1@Z
 void c_bitstream::read_axes(const char *debug_string, real_vector3d *forward, real_vector3d *up)
 {
-    if (read_bool("is-default-up"))
+    if (read_bool("up-is-global-up3d"))
     {
         *up = *global_up3d;
     }

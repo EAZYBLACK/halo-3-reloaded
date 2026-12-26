@@ -147,9 +147,9 @@ bool c_simulation_king_engine_globals_definition::entity_update_decode(bool init
         (s_game_engine_state_data *)state, packet);
     unsigned long mask;
 
-    if (packet->read_bool("second-exists"))
+    if (packet->read_bool("players-in-hill-exists"))
     {
-        state->players_in_hill = (unsigned short)packet->read_integer("second", 16);
+        state->players_in_hill = (unsigned short)packet->read_integer("players-in-hill", 16);
         mask = decoded_mask | FLAG(_simulation_king_update_players_in_hill_bit);
     }
     else
@@ -157,9 +157,9 @@ bool c_simulation_king_engine_globals_definition::entity_update_decode(bool init
         mask = decoded_mask;
     }
 
-    if (packet->read_bool("first-exists"))
+    if (packet->read_bool("hill-timer-exists"))
     {
-        state->hill_timer = (unsigned short)packet->read_integer("first", 16);
+        state->hill_timer = (unsigned short)packet->read_integer("hill-timer", 16);
         mask |= FLAG(_simulation_king_update_hill_timer_bit);
     }
 

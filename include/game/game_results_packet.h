@@ -22,9 +22,9 @@ struct s_game_results_team_data_update
         unsigned char data[4];
         struct
         {
-            bool flag;
+            bool exists;
             signed char standing;
-            short final_score;
+            short score;
         };
     };
 };

@@ -163,13 +163,13 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
             invitation_data *invitation;
             while ((invitation = joint_invitation_iterator_next(&iterator)) != 0) {
                 joint_state_datum *joint = datum_get<joint_state_datum>(joint_state_data(), actor->invitation[iterator.invitation_index].jindex);
-                if (target && joint->object_index == target->object_index) {
+                if (target && joint->surprise.target_object_index == target->object_index) {
                     prop_ref = target;
                     desire = joint->participants[actor->invitation[iterator.invitation_index].slot].joint_priority;
                     break;
                 }
                 if (actor->combat_status < _actor_combat_status_uninspected) {
-                    long prop_ref_index = prop_ref_get_by_object_index(actor_index, joint->object_index, false, _clump_importance_ignore);
+                    long prop_ref_index = prop_ref_get_by_object_index(actor_index, joint->surprise.target_object_index, false, _clump_importance_ignore);
                     if (prop_ref_index != -1) {
                         prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_ref_index);
                         desire = joint->participants[actor->invitation[iterator.invitation_index].slot].joint_priority;

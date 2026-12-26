@@ -216,10 +216,10 @@ void player_configuration_host_encode(c_bitstream *packet, const s_player_config
     }
     if (encoding_type == _player_configuration_encoding_type_full)
     {
-        packet->write_bool("player-user-team-valid", player_configuration_from_host->assigned_team_index + 1 != 0);
+        packet->write_bool("player-assigned-team-valid", player_configuration_from_host->assigned_team_index + 1 != 0);
         if (player_configuration_from_host->assigned_team_index != -1)
         {
-            packet->write_integer("player-user-team", player_configuration_from_host->assigned_team_index, 5);
+            packet->write_integer("player-assigned-team", player_configuration_from_host->assigned_team_index, 5);
         }
     }
     packet->write_bool("stats-global-valid", player_configuration_from_host->global_stats_valid);
@@ -254,9 +254,9 @@ bool player_configuration_host_decode(c_bitstream *packet, s_player_configuratio
     {
         player_from_host->team_index = -1;
     }
-    if (encoding_type == _player_configuration_encoding_type_full && packet->read_bool("player-user-team-valid"))
+    if (encoding_type == _player_configuration_encoding_type_full && packet->read_bool("player-assigned-team-valid"))
     {
-        player_from_host->assigned_team_index = packet->read_integer("player-user-team", 5);
+        player_from_host->assigned_team_index = packet->read_integer("player-assigned-team", 5);
     }
     else
     {
@@ -349,7 +349,7 @@ void player_appearance_encode(c_bitstream *packet, const s_player_appearance *ap
     player_colors_to_wire(wire, encoding_type == _player_configuration_encoding_type_full);
     appearance = &wire;
 #endif
-    packet->write_bool("appearance-flags", (appearance->flags & FLAG(_female_voice_bit)) != 0);
+    packet->write_bool("player-is-female", (appearance->flags & FLAG(_female_voice_bit)) != 0);
     packet->write_integer("primary-color", appearance->change_color_index[_object_change_color_primary] + 1, 6);
     packet->write_integer("secondary-color", appearance->change_color_index[_object_change_color_secondary] + 1, 6);
     packet->write_integer("tertiary-color", appearance->change_color_index[_object_change_color_tertiary] + 1, 6);
@@ -382,7 +382,7 @@ void player_appearance_encode(c_bitstream *packet, const s_player_appearance *ap
 bool player_appearance_decode(c_bitstream *packet, s_player_appearance *appearance, e_player_configuration_encoding_type encoding_type)
 {
     memset(appearance, 0, sizeof(*appearance));
-    if (packet->read_bool("appearance-flags"))
+    if (packet->read_bool("player-is-female"))
         appearance->flags |= FLAG(_female_voice_bit);
     else
         appearance->flags &= ~FLAG(_female_voice_bit);
@@ -437,8 +437,8 @@ bool network_session_qos_status_header_verify(const s_network_squad_status_data:
 // @address 0x3dfaf8 network_session_qos_status_header_decode
 bool network_session_qos_status_header_decode(c_bitstream *packet, s_network_squad_status_data::s_header *header)
 {
-    header->network_protocol_version = (unsigned short)packet->read_integer("network-protocol-version", 8);
-    header->network_platform = (unsigned short)packet->read_integer("network-platform", 2);
+    header->network_protocol_version = (unsigned short)packet->read_integer("protocol", 8);
+    header->network_platform = (unsigned short)packet->read_integer("platform", 2);
     header->executable_type = packet->read_integer("executable-type", 3);
     header->executable_version = packet->read_integer("executable-version", 16) - 1;
     header->compatible_version = packet->read_integer("compatible-version", 16) - 1;
@@ -537,13 +537,13 @@ bool player_configuration_client_decode(
         player_from_client->is_user_created_content_allowed = packet->read_bool("is-user-created-content-allowed");
         player_from_client->is_friend_created_content_allowed = packet->read_bool("is-friend-created-content-allowed");
         player_from_client->is_griefer = packet->read_bool("player-is-griefer") != 0;
-        player_from_client->bungienet_user = packet->read_integer("bungienet-user", 32);
+        player_from_client->bungienet_user = packet->read_integer("bungienet-user-role", 32);
         player_from_client->cheat_flags = packet->read_integer("cheat-flags", 1);
         player_from_client->ban_flags = packet->read_integer("ban-flags", 10);
         player_from_client->gamer_region = packet->read_integer("gamer-region", 7);
         player_from_client->gamer_zone = packet->read_integer("gamer-zone", 3);
-        player_from_client->repeated_play_coefficient = packet->read_integer("repeated-play-coefficient", 7) - 1;
-        player_from_client->experience_growth_banned = packet->read_bool("experience-growth-banned");
+        player_from_client->repeated_play_coefficient = packet->read_integer("repeated_play_coefficient", 7) - 1;
+        player_from_client->experience_growth_banned = packet->read_bool("experience_growth_banned");
     }
     player_from_client->campaign_difficulty_completed = (signed char)packet->read_integer("campaign-completion", 4);
     success = success && player_configuration_client_global_stats_decode(packet, &player_from_client->global_statistics, encoding_type);
@@ -586,11 +586,11 @@ bool player_configuration_client_decode(
 void game_results_decode_player_data(c_bitstream *bitstream, s_game_results_player_data *player_data)
 {
     player_data->exists = bitstream->read_bool("player-exists");
-    player_data->machine_index = (signed char)(bitstream->read_integer("machine-index", 5) - 1);
-    bitstream->read_raw_data("data", player_data->identifier, 64);
+    player_data->machine_index = (signed char)(bitstream->read_integer("player-machine-index", 5) - 1);
+    bitstream->read_raw_data("player-identifier", player_data->identifier, 64);
     player_configuration_client_decode(bitstream, &player_data->configuration.client, _player_configuration_encoding_type_full);
     player_configuration_host_decode(bitstream, &player_data->configuration.host, _player_configuration_encoding_type_full);
-    player_data->standing = (signed char)(bitstream->read_integer("standing", 5) - 1);
+    player_data->standing = (signed char)(bitstream->read_integer("player-standing", 5) - 1);
     unsigned char *buffer = (unsigned char *)&player_data->score;
     unsigned __int64 value = bitstream_read_accumulator_from_memory(bitstream, 16) << 48;
     unsigned long bytes = 2;
@@ -634,7 +634,7 @@ void player_configuration_client_encode(c_bitstream *packet,
         packet->write_bool("is-user-created-content-allowed", player_configuration_from_client->is_user_created_content_allowed);
         packet->write_bool("is-friend-created-content-allowed", player_configuration_from_client->is_friend_created_content_allowed);
         packet->write_bool("player-is-griefer", (signed char)player_configuration_from_client->is_griefer > 0);
-        packet->write_integer("bungienet-user", player_configuration_from_client->bungienet_user, 32);
+        packet->write_integer("bungienet-user-role", player_configuration_from_client->bungienet_user, 32);
         packet->write_integer("cheat-flags", player_configuration_from_client->cheat_flags, 1);
         packet->write_integer("ban-flags", player_configuration_from_client->ban_flags, 10);
         packet->write_integer("gamer-region", player_configuration_from_client->gamer_region, 7);
@@ -699,7 +699,7 @@ static __forceinline void network_game_definitions_player_configuration_client_e
         packet->write_bool("is-user-created-content-allowed", player_configuration_from_client->is_user_created_content_allowed);
         packet->write_bool("is-friend-created-content-allowed", player_configuration_from_client->is_friend_created_content_allowed);
         packet->write_bool("player-is-griefer", (signed char)player_configuration_from_client->is_griefer > 0);
-        packet->write_integer("bungienet-user", player_configuration_from_client->bungienet_user, 32);
+        packet->write_integer("bungienet-user-role", player_configuration_from_client->bungienet_user, 32);
         packet->write_integer("cheat-flags", player_configuration_from_client->cheat_flags, 1);
         packet->write_integer("ban-flags", player_configuration_from_client->ban_flags, 10);
         packet->write_integer("gamer-region", player_configuration_from_client->gamer_region, 7);

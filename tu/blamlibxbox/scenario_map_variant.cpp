@@ -1390,8 +1390,8 @@ void c_map_variant::encode(c_bitstream *packet) const
   saved_game_item_metadata_encode(&m_metadata, packet);
   packet->write_integer("map-variant-version", m_map_variant_version, 8);
   packet->write_integer("map-variant-checksum", m_original_map_signature_hash, 32);
-  packet->write_integer("number-of-scenario-objects", m_number_of_scenario_objects, 10);
-  packet->write_integer("number-of-variant-objects", m_number_of_variant_objects, 10);
+  packet->write_integer("number_of_scenario_objects", m_number_of_scenario_objects, 10);
+  packet->write_integer("number_of_variant_objects", m_number_of_variant_objects, 10);
   packet->write_integer("number-of-placeable-object-quotas", m_number_of_placeable_object_quotas, 9);
   packet->write_integer("map-id", map_id, 32);
   packet->write_bool("built-in", m_built_in);
@@ -1416,9 +1416,9 @@ void c_map_variant::encode(c_bitstream *packet) const
     for (; object_index < m_number_of_variant_objects; object_index++) {
     const s_variant_object_datum *object = &m_variant_objects[object_index];
     if (object->flags.is_empty()) {
-      packet->write_bool("variant-object-exists", false);
+      packet->write_bool("variant_object_exists", false);
     } else {
-      packet->write_bool("variant-object-exists", true);
+      packet->write_bool("variant_object_exists", true);
       packet->write_integer("variant-object-flags", object->flags.get_unsafe(), 16);
       packet->write_integer("variant-object-quota-index", object->definition_index, 32);
       if (object->flags.test(_map_variant_spawns_attached)) {
@@ -1434,34 +1434,34 @@ void c_map_variant::encode(c_bitstream *packet) const
         packet->write_bool("variant-object-parent-exists", false);
       }
       if ((object->flags.test(_map_variant_object_edited) || (object_index >= m_number_of_scenario_objects))) {
-        packet->write_bool("variant-object-position-exists", true);
+        packet->write_bool("variant_object_position_exists", true);
         simulation_write_quantized_position(packet, &object->position, 16, false, &m_variant_scenario_bounds);
         packet->write_axes("variant-object-axes", &object->forward, &object->up);
-        packet->write_integer("variant-object-teleporter-channel", (signed char)object->multiplayer_game_object_properties.cached_object_type, 8);
-        packet->write_integer("variant-object-placement-flags", object->multiplayer_game_object_properties.flags.get_unsafe(), 8);
+        packet->write_integer("variant-object-cached-object-type", (signed char)object->multiplayer_game_object_properties.cached_object_type, 8);
+        packet->write_integer("variant-object-multiplayer-flags", object->multiplayer_game_object_properties.flags.get_unsafe(), 8);
         packet->write_integer("variant-object-engine-flags", object->multiplayer_game_object_properties.game_engine_flags.get_unsafe(), 16);
-        packet->write_integer("variant-object-spare-clips", object->multiplayer_game_object_properties.shared_storage, 8);
-        packet->write_integer("variant-object-spawn-rate", object->multiplayer_game_object_properties.spawn_time_in_seconds, 8);
-        packet->write_integer("variant-object-team", object->multiplayer_game_object_properties.team_affiliation, 8);
-        packet->write_integer("variant-object-boundary-shape", object->multiplayer_game_object_properties.shape, 8);
+        packet->write_integer("variant-object-shared-storage", object->multiplayer_game_object_properties.shared_storage, 8);
+        packet->write_integer("variant-object-spawn-time", object->multiplayer_game_object_properties.spawn_time_in_seconds, 8);
+        packet->write_integer("variant-object-team-affiliation", object->multiplayer_game_object_properties.team_affiliation, 8);
+        packet->write_integer("variant-object-shape-type", object->multiplayer_game_object_properties.shape, 8);
         switch (object->multiplayer_game_object_properties.shape) {
         case _shape_sphere:
-          packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_width_or_radius, 0.0f, 60.0f, 16, false, false);
+          packet->write_quantized_real("shape-boundary-width-radius", object->multiplayer_game_object_properties.boundary_width_or_radius, 0.0f, 60.0f, 16, false, false);
           break;
         case _shape_cylinder:
-          packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_width_or_radius, 0.0f, 60.0f, 16, false, false);
-          packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_positive_height, 0.0f, 60.0f, 16, false, false);
-          packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_negative_height, 0.0f, 60.0f, 16, false, false);
+          packet->write_quantized_real("shape-boundary-width-radius", object->multiplayer_game_object_properties.boundary_width_or_radius, 0.0f, 60.0f, 16, false, false);
+          packet->write_quantized_real("shape-boundary-positive-height", object->multiplayer_game_object_properties.boundary_positive_height, 0.0f, 60.0f, 16, false, false);
+          packet->write_quantized_real("shape-boundary-negative-height", object->multiplayer_game_object_properties.boundary_negative_height, 0.0f, 60.0f, 16, false, false);
           break;
         case _shape_box:
-          packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_width_or_radius, 0.0f, 60.0f, 16, false, false);
-          packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_box_length, 0.0f, 60.0f, 16, false, false);
-          packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_positive_height, 0.0f, 60.0f, 16, false, false);
-          packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_negative_height, 0.0f, 60.0f, 16, false, false);
+          packet->write_quantized_real("shape-boundary-width-radius", object->multiplayer_game_object_properties.boundary_width_or_radius, 0.0f, 60.0f, 16, false, false);
+          packet->write_quantized_real("shape-boundary-box-length", object->multiplayer_game_object_properties.boundary_box_length, 0.0f, 60.0f, 16, false, false);
+          packet->write_quantized_real("shape-boundary-positive-height", object->multiplayer_game_object_properties.boundary_positive_height, 0.0f, 60.0f, 16, false, false);
+          packet->write_quantized_real("shape-boundary-negative-height", object->multiplayer_game_object_properties.boundary_negative_height, 0.0f, 60.0f, 16, false, false);
           break;
         }
       } else {
-        packet->write_bool("variant-object-position-exists", false);
+        packet->write_bool("variant_object_position_exists", false);
       }
     }
     }
@@ -1973,8 +1973,8 @@ extern "C" unsigned char map_variant_decode(c_map_variant *map_variant, c_bitstr
   saved_game_item_metadata_decode(&map_variant->m_metadata, packet);
   map_variant->m_map_variant_version = (short)packet->read_integer("map-variant-version", 8);
   map_variant->m_original_map_signature_hash = packet->read_integer("map-variant-checksum", 32);
-  map_variant->m_number_of_scenario_objects = (short)packet->read_integer("number-of-scenario-objects", 10);
-  map_variant->m_number_of_variant_objects = (short)packet->read_integer("number-of-variant-objects", 10);
+  map_variant->m_number_of_scenario_objects = (short)packet->read_integer("number_of_scenario_objects", 10);
+  map_variant->m_number_of_variant_objects = (short)packet->read_integer("number_of_variant_objects", 10);
   map_variant->m_number_of_placeable_object_quotas = (short)packet->read_integer("number-of-placeable-object-quotas", 9);
   bool valid = map_variant->m_number_of_variant_objects >= 0 && map_variant->m_number_of_variant_objects <= 640;
   valid = valid && map_variant->m_number_of_placeable_object_quotas >= 0 && map_variant->m_number_of_placeable_object_quotas <= 256;
@@ -1993,7 +1993,7 @@ extern "C" unsigned char map_variant_decode(c_map_variant *map_variant, c_bitstr
     for (long object_index = 0; object_index < 640; object_index++) {
       s_variant_object_datum *object = &map_variant->m_variant_objects[object_index];
       if (object_index < map_variant->m_number_of_variant_objects) {
-        if (packet->read_bool("variant-object-exists")) {
+        if (packet->read_bool("variant_object_exists")) {
           object->flags.set_unsafe((unsigned short)packet->read_integer("variant-object-flags", 16));
           object->definition_index = packet->read_integer("variant-object-quota-index", 32);
           if (packet->read_bool("variant-object-parent-exists")) {
@@ -2003,31 +2003,31 @@ extern "C" unsigned char map_variant_decode(c_map_variant *map_variant, c_bitstr
 #endif
           } else
             object->spawn_attached_to.clear();
-          if (packet->read_bool("variant-object-position-exists")) {
+          if (packet->read_bool("variant_object_position_exists")) {
             ::simulation_read_quantized_position(
                 packet, &object->position, 16, &map_variant->m_variant_scenario_bounds);
             packet->read_axes("variant-object-axes", &object->forward, &object->up);
-            object->multiplayer_game_object_properties.cached_object_type = (unsigned char)packet->read_integer("variant-object-teleporter-channel", 8);
-            object->multiplayer_game_object_properties.flags.set_unsafe((unsigned char)packet->read_integer("variant-object-placement-flags", 8));
+            object->multiplayer_game_object_properties.cached_object_type = (unsigned char)packet->read_integer("variant-object-cached-object-type", 8);
+            object->multiplayer_game_object_properties.flags.set_unsafe((unsigned char)packet->read_integer("variant-object-multiplayer-flags", 8));
             object->multiplayer_game_object_properties.game_engine_flags.set_unsafe((unsigned short)packet->read_integer("variant-object-engine-flags", 16));
-            object->multiplayer_game_object_properties.shared_storage = (unsigned char)packet->read_integer("variant-object-spare-clips", 8);
-            object->multiplayer_game_object_properties.spawn_time_in_seconds = (unsigned char)packet->read_integer("variant-object-spawn-rate", 8);
-            object->multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)packet->read_integer("variant-object-team", 8);
-            object->multiplayer_game_object_properties.shape = (e_multiplayer_object_boundary_shape)(char)packet->read_integer("variant-object-boundary-shape", 8);
+            object->multiplayer_game_object_properties.shared_storage = (unsigned char)packet->read_integer("variant-object-shared-storage", 8);
+            object->multiplayer_game_object_properties.spawn_time_in_seconds = (unsigned char)packet->read_integer("variant-object-spawn-time", 8);
+            object->multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)packet->read_integer("variant-object-team-affiliation", 8);
+            object->multiplayer_game_object_properties.shape = (e_multiplayer_object_boundary_shape)(char)packet->read_integer("variant-object-shape-type", 8);
             switch (object->multiplayer_game_object_properties.shape) {
             case _shape_sphere:
-              object->multiplayer_game_object_properties.boundary_width_or_radius = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
+              object->multiplayer_game_object_properties.boundary_width_or_radius = packet->read_quantized_real("shape-boundary-width-radius", 0.0f, 60.0f, 16, false);
               break;
             case _shape_cylinder:
-              object->multiplayer_game_object_properties.boundary_width_or_radius = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
-              object->multiplayer_game_object_properties.boundary_positive_height = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
-              object->multiplayer_game_object_properties.boundary_negative_height = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
+              object->multiplayer_game_object_properties.boundary_width_or_radius = packet->read_quantized_real("shape-boundary-width-radius", 0.0f, 60.0f, 16, false);
+              object->multiplayer_game_object_properties.boundary_positive_height = packet->read_quantized_real("shape-boundary-positive-height", 0.0f, 60.0f, 16, false);
+              object->multiplayer_game_object_properties.boundary_negative_height = packet->read_quantized_real("shape-boundary-negative-height", 0.0f, 60.0f, 16, false);
               break;
             case _shape_box:
-              object->multiplayer_game_object_properties.boundary_width_or_radius = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
-              object->multiplayer_game_object_properties.boundary_box_length = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
-              object->multiplayer_game_object_properties.boundary_positive_height = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
-              object->multiplayer_game_object_properties.boundary_negative_height = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
+              object->multiplayer_game_object_properties.boundary_width_or_radius = packet->read_quantized_real("shape-boundary-width-radius", 0.0f, 60.0f, 16, false);
+              object->multiplayer_game_object_properties.boundary_box_length = packet->read_quantized_real("shape-boundary-box-length", 0.0f, 60.0f, 16, false);
+              object->multiplayer_game_object_properties.boundary_positive_height = packet->read_quantized_real("shape-boundary-positive-height", 0.0f, 60.0f, 16, false);
+              object->multiplayer_game_object_properties.boundary_negative_height = packet->read_quantized_real("shape-boundary-negative-height", 0.0f, 60.0f, 16, false);
               break;
             }
           }

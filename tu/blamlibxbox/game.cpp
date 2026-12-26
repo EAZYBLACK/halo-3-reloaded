@@ -1195,7 +1195,7 @@ extern "C" void game_options_encode(c_bitstream *bitstream, const game_options *
     bitstream->write_integer("secondary-skulls", options->campaign_active_secondary_skulls, 32);
     bitstream->write_bool("matchmade-game", options->matchmade_game);
     bitstream->write_raw_data("matchmaking-options", &options->matchmaking_options, 736);
-    bitstream->write_bool("game-engine-index", options->multiplayer_variant.m_game_engine_index != _game_engine_type_none);
+    bitstream->write_bool("game-variant-present", options->multiplayer_variant.m_game_engine_index != _game_engine_type_none);
     if (options->multiplayer_variant.m_game_engine_index != _game_engine_type_none)
         options->multiplayer_variant.encode(bitstream);
     options->map_variant.encode(bitstream);
@@ -1217,14 +1217,14 @@ extern "C" void game_campaign_armaments_encode(c_bitstream *bitstream, const s_c
     }
     bitstream->write_bool("data-present", data_present);
     if (data_present)
-        bitstream->write_raw_data("data", armaments, 960);
+        bitstream->write_raw_data("armaments", armaments, 960);
 }
 
 // @address 0x1c84d8 game_campaign_armaments_decode
 bool game_campaign_armaments_decode(c_bitstream *bitstream, s_campaign_armaments *armaments_out)
 {
     if (bitstream->read_bool("data-present"))
-        bitstream->read_raw_data("data", armaments_out, 960);
+        bitstream->read_raw_data("armaments", armaments_out, 960);
     bool success = true;
     success = success && !bitstream->error_occurred();
     return success;

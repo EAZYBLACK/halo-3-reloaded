@@ -583,28 +583,28 @@ bool c_simulation_game_engine_event_definition::event_payload_decode(long payloa
 {
     s_game_engine_event_data *event = static_cast<s_game_engine_event_data *>(payload);
     event->event_type = packet->read_integer("event-type", 4);
-    event->event = packet->read_integer("event", 6);
-    event->event_identifier = packet->read_integer("team", 6);
+    event->event = packet->read_integer("type", 6);
+    event->event_identifier = packet->read_integer("identifier", 6);
     event->audience_player_index = -1;
-    if (!packet->read_bool("audience-player-none"))
-        event->audience_player_index = packet->read_integer("audience-player", 4);
+    if (!packet->read_bool("audience-player-index-is-none"))
+        event->audience_player_index = packet->read_integer("audience-player-index", 4);
     event->cause_player_index = -1;
-    if (!packet->read_bool("cause-player-none"))
-        event->cause_player_index = packet->read_integer("cause-player", 4);
+    if (!packet->read_bool("cause-player-index-is-none"))
+        event->cause_player_index = packet->read_integer("cause-player-index", 4);
     event->cause_team_index = -1;
-    if (!packet->read_bool("cause-team-none"))
-        event->cause_team_index = packet->read_integer("cause-team", 5);
+    if (!packet->read_bool("cause-team-index-is-none"))
+        event->cause_team_index = packet->read_integer("cause-team-index", 5);
     event->effect_player_index = -1;
-    if (!packet->read_bool("effect-player-none"))
-        event->effect_player_index = packet->read_integer("effect-player", 4);
+    if (!packet->read_bool("effect-player-index-is-none"))
+        event->effect_player_index = packet->read_integer("effect-player-index", 4);
     event->effect_team_index = -1;
-    if (!packet->read_bool("effect-team-none"))
-        event->effect_team_index = packet->read_integer("effect-team", 5);
+    if (!packet->read_bool("effect-team-index-is-none"))
+        event->effect_team_index = packet->read_integer("effect-team-index", 5);
     event->event_quantity = 0;
-    if (!packet->read_bool("value-zero"))
+    if (!packet->read_bool("event-quantity-is-zero"))
     {
         event->event_quantity = 1;
-        if (!packet->read_bool("value-one"))
+        if (!packet->read_bool("event-quantity-is-one"))
             event->event_quantity = packet->read_integer("event-quantity", 32);
     }
     if (event->event_type == _game_engine_event_type_territories)

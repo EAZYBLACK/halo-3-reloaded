@@ -157,11 +157,11 @@ void c_player_trait_shield_vitality::encode(c_bitstream *packet) const
 // 0x265c30
 void c_player_trait_shield_vitality::decode(c_bitstream *packet)
 {
-    set_damage_resistance_percentage_setting(packet->read_integer("player-traits-shield-vitality-damage-resistance", 4), true);
-    set_shield_recharge_rate_percentage_setting(packet->read_integer("player-traits-shield-vitality-shield-recharge-rate", 4), true);
-    set_vampirism_percentage_setting(packet->read_integer("player-traits-shield-vitality-vampirism", 3), true);
-    set_headshot_immunity_setting(packet->read_integer("player-traits-shield-vitality-headshot-immunity", 2), true);
-    set_shield_multiplier_setting(packet->read_integer("player-traits-shield-vitality-shield-multiplier", 3), true);
+    set_damage_resistance_percentage_setting(packet->read_integer("player-trait-damage-resistance", 4), true);
+    set_shield_recharge_rate_percentage_setting(packet->read_integer("player-trait-shield-recharge-rate", 4), true);
+    set_vampirism_percentage_setting(packet->read_integer("player-trait-vampirism", 3), true);
+    set_headshot_immunity_setting(packet->read_integer("player-traits-headshot-immunity", 2), true);
+    set_shield_multiplier_setting(packet->read_integer("player-trait-shield-multiplier", 3), true);
 }
 // match: 0x277148: named constants leave 10.0f and 20.0f as the float pool bases.
 // @rdata 0x820222ec pooled
@@ -251,17 +251,17 @@ void c_player_trait_weapons::encode(c_bitstream *packet) const
 // @address 0x2775e8 player_trait_weapons_decode
 extern "C" void player_trait_weapons_decode(c_player_trait_weapons *traits, c_bitstream *packet)
 {
-    traits->set_damage_modifier_percentage_setting(packet->read_integer("player-traits-weapons-damage-modifier", 4), true);
-    long primary_weapon = packet->read_integer("player-traits-weapons-initial-primary-weapon", 8);
+    traits->set_damage_modifier_percentage_setting(packet->read_integer("player-trait-damage-modifier", 4), true);
+    long primary_weapon = packet->read_integer("player-trait-initial-primary-weapon", 8);
     if (primary_weapon & 0x80u) primary_weapon |= -0x100;
     traits->set_initial_primary_weapon_absolute_index((char)primary_weapon, true);
-    long secondary_weapon = packet->read_integer("player-traits-weapons-initial-secondary-weapon", 8);
+    long secondary_weapon = packet->read_integer("player-trait-initial-secondary-weapon", 8);
     if (secondary_weapon & 0x80u) secondary_weapon |= -0x100;
     traits->set_initial_secondary_weapon_absolute_index((char)secondary_weapon, true);
-    traits->set_initial_grenade_count_setting(packet->read_integer("player-traits-weapons-grenade-count", 2), true);
-    traits->set_infinite_ammo_setting(packet->read_integer("player-traits-weapons-infinite-ammo", 2), true);
-    traits->set_recharging_grenades_setting(packet->read_integer("player-traits-weapons-recharging-grenades", 2), true);
-    traits->set_weapon_pickup_allowed_setting(packet->read_integer("player-traits-weapons-weapon-pickup", 2), true);
+    traits->set_initial_grenade_count_setting(packet->read_integer("player-trait-initial-grenade-count", 2), true);
+    traits->set_infinite_ammo_setting(packet->read_integer("player-traits-infinite-ammo-setting", 2), true);
+    traits->set_recharging_grenades_setting(packet->read_integer("player-traits-recharging-grenades", 2), true);
+    traits->set_weapon_pickup_allowed_setting(packet->read_integer("player-traits-weapon-pickup-allowed", 2), true);
 }
 float c_player_trait_weapons::get_damage_modifier_percentage() const
 {

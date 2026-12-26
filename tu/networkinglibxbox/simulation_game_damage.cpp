@@ -568,7 +568,7 @@ bool c_simulation_damage_aftermath_event_definition::event_payload_decode(long p
     if (packet->read_bool("killed-instantly-flag")) event_data->result_flags |= FLAG(_object_damage_aftermath_killed_instantly_bit); else event_data->result_flags &= ~FLAG(_object_damage_aftermath_killed_instantly_bit);
     if (packet->read_bool("outside-aoe-dmg-range")) event_data->result_flags |= FLAG(_object_damage_aftermath_outside_aoe_damage_range_bit); else event_data->result_flags &= ~FLAG(_object_damage_aftermath_outside_aoe_damage_range_bit);
     if (packet->read_bool("primary-recipient-bit")) event_data->result_flags |= FLAG(_object_damage_aftermath_primary_recipient_bit); else event_data->result_flags &= ~FLAG(_object_damage_aftermath_primary_recipient_bit);
-    if (packet->read_bool("unknown-flag")) event_data->result_flags |= FLAG(_object_damage_aftermath_emp_bit); else event_data->result_flags &= ~FLAG(_object_damage_aftermath_emp_bit);
+    if (packet->read_bool("emp-flag")) event_data->result_flags |= FLAG(_object_damage_aftermath_emp_bit); else event_data->result_flags &= ~FLAG(_object_damage_aftermath_emp_bit);
     event_data->special_death_type = packet->read_integer("special-death-type", 3);
     long special_death_type = (event_data->special_death_type > _object_damage_aftermath_special_damage_type_none ? event_data->special_death_type : _object_damage_aftermath_special_damage_type_none) < _object_damage_aftermath_special_damage_type_collision
         ? (event_data->special_death_type > _object_damage_aftermath_special_damage_type_none ? event_data->special_death_type : _object_damage_aftermath_special_damage_type_none)
@@ -625,7 +625,7 @@ void c_simulation_damage_aftermath_event_definition::event_payload_encode(long p
     packet->write_bool("killed-instantly-flag", (event_data->result_flags >> _object_damage_aftermath_killed_instantly_bit) & 1);
     packet->write_bool("outside-aoe-dmg-range", (event_data->result_flags >> _object_damage_aftermath_outside_aoe_damage_range_bit) & 1);
     packet->write_bool("primary-recipient-bit", (event_data->result_flags >> _object_damage_aftermath_primary_recipient_bit) & 1);
-    packet->write_bool("unknown-flag", (event_data->result_flags >> _object_damage_aftermath_emp_bit) & 1);
+    packet->write_bool("emp-flag", (event_data->result_flags >> _object_damage_aftermath_emp_bit) & 1);
     packet->write_integer("special-death-type", event_data->special_death_type, 3);
     float maximum_body_damage = k_dmg_16;
     packet->write_integer("body-damage", quantize_real(event_data->body_damage, minimum, maximum_body_damage, 8, false, true), 8);

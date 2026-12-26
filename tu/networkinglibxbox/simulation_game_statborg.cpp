@@ -180,7 +180,7 @@ bool c_simulation_game_statborg_entity_definition::entity_update_encode(bool ini
             {
                 for (long stat = 0; stat < 11; ++stat)
                     packet->write_integer("stat", (unsigned short)state_data->player_data[index].stats[stat], 16);
-                packet->write_bool("exists", state_data->player_data[index].total_score_is_final_score);
+                packet->write_bool("total-score-is-final-score", state_data->player_data[index].total_score_is_final_score);
             }
             helper.finish_component();
         }
@@ -190,7 +190,7 @@ bool c_simulation_game_statborg_entity_definition::entity_update_encode(bool ini
             {
                 for (long stat = 0; stat < 11; ++stat)
                     packet->write_integer("stat", (unsigned short)state_data->team_data[index].stats[stat], 16);
-                packet->write_bool("exists", state_data->team_data[index].total_score_is_final_score);
+                packet->write_bool("total-score-is-final-score", state_data->team_data[index].total_score_is_final_score);
             }
             helper.finish_component();
         }
@@ -199,7 +199,7 @@ bool c_simulation_game_statborg_entity_definition::entity_update_encode(bool ini
             if ((helper.m_update_overflowed_mask & 0x00ffffffUL) != 0)
                 helper.skip_component();
             else
-                packet->write_bool("exists", state_data->finalized);
+                packet->write_bool("finalized", state_data->finalized);
         }
         helper.finish_component();
         helper.finish_update(update_mask_written);
@@ -225,7 +225,7 @@ bool c_simulation_game_statborg_entity_definition::entity_update_decode(
                     value |= 0xffff0000UL;
                 state->player_data[player].stats[stat] = (short)value;
             }
-            state->player_data[player].total_score_is_final_score = packet->read_bool("exists");
+            state->player_data[player].total_score_is_final_score = packet->read_bool("total-score-is-final-score");
             mask |= 1UL << player;
         }
     }
@@ -240,13 +240,13 @@ bool c_simulation_game_statborg_entity_definition::entity_update_decode(
                     value |= 0xffff0000UL;
                 state->team_data[team].stats[stat] = (short)value;
             }
-            state->team_data[team].total_score_is_final_score = packet->read_bool("exists");
+            state->team_data[team].total_score_is_final_score = packet->read_bool("total-score-is-final-score");
             mask |= 1UL << (team + 16);
         }
     }
-    if (packet->read_bool("exists"))
+    if (packet->read_bool("finalized-exists"))
     {
-        state->finalized = packet->read_bool("exists");
+        state->finalized = packet->read_bool("finalized");
         mask |= 1UL << _simulation_game_statborg_update_finalized_bit;
     }
     success = success && mask != 0;

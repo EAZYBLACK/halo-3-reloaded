@@ -171,8 +171,8 @@ void session_size_encode_function(c_bitstream *bitstream, const void *update_mes
 bool session_size_decode_function(c_bitstream *bitstream,void *update_message,long update_message_size) {
  bool success=true;
  s_network_session_parameter_session_size *session_size=(s_network_session_parameter_session_size *)update_message;
- session_size->maximum_peer_count=bitstream->read_integer("count",5);
- session_size->maximum_player_count=bitstream->read_integer("count",5);
+ session_size->maximum_peer_count=bitstream->read_integer("maximum-peer-count",5);
+ session_size->maximum_player_count=bitstream->read_integer("maximum-player-count",5);
  success=success && session_size->maximum_peer_count>=0 && session_size->maximum_peer_count<=16;
  success=success && session_size->maximum_player_count>=0 && session_size->maximum_player_count<=16;
  success=success && !bitstream->error_occurred();

@@ -49,25 +49,25 @@ short behavior_scared_by_leader_next(long actor_index, c_behavior_state *behavio
     short result = -2;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     joint_state_datum *joint_state = datum_get<joint_state_datum>(tls_joint_state_data(), joint_data->jindex);
-    if (joint_state->scared_actor_index == -1 || joint_state->leader_actor_index == -1) {
+    if (joint_state->scared_by_leader.scared_actor_index == -1 || joint_state->scared_by_leader.leader_actor_index == -1) {
         result = -1;
     } else if (joint_data->initiator) {
-        if (joint_state->leader_played_berserk) {
+        if (joint_state->scared_by_leader.played_berserk) {
             long ticks = game_seconds_integer_to_ticks(3);
-            if (actor_type_grunt_behavior_flee_setup((c_flee_state_data *)next_state, actor_index, joint_state->leader_actor_index, ticks))
+            if (actor_type_grunt_behavior_flee_setup((c_flee_state_data *)next_state, actor_index, joint_state->scared_by_leader.leader_actor_index, ticks))
                 result = 84;
             else
                 result = -1;
         }
     } else {
-        actor_datum *leader = datum_get<actor_datum>(tls_actor_data(), joint_state->scared_actor_index);
+        actor_datum *leader = datum_get<actor_datum>(tls_actor_data(), joint_state->scared_by_leader.scared_actor_index);
         real_vector3d direction;
         vector_from_points3d(&actor->position.body_position, &leader->position.body_position, &direction);
         direction.k = 0.0f;
         normalize3d(&direction);
         if (dot_product3d(&actor->facing_vector, &direction) > 0.8 &&
             ::actor_impulse_submit(actor_index, _string_id_global__berserk, false, &direction)) {
-            joint_state->leader_played_berserk = true;
+            joint_state->scared_by_leader.played_berserk = true;
             result = -1;
         }
     }
@@ -90,9 +90,9 @@ void behavior_scared_by_leader_control(long actor_index, c_behavior_state *behav
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     long leader_actor_index;
     if (state->initiator)
-        leader_actor_index = joint_state->leader_actor_index;
+        leader_actor_index = joint_state->scared_by_leader.leader_actor_index;
     else
-        leader_actor_index = joint_state->scared_actor_index;
+        leader_actor_index = joint_state->scared_by_leader.scared_actor_index;
     actor_datum *leader = (actor_datum *)inl_datum_try_and_get(tls_actor_data(), leader_actor_index);
     if (leader) {
         real_vector3d direction;
@@ -107,9 +107,9 @@ void behavior_scared_by_leader_flush_actor(long actor_index, c_behavior_state *b
 {
     c_joint_behavior_data *joint_data = (c_joint_behavior_data *)behavior_state;
     joint_state_datum *leader_state = datum_get<joint_state_datum>(tls_joint_state_data(), joint_data->jindex);
-    if (leader_state->scared_actor_index == deleted_actor_index || leader_state->leader_actor_index == deleted_actor_index) {
-        leader_state->scared_actor_index = -1;
-        leader_state->leader_actor_index = -1;
+    if (leader_state->scared_by_leader.scared_actor_index == deleted_actor_index || leader_state->scared_by_leader.leader_actor_index == deleted_actor_index) {
+        leader_state->scared_by_leader.scared_actor_index = -1;
+        leader_state->scared_by_leader.leader_actor_index = -1;
     }
 }
 
@@ -118,7 +118,7 @@ short behavior_scared_by_leader_select_actors(long actor_index, long jindex, c_b
 {
     short invited_count = 0;
     joint_state_datum *leader_state = datum_get<joint_state_datum>(tls_joint_state_data(), jindex);
-    if (invite_actor(actor_index, leader_state->leader_actor_index, jindex, 3, 1.0f))
+    if (invite_actor(actor_index, leader_state->scared_by_leader.leader_actor_index, jindex, 3, 1.0f))
         invited_count++;
     return invited_count;
 }
@@ -128,9 +128,9 @@ bool behavior_scared_by_leader_perform(long actor_index, c_behavior_state *behav
 {
     c_joint_behavior_data *joint_data = (c_joint_behavior_data *)behavior_state;
     bool result = true;
-    long first_leader = joint_state->scared_actor_index;
+    long first_leader = joint_state->scared_by_leader.scared_actor_index;
     if (first_leader != -1) {
-        long second_leader = joint_state->leader_actor_index;
+        long second_leader = joint_state->scared_by_leader.leader_actor_index;
         if (second_leader != -1) {
             if (joint_data->initiator) {
                 actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
@@ -190,8 +190,8 @@ long behavior_scared_by_leader_activate(long actor_index, c_behavior_state *beha
                 result = joint_new(actor_index, _scared_by_leader_behavior, (c_joint_behavior_data *)behavior_state);
                 if (result != -1) {
                     joint_state_datum *joint = datum_get<joint_state_datum>(tls_joint_state_data(), result);
-                    joint->scared_actor_index = actor_index;
-                    joint->leader_actor_index = nearest_index;
+                    joint->scared_by_leader.scared_actor_index = actor_index;
+                    joint->scared_by_leader.leader_actor_index = nearest_index;
                     // match: 0x58f1f0: reading the game time slot directly here (not through tls_game_time_globals()) keeps the
                     // distance3d fmuls/fmadds operand tie in the loop above (one more inline expansion shifts c2's rank keys)
                     clump->behavior_check_timer[0] = TLS_GAME_TIME_GLOBALS->time;

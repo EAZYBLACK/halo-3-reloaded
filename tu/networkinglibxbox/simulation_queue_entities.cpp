@@ -75,8 +75,8 @@ public:
 
 static __forceinline void simulation_queue_entities_gamestate_index_encode(c_bitstream *packet, long gamestate_index)
 {
-    packet->write_integer("gamestate-index-high-bits", (unsigned short)(gamestate_index >> 16), 16);
-    packet->write_integer("gamestate-index-low-bits", (unsigned short)gamestate_index, 11);
+    packet->write_integer("gamestate-index-id", (unsigned short)(gamestate_index >> 16), 16);
+    packet->write_integer("gamestate-index-absolute", (unsigned short)gamestate_index, 11);
 }
 
 static __forceinline void simulation_queue_entity_encode_header(c_bitstream *bitstream, long entity_type, long gamestate_index)
@@ -334,8 +334,8 @@ extern "C" bool simulation_queue_entity_decode_header(c_bitstream *bitstream, lo
     long gamestate;
 
     *entity_type = bitstream->read_integer("entity-type", 5);
-    high_bits = bitstream->read_integer("gamestate-index-high-bits", 16);
-    gamestate = bitstream->read_integer("gamestate-index-low-bits", 11) | (high_bits << 16);
+    high_bits = bitstream->read_integer("gamestate-index-id", 16);
+    gamestate = bitstream->read_integer("gamestate-index-absolute", 11) | (high_bits << 16);
     *gamestate_index = gamestate;
     if (*entity_type >= 0 && *entity_type < 22 && gamestate != -1)
     {

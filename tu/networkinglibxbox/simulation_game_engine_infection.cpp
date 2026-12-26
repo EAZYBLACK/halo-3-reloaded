@@ -144,19 +144,19 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_encode(bool i
                     else
                     {
                         packet->write_bool("edited-object-id-exists", true);
-                        packet->write_integer("edited-object-id", state->edited_object_ids[player_index], 10);
+                        packet->write_integer("edited_object_id", state->edited_object_ids[player_index], 10);
                     }
                 }
             }
             helper.finish_component();
-            if (helper.write_component_header(8, "total-budget-exists"))
-                packet->write_integer("total-budget", state->currently_spent_budget, 16);
+            if (helper.write_component_header(8, "currently-spent-budget-exists"))
+                packet->write_integer("currently-spent-budget", state->currently_spent_budget, 16);
             helper.finish_component();
-            if (helper.write_component_header(9, "variant-object-count-exists"))
-                packet->write_integer("variant-object-count", state->number_of_variant_objects, 32);
+            if (helper.write_component_header(9, "number-of-variant-objects-exists"))
+                packet->write_integer("number-of-variant-objects", state->number_of_variant_objects, 32);
             helper.finish_component();
-            if (helper.write_component_header(10, "game-type-exists"))
-                packet->write_integer("game-type", state->game_engine_subtype, 32);
+            if (helper.write_component_header(10, "game-engine-subtype-exists"))
+                packet->write_integer("game-engine-subtype", state->game_engine_subtype, 32);
             helper.finish_component();
             helper.finish_update(update_mask_written);
             result = true;

@@ -330,7 +330,7 @@ void player_action_encode(c_bitstream *bitstream, const player_action *action)
         bitstream->write_quantized_real("map-editor-rotation-yaw", action->map_editor_data.rotation_yaw_pitch.i, -1.0f, 1.0f, 5, true, false);
         bitstream->write_quantized_real("map-editor-rotation-pitch", action->map_editor_data.rotation_yaw_pitch.j, -1.0f, 1.0f, 5, true, false);
     }
-    bitstream->write_integer("extra-short", action->map_editor_data.flags, 2);
+    bitstream->write_integer("map-editor-flags", action->map_editor_data.flags, 2);
     bitstream->write_quantized_real("trigger", action->primary_trigger, 0.0f, 1.0f, 5, false, false);
     bitstream->write_quantized_real("secondary-trigger", action->secondary_trigger, 0.0f, 1.0f, 5, false, false);
     bitstream->write_integer("weapon-set-identifier", action->desired_weapon_set.set_identifier + 1, 5);
@@ -382,7 +382,7 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
         action->map_editor_data.rotation_yaw_pitch.i = bitstream->read_quantized_real("map-editor-rotation-yaw", -1.0f, 1.0f, 5, true);
         action->map_editor_data.rotation_yaw_pitch.j = bitstream->read_quantized_real("map-editor-rotation-pitch", -1.0f, 1.0f, 5, true);
     }
-    action->map_editor_data.flags = (unsigned short)bitstream->read_integer("extra-short", 2);
+    action->map_editor_data.flags = (unsigned short)bitstream->read_integer("map-editor-flags", 2);
     action->primary_trigger = bitstream->read_quantized_real("trigger", 0.0f, 1.0f, 5, false);
     action->secondary_trigger = bitstream->read_quantized_real("secondary-trigger", 0.0f, 1.0f, 5, false);
     action->desired_weapon_set.set_identifier = (short)(bitstream->read_integer("weapon-set-identifier", 5) - 1);
@@ -473,7 +473,7 @@ struct s_network_game_definitions_client_configuration;
 void simulation_player_update_encode(c_bitstream *packet, const simulation_player_update *player_update)
 {
     packet->write_integer("player-index", player_update->player_index, 4);
-    packet->write_raw_data("data", player_update->player_identifier.data, 64);
+    packet->write_raw_data("player-identifier", player_update->player_identifier.data, 64);
     packet->write_integer("update-type", player_update->update_type, 3);
     if (player_update->update_type == _simulation_player_update_type_added)
     {
@@ -481,7 +481,7 @@ void simulation_player_update_encode(c_bitstream *packet, const simulation_playe
         packet->write_bool("player-joined-in-progress", player_update->player_joined_in_progress);
         if (!player_update->player_left_game)
         {
-            packet->write_raw_data("data", player_update->machine_identifier.data, 48);
+            packet->write_raw_data("machine-identifier", player_update->machine_identifier.data, 48);
             packet->write_integer("user-index", player_update->user_index, 2);
             packet->write_integer("controller-index", player_update->controller_index, 2);
         }
@@ -497,7 +497,7 @@ void simulation_player_update_encode(c_bitstream *packet, const simulation_playe
     if (player_update->update_type == _simulation_player_update_type_swap)
     {
         packet->write_integer("swap-player-index", player_update->swap_player_index, 4);
-        packet->write_raw_data("data", player_update->swap_player_identifier.data, 64);
+        packet->write_raw_data("swap-player-identifier", player_update->swap_player_identifier.data, 64);
     }
 }
 
@@ -506,7 +506,7 @@ bool simulation_player_update_decode(c_bitstream *packet, simulation_player_upda
 {
     bool result = true;
     player_update->player_index = packet->read_integer("player-index", 4);
-    packet->read_raw_data("data", (void *)(player_update->player_identifier.data), 64);
+    packet->read_raw_data("player-identifier", (void *)(player_update->player_identifier.data), 64);
     player_update->update_type = packet->read_integer("update-type", 3);
     if (player_update->player_index >= 0 && player_update->player_index < 16 &&
         player_update->update_type >= 0 && player_update->update_type < k_simulation_player_update_type_count)
@@ -549,7 +549,7 @@ bool simulation_player_update_decode(c_bitstream *packet, simulation_player_upda
         if (player_update->update_type == _simulation_player_update_type_swap)
         {
             player_update->swap_player_index = packet->read_integer("swap-player-index", 4);
-            packet->read_raw_data("data", (void *)(player_update->swap_player_identifier.data), 64);
+            packet->read_raw_data("swap-player-identifier", (void *)(player_update->swap_player_identifier.data), 64);
             result = result && player_update->swap_player_index >= 0 && player_update->swap_player_index < 16;
             result = result && player_update->swap_player_index != player_update->player_index;
         }
@@ -583,7 +583,7 @@ extern "C" void simulation_camera_update_encode(c_bitstream *packet, const s_sim
         if (camera_update->camera_type == _simulation_update_camera_third_person_or_flying)
         {
             simulation_write_quantized_position(packet, &camera_update->position, 16, true, 0);
-            packet->write_raw_data("identifier", &camera_update->forward, 96);
+            packet->write_raw_data("camera-update-forward", &camera_update->forward, 96);
             packet->write_bool("zoomed", camera_update->zoomed);
         }
     }
@@ -599,7 +599,7 @@ bool simulation_camera_update_decode(c_bitstream *packet, s_simulation_camera_up
         if (camera_update->camera_type == _simulation_update_camera_third_person_or_flying) {
             ::simulation_read_quantized_position(
                 packet, &camera_update->position, 16, 0);
-            packet->read_raw_data("data", &camera_update->forward, 96);
+            packet->read_raw_data("camera-update-forward", &camera_update->forward, 96);
             camera_update->zoomed = packet->read_bool("zoomed");
         }
         success = success && (camera_update->target_absolute_player_index == NONE || VALID_INDEX(camera_update->target_absolute_player_index, 16));
@@ -880,14 +880,14 @@ bool c_simulation_queue::decode(c_bitstream *bitstream)
     head = 0;
     tail = 0;
     initialized = true;
-    long queued_count = bitstream->read_integer("queued-count", 12);
-    long queued_size = bitstream->read_integer("queued-size", 17);
+    long queued_count = bitstream->read_integer("queue-count", 12);
+    long queued_size = bitstream->read_integer("queue-size", 17);
     if (queued_count >= 0 && queued_count <= 4096 && queued_size >= 0 && queued_size <= 0x20000)
     {
         for (long index = 0; index < queued_count; index++)
         {
-            long type = bitstream->read_integer("element-type", 4);
-            long size = bitstream->read_integer("element-size", 10);
+            long type = bitstream->read_integer("type", 4);
+            long size = bitstream->read_integer("size", 10);
             s_simulation_queue_element *element = 0;
             if (type >= 0 && type <= _simulation_queue_element_type_sandbox_event && type != _simulation_queue_element_type_none)
             {
@@ -897,7 +897,7 @@ bool c_simulation_queue::decode(c_bitstream *bitstream)
                     if (element)
                     {
                         element->type = type;
-                        bitstream->read_raw_data("element-data", element->data, element->data_size * 8);
+                        bitstream->read_raw_data("data", element->data, element->data_size * 8);
                         enqueue(element);
                     }
                     else

@@ -180,7 +180,7 @@ void simulation_queue_game_global_bookkeeping_event_insert(void)
         c_bitstream packet;
         bitstream_initialize(&packet, buffer, sizeof(buffer));
         packet.begin_writing(1, 0, false);
-        packet.write_integer("game-simulation", 0, 1);
+        packet.write_integer("game-global-event-type", 0, 1);
         packet.finish_writing(0);
         long bit_position = packet.m_bitstream_data.current_memory_bit_position;
         long window_bits_used = packet.m_bitstream_data.accumulator_bit_count;
@@ -249,7 +249,7 @@ void simulation_queue_player_event_apply(const s_simulation_queue_element *eleme
     c_bitstream packet;
     bitstream_construct(&packet, (unsigned char *)element->data, element->data_size);
     packet.begin_reading();
-    unsigned long event_type = packet.read_integer("event-type", 2);
+    unsigned long event_type = packet.read_integer("player-event-type", 2);
     long absolute_player_index = packet.read_integer("player-index", 4);
     const s_data_array *players = tls_player_data();
     long player_index = datum_absolute_index_to_index(players, absolute_player_index);
@@ -257,7 +257,7 @@ void simulation_queue_player_event_apply(const s_simulation_queue_element *eleme
     {
         if (event_type >= 1)
         {
-            long absolute_target_index = packet.read_integer("respawn-target", 5) - 1;
+            long absolute_target_index = packet.read_integer("respawn_target_absolute_player_index", 5) - 1;
             player_datum *player = simulation_queue_player_get(players, player_index);
             if (absolute_target_index != -1)
                 player->dead_camera_target_player_index =
@@ -414,7 +414,7 @@ extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox
         c_bitstream packet;
         bitstream_initialize(&packet, buffer, sizeof(buffer));
         packet.begin_writing(1, 0, false);
-        packet.write_integer("editor-action-type", event_data->type, 4);
+        packet.write_integer("event-type", event_data->type, 4);
         switch (event_data->type)
         {
         case _sandbox_event_create_object:
@@ -431,11 +431,11 @@ extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox
         case _sandbox_event_delete_object:
         case _sandbox_event_grab_object:
             packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
-            packet.write_integer("owner-index", event_data->map_variant_index, 32);
+            packet.write_integer("map-variant-index", event_data->map_variant_index, 32);
             break;
         case _sandbox_event_drop_object:
         {
-            packet.write_integer("owner-index", event_data->map_variant_index, 32);
+            packet.write_integer("map-variant-index", event_data->map_variant_index, 32);
             packet.write_quantized_real("throw-force", event_data->throw_force, 0.0f, 1.0f, 8, false, false);
             break;
         }
@@ -444,19 +444,19 @@ extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox
             break;
         case _sandbox_event_change_gametype:
             packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
-            packet.write_integer("subtype", event_data->selected_gametype, 32);
+            packet.write_integer("selected-gametype", event_data->selected_gametype, 32);
             break;
         case _sandbox_event_edit_properties:
             packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
-            packet.write_integer("owner-index", event_data->map_variant_index, 16);
+            packet.write_integer("map-variant-index", event_data->map_variant_index, 16);
             packet.write_integer("game-engine-flags", event_data->properties.game_engine_flags, 16);
-            packet.write_integer("spawn-rate", event_data->properties.spawn_time_in_seconds, 8);
-            packet.write_integer("spare-clips", event_data->properties.shared_storage, 8);
-            packet.write_integer("team-designator", event_data->properties.team_affiliation, 8);
-            packet.write_integer("placement-flags", event_data->properties.flags, 8);
-            packet.write_integer("teleporter-channel", event_data->properties.cached_object_type, 8);
-            packet.write_integer("boundary-shape", event_data->properties.shape, 8);
-            packet.write_raw_data("boundary", &event_data->properties.boundary_width_or_radius, 128);
+            packet.write_integer("respawn-rate", event_data->properties.spawn_time_in_seconds, 8);
+            packet.write_integer("shared-storage", event_data->properties.shared_storage, 8);
+            packet.write_integer("team-affiliation", event_data->properties.team_affiliation, 8);
+            packet.write_integer("flags", event_data->properties.flags, 8);
+            packet.write_integer("cached-object-type", event_data->properties.cached_object_type, 8);
+            packet.write_integer("shape-type", event_data->properties.shape, 8);
+            packet.write_raw_data("shape-boundary", &event_data->properties.boundary_width_or_radius, 128);
             break;
         }
         packet.finish_writing(0);
@@ -487,7 +487,7 @@ static __forceinline void simulation_queue_sandbox_event_decode(c_bitstream *pac
     memset(action, 0, sizeof(*action));
     action->player_absolute_index = -1;
     long encoded_player_index;
-    action->type = packet->read_integer("editor-action-type", 4);
+    action->type = packet->read_integer("event-type", 4);
     switch (action->type)
     {
     case _sandbox_event_create_object:
@@ -507,11 +507,11 @@ static __forceinline void simulation_queue_sandbox_event_decode(c_bitstream *pac
     case _sandbox_event_grab_object:
         encoded_player_index = packet->read_integer("player-index", 5);
         action->player_absolute_index = encoded_player_index - 1;
-        action->map_variant_index = packet->read_integer("owner-index", 32);
+        action->map_variant_index = packet->read_integer("map-variant-index", 32);
         break;
     case _sandbox_event_drop_object:
-        action->map_variant_index = packet->read_integer("owner-index", 32);
-        action->throw_force = simulation_queue_global_events_read_quantized_real(packet, "editing-progress", 0.0f, 1.0f, 8, false);
+        action->map_variant_index = packet->read_integer("map-variant-index", 32);
+        action->throw_force = simulation_queue_global_events_read_quantized_real(packet, "throw-force", 0.0f, 1.0f, 8, false);
         break;
     case _sandbox_event_switch_mode:
         encoded_player_index = packet->read_integer("player-index", 5);
@@ -520,20 +520,20 @@ static __forceinline void simulation_queue_sandbox_event_decode(c_bitstream *pac
     case _sandbox_event_change_gametype:
         encoded_player_index = packet->read_integer("player-index", 5);
         action->player_absolute_index = encoded_player_index - 1;
-        action->selected_gametype = packet->read_integer("subtype", 32);
+        action->selected_gametype = packet->read_integer("selected-gametype", 32);
         break;
     case _sandbox_event_edit_properties:
         encoded_player_index = packet->read_integer("player-index", 5);
         action->player_absolute_index = encoded_player_index - 1;
-        action->map_variant_index = packet->read_integer("owner-index", 16);
+        action->map_variant_index = packet->read_integer("map-variant-index", 16);
         action->properties.game_engine_flags = (unsigned short)packet->read_integer("game-engine-flags", 16);
-        action->properties.spawn_time_in_seconds = (unsigned char)packet->read_integer("spawn-rate", 8);
-        action->properties.shared_storage = (unsigned char)packet->read_integer("spare-clips", 8);
-        action->properties.team_affiliation = (e_variant_team_designator)packet->read_integer("team-designator", 8);
-        action->properties.flags = (unsigned char)packet->read_integer("placement-flags", 8);
-        action->properties.cached_object_type = (signed char)packet->read_integer("teleporter-channel", 8);
-        action->properties.shape = (e_multiplayer_object_boundary_shape)packet->read_integer("boundary-shape", 8);
-        packet->read_raw_data("boundary", &action->properties.boundary_width_or_radius, 128);
+        action->properties.spawn_time_in_seconds = (unsigned char)packet->read_integer("respawn-rate", 8);
+        action->properties.shared_storage = (unsigned char)packet->read_integer("shared-storage", 8);
+        action->properties.team_affiliation = (e_variant_team_designator)packet->read_integer("team-affiliation", 8);
+        action->properties.flags = (unsigned char)packet->read_integer("flags", 8);
+        action->properties.cached_object_type = (signed char)packet->read_integer("cached-object-type", 8);
+        action->properties.shape = (e_multiplayer_object_boundary_shape)packet->read_integer("shape-type", 8);
+        packet->read_raw_data("shape-boundary", &action->properties.boundary_width_or_radius, 128);
         break;
     }
 }

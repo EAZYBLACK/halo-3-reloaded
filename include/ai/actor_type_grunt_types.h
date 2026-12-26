@@ -53,7 +53,28 @@ struct joint_vehicle_flip_data {
 
 typedef char joint_vehicle_flip_size[(sizeof(joint_vehicle_flip_data) == 0x18) ? 1 : -1];
 
-// values of joint_state_datum::formation_type
+struct surprise_data { long target_object_index; };
+struct joint_scared_by_leader_data { long scared_actor_index; long leader_actor_index; bool played_berserk; };
+struct joint_formation_data { bool started; short formation_type; long point_ref; long point_ref_destination; };
+struct coordinated_ambush_data { bool launch_attack; bool finished; };
+struct joint_presearch_data { long start_time; short min_presearch_time; short max_presearch_time; long pref_index; bool vocalized_end; };
+struct joint_huddle_data { firing_position_ref position; long initiator_index; unsigned short actor_type; };
+
+// What the members of a group pursuit know about their target; each contributes the newest sighting.
+struct pursuit_sync_data {
+    bool finished;
+    long object_index;
+    long last_completion_test_time;
+    short ticks;
+    float position_time;
+    struct pursuit_location pursuit_location;
+    float orphan_time;
+    real_vector3d orphan_vector;
+};
+
+typedef char joint_pursuit_sync_size[(sizeof(pursuit_sync_data) == 0x3c) ? 1 : -1];
+
+// values of joint_formation_data::formation_type
 enum
 {
     _formation_type_1x_column = 0,
@@ -87,47 +108,23 @@ struct joint_state_datum {
     short pending_timer;
     union {
         joint_vehicle_flip_data vehicle_flip;
-        struct { long start_time; short min_presearch_time, max_presearch_time; long prop_ref_index; bool vocalized_end; } presearch;
-        struct { firing_position_ref position; long initiator_index; unsigned short actor_type; } huddle;
-        struct { bool started; short formation_type; long point_ref, point_ref_destination; } formation_data;
-        struct {
-            union {
-                long object_index;
-                long scared_actor_index;
-                long surprise_target_object_index;
-                bool pursuit_sync_finished;
-                bool ambush_launch_attack;
-                struct { bool formation_started; bool ambush_finished; short formation_type; };
-            };
-            union
-            {
-                long leader_actor_index;
-                long formation_point_ref;
-                long target;
-                long link;
-                long second_leader;
-                short vehicle_flip_num_ready;
-            };
-            union { bool leader_played_berserk; long formation_point_ref_destination; long last_update; long second_point; };
-            struct
-            {
-                short pursuit_sync_ticks;
-                float pursuit_sync_position_time;
-                union { pursuit_location pursuit_sync_pursuit_location; unsigned short vehicle_flip_current_position_index; };
-                float pursuit_sync_orphan_time;
-                real_vector3d pursuit_sync_orphan_vector;
-            };
-        };
+        surprise_data surprise;
+        joint_formation_data formation;
+        joint_scared_by_leader_data scared_by_leader;
+        coordinated_ambush_data coordinated_ambush;
+        pursuit_sync_data pursuit_sync;
+        joint_presearch_data presearch;
+        joint_huddle_data huddle;
     };
 };
 
 typedef char joint_state_datum_size[(sizeof(joint_state_datum) == 204) ? 1 : -1];
 typedef char joint_state_participants_offset[(offsetof(joint_state_datum, participants) == 4) ? 1 : -1];
 typedef char joint_state_count_offset[(offsetof(joint_state_datum, num_members) == 0x7e) ? 1 : -1];
-typedef char joint_state_payload_offset[(offsetof(joint_state_datum, formation_started) == 0x90) ? 1 : -1];
+typedef char joint_state_payload_offset[(offsetof(joint_state_datum, formation.started) == 0x90) ? 1 : -1];
 
-typedef char joint_state_first_point_offset[(offsetof(joint_state_datum, formation_point_ref) == 0x94) ? 1 : -1];
-typedef char joint_state_second_point_offset[(offsetof(joint_state_datum, formation_point_ref_destination) == 0x98) ? 1 : -1];
+typedef char joint_state_first_point_offset[(offsetof(joint_state_datum, formation.point_ref) == 0x94) ? 1 : -1];
+typedef char joint_state_second_point_offset[(offsetof(joint_state_datum, formation.point_ref_destination) == 0x98) ? 1 : -1];
 
 class c_flee_state_data : public c_behavior_state
 {
@@ -151,20 +148,19 @@ typedef char flee_state_flee_actor_index_offset[(offsetof(c_flee_state_data, fle
 typedef char flee_state_exposure_offset[(offsetof(c_flee_state_data, forced_flee_ticks) == 0x30) ? 1 : -1];
 typedef char flee_state_resolved_offset[(offsetof(c_flee_state_data, initialized) == 0x37) ? 1 : -1];
 
-typedef char joint_state_pursuit_sync_ticks_offset[(offsetof(joint_state_datum, pursuit_sync_ticks) == 0x9c) ? 1 : -1];
-typedef char joint_state_pursuit_sync_pursuit_location_offset[(offsetof(joint_state_datum, pursuit_sync_pursuit_location) == 0xa4) ? 1 : -1];
-typedef char joint_state_pursuit_sync_orphan_vector_offset[(offsetof(joint_state_datum, pursuit_sync_orphan_vector) == 0xc0) ? 1 : -1];
+typedef char joint_state_pursuit_sync_ticks_offset[(offsetof(joint_state_datum, pursuit_sync.ticks) == 0x9c) ? 1 : -1];
+typedef char joint_state_pursuit_sync_pursuit_location_offset[(offsetof(joint_state_datum, pursuit_sync.pursuit_location) == 0xa4) ? 1 : -1];
+typedef char joint_state_pursuit_sync_orphan_vector_offset[(offsetof(joint_state_datum, pursuit_sync.orphan_vector) == 0xc0) ? 1 : -1];
 typedef char joint_member_status_offset[(offsetof(participant_entry, status) == 4) ? 1 : -1];
-typedef char joint_presearch_prop_ref_index_offset[(offsetof(joint_state_datum, presearch.prop_ref_index) == 0x98) ? 1 : -1];
+typedef char joint_presearch_pref_index_offset[(offsetof(joint_state_datum, presearch.pref_index) == 0x98) ? 1 : -1];
 typedef char joint_huddle_actor_type_offset[(offsetof(joint_state_datum, huddle.actor_type) == 0x98) ? 1 : -1];
-typedef char joint_formation_point_ref_destination_offset[(offsetof(joint_state_datum, formation_data.point_ref_destination) == 0x98) ? 1 : -1];
 typedef char joint_member_joint_priority_offset[(offsetof(participant_entry, joint_priority) == 0x6) ? 1 : -1];
 typedef char joint_member_grade_offset[(offsetof(participant_entry, grade) == 0x8) ? 1 : -1];
 typedef char joint_state_behavior_offset[(offsetof(joint_state_datum, behavior_index) == 0x7c) ? 1 : -1];
 typedef char joint_state_joint_type_offset[(offsetof(joint_state_datum, joint_type) == 0x84) ? 1 : -1];
 typedef char joint_state_clump_offset[(offsetof(joint_state_datum, clump_index) == 0x88) ? 1 : -1];
 typedef char joint_state_pending_timer_offset[(offsetof(joint_state_datum, pending_timer) == 0x8c) ? 1 : -1];
-typedef char joint_state_object_offset[(offsetof(joint_state_datum, object_index) == 0x90) ? 1 : -1];
+typedef char joint_state_object_offset[(offsetof(joint_state_datum, surprise.target_object_index) == 0x90) ? 1 : -1];
 typedef char joint_vehicle_flip_payload_offset[(offsetof(joint_state_datum, vehicle_flip) == 0x90) ? 1 : -1];
 typedef char joint_vehicle_flip_target_direction_offset[(offsetof(joint_state_datum, vehicle_flip.target_direction) == 0x98) ? 1 : -1];
 typedef char joint_vehicle_flip_current_position_index_offset[(offsetof(joint_state_datum, vehicle_flip.current_position_index) == 0xa4) ? 1 : -1];

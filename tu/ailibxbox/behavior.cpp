@@ -726,11 +726,11 @@ static __forceinline void actor_ready_to_flip(long actor_index, bool in_place, c
     joint_state_datum *joint = (joint_state_datum *)joint_flip_data;
     if (in_place) {
         if (!(data->flags & FLAG(_vehicle_flip_ready_bit))) {
-            joint->vehicle_flip_num_ready++;
+            joint->vehicle_flip.num_ready++;
             data->flags |= FLAG(_vehicle_flip_ready_bit);
         }
     } else if (data->flags & FLAG(_vehicle_flip_ready_bit)) {
-        joint->vehicle_flip_num_ready--;
+        joint->vehicle_flip.num_ready--;
         data->flags &= ~FLAG(_vehicle_flip_ready_bit);
     }
 }
@@ -1406,8 +1406,8 @@ short behavior_presearch_get_desire(long actor_index, const s_behavior_input *in
                         invitation_data *invitation;
                         while ((invitation = joint_invitation_iterator_next(&iterator)) != 0) {
                             joint_state_datum *joint = BEHAVIOR_DATUM_GET(joint_state_data(), joint_state_datum, invitation->jindex);
-                            if (joint->presearch.prop_ref_index != NONE) {
-                                prop_ref_datum *other = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, joint->presearch.prop_ref_index);
+                            if (joint->presearch.pref_index != NONE) {
+                                prop_ref_datum *other = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, joint->presearch.pref_index);
                                 if (other->object_index == reference->object_index) {
                                     invited = true;
                                     break;
@@ -2966,13 +2966,13 @@ short behavior_coordinated_ambush_next(long actor_index, c_behavior_state *state
             if (joint->num_members < 2)
                 result = -1;
             else {
-                joint->ambush_launch_attack = true;
+                joint->coordinated_ambush.launch_attack = true;
                 result = 96;
             }
         }
-    } else if (joint->ambush_launch_attack)
+    } else if (joint->coordinated_ambush.launch_attack)
         result = 96;
-    else if (joint->ambush_finished)
+    else if (joint->coordinated_ambush.finished)
         result = -1;
     return result;
 }
@@ -3584,15 +3584,15 @@ long behavior_formation_activate(long actor_index, c_behavior_state *state)
             joint_state_datum *joint = BEHAVIOR_DATUM_GET(joint_state_data(), joint_state_datum, joint_index);
             data->position_index = 0;
             if (data->valid) {
-                joint->formation_data.formation_type = data->type;
-                joint->formation_data.point_ref = data->point_ref;
-                joint->formation_data.point_ref_destination = data->point_ref_destination;
+                joint->formation.formation_type = data->type;
+                joint->formation.point_ref = data->point_ref;
+                joint->formation.point_ref_destination = data->point_ref_destination;
             } else {
                 data->ai_index = NONE;
-                joint->formation_data.formation_type = _formation_type_wedge;
-                joint->formation_data.point_ref = NONE;
+                joint->formation.formation_type = _formation_type_wedge;
+                joint->formation.point_ref = NONE;
             }
-            joint->formation_data.started = false;
+            joint->formation.started = false;
             success = true;
         }
     }
@@ -3703,12 +3703,12 @@ void behavior_formation_control(long actor_index, c_behavior_state *behavior_sta
         normalize2d(&forward);
         right.i = -forward.j;
         right.j = forward.i;
-        if (joint_state->formation_started) {
+        if (joint_state->formation.started) {
             if (!data->initiator) {
                 if (actor->path.valid)
                     actor_move_halt(actor_index);
                 if ((leader->flags & FLAG(_actor_control_moving_bit)) != 0) {
-                    if (formation_get_position(actor_index, joint_state->formation_type, data->position_index, leader_position, &forward,
+                    if (formation_get_position(actor_index, joint_state->formation.formation_type, data->position_index, leader_position, &forward,
                             &right.xy, &position.xy))
                     {
                         formation_vector_from_points(&actor->position.body_position.xy, &position.xy, &direction);
@@ -3724,7 +3724,7 @@ void behavior_formation_control(long actor_index, c_behavior_state *behavior_sta
             }
             if (actor->combat_status >= _actor_combat_status_visible) {
                 if (data->position_index != NONE) {
-                    actor->shoot_at_target = formation_can_fire_on_target(actor_index, data->position_index, joint_state->formation_type, &forward,
+                    actor->shoot_at_target = formation_can_fire_on_target(actor_index, data->position_index, joint_state->formation.formation_type, &forward,
                         &right.xy);
                 } else {
                     actor->shoot_at_target = false;
@@ -4343,8 +4343,8 @@ long behavior_presearch_activate(long actor_index, c_behavior_state *state)
         invitation_data *invitation;
         while ((invitation = joint_invitation_iterator_next(&iterator)) != 0) {
             joint_state_datum *joint = BEHAVIOR_DATUM_GET(joint_state_data(), joint_state_datum, invitation->jindex);
-            if (joint->presearch.prop_ref_index != NONE) {
-                prop_ref_datum *joint_ref = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, joint->presearch.prop_ref_index);
+            if (joint->presearch.pref_index != NONE) {
+                prop_ref_datum *joint_ref = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, joint->presearch.pref_index);
                 if (joint_ref->object_index == ref->object_index) {
                     joint_index = joint_accept(actor_index, invitation, (c_joint_behavior_data *)data);
                     if (joint_index != NONE)
@@ -4364,19 +4364,19 @@ long behavior_presearch_activate(long actor_index, c_behavior_state *state)
                 joint->presearch.start_time = game_time_globals->time;
                 joint->presearch.min_presearch_time = data->min_presearch_time;
                 joint->presearch.max_presearch_time = data->max_presearch_time;
-                joint->presearch.prop_ref_index = actor->target_prop_index;
+                joint->presearch.pref_index = actor->target_prop_index;
                 joint->presearch.vocalized_end = false;
             } else {
                 data->min_presearch_time = joint->presearch.min_presearch_time;
                 data->max_presearch_time = joint->presearch.max_presearch_time;
                 prop_state *target = prop_state_get(ref);
                 prop_state *joint_target = 0;
-                if (joint->presearch.prop_ref_index != NONE) {
-                    prop_ref_datum *joint_ref = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, joint->presearch.prop_ref_index);
+                if (joint->presearch.pref_index != NONE) {
+                    prop_ref_datum *joint_ref = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, joint->presearch.pref_index);
                     joint_target = prop_state_get(joint_ref);
                 }
                 if (!joint_target || joint_target->last_update_time < target->last_update_time)
-                    joint->presearch.prop_ref_index = actor->target_prop_index;
+                    joint->presearch.pref_index = actor->target_prop_index;
             }
             data->cached_target_prop_index = actor->target_prop_index;
             data->start_time = game_time_globals->time;
@@ -4456,12 +4456,12 @@ void behavior_presearch_deactivate(long presearch_actor_index, c_behavior_state 
             }
         }
     }
-    long index = presearch_holder->presearch.prop_ref_index;
+    long index = presearch_holder->presearch.pref_index;
     if (index == -1)
         return;
     if (BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, index)->actor_index != presearch_actor_index)
         return;
-    presearch_holder->presearch.prop_ref_index = -1;
+    presearch_holder->presearch.pref_index = -1;
 }
 
 void behavior_presearch_flush_prop(long actor_index, c_behavior_state *state, long prop_ref_index)
@@ -4471,8 +4471,8 @@ void behavior_presearch_flush_prop(long actor_index, c_behavior_state *state, lo
         data->cached_target_prop_index = NONE;
     if (data->jindex != NONE) {
         joint_state_datum *joint = BEHAVIOR_DATUM_GET(joint_state_data(), joint_state_datum, data->jindex);
-        if (joint->presearch.prop_ref_index == prop_ref_index)
-            joint->presearch.prop_ref_index = NONE;
+        if (joint->presearch.pref_index == prop_ref_index)
+            joint->presearch.pref_index = NONE;
     }
 }
 // @address 0x554240 ?surprise_retreat_get_impulse@@YAFJPAVc_behavior_state@@@Z
@@ -4819,7 +4819,7 @@ long behavior_pursuit_sync_activate(long actor_index, c_behavior_state *state)
                 bool accepted = false;
                 if (joint_index == NONE) {
                     joint_state_datum *joint = BEHAVIOR_DATUM_GET(joint_state_data(), joint_state_datum, invitation->jindex);
-                    if (joint->target == ref->object_index) {
+                    if (joint->pursuit_sync.object_index == ref->object_index) {
                         joint_index = joint_accept(actor_index, invitation, (c_joint_behavior_data *)data);
                         if (joint_index != NONE)
                             accepted = true;
@@ -4834,20 +4834,20 @@ long behavior_pursuit_sync_activate(long actor_index, c_behavior_state *state)
                 joint_state_datum *joint = BEHAVIOR_DATUM_GET(joint_state_data(), joint_state_datum, joint_index);
                 success = true;
                 if (data->initiator) {
-                    joint->pursuit_sync_finished = false;
-                    joint->pursuit_sync_ticks = 0;
-                    joint->target = ref->object_index;
-                    joint->pursuit_sync_position_time = -1.0f;
-                    joint->pursuit_sync_orphan_time = -1.0f;
+                    joint->pursuit_sync.finished = false;
+                    joint->pursuit_sync.ticks = 0;
+                    joint->pursuit_sync.object_index = ref->object_index;
+                    joint->pursuit_sync.position_time = -1.0f;
+                    joint->pursuit_sync.orphan_time = -1.0f;
                 }
-                if (joint->pursuit_sync_position_time == -1.0f || (float)view->last_perceived_time > joint->pursuit_sync_position_time) {
-                    joint->pursuit_sync_position_time = (float)view->last_perceived_time;
-                    joint->pursuit_sync_pursuit_location = view->location;
+                if (joint->pursuit_sync.position_time == -1.0f || (float)view->last_perceived_time > joint->pursuit_sync.position_time) {
+                    joint->pursuit_sync.position_time = (float)view->last_perceived_time;
+                    joint->pursuit_sync.pursuit_location = view->location;
                 }
-                if (natural_magnitude_squared3d(&view->orphan_hint_vector) > 0.0f && (joint->pursuit_sync_orphan_time == -1.0f || (float)view->last_perceived_time
-                    > joint->pursuit_sync_orphan_time)) {
-                    joint->pursuit_sync_orphan_time = (float)view->last_perceived_time;
-                    joint->pursuit_sync_orphan_vector = view->orphan_hint_vector;
+                if (natural_magnitude_squared3d(&view->orphan_hint_vector) > 0.0f && (joint->pursuit_sync.orphan_time == -1.0f || (float)view->last_perceived_time
+                    > joint->pursuit_sync.orphan_time)) {
+                    joint->pursuit_sync.orphan_time = (float)view->last_perceived_time;
+                    joint->pursuit_sync.orphan_vector = view->orphan_hint_vector;
                 }
             }
         }
@@ -4871,15 +4871,15 @@ short behavior_pursuit_sync_next(long actor_index, c_behavior_state *state, c_be
     long joint_index = data->jindex;
     joint_state_datum *joint = BEHAVIOR_DATUM_GET(joint_state_data(), joint_state_datum, joint_index);
     bool finished = false;
-    if (joint->target == NONE)
+    if (joint->pursuit_sync.object_index == NONE)
         finished = true;
-    else if (joint->pursuit_sync_finished) {
+    else if (joint->pursuit_sync.finished) {
         data->wait_ticks--;
         if (data->wait_ticks <= 0)
             finished = true;
-    } else if (joint->last_update < game_time_globals->time) {
+    } else if (joint->pursuit_sync.last_completion_test_time < game_time_globals->time) {
         finished = true;
-        joint->last_update = game_time_globals->time;
+        joint->pursuit_sync.last_completion_test_time = game_time_globals->time;
         for (short index = 0; index < 10; index++) {
             participant_entry *member = &joint->participants[index];
             if (member->actor_index != NONE && member->status == _joint_actor_undecided) {
@@ -4891,22 +4891,22 @@ short behavior_pursuit_sync_next(long actor_index, c_behavior_state *state, c_be
             }
         }
         if (!finished) {
-            if (joint->pursuit_sync_ticks > 10 * game_time_globals->tick_rate)
+            if (joint->pursuit_sync.ticks > 10 * game_time_globals->tick_rate)
                 finished = true;
             else
-                joint->pursuit_sync_ticks++;
+                joint->pursuit_sync.ticks++;
         }
     }
     if (finished) {
         result = -1;
-        joint->pursuit_sync_finished = true;
+        joint->pursuit_sync.finished = true;
         if (actor->target_prop_index != NONE) {
             prop_view *view = prop_view_get(prop_ref);
             if (view) {
-                if (joint->pursuit_sync_position_time != -1.0f)
-                    view->location = joint->pursuit_sync_pursuit_location;
-                if (joint->pursuit_sync_orphan_time != -1.0f)
-                    view->orphan_hint_vector = joint->pursuit_sync_orphan_vector;
+                if (joint->pursuit_sync.position_time != -1.0f)
+                    view->location = joint->pursuit_sync.pursuit_location;
+                if (joint->pursuit_sync.orphan_time != -1.0f)
+                    view->orphan_hint_vector = joint->pursuit_sync.orphan_vector;
             }
         }
     }
@@ -4949,16 +4949,16 @@ void behavior_pursuit_sync_flush_object(long actor_index, c_behavior_state *data
 {
     c_joint_behavior_data *thing = (c_joint_behavior_data *)data;
     joint_state_datum *elem = BEHAVIOR_DATUM_GET(joint_state_data(), joint_state_datum, thing->jindex);
-    if (elem->link == deleted_object_index)
-        elem->link = -1;
+    if (elem->pursuit_sync.object_index == deleted_object_index)
+        elem->pursuit_sync.object_index = -1;
 }
 
 void behavior_pursuit_sync_flush_structure_indices(long actor_index, c_behavior_state *data)
 {
     c_joint_behavior_data *thing = (c_joint_behavior_data *)data;
     joint_state_datum *elem = BEHAVIOR_DATUM_GET(joint_state_data(), joint_state_datum, thing->jindex);
-    if (elem->vehicle_flip_current_position_index == 1)
-        elem->link = -1;
+    if (elem->pursuit_sync.pursuit_location.type == _pursuit_location_position)
+        elem->pursuit_sync.object_index = -1;
 }
 
 bool behavior_pursuit_activate(long actor_index, c_behavior_state *data)
@@ -5959,8 +5959,8 @@ void behavior_surprise_flush_object(long actor_index, c_behavior_state *state, l
 {
     surprise_state_data *data = (surprise_state_data *)state;
     joint_state_datum *joint_state = BEHAVIOR_DATUM_GET(joint_state_data(), joint_state_datum, data->joint_index);
-    if (joint_state->surprise_target_object_index == deleted_object_index)
-        joint_state->surprise_target_object_index = NONE;
+    if (joint_state->surprise.target_object_index == deleted_object_index)
+        joint_state->surprise.target_object_index = NONE;
 }
 
 // @address 0x557750 ?behavior_vehicle_flip_flush_object@@YAXJPAVc_behavior_state@@J@Z
@@ -5968,8 +5968,8 @@ void behavior_vehicle_flip_flush_object(long actor_index, c_behavior_state *stat
 {
     c_vehicle_flip_data *data = static_cast<c_vehicle_flip_data *>(state);
     joint_state_datum *joint_state = BEHAVIOR_DATUM_GET(joint_state_data(), joint_state_datum, data->jindex);
-    if (joint_state->surprise_target_object_index == deleted_object_index)
-        joint_state->surprise_target_object_index = NONE;
+    if (joint_state->vehicle_flip.vehicle_index == deleted_object_index)
+        joint_state->vehicle_flip.vehicle_index = NONE;
 }
 
 void behavior_vehicle_flip_flush_structure_indices(long actor_index, c_behavior_state *data)
@@ -8303,11 +8303,11 @@ static __forceinline cs_point_set *behavior2_cs_get_point_set(long index)
 // @address 0x54f4f0 ?formation_get_facing@@YAXPAUjoint_state_datum@@PATreal_vector2d@@@Z
 void formation_get_facing(joint_state_datum *joint_state, real_vector2d *facing)
 {
-    if (valid_point_ref(joint_state->formation_point_ref) && valid_point_ref(joint_state->formation_point_ref_destination)) {
-        cs_point *second = TAG_BLOCK_GET_ELEMENT(&behavior2_cs_get_point_set((joint_state->formation_point_ref_destination >> 16) & 0xffff)->point_data,
-            joint_state->formation_point_ref_destination & 0xffff, cs_point);
-        cs_point *first = TAG_BLOCK_GET_ELEMENT(&behavior2_cs_get_point_set((joint_state->formation_point_ref >> 16) & 0xffff)->point_data,
-            joint_state->formation_point_ref & 0xffff, cs_point);
+    if (valid_point_ref(joint_state->formation.point_ref) && valid_point_ref(joint_state->formation.point_ref_destination)) {
+        cs_point *second = TAG_BLOCK_GET_ELEMENT(&behavior2_cs_get_point_set((joint_state->formation.point_ref_destination >> 16) & 0xffff)->point_data,
+            joint_state->formation.point_ref_destination & 0xffff, cs_point);
+        cs_point *first = TAG_BLOCK_GET_ELEMENT(&behavior2_cs_get_point_set((joint_state->formation.point_ref >> 16) & 0xffff)->point_data,
+            joint_state->formation.point_ref & 0xffff, cs_point);
         facing->i = second->position.m_point.x - first->position.m_point.x;
         facing->j = second->position.m_point.y - first->position.m_point.y;
         if (normalize2d(facing) == 0.0f)
@@ -8876,10 +8876,10 @@ long behavior_surprise_activate(long actor_index, c_behavior_state *state)
         joint_state_datum *joint = BEHAVIOR_DATUM_GET(joint_state_data(), joint_state_datum, joint_index);
         if (data->initiator) {
             success = true;
-            joint->object_index = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, actor->target_prop_index)->object_index;
+            joint->surprise.target_object_index = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, actor->target_prop_index)->object_index;
             surprise->pref_index = actor->target_prop_index;
         } else {
-            long prop_ref_index = prop_ref_get_by_object_index(actor_index, joint->object_index, false, _clump_importance_ignore);
+            long prop_ref_index = prop_ref_get_by_object_index(actor_index, joint->surprise.target_object_index, false, _clump_importance_ignore);
             if (prop_ref_index != NONE) {
                 surprise->pref_index = prop_ref_index;
                 success = true;
@@ -10595,7 +10595,7 @@ static __forceinline short behavior13_formation_find_position(long actor_index, 
     float distances[10];
     real_point2d positions[10];
     for (short index = 1; index < joint->num_members; ++index) {
-        if (formation_get_position(actor_index, joint->formation_type, index, origin, forward, right, &positions[index])) {
+        if (formation_get_position(actor_index, joint->formation.formation_type, index, origin, forward, right, &positions[index])) {
             distances[index] = behavior2_distance2d(&positions[index], &actor->position.body_position.xy);
             if (distances[index] < closest_distance) {
                 closest_position = index;
@@ -12326,11 +12326,11 @@ short behavior_presearch_decide(long actor_index, short layer, class c_behavior_
             joint_state_datum *holder = joint_state;
             prop_ref_datum *target_ref = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, actor->target_prop_index);
             prop_state *target_state = prop_state_get(target_ref);
-            if (holder->presearch.prop_ref_index != -1) {
-                prop_ref_datum *second_ref = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, holder->presearch.prop_ref_index);
+            if (holder->presearch.pref_index != -1) {
+                prop_ref_datum *second_ref = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, holder->presearch.pref_index);
                 if (prop_state_get(second_ref)->last_update_time > target_state->last_update_time) {
                     ::prop_perceive(actor_index, target_ref->object_index, -1, _prop_stimulus_none, 0, actor->target_prop_index,
-                        second_ref->actor_index, holder->presearch.prop_ref_index);
+                        second_ref->actor_index, holder->presearch.pref_index);
                     prop_view *target_view = (prop_view *)prop_view_get(actor->target_prop_index);
                     prop_view *second_view = 0;
                     if (second_ref->tracking_index != -1) {
@@ -12342,7 +12342,7 @@ short behavior_presearch_decide(long actor_index, short layer, class c_behavior_
                         target_view->last_visible_position = second_view->last_visible_position;
                 }
             } else if (target_state != 0 && target_state->last_update_time > 0) {
-                holder->presearch.prop_ref_index = actor->target_prop_index;
+                holder->presearch.pref_index = actor->target_prop_index;
             }
             prop_view *view = prop_view_get(actor->target_prop_index);
             if (view != 0 && (view->flags & FLAG(_actor_view_initiate_presearch_bit))) {
@@ -13420,17 +13420,17 @@ bool behavior_formation_perform(long actor_index, c_behavior_state *state, joint
     if (joint->participants[0].actor_index == NONE) {
         result = false;
     } else if (joint->status == _joint_status_started) {
-        if (joint->formation_started) {
+        if (joint->formation.started) {
             if (data->initiator && actor->pathfinding_timeslice) {
-                if (valid_point_ref(joint->second_point)) {
+                if (valid_point_ref(joint->formation.point_ref_destination)) {
                     c_destination_orders orders;
                     orders.m_flags.clear();
                     memset(&orders.m_destination_action.m_alignment, 0, sizeof(orders.m_destination_action.m_alignment));
                     memset(&orders.m_destination_action, 0, sizeof(orders.m_destination_action));
                     memset(&orders, 0, sizeof(orders));
                     cs_point *point = TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&((cs_script_data
-                        *)global_scenario->cs_script_data.address)->point_sets, (joint->second_point >> 16) & 0xffff, cs_point_set)->point_data,
-                        joint->second_point & 0xffff, cs_point);
+                        *)global_scenario->cs_script_data.address)->point_sets, (joint->formation.point_ref_destination >> 16) & 0xffff, cs_point_set)->point_data,
+                        joint->formation.point_ref_destination & 0xffff, cs_point);
                     orders.to_point(&point->position, &point->sector_ref);
                     if (!actor_move(actor_index, &orders, 0))
                         result = false;
@@ -13465,12 +13465,12 @@ bool behavior_formation_perform(long actor_index, c_behavior_state *state, joint
             c_ai_point3d anchor_point;
             real_point3d origin;
             real_vector2d right;
-            if (joint->second_leader != NONE && valid_point_ref(joint->second_leader) && valid_point_ref(joint->second_point)) {
+            if (joint->formation.point_ref != NONE && valid_point_ref(joint->formation.point_ref) && valid_point_ref(joint->formation.point_ref_destination)) {
                 cs_script_data *script_data = ((cs_script_data *)global_scenario->cs_script_data.address);
-                cs_point *first = TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&script_data->point_sets, (joint->second_leader >> 16) &
-                    0xffff, cs_point_set)->point_data, joint->second_leader & 0xffff, cs_point);
-                cs_point *second = TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&script_data->point_sets, (joint->second_point >> 16) &
-                    0xffff, cs_point_set)->point_data, joint->second_point & 0xffff, cs_point);
+                cs_point *first = TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&script_data->point_sets, (joint->formation.point_ref >> 16) &
+                    0xffff, cs_point_set)->point_data, joint->formation.point_ref & 0xffff, cs_point);
+                cs_point *second = TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&script_data->point_sets, (joint->formation.point_ref_destination >> 16) &
+                    0xffff, cs_point_set)->point_data, joint->formation.point_ref_destination & 0xffff, cs_point);
                 real_vector3d direction;
                 ai_vector_from_points3d(&first->position, &second->position, &direction);
                 forward.i = direction.i;
@@ -13522,7 +13522,7 @@ bool behavior_formation_perform(long actor_index, c_behavior_state *state, joint
                                     long member_actor_index = joint->participants[member_index].actor_index;
                                     actor_datum *member = BEHAVIOR_DATUM_GET(actor_data, actor_datum, member_actor_index);
                                     real_point2d member_position;
-                                    if (formation_get_position(actor_index, joint->formation_type, position_index, &origin.xy,
+                                    if (formation_get_position(actor_index, joint->formation.formation_type, position_index, &origin.xy,
                                             &forward, &right, &member_position))
                                     {
                                         if (formation_distance_squared2d(&member_position, &member->position.body_position.xy) > 0.2f) {
@@ -13542,7 +13542,7 @@ bool behavior_formation_perform(long actor_index, c_behavior_state *state, joint
                         }
                     }
                 }
-                joint->formation_started = in_position;
+                joint->formation.started = in_position;
             } else if (actor->pathfinding_timeslice) {
                 bool have_position = false;
                 real_point3d position;
@@ -13552,7 +13552,7 @@ bool behavior_formation_perform(long actor_index, c_behavior_state *state, joint
                         have_position = true;
                 } else {
                     have_position = formation_get_position(
-                        actor_index, joint->formation_type, data->position_index, &origin.xy, &forward, &right, &position.xy);
+                        actor_index, joint->formation.formation_type, data->position_index, &origin.xy, &forward, &right, &position.xy);
                 }
                 if (have_position) {
                     position.z = actor->position.body_position.z;

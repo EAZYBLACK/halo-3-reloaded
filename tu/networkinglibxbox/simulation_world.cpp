@@ -2392,7 +2392,7 @@ static __forceinline void simulation_queue_game_simulation_apply(const s_simulat
     c_bitstream packet;
     bitstream_construct(&packet, (unsigned char *)element->data, element->data_size);
     packet.reset(3);
-    long value = packet.read_integer("simulation-type", 1);
+    long value = packet.read_integer("game-global-event-type", 1);
     if (!packet.error_occurred() && value == 0)
         game_simulation_set(_game_simulation_distributed_client);
     packet.finish_reading();

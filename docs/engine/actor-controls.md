@@ -12,17 +12,17 @@ When an AI unit moves on one machine and stalls on another, distinguish the unit
 
 ## Which unit owns the channel?
 
-For component 14 of a unit update, follow the producer [`handle_object_update`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2043), [write_component_header](../../tu/networkinglibxbox/simulation_game_units.cpp#L1661), [read_integer](../../tu/networkinglibxbox/simulation_game_units.cpp#L1773) and [`simulation_game_units_set_predicted_controller`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2531). The field names in the packet trace can mislead.
+For component 14 of a unit update, follow the producer [`handle_object_update`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2043), [write_component_header](../../tu/networkinglibxbox/simulation_game_units.cpp#L1661), [read_integer](../../tu/networkinglibxbox/simulation_game_units.cpp#L1773) and [`simulation_game_units_set_predicted_controller`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2531).
 
-| Array offset | Packet label | Bits when present | Value produced | Destination on the receiving unit |
-| --- | --- | ---: | --- | --- |
-| 0 | aiming-speed | 4 | Player absolute index | `predicted_player_index` after lookup |
-| 1 | looking-speed | 4 | Simulation actor slot | `predicted_simulation_actor_index` |
-| 2 | animation-state | 9 | Actor squad index cast to short | `predicted_simulation_actor_squad_index` |
-| 3 | aiming-mode | 5 | Actor cell index | `predicted_simulation_actor_fire_team_index` |
-| 4 | weapon-mode | 5 | Actor starting location index | `predicted_simulation_actor_starting_location_index` |
+| Field in the update | Packet label | Bits when present | Destination on the receiving unit |
+| --- | --- | ---: | --- |
+| `controlling_player_absolute_index` | controlling-player-index | 4 | `predicted_player_index` after lookup |
+| `controlling_simulation_actor_index` | controlling-actor-index | 4 | `predicted_simulation_actor_index` |
+| `controlling_simulation_actor_squad_index` | controlling-actor-squad-index | 9 | `predicted_simulation_actor_squad_index` |
+| `controlling_simulation_actor_fire_team_index` | controlling-actor-fire-team-index | 5 | `predicted_simulation_actor_fire_team_index` |
+| `controlling_simulation_actor_starting_location_index` | controlling-actor-starting-location-index | 5 | `predicted_simulation_actor_starting_location_index` |
 
-Each value has a presence bit. The producer guards against simultaneous player and actor indices and the decoder also checks exclusivity. The change comparison at [`control_values`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2069) checks 0, 1, 2 and 4. Cell index alone cannot trigger that block, although the block copies all five when it runs.
+Each value has a presence bit. The producer guards against simultaneous player and actor indices and the decoder also checks exclusivity. The change comparison at [`controlling_player_absolute_index`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2069) checks every field but the fire team. A new fire team alone cannot trigger that block, although the block copies all five when it runs.
 
 [`unit_update_predicted_controller`](../../tu/objectslibxbox/units.cpp#L2652) compares the stored simulation actor slot with `predicted_simulation_actor_index`. If they differ it requests deletion of the old controller, then [`units_simulation_request_actor_create`](../../tu/objectslibxbox/units.cpp#L2639) requires no player and a free target slot. A pending identifier and a locally bound slot are distinct observations.
 

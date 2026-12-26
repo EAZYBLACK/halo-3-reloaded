@@ -485,7 +485,7 @@ extern "C" bool game_variant_decode(c_game_variant *variant, c_bitstream *packet
         return packet->error_occurred() ||
                packet->m_bitstream_data.current_stream_bit_position > packet->m_data_size_bytes * 8;
     };
-    const long engine = packet->read_integer("game-engine-index", 4);
+    const long engine = packet->read_integer("variant-game-engine-index", 4);
     if (read_failed() || engine < _game_engine_type_ctf || engine >= k_number_of_game_engine_types)
         return false;
     c_game_variant decoded;
@@ -497,7 +497,7 @@ extern "C" bool game_variant_decode(c_game_variant *variant, c_bitstream *packet
     return true;
 #else
     bool result = false;
-    variant->set_game_engine_index((e_game_engine_type)packet->read_integer("game-engine-index", 4));
+    variant->set_game_engine_index((e_game_engine_type)packet->read_integer("variant-game-engine-index", 4));
     if (variant->get_game_engine_index() != _game_engine_type_none)
     {
         variant->get_active_variant_writeable()->decode(packet);

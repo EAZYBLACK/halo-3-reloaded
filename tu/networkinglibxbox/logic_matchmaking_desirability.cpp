@@ -162,15 +162,15 @@ void network_matchmaking_session_properties_encode(c_bitstream *bitstream, const
         player_index++;
         player++;
     } while (player_index < 16);
-    bitstream->write_integer("average-skill-level", session_properties->average_adjusted_skill_level, 6);
+    bitstream->write_integer("average-adjusted-skill-level", session_properties->average_adjusted_skill_level, 6);
     bitstream->write_integer("maximum-skill-level", session_properties->maximum_skill_level, 6);
     bitstream->write_integer("minimum-adjusted-skill-level", session_properties->minimum_adjusted_skill_level, 6);
     bitstream->write_raw_data("average-mu", &session_properties->average_mu, 32);
-    bitstream->write_integer("average-experience", session_properties->average_experience_rank, 4);
-    bitstream->write_integer("party-needed", session_properties->party_needed_mask, 16);
+    bitstream->write_integer("average-experience-rank", session_properties->average_experience_rank, 4);
+    bitstream->write_integer("party-needed-mask", session_properties->party_needed_mask, 16);
     bitstream->write_integer("party-can-join-mask", session_properties->party_can_join_mask, 16);
     bitstream->write_integer("good-host-count", session_properties->good_host_count, 5);
-    bitstream->write_integer("party-nat-type", session_properties->most_restrictive_nat_type, 2);
+    bitstream->write_integer("most-restrictive-nat-type", session_properties->most_restrictive_nat_type, 2);
     bitstream->write_integer("gamer-zone", session_properties->gamer_zone, 3);
     bitstream->write_integer("gamer-region", session_properties->gamer_region, 7);
     bitstream->write_integer("language", session_properties->language, 4);
@@ -227,15 +227,15 @@ bool network_matchmaking_session_properties_decode(c_bitstream *bitstream, s_mat
             player->party_index = bitstream->read_integer("player-party-index", 4);
         }
     }
-    session_properties_out->average_adjusted_skill_level = bitstream->read_integer("average-skill-level", 6);
+    session_properties_out->average_adjusted_skill_level = bitstream->read_integer("average-adjusted-skill-level", 6);
     session_properties_out->maximum_skill_level = bitstream->read_integer("maximum-skill-level", 6);
     session_properties_out->minimum_adjusted_skill_level = bitstream->read_integer("minimum-adjusted-skill-level", 6);
-    logic_matchmaking_desirability_read_raw_data(bitstream, "avg-mu", &session_properties_out->average_mu, 32);
-    session_properties_out->average_experience_rank = bitstream->read_integer("average-experience", 4);
-    session_properties_out->party_needed_mask = bitstream->read_integer("party-needed", 16);
+    logic_matchmaking_desirability_read_raw_data(bitstream, "average-mu", &session_properties_out->average_mu, 32);
+    session_properties_out->average_experience_rank = bitstream->read_integer("average-experience-rank", 4);
+    session_properties_out->party_needed_mask = bitstream->read_integer("party-needed-mask", 16);
     session_properties_out->party_can_join_mask = bitstream->read_integer("party-can-join-mask", 16);
     session_properties_out->good_host_count = bitstream->read_integer("good-host-count", 5);
-    session_properties_out->most_restrictive_nat_type = bitstream->read_integer("party-nat-type", 2);
+    session_properties_out->most_restrictive_nat_type = bitstream->read_integer("most-restrictive-nat-type", 2);
     session_properties_out->gamer_zone = bitstream->read_integer("gamer-zone", 3);
     session_properties_out->gamer_region = bitstream->read_integer("gamer-region", 7);
     session_properties_out->language = bitstream->read_integer("language", 4);

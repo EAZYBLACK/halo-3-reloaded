@@ -37,10 +37,10 @@ public:
     static void dispose(long message_storage_size, void *message_storage);
 };
 
-struct s_network_message_simulation_synchronous_entry {
-    long flag;
-    long index;
-    long value;
+struct s_network_message_synchronous_playback_control {
+    long type;
+    long identifier;
+    long update_number;
 };
 
 class c_network_message_synchronous_gamestate {
@@ -140,33 +140,33 @@ bool network_message_synchronous_actions_decode(c_bitstream *packet, long messag
 
 // @address 0x40c3e8 network_message_synchronous_playback_control_encode
 void network_message_synchronous_playback_control_encode(
-    c_bitstream *packet, long message_storage_size, const s_network_message_simulation_synchronous_entry *message_storage)
+    c_bitstream *packet, long message_storage_size, const s_network_message_synchronous_playback_control *message_storage)
 {
-    packet->write_integer("ack-flag", message_storage->flag, 1);
-    packet->write_integer("ack-index", message_storage->index + 1, 5);
-    packet->write_bool("ack-value-valid", message_storage->value != -1);
-    if (message_storage->value != -1)
+    packet->write_integer("type", message_storage->type, 1);
+    packet->write_integer("identifier", message_storage->identifier + 1, 5);
+    packet->write_bool("update-number-valid", message_storage->update_number != -1);
+    if (message_storage->update_number != -1)
     {
-        packet->write_integer("ack-value", message_storage->value, 32);
+        packet->write_integer("update-number", message_storage->update_number, 32);
     }
 }
 
 // @address 0x40c458 network_message_synchronous_playback_control_decode
-bool network_message_synchronous_playback_control_decode(c_bitstream *packet, long message_storage_size, s_network_message_simulation_synchronous_entry *message_storage)
+bool network_message_synchronous_playback_control_decode(c_bitstream *packet, long message_storage_size, s_network_message_synchronous_playback_control *message_storage)
 {
-    message_storage->flag = packet->read_integer("ack-flag", 1);
-    message_storage->index = packet->read_integer("ack-index", 5) - 1;
-    if (packet->read_bool("ack-value-valid"))
+    message_storage->type = packet->read_integer("type", 1);
+    message_storage->identifier = packet->read_integer("identifier", 5) - 1;
+    if (packet->read_bool("update-number-valid"))
     {
-        message_storage->value = packet->read_integer("ack-value", 32);
+        message_storage->update_number = packet->read_integer("update-number", 32);
     }
     else
     {
-        message_storage->value = -1;
+        message_storage->update_number = -1;
     }
     bool success = true;
     success = success && !packet->error_occurred();
-    success = success && message_storage->flag >= 0 && message_storage->flag < 2;
+    success = success && message_storage->type >= 0 && message_storage->type < 2;
     return success;
 }
 
@@ -253,7 +253,7 @@ bool c_network_message_synchronous_gamestate::decode(c_bitstream *packet, long m
 void network_message_synchronous_update_encode(c_bitstream *packet, long message_storage_size, s_network_message_synchronous_update *message_storage)
 {
     simulation_update_encode(packet, &message_storage->update);
-    packet->write_integer("key-flags", message_storage->metadata.flags, 3);
+    packet->write_integer("metadata-flags", message_storage->metadata.flags, 3);
     if ((bool)((message_storage->metadata.flags >> _simulation_update_from_saved_film_bit) & 1))
     {
         packet->write_integer("saved-film-position", message_storage->metadata.saved_film_position, 32);
@@ -277,7 +277,7 @@ bool network_message_synchronous_update_decode(c_bitstream *packet, long message
         if (!(game_is_playback() && game->options.game_mode == _game_mode_multiplayer && game->active_structure_bsp_mask == 0))
         {
             bool success = simulation_update_decode(packet, &message_storage->update);
-            unsigned short key_flags = (unsigned short)packet->read_integer("key-flags", 3);
+            unsigned short key_flags = (unsigned short)packet->read_integer("metadata-flags", 3);
             message_storage->metadata.flags = key_flags;
             if ((bool)(((key_flags >> 2) & 0x3fff) & 1))
             {

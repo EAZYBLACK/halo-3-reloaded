@@ -411,7 +411,7 @@ void c_game_engine_base_variant::decode(c_bitstream *packet)
 {
     initialize();
     saved_game_item_metadata_decode(&m_metadata, packet);
-    m_flags.set(_built_in_variant_bit, packet->read_bool("teams-enabled"));
+    m_flags.set(_built_in_variant_bit, packet->read_bool("variant-built-in"));
     m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_teams_enabled_bit,
         packet->read_bool("miscellaneous-options-teams"));
     m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_round_reset_players_bit,
@@ -439,9 +439,9 @@ void c_game_engine_base_variant::decode(c_bitstream *packet)
         packet->read_integer("respawn-options-player-traits-duration", 6), 60, 5);
     m_respawn_options.m_respawn_player_traits.decode(packet);
     packet->read_bool("social-options-observers");
-    long chat_setting = packet->read_integer("social-options-chat", 2);
-    if ((unsigned long)chat_setting <= 2)
-        m_social_options.m_team_change_setting = (e_team_changing_type)chat_setting;
+    long team_changing_setting = packet->read_integer("social-options-team-changing", 2);
+    if ((unsigned long)team_changing_setting <= 2)
+        m_social_options.m_team_change_setting = (e_team_changing_type)team_changing_setting;
     m_social_options.m_flags.set(
         c_game_engine_social_options::_friendly_fire_enabled_bit, packet->read_bool("social-options-friendly-fire"));
     m_social_options.m_flags.set(c_game_engine_social_options::_betrayal_booting_enabled_bit,
@@ -521,13 +521,13 @@ extern "C" void game_results_encode_player_data(c_bitstream *bitstream, const s_
     const unsigned char *player_identifier = player_data->players[0].data.identifier;
     for (long player_index = 0; player_index < 16; ++player_index, player_identifier += sizeof(s_game_results_player_data_update))
     {
-        bitstream->write_bool("player-exists", game_results_packet_player(player_identifier)->valid);
+        bitstream->write_bool("player-valid", game_results_packet_player(player_identifier)->valid);
         if (game_results_packet_player(player_identifier)->valid)
         {
-            bitstream->write_bool("player-has-definition", game_results_packet_player(player_identifier)->data_valid);
+            bitstream->write_bool("player-data-valid", game_results_packet_player(player_identifier)->data_valid);
             if (game_results_packet_player(player_identifier)->data_valid)
             {
-                bitstream->write_bool("player-definition-exists", game_results_packet_player(player_identifier)->data.exists);
+                bitstream->write_bool("player-exists", game_results_packet_player(player_identifier)->data.exists);
                 bitstream->write_integer("player-machine-index", game_results_packet_player(player_identifier)->data.machine_index + 1, 5);
                 bitstream->write_raw_data("player-identifier", game_results_packet_player(player_identifier)->data.identifier, 64);
                 player_configuration_client_encode(bitstream,
@@ -540,7 +540,7 @@ extern "C" void game_results_encode_player_data(c_bitstream *bitstream, const s_
             }
             else
             {
-                bitstream->write_bool("player-definition-exists", game_results_packet_player(player_identifier)->data.exists);
+                bitstream->write_bool("player-exists", game_results_packet_player(player_identifier)->data.exists);
                 bitstream->write_integer("player-standing", game_results_packet_player(player_identifier)->data.standing + 1, 5);
             }
         }
@@ -548,42 +548,42 @@ extern "C" void game_results_encode_player_data(c_bitstream *bitstream, const s_
     for (long team_index = 0; team_index < 16; ++team_index)
     {
         const s_game_results_team_data_update *team = &player_data->teams[team_index];
-        bitstream->write_bool("team-exists", team->valid);
+        bitstream->write_bool("team-valid", team->valid);
         if (team->valid)
         {
-            bitstream->write_bool("team-has-identifier", team->data_valid);
+            bitstream->write_bool("team-data-valid", team->data_valid);
             if (team->data_valid)
             {
                 game_results_write_bytes(bitstream, team->data, 32);
             }
             else
             {
-                bitstream->write_bool("team-flag", team->flag);
+                bitstream->write_bool("team-exists", team->exists);
                 bitstream->write_integer("team-standing", team->standing + 1, 5);
-                bitstream->write_integer("team-score", (unsigned short)team->final_score, 16);
+                bitstream->write_integer("team-score", (unsigned short)team->score, 16);
             }
         }
     }
     for (long player_index = 0; player_index < 16; ++player_index)
     {
         const s_game_results_player_statistics_update *player = &player_data->player_statistics[player_index];
-        bitstream->write_bool("player-statistics-exist", player->valid);
+        bitstream->write_bool("player-valid", player->valid);
         if (player->valid)
         {
             bitstream->write_bool("player-statistics-valid", player->statistics_valid);
             if (player->statistics_valid)
-                game_results_encode_statistics(bitstream, "player-statistic-valid", player->statistics, g_game_results_statistic_definitions, 51);
-            bitstream->write_bool("medal-statistics-valid", player->medals_valid);
+                game_results_encode_statistics(bitstream, "statistic-valid", player->statistics, g_game_results_statistic_definitions, 51);
+            bitstream->write_bool("player-medals-valid", player->medals_valid);
             if (player->medals_valid)
                 game_results_encode_statistics(bitstream, "medal-statistic-valid", player->medals, g_game_results_medal_statistic_definitions, 58);
-            bitstream->write_bool("achievement-statistics-valid", player->achievements_valid);
+            bitstream->write_bool("player-achievements-valid", player->achievements_valid);
             if (player->achievements_valid)
                 game_results_encode_statistics(
                     bitstream, "achievement-statistic-valid", player->achievements, g_game_results_achievement_statistic_definitions, 49);
             for (long damage_index = 0; damage_index < 61; ++damage_index)
             {
                 const s_game_results_damage_statistics *damage = &player->damage[damage_index];
-                bitstream->write_bool("damage-statistics-active", damage->valid);
+                bitstream->write_bool("player-damage", damage->valid);
                 if (damage->valid)
                     game_results_encode_statistics(bitstream, "damage-statistic-valid", damage->statistics, g_game_results_damage_statistic_definitions, 5);
             }
@@ -594,7 +594,7 @@ extern "C" void game_results_encode_player_data(c_bitstream *bitstream, const s_
         for (long opponent_index = 0; opponent_index < 16; ++opponent_index)
         {
             const s_game_results_player_vs_player_statistics_update *statistics = &player_data->player_vs_player[player_index][opponent_index];
-            bitstream->write_bool("versus-statistics-valid", statistics->valid);
+            bitstream->write_bool("player-vs-player-valid", statistics->valid);
             if (statistics->valid)
                 game_results_encode_statistics(
                     bitstream, "versus-statistic-valid", statistics->statistics, g_game_results_player_vs_player_statistic_definitions, 2);
@@ -603,9 +603,9 @@ extern "C" void game_results_encode_player_data(c_bitstream *bitstream, const s_
     for (long team_index = 0; team_index < 16; ++team_index)
     {
         const s_game_results_team_statistics_update *statistics = &player_data->team_statistics[team_index];
-        bitstream->write_bool("team-statistics-valid", statistics->valid);
+        bitstream->write_bool("team-valid", statistics->valid);
         if (statistics->valid)
-            game_results_encode_statistics(bitstream, "team-statistic-valid", statistics->statistics, g_game_results_statistic_definitions, 51);
+            game_results_encode_statistics(bitstream, "statistic-valid", statistics->statistics, g_game_results_statistic_definitions, 51);
     }
     for (long machine_index = 0; machine_index < 16; ++machine_index)
     {

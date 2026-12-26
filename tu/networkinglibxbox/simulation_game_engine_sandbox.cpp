@@ -151,8 +151,8 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_decode(
         if (packet->read_bool("edited-object-ids-exist")) {
             short i = 0;
             do {
-                if (packet->read_bool("edited-object-exists")) {
-                    state->edited_object_ids[i] = packet->read_integer("edited-object-id", 10);
+                if (packet->read_bool("edited-object-id-exists")) {
+                    state->edited_object_ids[i] = packet->read_integer("edited_object_id", 10);
                 } else {
                     state->edited_object_ids[i] = -1;
                 }
@@ -160,16 +160,16 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_decode(
             } while (i < 16);
             mask |= FLAG(_simulation_sandbox_update_edited_object_ids);
         }
-        if (packet->read_bool("total-budget-exists")) {
+        if (packet->read_bool("currently-spent-budget-exists")) {
             state->currently_spent_budget = (unsigned short)packet->read_integer("currently-spent-budget", 16);
             mask |= FLAG(_simulation_sandbox_budget_modified);
         }
-        if (packet->read_bool("variant-object-count-exists")) {
-            state->number_of_variant_objects = packet->read_integer("variant-object-count", 32);
+        if (packet->read_bool("number-of-variant-objects-exists")) {
+            state->number_of_variant_objects = packet->read_integer("number-of-variant-objects", 32);
             mask |= FLAG(_simulation_sandbox_variant_object_count_updated);
         }
-        if (packet->read_bool("game-type-exists")) {
-            state->game_engine_subtype = packet->read_integer("game-type", 32);
+        if (packet->read_bool("game-engine-subtype-exists")) {
+            state->game_engine_subtype = packet->read_integer("game-engine-subtype", 32);
             mask |= FLAG(_simulation_sandbox_gametype_changed);
         }
     } else {
@@ -278,7 +278,7 @@ c_simulation_map_variant_entity_definition g_simulation_map_variant_entity_defin
 
 static __forceinline void simulation_game_engine_sandbox_gamestate_index_encode(c_bitstream *packet, long gamestate_index)
 {
-    packet->write_integer("gamestgate-index-id", (unsigned short)(gamestate_index >> 16), 16);
+    packet->write_integer("gamestate-index-id", (unsigned short)(gamestate_index >> 16), 16);
     packet->write_integer("gamestate-index-absolute", (unsigned short)gamestate_index, 11);
 }
 
@@ -336,12 +336,12 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
                 if (active)
                 {
                     packet->write_integer("game-engine-flags", object_state->properties.game_engine_flags, 16);
-                    packet->write_integer("placement-flags", object_state->properties.flags, 8);
-                    packet->write_integer("spawn-rate", object_state->properties.spawn_time_in_seconds, 8);
-                    packet->write_integer("spare-clips", object_state->properties.shared_storage, 8);
-                    packet->write_integer("boundary-shape", object_state->properties.shape, 8);
-                    packet->write_integer("team-designator", object_state->properties.team_affiliation, 8);
-                    packet->write_integer("flags", object_state->variant_flags, 16);
+                    packet->write_integer("flags", object_state->properties.flags, 8);
+                    packet->write_integer("respawn-rate", object_state->properties.spawn_time_in_seconds, 8);
+                    packet->write_integer("shared-storage", object_state->properties.shared_storage, 8);
+                    packet->write_integer("shape-type", object_state->properties.shape, 8);
+                    packet->write_integer("team-affiliation", object_state->properties.team_affiliation, 8);
+                    packet->write_integer("variant-flags", object_state->variant_flags, 16);
                     switch (object_state->properties.shape)
                     {
                     case _shape_sphere:
@@ -389,7 +389,7 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
                         packet->write_bool("parent-entity-exists", parent_entity_index != -1);
                         if (parent_entity_index != -1)
                             replication_entity_index_encode(packet, parent_entity_index);
-                        packet->write_integer("flags", object_state->variant_flags, 16);
+                        packet->write_integer("variant-flags", object_state->variant_flags, 16);
                     }
                     else
                     {
@@ -404,7 +404,7 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
                     packet->write_bool("parent-entity-exists", object_state->parent_gamestate_index != -1);
                     if (object_state->parent_gamestate_index != -1)
                         simulation_game_engine_sandbox_gamestate_index_encode(packet, object_state->parent_gamestate_index);
-                    packet->write_integer("flags", object_state->variant_flags, 16);
+                    packet->write_integer("variant-flags", object_state->variant_flags, 16);
                 }
             }
             helper.finish_component();
@@ -480,22 +480,22 @@ bool c_simulation_map_variant_entity_definition::entity_update_decode(bool initi
     s_simulation_map_variant_object_state *state = states;
     for (long component_index = 0; component_index + 1 < 33; component_index += 4, ++state)
     {
-        if (packet->read_bool("position"))
+        if (packet->read_bool("map-variant-object-position-exists"))
         {
             ::simulation_read_quantized_position(packet, &state->position, 16, 0);
             if (packet->read_bool("map-variant-object-axes-exist"))
                 packet->read_axes("map-variant-object-axes", &state->forward, &state->up);
             mask |= 1 << component_index;
         }
-        if (packet->read_bool("properties"))
+        if (packet->read_bool("map-variant-object-properties-exist"))
         {
             state->properties.game_engine_flags.set_unsafe((unsigned short)packet->read_integer("game-engine-flags", 16));
-            state->properties.flags.set_unsafe((unsigned char)packet->read_integer("placement-flags", 8));
-            state->properties.spawn_time_in_seconds = (unsigned char)packet->read_integer("spawn-rate", 8);
-            state->properties.shared_storage = (unsigned char)packet->read_integer("spare-clips", 8);
-            state->properties.shape = (e_multiplayer_object_boundary_shape)packet->read_integer("boundary-shape", 8);
-            state->properties.team_affiliation = (e_variant_team_designator)packet->read_integer("team-designator", 8);
-            state->variant_flags = (short)packet->read_integer("flags", 16);
+            state->properties.flags.set_unsafe((unsigned char)packet->read_integer("flags", 8));
+            state->properties.spawn_time_in_seconds = (unsigned char)packet->read_integer("respawn-rate", 8);
+            state->properties.shared_storage = (unsigned char)packet->read_integer("shared-storage", 8);
+            state->properties.shape = (e_multiplayer_object_boundary_shape)packet->read_integer("shape-type", 8);
+            state->properties.team_affiliation = (e_variant_team_designator)packet->read_integer("team-affiliation", 8);
+            state->variant_flags = (short)packet->read_integer("variant-flags", 16);
             switch (state->properties.shape)
             {
             case _shape_sphere:
@@ -515,7 +515,7 @@ bool c_simulation_map_variant_entity_definition::entity_update_decode(bool initi
             }
             mask |= 1 << (component_index + 2);
         }
-        if (packet->read_bool("identity"))
+        if (packet->read_bool("map-variant-object-indices-exist"))
         {
             if (decode_for_network)
             {
@@ -547,10 +547,10 @@ bool c_simulation_map_variant_entity_definition::entity_update_decode(bool initi
                 else
                     state->parent_gamestate_index = -1;
             }
-            state->variant_flags = (short)packet->read_integer("flags", 16);
+            state->variant_flags = (short)packet->read_integer("variant-flags", 16);
             mask |= 1 << (component_index + 1);
         }
-        if (packet->read_bool("quota"))
+        if (packet->read_bool("map-variant-object-budget-exists"))
         {
             state->quota_object_definition_index = simulation_read_definition_index("object-definition-index", packet);
             state->quota_placed_on_map = (unsigned char)packet->read_integer("placed-count", 8);

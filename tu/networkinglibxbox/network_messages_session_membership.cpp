@@ -82,7 +82,7 @@ void c_network_message_player_properties::encode(c_bitstream *packet, long messa
     const s_network_message_player_properties *message = (const s_network_message_player_properties *)message_storage;
     packet->write_raw_data("session-id", &message->session_id, 64);
     packet->write_integer("user-index", message->user_index, 2);
-    packet->write_integer("update-number", message->player_update_number, 32);
+    packet->write_integer("player-update-number", message->player_update_number, 32);
     packet->write_integer("controller-index", message->controller_index, 2);
     player_configuration_client_encode(
         packet, (const s_network_game_definitions_client_configuration *)&message->player_data_from_client, _player_configuration_encoding_type_full);
@@ -168,7 +168,7 @@ bool c_network_message_membership_update::decode(c_bitstream *packet, long messa
                     peer->properties_update.peer_game_instance_updated = packet->read_bool("peer-game-instance-updated");
                     if (peer->properties_update.peer_game_instance_updated)
                     {
-                        if (packet->read_bool("estimated-bandwidth-present"))
+                        if (packet->read_bool("peer-game-instance-exists"))
                             packet->read_raw_data("peer-game-instance", &peer->properties_update.peer_game_instance, 64);
                         else
                             peer->properties_update.peer_game_instance = -1;
@@ -176,7 +176,7 @@ bool c_network_message_membership_update::decode(c_bitstream *packet, long messa
                     peer->properties_update.available_multiplayer_map_mask_updated = packet->read_bool("available-multiplayer-map-mask-updated");
                     if (peer->properties_update.available_multiplayer_map_mask_updated)
                         peer->properties_update.available_multiplayer_map_mask = packet->read_integer("available-multiplayer-map-mask", 32);
-                    peer->properties_update.peer_properties_connection_updated = packet->read_bool("peer-properties-connection-updated");
+                    peer->properties_update.peer_properties_connection_updated = packet->read_bool("peer-connection-updated");
                     if (peer->properties_update.peer_properties_connection_updated)
                     {
                         read_bytes32(packet, peer->properties_update.peer_estimated_downstream_bandwidth_bps.bytes);
@@ -191,7 +191,7 @@ bool c_network_message_membership_update::decode(c_bitstream *packet, long messa
                         valid = valid && peer->properties_update.host_badness_rating >= 0 && peer->properties_update.host_badness_rating <= 100;
                         valid = valid && peer->properties_update.client_badness_rating >= 0 && peer->properties_update.client_badness_rating <= 100;
                         peer->properties_update.peer_to_peer_connectivity_mask = (unsigned short)packet->read_integer("peer-connectivity-mask", 16);
-                        peer->properties_update.peer_to_peer_probed_mask = (unsigned short)packet->read_integer("peer-to-peer-probed-mask", 16);
+                        peer->properties_update.peer_to_peer_probed_mask = (unsigned short)packet->read_integer("peer-probe-mask", 16);
                         peer->properties_update.latency_minimum_msec = packet->read_integer("peer-latency-min", 11);
                         peer->properties_update.latency_estimate_msec = packet->read_integer("peer-latency-est", 11);
                         peer->properties_update.latency_maximum_msec = packet->read_integer("peer-latency-max", 11);
@@ -315,8 +315,8 @@ void c_network_message_peer_properties::encode(c_bitstream *packet, long message
 bool c_network_message_peer_properties::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
     s_network_message_peer_properties *out = (s_network_message_peer_properties *)message_storage;
-    packet->read_raw_data("data", (void *)&out->session_id, 64);
-    packet->read_raw_data("data", (void *)&out->secure_address, 288);
+    packet->read_raw_data("session-id", (void *)&out->session_id, 64);
+    packet->read_raw_data("secure-address", (void *)&out->secure_address, 288);
     packet->read_string_wchar("peer-name", (unsigned short *)out->properties.peer_name, 16);
     packet->read_string_wchar("peer-session-name", (unsigned short *)out->properties.peer_session_name, 32);
     out->properties.has_hard_drive = packet->read_bool("peer-has-hard-drive");
@@ -326,7 +326,7 @@ bool c_network_message_peer_properties::decode(c_bitstream *packet, long message
     out->properties.peer_map_status = packet->read_integer("peer-map-status", 3);
     out->properties.peer_map_progress_percentage = packet->read_integer("peer-map-progress-percentage", 7);
     out->properties.available_multiplayer_map_mask = packet->read_integer("available-multiplayer-map-mask", 32);
-    packet->read_raw_data("data", (void *)&out->properties.peer_game_instance, 64);
+    packet->read_raw_data("peer-game-instance", (void *)&out->properties.peer_game_instance, 64);
     read_bytes32(packet, (unsigned char *)&out->properties.peer_estimated_downstream_bandwidth_bps);
     read_bytes32(packet, (unsigned char *)&out->properties.peer_estimated_upstream_bandwidth_bps);
     out->properties.peer_upstream_estimate_is_reliable = packet->read_bool("peer-upstream-estimate-is-reliable");
@@ -358,8 +358,8 @@ bool c_network_message_peer_properties::decode(c_bitstream *packet, long message
 bool c_network_message_delegate_leadership::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
     s_network_message_delegate_leadership *out = (s_network_message_delegate_leadership *)message_storage;
-    packet->read_raw_data("data", (void *)&out->session_id, 64);
-    packet->read_raw_data("data", (void *)&out->desired_leader_address, 288);
+    packet->read_raw_data("session-id", (void *)&out->session_id, 64);
+    packet->read_raw_data("desired-leader-address", (void *)&out->desired_leader_address, 288);
     bool success = true;
     success = success && !bitstream_overflowed(packet);
     return success;
@@ -369,9 +369,9 @@ bool c_network_message_delegate_leadership::decode(c_bitstream *packet, long mes
 bool c_network_message_boot_machine::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
     s_network_message_boot_machine *out = (s_network_message_boot_machine *)message_storage;
-    packet->read_raw_data("data", (void *)&out->session_id, 64);
+    packet->read_raw_data("session-id", (void *)&out->session_id, 64);
     out->boot_reason = packet->read_integer("reason", 4);
-    packet->read_raw_data("data", (void *)&out->boot_peer_address, 288);
+    packet->read_raw_data("boot-peer-address", (void *)&out->boot_peer_address, 288);
     bool success = true;
     success = success && !bitstream_overflowed(packet);
     return success;
@@ -401,8 +401,8 @@ bool c_network_message_player_add::decode(c_bitstream *packet, long message_stor
 bool c_network_message_player_refuse::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
     s_network_message_player_refuse *out = (s_network_message_player_refuse *)message_storage;
-    packet->read_raw_data("data", (void *)&out->session_id, 64);
-    packet->read_raw_data("data", (void *)&out->player_identifier, 64);
+    packet->read_raw_data("session-id", (void *)&out->session_id, 64);
+    packet->read_raw_data("player-identifier", (void *)&out->player_identifier, 64);
     out->user_index = packet->read_integer("user-index", 2);
     out->refuse_reason = packet->read_integer("refuse-reason", 5);
     bool success = true;
@@ -415,7 +415,7 @@ bool c_network_message_player_remove::decode(c_bitstream *packet, long message_s
 {
     s_network_message_player_remove *message = (s_network_message_player_remove *)message_storage;
     bool success = true;
-    packet->read_raw_data("data", &message->session_id, 64);
+    packet->read_raw_data("session-id", &message->session_id, 64);
     message->user_index = packet->read_integer("user-index", 2);
     success = success && !bitstream_overflowed(packet);
     success = success && message->user_index >= 0 && message->user_index < 4;
@@ -429,7 +429,7 @@ bool c_network_message_player_properties::decode(c_bitstream *packet, long messa
     bool success = true;
     packet->read_raw_data("session-id", &message->session_id, 64);
     message->user_index = packet->read_integer("user-index", 2);
-    message->player_update_number = packet->read_integer("update-number", 32);
+    message->player_update_number = packet->read_integer("player-update-number", 32);
     message->controller_index = packet->read_integer("controller-index", 2);
     success = success &&
         player_configuration_client_decode(
@@ -500,18 +500,18 @@ void c_network_message_membership_update::encode(c_bitstream *packet, long messa
                 packet->write_bool("peer-game-instance-updated", peer->properties_update.peer_game_instance_updated);
                 if (peer->properties_update.peer_game_instance_updated)
                 {
-                    packet->write_bool("peer-game-instance", peer->properties_update.peer_game_instance != -1);
+                    packet->write_bool("peer-game-instance-exists", peer->properties_update.peer_game_instance != -1);
                     if (peer->properties_update.peer_game_instance != -1)
                         packet->write_raw_data("peer-game-instance", &peer->properties_update.peer_game_instance, 64);
                 }
                 packet->write_bool("available-multiplayer-map-mask-updated", peer->properties_update.available_multiplayer_map_mask_updated);
                 if (peer->properties_update.available_multiplayer_map_mask_updated)
                     packet->write_integer("available-multiplayer-map-mask", peer->properties_update.available_multiplayer_map_mask, 32);
-                packet->write_bool("peer-properties-connection-updated", peer->properties_update.peer_properties_connection_updated);
+                packet->write_bool("peer-connection-updated", peer->properties_update.peer_properties_connection_updated);
                 if (peer->properties_update.peer_properties_connection_updated)
                 {
-                    packet->write_raw_data("data", &peer->properties_update.peer_estimated_downstream_bandwidth_bps, 32);
-                    packet->write_raw_data("data", &peer->properties_update.peer_estimated_upstream_bandwidth_bps, 32);
+                    packet->write_raw_data("estimated-downstream-bandwidth-bps", &peer->properties_update.peer_estimated_downstream_bandwidth_bps, 32);
+                    packet->write_raw_data("estimated-upstream-bandwidth-bps", &peer->properties_update.peer_estimated_upstream_bandwidth_bps, 32);
                     packet->write_bool("peer-upstream-estimate-is-reliable", peer->properties_update.peer_upstream_estimate_is_reliable);
                     packet->write_integer("nat-type", peer->properties_update.peer_nat_type, 2);
                     packet->write_integer("connectivity-badness-rating", peer->properties_update.connectivity_badness_rating, 7);
@@ -519,7 +519,7 @@ void c_network_message_membership_update::encode(c_bitstream *packet, long messa
                     packet->write_integer("client-badness-rating", peer->properties_update.client_badness_rating, 7);
                     packet->write_integer("language", peer->properties_update.peer_language, 4);
                     packet->write_integer("peer-connectivity-mask", peer->properties_update.peer_to_peer_connectivity_mask, 16);
-                    packet->write_integer("peer-to-peer-probed-mask", peer->properties_update.peer_to_peer_probed_mask, 16);
+                    packet->write_integer("peer-probe-mask", peer->properties_update.peer_to_peer_probed_mask, 16);
                     packet->write_integer("peer-latency-min", peer->properties_update.latency_minimum_msec, 11);
                     packet->write_integer("peer-latency-est", peer->properties_update.latency_estimate_msec, 11);
                     packet->write_integer("peer-latency-max", peer->properties_update.latency_maximum_msec, 11);

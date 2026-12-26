@@ -454,25 +454,25 @@ void c_simulation_projectile_entity_definition::entity_creation_encode(long crea
 {
   const s_simulation_projectile_creation_data *data = (const s_simulation_projectile_creation_data *)creation_data;
   c_simulation_object_entity_definition::object_creation_encode((const s_simulation_object_creation_data *)creation_data, packet, encode_for_network);
-  packet->write_bool("owner-player-index", data->owner_player_absolute_index != -1);
+  packet->write_bool("owner-player-exists", data->owner_player_absolute_index != -1);
   if (data->owner_player_absolute_index != -1)
     packet->write_integer("owner-player-index", data->owner_player_absolute_index, 4);
   bool target_exists = false;
   if (encode_for_network) {
-    packet->write_bool("target-entity-index", data->target_entity_index != -1);
+    packet->write_bool("target-exists", data->target_entity_index != -1);
     if (data->target_entity_index != -1) {
       replication_entity_index_encode(packet, data->target_entity_index);
       target_exists = true;
     }
   } else {
-    packet->write_bool("target-gamestate-index", data->target_gamestate_index != -1);
+    packet->write_bool("target-exists", data->target_gamestate_index != -1);
     if (data->target_gamestate_index != -1) {
       packet->write_integer("target-gamestate-index", data->target_gamestate_index, 32);
       target_exists = true;
     }
   }
   if (target_exists) {
-    packet->write_bool("target-model-target-index", data->target_entity_model_target_index != -1);
+    packet->write_bool("model-target-exists", data->target_entity_model_target_index != -1);
     if (data->target_entity_model_target_index != -1)
       packet->write_integer("target-model-target-index", data->target_entity_model_target_index, 5);
   }
@@ -486,20 +486,20 @@ bool c_simulation_projectile_entity_definition::entity_creation_decode(long crea
   bool success = true;
   success = c_simulation_object_entity_definition::object_creation_decode(
                 (s_simulation_object_creation_data *)creation_data, packet, decode_for_network) && success;
-  if (packet->read_bool("owner-player-valid")) {
+  if (packet->read_bool("owner-player-exists")) {
     decoded->owner_player_absolute_index = packet->read_integer("owner-player-index", 4);
     success = success && decoded->owner_player_absolute_index >= 0 && decoded->owner_player_absolute_index < 16;
   } else {
     decoded->owner_player_absolute_index = -1;
   }
-  if (packet->read_bool("target-valid")) {
+  if (packet->read_bool("target-exists")) {
     if (decode_for_network) {
-      long low = packet->read_integer("entity-index", 10);
-      decoded->target_entity_index = (packet->read_integer("target-entity-index", 4) << 28) | low;
+      long low = packet->read_integer("entity-absolute-index", 10);
+      decoded->target_entity_index = (packet->read_integer("entity-seed", 4) << 28) | low;
     } else {
       decoded->target_gamestate_index = packet->read_integer("target-gamestate-index", 32);
     }
-    if (packet->read_bool("target-model-target-valid"))
+    if (packet->read_bool("model-target-exists"))
       decoded->target_entity_model_target_index = packet->read_integer("target-model-target-index", 5);
     else
       decoded->target_entity_model_target_index = -1;
@@ -571,7 +571,7 @@ bool c_simulation_projectile_entity_definition::entity_update_decode(bool initia
   s_projectile_entity_update_state *state = (s_projectile_entity_update_state *)state_data;
   bool object_success = c_simulation_object_entity_definition::object_update_decode(initial_update, update_mask, (s_simulation_object_state_data *)state, bitstream, decode_for_network);
   bool success = true;
-  if (bitstream->read_bool("at-rest-updated"))
+  if (bitstream->read_bool("at-rest-exists"))
   {
     state->at_rest = bitstream->read_bool("at-rest");
     *update_mask |= 1 << _simulation_projectile_update_at_rest_bit;

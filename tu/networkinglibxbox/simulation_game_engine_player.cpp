@@ -725,16 +725,16 @@ void c_simulation_player_editor_request_event_definition::event_payload_encode(
     case _player_editor_place_object:
         simulation_write_quantized_position(packet, &data->placement_location, 16, true, 0);
         packet->write_axes("placement-axes", &data->placement_forward, &data->placement_up);
-        packet->write_quantized_real("distance", data->throw_force, k_player_editor_minimum_distance, 1.0f, 8, false, false);
+        packet->write_quantized_real("throw-force", data->throw_force, k_player_editor_minimum_distance, 1.0f, 8, false, false);
         break;
     case _player_editor_reset_map:
-        packet->write_integer("edited-object-id", data->selected_gametype, 32);
+        packet->write_integer("selected-gametype", data->selected_gametype, 32);
         break;
     case _player_editor_create_object:
         simulation_write_quantized_position(packet, &data->placement_location, 16, true, 0);
     case _player_editor_request_edit_object:
     case _player_editor_delete_object_at_variant_index:
-        packet->write_integer("variant-index", data->edit_object_id, 32);
+        packet->write_integer("edited-object-id", data->edit_object_id, 32);
         break;
     case _player_editor_edit_object_properties:
         {
@@ -809,16 +809,16 @@ bool c_simulation_player_editor_request_event_definition::event_payload_decode(
         ::simulation_read_quantized_position(packet, &data->placement_location, 16, 0);
         packet->read_axes("placement-axes", &data->placement_forward, &data->placement_up);
         data->throw_force = packet->read_quantized_real(
-            "distance", k_player_editor_minimum_distance, 1.0f, 8, false);
+            "throw-force", k_player_editor_minimum_distance, 1.0f, 8, false);
         break;
     case _player_editor_reset_map:
-        data->selected_gametype = packet->read_integer("edited-object-id", 32);
+        data->selected_gametype = packet->read_integer("selected-gametype", 32);
         break;
     case _player_editor_create_object:
         ::simulation_read_quantized_position(packet, &data->placement_location, 16, 0);
     case _player_editor_request_edit_object:
     case _player_editor_delete_object_at_variant_index:
-        data->edit_object_id = packet->read_integer("variant-index", 32);
+        data->edit_object_id = packet->read_integer("edited-object-id", 32);
         break;
     case _player_editor_edit_object_properties:
         {

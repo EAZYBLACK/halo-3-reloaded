@@ -140,7 +140,7 @@ static __forceinline void replication_encoding_gamestate_index_encode(c_bitstrea
 {
     long identifier = (unsigned short)(gamestate_index >> 16);
     long absolute_index = (unsigned short)gamestate_index;
-    packet->write_integer("gamestgate-index-id", identifier, 16);
+    packet->write_integer("gamestate-index-id", identifier, 16);
     packet->write_integer("gamestate-index-absolute", absolute_index, 11);
 }
 
@@ -167,7 +167,7 @@ void player_prediction_encode(c_bitstream *packet, const s_player_prediction *pr
         if (prediction->predicted_gamestate_index != -1)
             replication_encoding_gamestate_index_encode(packet, prediction->predicted_gamestate_index);
     }
-    packet->write_integer("flags", prediction->control_context_identifier, 4);
+    packet->write_integer("control-context-identifier", prediction->control_context_identifier, 4);
     simulation_write_quantized_position(packet, &prediction->position, 16, false, 0);
     packet->write_axes("prediction-axes", &prediction->forward, &prediction->up);
     real_vector3d velocity = prediction->translational_velocity;
@@ -180,9 +180,9 @@ void player_prediction_encode(c_bitstream *packet, const s_player_prediction *pr
 
 void player_motion_encode(c_bitstream *packet, const s_player_motion *motion)
 {
-    packet->write_integer("type", motion->control_context, 1);
+    packet->write_integer("control-context", motion->control_context, 1);
     if (motion->control_context == _player_action_control_context_unit)
-        packet->write_integer("identifier", motion->control_context_identifier, 4);
+        packet->write_integer("control-context-identifier", motion->control_context_identifier, 4);
     packet->write_quantized_real("yaw", motion->desired_facing_angles.yaw, 0.0f, 6.2831855f, 13, false, false);
     packet->write_quantized_real("pitch", motion->desired_facing_angles.pitch, -3.1415927f, 3.1415927f, 12, false, false);
     packet->write_quantized_real("throttle-x", motion->throttle.i, -1.0f, 1.0f, 5, true, false);
@@ -213,9 +213,9 @@ bool player_motion_decode(c_bitstream *packet, s_player_motion *motion)
     motion->predicted_aim_assist.secondary_autoaim_level = 0.0f;
     motion->predicted_aim_assist.entity_index = -1;
     motion->predicted_aim_assist.model_target_index = -1;
-    motion->control_context = packet->read_integer("type", 1);
+    motion->control_context = packet->read_integer("control-context", 1);
     if (motion->control_context == _player_action_control_context_unit)
-        motion->control_context_identifier = (unsigned char)packet->read_integer("identifier", 4);
+        motion->control_context_identifier = (unsigned char)packet->read_integer("control-context-identifier", 4);
     motion->desired_facing_angles.yaw = packet->read_quantized_real("yaw", 0.0f, 6.2831855f, 13, false);
     motion->desired_facing_angles.pitch = packet->read_quantized_real("pitch", -3.1415927f, 3.1415927f, 12, false);
     motion->throttle.i = packet->read_quantized_real("throttle-x", -1.0f, 1.0f, 5, true);
@@ -244,7 +244,7 @@ bool player_motion_decode(c_bitstream *packet, s_player_motion *motion)
 
 static __forceinline void replication_encoding_gamestate_index_decode(c_bitstream *packet, long *gamestate_index)
 {
-    long identifier = packet->read_integer("gamestgate-index-id", 16);
+    long identifier = packet->read_integer("gamestate-index-id", 16);
     long absolute_index = packet->read_integer("gamestate-index-absolute", 11);
     *gamestate_index = identifier << 16 | absolute_index;
 }
@@ -264,7 +264,7 @@ bool player_prediction_decode(c_bitstream *packet, s_player_prediction *predicti
     {
         prediction->predicted_gamestate_index = -1;
     }
-    prediction->control_context_identifier = (unsigned char)packet->read_integer("flags", 4);
+    prediction->control_context_identifier = (unsigned char)packet->read_integer("control-context-identifier", 4);
     ::simulation_read_quantized_position(packet, &prediction->position, 16, 0);
     packet->read_axes("prediction-axes", &prediction->forward, &prediction->up);
     packet->read_vector("prediction-translational-velocity", &prediction->translational_velocity, k_player_prediction_minimum_magnitude, 350.0f, 10);
