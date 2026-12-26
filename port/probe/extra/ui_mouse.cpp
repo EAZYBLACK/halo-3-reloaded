@@ -2,6 +2,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "game/extended_player_colors.h"
 #include "interface/c_gui_bitmap_widget.h"
 #include "interface/c_gui_button_key_widget.h"
 #include "interface/c_gui_list_item_widget.h"
@@ -98,8 +99,19 @@ bool contains_uv(c_gui_widget *widget, const pointer_hit &hit, float pad, float 
     return true;
 }
 
+constexpr long color_group_selector = 0x1012f;
+constexpr long color_swatch_focus = 0x10130;
+
 bool contains(c_gui_widget *widget, const pointer_hit &hit)
 {
+    // The bitmap renderer shortens the focus ring after the base widget
+    // projection used by contains_uv. Match the extended palette's pitch.
+    auto *parent = widget->get_parent();
+    if (parent && parent->get_name() == color_swatch_focus && port_config_extended_colors()) {
+        float v;
+        return contains_uv(widget, hit, 0.0f, nullptr, &v) &&
+               v < (float)k_extended_swatch_pitch / k_retail_swatch_pitch;
+    }
     return contains_uv(widget, hit, 0.0f);
 }
 
@@ -226,6 +238,12 @@ bool contains_text(c_gui_text_widget *label, const pointer_hit &hit, float pad =
 // their own artwork.
 c_gui_widget *row_face(c_gui_list_item_widget *item)
 {
+    // The colour menu's labels extend into the palette. Use the bar under
+    // each label and the focus ring around each swatch, even when faded.
+    auto *parent = item->get_parent();
+    if (item->get_name() == color_swatch_focus || (parent && parent->get_name() == color_group_selector))
+        return item->get_child_bitmap_widget(0);
+
     c_gui_widget *bitmap = nullptr, *nameplate = nullptr;
     int bitmap_count = 0;
     bool has_label = false;
@@ -1046,7 +1064,12 @@ bool handle_pointer(c_gui_screen_widget *screen, e_window_index window, const po
         }
     }
 
-    auto *item = inside ? find_row(root, hit, port_settings_is_pane(screen->get_name())) : nullptr;
+    // The colour menu dims every category except the focused one. While
+    // previewing a swatch, keep focus in its palette until confirm/cancel.
+    const bool color_groups = list && list->get_name() == color_group_selector;
+    const bool swatches = list && focused->get_name() == color_swatch_focus;
+    auto *item = inside ? find_row(color_groups || swatches ? list : root, hit,
+        color_groups || port_settings_is_pane(screen->get_name())) : nullptr;
     if (!item && inside && root == screen && event.action != port_ui_mouse_move && handle_tab_title(screen, hit, event.action))
         return true;
     if (!item && inside && event.action == port_ui_mouse_choose && handle_button_keys(screen, hit))
