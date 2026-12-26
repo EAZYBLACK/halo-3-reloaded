@@ -125,7 +125,7 @@ bool c_gui_screen_pregame_lobby::get_string_by_string_id(long id, c_static_wchar
     return pc_context_settings::resolve(id, text) || c_gui_screen_widget::get_string_by_string_id(id, text);
 }
 
-// Keep the lobby header, status line and button prompts in place. The items
+// Keep the menu header, status line and button prompts in place. The items
 // and their children have absolute bounds, both authored and display-scaled.
 static void lobby_fit_row(c_gui_widget *widget, float authored_delta, float display_delta,
     float authored_pitch, float display_pitch)
@@ -148,33 +148,57 @@ static void lobby_fit_row(c_gui_widget *widget, float authored_delta, float disp
         lobby_fit_row(child, authored_delta, display_delta, authored_pitch, display_pitch);
 }
 
-static void lobby_fit_option(c_gui_list_widget *list)
+static void append_menu_row(c_gui_list_widget *list, c_gui_list_item_widget **items,
+    float top, float screen_top, float pitch, float screen_pitch);
+
+void fit_extra_menu_option(c_gui_list_widget *list)
 {
     // Only expand a full, single-column retail list. Other layouts retain
     // their existing slots and the list widget's built-in scrolling.
+    if (!list || !list->get_data() || list->scrolls_horizontally()) return;
     const s_tag_block &slots = list->m_definition.list_items;
     const long n = slots.count;
     if (n < 2 || n > 8 || list->get_item_count(true) != n || list->m_definition.skin_index == NONE ||
         (list->m_definition.rows > 1 && list->m_definition.rows != n) ||
         list->get_data()->get_current_item_count() != n + 1)
         return;
-    c_gui_list_item_widget *items[9] = {};
+    c_gui_list_item_widget *rows[9] = {};
     for (c_gui_widget *child = list->get_children(); child; child = child->get_next())
     {
         if (child->m_type != _gui_list_item_widget) continue;
         c_gui_list_item_widget *item = static_cast<c_gui_list_item_widget *>(child);
         long index = item->get_list_item_index();
-        if (index < 0 || index >= n || items[index]) return;
-        items[index] = item;
+        if (index < 0 || index >= n || rows[index]) return;
+        rows[index] = item;
     }
+    // Retail slots only supply an origin. The selection bars give the actual
+    // row extents, including the gap above Start Game or below Resume.
+    c_gui_bitmap_widget *items[8] = {};
     for (long i = 0; i < n; ++i)
+    {
+        items[i] = rows[i] ? rows[i]->get_child_bitmap_widget(0) : nullptr;
         if (!items[i]) return;
+        const auto &rect = items[i]->get_core_definition()->authored_bounds;
+        if (rect.y1 <= rect.y0) return;
+        if (i) {
+            const auto &prev = items[i - 1]->get_core_definition()->authored_bounds;
+            if (rect.x0 != prev.x0 || rect.y0 <= prev.y0) return;
+        }
+    }
     const s_runtime_core_widget_definition *first = items[0]->get_core_definition();
     const s_runtime_core_widget_definition *last = items[n - 1]->get_core_definition();
     float top = first->authored_bounds.y0, screen_top = first->current_bounds.y0;
     float pitch = (last->authored_bounds.y1 - top) / (n + 1);
     float screen_pitch = (last->current_bounds.y1 - screen_top) / (n + 1);
     if (pitch <= 0 || screen_pitch <= 0) return;
+    append_menu_row(list, rows, top, screen_top, pitch, screen_pitch);
+}
+
+static void append_menu_row(c_gui_list_widget *list, c_gui_list_item_widget **items,
+    float top, float screen_top, float pitch, float screen_pitch)
+{
+    const s_tag_block &slots = list->m_definition.list_items;
+    const long n = slots.count;
     const s_list_item_widget_block *block = &((const s_list_item_widget_block *)slots.address)[n - 1];
     const s_gui_skin_definition *skin = (const s_gui_skin_definition *)tag_get('skn3', list->m_definition.skin_index);
     if (!skin) return;
@@ -186,9 +210,11 @@ static void lobby_fit_option(c_gui_list_widget *list)
     items[n]->create_and_add_children_from_skin_definition(skin, items[n]->m_definition.animation_definition_index,
         (short)items[n]->get_core_definition()->font);
     if (list->m_definition.rows == n) ++list->m_definition.rows;
-    for (long i = 0; i <= n; ++i)
+    // The extra row starts at the old last row's position. Move it first,
+    // while that bar still has its original bounds.
+    for (long i = n; i >= 0; --i)
     {
-        const s_runtime_core_widget_definition *core = items[i]->get_core_definition();
+        const auto *core = items[i == n ? n - 1 : i]->get_child_bitmap_widget(0)->get_core_definition();
         float y = (core->authored_bounds.y0 + core->authored_bounds.y1) * 0.5f;
         float screen_y = (core->current_bounds.y0 + core->current_bounds.y1) * 0.5f;
         lobby_fit_row(items[i], top + (i + 0.5f) * pitch - y, screen_top + (i + 0.5f) * screen_pitch - screen_y,
@@ -1142,7 +1168,7 @@ void c_gui_screen_pregame_lobby::initialize_datasource()
         pc_context_settings::install(this, list,
             mode == _gui_game_mode_campaign ? PORT_CONTEXT_COOP : PORT_CONTEXT_BACKFILL, _pregame_lobby_string_start_game);
         if (list && list->get_datasource_name() == pc_context_settings::data_id)
-            lobby_fit_option(list);
+            fit_extra_menu_option(list);
     }
 }
 #endif
