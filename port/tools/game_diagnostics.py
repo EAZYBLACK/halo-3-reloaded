@@ -149,7 +149,8 @@ def decode(data):
         "build": f"{h[26]:08x}", "platform": PLATFORMS[h[7]], "cpu": ("", "x64", "arm64")[h[25]],
         "elapsed_ms": h[12], "tick": signed(h[13]), "game_mode": signed(h[14]), "map": signed(h[15]),
         "sequence": h[16], "contention": h[17], "capture_errors": h[18], "coalesced": h[24],
-        "exit": signed(h[19]), "fault": h[20], "rva": h[21], "access": h[22], "overflow": h[23],
+        "exit": signed(h[19]), "fault": h[20], "rva": h[21], "access": h[22] if h[7] == 1 else 0, "overflow": h[23],
+        "elf_build_prefix": f"{h[22]:08x}" if h[7] == 2 and h[4] in (4, 5) and h[22] else None,
         "recording_key": token(h[29], h[31]),
         "stack_rvas": list(words[32:32 + min(32, h[30])]),
         "hardware": {"ram_mb": h[27], "min_available_mb": h[28], "width": h[74], "height": h[75],
@@ -231,10 +232,13 @@ def join_recording(report, path):
     return info
 
 
-def symbolicate(report, map_path, version, image_base=None):
+def symbolicate(report, map_path, version, image_base=None, build_id=None):
     """Find preceding symbols in a matching Windows LLD map or ELF/Mach-O nm listing."""
     if f"{fnv(version):08x}" != report["build"]:
         raise ValueError("release string does not match the report")
+    prefix = report.get("elf_build_prefix")
+    if prefix and (not build_id or not build_id.lower().startswith(prefix)):
+        raise ValueError("supply --symbol-build-id from the Linux executable matching this report")
     windows = report["platform"] == "windows"
     if windows and image_base is not None:
         raise ValueError("the Windows image base comes from the LLD map")
@@ -896,7 +900,8 @@ def review(paths, baseline=None, current=None):
             symptoms.add("nonzero_exit")
         if r["state"] in ("fault", "watchdog"):
             address = r["rva"] or next(iter(r["stack_rvas"]), 0)
-            failures[f'{r["platform"]}/{r["build"]}/{r["state"]}/{r["fault"]:08x}/{address:08x}'] += 1
+            build = r["build"] + ("+" + r["elf_build_prefix"] if r["elf_build_prefix"] else "")
+            failures[f'{r["platform"]}/{build}/{r["state"]}/{r["fault"]:08x}/{address:08x}'] += 1
         for name, key in (("GPU_ERRORS", "graphics_error"), ("CHECKSUM_ERRORS", "simulation_out_of_sync"),
                           ("CROSS_FAILED", "crossing_failure"), ("UPLOAD_FAILED", "upload_failed"),
                           ("AUDIO_UNDERRUNS", "audio_underrun"), ("RECORD_DROPS", "recording_truncated"),
@@ -950,6 +955,7 @@ def main():
     p.add_argument("--replay", action="store_true", help="check one exported incident against its expected findings")
     p.add_argument("--symbols", type=Path, help="Windows LLD map or Linux/macOS nm -n listing for a single page")
     p.add_argument("--symbol-version", help="exact embedded release string of the matching executable")
+    p.add_argument("--symbol-build-id", help="GNU build ID from readelf -n for a tagged Linux crash")
     p.add_argument("--image-base", type=lambda value: int(value, 0),
                    help="linked address of first ELF PT_LOAD or Mach-O __TEXT (e.g. 0x100000000)")
     p.add_argument("--baseline", help="version/build/platform from a review")
@@ -976,7 +982,7 @@ def main():
             if args.symbols:
                 if not args.symbol_version:
                     p.error("provide --symbol-version with --symbols")
-                output["symbols"] = symbolicate(output, args.symbols, args.symbol_version, args.image_base)
+                output["symbols"] = symbolicate(output, args.symbols, args.symbol_version, args.image_base, args.symbol_build_id)
             if args.export:
                 write_case(args.export, output)
             if not args.session:

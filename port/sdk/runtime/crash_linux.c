@@ -8,6 +8,7 @@
 #define _GNU_SOURCE
 #include "port_runtime.h"
 #include "diagnostics.h"
+#include "diagnostic_elf.h"
 
 #include <link.h>
 #include <pthread.h>
@@ -30,6 +31,29 @@ static void port_write_hex(unsigned long value)
 
 // Record the executable range at startup. Never take the loader lock in a signal handler.
 static unsigned long port_image_base, port_code_begin, port_code_end;
+#if defined(PORT_GAME_DIAGNOSTICS)
+static unsigned port_build_prefix;
+
+// Some ELF notes are present only in the file. Only read notes covered by a
+// readable load segment of the main executable, before installing the handlers.
+static unsigned port_find_build_prefix(const struct dl_phdr_info *info)
+{
+    for (unsigned i = 0; i < info->dlpi_phnum; ++i) {
+        const ElfW(Phdr) *note = &info->dlpi_phdr[i];
+        if (note->p_type != PT_NOTE || note->p_align != 4)
+            continue;
+        for (unsigned j = 0; j < info->dlpi_phnum; ++j) {
+            const ElfW(Phdr) *load = &info->dlpi_phdr[j];
+            if (load->p_type != PT_LOAD || !(load->p_flags & PF_R) || note->p_vaddr < load->p_vaddr ||
+                note->p_filesz > load->p_filesz || note->p_vaddr - load->p_vaddr > load->p_filesz - note->p_filesz)
+                continue;
+            unsigned id = port_elf_build_prefix((const unsigned char *)(info->dlpi_addr + note->p_vaddr), note->p_filesz);
+            if (id) return id;
+        }
+    }
+    return 0;
+}
+#endif
 
 static int port_find_code(struct dl_phdr_info *info, size_t size, void *unused)
 {
@@ -37,6 +61,9 @@ static int port_find_code(struct dl_phdr_info *info, size_t size, void *unused)
     (void)unused;
     if (info->dlpi_name && info->dlpi_name[0])
         return 0;
+#if defined(PORT_GAME_DIAGNOSTICS)
+    port_build_prefix = port_find_build_prefix(info);
+#endif
     for (unsigned i = 0; i < info->dlpi_phnum; ++i) {
         const ElfW(Phdr) *segment = &info->dlpi_phdr[i];
         if (segment->p_type == PT_LOAD && segment->p_offset == 0)
@@ -120,7 +147,7 @@ static void port_crash_handler(int signal_number, siginfo_t *info, void *context
 #if defined(PORT_GAME_DIAGNOSTICS)
     const unsigned long pc = (unsigned long)uc->uc_mcontext.gregs[PORT_REG_IP];
     port_diag_fault(PD_STATE_FAULT, (unsigned)signal_number,
-        pc >= port_code_begin && pc < port_code_end ? (unsigned)(pc - port_image_base) : 0, 0);
+        pc >= port_code_begin && pc < port_code_end ? (unsigned)(pc - port_image_base) : 0, port_build_prefix);
 #endif
     port_write_error("port: signal ");
     port_write_error(signal_number == SIGSEGV ? "SIGSEGV" : signal_number == SIGBUS ? "SIGBUS"
@@ -153,7 +180,7 @@ static void *port_watchdog(void *parameter)
 {
     (void)parameter;
     sleep(port_watchdog_seconds);
-    port_diag_fault(PD_STATE_WATCHDOG, 8, 0, 0);
+    port_diag_fault(PD_STATE_WATCHDOG, 8, 0, port_build_prefix);
     port_write_error("port: watchdog: main thread samples\n");
     for (int sample = 0; sample < 5; sample++) {
         pthread_kill(port_main_thread, SIGPROF);
