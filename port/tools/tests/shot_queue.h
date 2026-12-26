@@ -1,6 +1,7 @@
 // One ordinary weapon fire event at a time. Preserve the sequence of field
 // calls with a 32-bit cell per scalar. No real bit packing or vector codecs.
-struct c_bitstream {
+class c_bitstream {
+public:
     int m_data_size_alignment;
     unsigned char *data;
     long size,pos;

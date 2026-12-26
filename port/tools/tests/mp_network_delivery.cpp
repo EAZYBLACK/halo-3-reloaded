@@ -11,7 +11,8 @@ using LONG_PTR = intptr_t;
 struct Heap { void *allocate(size_t n) { return std::malloc(n); } } heap;
 struct { Heap *heap; } network_shared_memory_globals{&heap};
 void network_heap_free_block(void *p) { std::free(p); }
-struct c_bitstream {
+class c_bitstream {
+public:
     int space;
     void push_position() {}
     void pop_position(bool rollback) { assert(rollback==(space<0)); }

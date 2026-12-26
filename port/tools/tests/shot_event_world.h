@@ -4,7 +4,6 @@ constexpr long NONE=-1;
 enum e_simulation_event_type { _simulation_event_type_weapon_fire,
     _simulation_event_type_projectile_impact_effect, _simulation_event_type_projectile_object_impact_effect };
 #include "simulation/simulation_node_space_encoding_types.h"
-enum { _weapon_barrel_fires_locked_projectiles_bit=13 };
 struct weapon_barrel_definition {
     short barrel_prediction_type;
     unsigned char damage_effect_reporting_type;
@@ -150,7 +149,7 @@ template<class T,int N> struct c_static_array {
     T &operator[](int i) { assert(i>=0 && i<N); return entries[i]; }
     T *get_elements() { return entries; }
 };
-struct c_bitstream;
+class c_bitstream;
 struct c_simulation_weapon_fire_event_definition {
     long number_of_entity_references();
     long payload_size();

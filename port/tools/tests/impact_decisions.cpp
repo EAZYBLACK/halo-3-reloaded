@@ -11,12 +11,12 @@
 #define MIN(a,b) ((a)<(b)?(a):(b))
 #define MAX(a,b) ((a)>(b)?(a):(b))
 #define PIN(x,a,b) MIN(MAX(x,a),b)
-#define FLAG(i) (1u<<(i))
 #define TEST_BIT(x,b) (((x) >> (b)) & 1)
 #define TAG_BLOCK_GET_ELEMENT(block,index,type) (&model_damage)
 constexpr int NONE = -1;
 constexpr float k_real_epsilon = 0.0001f;
 using real = float;
+struct c_character_physics_mode_melee_datum { enum { _multiplayer_dash_bit = 1 }; };
 struct s_melee_clamp_data { real_vector3d initial_velocity; };
 struct s_melee_magnitude { float value; };
 struct s_melee_adjustment { real_vector3d offset, previous; };

@@ -70,6 +70,7 @@ static bool motor_system_relaxation_state(long) { return relaxed; }
 static bool motor_system_in_airborne_state(long) { return in_air; }
 static object_datum *object_get(long) { return &actor.object; }
 struct c_havok_component {
+    enum { _connected_to_world_bit = 3 };
     unsigned m_flags = 8;
     int writes = 0, activation_requests = 0;
     bool active = false;

@@ -26,7 +26,6 @@ unsigned long _rotl(unsigned long n,int bits) {
     return bits ? (v<<bits)|(v>>(32-bits)) : v;
 }
 #endif
-#define FLAG(n) (1ul<<(n))
 #define TEST_BIT(v,n) (((v)&FLAG(n))!=0)
 #define PIN(x,a,b) projectiles_pin(x,a,b)
 float projectiles_min(float a,float b) { return a<b ? a : b; }
@@ -350,7 +349,7 @@ void breakable_surface_damage(long,long,long,long,s_damage_data *data,long) {
     scene.surface[scene.surfaces++].data=*data;
 }
 auto object_header_get(long i) { return &scene.headers[datum_index_to_absolute_index(i)]; }
-constexpr int _object_mask_biped=1, _simulation_event_type_projectile_supercombine_request=0;
+constexpr int _simulation_event_type_projectile_supercombine_request=0;
 struct s_projectile_supercombine_payload { long definition; };
 struct { struct { float cancel_timer_milliseconds; } simulation_events[1]; } g_network_configuration;
 struct { long player_input_user_mapping[12]; } mapping, *player_mapping_globals=&mapping;

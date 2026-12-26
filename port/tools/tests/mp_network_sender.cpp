@@ -16,7 +16,8 @@ struct c_replication_outgoing_event;
 static_assert(sizeof(s_replication_sort_element)==sizeof(s_replication_outgoing_request));
 
 // Count wire widths, including speculative writes. No actual network bytes.
-struct c_bitstream {
+class c_bitstream {
+public:
     long capacity=0,used=0,saved=0;
     void set_data(unsigned char *,long bytes) { capacity=8*bytes; }
     void begin_writing() { used=0; }

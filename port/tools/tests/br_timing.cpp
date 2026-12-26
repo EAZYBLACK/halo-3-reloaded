@@ -71,7 +71,8 @@ struct c_simulation_queue : capacity::c_simulation_queue {
     void transfer_elements(c_simulation_queue *);
 };
 // Only game-global events take the bitstream branch. Never silently simulate one.
-struct c_bitstream {
+class c_bitstream {
+public:
     long m_data_size_alignment,m_data_size_bytes;
     unsigned char *m_data,*m_data_max;
     void reset(int) { std::abort(); }

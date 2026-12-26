@@ -12,6 +12,9 @@ from film import inspect_film, require
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
+sys.path.insert(0, str(HERE.parent))
+import engine_names  # noqa: E402
+
 UNIT = "tu/blamlibxbox/game_engine.cpp"
 KEYS = ("time", "round", "active", "state", "desired", "start", "seconds", "timer")
 # Names used by releases before the engine names were corrected, in order.
@@ -73,8 +76,9 @@ def replay(text, flags, minutes, tmp):
     (tmp / "engine.inl").write_text("\n".join(extract(text)), encoding="utf-8")
     app = tmp / "rounds.exe"
     linker = ["-fuse-ld=lld", "-Wl,/threads:1"] if sys.platform == "win32" else []
-    subprocess.run(["clang++", "-std=c++17", "-O1", "-fms-extensions", "-ffp-contract=off", "-fno-fast-math",
-                    "-I", tmp, HERE / "rounds.cpp", *linker, "-o", app],
+    command = ["clang++", "-std=c++17", "-O1", "-fms-extensions", "-ffp-contract=off", "-fno-fast-math",
+               "-I", tmp, HERE / "rounds.cpp"]
+    subprocess.run([*command, *engine_names.arguments(command, tmp), *linker, "-o", app],
                    check=True, cwd=tmp, timeout=20)
     raw = subprocess.check_output([app, str(minutes)], input=bytes(65 + flag for flag in flags), cwd=tmp, timeout=5)
     rows = [tuple(map(int, line.split())) for line in raw.splitlines()]

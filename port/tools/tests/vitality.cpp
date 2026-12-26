@@ -15,7 +15,6 @@
 #define MAX(a,b) ((a)>(b)?(a):(b))
 #define PIN(x,a,b) MIN(MAX(x,a),b)
 #define TEST_BIT(x,i) (((x) >> (i)) & 1u)
-#define FLAG(i) (1u << (i))
 #define VALID_INDEX(i,n) ((i)>=0 && (i)<(n))
 #define BIG_ENDIAN_VIEW_INDEX(i,n) ((n)-1-(i))
 constexpr int NONE = -1;
