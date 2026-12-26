@@ -216,6 +216,18 @@
       "defaults": { "display/splitscreen_quality": "1" }
     },
     {
+      "id": "splitscreen_layout",
+      "label": "Two-player split",
+      "group": "Display",
+      "help": "How two players share the screen. Side by Side is best on ultrawide displays; Auto uses it only on those.",
+      "choices": [
+        { "label": "Stacked (Original)", "set": { "display/splitscreen_layout": "stacked" } },
+        { "label": "Auto", "set": { "display/splitscreen_layout": "auto" } },
+        { "label": "Side by side", "set": { "display/splitscreen_layout": "side_by_side" } }
+      ],
+      "defaults": { "display/splitscreen_layout": "stacked" }
+    },
+    {
       "id": "splitscreen_symmetric_hud",
       "label": "Split-screen HUD",
       "group": "Display",

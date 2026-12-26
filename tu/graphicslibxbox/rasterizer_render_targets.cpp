@@ -75,6 +75,9 @@ struct s_resolve_point {
 
 
 #include "rasterizer/xenon/rasterizer_tiling_settings_types.h"
+#if !defined(_XBOX) || defined(__clang__)
+#include "render/splitscreen_layout_setting.h"
+#endif
 
 
 
@@ -545,6 +548,13 @@ static const s_rasterizer_tiling_settings k_rasterizer_render_targets_tiling_set
 static s_rasterizer_tiling_settings g_rasterizer_render_targets_scaled_tiling_settings[6];
 static bool g_rasterizer_render_targets_tiling_settings_scaled;
 
+static bool g_rasterizer_render_targets_side_by_side;
+
+extern "C" bool rasterizer_render_targets_side_by_side(void)
+{
+    return g_rasterizer_render_targets_side_by_side;
+}
+
 static __forceinline long rasterizer_render_targets_scale_length(long length, long size, long authored)
 {
     return (length * size + authored / 2) / authored;
@@ -578,6 +588,17 @@ extern "C" void rasterizer_render_targets_update_tiling_settings(void)
                     scaled->resolve_height = rect->y2 - rect->y1;
             }
         }
+    }
+    // Two players side by side (render/splitscreen_layout_setting.h): view type 3 is half the width, not multisampled.
+    g_rasterizer_render_targets_side_by_side = width != 1152 || height != 640 || splitscreen_side_by_side_wanted();
+    if (g_rasterizer_render_targets_side_by_side)
+    {
+        s_rasterizer_tiling_settings *side_by_side = &g_rasterizer_render_targets_scaled_tiling_settings[5];
+        side_by_side->width = side_by_side->resolve_width = width / 2;
+        side_by_side->height = side_by_side->resolve_height = height;
+        side_by_side->multisample = 0;
+        side_by_side->tile_rects[0].x2 = width / 2;
+        side_by_side->tile_rects[0].y2 = height;
     }
     g_rasterizer_render_targets_tiling_settings_scaled = true;
 }
@@ -706,11 +727,13 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
         tiling_configuration = index % 6;
         index = index / 6;
     }
+#if !defined(_XBOX) || defined(__clang__)
+    float screen_width = (float)c_rasterizer::render_globals.width;
+    float screen_height = (float)c_rasterizer::render_globals.height;
+#endif
     if (flags & 1)
     {
 #if !defined(_XBOX) || defined(__clang__)
-        float screen_width = (float)c_rasterizer::render_globals.width;
-        float screen_height = (float)c_rasterizer::render_globals.height;
         if (surface >= 30 && surface <= 41 && screen_height > 640.0f)
         {
             // PC port (from Summer's halo-3 v0.11.3): the bloom and auto-exposure pyramid (30..41) stays at the
@@ -732,6 +755,38 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
     {
         rasterizer_render_targets_screen_size(surface, description);
     }
+#if !defined(_XBOX) || defined(__clang__)
+    // Two players side by side (render/splitscreen_layout_setting.h): view type 3's targets are the full-screen view's, at
+    // half the width: the depth's 4x view (6), the bloom pyramid's (29, 33, 37, 41) and the views' own (61, 62), which
+    // k_render_surface_group_descriptions gives for a view 3/4 as wide and half as high, and level 3 of the others.
+    if (g_rasterizer_render_targets_side_by_side)
+    {
+        switch (surface)
+        {
+        case 6:
+            description->width = description->resolve_width = c_rasterizer::render_globals.width / 4;
+            description->height = description->resolve_height = c_rasterizer::render_globals.height / 2;
+            break;
+        case 29:
+        case 33:
+        case 37:
+        case 41:
+        case 61:
+        case 62:
+            description->resolve_width = rasterizer_render_targets_scaled_size(group_description->resolve_width * 1.5f, screen_width);
+            description->resolve_height = rasterizer_render_targets_scaled_size(group_description->resolve_height * 0.5f, screen_height);
+            description->width = rasterizer_render_targets_scaled_size(group_description->width * 1.5f, screen_width);
+            description->height = rasterizer_render_targets_scaled_size(group_description->height * 0.5f, screen_height);
+            break;
+        }
+    }
+    if (g_rasterizer_render_targets_side_by_side && (flags & 32) && level == 3)
+    {
+        description->resolve_width = (long)description->resolve_width / 2;
+        description->width = description->width / 2;
+        level = 0;
+    }
+#endif
     if (surface == 4 || surface == 52)
     {
         switch (level)

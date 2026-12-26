@@ -174,12 +174,37 @@ static __forceinline void render_cameras_calculate_safe_bounds(const rectangle2d
 extern "C" unsigned int port_vk_render_resolution_scale(void);
 #endif
 
+#if !defined(_XBOX) || defined(__clang__)
+#include "render/splitscreen_layout_setting.h"
+extern "C" unsigned int __cdecl port_config_splitscreen_layout(void);
+
+extern "C" bool splitscreen_side_by_side_wanted(void)
+{
+    const unsigned int layout = port_config_splitscreen_layout();
+    if (layout != 1)
+        return layout == 2;
+    // auto: wider than 16:9, but for the pixel or two a "16:9" size may be off (1366x768)
+    return rasterizer_main_get_video_aspect_ratio() > 16.0f / 9.0f * 1.01f;
+}
+
+extern "C" bool splitscreen_side_by_side(long count)
+{
+    return count == 2 && rasterizer_render_targets_side_by_side() && splitscreen_side_by_side_wanted();
+}
+
+static const view_config k_splitscreen_side_by_side_view_configs[2] = { { 0.0f, 0.0f, 0.5f, 1.0f, 3 }, { 0.5f, 0.0f, 1.0f, 1.0f, 3 } };
+#endif
+
 const view_config &splitscreen_view_config(bool widescreen, long count, long screen)
 {
+#if !defined(_XBOX) || defined(__clang__)
+    if (screen >= 0 && screen < 2 && splitscreen_side_by_side(count))
+        return k_splitscreen_side_by_side_view_configs[screen];
+#endif
     if (widescreen && ((count == 2 && screen < 2) || (count == 3 && screen == 0)) &&
         (c_rasterizer::render_globals.width != 1152 || c_rasterizer::render_globals.height != 640 ||
 #if !defined(_XBOX) || defined(__clang__)
-            port_renderer_resolution_scale() > 1))
+            port_renderer_resolution_scale() > 1 || rasterizer_render_targets_side_by_side()))
 #else
             port_vk_render_resolution_scale() > 1))
 #endif

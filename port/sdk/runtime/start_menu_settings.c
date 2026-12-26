@@ -83,6 +83,9 @@ static const port_setting_descriptor k_gameplay_rows[] = {
     { PORT_SETTING_EXTENDED_COLORS, "Extended Colors",
       "Add Jet Black, Black and Zombie to Appearance > Colors.",
       { "0", "1" }, { "Off", "On" } },
+    { PORT_SETTING_SPLITSCREEN_LAYOUT, "Two-Player Split",
+      "How two players share the screen. Side by Side is best on ultrawide displays; Auto uses it only on those.",
+      { "stacked", "auto", "side_by_side" }, { "Stacked (Original)", "Auto", "Side by Side" } },
     { PORT_SETTING_SPLITSCREEN_SYMMETRIC_HUD, "Split-Screen HUD Margins", "Symmetric gives each player equal margins. Retail TV uses the outer edges of the display.",
       { "0", "1" }, { "Retail TV", "Symmetric" } },
     { PORT_SETTING_CAMPAIGN_BOTS, "Campaign Bots",
@@ -199,7 +202,7 @@ static const port_setting_descriptor k_privacy_rows[] = {
 static const port_settings_category k_categories[] = {
     [PORT_DISPLAY_CATEGORY] = { "Display", "Window mode, resolution, frame rate, brightness and subtitles.", k_display_rows, ROW_COUNT(k_display_rows), 0 },
     { "Graphics", "Image quality, draw distance and split-screen detail.", k_graphics_rows, ROW_COUNT(k_graphics_rows), 0 },
-    { "Gameplay / HUD", "Field of view, crosshair position, extended colors and split-screen HUD margins.", k_gameplay_rows, ROW_COUNT(k_gameplay_rows), 0 },
+    { "Gameplay / HUD", "Field of view, crosshair position, extended colors, split-screen layout and HUD margins.", k_gameplay_rows, ROW_COUNT(k_gameplay_rows), 0 },
     { "Audio", "Stereo or 5.1 speakers, the volume of music, dialogue, sound effects, menus and voice chat, the microphone and bot voice commands.", k_audio_rows, ROW_COUNT(k_audio_rows), 0 },
     { "Network", "System Link, port forwarding, lobby friends, campaign netcode and modded maps.", k_network_rows, ROW_COUNT(k_network_rows), 0 },
     { "Privacy", "Choose what to record or share for bot training and game diagnostics.", k_privacy_rows, ROW_COUNT(k_privacy_rows), 0 },

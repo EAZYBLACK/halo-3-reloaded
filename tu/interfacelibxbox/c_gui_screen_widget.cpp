@@ -129,6 +129,9 @@ class c_user_interface_text_parse_manager;
 #include "interface/gui_screens/start_menu/start_menu_string_ids.h"
 #include "tag_files/string_ids.h"
 #include <new>
+#if !defined(_XBOX) || defined(__clang__)
+#include "render/splitscreen_layout_setting.h"
+#endif
 
 class c_gui_widget;
 class c_gui_screen_widget;
@@ -1324,6 +1327,10 @@ extern "C" void gui_screen_widget_adjust_for_splitscreen(c_gui_screen_widget *sc
     long player_count = players_get_active_user_count();
     if (player_count <= 1)
         return;
+#if !defined(_XBOX) || defined(__clang__)
+    if (splitscreen_side_by_side(player_count))
+        return; // each view is the full height, with the single-player margins
+#endif
     rectangle2d inset_render_bounds;
     rectangle2d render_bounds;
     rasterizer_main_get_display_and_render_bounds(0, 0, &render_bounds, &inset_render_bounds);
