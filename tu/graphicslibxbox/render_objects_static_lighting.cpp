@@ -463,7 +463,7 @@ void render_object_update_change_colors(long object_index, bool force_update)
     }
     else
     {
-        object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_index, 0xffffffff);
+        object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_index, _object_mask_all);
         if (object)
         {
             _object_definition *definition = (_object_definition
@@ -811,7 +811,7 @@ __declspec(noalias) bool c_transparency_renderer::add_element(const real_point3d
 // @address 0x24e5a8 ?evaluate_falloff@s_single_screen_effect_definition@@QBAMMMM@Z
 float s_single_screen_effect_definition::evaluate_falloff(float distance_world, float angle_radians, float time_seconds) const
 {
-    if ((flags & 2) == 0 && distance_world > radius)
+    if ((flags & FLAG(_allow_effect_outside_radius_bit)) == 0 && distance_world > radius)
         return 0.0f;
     float half = 0.5f;
     float distance_fraction = distance_world / radius;
@@ -1564,8 +1564,8 @@ long c_visibility_collection::object_add_to_items(long object_index, long player
                 s_model_definition *model =
                     (s_model_definition
                         *)global_tag_instances[datum_index_to_absolute_index(definition->model.index)].definition;
-                model_flag1 = (model->flags & 2) != 0;
-                model_flag2 = (model->flags & 4) != 0;
+                model_flag1 = (model->flags & FLAG(_model_active_camo_never_bit)) != 0;
+                model_flag2 = (model->flags & FLAG(_model_has_shield_impact_effect_bit)) != 0;
             }
             if (perform_child_object_visibility)
             {
@@ -1655,7 +1655,7 @@ long c_visibility_collection::add_root_object(long object_index, const real_poin
         if (render_objects_static_lighting_object_mark(object_index))
             render_objects_static_lighting_object_mark_set_data(object_index, hierarchy_index);
 
-        hierarchy->flags = (lit ? 1 : 0) | (shadow_casting ? 2 : 0) | (fully_contained ? 4 : 0);
+        hierarchy->flags = (lit ? FLAG(_visible_item_lit_bit) : 0) | (shadow_casting ? FLAG(_visible_item_shadow_casting_bit) : 0) | (fully_contained ? FLAG(_visible_item_fully_visible_bit) : 0);
         hierarchy->region_cluster_bitvector_start_index = -1;
         hierarchy->visibility_object_index_count = 0;
         hierarchy->lod_transparency = lod_transparency;
@@ -1769,7 +1769,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
         short object_type = sample_header->object_type;
         if (object_type == 6)
         {
-            if (!(header->flags & 16))
+            if (!(header->flags & FLAG(_object_header_being_deleted_bit)))
             {
                 const s_scenario_lightmap *lightmap =
                     (const s_scenario_lightmap
@@ -1787,7 +1787,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
                     *)global_tag_instances[datum_index_to_absolute_index(scenario_definition->new_lightmaps.index)].definition;
             const s_scenario_lightmap_device_machine_probe_data *machine = &((const s_scenario_lightmap_device_machine_probe_data
                 *)lightmap->device_probes.address)[lighting->stock_probe_index];
-            if (!(header->flags & 16) && machine->probes_count > 0)
+            if (!(header->flags & FLAG(_object_header_being_deleted_bit)) && machine->probes_count > 0)
             {
                 probe = &machine->probes[0].probe;
                 render_objects_static_lighting_sample_compressed(probe, object_index, lighting_sample);
@@ -1901,7 +1901,7 @@ extern "C" void object_refresh_lighting(long render_state_index, long object_ind
     bool is_sky = false;
     if (((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type)
         & _object_mask_scenery)
-        && (((_scenery_datum *)object)->flags & 4))
+        && (((_scenery_datum *)object)->flags & FLAG(_scenery_sky_visibility_bit)))
         is_sky = true;
     if (is_sky)
     {

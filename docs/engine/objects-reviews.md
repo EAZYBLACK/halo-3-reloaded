@@ -14,9 +14,9 @@ Every object in the game is built from shared parts. A biped is an object that m
 
 ### Creating the objects a map asks for
 
-**Understood** · [`object_placement_create_active_zone_set_objects`](../../tu/objectslibxbox/object_placement.cpp#L1354)
+**Understood** · [`object_placement_create_active_zone_set_objects`](../../tu/objectslibxbox/object_placement.cpp#L1355)
 
-When a part of the map becomes active, this goes through the objects the map lists for it and creates those that do not exist yet. Filters decide which ones appear: the game mode, symmetric or asymmetric games, and whether grenades are allowed on the map. A custom map from Forge may replace or refuse them, and the game settings may exchange weapons and vehicles. When another part becomes active, [`object_placement_prepare_for_new_zone_set`](../../tu/objectslibxbox/object_placement.cpp#L856) decides what happens to the objects that no longer fit. Most are set aside and return later. Anything that carries a player stays.
+When a part of the map becomes active, this goes through the objects the map lists for it and creates those that do not exist yet. Filters decide which ones appear: the game mode, symmetric or asymmetric games, and whether grenades are allowed on the map. A custom map from Forge may replace or refuse them, and the game settings may exchange weapons and vehicles. When another part becomes active, [`object_placement_prepare_for_new_zone_set`](../../tu/objectslibxbox/object_placement.cpp#L857) decides what happens to the objects that no longer fit. Most are set aside and return later. Anything that carries a player stays.
 
 ### Multiplayer settings on one object
 
@@ -38,9 +38,9 @@ A shot could hit any of hundreds of objects. This keeps a box around each object
 
 ### Cleaning up bodies and dropped weapons
 
-**Understood** · [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L868)
+**Understood** · [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L870)
 
-Bodies, dropped weapons and debris stay until the game needs the room. The cleaning starts when fewer than 102 object places are free, when more than 120 pieces of garbage lie around, or when object memory runs low. It goes on until the limit that was passed has some room again: 204 free places, or at most 115 pieces. It groups garbage by place and takes the worst first. At first only things no player can see and whose time is up may go. If that is not enough, stricter rounds ignore those limits. A mission can also set an area in which only a fixed number of objects may lie ([`object_recycling_system_add_volume`](../../tu/objectslibxbox/object_recycling.cpp#L285)).
+Bodies, dropped weapons and debris stay until the game needs the room. The cleaning starts when fewer than 102 object places are free, when more than 120 pieces of garbage lie around, or when object memory runs low. It goes on until the limit that was passed has some room again: 204 free places, or at most 115 pieces. It groups garbage by place and takes the worst first. At first only things no player can see and whose time is up may go. If that is not enough, stricter rounds ignore those limits. A mission can also set an area in which only a fixed number of objects may lie ([`object_recycling_system_add_volume`](../../tu/objectslibxbox/object_recycling.cpp#L287)).
 
 ### How missions control an object
 
@@ -64,15 +64,15 @@ The name suggests that this once measured how much work objects cause. In this s
 
 ### Dropped weapons and other items
 
-**Understood** · [`item_update`](../../tu/objectslibxbox/items.cpp#L477)
+**Understood** · [`item_update`](../../tu/objectslibxbox/items.cpp#L479)
 
-This handles what weapons and equipment share: being held, being dropped and lying around. A dropped item may be cleaned up after 30 seconds, some loaded weapons in campaign only after longer. Weapons that a multiplayer map placed itself do not get such a time here. On flat ground it is slowed down so it stops rolling. When it is released, the game tries several turns and directions to find a place where it does not stick in a wall. An item with a countdown explodes when that ends ([`item_detonate`](../../tu/objectslibxbox/items.cpp#L422)).
+This handles what weapons and equipment share: being held, being dropped and lying around. A dropped item may be cleaned up after 30 seconds, some loaded weapons in campaign only after longer. Weapons that a multiplayer map placed itself do not get such a time here. On flat ground it is slowed down so it stops rolling. When it is released, the game tries several turns and directions to find a place where it does not stick in a wall. An item with a countdown explodes when that ends ([`item_detonate`](../../tu/objectslibxbox/items.cpp#L424)).
 
 ### What a piece of equipment does
 
-**Understood** · [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L265)
+**Understood** · [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L268)
 
-Equipment has several slots for what it does, and a slot that is filled in is switched on. The code covers these effects: a stronger shield, creating an object, a mine that reacts to movement, jamming the motion sensor, being hard to see, being much harder to hurt, and restarting the shields of those nearby. The names here follow from what the code does. The mine and the shield restart are decided by the host only. The camera of the story terminals also sits in this file ([`terminal_start`](../../tu/objectslibxbox/equipment.cpp#L721)), although it belongs to [the terminals](#story-terminals).
+Equipment has several slots for what it does, and a slot that is filled in is switched on. The code covers these effects: a stronger shield, creating an object, a mine that reacts to movement, jamming the motion sensor, being hard to see, being much harder to hurt, and restarting the shields of those nearby. The names here follow from what the code does. The mine and the shield restart are decided by the host only. The camera of the story terminals also sits in this file ([`terminal_start`](../../tu/objectslibxbox/equipment.cpp#L724)), although it belongs to [the terminals](#story-terminals).
 
 ### Asking which effects a piece of equipment has
 
@@ -154,9 +154,9 @@ Muzzle flashes, flashlights, glowing machines and similar lights come from the m
 
 ### One idea behind doors, lifts and switches
 
-**Understood** · [`device_group_set_desired_value`](../../tu/objectslibxbox/devices.cpp#L1044)
+**Understood** · [`device_group_set_desired_value`](../../tu/objectslibxbox/devices.cpp#L1043)
 
-Doors, lifts, switches and terminals are all devices. Each has two numbers between 0 and 1, one for its position and one for its power. These numbers can be shared: a switch and a door that use the same number are connected without knowing each other. A map can have up to 1,024 of them, and one can be set to change only once. A door that opens by itself looks for bodies nearby every fourth step, and only the host decides ([`machine_update`](../../tu/objectslibxbox/devices.cpp#L1099)). Doors also open and close the view between rooms, which hides what is behind them and muffles sound ([`device_update_portals`](../../tu/objectslibxbox/devices.cpp#L976)). A device can be used only from the right side, with full power and when it is not locked ([`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L916)).
+Doors, lifts, switches and terminals are all devices. Each has two numbers between 0 and 1, one for its position and one for its power. These numbers can be shared: a switch and a door that use the same number are connected without knowing each other. A map can have up to 1,024 of them, and one can be set to change only once. A door that opens by itself looks for bodies nearby every fourth step, and only the host decides ([`machine_update`](../../tu/objectslibxbox/devices.cpp#L1098)). Doors also open and close the view between rooms, which hides what is behind them and muffles sound ([`device_update_portals`](../../tu/objectslibxbox/devices.cpp#L974)). A device can be used only from the right side, with full power and when it is not locked ([`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L914)).
 
 ### Doors and lifts that move
 
@@ -174,4 +174,4 @@ A switch can change back and forth, only switch on, only switch off, or set a fi
 
 **Understood** · [`device_terminal_update`](../../tu/objectslibxbox/device_terminals.cpp#L589)
 
-A terminal can only be used from the front, and in co-op everyone must be near. The text depends on the difficulty. Reading one is remembered for each player, separately for Legendary, and reading all seven gives the achievement ([`terminal_mark_as_read`](../../tu/objectslibxbox/device_terminals.cpp#L257)). A terminal that has not been read shows a longer opening. The camera that moves to the screen is in [`terminal_start`](../../tu/objectslibxbox/equipment.cpp#L721).
+A terminal can only be used from the front, and in co-op everyone must be near. The text depends on the difficulty. Reading one is remembered for each player, separately for Legendary, and reading all seven gives the achievement ([`terminal_mark_as_read`](../../tu/objectslibxbox/device_terminals.cpp#L257)). A terminal that has not been read shows a longer opening. The camera that moves to the screen is in [`terminal_start`](../../tu/objectslibxbox/equipment.cpp#L724).

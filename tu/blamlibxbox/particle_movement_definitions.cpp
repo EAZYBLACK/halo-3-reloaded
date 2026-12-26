@@ -386,7 +386,7 @@ void c_particle_controller::update_particles_collider(
         c_particle *particle = &((c_particle *)g_particle_data->data)[(unsigned short)particle_index];
         particle_index = particle->m_next_particle;
         if (particle->get_run_physics()) {
-            if (!(particle->m_flags & 7)) {
+            if (!(particle->m_flags & (FLAG(c_particle::_particle_flag_deleted_bit) | FLAG(c_particle::_particle_flag_colliding_bit) | FLAG(c_particle::_particle_flag_spawned_bit)))) {
                 s_collision_test_flags collision_test_flags;
                 collision_test_flags.collision_flags = (FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_ignore_invisible_surfaces_bit));
                 collision_test_flags.object_flags = 0;
@@ -397,7 +397,7 @@ void c_particle_controller::update_particles_collider(
                 SET_BIT(test_flags.object_flags, _collision_test_objects_vehicles_bit, particle_movement_test_bit(flags, c_particle_movement_definition::_flag_collide_with_vehicles));
                 SET_BIT(test_flags.object_flags, _collision_test_objects_scenery_bit, particle_movement_test_bit(flags, c_particle_movement_definition::_flag_collide_with_scenery));
                 SET_BIT(test_flags.object_flags, _collision_test_objects_first_type_bit, particle_movement_test_bit(flags, c_particle_movement_definition::_flag_collide_with_bipeds));
-                if (test_flags.object_flags & 0x86)
+                if (test_flags.object_flags & (FLAG(_collision_test_objects_first_type_bit) | FLAG(_collision_test_objects_vehicles_bit) | FLAG(_collision_test_objects_scenery_bit)))
                     test_flags.object_flags |= FLAG(_collision_test_objects_bit);
                 if (particle_movement_test_bit(test_flags.collision_flags, _collision_test_structure_bit) ||
                     particle_movement_test_bit(test_flags.collision_flags, _collision_test_media_bit) ||
@@ -438,19 +438,28 @@ void c_particle_controller::update_particles_collider(
                                 (collision.type == _collision_result_instanced_geometry && definition->get_particle_dies_on_structure_collision()) ||
                                 (collision.type == _collision_result_media && definition->get_particle_dies_on_media_collision()))
                                 particle->m_flags |= FLAG(c_particle::_particle_flag_at_rest_bit);
-                            particle->m_flags = (particle->m_flags & ~7) | 1;
+                            particle->m_flags = (particle->m_flags & ~(FLAG(c_particle::_particle_flag_deleted_bit) |
+                                FLAG(c_particle::_particle_flag_colliding_bit) | FLAG(c_particle::_particle_flag_spawned_bit))) |
+                                FLAG(c_particle::_particle_flag_deleted_bit);
                         } else {
-                            particle->m_flags = (particle->m_flags & ~7) | 1;
+                            particle->m_flags = (particle->m_flags & ~(FLAG(c_particle::_particle_flag_deleted_bit) |
+                                FLAG(c_particle::_particle_flag_colliding_bit) | FLAG(c_particle::_particle_flag_spawned_bit))) |
+                                FLAG(c_particle::_particle_flag_deleted_bit);
                         }
                     } else {
-                        particle->m_flags = (particle->m_flags & ~7) | 1;
+                        particle->m_flags = (particle->m_flags & ~(FLAG(c_particle::_particle_flag_deleted_bit) |
+                            FLAG(c_particle::_particle_flag_colliding_bit) | FLAG(c_particle::_particle_flag_spawned_bit))) |
+                            FLAG(c_particle::_particle_flag_deleted_bit);
                         particle->m_flags &= ~FLAG(c_particle::_particle_flag_potentially_at_rest_bit);
                     }
                 } else {
                     particle->m_flags &= ~FLAG(c_particle::_particle_flag_potentially_at_rest_bit);
                 }
             }
-            particle->m_flags = (particle->m_flags & ~7) | ((particle->m_flags - 1) & (FLAG(c_particle::_particle_flag_deleted_bit) | FLAG(c_particle::_particle_flag_colliding_bit) | FLAG(c_particle::_particle_flag_spawned_bit)));
+            particle->m_flags = (particle->m_flags & ~(FLAG(c_particle::_particle_flag_deleted_bit) | FLAG(c_particle::_particle_flag_colliding_bit) |
+                FLAG(c_particle::_particle_flag_spawned_bit))) |
+                ((particle->m_flags - 1) & (FLAG(c_particle::_particle_flag_deleted_bit) | FLAG(c_particle::_particle_flag_colliding_bit) |
+                FLAG(c_particle::_particle_flag_spawned_bit)));
         }
     }
 }

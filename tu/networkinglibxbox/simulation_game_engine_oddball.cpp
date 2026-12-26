@@ -59,16 +59,16 @@ long c_simulation_oddball_engine_globals_definition::update_minimum_required_bit
   update_flags = update_data->update_mask;
   minimum_bits = global_update_minimum_required_bits(update_data);
   minimum_bits = minimum_bits + 4;
-  if (((update_flags & 0x40) != 0) && (0x32 <= minimum_bits)) {
+  if (((update_flags & FLAG(_simulation_oddball_update_spawn_timers_bit)) != 0) && (0x32 <= minimum_bits)) {
     minimum_bits = 0x32;
   }
-  if (((update_flags & 0x80) != 0) && (0xff <= minimum_bits)) {
+  if (((update_flags & FLAG(_simulation_oddball_update_spawn_positions_bit)) != 0) && (0xff <= minimum_bits)) {
     minimum_bits = 0xff;
   }
-  if (((update_flags & 0x100) != 0) && (0x32 <= minimum_bits)) {
+  if (((update_flags & FLAG(_simulation_oddball_update_reset_timers_bit)) != 0) && (0x32 <= minimum_bits)) {
     minimum_bits = 0x32;
   }
-  if (((update_flags & 0x200) != 0) && (0x46 <= minimum_bits)) {
+  if (((update_flags & FLAG(_simulation_oddball_update_ownership_bit)) != 0) && (0x46 <= minimum_bits)) {
     minimum_bits = 0x46;
   }
   return minimum_bits;
@@ -104,10 +104,12 @@ bool c_simulation_oddball_engine_globals_definition::entity_update_encode(bool i
 {
     const s_oddball_engine_state_data *state = (const s_oddball_engine_state_data *)state_data;
     bool result = false;
-    if (global_update_encode(update_mask & 63, update_mask_written,
+    if (global_update_encode(update_mask & k_simulation_game_engine_update_mask, update_mask_written,
             (const s_game_engine_state_data *)state, packet, must_leave_space_bits + 4)) {
         c_entity_update_encode_helper helper;
-        if (helper.make_room_for_update(packet, must_leave_space_bits, 6, 4, update_mask & 0x3c0)) {
+        if (helper.make_room_for_update(packet, must_leave_space_bits, 6, 4,
+            update_mask & (FLAG(_simulation_oddball_update_spawn_timers_bit) | FLAG(_simulation_oddball_update_spawn_positions_bit) |
+            FLAG(_simulation_oddball_update_reset_timers_bit) | FLAG(_simulation_oddball_update_ownership_bit)))) {
             if (helper.write_component_header(6, "spawn-timers-exist")) {
                 for (long i = 0; i < 5; ++i) {
                     packet->write_bool("spawn-timer-exists", state->ball_spawn_timer[i] != 0);
@@ -164,7 +166,7 @@ bool c_simulation_oddball_engine_globals_definition::entity_update_decode(bool, 
             else
                 state->ball_spawn_timer[i] = 0;
         }
-        flags = local | 64;
+        flags = local | FLAG(_simulation_oddball_update_spawn_timers_bit);
     } else {
         flags = local;
     }

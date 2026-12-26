@@ -539,7 +539,7 @@ extern "C" long user_interface_get_player_appearance_biped(const s_player_appear
             if ((object_name && *object_name) || (squad_name && *squad_name && starting_location_name != NONE))
             {
                 c_object_iterator<biped_datum> iterator;
-                iterator.begin(1, 0);
+                iterator.begin(_object_mask_biped, 0);
                 while (iterator.next() && object_index == NONE)
                 {
                     const biped_datum *biped = iterator.get_datum();
@@ -753,7 +753,7 @@ void user_interface_play_sound(enum e_user_interface_sound_effect sound_effect, 
         }
         if (sound_index != -1) {
             s_cache_file_sound_definition *sound = (s_cache_file_sound_definition *)tag_get(0x736e6421, sound_index);
-            if (sound->flags & 0x40) {
+            if (sound->flags & FLAG(_sound_definition_pitch_range_is_language_bit)) {
                 long name = -1;
                 long language;
                 user_interface_utilities_current_language(language);

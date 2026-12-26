@@ -7,6 +7,13 @@
 #include "effects/effect_vector_types.h"
 
 struct collision_result;
+// bits of s_effect_creation_data::overload_behavior_flags
+enum e_effect_overload_behavior_flags
+{
+    _effect_overload_behavior_do_not_create_sounds_bit = 0,
+    k_effect_overload_behavior_count
+};
+
 struct s_effect_creation_data {
     union { long flags; c_flags_no_init<e_effect_creation_flags, unsigned long, 5> m_flags; };
     c_tag_index definition_index;

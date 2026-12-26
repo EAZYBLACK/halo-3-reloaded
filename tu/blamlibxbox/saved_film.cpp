@@ -1123,7 +1123,7 @@ extern "C" int screenshots_uploader_begin_screenshot_upload(
                 if (content_catalogue_content_item_mount(catalogue, content_item_index, true))
                 {
                     unsigned long error[4];
-                    if (file_open(&uploader->m_screenshot_file, 17, error))
+                    if (file_open(&uploader->m_screenshot_file, FLAG(_permission_read_bit) | FLAG(_file_open_silent_bit), error))
                     {
                         c_static_string<256> blf_name;
                         char file_name[256];
@@ -1132,7 +1132,7 @@ extern "C" int screenshots_uploader_begin_screenshot_upload(
                         headers.m_string[0] = 0;
                         online_url_make_upload_saved_screenshot(&uploader->m_screenshots_uploader_url);
                         result = 1;
-                        file_reference_get_name(&uploader->m_screenshot_file, 4, file_name, 256);
+                        file_reference_get_name(&uploader->m_screenshot_file, FLAG(_name_filename_bit), file_name, 256);
                         blf_name.print(k_custom_map_image_filename_format, file_name);
                         c_http_buffer_downloader *downloader = &uploader->m_http_uploader;
                         downloader->reset();
@@ -1400,7 +1400,7 @@ bool c_saved_film::close()
         c_static_string<256> name;
         char temporary_name[256];
         name.m_string[0] = 0;
-        file_reference_get_name(&m_file_reference, 4, temporary_name, sizeof(temporary_name));
+        file_reference_get_name(&m_file_reference, FLAG(_name_filename_bit), temporary_name, sizeof(temporary_name));
         strncpy(name.m_string, temporary_name, sizeof(name.m_string));
         name.m_string[255] = 0;
         name.append(".film");
@@ -2110,7 +2110,7 @@ extern "C" void saved_film_snippet_get_camera_for_simulation_update(s_simulation
             long unit_player = -1;
             if (target != -1)
             {
-                unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(target, 0x1003);
+                unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(target, _object_mask_unit);
                 if (unit != 0)
                 {
                     unit_player = unit->unit.player_index;
@@ -2131,7 +2131,7 @@ extern "C" void saved_film_snippet_get_camera_for_simulation_update(s_simulation
             camera_update_out->forward = observer_result->forward;
             camera_update_out->position = observer_result->position;
             if (view_state == _camera_mode_flying)
-                camera_update_out->zoomed = (bool)(controller->m_camera.m_flags & 1);
+                camera_update_out->zoomed = (bool)(controller->m_camera.m_flags & FLAG(c_flying_camera::_zoomed));
         }
     }
 }
@@ -3012,7 +3012,7 @@ extern "C" void saved_film_manager_update(void)
             {
                 if (sound_class_is_valid(class_index))
                 {
-                    if (!(sound_class_get(class_index)->external_flags & 1))
+                    if (!(sound_class_get(class_index)->external_flags & FLAG(_sound_class_plays_during_pause_bit)))
                         sound_class_set_gain_by_index(class_index, real_gain_to_decibels(gain), 0.0f, _sound_class_gain_modifier_saved_films);
                 }
             }

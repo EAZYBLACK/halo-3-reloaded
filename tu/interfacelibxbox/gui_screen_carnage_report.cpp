@@ -463,7 +463,7 @@ extern "C" bool parse_xml_most_valuable_player(void *context, wchar_t *buffer, l
 extern "C" bool parse_xml_save_film_reminder(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_screen_carnage_report *screen = (c_gui_screen_carnage_report *)context;
-    bool flag = (g_saved_game_files_globals.flags & 1) != 0;
+    bool flag = (g_saved_game_files_globals.flags & FLAG(_last_game_film_saved_by_user_bit)) != 0;
     long string_id = flag ? _string_id_gui__film_reminder_saved : _string_id_gui__film_reminder;
     c_static_wchar_string<1024> string;
     screen->get_string_by_string_id(string_id, &string);
@@ -1232,7 +1232,7 @@ bool c_gui_campaign_results_data::get_integer_value(long element_handle, long va
 {
     s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;
     s_campaign_metagame_runtime_globals *metagame = 0;
-    if (globals && (globals->flags & 2))
+    if (globals && (globals->flags & FLAG(s_campaign_metagame_runtime_globals::_initialized_bit)))
         metagame = globals;
     s_campaign_metagame_runtime_globals_secondary *slots = 0;
     if (g_campaign_metagame_runtime_globals_secondary.initialized)
@@ -1291,7 +1291,7 @@ bool c_gui_campaign_results_data::get_text_value(long element_handle, long value
 {
     s_campaign_metagame_runtime_globals *globals = 0;
     s_campaign_metagame_runtime_globals *metagame = g_campaign_metagame_runtime_globals;
-    if (metagame && (metagame->flags & 2))
+    if (metagame && (metagame->flags & FLAG(s_campaign_metagame_runtime_globals::_initialized_bit)))
         globals = metagame;
     bool result = false;
     if (globals && element_handle >= 0 && element_handle < m_player_count) {
@@ -1322,7 +1322,7 @@ void c_gui_screen_carnage_report::dispose()
     bool metagame_finished = false;
     if (g_campaign_metagame_runtime_globals != 0) {
         long flags = g_campaign_metagame_runtime_globals->flags;
-        if ((flags & 2) != 0)
+        if ((flags & FLAG(s_campaign_metagame_runtime_globals::_initialized_bit)) != 0)
             metagame_finished = (((unsigned long)flags >> s_campaign_metagame_runtime_globals::_postgame_in_progress_bit) & 1);
     }
     if (metagame_finished)
@@ -1436,7 +1436,7 @@ void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget
 bool c_gui_campaign_results_data::initialize(long name)
 {
     s_campaign_metagame_runtime_globals *metagame = 0;
-    if (g_campaign_metagame_runtime_globals != 0 && (g_campaign_metagame_runtime_globals->flags & 2) != 0)
+    if (g_campaign_metagame_runtime_globals != 0 && (g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_initialized_bit)) != 0)
         metagame = g_campaign_metagame_runtime_globals;
     bool result = false;
     if (metagame != 0) {
@@ -1613,7 +1613,7 @@ bool c_gui_screen_carnage_report::handle_list_item_chosen(
             c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_string_id_gui__player_list, 0);
             if (results_data) {
                 s_campaign_metagame_runtime_globals *metagame = g_campaign_metagame_runtime_globals;
-                if (metagame && (metagame->flags & 2)) {
+                if (metagame && (metagame->flags & FLAG(s_campaign_metagame_runtime_globals::_initialized_bit))) {
                     unsigned long slot = list_item_widget->get_element_handle();
                     if (slot <= 3) {
                         unsigned long player_index = results_data->m_element_handle_to_game_results_player_index_mapping[slot];
@@ -1786,7 +1786,7 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
                 rematch_widget->set_visible(show_rematch_timer);
 
             bool button_key_set = false;
-            if ((g_saved_game_files_globals.flags & 1u) != 0)
+            if ((g_saved_game_files_globals.flags & FLAG(_last_game_film_saved_by_user_bit)) != 0)
             {
                 gui_screen_widget_load_display_group_by_name(this, 1, _string_id_gui__button_key_pgcr_user_saved_film);
                 button_key_set = true;

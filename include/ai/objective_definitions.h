@@ -56,6 +56,13 @@ enum e_task_follow
     k_task_follow_count
 };
 
+// bits of s_task::filter_flags
+enum e_objective_filter_flag
+{
+    _objective_filter_exclusive_bit = 0,
+    k_objective_filter_flag_count
+};
+
 // Scenario objective/tag task layouts shared by objectives.cpp and actors.cpp.
 struct s_task
 {

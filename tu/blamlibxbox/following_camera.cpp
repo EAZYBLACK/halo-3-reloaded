@@ -227,7 +227,7 @@ static __forceinline bool following_camera_vehicle_has_fixed_camera_yaw(long veh
         unit_datum *vehicle = OBJECT_GET(vehicle_index, unit_datum, _object_mask_vehicle);
         const s_vehicle_alien_scout_definition *definition = (const s_vehicle_alien_scout_definition *)
             TAG_GET('vehi', vehicle_definition, vehicle->object.definition_index)->alien_scout.address;
-        result = (definition->flags & 1) != 0;
+        result = (definition->flags & FLAG(s_vehicle_alien_scout_definition::_locked_camera_bit)) != 0;
     }
     return result;
 }
@@ -235,7 +235,7 @@ static __forceinline bool following_camera_vehicle_has_fixed_camera_yaw(long veh
 static __forceinline bool following_camera_unit_desires_tight_camera_track(long unit_index)
 {
     bool tight = false;
-    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
     if (unit != 0)
         tight = unit->unit.m_unit_flags.test(_unit_desires_tight_camera_track);
     return tight || game_is_playback();
@@ -330,11 +330,11 @@ bool player_look_get_user_vehicle_pitch_range(long user_index, long *vehicle_ind
     if (camera == 0 || (camera->get_type() != _camera_mode_following && camera->get_type() != _camera_mode_first_person))
         return false;
     const long unit_index = camera->get_target();
-    if (unit_index == -1 || object_try_and_get_and_verify_type(unit_index, 0x1003) == 0)
+    if (unit_index == -1 || object_try_and_get_and_verify_type(unit_index, _object_mask_unit) == 0)
         return false;
     s_unit_camera_info info;
     unit_get_camera_info(unit_index, &info);
-    if (info.unit_camera == 0 || (info.unit_camera->flags & 1) != 0 || info.unit_index == unit_index ||
+    if (info.unit_camera == 0 || (info.unit_camera->flags & FLAG(_unit_camera_flag_pitch_bounds_in_absolute_space)) != 0 || info.unit_index == unit_index ||
         (info.unit_camera->pitch_range.upper == 0.0f && info.unit_camera->pitch_range.lower == 0.0f))
         return false;
     *vehicle_index = info.unit_index;
@@ -424,7 +424,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
             variable_up = true;
         if (TEST_BIT(1 << object_header_get(camera_info.unit_index)->object_type, _object_type_vehicle))
             fixed_yaw = following_camera_vehicle_has_fixed_camera_yaw(camera_info.unit_index);
-        bool crouching = (unit->unit.control_flags & 1) != 0 || (unit->unit.control_flags & 2) != 0;
+        bool crouching = (unit->unit.control_flags & FLAG(_unit_control_crouch_modifier_bit)) != 0 || (unit->unit.control_flags & FLAG(_unit_control_jump_bit)) != 0;
         if (crouching != m_crouched)
         {
             float value = result->parameter_timers[1];

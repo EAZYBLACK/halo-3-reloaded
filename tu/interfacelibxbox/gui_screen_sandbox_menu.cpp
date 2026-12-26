@@ -627,10 +627,10 @@ void gui_placeable_object_datasource_add_palette(c_gui_placeable_object_datasour
         if (definition->has_game_engine_masks())
         {
             unsigned short mask = definition->multiplayer_object[0].game_engine_placement_flags.m_storage;
-            if ((mask & 0x3ff) != 0)
+            if ((mask & k_all_scenario_game_engine_types) != 0)
             {
                 long game_engine_type = tls_game_engine_globals()->runtime_map_variant.m_game_engine_subtype;
-                if (mask != 0x3ff)
+                if (mask != k_all_scenario_game_engine_types)
                 {
                     if (game_engine_type == 10 || ((1 << game_engine_type) & mask) == 0)
                     {

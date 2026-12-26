@@ -173,6 +173,9 @@
 #include "game/game_engine_respawn_types.h"
 #include "interface/gui_screens/boot_betrayer/gui_screen_boot_betrayer.h"
 #include "tag_files/string_ids.h"
+#include "game/director_perspective_types.h"
+#include "networking/simulation/simulation_game_engine_globals.h"
+#include "simulation/game_interface/simulation_game_engine_player_types.h"
 #include <new>
 
 // @address 0x119f700 g_window_manager
@@ -380,7 +383,7 @@ void game_engine_update_player_sitting_out(void)
             player_datum *player = iterator.m_player_iterator.m_datum;
             if (TEST_BIT(player->flags, _player_sitting_out_bit)) {
                 player->flags &= ~FLAG(_player_sitting_out_bit);
-                ::simulation_action_game_engine_player_update((short)iterator.get_index(), 0x4000);
+                ::simulation_action_game_engine_player_update((short)iterator.get_index(), FLAG(_simulation_game_engine_player_update_sitting_out_bit));
             }
         }
     }
@@ -448,7 +451,7 @@ void game_engine_update_after_game(void)
     if (game_engine_globals->game_engine_has_handled_game_end)
         return;
     game_engine_globals->game_engine_has_handled_game_end = 1;
-    simulation_action_game_engine_globals_update(8);
+    simulation_action_game_engine_globals_update(FLAG(_simulation_game_engine_update_game_finished_bit));
     if ((short)game_engine_globals->current_state == 1)
     {
         if (game_engine_globals->desired_state == 1)
@@ -670,7 +673,7 @@ void game_engine_player_set_spawn_timer(long player_index, long respawn_timer)
     player->respawn_timer = respawn_timer;
     player->respawn_timer_seconds = respawn_timer / game_tick_rate();
     player->respawn_timer_seconds = MIN(MAX(player->respawn_timer_seconds, 0), 0x3ff);
-    ::simulation_action_game_engine_player_update(handle, 0x800);
+    ::simulation_action_game_engine_player_update(handle, FLAG(_simulation_game_engine_player_update_respawn_timer_bit));
 }
 }
 
@@ -1071,7 +1074,7 @@ void game_engine_end_game(e_game_engine_end_condition game_engine_end_condition)
 // @address 0xbc5a0 ?datum_try_and_get@@YAPAXPBUs_data_array@@J@Z
 static __forceinline bool game_engine_end_round_has_teams_running(void)
 {
-    return game_engine_running() && (game_engine_globals->flags & 8) != 0;
+    return game_engine_running() && (game_engine_globals->flags & FLAG(_game_engine_variant_has_teams_bit)) != 0;
 }
 // @address 0x218ea8 ?game_engine_end_round_with_winner@@YAXJ_NW4e_game_engine_end_condition@@@Z
 /* natural 0x208758 */
@@ -1313,7 +1316,7 @@ void game_engine_multiplayer_weapons_delete_all(void)
 // @address 0x21abd0 game_engine_grenades_on_map_allowed
 bool game_engine_grenades_on_map_allowed(void)
 {
-    return (current_game_variant()->variant_flags & 1) != 0;
+    return (current_game_variant()->variant_flags & FLAG(c_game_engine_map_override_options::_grenades_on_map_bit)) != 0;
 }
 
 
@@ -1394,7 +1397,7 @@ void game_engine_garbage_collect()
         long time = game_time_get();
         long speed = game_engine_globals->garbage_collect_speed;
         c_object_iterator<object_datum> iterator;
-        iterator.begin(1039, 0);
+        iterator.begin(_object_mask_unit_non_giant | _object_mask_item | _object_mask_crate, 0);
         while (iterator.next()) {
             long object_index = iterator.get_index();
             if ((unsigned short)object_index % 30 == game_time_get() % 30) {
@@ -1409,7 +1412,7 @@ void game_engine_garbage_collect()
                         can_be_fired = weapon_can_be_fired(object_index);
                     }
                     if (multiplayer_type == 0) {
-                        if ((!game_engine_monitoring_object(object_index) || (((item_datum *)object)->inventory_flags & 1) || !can_be_fired) &&
+                        if ((!game_engine_monitoring_object(object_index) || (((item_datum *)object)->inventory_flags & FLAG(_item_ever_in_unit_inventory_bit)) || !can_be_fired) &&
                             (!game_engine_nearby_player_running_towards_object(object_index) || !can_be_fired) &&
                             !((item_datum *)object)->inventory_state &&
                             game_engine_20_ticks_to_seconds((float)(time - ((item_datum *)object)->last_relevant_time)) >= k_garbage_collect_item_time[speed] &&
@@ -1429,7 +1432,7 @@ void game_engine_garbage_collect()
                                 k_garbage_collect_biped_damage_time[speed])
                             garbage = true;
                     }
-                } else if ((object->recycling_flags & 2) && time >= object->recycling_time) {
+                } else if ((object->recycling_flags & FLAG(_object_recycling_candidate)) && time >= object->recycling_time) {
                     if (game_engine_20_ticks_to_seconds((float)(time - object->last_motion_time)) >= k_garbage_collect_garbage_time[speed] ||
                         game_engine_20_ticks_to_seconds((float)(time - object->recycling_time)) >= k_garbage_collect_garbage_timeout[speed])
                         garbage = true;
@@ -1906,10 +1909,10 @@ bool weapon_has_infinite_ammo(long weapon_index)
     bool result = false;
     if (game_globals->options.game_mode == 2)
     {
-        unit_datum *object = game_engine_object_get_datum(weapon_index);
-        if (object->unit.kind && object->unit.actor_index != -1)
+        item_datum *weapon = (item_datum *)game_engine_object_get_datum(weapon_index);
+        if (weapon->inventory_state && weapon->inventory_unit_index != -1)
         {
-            unit_datum *parent = game_engine_object_get_datum(object->unit.actor_index);
+            unit_datum *parent = game_engine_object_get_datum(weapon->inventory_unit_index);
             if (parent->unit.player_index != -1 && game_engine_player_has_infinite_ammo(parent->unit.player_index))
                 result = true;
         }
@@ -2210,7 +2213,9 @@ void game_engine_initialize_for_new_map(void)
     for (long i = 0; i < 64; i++)
         game_engine_globals->dead_player_records[i].player_index = -1;
     memset(game_engine_globals->teleporter_globals, 0, sizeof(game_engine_globals->teleporter_globals));
-    ((c_area_set<c_teleporter_area, 32> *)game_engine_globals->teleporter_globals)->initialize(0x440, 112, _multiplayer_team_designator_neutral);
+    ((c_area_set<c_teleporter_area, 32> *)game_engine_globals->teleporter_globals)->initialize(_object_mask_scenery | _object_mask_crate,
+        FLAG(_multiplayer_object_teleporter_receiver_bit) | FLAG(_multiplayer_object_teleporter_sender_bit) |
+        FLAG(_multiplayer_object_teleporter_2way_bit), _multiplayer_team_designator_neutral);
     game_engine_globals->game_time_at_last_respawn = 0;
     game_engine_globals->respawn_count_current_tick = 0;
     game_engine_fix_spawn_influencers(&game_globals->options); // TU2
@@ -2302,7 +2307,7 @@ long game_engine_get_time_left_in_ticks(bool inside_update)
         inside_update, true);
     if (inside_update) {
         if (time_left_in_ticks != original_time_left_in_ticks) {
-            if ((game_engine_globals->flags & 2) == 0) {
+            if ((game_engine_globals->flags & FLAG(_game_engine_sudden_death_has_occurred_bit)) == 0) {
                 s_game_engine_event_data event_data;
                 event_data.event_type = 0;
                 event_data.event_quantity = 0;
@@ -2602,7 +2607,7 @@ extern "C" void game_engine_update_player(long player_index)
             player->with_unit_timer = 0;
             if (!thread_state_test()) {
                 player->last_betrayer_player_index = -1;
-                simulation_action_game_engine_player_update((short)player_index, 0x400);
+                simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_last_betrayer_bit));
             }
         } else if (player->with_unit_timer < 127) {
             player->with_unit_timer++;
@@ -2642,7 +2647,7 @@ void game_engine_update_time(void)
         {
             long event_index = -1;
             game_engine_globals->round_timer_in_seconds = (short)time_left_in_seconds;
-            simulation_action_game_engine_globals_update(32);
+            simulation_action_game_engine_globals_update(FLAG(_simulation_game_engine_update_round_timer_bit));
             if (time_left_in_seconds == 1800)
                 event_index = 14;
             else if (time_left_in_seconds == 900)
@@ -2681,7 +2686,7 @@ void game_engine_update_time(void)
         if (round_time_in_seconds != game_engine_globals->round_timer_in_seconds)
         {
             game_engine_globals->round_timer_in_seconds = (short)round_time_in_seconds;
-            simulation_action_game_engine_globals_update(32);
+            simulation_action_game_engine_globals_update(FLAG(_simulation_game_engine_update_round_timer_bit));
         }
         }
     }
@@ -2720,7 +2725,7 @@ extern "C" void game_engine_update_after_game_update_state(void)
                     lives_limit = -1;
                 player_datum *player = iterator.m_player_iterator.m_datum;
                 player->remaining_lives = lives_limit;
-                ::simulation_action_game_engine_player_update((short)player_index, 0x200);
+                ::simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_lives_remaining_bit));
                 player->flags |= FLAG(_player_initial_spawn_bit);
             }
         }
@@ -2745,7 +2750,7 @@ extern "C" void game_engine_update_after_game_update_state(void)
     case 3:
     {
         game_engine_globals->round_index++;
-        simulation_action_game_engine_globals_update(16);
+        simulation_action_game_engine_globals_update(FLAG(_simulation_game_engine_update_current_round_bit));
         game_engine_globals->game_engine_state_timer = game_tick_rate();
         c_data_iterator<void> iterator;
         iterator.begin(player_data);
@@ -2754,7 +2759,7 @@ extern "C" void game_engine_update_after_game_update_state(void)
             player_datum *player = (player_datum *)iterator.m_datum;
             player->player_traits.m_shield_vitality.set_shield_multiplier_setting(
                 game_engine_get_current_variant()->base_player_traits.m_shield_vitality.m_shield_multiplier_setting, true);
-            simulation_action_game_engine_player_update((short)iterator.m_iterator.index, 2);
+            simulation_action_game_engine_player_update((short)iterator.m_iterator.index, FLAG(_simulation_game_engine_player_update_shield_traits_bit));
         }
         break;
     }
@@ -2762,7 +2767,7 @@ extern "C" void game_engine_update_after_game_update_state(void)
     if (current_game_engine_entry())
         current_game_engine()->prepare_for_new_state(game_engine_globals->desired_state);
     game_engine_globals->current_state = game_engine_globals->desired_state;
-    simulation_action_game_engine_globals_update(4);
+    simulation_action_game_engine_globals_update(FLAG(_simulation_game_engine_update_current_state_bit));
 }
 
 /* 0x209dc8 */
@@ -3221,7 +3226,7 @@ extern "C" void game_engine_set_player_waypoint_action(unsigned short player_ind
         long previous_action = waypoint->current_navpoint_action;
         waypoint = player_navpoint_data_set_action(waypoint, action);
         if (previous_action != waypoint->current_navpoint_action)
-            ::simulation_action_game_engine_player_update((short)index, 0x40);
+            ::simulation_action_game_engine_player_update((short)index, FLAG(_simulation_game_engine_player_update_waypoint_action_bit));
     }
 }
 
@@ -3508,7 +3513,7 @@ extern "C" void game_engine_interface_update(float world_seconds_elapsed)
                             show = true;
                         if (no_unit && player->respawn_timer_seconds <= 1) {
                             unsigned long flags = player->flags;
-                            if ((flags & 0x1000) == 0 && !game_engine_player_is_out_of_lives(player_index) && now > limit && (flags & 1) != 0) {
+                            if ((flags & FLAG(_player_sitting_out_bit)) == 0 && !game_engine_player_is_out_of_lives(player_index) && now > limit && (flags & FLAG(_player_active_in_game_bit)) != 0) {
                                 unsigned char ok = game_is_playback()
                                     && g_director_globals->directors[user].get_director()->get_type() == _director_mode_saved_film
                                     && director_in_free_camera_mode((c_observer_director *)&g_director_globals->directors[user]);
@@ -3576,7 +3581,7 @@ void update_player_waypoint_data(long player_index)
         long previous_action = waypoint->current_navpoint_action;
         player_navpoint_data_update(waypoint);
         if (previous_action != waypoint->current_navpoint_action)
-            simulation_action_game_engine_player_update((short)index, 64);
+            simulation_action_game_engine_player_update((short)index, FLAG(_simulation_game_engine_player_update_waypoint_action_bit));
     }
     if (waypoint->total_time_to_respawn_in_ticks) {
         waypoint->current_time_to_respawn_in_ticks = MAX(waypoint->current_time_to_respawn_in_ticks - 1, 0);
@@ -3676,7 +3681,7 @@ void game_engine_garbage_collect_for_round_switch(void)
     else if (game_engine_round_switch_predicted() && round_reset_map)
     {
         c_object_iterator<object_datum> iterator;
-        iterator.begin(0xffffffff, 0);
+        iterator.begin(_object_mask_all, 0);
         while (iterator.next())
         {
             object_datum *object = iterator.get_datum();
@@ -3772,7 +3777,7 @@ void game_engine_update_global_fade_timers(float world_seconds_elapsed)
                         if (unit_index == -1 && player->respawn_timer_seconds <= 0 && game_engine_player_is_playing(player_index))
                         {
                             const unsigned int &observer_mode = g_director_globals->director_info[user_index].perspective;
-                            if (((1u << observer_mode) & 3u) != 0)
+                            if (((1u << observer_mode) & (FLAG(_director_perspective_first_person) | FLAG(_director_perspective_third_person))) != 0)
                                 { raise_fade = true; break; }
                         }
                         if (TEST_BIT(globals->fade_to_black_cache_latch, user_index))
@@ -3788,7 +3793,7 @@ void game_engine_update_global_fade_timers(float world_seconds_elapsed)
                                 break;
                         }
                         const unsigned int &player_flags = player->flags;
-                        if ((player_flags & 8) == 0)
+                        if ((player_flags & FLAG(_player_initial_spawn_bit)) == 0)
                             break;
                         raise_fade = true;
                     } while (false);
@@ -3867,12 +3872,12 @@ void game_engine_update(void)
     if (!thread_state_test() &&
         game_time_get() >= game_tick_rate() * 3 + game_engine_globals->last_netdebug_update_time) {
         for (long player_index = 0; player_index < 16; player_index++)
-            simulation_action_game_engine_player_update((short)player_index, 0x100);
+            simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_network_debug_bit));
         game_engine_globals->last_netdebug_update_time = game_time_get();
     }
     game_engine_update_player_sitting_out();
     game_engine_check_for_round_winner();
-    bool teams_active = game_engine_running() && (game_engine_globals->flags & 8) != 0;
+    bool teams_active = game_engine_running() && (game_engine_globals->flags & FLAG(_game_engine_variant_has_teams_bit)) != 0;
     if (teams_active && !thread_state_test()) {
         if ((game_engine_globals->valid_teams & ~game_engine_globals->initial_teams) != 0 ||
             (game_engine_globals->ever_active_teams & ~game_engine_globals->valid_teams) != 0 ||
@@ -4017,7 +4022,7 @@ void game_engine_initialize_for_new_round(void)
                 player = (player_datum *)(player_data->data + (unsigned short)player_index * (long)sizeof(player_datum));
                 player->respawn_timer = 0;
                 waypoint->last_living_location_valid = false;
-                simulation_action_game_engine_player_update((short)absolute_index, 1);
+                simulation_action_game_engine_player_update((short)absolute_index, FLAG(_simulation_game_engine_player_update_respawn_timer_and_dead_location_bit));
             }
             game_engine_reset_stats_for_round_switch();
             if (g_game_results_globals.recording)

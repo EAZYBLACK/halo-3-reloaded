@@ -599,7 +599,7 @@ e_async_completion async_write_position_callback(s_async_task *in_task)
             result = _async_completion_done;
         }
     }
-    if (result == _async_completion_done && (write_task->flags & 1))
+    if (result == _async_completion_done && (write_task->flags & FLAG(_write_position_flush_bit)))
         FlushFileBuffers(write_task->file);
     return result;
 }

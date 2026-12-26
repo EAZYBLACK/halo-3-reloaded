@@ -41,6 +41,15 @@ struct s_cinematic_sh_light {
 
 
 struct s_cinematic_dynamic_light {
+    // bits of s_cinematic_dynamic_light::flags
+    enum e_flags
+    {
+        _light_debug_bit = 0,
+        _follow_object_bit,
+        _move_to_marker_bit,
+        k_num_flags
+    };
+
     unsigned long flags;
     real_euler_angles2d direction;
     float distance;

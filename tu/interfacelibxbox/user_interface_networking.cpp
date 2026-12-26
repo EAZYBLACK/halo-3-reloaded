@@ -85,6 +85,7 @@
 #include "saved_games/campaign_autosave.h"
 #include "tag_files/string_ids.h"
 #include "networking/session/session_game_start_error_types.h"
+#include "game/game_engine_base_variant.h"
 
 enum e_network_session_privacy;
 enum e_session_game_start_status;
@@ -142,7 +143,7 @@ bool user_interface_networking_get_closed(void)
   bool closed = true;
   if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
     const c_network_session_parameters *parameters = session->get_session_parameters();
-    if (parameters->m_parameters.privacy_mode.m_flags & 1) {
+    if (parameters->m_parameters.privacy_mode.m_flags & FLAG(_network_session_parameter_valid_bit)) {
       const s_network_session_privacy_mode *state = parameters->m_parameters.privacy_mode.get();
       closed = state->closed_mode != _network_session_closed_not_closed || state->is_closed_by_user;
     }
@@ -407,7 +408,7 @@ extern "C" int user_interface_networking_should_allow_team_switching(void)
     if (!network_life_cycle_in_matchmaking() && ((long)::network_life_cycle_squad_session_get_ui_game_mode()) != _gui_game_setup_mode_theater) {
         const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
         if (game_variant != 0) {
-            result = game_variant->flags & 1;
+            result = game_variant->flags & FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
         }
     }
     return result;
@@ -831,7 +832,7 @@ bool user_interface_networking_should_show_teams(void)
         e_gui_game_mode game_mode = ::network_life_cycle_squad_session_get_ui_game_mode();
         if (game_mode == _gui_game_setup_mode_multiplayer || game_mode == _gui_game_setup_mode_mapeditor) {
             const c_game_variant *variant = user_interface_game_settings_get_game_variant();
-            result = variant && (variant->flags & 1) != 0;
+            result = variant && (variant->flags & FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit)) != 0;
         }
     }
     return result;

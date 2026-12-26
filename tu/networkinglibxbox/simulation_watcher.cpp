@@ -164,7 +164,7 @@ bool c_simulation_world::can_generate_updates() const
         {
             s_simulation_world_view_iterator iterator;
             c_simulation_view *view;
-            iterator_begin(&iterator, 4);
+            iterator_begin(&iterator, FLAG(_simulation_view_type_synchronous_to_remote_client));
             while (iterator_next(&iterator, &view))
             {
                 if (view->observer_channel_backlogged(_network_message_synchronous_update))

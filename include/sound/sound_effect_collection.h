@@ -14,6 +14,12 @@ struct s_sound_filter_definition;
 struct s_sound_pitch_lfo_definition;
 struct s_sound_filter_lfo_definition;
 
+// bits of s_platform_sound_playback_definition::flags
+enum e_platform_sound_playback_bit
+{
+    _platform_sound_playback_radio_hack_bit = 0
+};
+
 // Platform playback parameters for a sound effect.
 struct s_platform_sound_playback_definition
 {

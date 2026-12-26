@@ -302,7 +302,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_join
         bool stale = find_assemble_network_time_since(m_matchmaking_seeker.get_current_search_start_time()) >= g_network_configuration.matchmaking_find_match_search_results_stale_ms;
         bool alone = squad->get_session_membership()->get_peer_count() == state_manager->m_group_session->get_session_membership()->get_peer_count();
         if (stale && !flags.test(_matchmaking_find_and_assemble_match_joining_remote_session_bit)) {
-            if (m_matchmaking_seeker.m_flags.m_storage & 4)
+            if (m_matchmaking_seeker.m_flags.m_storage & FLAG(_matchmaking_seeker_online_search_in_progress_bit))
                 m_matchmaking_seeker.m_flags.m_storage &= ~FLAG(_matchmaking_seeker_online_search_in_progress_bit);
             m_matchmaking_seeker.m_flags.m_storage &= ~FLAG(_matchmaking_seeker_online_search_results_being_tracked_bit);
             session_tracker_globals.session_tracker.clear();

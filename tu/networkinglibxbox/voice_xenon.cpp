@@ -362,7 +362,7 @@ extern "C" bool voice_player_is_voice_not_allowed(long player_index) {
     bool flagged = false;
     if (g_voice_interface_globals.initialized) {
         unsigned long player_flags = voice_get_player_flags(player_index);
-        flagged = (player_flags & 4) != 0;
+        flagged = (player_flags & FLAG(_voice_flag_not_allowed)) != 0;
     }
     return flagged;
 }
@@ -440,14 +440,14 @@ long voice_get_player_peer_mask(long player_index) {
             } else {
                 if (session_type == 2) {
                     long target_peer = -1;
-                    if ((unsigned int)initialized != 0 && (g_voice_interface_globals.player_states[player_index].status_flags.m_storage & 1) != 0)
+                    if ((unsigned int)initialized != 0 && (g_voice_interface_globals.player_states[player_index].status_flags.m_storage & FLAG(_voice_player_in_session)) != 0)
                         target_peer = g_voice_interface_globals.player_states[player_index].user_index;
                     if (membership->is_peer_valid(target_peer)) {
                         const s_network_session_peer *target = membership->get_peer(target_peer);
                         for (long bit = 0; bit < 16; bit++) {
                             if (voice_xenon_player_is_valid(bit)) {
                                 long current_peer = -1;
-                                if ((unsigned int)initialized != 0 && (g_voice_interface_globals.player_states[bit].status_flags.m_storage & 1) != 0)
+                                if ((unsigned int)initialized != 0 && (g_voice_interface_globals.player_states[bit].status_flags.m_storage & FLAG(_voice_player_in_session)) != 0)
                                     current_peer = g_voice_interface_globals.player_states[bit].user_index;
                                 if (membership->is_peer_valid(current_peer) && target->party_nonce == membership->get_peer(current_peer)->party_nonce)
                                     peer_mask |= 1 << bit;
@@ -721,12 +721,12 @@ extern "C" void voice_interface_update_players(const c_network_session_membershi
     for (long player_index = 0; player_index < 16; player_index++)
     {
         unsigned char *player_status_flags = voice_sync_player_flags(player_index);
-        if ((*player_status_flags & 1) != 0)
+        if ((*player_status_flags & FLAG(_voice_player_in_session)) != 0)
         {
             const s_network_session_player *session_player = &session_membership->m_shared_network_membership.players[player_index];
             s_voice_player_state *player_state = &g_voice_interface_globals.player_states[player_index];
             player_state->team_index = (e_game_team)session_player->player_data.host.team_index;
-            if ((*player_status_flags & 2) == 0)
+            if ((*player_status_flags & FLAG(_voice_player_local)) == 0)
                 player_state->settings = session_player->player_voice_settings;
         }
     }
@@ -806,7 +806,7 @@ extern "C" void voice_interface_add_players_with_membership(const c_network_sess
         bool add = false;
         if (members && voice_register_member_valid(members, i))
         {
-            if (!(*flags & 1))
+            if (!(*flags & FLAG(_voice_player_in_session)))
             {
                 const s_network_session_player *player = &members->m_shared_network_membership.players[i];
                 bool local = player->peer_index == g_voice_interface_globals.local_peer_index;
@@ -968,9 +968,9 @@ static __forceinline bool voice_should_process(long i) {
     bool result = false;
     if (g_voice_interface_globals.initialized) {
         unsigned long flags = 0;
-        if (voice_player_get_state(i)->status_flags.m_storage & 1)
+        if (voice_player_get_state(i)->status_flags.m_storage & FLAG(_voice_player_in_session))
             flags = voice_player_get_state(i)->voice_flags;
-        result = (flags & 1) != 0 && (flags & 2) == 0 && (flags & 4) == 0;
+        result = (flags & FLAG(_voice_flag_device_inserted)) != 0 && (flags & FLAG(_voice_flag_disabled)) == 0 && (flags & FLAG(_voice_flag_not_allowed)) == 0;
     }
     return result;
 }
@@ -1128,16 +1128,16 @@ extern "C" void voice_interface_remove_players_with_membership(const c_network_s
         unsigned char *flags = voice_register_player_flags(i);
         bool remove = false;
         if (m && voice_register_member_valid(m, i)) {
-            if (*flags & 1) {
+            if (*flags & FLAG(_voice_player_in_session)) {
                 const s_network_session_player *player = &m->m_shared_network_membership.players[i];
                 s_voice_player_state *state = voice_register_player_state(i);
                 if (memcmp(&state->identifier, &player->player_identifier, sizeof(state->identifier)) != 0
                     || state->session_peer_index != player->peer_index) remove = true;
             }
-        } else if (*flags & 1) remove = true;
+        } else if (*flags & FLAG(_voice_player_in_session)) remove = true;
         if (remove) {
-            if ((*flags & 4) && !(*flags & 2)) voice_interface_unregister_remote_player(i);
-            if (*flags & 2) { long controller = voice_remove_controller_index(i); voice_interface_reset_controller(controller); }
+            if ((*flags & FLAG(_voice_player_registered)) && !(*flags & FLAG(_voice_player_local))) voice_interface_unregister_remote_player(i);
+            if (*flags & FLAG(_voice_player_local)) { long controller = voice_remove_controller_index(i); voice_interface_reset_controller(controller); }
             voice_interface_reset_player(i); changed = true;
         }
     }
@@ -1461,16 +1461,16 @@ extern "C" void voice_get_local_player_hud_state(long player_index, long * state
                 break;
             }
             unsigned long flags = voice_get_player_flags(player_index);
-            if (flags & 1) {
-                if (flags & 2) {
+            if (flags & FLAG(_voice_flag_device_inserted)) {
+                if (flags & FLAG(_voice_flag_disabled)) {
                     voice_state = 1;
                     break;
                 }
-                if (flags & 8) {
+                if (flags & FLAG(_voice_flag_away_in_private_chat)) {
                     voice_state = 1;
                     break;
                 }
-                if (flags & 4) {
+                if (flags & FLAG(_voice_flag_not_allowed)) {
                     voice_state = 2;
                     break;
                 }

@@ -5,6 +5,15 @@
 #include "math/function_definitions.h"
 #include "math/function_definition_types.h"
 
+// bits of s_object_function_definition::flags
+enum
+{
+    _object_function_invert_bit = 0,
+    _object_function_mapping_does_not_control_activation_bit,
+    _object_function_always_active_bit,
+    _object_function_random_time_offset_bit
+};
+
 struct s_object_function_definition
 {
     unsigned long flags;

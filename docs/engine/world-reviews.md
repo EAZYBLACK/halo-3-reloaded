@@ -56,9 +56,9 @@ Limits made of triangles that nobody sees. A camera or a Forge object that has g
 
 ### A Forge map
 
-**Understood** · [`map_variant_recover_from_promotion_to_simulation_authority`](../../tu/blamlibxbox/scenario_map_variant.cpp#L2086)
+**Understood** · [`map_variant_recover_from_promotion_to_simulation_authority`](../../tu/blamlibxbox/scenario_map_variant.cpp#L2091)
 
-A Forge map is a list with room for 640 objects: those of the original map, changed or not, and the added ones, with their place and spawn settings, and a budget for each kind. At the start of a match what was removed is not created ([`map_variant_can_place_scenario_object`](../../tu/blamlibxbox/scenario_map_variant.cpp#L448)), the rest is put in its place, and added objects are created. The function named above runs later, when another machine takes over as host: it compares the objects in the world with the list and creates the added ones again. The budget is counted again ([`c_map_variant::recalculate_quota`](../../tu/blamlibxbox/scenario_map_variant.cpp#L815)), and objects over the limit are taken out.
+A Forge map is a list with room for 640 objects: those of the original map, changed or not, and the added ones, with their place and spawn settings, and a budget for each kind. At the start of a match what was removed is not created ([`map_variant_can_place_scenario_object`](../../tu/blamlibxbox/scenario_map_variant.cpp#L449)), the rest is put in its place, and added objects are created. The function named above runs later, when another machine takes over as host: it compares the objects in the world with the list and creates the added ones again. The budget is counted again ([`c_map_variant::recalculate_quota`](../../tu/blamlibxbox/scenario_map_variant.cpp#L816)), and objects over the limit are taken out.
 
 ### Start of a recorded movement
 
@@ -88,13 +88,13 @@ Reads the first version of the format, in which every change holds the full valu
 
 ### What does this line hit?
 
-**Understood** · [`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1961)
+**Understood** · [`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1955)
 
 The question behind every bullet, camera and sight test. The line first goes through the active pieces of the world, nearest first. Then the separate building parts and objects in the rooms it passed are tested, also in rooms joined to them. The nearest hit wins, unless the caller only wants to know if there is any. The answer says what was hit, where, which way the surface faces and what it is made of. A second set of functions gives all surfaces near a point: cameras use it to stay out of walls, and teleporters to see if the exit is free. Walking uses the physics library instead.
 
 ### A line through the walls of a level
 
-**Understood** · [`collision_bsp_test_vector_recursive`](../../tu/blamlibxbox/collision_bsp.cpp#L299)
+**Understood** · [`collision_bsp_test_vector_recursive`](../../tu/blamlibxbox/collision_bsp.cpp#L300)
 
 The walls are stored as a tree of planes that cuts space into cells. The line walks down the tree from front to back, and when it goes from an open cell into a solid one, the surface at that place is looked up. Broken glass counts as gone. This makes a test cheap even in a very large level.
 
@@ -160,7 +160,7 @@ Cuts one flat shape with the edges of another and gives what is left. It is used
 
 ### Glass that breaks
 
-**Understood** · [`breakable_surface_break`](../../tu/blamlibxbox/breakable_surfaces.cpp#L656)
+**Understood** · [`breakable_surface_break`](../../tu/blamlibxbox/breakable_surfaces.cpp#L657)
 
 Each pane has one bit: whole or broken. When it breaks, an event is stored with the place, the direction and what hit it, so that the drawing side can make the pieces. There can be 64 such events. Panes that touch are found by walking along shared edges. Collision asks the same bit, so a shot passes as soon as the pane is gone.
 
@@ -258,7 +258,7 @@ A light collects everything it reaches. This goes through that list and removes 
 
 ### How detailed an object is drawn
 
-**Understood** · [`visibility_render_objects_compute_level_of_detail`](../../tu/blamlibxbox/visibility_render_objects.cpp#L279)
+**Understood** · [`visibility_render_objects_compute_level_of_detail`](../../tu/blamlibxbox/visibility_render_objects.cpp#L280)
 
 Chooses between a detailed and a simple model by distance. Zoom counts as being nearer, and there is half a unit of slack so that a model does not flicker between the two. Cutscenes always use the detailed one. The player's own arms and weapon are added to the list here.
 
@@ -314,7 +314,7 @@ Presents the whole level to the physics library as one shape with many parts. A 
 
 ### Questions to the physics world
 
-**Understood** · [`havok_ray_cast`](../../tu/blamlibxbox/havok_utilities.cpp#L335)
+**Understood** · [`havok_ray_cast`](../../tu/blamlibxbox/havok_utilities.cpp#L337)
 
 Rays, "would this shape fit here?", closest points and the speed of a point on a moving body, asked in the game's own terms. This is where the game's bones and the physics bodies are matched to each other.
 
@@ -406,9 +406,9 @@ Turns a flying character towards its aim and leans it into the curve. Going into
 
 ### From controller to action
 
-**Understood** · [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2060)
+**Understood** · [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2061)
 
-Turns sticks and buttons into one action record per player: move, look, fire, grenade, chosen weapon and zoom. This record is the main thing the simulation gets from a player, and it is also what goes over the network and into films. Online, a few actions, such as grenades and melee hits, are also sent as separate requests. A short press on the zoom button changes the zoom; one held for more than 15 ticks goes back when released. On foot, with automatic centring switched on, the view levels out after the player has moved for a while without looking up or down. In a vehicle it can level out at once, if the vehicle's data asks for it. The port holds a quick tap until the next tick has seen it, because it may draw several pictures in one tick ([`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1996)).
+Turns sticks and buttons into one action record per player: move, look, fire, grenade, chosen weapon and zoom. This record is the main thing the simulation gets from a player, and it is also what goes over the network and into films. Online, a few actions, such as grenades and melee hits, are also sent as separate requests. A short press on the zoom button changes the zoom; one held for more than 15 ticks goes back when released. On foot, with automatic centring switched on, the view levels out after the player has moved for a while without looking up or down. In a vehicle it can level out at once, if the vehicle's data asks for it. The port holds a quick tap until the next tick has seen it, because it may draw several pictures in one tick ([`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1997)).
 
 ### Help with aiming
 
@@ -418,7 +418,7 @@ Looks for up to 64 targets near the line of aim and picks the one with the best 
 
 ### Hints for new players
 
-**Understood** · [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1218)
+**Understood** · [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1220)
 
 Decides when to show a hint such as "press this to reload". A hint needs the right situation for a set time, and ends when the player has done it. Each success is counted in the profile, and a hint that was done often enough does not return. No hints are shown in the campaign on Heroic or Legendary.
 
@@ -468,9 +468,9 @@ Alive on foot means first person; most vehicles, and weapons that ask for it, me
 
 ### Smooth movement of every camera
 
-**Understood** · [`observer_update`](../../tu/blamlibxbox/observer.cpp#L1748)
+**Understood** · [`observer_update`](../../tu/blamlibxbox/observer.cpp#L1749)
 
-Takes the place where the camera wants to be and moves the real one there. Position, distance, direction and field of view each have their own remaining time and follow a curve that starts with the present speed, so there is no jerk even if the target changes on the way. After that the shake from hits is added, and the camera is pulled in if a wall is in between ([`observer_perform_collision`](../../tu/blamlibxbox/observer.cpp#L1691)). Everything that draws or plays sound uses this result.
+Takes the place where the camera wants to be and moves the real one there. Position, distance, direction and field of view each have their own remaining time and follow a curve that starts with the present speed, so there is no jerk even if the target changes on the way. After that the shake from hits is added, and the camera is pulled in if a wall is in between ([`observer_perform_collision`](../../tu/blamlibxbox/observer.cpp#L1692)). Everything that draws or plays sound uses this result.
 
 ### Watching other players
 
@@ -540,6 +540,6 @@ If a menu has the player's attention, or the game is about to change state, all 
 
 ### Cameras in cutscenes
 
-**Understood** · [`scripted_camera_set_internal`](../../tu/blamlibxbox/camera_scripting.cpp#L289)
+**Understood** · [`scripted_camera_set_internal`](../../tu/blamlibxbox/camera_scripting.cpp#L290)
 
 Gives mission scripts control over the view: go to a point, stay with an object, or follow a recorded camera movement. A movement has a speeding-up part, an even part and a slowing-down part. For animated cameras the position is computed from the time in the cutscene and not from the pictures already drawn, so that all machines in co-op agree.

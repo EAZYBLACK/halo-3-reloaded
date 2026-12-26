@@ -3,7 +3,8 @@
 
 enum e_write_position_flags
 {
-    k_write_position_flags_count = 1
+    _write_position_flush_bit = 0,
+    k_write_position_flags_count
 };
 
 #endif // CSERIES_WRITE_POSITION_FLAGS_TYPES_H

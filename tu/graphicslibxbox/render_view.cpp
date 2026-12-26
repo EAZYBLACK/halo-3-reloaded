@@ -348,7 +348,7 @@ extern "C" void ui_view_setup_camera(c_ui_view *view, long, long surface)
     render_view_set_viewport_and_scissor(view->rasterizer_camera.render_pixel_bounds, view->rasterizer_camera.render_pixel_bounds);
     if (c_rasterizer::get_render_target(0) != view->m_render_surface) {
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)view->m_render_surface);
-        c_rasterizer::clear(15, 0, 0.0f, 0);
+        c_rasterizer::clear(c_rasterizer::_clear_target, 0, 0.0f, 0);
     }
 }
 

@@ -27,6 +27,7 @@
 #include "animations/animation_id.h"
 #include "game/game_allegiance_data.h"
 #include "interface/interface_globals.h"
+#include "interface/first_person_weapon_runtime_types.h"
 extern "C" {
 // 32 view configs: index 0 selects standard aspect, index 1 widescreen.
 // @address 0x750bb8 k_interface_splitscreen_view_configs
@@ -462,7 +463,7 @@ static __forceinline const real_matrix4x3 *render_cameras_first_person_adjustmen
 {
     first_person_weapon_data *weapon = render_cameras_first_person_weapon_get(render_cameras_first_person_get(user_index), 0);
     const real_matrix4x3 *result = 0;
-    if (weapon->camera_control_node != -1 && (weapon->flags & 16))
+    if (weapon->camera_control_node != -1 && (weapon->flags & FLAG(_first_person_camera_matrix_ready_bit)))
         result = &weapon->camera_control_offset_matrix;
     return result;
 }
@@ -502,8 +503,8 @@ extern "C" long first_person_weapon_build_models(long user_index, long first_per
     for (long slot = 0; slot < 2; ++slot)
     {
         first_person_weapon_data *weapon = render_cameras_first_person_weapon_get(first_person, slot);
-        active |= (weapon->flags & 2) != 0;
-        visible |= (weapon->flags & 1) != 0;
+        active |= (weapon->flags & FLAG(_weapon_visible_bit)) != 0;
+        visible |= (weapon->flags & FLAG(_weapon_attached_bit)) != 0;
     }
     real_matrix4x3 camera;
     c_player_view::get_player_render_camera_orientation(&camera);
@@ -522,10 +523,10 @@ extern "C" long first_person_weapon_build_models(long user_index, long first_per
         for (long slot = 0; slot < 2; ++slot)
         {
             first_person_weapon_data *weapon = render_cameras_first_person_weapon_get(first_person, slot);
-            if ((weapon->flags & 2) && (weapon->flags & 1))
+            if ((weapon->flags & FLAG(_weapon_visible_bit)) && (weapon->flags & FLAG(_weapon_attached_bit)))
             {
                 render_first_person_model *weapon_model = 0;
-                if (!unit_model && model_count < maximum_model_count && (weapon->flags & 8) && weapon->attachment[6] != -1)
+                if (!unit_model && model_count < maximum_model_count && (weapon->flags & FLAG(_arm_node_table_valid_bit)) && weapon->attachment[6] != -1)
                 {
                     unit_model = &models[model_count];
                     ++model_count;
@@ -533,7 +534,7 @@ extern "C" long first_person_weapon_build_models(long user_index, long first_per
                 if (unit_model && weapon->attachment[6] != -1)
                     first_person_weapon_build_model(first_person_object_index, weapon->attachment[6], 1, &camera,
                         weapon->node_matrices_count, weapon->node_matrices, weapon->hands_matrix_remapping_table, unit_model);
-                if (model_count < maximum_model_count && (weapon->flags & 4) && weapon->attachment[4] != -1)
+                if (model_count < maximum_model_count && (weapon->flags & FLAG(_weapon_node_table_valid_bit)) && weapon->attachment[4] != -1)
                 {
                     weapon_model = &models[model_count];
                     ++model_count;

@@ -221,7 +221,7 @@ bool c_simulation_generic_entity_definition::entity_update_encode(bool initial_u
             ensure_object_position_update_quantization_inside_bsp(), encode_for_network))
     {
         c_entity_update_encode_helper helper;
-        if (helper.make_room_for_update(packet, must_leave_space_bits, 14, 1, update_mask & 0x4000))
+        if (helper.make_room_for_update(packet, must_leave_space_bits, 14, 1, update_mask & FLAG(_simulation_generic_update_rigid_body_transforms_bit)))
         {
             if (helper.write_component_header(14, k_simulation_generic_rigid_body_transforms_name))
             {
@@ -243,11 +243,6 @@ bool c_simulation_generic_entity_definition::entity_update_encode(bool initial_u
     return result;
 }
 
-
-enum
-{
-    _simulation_generic_update_rigid_body_transforms_bit = 14
-};
 
 // @address 0x44bb88 ?entity_update_decode@c_simulation_generic_entity_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
 bool c_simulation_generic_entity_definition::entity_update_decode(
@@ -352,7 +347,7 @@ unsigned long c_simulation_generic_entity_definition::handle_object_update(long 
 {
     s_simulation_generic_state_data *state = (s_simulation_generic_state_data *)state_data;
     unsigned long result = 0;
-    if (update_mask & 0x4000)
+    if (update_mask & FLAG(_simulation_generic_update_rigid_body_transforms_bit))
     {
         unsigned long rigid_body_mask = simulation_generic_entity_definition_object_get_rigid_body_mask(generic_index);
         real_matrix4x3 transforms[8] = {0};
@@ -385,7 +380,7 @@ void c_simulation_generic_entity_definition::apply_object_update(long generic_in
     const s_simulation_generic_state_data *state = (const s_simulation_generic_state_data *)state_data;
     if (update_mask & 0x3fff)
         c_simulation_object_entity_definition::object_apply_update(generic_index, update_mask & 0x3fff, (const s_simulation_object_state_data *)state);
-    if (update_mask & 0x4000)
+    if (update_mask & FLAG(_simulation_generic_update_rigid_body_transforms_bit))
     {
         object_activate(generic_index);
         unsigned long rigid_body_mask = simulation_generic_entity_definition_object_get_rigid_body_mask(generic_index);

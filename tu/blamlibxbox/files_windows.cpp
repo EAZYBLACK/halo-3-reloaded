@@ -81,7 +81,7 @@ bool file_rename(s_file_reference *file, const char *new_name)
         file_path_add_name(file->path, 256, new_name);
         success = true;
     }
-    file_reference_get_name(file, 13, name, 256);
+    file_reference_get_name(file, _name_full_mask, name, 256);
     if (file_is_cache_path(name) && g_utility_drive_mounted != 0)
         XFlushUtilityDrive();
     if (!success)
@@ -103,7 +103,7 @@ bool file_copy_to(const s_file_reference *source_file, const s_file_reference *d
     file_location_get_full_path(destination_file->location, destination_file->path, destination_path, 256);
     if (CopyFileA(source_path, destination_path, 0) != 0)
         success = true;
-    file_reference_get_name(destination_file, 13, name, 256);
+    file_reference_get_name(destination_file, _name_full_mask, name, 256);
     if (file_is_cache_path(name) && g_utility_drive_mounted != 0)
         XFlushUtilityDrive();
     if (!success)
@@ -168,7 +168,7 @@ bool file_open(s_file_reference *file, unsigned long flags, unsigned long *__res
         }
     }
     if ((flags & FLAG(_permission_write_bit)) != 0) {
-        file_reference_get_name(file, 13, name, 256);
+        file_reference_get_name(file, _name_full_mask, name, 256);
         if (file_is_cache_path(name))
             file->flags |= 2;
         else
@@ -391,12 +391,12 @@ bool find_files_next(s_find_file_data *in_find_file_data, s_file_reference *file
             if (strcmp(data->cFileName, ".") == 0 || strcmp(data->cFileName, "..") == 0)
                 continue;
             bool descended = false;
-            if ((in_find_file_data->flags & 1) != 0) {
+            if ((in_find_file_data->flags & FLAG(_find_files_recursive_bit)) != 0) {
                 file_path_add_name(path, 256, data->cFileName);
                 descended = true;
                 depth++;
             }
-            if ((in_find_file_data->flags & 2) != 0 || (in_find_file_data->flags & 4) != 0) {
+            if ((in_find_file_data->flags & FLAG(_find_files_enumerate_directories_bit)) != 0 || (in_find_file_data->flags & FLAG(_find_files_enumerate_files_with_directories_bit)) != 0) {
                 files_windows_file_reference_create(file_reference, in_find_file_data->location);
                 file_path_add_name(file_reference->path, 256, path);
                 if (!descended)
@@ -406,7 +406,7 @@ bool find_files_next(s_find_file_data *in_find_file_data, s_file_reference *file
                 found = true;
                 break;
             }
-        } else if ((in_find_file_data->flags & 4) != 0 || (in_find_file_data->flags & 2) == 0) {
+        } else if ((in_find_file_data->flags & FLAG(_find_files_enumerate_files_with_directories_bit)) != 0 || (in_find_file_data->flags & FLAG(_find_files_enumerate_directories_bit)) == 0) {
             files_windows_file_reference_create(file_reference, in_find_file_data->location);
             file_path_add_name(file_reference->path, 256, path);
             file_reference_set_name(file_reference, data->cFileName);
@@ -513,7 +513,7 @@ bool file_create(s_file_reference *file)
     char name[256];
     bool success = false;
     file_location_get_full_path(file->location, file->path, path, 256);
-    if (file->flags & 1) {
+    if (file->flags & FLAG(_has_filename_bit)) {
         void *handle = CreateFileA(path, 0x40000000, 0, 0, 2, 128, 0);
         if (handle && handle != (void *)-1) {
             CloseHandle(handle);
@@ -524,7 +524,7 @@ bool file_create(s_file_reference *file)
     }
     if (success) {
         if (file->flags & 2) {
-            file_reference_get_name(file, 13, name, 256);
+            file_reference_get_name(file, _name_full_mask, name, 256);
             if (file_is_cache_path(name) && g_utility_drive_mounted)
                 XFlushUtilityDrive();
         }
@@ -542,13 +542,13 @@ bool file_delete(s_file_reference *file)
     bool success = false;
 
     file_location_get_full_path(file->location, file->path, path, 256);
-    if ((file->flags & 1) != 0) {
+    if ((file->flags & FLAG(_has_filename_bit)) != 0) {
         if (SetFileAttributesA(path, 128) != 0 && DeleteFileA(path) != 0)
             success = true;
     } else if (RemoveDirectoryA(path) != 0) {
         success = true;
     }
-    file_reference_get_name(file, 13, name, 256);
+    file_reference_get_name(file, _name_full_mask, name, 256);
     if (file_is_cache_path(name) && g_utility_drive_mounted != 0)
         XFlushUtilityDrive();
     if (!success)
@@ -568,12 +568,12 @@ bool file_delete_recursive(s_file_reference *file)
     memset(path + 1, 0, sizeof(path) - 1);
     result = false;
     file_location_get_full_path(file->location, file->path, path, 256);
-    if ((file->flags & 1) != 0) {
+    if ((file->flags & FLAG(_has_filename_bit)) != 0) {
         if (SetFileAttributesA(path, 128) != 0 && DeleteFileA(path) != 0)
             result = true;
     } else {
         result = true;
-        find_files_start(&find_file_data, 4, file, "*.*");
+        find_files_start(&find_file_data, FLAG(_find_files_enumerate_files_with_directories_bit), file, "*.*");
         while (find_files_next(&find_file_data, &child, 0)) {
             if (!file_delete_recursive(&child)) {
                 result = false;

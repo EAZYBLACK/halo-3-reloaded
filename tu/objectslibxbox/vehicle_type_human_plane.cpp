@@ -169,7 +169,7 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
 {
     float delta_time = tls_game_time_globals()->tick_length;
     vehicle_datum *vehicle =
-        (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+        (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const vehicle_definition *tag_definition =
         TAG_GET('vehi', vehicle_definition, vehicle->object.definition_index);
     const s_vehicle_human_plane_definition *definition = (const s_vehicle_human_plane_definition *)
@@ -307,7 +307,7 @@ extern "C" void equipment_calculate_spawn_location(long vehicle_index, float dis
         unit_get_camera_position(vehicle_index, &origin);
     else
         object_get_origin(vehicle_index, &origin);
-    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     real_vector3d forward = vehicle->unit.aiming_vector;
     if (type == 1 || type == 2)
         forward.k = 0.0f;
@@ -349,7 +349,7 @@ static __forceinline void vehicle_type_human_plane_create_effect(
 // @address 0x103230 vehicle_create_ground_effects
 extern "C" void vehicle_create_ground_effects(long vehicle_index, float hover_fraction, float speed_fraction)
 {
-    object_datum *vehicle = (object_datum *)object_get_and_verify_type(vehicle_index, 2);
+    object_datum *vehicle = (object_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const vehicle_definition *tag_definition =
         TAG_GET('vehi', vehicle_definition, vehicle->definition_index);
     if (tag_definition->special_effect.index != -1)

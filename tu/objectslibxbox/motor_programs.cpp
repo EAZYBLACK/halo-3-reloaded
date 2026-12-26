@@ -824,7 +824,7 @@ s_motor_task_definition *c_motor_program_definition::find_task_definition(e_moto
 // 0x36d448
 e_motor_result generic_motor_program_submit(long mover_index, const c_motor_request *request)
 {
-    mover_datum *object = (mover_datum *)object_get_and_verify_type(mover_index, 0x3003);
+    mover_datum *object = (mover_datum *)object_get_and_verify_type(mover_index, _object_mask_mover);
     e_motor_result result = _motor_failed;
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->motor_state);
     c_motor_program_definition *definition = state->definition_get();
@@ -874,7 +874,7 @@ bool c_motor_program_state::set_program(long object_index, e_motor_program new_p
 // @address 0x383480 ?mover_default_program@@YA?AW4e_motor_program@@J@Z
 e_motor_program mover_default_program(long mover_index)
 {
-    mover_datum *object = (mover_datum *)object_get_and_verify_type(mover_index, 0x3003);
+    mover_datum *object = (mover_datum *)object_get_and_verify_type(mover_index, _object_mask_mover);
     e_motor_program program = _motor_program_none;
     switch (object->object.identifier.get_type()) {
     case _object_type_biped: {

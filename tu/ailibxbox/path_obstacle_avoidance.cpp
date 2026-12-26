@@ -158,13 +158,13 @@ bool actor_test_ignorable_obstacles(long actor_index, struct obstacles const *ob
     if (hit.disc_index >= 0 && hit.disc_index < obs->disc_count) {
         const obstacle_disc *obstacle = path_obstacle_avoidance_get_disc(obs, hit.disc_index);
         *ignorable_obstacle_ref = obstacle->object_index;
-        if (obstacle->flags & 16) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_smashable_bit);
-        else if (obstacle->flags & 512) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_decelerate_bit);
-        else if (obstacle->flags & 64) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_vaultable_bit);
-        else if (obstacle->flags & 32) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_leapable_bit);
-        else if (obstacle->flags & 256) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_mountable_bit);
-        else if (obstacle->flags & 128) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_hoistable_bit);
-        else if (obstacle->flags & 8) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_destructible_bit);
+        if (obstacle->flags & FLAG(_disc_smashable_bit)) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_smashable_bit);
+        else if (obstacle->flags & FLAG(_disc_deceleration_bit)) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_decelerate_bit);
+        else if (obstacle->flags & FLAG(_disc_vaultable_bit)) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_vaultable_bit);
+        else if (obstacle->flags & FLAG(_disc_leapable_bit)) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_leapable_bit);
+        else if (obstacle->flags & FLAG(_disc_mountable_bit)) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_mountable_bit);
+        else if (obstacle->flags & FLAG(_disc_hoistable_bit)) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_hoistable_bit);
+        else if (obstacle->flags & FLAG(_disc_destroyable_bit)) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_destructible_bit);
         result = true;
     }
     return result;
@@ -468,11 +468,11 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
             actor_datum *unit_actor = obstacle_actor_get(unit->unit.actor_index);
             bool enemy = actor && game_team_is_enemy((e_game_team)unit_actor->team_index, (e_game_team)actor->team_index);
             bool facing = false;
-            if (profile->flags & 0x100)
+            if (profile->flags & FLAG(_obstacle_ignore_actors_bit))
                 return false;
             if (actor) {
-                if (actor->root_vehicle_index == -1 && rigid_body_position_valid && (profile->flags & 0x80)) {
-                    if (unit_actor->flags & 1) {
+                if (actor->root_vehicle_index == -1 && rigid_body_position_valid && (profile->flags & FLAG(_obstacle_decelerate_bit))) {
+                    if (unit_actor->flags & FLAG(_actor_control_moving_bit)) {
                         real_vector3d direction;
                         vector_from_points3d(&profile->center, &rigid_body_position, &direction);
                         if (normalize3d(&direction) > 0.0f) {
@@ -481,12 +481,12 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                                 facing = true;
                         }
                     }
-                    else if (unit_actor->flags & 0x8000000) {
+                    else if (unit_actor->flags & FLAG(_actor_control_intend_to_move_bit)) {
                         facing = true;
                     }
                 }
                 if (actor->root_vehicle_index != -1 && !enemy) {
-                    if (unit_actor->flags & 1)
+                    if (unit_actor->flags & FLAG(_actor_control_moving_bit))
                         radius_bonus = 0.4f;
                     else
                         radius_bonus = 0.2f;
@@ -523,9 +523,9 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
     {
         _machine_datum *machine = (_machine_datum *)object;
         machine_definition *machine_tag = (machine_definition *)tag_get('mach', object->definition_index);
-        if (!(machine_tag->flags & 1))
+        if (!(machine_tag->flags & FLAG(_machine_is_pathfinding_obstacle_bit)))
             return false;
-        if ((machine_tag->flags & 2) && machine_tag->type == 0) {
+        if ((machine_tag->flags & FLAG(_machine_is_not_pathfinding_obstacle_when_open_bit)) && machine_tag->type == 0) {
             if (machine->position == 1.0f) {
                 door_open = true;
             }
@@ -543,7 +543,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
     case _object_type_equipment:
     {
         equipment_definition *equipment_tag = (equipment_definition *)tag_get('eqip', object->definition_index);
-        if (!(equipment_tag->flags & 1))
+        if (!(equipment_tag->flags & FLAG(_equipment_is_pathfinding_obstacle_bit)))
             return false;
         break;
     }
@@ -558,7 +558,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
         short size = 0;
         if (definition->ai_properties.count > 0) {
             ai_properties = (object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties, 0, sizeof(object_ai_properties));
-            if ((ai_properties->flags & 2) && !(object->body_vitality > 0.0f))
+            if ((ai_properties->flags & FLAG(_object_ai_properties_pathfindable_on_destruction_bit)) && !(object->body_vitality > 0.0f))
                 valid = false;
             else
                 size = ai_properties->ai_size;
@@ -584,7 +584,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
             }
         }
         if (valid && profile->movement) {
-            if ((profile->flags & 0x08) && profile->moving_along_facing) {
+            if ((profile->flags & FLAG(_obstacle_vaultable_bit)) && profile->moving_along_facing) {
                 object_marker markers[32];
                 short marker_count = ai_hint_get_vault_markers(object_index, markers, 32, (short)profile->movement->hint_type_flags);
                 for (short marker_index = 0; marker_index < marker_count; marker_index++) {
@@ -608,7 +608,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                     }
                 }
             }
-            if ((profile->flags & 0x10) && profile->broadly_moving_along_facing) {
+            if ((profile->flags & FLAG(_obstacle_mountable_bit)) && profile->broadly_moving_along_facing) {
                 object_marker markers[32];
                 short marker_count = ai_hint_get_mount_markers(object_index, markers, 32, (short)profile->movement->hint_type_flags);
                 for (short marker_index = 0; marker_index < marker_count; marker_index++) {
@@ -632,7 +632,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                     }
                 }
             }
-            if ((profile->flags & 0x20) && profile->broadly_moving_along_facing) {
+            if ((profile->flags & FLAG(_obstacle_hoistable_bit)) && profile->broadly_moving_along_facing) {
                 object_marker markers[32];
                 short marker_count = ai_hint_get_hoist_markers(object_index, markers, 32, (short)profile->movement->hint_type_flags);
                 for (short marker_index = 0; marker_index < marker_count; marker_index++) {
@@ -643,7 +643,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                     }
                 }
             }
-            if (actor && actor->root_vehicle_index != -1 && (profile->flags & 0x80) &&
+            if (actor && actor->root_vehicle_index != -1 && (profile->flags & FLAG(_obstacle_decelerate_bit)) &&
                 ((1 << obstacle_object_get_type(object)) & _object_mask_unit)) {
                 real_point3d origin;
                 real_vector3d to_object;
@@ -656,7 +656,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                         real_vector3d velocity = unit->object.translational_velocity;
                         if (driver->unit.actor_index != -1) {
                             actor_datum *driver_actor = obstacle_actor_get(driver->unit.actor_index);
-                            if (driver_actor->flags & 1)
+                            if (driver_actor->flags & FLAG(_actor_control_moving_bit))
                                 velocity = driver_actor->moving_towards_vector;
                         }
                         if (normalize3d(&velocity) > 0.0f) {
@@ -686,7 +686,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
     if (!valid)
         return false;
     if ((ignorable && ignored_obstacles) || (!ignorable && obstacle_list)) {
-        if (ai_properties && (profile->flags & 0x40) && (ai_properties->flags & 2))
+        if (ai_properties && (profile->flags & FLAG(_obstacle_destructible_bit)) && (ai_properties->flags & FLAG(_object_ai_properties_pathfindable_on_destruction_bit)))
             sphere_flags.old_set(3, true);
         if (definition->model.index != -1) {
             s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
@@ -700,11 +700,11 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                     for (short sphere_index = 0; sphere_index < collision_model->pathfinding_spheres.count; sphere_index++) {
                         collision_model_pathfinding_sphere *sphere = (collision_model_pathfinding_sphere *)tag_block_get_element_with_size(
                             &collision_model->pathfinding_spheres, sphere_index, sizeof(collision_model_pathfinding_sphere));
-                        if (door_open && !(sphere->flags & 1))
+                        if (door_open && !(sphere->flags & FLAG(_pathfinding_sphere_remains_when_open_bit)))
                             continue;
-                        if (pathfinding_object && !(sphere->flags & 4))
+                        if (pathfinding_object && !(sphere->flags & FLAG(_pathfinding_sphere_sectors_bit)))
                             continue;
-                        if (!profile->in_vehicle && (sphere->flags & 2))
+                        if (!profile->in_vehicle && (sphere->flags & FLAG(_pathfinding_sphere_vehicle_only_bit)))
                             continue;
                         real_point3d center;
                         float radius;
@@ -984,7 +984,7 @@ bool path_iterate(obstacle_path *path, bool final_step)
                     bool reached = false;
                     if (remaining < path->radius * 2.5f)
                         reached = true;
-                    else if (obstacle->flags & 2)
+                    else if (obstacle->flags & FLAG(_disc_contains_goal_bit))
                     {
                         real_vector2d goal_direction;
                         vector_from_points2d(&obstacle->center, &path->goal.xy, &goal_direction);

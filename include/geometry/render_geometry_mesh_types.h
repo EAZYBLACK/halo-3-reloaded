@@ -14,6 +14,17 @@ struct s_instance_bucket
 typedef char mesh_instance_bucket_size[(sizeof(s_instance_bucket) == 16) ? 1 : -1];
 typedef char mesh_instance_bucket_instances_offset[(offsetof(s_instance_bucket, instances) == 4) ? 1 : -1];
 
+// bits of s_mesh::flags
+enum e_mesh_flags
+{
+    _mesh_has_vertex_color_bit = 0,
+    _mesh_use_region_index_for_transparent_sorting_bit,
+    _mesh_use_vertex_buffers_for_indices_bit,
+    _mesh_has_per_instance_lighting_bit,
+    _mesh_is_unindexed_bit,
+    k_number_of_mesh_flags
+};
+
 // Xbox 360 serialized mesh: rigid node and vertex format at 0x2d and 0x2e.
 struct s_mesh
 {

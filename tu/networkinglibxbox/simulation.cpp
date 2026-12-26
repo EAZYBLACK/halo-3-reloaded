@@ -96,6 +96,7 @@
 #include "networking/network_time_access.h"
 #include "cseries/cseries.h"
 #include "game/game_simulation_predicates.h"
+#include "game/game_state_procs_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/simulation_campaign_state.h"
 #include "networking/simulation_netstats.h"
@@ -440,7 +441,7 @@ static __forceinline void simulation_delete_player(c_simulation_world *world, lo
     player->m_player_type = -1;
     player->m_world = 0;
     s_simulation_world_view_iterator iterator;
-    simulation_world_iterator_begin(&iterator, 20);
+    simulation_world_iterator_begin(&iterator, FLAG(_simulation_view_type_synchronous_to_remote_client) | FLAG(_simulation_view_type_distributed_to_remote_client));
     c_simulation_view *view;
     while (((const c_simulation_world *)world)->iterator_next(&iterator, &view)) {
         if (view->established())
@@ -703,7 +704,7 @@ void simulation_add_view_to_world(int view_type, const unsigned char *remote_mac
         view->m_channel = 0;
         view->m_channel_connection_identifier = -1;
         view->m_simulation_active = 0;
-        if ((unsigned int)(1 << view_type & 20) != 0) {
+        if ((unsigned int)(1 << view_type & (FLAG(_simulation_view_type_synchronous_to_remote_client) | FLAG(_simulation_view_type_distributed_to_remote_client))) != 0) {
             view->m_simulation_player_acknowledged_mask = 0;
         }
         if (view_type == _simulation_view_type_synchronous_to_remote_client) {
@@ -759,7 +760,7 @@ extern "C" unsigned long simulation_world_get_acknowledged_player_mask(const c_s
     const c_simulation_world *world = (const c_simulation_world *)w;
     for (long i = 0; i < 16; i++) { if (world->m_players[i].exists()) mask |= 1 << i; }
     s_simulation_world_view_iterator it;
-    simulation_world_iterator_begin(&it, 20);
+    simulation_world_iterator_begin(&it, FLAG(_simulation_view_type_synchronous_to_remote_client) | FLAG(_simulation_view_type_distributed_to_remote_client));
     c_simulation_view *v;
     while (w->iterator_next(&it, &v)) {
         if (v->client_in_game()) mask &= v->get_acknowledged_player_mask();
@@ -798,7 +799,7 @@ static __forceinline void simulation_clear_errors()
 // @address 0x3b5628 ?simulation_initialize_for_saved_game@@YAXJ@Z
 void simulation_initialize_for_saved_game(long game_state_proc_flags)
 {
-  if (game_state_proc_flags & 2) {
+  if (game_state_proc_flags & FLAG(_flush_networking_bit)) {
     if (network_life_cycle_globals_get()->manager.get_current_state() == _life_cycle_state_in_game)
       network_life_cycle_globals_get()->life_cycle_state_handler_in_game.get_flags().bits |= FLAG(_life_cycle_state_handler_in_game_core_load_pending);
     network_life_cycle_end();
@@ -1252,7 +1253,7 @@ extern "C" void saved_film_history_update_before_simulation_update(bool disable_
 #else
       saved_film_history_globals.history_buffer->set_position(entry->history_file_position);
 #endif
-      game_state_call_before_save_procs(0x100);
+      game_state_call_before_save_procs(FLAG(_use_insecure_signature_bit));
       long bytes_written = 0;
       char *buffer = game_state_globals.game_state_buffer;
       entry->game_state_checksum = fast_checksum_buffer(
@@ -1265,7 +1266,7 @@ extern "C" void saved_film_history_update_before_simulation_update(bool disable_
         if (bytes_written == 0x7e0000 && saved_film_history_globals.history_buffer->flush())
           success = true;
       }
-      game_state_call_after_save_procs(0x100);
+      game_state_call_after_save_procs(FLAG(_use_insecure_signature_bit));
 #if !defined(_XBOX) || defined(__clang__)
       if (!success)
         entry->working = false;
@@ -1276,8 +1277,8 @@ extern "C" void saved_film_history_update_before_simulation_update(bool disable_
       saved_film_manager_globals.playback_abort_reason = _saved_film_playback_history_failed_to_write;
     }
   } else {
-    game_state_call_before_save_procs(0x100);
-    game_state_call_after_save_procs(0x100);
+    game_state_call_before_save_procs(FLAG(_use_insecure_signature_bit));
+    game_state_call_after_save_procs(FLAG(_use_insecure_signature_bit));
   }
 }
 
@@ -1404,7 +1405,7 @@ void simulation_apply_before_game(const struct simulation_update *update)
     for (; actor_index < 16; actor_index++) {
         if (update->valid_actor_mask & (1 << actor_index)) {
             long unit_index = unit_indices[actor_index];
-            if (object_try_and_get_and_verify_type(unit_index, 0x1003))
+            if (object_try_and_get_and_verify_type(unit_index, _object_mask_unit))
                 unit_control(unit_index, &update->actor_control[actor_index]);
         }
     }
@@ -1436,8 +1437,8 @@ void simulation_apply_before_game(const struct simulation_update *update)
         c_simulation_world *world = (c_simulation_world *)g_simulation_globals.world;
         if (!simulation_world_type_is_client(world->m_world_type)) {
             if (!world->m_gamestate_flush_client_skip) {
-                game_state_call_before_save_procs(0x100);
-                game_state_call_after_save_procs(0x100);
+                game_state_call_before_save_procs(FLAG(_use_insecure_signature_bit));
+                game_state_call_after_save_procs(FLAG(_use_insecure_signature_bit));
             }
             world->m_gamestate_flush_client_skip = false;
         }
@@ -1486,7 +1487,7 @@ bool simulation_update_player_netdebug_data(long player_index, s_simulation_play
         player_datum *player = simulation_netdebug_player_get(player_index);
         s_simulation_player_netdebug_data previous = *netdebug_data;
         memset(netdebug_data, 0, sizeof(*netdebug_data));
-        if ((player->flags & 2) == 0) {
+        if ((player->flags & FLAG(_player_left_game_bit)) == 0) {
             const s_machine_identifier *identifier = &tls_players_globals()->machine_identifiers[player->machine_index];
             long machine_index = ((c_simulation_watcher *)g_simulation_globals.watcher)->get_machine_index_by_identifier(identifier);
             if (machine_index != -1) {
@@ -1618,8 +1619,8 @@ static __forceinline bool simulation_world_type_is_playback(long type)
 __forceinline void c_simulation_world::gamestate_flush()
 {
     if (!m_gamestate_flush_client_skip) {
-        game_state_call_before_save_procs(0x100);
-        game_state_call_after_save_procs(0x100);
+        game_state_call_before_save_procs(FLAG(_use_insecure_signature_bit));
+        game_state_call_after_save_procs(FLAG(_use_insecure_signature_bit));
     }
     m_gamestate_flush_client_skip = false;
 }

@@ -248,7 +248,7 @@ bool c_network_message_queue::has_data_to_transmit(bool *data_requires_acknowled
                 return false;
             }
 #endif
-            if ((fragment->flags & 4) != 0 && (m_establishment_received || sequence == 1)) {
+            if ((fragment->flags & FLAG(_outgoing_fragment_requires_transmission_bit)) != 0 && (m_establishment_received || sequence == 1)) {
                 result = true;
                 break;
             }
@@ -284,7 +284,7 @@ void c_network_message_queue::notify_packet_retired(long outgoing_packet_sequenc
     while (!m_outgoing_window.empty()) {
         c_network_message_queue::s_outgoing_fragment_record *fragment = m_outgoing_fragment_list_head;
         long sequence = m_outgoing_window.oldest_sequence_number();
-        if ((fragment->flags & 1) == 0)
+        if ((fragment->flags & FLAG(_outgoing_fragment_delivered_bit)) == 0)
             break;
         if (fragment == m_outgoing_fragment_list_tail) {
             m_outgoing_fragment_list_head = 0;
@@ -463,9 +463,9 @@ bool c_network_message_queue::retrieve_message(
         s_incoming_fragment_record *fragment = m_incoming_fragment_list_head;
         for (long sequence_number = m_incoming_window.oldest_sequence_number();
              sequence_number <= m_incoming_window.newest_sequence_number(); ++sequence_number) {
-            if ((fragment->flags & 1) == 0)
+            if ((fragment->flags & FLAG(_incoming_fragment_received_bit)) == 0)
                 break;
-            if ((fragment->flags & 2) != 0)
+            if ((fragment->flags & FLAG(_incoming_fragment_completes_message_bit)) != 0)
                 result = true;
             fragment = fragment->next_fragment;
         }
@@ -480,7 +480,7 @@ bool c_network_message_queue::retrieve_message(
         long sequence_number = m_incoming_window.oldest_sequence_number();
         for (; !last_fragment_found && sequence_number <= m_incoming_window.newest_sequence_number(); ++sequence_number) {
             long fragment_bytes;
-            if ((fragment->flags & 2) != 0) {
+            if ((fragment->flags & FLAG(_incoming_fragment_completes_message_bit)) != 0) {
                 last_fragment_found = true;
                 fragment_bytes = (fragment->fragment_size_bits + 7) / 8;
             } else {
@@ -589,7 +589,7 @@ bool c_network_message_queue::handle_fragment(
             }
         }
         if (fragment_record != 0) {
-            if ((fragment_record->flags & 1) != 0) {
+            if ((fragment_record->flags & FLAG(_incoming_fragment_received_bit)) != 0) {
                 result = true;
             } else {
                 fragment_record->flags |= FLAG(_incoming_fragment_received_bit);
@@ -623,7 +623,7 @@ bool c_network_message_queue::write_to_packet(long packet_sequence_number, c_bit
                     break;
                 }
 #endif
-                if ((fragment->flags & 4) != 0) {
+                if ((fragment->flags & FLAG(_outgoing_fragment_requires_transmission_bit)) != 0) {
                     long sequence_offset = sequence - previous_sequence;
                     packet->push_position();
                     if (previous_sequence != -1 && sequence_offset <= 16) {
@@ -640,7 +640,7 @@ bool c_network_message_queue::write_to_packet(long packet_sequence_number, c_bit
                         packet->write_bool("bit1", true);
                         packet->write_integer("sequence", sequence & 0x3ff, 10);
                     }
-                    if ((fragment->flags & 8) != 0) {
+                    if ((fragment->flags & FLAG(_outgoing_fragment_completes_message_bit)) != 0) {
                         packet->write_bool("completes-message", true);
                         packet->write_integer("size", fragment->fragment_size_bits - 1, 8);
                     } else {

@@ -23,6 +23,7 @@ extern "C"
 #include "ai/pathfinding_geometry.h"
 #include "ai/pathfinding_data.h"
 #include "ai/pathfinding_sector_types.h"
+#include "physics/collision_surface_types.h"
 
 struct runtime_link_iterator
 {
@@ -133,7 +134,7 @@ bool sector_broken(short structure_bsp_index, pathfinding_data *pf_data, pathfin
                 resources = (s_structure_bsp_resources *)resource->raw_resources.address;
             collision_bsp *bsp = resources->collision_bsp;
             collision_surface *surface = &((collision_surface *)bsp->surfaces.address)[node->surface_index];
-            if (surface->flags & 8)
+            if (surface->flags & FLAG(_collision_surface_breakable_bit))
                 result = !breakable_surface_extant(structure_bsp_index, node->variant, surface->breakable_surface_set_index, surface->breakable_surface_index);
             break;
         }

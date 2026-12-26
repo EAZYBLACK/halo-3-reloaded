@@ -271,7 +271,7 @@ void c_recruiting_seeker::update_online_session_search_initiate()
             return;
         }
         m_session_searches[m_current_session_search_index].status.start_timestamp = (long)network_time_get();
-        flags.set_unsafe(flags.get_unsafe() | 4);
+        flags.set_unsafe(flags.get_unsafe() | FLAG(_recruiting_seeker_online_search_in_progress_bit));
     }
 }
 

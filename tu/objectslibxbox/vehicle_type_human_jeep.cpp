@@ -54,7 +54,7 @@ void c_vehicle_type_human_jeep::update_control(long vehicle_index) {
      &definition->steering, &definition->turning,
      0, 0, engine.gear == 0, false, &turn,
      (float *)(0), (float *)(0));
- m_control_e_brake=(human_jeep_datum_get(vehicle_index,2)->unit.control_flags&FLAG(_unit_control_boost_bit))!=0;
+ m_control_e_brake=(human_jeep_datum_get(vehicle_index,_object_mask_vehicle)->unit.control_flags&FLAG(_unit_control_boost_bit))!=0;
 }
 static __forceinline float human_jeep_safe_divide(float numerator,float denominator) {
  float result=0.0f;

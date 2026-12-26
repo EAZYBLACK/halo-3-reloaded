@@ -47,7 +47,7 @@ When a vehicle is destroyed the driving code stops, except for tanks, cars and c
 
 ## How the Scarab walks
 
-1. Its animation walks, and the body follows ([`giant_update_animation_desires`](../../tu/objectslibxbox/giant_scarab_motor_program.cpp#L506)).
+1. Its animation walks, and the body follows ([`giant_update_animation_desires`](../../tu/objectslibxbox/giant_scarab_motor_program.cpp#L508)).
 2. For each foot the code looks ahead to where it will land and finds the ground there ([`giant_find_ground_point`](../../tu/objectslibxbox/giants.cpp#L446)).
 3. The body rises and sinks with its feet, and each leg is bent to reach ([`giant_ik_foot_chain`](../../tu/objectslibxbox/giants.cpp#L794)).
 4. When damage tells it to, it goes down. The ground below is measured, many tilts are tried, and the best one is used ([`giant_setup_buckling_parameters`](../../tu/objectslibxbox/giants.cpp#L981)).
@@ -55,7 +55,7 @@ When a vehicle is destroyed the driving code stops, except for tanks, cars and c
 
 ## Automatic turrets
 
-Such a turret looks for the best target at every update, except in the first second after it changed target. It aims ahead of a moving one and fires within five degrees ([`track_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L118)). When nobody is left to aim at, it keeps the old target for two more seconds. If it was given an area and the player has left it, it gives up at once.
+Such a turret looks for the best target at every update, except in the first second after it changed target. It aims ahead of a moving one and fires within five degrees ([`track_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L119)). When nobody is left to aim at, it keeps the old target for two more seconds. If it was given an area and the player has left it, it gives up at once.
 
 ## Where to look
 
@@ -64,7 +64,7 @@ Such a turret looks for the best target at every update, except in the first sec
 | Which driving code does this vehicle use? | [`vehicle_get_type`](../../tu/objectslibxbox/vehicles.cpp#L147) |
 | Why did the trick not happen? | [`compute_new_trick_type`](../../tu/objectslibxbox/vehicle_type_alien_fighter.cpp#L165) |
 | Why does the Hornet not climb? | [`compute_throttle`](../../tu/objectslibxbox/vehicle_type_vtol.cpp#L78) |
-| Why does the turret shoot at this player? | [`update_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L37) |
+| Why does the turret shoot at this player? | [`update_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L38) |
 | Why does the wreck still move? | [`vehicle_physics_disabled`](../../tu/objectslibxbox/vehicles.cpp#L169) |
 | Why is there no checkpoint near this vehicle? | [`vehicle_moving_near_any_player`](../../tu/objectslibxbox/vehicles.cpp#L609) |
 | Why is the leg of the Scarab in the ground? | [`giant_update_foot_tracking`](../../tu/objectslibxbox/giants.cpp#L416) |

@@ -429,7 +429,7 @@ c_dialogue_event::c_dialogue_event(short event_type, long event_unit_index, long
     subject_actor_type = NONE;
     subject_actor = 0;
     if (event_unit_index != NONE) {
-        subject_unit = dialogue_object_get_and_verify_type(event_unit_index, 0x1003);
+        subject_unit = dialogue_object_get_and_verify_type(event_unit_index, _object_mask_unit);
         subject_team_index = (short)subject_unit->unit.team_index;
         if (subject_unit->unit.actor_index != NONE) {
             subject_actor = datum_get<actor_datum>(tls_actor_data(), subject_unit->unit.actor_index);
@@ -585,7 +585,7 @@ bool pattern_match_ai_type_name(long object_index, long type_name, float * patte
             }
             if (!matched) {
                 long weapon = dialogue_unit_inventory_get_weapon(object_index, dialogue_object_get_and_verify_type(object_index,
-                    0x1003)->unit.current_weapon_index);
+                    _object_mask_unit)->unit.current_weapon_index);
                 if (weapon != -1) {
                     unit_datum *w = dialogue_object_get_and_verify_type(weapon, 4);
                     _object_definition *wd = (_object_definition *)dialogue_tag_get(0x77656170, w->object.definition);
@@ -697,7 +697,7 @@ extern "C" bool actor_can_vocalize(long actor_index, c_dialogue_event *event, s_
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     character_general_properties *properties = character_definition_general_properties_get(actor->character_index);
     bool can_vocalize = true;
-    if (!properties || (properties->flags & 16) == 0)
+    if (!properties || (properties->flags & FLAG(_character_general_gravemind_chorus_bit)) == 0)
     {
         if (actor->state_mode == 1 && actor != event->subject_actor && actor != event->cause_actor)
         {
@@ -1045,7 +1045,7 @@ static __forceinline clump_datum *pattern_clump_get(long clump_index)
 }
 static __forceinline unit_datum *pattern_vehicle_get(long object_index)
 {
-    return (unit_datum *)dialogue_object_get_and_verify_type(object_index, 0x1003);
+    return (unit_datum *)dialogue_object_get_and_verify_type(object_index, _object_mask_unit);
 }
 static __forceinline long pattern_unit_get_dialogue(unit_datum *unit)
 {
@@ -1715,7 +1715,7 @@ void ai_dialogue_started(long unit_index, unit_speech_item *speech)
     if (actor && speech->vocalization_index != NONE && speech->vocalization_record_index != NONE && actor->clump_index != NONE)
     {
         character_general_properties *properties = character_definition_general_properties_get(actor->character_index);
-        if (properties && (properties->flags & 0x10))
+        if (properties && (properties->flags & FLAG(_character_general_gravemind_chorus_bit)))
         {
             clump_datum *clump = datum_get<clump_datum>(tls_clump_data(), actor->clump_index);
             clump_actor_iterator iterator;
@@ -1842,7 +1842,7 @@ static __forceinline bool dialogue_flags_test(unsigned long flags, long bit) { r
 static __forceinline long ai_dialogue_unit_get_dialogue_variant(long unit_index)
 {
     long variant = 0;
-    unit_datum *unit = (unit_datum *)dialogue_object_get_and_verify_type(unit_index, 0x1003);
+    unit_datum *unit = (unit_datum *)dialogue_object_get_and_verify_type(unit_index, _object_mask_unit);
     long dialogue_index = pattern_unit_get_dialogue(unit);
     if (dialogue_index != NONE)
         variant = ((s_dialogue_definition *)dialogue_tag_get('udlg', dialogue_index))->designator;
@@ -1851,7 +1851,7 @@ static __forceinline long ai_dialogue_unit_get_dialogue_variant(long unit_index)
 static __forceinline bool ai_dialogue_biped_is_stunned(long biped_index)
 {
     bool stunned = false;
-    unit_datum *biped = (unit_datum *)dialogue_object_get_and_verify_type(biped_index, 1);
+    unit_datum *biped = (unit_datum *)dialogue_object_get_and_verify_type(biped_index, _object_mask_biped);
     if (biped->object.type == 0)
         stunned = ((biped_datum *)biped)->biped.stun_ticks > 0;
     return stunned;
@@ -1942,7 +1942,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
     long unit_index, long *sound_definition_index_reference, float *vocalization_factor_reference)
 {
     bool valid = true;
-    unit_datum *unit = (unit_datum *)dialogue_object_get_and_verify_type(unit_index, 0x2003);
+    unit_datum *unit = (unit_datum *)dialogue_object_get_and_verify_type(unit_index, _object_mask_unit);
     float factor = 1.0f;
     actor_datum *actor = 0;
     short vocalization_index = pattern->vocalization_index;
@@ -2001,9 +2001,9 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     valid = datum_get<command_script_datum>(tls_command_script_data(), actor->first_command_script_index)->enable_dialogue;
                 }
             }
-            if (valid && (pattern->flags & 0x200) != 0 && unit->object.parent != NONE)
+            if (valid && (pattern->flags & FLAG(_pattern_speaker_is_infantry_bit)) != 0 && unit->object.parent != NONE)
                 valid = false;
-            if (valid && actor && (pattern->flags & 1) != 0 && unit_index != event->subject_unit_index)
+            if (valid && actor && (pattern->flags & FLAG(_pattern_subject_visible_bit)) != 0 && unit_index != event->subject_unit_index)
             {
                 bool acknowledged = false;
                 if (event->subject_unit_index != NONE)
@@ -2018,7 +2018,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     valid = false;
                 }
             }
-            if (valid && actor && (pattern->flags & 2) != 0 && unit_index != event->cause_unit_index)
+            if (valid && actor && (pattern->flags & FLAG(_pattern_cause_visible_bit)) != 0 && unit_index != event->cause_unit_index)
             {
                 bool acknowledged = false;
                 if (event->cause_object_index != NONE)
@@ -2036,7 +2036,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
             if (valid)
             {
                 bool grouped = false;
-                bool group_required = (pattern->flags & 4) != 0;
+                bool group_required = (pattern->flags & FLAG(_pattern_friends_present_bit)) != 0;
                 if (game_is_campaign() && !game_team_is_enemy((e_game_team)unit->unit.team_index, _campaign_team_player))
                 {
                     grouped = true;
@@ -2057,7 +2057,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     factor *= 0.6f;
                 }
             }
-            if (valid && actor && (pattern->flags & 8) != 0)
+            if (valid && actor && (pattern->flags & FLAG(_pattern_subject_is_target_bit)) != 0)
             {
                 bool targeted = false;
                 if (event->subject_unit_index != NONE && actor->target_prop_index != NONE)
@@ -2072,7 +2072,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     factor *= 1.1f;
                 }
             }
-            if (valid && actor && (pattern->flags & 16) != 0)
+            if (valid && actor && (pattern->flags & FLAG(_pattern_cause_is_target_bit)) != 0)
             {
                 bool targeted = false;
                 if (event->cause_unit_index != NONE && actor->target_prop_index != NONE)
@@ -2087,15 +2087,15 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     factor *= 1.1f;
                 }
             }
-            if (valid && (pattern->flags & 32) != 0)
+            if (valid && (pattern->flags & FLAG(_pattern_cause_is_player_or_speaker_is_player_ally_bit)) != 0)
             {
                 if (!(event->cause_unit && event->cause_unit->unit.player_index != NONE)
                     && !(game_is_campaign() && !game_team_is_enemy((e_game_team)unit->unit.team_index, _campaign_team_player)))
                     valid = false;
             }
-            if (valid && (pattern->flags & 128) != 0 && event->cause_unit)
+            if (valid && (pattern->flags & FLAG(_pattern_cause_is_infantry_bit)) != 0 && event->cause_unit)
                 valid = event->cause_unit->object.parent == NONE;
-            if (valid && (pattern->flags & 256) != 0 && event->subject_unit)
+            if (valid && (pattern->flags & FLAG(_pattern_subject_is_infantry_bit)) != 0 && event->subject_unit)
                 valid = event->subject_unit->object.parent == NONE;
             if (valid && actor && pattern->speaker_behavior != _speaker_behavior_any)
             {
@@ -2139,18 +2139,18 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     break;
                 case _speaker_behavior_fought_brutes:
                     if (actor->clump_index != NONE)
-                        valid = ((short)datum_get<clump_datum>(tls_clump_data(), actor->clump_index)->fought_flags & 1) != 0;
+                        valid = ((short)datum_get<clump_datum>(tls_clump_data(), actor->clump_index)->fought_flags & FLAG(_clump_fought_brutes)) != 0;
                     break;
                 case _speaker_behavior_fought_flood:
                     if (actor->clump_index != NONE)
-                        valid = ((short)datum_get<clump_datum>(tls_clump_data(), actor->clump_index)->fought_flags & 2) != 0;
+                        valid = ((short)datum_get<clump_datum>(tls_clump_data(), actor->clump_index)->fought_flags & FLAG(_clump_fought_flood)) != 0;
                     break;
                 default:
                     valid = true;
                     break;
                 }
             }
-            if (valid && (pattern->flags & 64) != 0)
+            if (valid && (pattern->flags & FLAG(_pattern_cause_is_primary_player_ally_bit)) != 0)
             {
                 valid = false;
                 if (game_is_campaign() && event->cause_unit && event->cause_unit->unit.player_index != NONE)
@@ -2411,7 +2411,7 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
                     pattern.listener_type = _dialogue_listener_unit;
                     ai_dialogue_event_evaluate_pattern(definitions, &event, (vocalization_pattern *)&pattern, options, 100, &option_count);
                 }
-                else if ((reply->flags & 2) != 0)
+                else if ((reply->flags & FLAG(_response_trigger_bit)) != 0)
                 {
                     unsigned short vocalization = reply->dialogue_index;
                     if (vocalization != 0xFFFF && object != 0

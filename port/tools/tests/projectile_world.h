@@ -1,6 +1,7 @@
 // Synthetic object storage and the small subset of tag fields used by the cases.
 // No packed engine layouts are required. The real projectile flag numbers are shared.
 #include "items/projectile_flags.h"
+#include "objects/object_type_enums.h"
 #include <cassert>
 #include <cmath>
 #include <cfloat>
@@ -12,7 +13,7 @@
 
 constexpr long NONE=-1, round_id=1, shooter=2, target=3, other=4;
 constexpr int _game_simulation_distributed_client=4, _game_simulation_synchronous_client=2;
-constexpr int _object_mask_projectile=8, _object_mask_all=-1, _object_wholly_under_media_bit=3;
+constexpr int _object_wholly_under_media_bit=3;
 constexpr int _object_was_in_local_physics_bit=1, _object_in_local_physics_bit=2, _object_deleted_when_deactivated_bit=0;
 constexpr float k_projectiles_arc_epsilon=.0001f, k_projectiles_fat_test_maximum_fraction=FLT_MAX;
 constexpr float k_projectiles_collision_minimum_effect_velocity=.25f, k_projectiles_collision_resting_normal=.3f;

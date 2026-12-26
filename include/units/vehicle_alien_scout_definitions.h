@@ -16,6 +16,13 @@ struct s_engine_function_definition
 
 struct s_vehicle_alien_scout_definition
 {
+    // bits of s_vehicle_alien_scout_definition::flags
+    enum e_flags
+    {
+        _locked_camera_bit = 0,
+        k_flags_count
+    };
+
     s_vehicle_steering_control_definition steering;
     physics_variable_speed speed;
     physics_variable_speed slide;

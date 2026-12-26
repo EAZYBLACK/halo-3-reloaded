@@ -29,6 +29,7 @@
 #include "simulation/game_interface/simulation_game_object_creation_inline.h"
 #include "simulation/simulation_game_entity_definitions.h"
 #include "simulation/simulation_entity_types.h"
+#include "motor/state_change_flag_bits_types.h"
 
 // @address 0x49770 ??_7c_simulation_item_entity_definition@@6B@
 // @address 0x720138 ??__Eg_simulation_item_entity_definition@@YAXXZ
@@ -100,13 +101,13 @@ long c_simulation_item_entity_definition::update_minimum_required_bits(const s_s
     long value;
     object_calculate_update_requirements(entity, update_data, &value);
     value += 4;
-    if ((update_mask & 0x4000) != 0 && value > 19)
+    if ((update_mask & FLAG(_simulation_item_update_at_rest_bit)) != 0 && value > 19)
         value = 19;
-    if ((update_mask & 0x8000) != 0 && value > 19)
+    if ((update_mask & FLAG(_simulation_item_equipment_deployed_bit)) != 0 && value > 19)
         value = 19;
-    if ((update_mask & 0x10000) != 0 && value > 19)
+    if ((update_mask & FLAG(_simulation_item_equipment_activated_bit)) != 0 && value > 19)
         value = 19;
-    if ((update_mask & 0x20000) != 0 && value > 23)
+    if ((update_mask & FLAG(_simulation_item_equipment_creator_bit)) != 0 && value > 23)
         value = 23;
     return value;
 }
@@ -140,7 +141,9 @@ bool c_simulation_item_entity_definition::item_update_encode(bool initial_update
             ensure_object_position_update_quantization_inside_bsp(), encode_for_network))
     {
         c_entity_update_encode_helper helper;
-        if (helper.make_room_for_update(packet, must_leave_space_bits, 14, 4, update_mask & 0x3c000))
+        if (helper.make_room_for_update(packet, must_leave_space_bits, 14, 4,
+            update_mask & (FLAG(_simulation_item_update_at_rest_bit) | FLAG(_simulation_item_equipment_deployed_bit) |
+            FLAG(_simulation_item_equipment_activated_bit) | FLAG(_simulation_item_equipment_creator_bit))))
         {
             if (helper.write_component_header(14, "at-rest-exists"))
                 packet->write_bool("at-rest", state->at_rest);
@@ -160,14 +163,6 @@ bool c_simulation_item_entity_definition::item_update_encode(bool initial_update
     }
     return result;
 }
-
-enum
-{
-    _simulation_item_update_at_rest_bit = 14,
-    _simulation_item_equipment_deployed_bit,
-    _simulation_item_equipment_activated_bit,
-    _simulation_item_equipment_creator_bit
-};
 
 // @address 0x44b198 simulation_item_entity_definition_item_update_decode
 bool simulation_item_entity_definition_item_update_decode(c_simulation_item_entity_definition *entity_definition, bool initial_update,
@@ -240,14 +235,14 @@ unsigned long c_simulation_item_entity_definition::handle_object_update(long ite
     object = object_get(item_index);
     result = c_simulation_object_entity_definition::object_handle_update(item_index, update_mask & 0x3fff, (s_simulation_object_state_data *)state_data);
     s_simulation_item_state_data *state = (s_simulation_item_state_data *)state_data;
-    if ((update_mask & 0x4000) != 0) {
+    if ((update_mask & FLAG(_simulation_item_update_at_rest_bit)) != 0) {
         at_rest = (unsigned char)((object->physics_flags >> _object_at_rest_bit) & 1);
         if (at_rest != state->at_rest_byte) {
             result |= FLAG(_simulation_item_update_at_rest_bit);
             state->at_rest_byte = at_rest;
         }
     }
-    if ((update_mask & 0x8000) != 0) {
+    if ((update_mask & FLAG(_simulation_item_equipment_deployed_bit)) != 0) {
         is_special = 0;
         if (((1 << object->object_type) & _object_mask_equipment) != 0) {
             if ((unsigned short)object_get(item_index)->animation.offset != 0xffff)
@@ -258,7 +253,7 @@ unsigned long c_simulation_item_entity_definition::handle_object_update(long ite
             state->equipment_deployed_byte = is_special;
         }
     }
-    if ((update_mask & 0x10000) != 0) {
+    if ((update_mask & FLAG(_simulation_item_equipment_activated_bit)) != 0) {
         is_active = 0;
         if (((1 << object->object_type) & _object_mask_equipment) != 0) {
             active_fraction = equipment_active_fraction(item_index);
@@ -270,7 +265,7 @@ unsigned long c_simulation_item_entity_definition::handle_object_update(long ite
             state->equipment_activated_byte = is_active;
         }
     }
-    if ((update_mask & 0x20000) != 0) {
+    if ((update_mask & FLAG(_simulation_item_equipment_creator_bit)) != 0) {
         inventory_index = -1;
         if (((1 << object->object_type) & _object_mask_equipment) != 0) {
             equipment_index = ((equipment_datum *)object)->creator_damage_owner.damage_owner_player_index;
@@ -279,7 +274,7 @@ unsigned long c_simulation_item_entity_definition::handle_object_update(long ite
         }
         if (inventory_index != state->equipment_creator_absolute_player_index) {
             state->equipment_creator_absolute_player_index = inventory_index;
-            return result | 0x20000;
+            return result | FLAG(_simulation_item_equipment_creator_bit);
         }
     }
     return result;
@@ -294,21 +289,21 @@ void c_simulation_item_entity_definition::apply_object_update(long item_index, u
     const s_simulation_item_state_data *state = static_cast<const s_simulation_item_state_data *>(state_data);
     if ((update_mask & 0x3fff) != 0)
         object_apply_update(item_index, update_mask & 0x3fff, static_cast<const s_simulation_object_state_data *>(state_data));
-    if ((update_mask & 0x4000) != 0)
+    if ((update_mask & FLAG(_simulation_item_update_at_rest_bit)) != 0)
         object_set_at_rest(item_index, state->at_rest);
     s_object_header *header = object_header_get(item_index);
     if (((1 << header->object_type) & _object_mask_equipment) != 0) {
         object = (object_datum *)header->datum;
-        if ((update_mask & 0x8000) != 0 && state->equipment_deployed) {
+        if ((update_mask & FLAG(_simulation_item_equipment_deployed_bit)) != 0 && state->equipment_deployed) {
             unsigned short manager_offset = (unsigned short)header->datum->animation.offset;
             if (manager_offset != 0xffff) {
                 c_animation_manager *manager = (c_animation_manager *)((char *)object + (short)manager_offset);
-                manager->set_goal(226, 226, 226, 710, 130, 29);
+                manager->set_goal(226, 226, 226, 710, FLAG(_allow_default_state) | FLAG(_ignore_weapon), k_animation_playback_once_flags);
             }
         }
-        if ((update_mask & 0x10000) != 0 && state->equipment_activated)
+        if ((update_mask & FLAG(_simulation_item_equipment_activated_bit)) != 0 && state->equipment_activated)
             ((equipment_datum *)object)->last_use_time = game_time_get();
-        if ((update_mask & 0x20000) != 0) {
+        if ((update_mask & FLAG(_simulation_item_equipment_creator_bit)) != 0) {
             long player_index = state->equipment_creator_absolute_player_index;
             s_damage_owner owner = k_damage_owner_unknown;
             if (player_index != -1) {

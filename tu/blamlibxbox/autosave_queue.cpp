@@ -188,19 +188,19 @@ extern "C" void levels_remove_dlc(void)
 
     iterator.begin(g_level_globals.campaigns);
     while (iterator.next()) {
-        if (iterator.get_datum()->flags & 1)
+        if (iterator.get_datum()->flags & FLAG(_level_from_dlc_bit))
             ::datum_delete(g_level_globals.campaigns, iterator.get_index());
     }
 
     iterator.begin(g_level_globals.campaign_levels);
     while (iterator.next()) {
-        if (iterator.get_datum()->flags & 1)
+        if (iterator.get_datum()->flags & FLAG(_level_from_dlc_bit))
             ::datum_delete(g_level_globals.campaign_levels, iterator.get_index());
     }
 
     iterator.begin(g_level_globals.multiplayer_levels);
     while (iterator.next()) {
-        if (iterator.get_datum()->flags & 1)
+        if (iterator.get_datum()->flags & FLAG(_level_from_dlc_bit))
             ::datum_delete(g_level_globals.multiplayer_levels, iterator.get_index());
     }
 }
@@ -210,7 +210,7 @@ extern "C" void levels_process_campaign_configuration_file(s_file_reference *fil
 {
     bool valid = false;
     unsigned long error;
-    if (file_open(file, 1, &error))
+    if (file_open(file, FLAG(_permission_read_bit), &error))
     {
         unsigned long file_size;
         char buffer[0x18ac];
@@ -247,7 +247,7 @@ extern "C" void levels_process_level_configuration_file(s_file_reference *file, 
 {
     bool valid = false;
     unsigned long error;
-    if (file_open(file, 1, &error))
+    if (file_open(file, FLAG(_permission_read_bit), &error))
     {
         unsigned long file_size;
         char buffer[0x52e4];
@@ -330,8 +330,8 @@ extern "C" e_async_completion levels_dvd_enumeration_callback(s_levels_enumerati
     case 1:
         if (find_files_next(task->enumeration_data, &file, &modification_date))
         {
-            file_reference_get_name(&file, 1, name, sizeof(name));
-            file_reference_get_name(&file, 8, extension, sizeof(extension));
+            file_reference_get_name(&file, FLAG(_name_directory_bit), name, sizeof(name));
+            file_reference_get_name(&file, FLAG(_name_extension_bit), extension, sizeof(extension));
             if (csstricmp(extension, "campaign") == 0)
                 levels_process_campaign_configuration_file(&file, name, false);
             else if (csstricmp(extension, "mapinfo") == 0)
@@ -444,8 +444,8 @@ e_async_completion levels_dlc_enumeration_callback(s_autosave_queue_enumeration_
     case 3:
         if (find_files_next(task->enumeration_data, &file, &modification_date))
         {
-            file_reference_get_name(&file, 1, name, sizeof(name));
-            file_reference_get_name(&file, 8, extension, sizeof(extension));
+            file_reference_get_name(&file, FLAG(_name_directory_bit), name, sizeof(name));
+            file_reference_get_name(&file, FLAG(_name_extension_bit), extension, sizeof(extension));
             if (csstricmp(extension, "campaign") == 0)
                 levels_process_campaign_configuration_file(&file, name, true);
             else if (csstricmp(extension, "mapinfo") == 0)
@@ -859,8 +859,8 @@ extern "C" bool saved_game_files_filename_match(long game_file_type, const s_fil
     char filename_buffer[256];
     char extension_buffer[256];
 
-    file_reference_get_name(file, 4, filename_buffer, 256);
-    file_reference_get_name(file, 8, extension_buffer, 256);
+    file_reference_get_name(file, FLAG(_name_filename_bit), filename_buffer, 256);
+    file_reference_get_name(file, FLAG(_name_extension_bit), extension_buffer, 256);
     filename.text.set(filename_buffer);
     extension.text.set(extension_buffer);
     bool filename_matches = filename.text.starts_with("asq");

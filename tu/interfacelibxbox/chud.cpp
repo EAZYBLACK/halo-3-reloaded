@@ -114,6 +114,7 @@ struct s_chud_widget_collection;
 #include "interface/chud/chud_messaging.h"
 #include "items/equipment.h"
 #include "items/weapons.h"
+#include "ai/weapon_datum_types.h"
 #include "math/periodic_functions.h"
 #include "networking/online/voice_xenon.h"
 #include "rasterizer/rasterizer_main.h"
@@ -400,20 +401,20 @@ static __forceinline bool chud_player_is_immune_to_headshot(long player_index)
 // @address 0x13f618 ?study_autoaim@c_chud_update_user_data@@IAAXJ@Z
 void c_chud_update_user_data::study_autoaim(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 4099);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     autoaim_flags = 0;
     targeted_object_index = -1;
     long target_object_index = unit->unit.aim_assist_data.object_index;
-    if (target_object_index != -1 && (unit->unit.aim_assist_data.flags & 1) == 0)
+    if (target_object_index != -1 && (unit->unit.aim_assist_data.flags & FLAG(_aim_assist_targeting_result_only_lead_vector_valid_bit)) == 0)
     {
-        unit_datum *target = (unit_datum *)object_try_and_get_and_verify_type(target_object_index, 0xffffffff);
+        unit_datum *target = (unit_datum *)object_try_and_get_and_verify_type(target_object_index, _object_mask_all);
         if (target)
         {
             s_object_material_definition *definition = (s_object_material_definition *)tag_get(1868720741, target->object.definition_index);
             bool immune_to_headshot = false;
             targeted_object_index = target_object_index;
             long type_bit = 1 << target->object.object_type;
-            if ((type_bit & 4099) != 0)
+            if ((type_bit & _object_mask_unit) != 0)
             {
                 if (game_team_is_friendly((e_game_team)unit->unit.team_index, (e_game_team)target->unit.team_index))
                     autoaim_flags |= FLAG(_autoaim_friendly_bit);
@@ -421,7 +422,7 @@ void c_chud_update_user_data::study_autoaim(long unit_index)
                     immune_to_headshot = chud_player_is_immune_to_headshot(target->unit.player_index);
                 if (target->object.parent_object_index != -1 && target->unit.parent_seat_index != -1)
                 {
-                    unit_datum *parent = (unit_datum *)object_get_and_verify_type(target->object.parent_object_index, 4099);
+                    unit_datum *parent = (unit_datum *)object_get_and_verify_type(target->object.parent_object_index, _object_mask_unit);
                     unit_definition *parent_definition = (unit_definition *)tag_get(1970170228, parent->object.definition_index);
                     unit_seat *seat = &parent_definition->seats.begin()[target->unit.parent_seat_index];
                     immune_to_headshot = (bool)((seat->flags >> _unit_seat_blocks_headshots_bit) & 1) | immune_to_headshot;
@@ -459,11 +460,11 @@ void c_chud_update_user_data::study_autoaim(long unit_index)
 // 0x130438
 long chud_compute_unit_backpack_weapon_index(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     long readied_weapon = ::unit_inventory_get_must_be_readied_weapon(unit_index);
     long backpack_weapon = ::unit_get_current_backpack_weapon(unit_index);
     long current_weapon = unit_inventory_get_weapon_or_none(unit_index,
-        ((unit_datum *)object_get_and_verify_type(unit_index, 8195))->unit.current_weapon_index);
+        ((unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit))->unit.current_weapon_index);
     if (current_weapon != -1 && weapon_is_support_weapon(current_weapon)) {
         readied_weapon = unit->unit.current_weapon_index;
     }
@@ -675,10 +676,10 @@ __forceinline long c_chud_impulse_manager::get_ammo_pickup_count(long weapon_ind
 {
     long count = 0;
     if (weapon_index != -1 && m_ammo_pickup_count > 0) {
-        unit_datum *object = (unit_datum *)object_try_and_get_and_verify_type(weapon_index, 4);
-        if (object) {
+        weapon_datum *weapon = (weapon_datum *)object_try_and_get_and_verify_type(weapon_index, _object_mask_weapon);
+        if (weapon) {
             for (long index = 0; index < m_ammo_pickup_count; ++index) {
-                if (m_ammo_pickups[index].definition_index == object->object.definition_index) {
+                if (m_ammo_pickups[index].definition_index == weapon->definition_index) {
                     count = m_ammo_pickups[index].count;
                     break;
                 }
@@ -2097,7 +2098,7 @@ __forceinline void c_chud_persistent_user_data::update_sounds(long user_index, c
 {
     unsigned long sound_flags = update_data->get_sound_flags();
     s_chud_skin_info *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
-    if (((1UL << ((s_director_globals *)g_director_globals)->director_info[user_index].perspective) & 3) == 0)
+    if (((1UL << ((s_director_globals *)g_director_globals)->director_info[user_index].perspective) & (FLAG(_director_perspective_first_person) | FLAG(_director_perspective_third_person))) == 0)
         sound_flags = 0;
     chud_play_sound(user_index, sound_flags, &row->warning_sounds, m_last_sound_handles, &m_sound_flags);
 }
@@ -2782,13 +2783,13 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
 
     if (unit_index != -1)
     {
-        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 3);
+        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit_non_giant);
         long equipment_index = unit->unit.equipment_object_index;
         display->invincible_theta = 0.0f;
         if (equipment_index != -1)
         {
-            unit_datum *equipment = (unit_datum *)object_get_and_verify_type(equipment_index, 0x800);
-            equipment_definition *definition = (equipment_definition *)tag_get('eqip', equipment->object.definition_index);
+            equipment_datum *equipment = (equipment_datum *)object_get_and_verify_type(equipment_index, _object_mask_equipment);
+            equipment_definition *definition = (equipment_definition *)tag_get('eqip', equipment->item.object.definition_index);
             if (definition->equipment_types[7].count != 0)
             {
                 float fraction = equipment_active_fraction(equipment_index);
@@ -2893,7 +2894,7 @@ unsigned long c_chud_update_user_data::get_sound_flags()
         float last_shield_vitality = c_chud_manager::x_persistent_user_data[user_index].m_last_shield_vitality;
         if (last_shield_vitality != -1.0f && game_engine_player_has_shield(player_index))
         {
-            if (damage_flags & 0x400)
+            if (damage_flags & FLAG(_object_shield_charging_bit))
                 flags |= FLAG(_chud_sound_cue_shield_recharging);
             else
                 flags &= ~FLAG(_chud_sound_cue_shield_recharging);
@@ -2914,7 +2915,7 @@ unsigned long c_chud_update_user_data::get_sound_flags()
             }
         }
         long weapon_index = unit_inventory_get_weapon_or_none(unit_index, ((unit_datum *)object_get_and_verify_type(unit_index,
-            8195))->unit.current_weapon_index);
+            _object_mask_unit))->unit.current_weapon_index);
         if (weapon_index != -1)
         {
             s_chud_definition_weapon_state *weapon = &m_incoming_definition_infos[weapon_is_support_weapon(weapon_index) ? 3 : 0].weapon_state;
@@ -2941,9 +2942,9 @@ unsigned long c_chud_update_user_data::get_sound_flags()
             const void *vip_variant = chud_game_variant_get_engine_variant(variant, 6);
             const void *juggernaut_variant = chud_game_variant_get_engine_variant(variant, 7);
             const void *infection_variant = chud_game_variant_get_engine_variant(variant, 10);
-            bool vip = vip_variant && (m_game_engine_state.variant_custom_flags & 1);
-            bool juggernaut = juggernaut_variant && (m_game_engine_state.variant_custom_flags & 1);
-            bool zombie = infection_variant && (m_game_engine_state.variant_custom_flags & 1);
+            bool vip = vip_variant && (m_game_engine_state.variant_custom_flags & FLAG(game_engine_interface_state::_variant_custom_a_available_bit));
+            bool juggernaut = juggernaut_variant && (m_game_engine_state.variant_custom_flags & FLAG(game_engine_interface_state::_variant_custom_a_available_bit));
+            bool zombie = infection_variant && (m_game_engine_state.variant_custom_flags & FLAG(game_engine_interface_state::_variant_custom_a_available_bit));
             bool last_man = infection_variant && (bool)((m_game_engine_state.variant_custom_flags >> game_engine_interface_state::_variant_custom_b_available_bit) & 1);
             if (vip)
                 flags |= FLAG(_chud_sound_cue_vip);
@@ -2976,8 +2977,8 @@ long g_chud_debug_medal_counter;
 
 static __forceinline bool chud_campaign_metagame_enabled()
 {
-    return game_globals->options.campaign_metagame_enabled && !(g_campaign_metagame_runtime_globals->flags & 0x10)
-        && !(g_campaign_metagame_runtime_globals->flags & 0x20);
+    return game_globals->options.campaign_metagame_enabled && !(g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_disabled_due_to_saved_game_bit))
+        && !(g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_suppressed_due_to_no_gameplay_bit));
 }
 
 static __forceinline const s_campaign_metagame_globals *chud_campaign_metagame_definition_get()
@@ -3185,7 +3186,7 @@ void c_chud_persistent_user_data::update_widget_external_inputs(long user_index,
             ++output;
         } while (remaining != 0);
     }
-    if ((widget_entry->base_flags & 4) != 0 && widget->widget_state == 2)
+    if ((widget_entry->base_flags & FLAG(_chud_widget_base_reset_timer_on_input_change_bit)) != 0 && widget->widget_state == 2)
         widget->state_timer_msec = 0;
 }
 // @address 0x146420 ?evaluate_external_input@c_chud_update_user_data@@QAAMJJJM@Z
@@ -3258,7 +3259,7 @@ float c_chud_update_user_data::evaluate_external_input(long external_input_type,
         break;
     case _widget_render_external_input_autoaim:
         result = primary_autoaim;
-        if (autoaim_flags & 1)
+        if (autoaim_flags & FLAG(_autoaim_friendly_bit))
             result = -1.0f;
         break;
     case _widget_render_external_input_grenade_selected:
@@ -3522,13 +3523,13 @@ long c_chud_update_user_data::compute_actual_widget_state(
             }
             break;
         }
-        if ((base->base_flags & 8) && suppress_weapon_swap_animations) {
+        if ((base->base_flags & FLAG(_chud_widget_base_weapon_swap_hack_bit)) && suppress_weapon_swap_animations) {
             if (result == 4) result = 2;
             else if (result == 5) result = 0;
         }
     }
     if (result == 2) {
-        if ((base && (base->base_flags & 1)) || (collection && (collection->base_flags & 1))) result = 0;
+        if ((base && (base->base_flags & FLAG(_chud_widget_base_die_on_active_bit))) || (collection && (collection->base_flags & FLAG(_chud_widget_base_die_on_active_bit)))) result = 0;
     }
     return result;
 }
@@ -3735,12 +3736,12 @@ extern "C" void cortana_effect_render_composite_pass(void)
 // @address 0x13f890 ?compute_weapon_update@c_chud_update_user_data@@IAAXJJPBUs_aim_assist_targeting_result@@@Z
 void c_chud_update_user_data::compute_weapon_update(long weapon_index, long chud_definition_type, const s_aim_assist_targeting_result *aim_assist_targeting)
 {
-    unit_datum *weapon = (unit_datum *)object_get_and_verify_type(weapon_index, 8195);
+    weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
     s_chud_definition_weapon_state *update = &m_incoming_definition_infos[chud_definition_type].weapon_state;
     weapon_interface_state interface_state;
     weapon_build_weapon_interface_state(weapon_index, &interface_state);
     m_incoming_definition_infos[chud_definition_type].chud_definition_index =
-        TAG_GET('weap', weapon_definition, weapon->object.definition_index)
+        TAG_GET('weap', weapon_definition, weapon->definition_index)
             ->chud_interface.index;
     m_incoming_definition_infos[chud_definition_type].weapon_index = weapon_index;
     update->heat = interface_state.heat;
@@ -4195,8 +4196,8 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
         study_autoaim(player->unit_index);
         if (equipment_index != -1)
         {
-            unit_datum *equipment = OBJECT_GET(equipment_index, unit_datum, _object_mask_unit);
-            long hud_interface_index = ((equipment_definition *)tag_get('eqip', equipment->object.definition_index))->chud_reference_index;
+            equipment_datum *equipment = OBJECT_GET(equipment_index, equipment_datum, _object_mask_equipment);
+            long hud_interface_index = ((equipment_definition *)tag_get('eqip', equipment->item.object.definition_index))->chud_reference_index;
             chud_definition_set(&m_incoming_definition_infos[7], hud_interface_index);
         }
         // match: 0x13daa8: qualifying the guard read keeps the parent lookup load in r8 at 0x12e018 after the seat check.
@@ -4286,7 +4287,7 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
     {
         long game_engine_index = game_engine_globals->game_engine_index;
         const bool has_teams = !chud_game_engine_index_out_of_range(game_engine_index)
-            && game_engines[game_engine_index] && (game_engine_globals->flags & 8) != 0;
+            && game_engines[game_engine_index] && (game_engine_globals->flags & FLAG(_game_engine_variant_has_teams_bit)) != 0;
         if (has_teams)
             active_flags[0] |= FLAG(_chud_game_state_multiplayer_team);
         else
@@ -4606,7 +4607,7 @@ extern "C" void chud_cortana_effect_begin_frame(c_chud_cortana_effect *effect, l
         effect->set_constants(effect->m_effect_blend, x, y);
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)17);
         c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)0);
-        c_rasterizer::clear(15, 0, 1.0f, 0);
+        c_rasterizer::clear(c_rasterizer::_clear_target, 0, 1.0f, 0);
         if (g_rasterizer_alpha_blend_mode != 3) {
             g_rasterizer_alpha_blend_mode = 3;
             D3DDevice *device = g_rasterizer_device;

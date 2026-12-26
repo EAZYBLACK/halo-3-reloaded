@@ -53,13 +53,13 @@ long c_simulation_juggernaut_engine_globals_definition::update_minimum_required_
 {
   unsigned int bits = update_data->update_mask;
   int value = global_update_minimum_required_bits(update_data) + 3;
-  if ((bits & 0x40) != 0 && value >= 14) {
+  if ((bits & FLAG(_simulation_juggernaut_update_juggernaut_bit)) != 0 && value >= 14) {
     value = 14;
   }
-  if ((bits & 0x80) != 0 && value >= 13) {
+  if ((bits & FLAG(_simulation_juggernaut_update_delay_bit)) != 0 && value >= 13) {
     value = 13;
   }
-  if ((bits & 0x100) != 0 && value >= 10) {
+  if ((bits & FLAG(_simulation_juggernaut_update_visited_zone_bit)) != 0 && value >= 10) {
     value = 10;
   }
   return value;
@@ -105,10 +105,12 @@ bool c_simulation_juggernaut_engine_globals_definition::entity_update_encode(boo
 {
     s_juggernaut_engine_state_data *state = (s_juggernaut_engine_state_data *)state_data;
     bool result = false;
-    if (global_update_encode(update_mask & 63, update_mask_written,
+    if (global_update_encode(update_mask & k_simulation_game_engine_update_mask, update_mask_written,
             (const s_game_engine_state_data *)state, packet, must_leave_space_bits + 3)) {
         c_entity_update_encode_helper helper;
-        if (helper.make_room_for_update(packet, must_leave_space_bits, 6, 3, update_mask & 0x1c0)) {
+        if (helper.make_room_for_update(packet, must_leave_space_bits, 6, 3,
+            update_mask & (FLAG(_simulation_juggernaut_update_juggernaut_bit) | FLAG(_simulation_juggernaut_update_delay_bit) |
+            FLAG(_simulation_juggernaut_update_visited_zone_bit)))) {
             if (helper.write_component_header(6, k_juggernaut_player_component_name))
                 packet->write_integer("juggernaut-player", state->juggernaut_absolute_player_index + 1, 5);
             helper.finish_component();

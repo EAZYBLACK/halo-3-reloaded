@@ -26,6 +26,13 @@ struct character_retreat_properties
     s_tag_reference backup_weapon_reference;
 };
 
+// bits of character_search_properties::flags
+enum
+{
+    _character_search_crouch_on_investigate_bit = 0,
+    _character_search_walk_on_pursuit_bit
+};
+
 struct character_search_properties
 {
     long flags;

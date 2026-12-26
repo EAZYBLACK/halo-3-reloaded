@@ -39,6 +39,7 @@
 #include "main/main_flag_state.h"
 #include "game/game_engine_sandbox_dependencies.h"
 #include "memory/data_absolute_index.h"
+#include "simulation/game_interface/simulation_game_engine_player_types.h"
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
 static __forceinline bool simulation_queue_global_events_is_distributed(const game_globals_storage *options)
@@ -263,13 +264,13 @@ void simulation_queue_player_event_apply(const s_simulation_queue_element *eleme
                     datum_absolute_index_to_index(tls_player_data(), absolute_target_index);
             else
                 player->dead_camera_target_player_index = -1;
-            simulation_action_game_engine_player_update((short)player_index, 0x8000);
+            simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_desired_respawn_bit));
         }
         else
         {
             bool active = packet.read_bool("active");
             player_datum *player = simulation_queue_player_get(players, player_index);
-            if ((long)(player->flags & 1) != active)
+            if ((long)(player->flags & FLAG(_player_active_in_game_bit)) != active)
             {
                 if (active)
                     player->flags |= FLAG(_player_active_in_game_bit);
@@ -277,7 +278,7 @@ void simulation_queue_player_event_apply(const s_simulation_queue_element *eleme
                     player->flags &= ~FLAG(_player_active_in_game_bit);
                 if (active)
                     game_engine_player_activated(player_index);
-                simulation_action_game_engine_player_update((short)player_index, 0x2000);
+                simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_active_in_game_bit));
             }
         }
     }

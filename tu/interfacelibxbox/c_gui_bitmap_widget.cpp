@@ -63,6 +63,7 @@ static const unsigned long k_extended_palette = 0x4000;
 static const unsigned long k_inactive_palette = 0x2000;
 #endif
 #include "interface/c_gui_list_item_widget.h"
+#include "interface/list_widget_definition.h"
 // @address 0x83f590 g_rasterizer_last_rectangles
 // @address 0x8545f0 g_rasterizer_surface_groups
 
@@ -147,7 +148,7 @@ s_runtime_core_widget_definition *c_gui_bitmap_widget::get_core_definition()
 real_rectangle2d *c_gui_bitmap_widget::get_current_bounds(real_rectangle2d *unanimated_bounds)
 {
     c_gui_widget::get_current_bounds(unanimated_bounds);
-    if (!(get_core_definition()->flags & 8))
+    if (!(get_core_definition()->flags & FLAG(s_list_widget_definition::_submenu_list_bit)))
     {
         const bitmap_data *bitmap = get_current_bitmap();
         if (bitmap != 0)
@@ -673,7 +674,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
                 shader_index = 63;
             }
         }
-        else if ((bool)(render_data->flags & 1))
+        else if ((bool)(render_data->flags & FLAG(s_gui_widget_render_data::_render_as_custom_storage_bitmap_bit)))
         {
             long bitmap_index = render_data->custom_storage_index;
             if (bitmap_index != NONE)

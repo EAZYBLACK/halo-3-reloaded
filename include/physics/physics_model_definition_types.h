@@ -107,6 +107,13 @@ struct s_physics_model_rigid_body;
 
 struct s_physics_model_node
 {
+    // bits of s_physics_model_node::flags
+    enum e_physics_model_node_flags
+    {
+        _does_not_animate_bit = 0,
+        k_physics_model_node_flag_count
+    };
+
     long name;
     unsigned short flags;
     short parent_node_index;

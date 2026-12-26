@@ -344,7 +344,7 @@ void player_appearance_encode(c_bitstream *packet, const s_player_appearance *ap
     player_colors_to_wire(wire, encoding_type == _player_configuration_encoding_type_full);
     appearance = &wire;
 #endif
-    packet->write_bool("appearance-flags", (appearance->flags & 1) != 0);
+    packet->write_bool("appearance-flags", (appearance->flags & FLAG(_female_voice_bit)) != 0);
     packet->write_integer("primary-color", appearance->change_color_index[0] + 1, 6);
     packet->write_integer("secondary-color", appearance->change_color_index[1] + 1, 6);
     packet->write_integer("tertiary-color", appearance->change_color_index[2] + 1, 6);

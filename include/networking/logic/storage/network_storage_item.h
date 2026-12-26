@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "shell/shell.h"
 #include "networking/logic/storage/network_storage_queue.h"
+#include "cseries/cseries.h"
 
 class c_network_storage_item_interface;
 
@@ -53,6 +54,13 @@ enum e_network_storage_item_state_bits
     _network_storage_item_state_modified_bit
 };
 
+// bits of c_network_storage_item_interface::m_online_action_flags
+enum e_network_storage_item_online_action_flags
+{
+    _network_storage_transmission_no_auto_retry_bit = 0,
+    _network_storage_transmission_no_defaults_on_download_error_bit
+};
+
 class c_network_storage_item_interface {
 public:
     s_network_storage_item_definition *m_definition;
@@ -68,7 +76,7 @@ public:
     s_network_storage_file_header *m_buffer;
     long m_buffer_size;
     __forceinline bool valid() const { return (short)m_type != 0; }
-    __forceinline bool ready() const { return valid() && (m_state_flags & 2) != 0; }
+    __forceinline bool ready() const { return valid() && (m_state_flags & FLAG(_network_storage_item_state_ready_bit)) != 0; }
     __forceinline short get_current_action() const { return m_current_action; }
     bool use_default_data_proc();
     short get_type(void) const { return m_type; }

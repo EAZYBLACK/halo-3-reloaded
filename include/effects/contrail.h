@@ -54,7 +54,7 @@ public:
     {
         return datum_get_absolute<c_contrail>(g_contrail_data_array, static_cast<unsigned short>(datum_index));
     }
-    __forceinline bool get_should_frame_advance() const { return (flags & 1) != 0; }
+    __forceinline bool get_should_frame_advance() const { return (flags & FLAG(_contrail_should_frame_advance_bit)) != 0; }
     __forceinline long get_next_sibling_index() const { return m_next_sibling_index; }
     __forceinline void set_should_frame_advance(bool should_frame_advance) { if (should_frame_advance) flags |= FLAG(_contrail_should_frame_advance_bit); else flags &= ~FLAG(_contrail_should_frame_advance_bit); }
     __forceinline void frame_advance(float delta_time);

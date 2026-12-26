@@ -192,7 +192,7 @@ static void reset() {
     def.detonation_sound=def.airborne_detonation_effect=def.ground_detonation_effect=def.super_detonation_effect={NONE};
     def.detonation_damage={31};
     p.definition_index=10;
-    p.object_type=scene.headers[round_id].object_type=3;
+    p.object_type=scene.headers[round_id].object_type=_object_type_projectile;
     p.damage_owner={shooter,7,1};
     p.location={9};
     p.simulation_collision_object_index=NONE;

@@ -84,7 +84,7 @@ void compute_task_file_upload_signatures(s_netdebug_upload_task *task)
 {
     unsigned long file_size = 0;
     bool success = true;
-    if (file_open(&task->file_to_upload, 1, &file_size))
+    if (file_open(&task->file_to_upload, FLAG(_permission_read_bit), &file_size))
     {
         file_size = 0;
         file_get_size(&task->file_to_upload, &file_size);

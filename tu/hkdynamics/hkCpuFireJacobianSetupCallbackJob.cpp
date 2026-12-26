@@ -30,12 +30,12 @@ phys_job_queue::job_status phys_single_thread_island_jobs::run_jacobian_callback
             in->m_body_b = phys_add_byte_offset(task->m_task_accums_base, ci->m_island_entities[1]->m_solver_data);
             in->m_transform_a = &ci->m_contact_constraint->get_entity_a()->get_collider()->get_transform();
             in->m_transform_b = &ci->m_contact_constraint->get_entity_b()->get_collider()->get_transform();
-            if (ci->m_callback_request & 1) {
+            if (ci->m_callback_request & phys_atom::ATOM_CALLBACK_NEW_CONTACT) {
                 phys_constraint_data *contact_constraint_data = ci->m_contact_constraint->get_chain_data();
                 phys_atom *atom = phys_world_constraint_util::get_terminal_atom(ci);
                 phys_simple_contact_fire_callbacks((phys_simple_contact_data *)contact_constraint_data, in, (phys_simple_contact_atom *)atom);
             }
-            if (ci->m_callback_request & 4) {
+            if (ci->m_callback_request & phys_atom::ATOM_CALLBACK_SETUP) {
                 phys_constraint_data *contact_constraint_data = ci->m_contact_constraint->get_chain_data();
                 contact_constraint_data->build_jacobian_callback(*in);
             }

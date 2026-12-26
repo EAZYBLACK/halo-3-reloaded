@@ -838,7 +838,7 @@ long c_director::player_get_next_player_with_a_unit(long avoid_player_index, lon
                 s_object_header_datum *header = (s_object_header_datum *)(headers + ((candidate_unit << 4) & 0xffff0));
 #endif
                 unsigned short object_flags = ((const biped_datum *)header->datum)->biped.flags;
-                if (header->object_type != 0 || (bool)((object_flags >> 4) & 1) == 0) {
+                if (header->object_type != 0 || (bool)((object_flags >> _biped_falling_to_his_death_bit) & 1) == 0) {
                     if (player_index == always_player_index)
                         accept = true;
                     else if (player_index != avoid_player_index && (!match_alive_unit || unit_index != -1) &&
@@ -918,7 +918,7 @@ extern "C" void director_initialize_for_saved_game(void)
                 long absolute_index = player_index & 0xffff;
                 if (absolute_index < players->count) {
                     player_datum *player = (player_datum *)(players->data + players->size * absolute_index);
-                    if (player->identifier != 0 && player->identifier == (player_index >> 16) && (player->flags & 2) == 0)
+                    if (player->identifier != 0 && player->identifier == (player_index >> 16) && (player->flags & FLAG(_player_left_game_bit)) == 0)
                         director_set_watched_player(director, player_index);
                 }
             }
@@ -1135,7 +1135,7 @@ void c_director::update(float dt)
             player_index = ((s_player_mapping_globals *)*(void **)&player_mapping_globals)->output_user_player_mapping[m_user_index];
         director_set_watched_player(this, player_index);
     }
-    if ((command.flags & 1) != 0) {
+    if ((command.flags & FLAG(_observer_command_valid_bit)) != 0) {
         if (m_change_camera_pause > 0.0f) {
             if (camera->get_type() == _camera_mode_first_person && m_change_camera_pause < 0.2f) {
                 m_change_camera_pause = 0.0f;

@@ -206,7 +206,7 @@ void c_combat_range::add_actor(long actor_index)
         return;
     }
     float bounds[2];
-    if ((!properties || !(properties->flags & 0x100)) && actor_get_weapon_bounds(actor_index, 0, &bounds[0], &bounds[1], 0)) {
+    if ((!properties || !(properties->flags & FLAG(_character_general_leader_independent_bit))) && actor_get_weapon_bounds(actor_index, 0, &bounds[0], &bounds[1], 0)) {
         float maximum = 4.0f;
         if (properties && properties->combat_max_dist_from_leader > 0.0f)
             maximum = properties->combat_max_dist_from_leader;
@@ -242,7 +242,7 @@ bool c_combat_range::place_actor(long actor_index)
         float minimum = m_weapon_range_min;
         float spread = m_weapon_range_max - minimum;
         float range_scale = 1.0f;
-        if (m_follower_count > 0 && actor->root_vehicle_index == -1 && (!properties || !(properties->flags & 0x100))) {
+        if (m_follower_count > 0 && actor->root_vehicle_index == -1 && (!properties || !(properties->flags & FLAG(_character_general_leader_independent_bit)))) {
             switch (standing) {
             case 0:
                 break;

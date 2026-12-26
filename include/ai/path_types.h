@@ -6,6 +6,7 @@
 #include "ai/ai_point3d.h"
 #include "ai/hint_ref.h"
 #include "ai/sector_ref.h"
+#include "cseries/cseries.h"
 
 struct path_input
 {
@@ -84,6 +85,10 @@ enum
     _sector_rail,
     _sector_user
 };
+
+// which way a sector faces
+const unsigned long k_sector_wall_mask = FLAG(_sector_wall_north) | FLAG(_sector_wall_south) | FLAG(_sector_wall_east) | FLAG(_sector_wall_west);
+const unsigned long k_sector_direction_mask = FLAG(_sector_floor) | FLAG(_sector_ceiling) | k_sector_wall_mask;
 
 // Traversal scratch links built per sector by build_path_links_for_sector.
 struct path_link

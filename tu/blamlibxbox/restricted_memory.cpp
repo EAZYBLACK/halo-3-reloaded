@@ -14,6 +14,7 @@
 #include "cache/restricted_memory_copy.h"
 #include "cseries/pointer_utilities.h"
 #include "cache/restricted_memory_regions.h"
+#include "cseries/cseries.h"
 
 // @address 0x946a8 ?internal_critical_section_enter@@YAXJ@Z
 
@@ -81,7 +82,7 @@ void c_restricted_memory::add_mirror(c_restricted_section *mirror_section)
 // @address 0x1e5560 ?uninitialize@c_restricted_memory@@AAAXXZ
 void c_restricted_memory::uninitialize()
 {
-  if ((m_internal_flags & 1) != 0) {
+  if ((m_internal_flags & FLAG(_initialized)) != 0) {
     m_primary_section = 0;
     if (m_primary_backup_memory) {
       VirtualFree(m_primary_backup_memory, m_subsection_size, 0x8000);

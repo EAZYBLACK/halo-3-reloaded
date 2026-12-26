@@ -44,7 +44,7 @@ long c_simulation_vip_engine_globals_definition::update_minimum_required_bits(co
             minimum_bits = player_bits > minimum_bits ? minimum_bits : player_bits;
         }
     }
-    if ((flags & 0x10000000) != 0) {
+    if ((flags & FLAG(_simulation_vip_update_defending_team_index)) != 0) {
         long vip_bits = 33;
         minimum_bits = vip_bits > minimum_bits ? minimum_bits : vip_bits;
     }
@@ -113,7 +113,7 @@ bool c_simulation_vip_engine_globals_definition::entity_update_encode(bool initi
 {
     const s_vip_engine_state_data *state = (const s_vip_engine_state_data *)state_data;
     bool result = false;
-    unsigned long global_update_mask = update_mask & 63;
+    unsigned long global_update_mask = update_mask & k_simulation_game_engine_update_mask;
     long global_maximum_bits = must_leave_space_bits + 23;
     if (global_update_encode(global_update_mask, update_mask_written,
         (const s_game_engine_state_data *)state, packet, global_maximum_bits))

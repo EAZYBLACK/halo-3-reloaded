@@ -95,7 +95,7 @@ long get_bsp_surface_count(const collision_bsp *bsp)
 {
   long result = bsp->surfaces.count;
   for (long i = bsp->surfaces.count - 1; i >= 0; i--) {
-    if (!(((const collision_surface *)bsp->surfaces.address)[i].flags & 0x10))
+    if (!(((const collision_surface *)bsp->surfaces.address)[i].flags & FLAG(_collision_surface_invalid_bit)))
       break;
     result--;
   }
@@ -775,7 +775,7 @@ unsigned int c_environment_surface_shape::getNextKey(unsigned int old_key) const
                     &((structure_instanced_geometry_instance *)structure->instanced_geometry_instances.address)[index + 1];
                 const structure_instanced_geometry_definition *definition = &definitions[instance->definition_block_index];
                 if (definition->bsp.surfaces.count != 0 && definition->mopp_codes.count != 0 && instance->bsp_physics.count() != 0 &&
-                    !(instance->flags & 2)) {
+                    !(instance->flags & FLAG(_instanced_geometry_render_only_bit))) {
                     return shape_key_from_values(index + 1, 0, 2);
                 }
             }

@@ -46,13 +46,13 @@ static __forceinline c_player_profile_interface *get_player_profile_interface(c_
     return screen->get_player_profile_interface();
 }
 static __forceinline bool get_async_io_busy(const c_player_profile_interface *profile) {
-    return (profile->m_flags & 0x100) != 0;
+    return (profile->m_flags & FLAG(c_player_profile_interface::_settings_io_busy_bit)) != 0;
 }
 static __forceinline s_emblem_info get_emblem_info(const c_player_profile_interface *profile) {
     return profile->m_appearance.emblem_info;
 }
 static __forceinline bool emblem_foreground_is_alternate(const s_emblem_info *info) {
-    bool result = (info->emblem_info_flags & 1) != 0;
+    bool result = (info->emblem_info_flags & FLAG(_emblem_info_flag_alternate_foreground_channel_off)) != 0;
     return result;
 }
 static __forceinline void emblem_foreground_set_alternate(s_emblem_info *info, bool alternate) {

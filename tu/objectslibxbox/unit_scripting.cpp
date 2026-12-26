@@ -175,7 +175,7 @@ void unit_scripting_doesnt_drop_items(long object_list_index)
     if (object_index != -1) {
         reference = iterator;
         do {
-            unit_datum *object = (unit_datum *)object_try_and_get_and_verify_type(object_index, 0x1003);
+            unit_datum *object = (unit_datum *)object_try_and_get_and_verify_type(object_index, _object_mask_unit);
             if (object)
                 object->unit.unit_flags |= FLAG(_unit_doesnt_drop_items_bit);
             object_index = object_list_get_next(object_list_index, &reference);
@@ -254,7 +254,7 @@ bool unit_scripting_vehicle_test_seat(long unit_index, long seat_name_id, long c
  bool result = false;
  if (unit_index != -1 && child_index != -1) {
   void *vehicle = object_try_and_get_and_verify_type(unit_index,0x1003);
-  unit_datum *unit = (unit_datum *)object_get_and_verify_type(child_index,0x1003);
+  unit_datum *unit = (unit_datum *)object_get_and_verify_type(child_index,_object_mask_unit);
   if (vehicle) {
    unit_seat_source seats[64];
    short seat_count = 0;
@@ -299,7 +299,7 @@ bool unit_scripting_vehicle_test_seat_list(long parent_unit_index, long seat_nam
             if (seat_name_id == 0 || seat_name_id == -1 || seat_name_id == seat->label) {
                 c_object_iterator<unit_datum> iterator;
                 bool found = false;
-                iterator.begin(0x1003, 0);
+                iterator.begin(_object_mask_unit, 0);
                 while (iterator.next()) {
                     if (iterator.get_datum()->object.parent_object_index == object_index && iterator.get_datum()->unit.parent_seat_index == local_index) {
                         found = true;

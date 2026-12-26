@@ -32,6 +32,7 @@
 #include "game/game_engine_traits.h"
 #include "game/game_engine_king_variant.h"
 #include "game/game_engine_territories_variant.h"
+#include "cseries/cseries.h"
 
 void c_game_engine_king_variant::validate()
 {
@@ -88,7 +89,7 @@ void c_game_engine_king_variant::set(const s_game_engine_king_variant_definition
         m_team_scoring_method = (short)team_scoring;
     else
         m_team_scoring_method = _team_scoring_method_sum;
-    m_flags.set(_king_opaque_hill, (definition->flags & 1) != 0);
+    m_flags.set(_king_opaque_hill, (definition->flags & FLAG(_king_opaque_hill)) != 0);
     short score_to_win = definition->score_to_win;
     if (score_to_win < 0 || score_to_win > 1000)
         score_to_win = 100;

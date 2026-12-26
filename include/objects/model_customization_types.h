@@ -4,6 +4,14 @@
 #include "tag_files/tag_types.h"
 #include "objects/object_placement.h"
 
+// bits of s_multiplayer_customized_model_selection::flags
+enum e_model_customization_flags
+{
+    _model_customization_flag_initially_locked = 0,
+    _model_customization_flag_initially_hidden,
+    k_model_customization_flags_count
+};
+
 // The customization tag's character -> region -> permutation -> override hierarchy.
 // c_player_profile.cpp and start_menu_settings_appearance_model.cpp also read the
 // permutation's name, description, flags and unlockable at +0, +4, +8 and +0xc.

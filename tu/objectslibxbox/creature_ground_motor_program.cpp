@@ -165,7 +165,7 @@ bool infect_task_interrupted(long mover_index, c_motor_task *motor_task)
       TAG_GET('bipd', biped_definition, target->object.definition_index);
   if (definition->reanimation_character.index == -1)
     return true;
-  motor_task_interrupt(task_object_index, 15, 0);
+  motor_task_interrupt(task_object_index, _motor_resource_mask_all, 0);
   c_motor_request request;
   request.set_force(false);
   request.m_action = _action_none;
@@ -259,7 +259,7 @@ bool creature_move_update_jumping(long creature_index)
   bool result = false;
   creature_datum *creature = creature_ground_motor_program_get(creature_index);
   real_vector3d velocity;
-  if ((creature->creature.control_data.control_flags & 16) != 0 && !creature_ground_motor_program_airborne(creature) &&
+  if ((creature->creature.control_data.control_flags & FLAG(_creature_control_action_jump_bit)) != 0 && !creature_ground_motor_program_airborne(creature) &&
       creature->creature.ai_state_type != -1 &&
       (unsigned char)creature_ground_motor_program_ai_creature_aim_jump(creature_index, &velocity) != 0)
   {
@@ -283,7 +283,7 @@ bool creature_ground_activate(long creature_index)
   c_creature_ground_state *motor_state = creature_ground_motor_program_motor_state(creature);
   creature_ground_motor_program_set_airborne(creature->creature.flags);
   creature->creature.physics.set_mode(c_character_physics_component::_mode_ground);
-  motor_task_set_mode_and_state(creature_index, _motor_task_default, _action_none, 1, 1, 0.0f, 1, 2, 31, false);
+  motor_task_set_mode_and_state(creature_index, _motor_task_default, _action_none, 1, 1, 0.0f, _motor_resource_mask_state, FLAG(_allow_default_state), k_animation_playback_looping_flags, false);
   motor_state->allow_movement_animation = false;
   motor_state->airborne_ticks = 0;
   motor_state->off_ground_ticks = 0;
@@ -386,7 +386,7 @@ e_motor_program creature_ground_move(long creature_index, c_motor_request *reque
     {
       if (creature_ground_motor_program_airborne(creature))
       {
-        if (!(output.flags & 1))
+        if (!(output.flags & FLAG(s_character_physics_move_output_datum::_no_contact_with_ground_bit)))
         {
           float duration = creature_ground_motor_program_airborne_duration(definition);
           if (creature_ground_motor_program_ticks_to_seconds(motor_state->airborne_ticks) > duration)
@@ -395,7 +395,7 @@ e_motor_program creature_ground_move(long creature_index, c_motor_request *reque
       }
       else if (jumping)
         creature_ground_motor_program_set_airborne(creature->creature.flags, true);
-      else if (output.flags & 1)
+      else if (output.flags & FLAG(s_character_physics_move_output_datum::_no_contact_with_ground_bit))
       {
         float duration = creature_ground_motor_program_airborne_duration(definition);
         motor_state->off_ground_ticks = (unsigned char)MIN(motor_state->off_ground_ticks + 1, 254);
@@ -432,14 +432,14 @@ static __forceinline bool creature_ground_update_control(long object_index, s_an
   {
     animation_control->mode_desired = creature->creature.control_data.animation_mode;
     animation_control->state_desired = creature->creature.control_data.animation_state;
-    if (creature->creature.control_data.control_flags & 1)
+    if (creature->creature.control_data.control_flags & FLAG(_creature_control_action_initiate_bit))
     {
       creature->creature.flags |= FLAG(_creature_action_playing_bit);
     }
     else
     {
       bool marker_active = (creature->creature.flags >> _creature_action_playing_bit) & 1;
-      if (marker_active && (creature->creature.control_data.control_flags & 4) == 0)
+      if (marker_active && (creature->creature.control_data.control_flags & FLAG(_creature_control_action_override_bit)) == 0)
         animation_control->state_desired = animation->get_state_name();
       else
         motor_state->allow_movement_animation = true;
@@ -471,7 +471,7 @@ bool creature_ground_update(long creature_index, s_animation_control_data *anima
     s_animation_state_change_settings settings;
     s_state_changes_requested requested;
     motor_animation_build_state_change_settings_from_control_data(creature_index, &control, &requested, &settings);
-    result = (0 != motor_task_execute_state_change_settings(creature_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
+    result = (0 != motor_task_execute_state_change_settings(creature_index, _motor_task_default, _action_none, &settings, _motor_resource_mask_state, control.state_is_urgent)) | result;
   }
   return result;
 }

@@ -58,6 +58,11 @@
 #include "memory/datum_index.h"
 #include "objects/damage_reporting_types.h"
 #include "game/game_achievements_types.h"
+#include "game/director_perspective_types.h"
+#include "game/game_engine_base_variant.h"
+#include "networking/simulation/simulation_game_engine_globals.h"
+#include "simulation/game_interface/simulation_game_engine_player_types.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 
 // @address 0x33bfc global_invalid_dead_point
 
@@ -351,7 +356,7 @@ void game_engine_setup_player_for_respawn(long player_index)
     long minimum_ticks = game_seconds_to_ticks_round(1.0f);
     long earliest_ticks = player->respawn_penalty > minimum_ticks ? player->respawn_penalty : minimum_ticks;
     long ticks = player->respawn_penalty + respawn_ticks > minimum_ticks ? player->respawn_penalty + respawn_ticks : minimum_ticks;
-    if (game_engine_has_teams() && (notifications_current_game_variant()->respawn_option_flags & 1) != 0)
+    if (game_engine_has_teams() && (notifications_current_game_variant()->respawn_option_flags & FLAG(c_game_engine_respawn_options::_inherit_respawn_time_bit)) != 0)
         ticks = notifications_inherit_respawn_ticks(player_index, ticks, earliest_ticks);
     if (notifications_current_game_variant()->respawn_growth_seconds == 0)
         player->respawn_penalty = 0;
@@ -365,7 +370,7 @@ void game_engine_setup_player_for_respawn(long player_index)
         waypoint->last_living_location_valid = false;
         waypoint->last_living_location = global_invalid_dead_point;
     }
-    ::simulation_action_game_engine_player_update((short)player_index, 1);
+    ::simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_respawn_timer_and_dead_location_bit));
     if (!notifications_game_is_predicted())
     {
         long time = game_time_get();
@@ -470,7 +475,7 @@ void game_engine_player_rejoined(long player_index)
 extern "C" void game_engine_user_has_new_unit_index(long user_index, long unit_index)
 {
     if (!game_is_playback() &&
-        ((1u << ((s_director_globals *)g_director_globals)->director_info[user_index].perspective) & 3) &&
+        ((1u << ((s_director_globals *)g_director_globals)->director_info[user_index].perspective) & (FLAG(_director_perspective_first_person) | FLAG(_director_perspective_third_person))) &&
         unit_index != -1) {
         ((s_game_engine_globals *)game_engine_globals)->fade_to_black_amount[user_index] = 1.0f;
         ((s_game_engine_globals *)game_engine_globals)->fade_to_black_cache_latch |= 1 << user_index;
@@ -535,7 +540,7 @@ void game_engine_multiplayer_weapon_register(long weapon_index, short multiplaye
             s_multiplayer_weapon_tracker *tracker = notifications_multiplayer_weapon_tracker_get(tracker_index);
             weapon->weapon_flags.set(_weapon_multiplayer_tracking_bit, true);
             weapon->multiplayer_weapon_identifier = multiplayer_weapon_identifier;
-            ::simulation_action_object_update(weapon_index, 0x80000);
+            ::simulation_action_object_update(weapon_index, FLAG(_simulation_weapon_update_multiplayer_weapon_identifier_bit));
             tracker->weapon_index = weapon_index;
             tracker->multiplayer_weapon_identifier = multiplayer_weapon_identifier;
             tracker->owner_unit_index = -1;
@@ -562,7 +567,7 @@ void game_engine_multiplayer_weapon_deregister(long weapon_index)
         engine->multiplayer_weapon_deregister(weapon_index);
         weapon->weapon_flags.set(_weapon_multiplayer_tracking_bit, false);
         weapon->multiplayer_weapon_identifier = -1;
-        ::simulation_action_object_update(weapon_index, 0x80000);
+        ::simulation_action_object_update(weapon_index, FLAG(_simulation_weapon_update_multiplayer_weapon_identifier_bit));
         long tracker_index = tracker - &((s_game_engine_globals *)game_engine_globals)->multiplayer_weapons[0];
         if (tracker_index < (long)((s_game_engine_globals *)game_engine_globals)->multiplayer_weapon_count - 1)
         {
@@ -648,7 +653,7 @@ void game_engine_player_left(long player_index)
         event.cause_team_index = notification_prepare_player_get(player_index)->configuration.host.team;
         game_engine_handle_event(&event, false);
         game_results_notify_player_indices_changed();
-        ::simulation_action_game_engine_player_update((short)player_index, 0x2000);
+        ::simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_active_in_game_bit));
     }
 }
 
@@ -719,7 +724,7 @@ void game_engine_player_added(long player_index)
         {
             player_datum *player = notification_prepare_player_get(player_index);
             player->remaining_lives = notifications_current_game_variant()->lives_per_round;
-            ::simulation_action_game_engine_player_update((short)absolute_player_index, 0x200);
+            ::simulation_action_game_engine_player_update((short)absolute_player_index, FLAG(_simulation_game_engine_player_update_lives_remaining_bit));
         }
         long user_index = -1;
         do
@@ -810,7 +815,7 @@ static __forceinline bool notifications_kill_use_shared_life(e_game_team team)
     {
         result = true;
         ((s_game_engine_globals *)game_engine_globals)->shared_team_lives[team]--;
-        simulation_action_game_engine_globals_update(2);
+        simulation_action_game_engine_globals_update(FLAG(_simulation_game_engine_update_team_shared_lives_bit));
     }
     return result;
 }
@@ -869,12 +874,12 @@ extern "C" void game_engine_player_killed(long killing_player_index,
             if (notifications_kill_use_shared_life((e_game_team)victim_player->configuration.host.team))
                 ++victim_player->remaining_lives;
         }
-        simulation_action_game_engine_player_update(victim_absolute_index, 0x200);
+        simulation_action_game_engine_player_update(victim_absolute_index, FLAG(_simulation_game_engine_player_update_lives_remaining_bit));
     }
     game_engine_setup_player_for_respawn(dead_player_index);
     if (damage_type != 58)
     {
-        if (victim_player->flags & 2)
+        if (victim_player->flags & FLAG(_player_left_game_bit))
             message = 11;
         else if (killing_player_index == -1)
         {

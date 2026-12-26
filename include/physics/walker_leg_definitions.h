@@ -8,6 +8,13 @@
 
 struct s_walker_physics_leg
 {
+    // bits of s_walker_physics_leg::flags
+    enum e_flag
+    {
+        _flag_physically_constrained_plant_bit = 0,
+        k_flag_count
+    };
+
     signed char leg_group;
     signed char leg_side;
     signed char leg_side_order;

@@ -39,7 +39,7 @@ struct s_storage_block_version15
 {
     long version;
     bool controller_look_inverted;
-    bool controller_vibration_disabled;
+    bool controller_flight_stick_aircraft_controls;
     bool controller_auto_center_look;
     bool controller_crouch_lock_enabled;
     unsigned char button_preset;
@@ -445,8 +445,8 @@ void initialize_saved_game_block_from_profile_interface(const c_player_profile_i
 {
     memset(block, 0, sizeof(*block));
     block->version = 15;
-    block->controller_look_inverted = (bool)(profile->m_flags & 1);
-    block->controller_vibration_disabled = (bool)(_rotl(profile->m_flags, 32 - c_player_profile_interface::_flight_stick_aircraft_controls_bit) & 1);
+    block->controller_look_inverted = (bool)(profile->m_flags & FLAG(c_player_profile_interface::_look_inverted_bit));
+    block->controller_flight_stick_aircraft_controls = (bool)(_rotl(profile->m_flags, 32 - c_player_profile_interface::_flight_stick_aircraft_controls_bit) & 1);
     block->controller_auto_center_look = (bool)(_rotl(profile->m_flags, 32 - c_player_profile_interface::_auto_center_look_bit) & 1);
     block->controller_crouch_lock_enabled = (bool)(_rotl(profile->m_flags, 32 - c_player_profile_interface::_crouch_lock_bit) & 1);
     block->button_preset = (unsigned char)profile->m_controls.button_preset;
@@ -614,9 +614,9 @@ void player_profile_interface_apply_storage_blocks(c_player_profile_interface *p
 void initialize_interface_with_xenon_global_gamercard_settings(const s_storage_block_version15 *block, c_player_profile_interface *profile)
 {
     profile->set_controller_look_inverted(block->controller_look_inverted, false);
-    bool vibration_disabled = block->controller_vibration_disabled;
+    bool flight_stick_aircraft_controls = block->controller_flight_stick_aircraft_controls;
     profile->dirty_or_from_gamercard(false);
-    if (vibration_disabled)
+    if (flight_stick_aircraft_controls)
         profile->m_flags |= FLAG(c_player_profile_interface::_flight_stick_aircraft_controls_bit);
     else
         profile->m_flags &= ~FLAG(c_player_profile_interface::_flight_stick_aircraft_controls_bit);

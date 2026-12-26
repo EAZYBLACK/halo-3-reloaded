@@ -8,6 +8,15 @@
 
 // Global user-interface state, including the datasource registry.
 struct s_user_interface_globals {
+    // bits of s_user_interface_globals::flags
+    enum e_ui_global_flags
+    {
+        _render_title_safe_bounds_bit = 0,
+        _display_element_bounds_bit,
+        _bad_download_bit,
+        _defer_storage_device_selector_ui_bit
+    };
+
     c_synchronized_long flags;
     c_synchronized_long m_reload_from_persistent_storage_controller_at_next_map_load;
     c_synchronized_long m_current_milliseconds;

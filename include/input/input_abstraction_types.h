@@ -57,7 +57,7 @@ public:
 
     void unlock() { m_button_locked_index = -1; }
     __forceinline void latch() { m_flags |= FLAG(_abstract_button_latch_bit); }
-    __forceinline bool latched() const { return (m_flags & 1) != 0; }
+    __forceinline bool latched() const { return (m_flags & FLAG(_abstract_button_latch_bit)) != 0; }
     __forceinline void set_latch_bit(bool latch)
     {
         if (latch)

@@ -132,6 +132,7 @@ class c_game_results;
 #include "tag_files/tag_groups.h"
 #include <new>
 #include "interface/gui_screens/campaign/gui_screen_campaign_options.h"
+#include "interface/bitmap_widget_definition.h"
 
 class c_font_cache_base;
 
@@ -876,7 +877,7 @@ void c_gui_player_select_screen_widget::update_render_state(unsigned long curren
 bool c_gui_player_select_screen_widget::try_and_get_render_data_emblem_info(c_gui_widget *bitmap_widget, s_emblem_info *emblem_info)
 {
     bool result = false;
-    if ((_rotl(static_cast<c_gui_bitmap_widget *>(bitmap_widget)->m_definition.flags, 27) & 1) != 0)
+    if ((_rotl(static_cast<c_gui_bitmap_widget *>(bitmap_widget)->m_definition.flags, 32 - s_bitmap_widget_definition::_render_as_player_emblem_bit) & 1) != 0)
     {
         const c_game_results *results = user_interface_networking_get_final_game_results();
         const s_player_configuration *configuration = 0;

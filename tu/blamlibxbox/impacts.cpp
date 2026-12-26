@@ -87,7 +87,6 @@ enum e_impact_sound_scale_type {
     _impact_sound_scale_type_dynamic_on_dynamic = 2,
     _impact_sound_scale_type_default = 3
 };
-enum e_game_sound_impulse_additional_override_bit { _game_sound_impulse_override_playback_bit };
 // @address 0x117090 ?passes_the_character_test@c_impact@@SA_NJJPBTreal_point3d@@PBTreal_vector3d@@@Z
 // @address 0x233d00 ?__tls_set_g_game_allegiance_globals_allocator@@YAXPAX@Z
 // @address 0x1fca48 ?data_delete_all@@YAXPAUs_data_array@@@Z
@@ -1094,9 +1093,9 @@ static __forceinline const _object_definition *impacts_get_sweetener_definition(
 static __forceinline void impacts_set_dynamic_pair_flag(c_impact *impact, bool enabled)
 {
     if (enabled)
-        impact->m_flags |= 2;
+        impact->m_flags |= FLAG(c_impact::_flag_havok_component_b_is_dominant_bit);
     else
-        impact->m_flags &= ~2;
+        impact->m_flags &= ~FLAG(c_impact::_flag_havok_component_b_is_dominant_bit);
 }
 static __forceinline void impacts_set_materials(c_impact *impact, const c_impact::s_contact_description *description)
 {
@@ -1193,8 +1192,8 @@ e_impact_sound_scale_type get_impact_sound_scale_type(long friction_point_index,
     for (;;) {
     if (friction_point_index == -1) {
         long type_mask = 1 << object_header_get(object_index_a)->object_type;
-        if (type_mask & 0x801) { result = _impact_sound_scale_type_character; break; }
-        if (type_mask & 2) { result = _impact_sound_scale_type_vehicle; break; }
+        if (type_mask & (_object_mask_biped | _object_mask_creature)) { result = _impact_sound_scale_type_character; break; }
+        if (type_mask & _object_mask_vehicle) { result = _impact_sound_scale_type_vehicle; break; }
     }
     if (object_index_a != -1 && object_index_b != -1) {
         object_datum *object_a = ((object_datum *)object_get_and_verify_type(object_index_a, -1));
@@ -1924,7 +1923,7 @@ extern "C" void havok_entity_post_update(const phys_world_object *entity)
         if (update_constraint_impacts && havok_component_is_active(component))
             impacts_create_constraint_impacts_for_havok_component(component->m_object_index);
     }
-    if ((component->m_flags & 1))
+    if ((component->m_flags & FLAG(c_havok_component::_records_contact_points_bit)))
     {
         for (c_havok_contact_point_iterator iterator(component->m_object_index, true); iterator.valid(); iterator.next())
         {

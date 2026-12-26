@@ -58,6 +58,13 @@ typedef char character_movement_throttle_scale_offset[(offsetof(character_moveme
 
 typedef char character_movement_walk_distance_offset[(offsetof(character_movement_properties, walk_distance) == 0x28) ? 1 : -1];
 
+// bits of character_charge_properties::flags
+enum
+{
+    _character_charge_offhand_melee_bit = 0,
+    _character_charge_berserk_when_charge_bit
+};
+
 struct character_charge_properties
 {
     long flags;

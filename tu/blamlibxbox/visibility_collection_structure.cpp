@@ -207,7 +207,7 @@ static __forceinline const s_render_geometry *visibility_collection_structure_re
 void c_visibility_collection::collect_structure_elements_from_regions()
 {
     structure_instanced_geometry_marker_begin();
-    if ((m_input->flags & 16) == 0) {
+    if ((m_input->flags & FLAG(_visibility_collection_ignore_structure_bit)) == 0) {
         short region_index = 0;
         if (m_input->region.cluster_count > 0) {
             s_visible_items &items = c_visible_items::get_global_items();
@@ -265,7 +265,7 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                                                     sphere_is_visible(&geometry_instance->world_bounding_sphere_center,
                                                     geometry_instance->world_bounding_sphere_radius, region_index, false, &fully_contained, &lit,
                                                     &shadow_casting);
-                                                if (visible || (m_input->flags & 64) != 0) {
+                                                if (visible || (m_input->flags & FLAG(_visibility_collection_use_pvs_visibility)) != 0) {
                                                     float alpha = compute_instance_alpha(geometry_instance, bsp_index);
                                                     if (alpha > 0.0f) {
                                                         long instance_entry_index = items.instances.add();
@@ -278,7 +278,9 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                                                                         fully_contained = true;
                                                                     }
                                                                 }
-                                                                visible_instance->flags = (lit ? 1 : 0) | (shadow_casting ? 2 : 0) | (fully_contained ? 4 : 0);
+                                                                visible_instance->flags = (lit ? FLAG(_visible_item_lit_bit) : 0) |
+                                                                    (shadow_casting ? FLAG(_visible_item_shadow_casting_bit) : 0) |
+                                                                    (fully_contained ? FLAG(_visible_item_fully_visible_bit) : 0);
                                                                 visible_instance->structure_bsp_instance_index = current_index;
                                                                 visible_instance->structure_bsp_index = (short)bsp_index;
                                                                 visible_instance->region_cluster_bitvector_start_index = bitvector_index;
@@ -296,7 +298,7 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                                                 int found_index;
                                                 if (structure_instanced_geometry_mark_get_user_data(bsp_index, current_index, &found_index)) {
                                                     s_visible_instances *marked_instance = &items.instances[found_index];
-                                                    if (!(marked_instance->flags & 4))
+                                                    if (!(marked_instance->flags & FLAG(_visible_item_fully_visible_bit)))
                                                         visibility_collection_structure_region_bitvector_add_index(
                                                             marked_instance->region_cluster_bitvector_start_index, region_index);
                                                 }
@@ -337,7 +339,7 @@ void c_visibility_collection::generate_structure_visible_subparts()
         for (long i = first; i < end; ++i)
         {
             s_visible_instances *instance = &items.instances[i];
-            if (!(instance->flags & 4))
+            if (!(instance->flags & FLAG(_visible_item_fully_visible_bit)))
             {
                 structure_bsp *bsp = visibility_collection_structure_region_bsp_get(instance->structure_bsp_index);
                 structure_instanced_geometry_instance *definition =
@@ -392,7 +394,7 @@ void c_visibility_collection::generate_cluster_visible_parts(s_visible_clusters 
             long raw1_size = *(const int *)(raw1 + 0x24);
             mopp_code_storage.m_data.m_data = (unsigned char *)(raw1 + 0x30);
             mopp_code_storage.m_data.m_size = (int)raw1_size;
-            mopp_code_storage.m_data.m_capacity_and_flags = (int)raw1_size | (int)0x80000000u;
+            mopp_code_storage.m_data.m_capacity_and_flags = (int)raw1_size | (int)PHYS_ARRAY_DONT_DEALLOCATE_FLAG;
             mopp_code_storage.m_build_type = (phys_bvh_bytecode::bvh_build_kind)*(const signed char *)(raw1 + 0x2c);
             mopp_code = &mopp_code_storage;
         }

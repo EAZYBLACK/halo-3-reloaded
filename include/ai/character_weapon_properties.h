@@ -17,6 +17,14 @@ enum
     _weapon_properties_aim_at_feet
 };
 
+// bits of character_weapon_properties::flags
+enum
+{
+    _character_weapon_burst_inhibits_movement_bit = 0,
+    _character_weapon_crouch_to_shoot_bit,
+    _character_weapon_use_extended_safe_to_save_range_bit
+};
+
 struct character_weapon_properties
 {
     unsigned long flags;

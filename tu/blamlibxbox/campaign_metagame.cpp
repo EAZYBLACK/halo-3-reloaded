@@ -85,6 +85,8 @@
 
 #include "objects/object_datum.h"
 #include "units/unit_types.h"
+#include "game/game_skull_types.h"
+#include "game/game_state_procs_types.h"
 
 extern "C" {
 // @address 0x8097a0 g_campaign_metagame_runtime_globals_secondary
@@ -109,7 +111,7 @@ struct e_game_results_damage_type_description;
 #include "units/unit_definitions.h"
 #include "ai/character_definitions.h"
 #include "creatures/creature_definitions.h"
-#include "items/projectile_definitions.h"
+#include "objects/crate_definitions.h"
 #include "creatures/creature_datum.h"
 #include "game/player_iterator.h"
 #include "ai/actor_globals.h"
@@ -224,7 +226,7 @@ static void campaign_metagame_check_for_vidmaster_alpha_achievement(long control
         return;
     if (!g_network_configuration.allow_vidmaster_alpha_achievement)
         return;
-    if (!(tls_game_globals()->options.campaign_active_primary_skulls & 1))
+    if (!(tls_game_globals()->options.campaign_active_primary_skulls & FLAG(_campaign_skull_primary_iron)))
         return;
     long riding_player_count = 0;
     c_player_in_game_iterator iterator;
@@ -358,7 +360,9 @@ c_level campaign_metagame_get_highest_level(void)
 // @address 0x228988 campaign_metagame_enabled
 bool campaign_metagame_enabled(void)
 {
-  return tls_game_globals()->options.campaign_metagame_enabled && !(g_campaign_metagame_runtime_globals->flags & 0x10) && !(g_campaign_metagame_runtime_globals->flags & 0x20);
+  return tls_game_globals()->options.campaign_metagame_enabled &&
+      !(g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_disabled_due_to_saved_game_bit)) &&
+      !(g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_suppressed_due_to_no_gameplay_bit));
 }
 
 // @address 0x229430 campaign_metagame_style_from_damage_reporting_info
@@ -441,7 +445,7 @@ extern "C" void campaign_metagame_notify_reverting(void)
     player_datum *current_datum;
     c_data_iterator<player_datum> metagame_iterator;
     if (tls_game_globals()->options.game_mode != 1) return;
-    if ((g_campaign_metagame_runtime_globals->flags & 1) != 0) return;
+    if ((g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_time_paused_bit)) != 0) return;
     metagame_definitions = global_game_globals;
     if (!metagame_definitions) return;
     if (metagame_definitions->campaign_metagame_block.s_tag_block::count != 1) return;
@@ -474,7 +478,7 @@ extern "C" void campaign_metagame_notify_reverting(void)
 // @address 0x228b10 campaign_metagame_notify_reverting_finished
 extern "C" void campaign_metagame_notify_reverting_finished(void)
 {
-    if (tls_game_globals()->options.game_mode == 1 && (g_campaign_metagame_runtime_globals->flags & 1) == 0) {
+    if (tls_game_globals()->options.game_mode == 1 && (g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_time_paused_bit)) == 0) {
         s_game_globals *game_globals = global_game_globals;
         if (game_globals && game_globals->campaign_metagame_block.s_tag_block::count == 1 && game_globals->campaign_metagame_block.address != 0) {
             c_data_iterator<player_datum> iterator;
@@ -573,7 +577,9 @@ float campaign_metagame_scenario_subtotal_multiplier_get(void)
 extern "C" void campaign_metagame_award_score_achievements(void)
 {
     game_globals_storage *g = tls_game_globals();
-    bool enabled = g->options.campaign_metagame_enabled != 0 && !(g_campaign_metagame_runtime_globals->flags & 0x10) && !(g_campaign_metagame_runtime_globals->flags & 0x20);
+    bool enabled = g->options.campaign_metagame_enabled != 0 &&
+        !(g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_disabled_due_to_saved_game_bit)) &&
+        !(g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_suppressed_due_to_no_gameplay_bit));
     if (enabled && !game_is_playback()) {
         int amount = 0;
         long value = -1;
@@ -626,7 +632,7 @@ extern "C" void metagame_postgame_end(void)
 // @address 0x229d78 campaign_metagame_initialize_for_saved_game
 void campaign_metagame_initialize_for_saved_game(unsigned int game_state_proc_flags)
 {
-  if ((int)(game_state_proc_flags & 0x400) == 0)
+  if ((int)(game_state_proc_flags & FLAG(_disable_campaign_metagame_bit)) == 0)
     return;
   g_campaign_metagame_runtime_globals->flags |= FLAG(s_campaign_metagame_runtime_globals::_disabled_due_to_saved_game_bit);
 }
@@ -687,7 +693,7 @@ s_metagame_state *template_metagame_state_get(s_campaign_metagame_runtime_global
             iterator.m_iterator.index = -1;
             iterator.m_datum = (player_datum *)::data_iterator_next(&iterator.m_iterator);
             while (iterator.m_datum) {
-                unsigned long flags = iterator.m_datum->flags & 2;
+                unsigned long flags = iterator.m_datum->flags & FLAG(_player_left_game_bit);
                 for (i = 0; i < 4; i++) {
                     if (flags == 0 && memcmp(&iterator.m_datum->player_identifier, globals->stats[i].player_identifier, sizeof(globals->stats[i].player_identifier)) == 0)
                         used |= 1 << i;
@@ -731,7 +737,7 @@ s_metagame_state_secondary *template_metagame_state_get(s_campaign_metagame_runt
         iterator.m_datum = (player_datum *)::data_iterator_next(&iterator.m_iterator);
         while (iterator.m_datum) {
             for (long i = 0; i < 4; i++) {
-                if ((iterator.m_datum->flags & 2) == 0 && memcmp(&iterator.m_datum->player_identifier,
+                if ((iterator.m_datum->flags & FLAG(_player_left_game_bit)) == 0 && memcmp(&iterator.m_datum->player_identifier,
                     g_campaign_metagame_runtime_globals_secondary.stats[i].player_identifier, sizeof(g_campaign_metagame_runtime_globals_secondary.stats[i].player_identifier)) == 0)
                     used |= 1 << i;
             }
@@ -950,7 +956,7 @@ extern "C" bool parse_xml_time_bonus(c_gui_widget *source, wchar_t *buffer, unsi
     if (tls_game_globals()->options.game_mode == 1) {
         s_campaign_metagame_runtime_globals *globals = 0;
         s_campaign_metagame_runtime_globals *metagame = g_campaign_metagame_runtime_globals;
-        if (metagame && (metagame->flags & 2))
+        if (metagame && (metagame->flags & FLAG(s_campaign_metagame_runtime_globals::_initialized_bit)))
             globals = metagame;
         parse_multiplier_helper(source, globals->time_bonus, buffer, buffer_length);
         result = true;
@@ -967,7 +973,7 @@ extern "C" bool parse_xml_total_multipliers(c_gui_widget *source, wchar_t *buffe
         float multiplier = calculate_subtotal();
         s_campaign_metagame_runtime_globals *globals = 0;
         s_campaign_metagame_runtime_globals *metagame = g_campaign_metagame_runtime_globals;
-        if (metagame && (metagame->flags & 2))
+        if (metagame && (metagame->flags & FLAG(s_campaign_metagame_runtime_globals::_initialized_bit)))
             globals = metagame;
         parse_multiplier_helper(source, globals->time_bonus * multiplier, buffer, buffer_length);
         result = true;
@@ -984,7 +990,7 @@ extern "C" bool parse_xml_total_score(long unused, wchar_t *buffer, unsigned lon
         c_static_wchar_string<256> string;
         s_campaign_metagame_runtime_globals *globals = 0;
         s_campaign_metagame_runtime_globals *metagame = g_campaign_metagame_runtime_globals;
-        if (metagame && (metagame->flags & 2))
+        if (metagame && (metagame->flags & FLAG(s_campaign_metagame_runtime_globals::_initialized_bit)))
             globals = metagame;
         string.print(L"%i", (long)globals->final_total_score);
         string.copy_to(buffer, buffer_length);
@@ -1008,7 +1014,7 @@ extern "C" void campaign_metagame_dispose_atexit(void)
 extern "C" void campaign_metagame_finalize(void)
 {
     s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;
-    if ((globals->flags & 4) == 0) {
+    if ((globals->flags & FLAG(s_campaign_metagame_runtime_globals::_finalized_bit)) == 0) {
         float time;
         float total = 0.0f;
         globals->time_bonus = campaign_metagame_scenario_completion_multiplier_get(g_campaign_metagame_runtime_globals_secondary.total_elapsed_tick_count, &time);
@@ -1053,7 +1059,7 @@ extern "C" void campaign_metagame_finalize(void)
 
 extern "C" void metagame_postgame_start(void)
 {
-    if (g_campaign_metagame_runtime_globals == 0 || (g_campaign_metagame_runtime_globals->flags & 2) == 0)
+    if (g_campaign_metagame_runtime_globals == 0 || (g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_initialized_bit)) == 0)
         return;
     campaign_metagame_finalize();
     void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
@@ -1146,14 +1152,14 @@ extern "C" s_campaign_metagame_bucket *campaign_metagame_object_bucket_get(long 
     long type_0 = header->object_type;
     long type = result ? type_0 : type_0;
     long type_mask = 1 << type;
-    if (type_mask & 0x1003) {
+    if (type_mask & _object_mask_unit) {
         unit_datum *unit = (unit_datum *)header->datum;
         unit_definition *definition = (unit_definition *)tag_get('unit', unit->object.definition_index);
         if (definition->campaign_metagame_bucket_block.count == 1)
             result = (s_campaign_metagame_bucket *)definition->campaign_metagame_bucket_block.address;
         if (unit->unit.actor_index != -1) {
             actor_datum *actor_0 = &((actor_datum *)tls_actor_data()->data)[datum_index_to_absolute_index(unit->unit.actor_index)];
-            actor_datum *actor = (type_mask & 0x1003) ? actor_0 : actor_0;
+            actor_datum *actor = (type_mask & _object_mask_unit) ? actor_0 : actor_0;
             long character_index = actor->character_index;
             if (character_index != -1) {
                 character_definition *character = (character_definition *)tag_get('char', character_index);
@@ -1168,16 +1174,16 @@ extern "C" s_campaign_metagame_bucket *campaign_metagame_object_bucket_get(long 
                 }
             }
         }
-    } else if (type_mask & 0x800) {
+    } else if (type_mask & _object_mask_creature) {
         _creature_definition *definition = (_creature_definition *)tag_get('crea',
-            ((unit_datum *)header->datum)->object.definition_index);
+            ((object_datum *)header->datum)->definition_index);
         if (definition->campaign_metagame_bucket_block.count == 1)
             result = (s_campaign_metagame_bucket *)definition->campaign_metagame_bucket_block.address;
-    } else if (type_mask & 0x400) {
-        projectile_definition *definition = (projectile_definition *)tag_get('proj',
-            ((unit_datum *)header->datum)->object.definition_index);
-        if (definition->campaign_metagame.count == 1)
-            result = (s_campaign_metagame_bucket *)definition->campaign_metagame.address;
+    } else if (type_mask & _object_mask_crate) {
+        crate_definition *definition = (crate_definition *)tag_get('bloc',
+            ((object_datum *)header->datum)->definition_index);
+        if (definition->campaign_metagame_bucket_block.count == 1)
+            result = (s_campaign_metagame_bucket *)definition->campaign_metagame_bucket_block.address;
     }
     return result;
 }
@@ -1207,10 +1213,10 @@ extern "C" void campaign_metagame_process_kill(
     const s_campaign_metagame_globals *config = (const s_campaign_metagame_globals *)campaign_metagame_globals_get();
     if (tls_game_globals()->options.game_mode != 1 || !config || config->style_block.s_tag_block::count != 8)
         return;
-    if (g_campaign_metagame_runtime_globals->flags & 1)
+    if (g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_time_paused_bit))
         return;
 
-    if (damage_owner_index != -1 && object_try_and_get_and_verify_type(damage_owner_index, 0x1003))
+    if (damage_owner_index != -1 && object_try_and_get_and_verify_type(damage_owner_index, _object_mask_unit))
     {
         unit_datum *unit = OBJECT_GET(damage_owner_index, unit_datum, _object_mask_unit);
         if (unit->unit.actor_index != -1 && (unsigned short)unit->unit.parent_seat_index != 0xffff && unit->object.parent_object_index != -1 &&
@@ -1298,7 +1304,7 @@ extern "C" void campaign_metagame_process_kill(
         if (enemy || victim_team == -1)
         {
             const s_campaign_metagame_bucket *definition = campaign_metagame_object_bucket_get(object_index);
-            if (definition && (!(definition->flags & 1) || victim_team != -1))
+            if (definition && (!(definition->flags & FLAG(_campaign_metagame_bucket_flag_only_counts_with_riders_bit)) || victim_team != -1))
             {
                 s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;
                 long event_index = globals->damage_stack_count;
@@ -1358,7 +1364,7 @@ static __forceinline bool campaign_metagame_finished(void)
 {
     bool result = false;
     s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;
-    if (globals && (globals->flags & 2))
+    if (globals && (globals->flags & FLAG(s_campaign_metagame_runtime_globals::_initialized_bit)))
         result = ((unsigned long)globals->flags >> s_campaign_metagame_runtime_globals::_postgame_in_progress_bit) & 1;
     return result;
 }
@@ -1370,7 +1376,7 @@ void campaign_metagame_update()
     if (campaign_metagame_finished())
         return;
     s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;
-    if (!globals || !(globals->flags & 2) || (globals->flags & 4))
+    if (!globals || !(globals->flags & FLAG(s_campaign_metagame_runtime_globals::_initialized_bit)) || (globals->flags & FLAG(s_campaign_metagame_runtime_globals::_finalized_bit)))
         return;
     s_campaign_metagame_globals *config = (s_campaign_metagame_globals *)campaign_metagame_globals_get();
     if (game_is_campaign() && config && config->style_block.s_tag_block::count == 8) {
@@ -1383,7 +1389,7 @@ void campaign_metagame_update()
         memset(removed, 0, sizeof(removed));
         c_data_iterator<player_datum> iterator;
         iterator.begin((s_data_array *)tls_player_data());
-        if (!(globals->flags & 1))
+        if (!(globals->flags & FLAG(s_campaign_metagame_runtime_globals::_time_paused_bit)))
             g_campaign_metagame_runtime_globals_secondary.total_elapsed_tick_count++;
         while (iterator.next()) {
             s_metagame_state *slot = template_metagame_state_get(

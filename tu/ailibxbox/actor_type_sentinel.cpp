@@ -58,7 +58,7 @@ static __forceinline bool actor_prop_is_majorly_scary(prop_ref_datum *prop_ref)
 static __forceinline character_weapon_properties *actor_weapon_properties_get(long actor_index, long weapon_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(weapon_index, 4);
+    weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
     return character_weapon_properties_get(actor->character_index, weapon->definition_index);
 }
 
@@ -69,7 +69,7 @@ short sentinel_enforcer_weapon_control_get_impulse(long actor_index, c_behavior_
     {
         long unit_index = actor->unit_index;
         prop_ref_datum *target = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
-        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 0x2003);
+        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         prop_state *target_state = prop_state_get(target);
         short weapon_index = NONE;
         character_weapon_properties *first_properties = 0;

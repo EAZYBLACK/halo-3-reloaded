@@ -218,7 +218,7 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
             bool visible = true;
             bool fully_contained = true;
             if (object_is_visible(object_index, region_cluster_index, &lit, &shadow, &visible, &fully_contained, payload))
-                hierarchy.flags = (lit ? 1 : 0) | (shadow ? 2 : 0) | (fully_contained ? 4 : 0);
+                hierarchy.flags = (lit ? FLAG(_visible_item_lit_bit) : 0) | (shadow ? FLAG(_visible_item_shadow_casting_bit) : 0) | (fully_contained ? FLAG(_visible_item_fully_visible_bit) : 0);
         }
     }
 }
@@ -251,7 +251,7 @@ bool c_visibility_collection::object_is_visible(long object_index, long region_c
         const long &cluster = (long)_rotl(region_cluster_index, 0);
         const unsigned long &sphere_result = sphere_is_visible(&visible_center.point, radius, (short)cluster, false,
             fully_contained, lit, shadow_casting);
-        result = (unsigned char)sphere_result || (m_input->flags & 64);
+        result = (unsigned char)sphere_result || (m_input->flags & FLAG(_visibility_collection_use_pvs_visibility));
     }
     const s_visibility_input *input = m_input;
     const s_visibility_region *const &shadow_region = &input->region;

@@ -28,6 +28,13 @@
 #include "networking/online/voice_queue_types.h"
 #include "networking/online/voice_interface_types.h"
 #include "networking/online/voice_observer_types.h"
+#include "cseries/cseries.h"
+
+// bits of s_peer_voice_stream_header::flags
+enum
+{
+    _peer_voice_stream_for_repeater_bit = 0
+};
 
 struct s_peer_voice_stream_header { unsigned char flags; unsigned char player_stream_count; };
 
@@ -197,8 +204,8 @@ long c_voice_queue::encode_peer_voice_stream(long destination_peer_index, unsign
             s_peer_voice_stream_header *header = (s_peer_voice_stream_header *)data;
             s_player_voice_stream_header *player_stream = 0;
             available_space -= 2;
-            if (full) header->flags |= 1;
-            else header->flags &= ~1;
+            if (full) header->flags |= FLAG(_peer_voice_stream_for_repeater_bit);
+            else header->flags &= ~FLAG(_peer_voice_stream_for_repeater_bit);
             data += 2;
             player_stream = (s_player_voice_stream_header *)data;
             for (long player_index = 0; player_index < 16; player_index++) {
@@ -247,7 +254,7 @@ void c_voice_queue::decode_peer_voice_stream(const unsigned char *data, long dat
     {
         const s_peer_voice_stream_header *header = (const s_peer_voice_stream_header *)data;
         long available_space = data_size - 2;
-        bool full = (header->flags & 1) != 0;
+        bool full = (header->flags & FLAG(_peer_voice_stream_for_repeater_bit)) != 0;
         if (full && !voice_local_machine_is_voice_repeater())
             return;
         if (header->player_stream_count >= 1 && header->player_stream_count <= 16)

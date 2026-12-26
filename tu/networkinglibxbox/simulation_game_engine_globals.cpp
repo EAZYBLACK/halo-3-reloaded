@@ -302,22 +302,22 @@ long c_simulation_game_engine_globals_definition::global_update_minimum_required
   
   value = entity_update_data->update_mask;
   minimum_bits = 0x7fffffff;
-  if ((value & 1) != 0) {
+  if ((value & FLAG(_simulation_game_engine_update_team_mapping_bit)) != 0) {
     minimum_bits = 0x4b;
   }
-  if (((value & 2) != 0) && (0x40 < minimum_bits)) {
+  if (((value & FLAG(_simulation_game_engine_update_team_shared_lives_bit)) != 0) && (0x40 < minimum_bits)) {
     minimum_bits = 0x40;
   }
-  if (((value & 4) != 0) && (9 < minimum_bits)) {
+  if (((value & FLAG(_simulation_game_engine_update_current_state_bit)) != 0) && (9 < minimum_bits)) {
     minimum_bits = 9;
   }
-  if (((value & 8) != 0) && (7 < minimum_bits)) {
+  if (((value & FLAG(_simulation_game_engine_update_game_finished_bit)) != 0) && (7 < minimum_bits)) {
     minimum_bits = 7;
   }
-  if (((value & 0x10) != 0) && (0xb < minimum_bits)) {
+  if (((value & FLAG(_simulation_game_engine_update_current_round_bit)) != 0) && (0xb < minimum_bits)) {
     minimum_bits = 0xb;
   }
-  if (((value & 0x20) != 0) && (0x16 < minimum_bits)) {
+  if (((value & FLAG(_simulation_game_engine_update_round_timer_bit)) != 0) && (0x16 < minimum_bits)) {
     return 0x16;
   }
   if (minimum_bits != 0x7fffffff) {
@@ -336,22 +336,22 @@ void c_simulation_game_engine_globals_definition::global_update_write_descriptio
   
   value = update_data->update_mask;
   csstrnzcpy(description_buffer, "", 1024);
-  if ((value & 1) != 0) {
+  if ((value & FLAG(_simulation_game_engine_update_team_mapping_bit)) != 0) {
     csstrnzcat(description_buffer, "team-mapping:", 1024);
   }
-  if ((value & 2) != 0) {
+  if ((value & FLAG(_simulation_game_engine_update_team_shared_lives_bit)) != 0) {
     csstrnzcat(description_buffer, "shared-team-lives:", 1024);
   }
-  if ((value & 4) != 0) {
+  if ((value & FLAG(_simulation_game_engine_update_current_state_bit)) != 0) {
     csstrnzcat(description_buffer, "current-state:", 1024);
   }
-  if ((value & 8) != 0) {
+  if ((value & FLAG(_simulation_game_engine_update_game_finished_bit)) != 0) {
     csstrnzcat(description_buffer, "game-finished:", 1024);
   }
-  if ((value & 0x10) != 0) {
+  if ((value & FLAG(_simulation_game_engine_update_current_round_bit)) != 0) {
     csstrnzcat(description_buffer, "current-round:", 1024);
   }
-  if ((value & 0x20) != 0) {
+  if ((value & FLAG(_simulation_game_engine_update_round_timer_bit)) != 0) {
     csstrnzcat(description_buffer, "round-timer:", 1024);
   }
   return;

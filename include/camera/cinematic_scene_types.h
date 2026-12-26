@@ -13,6 +13,17 @@ struct s_scene_object_attachment {
     long attachment_marker_name;
     s_tag_reference attachment_type;
 };
+// bits of s_scene_object::flags
+enum e_scene_object_flags
+{
+    _scene_object_flags_not_created_dynamically = 0,
+    _scene_object_flags_comes_from_game,
+    _scene_object_flags_name_is_function_call,
+    _scene_object_flags_effect_object,
+    _scene_object_flags_no_lightmap_shadow,
+    k_scene_object_flags_count
+};
+
 struct s_scene_object {
     char name[32];
     long identifier;

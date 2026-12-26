@@ -62,7 +62,7 @@ void widgets_dispose_from_old_structure_bsp(unsigned long deactivating_structure
     iterator.datum = datum;
     while (datum != 0)
     {
-        if ((widget_type_table()[datum->type].flags & 4) != 0)
+        if ((widget_type_table()[datum->type].flags & FLAG(_widget_can_be_unnattached_from_object_bit)) != 0)
         {
             widget_type_definition *type_definition = widgets_type_get(datum->type);
             if (type_definition->get_location != 0)
@@ -193,7 +193,7 @@ void widget_submit_transparent(long widget_index)
     };
     widget_datum *datum = datum_get<widget_datum>(g_widget_data, widget_index);
     widget_type_definition *type_definition = widgets_type_get(datum->type);
-    bool transparent = (widget_type_table()[datum->type].flags & 2) != 0 ||
+    bool transparent = (widget_type_table()[datum->type].flags & FLAG(_widget_all_are_transparent_bit)) != 0 ||
         (type_definition->get_is_transparent != 0 && type_definition->get_is_transparent(datum->type_datum_index) != 0);
     if (transparent && type_definition->transparent_render != 0 && type_definition->get_location != 0)
     {
@@ -213,7 +213,7 @@ void widgets_render_opaque(long object_index, long entry_point)
     {
         widget_datum *datum = datum_get<widget_datum>(g_widget_data, datum_index);
         widget_type_definition *type_definition = widgets_type_get(datum->type);
-        bool skip = (widget_type_table()[datum->type].flags & 2) != 0 ||
+        bool skip = (widget_type_table()[datum->type].flags & FLAG(_widget_all_are_transparent_bit)) != 0 ||
             (type_definition->get_is_transparent != 0 && type_definition->get_is_transparent(datum->type_datum_index) != 0);
         if (!skip && type_definition->shader_render_proc != 0)
             type_definition->shader_render_proc(datum->type_datum_index, entry_point);

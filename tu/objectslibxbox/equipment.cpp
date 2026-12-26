@@ -69,6 +69,9 @@
 #include "math/real_math.h"
 #include "tag_files/string_ids.h"
 #include "effects/effect_deterministic_types.h"
+#include "motor/state_change_flag_bits_types.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "objects/damage_reporting_types.h"
 // @address 0xf53d8 ?equipment_remaining_charges@@YAJJ@Z
 // @address 0xfb880 ?equipment_active_fraction@@YAMJ@Z
 // @address 0x488910 ?get_zone_index@c_chud_equipment_effect_manager@@QAAJJ@Z
@@ -236,7 +239,7 @@ bool equipment_new(long equipment_index, object_placement_data *, bool *)
     equipment = (s_equipment_datum *)datum;
     if ((unsigned short)equipment->item.object.animation.offset != 0xffff) {
         c_animation_manager *manager = (c_animation_manager *)((char *)datum + (short)equipment->item.object.animation.offset);
-        manager->set_goal(226, 226, 226, state, 130, 31);
+        manager->set_goal(226, 226, 226, state, FLAG(_allow_default_state) | FLAG(_ignore_weapon), k_animation_playback_looping_flags);
     }
     return true;
 }
@@ -358,7 +361,7 @@ extern "C" unsigned char equipment_activate(long equipment_index, long owner_uni
                     if (result != 0)
                     {
                         equipment->last_use_time = game_time_get();
-                        simulation_action_object_update(equipment_index, 16);
+                        simulation_action_object_update(equipment_index, FLAG(_simulation_object_update_translational_velocity_bit));
                         if (use_effects != 0)
                         {
                             long sound_index = definition->activate_sound_index;
@@ -647,7 +650,7 @@ bool equipment_update(long equipment_index)
                                 damage.epicenter = damage.origin;
                                 damage.direction = equipment->item.object.forward;
                                 damage.area_of_effect_forward = equipment->item.object.forward;
-                                damage.damage_reporting_info = 236;
+                                damage.damage_reporting_info = _damage_reporting_type_proximity_mine << 2;
                                 damage.damage_owner = equipment->creator_damage_owner;
                                 area_of_effect_cause_damage(&damage, -1, -1);
                             }

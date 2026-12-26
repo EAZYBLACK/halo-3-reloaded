@@ -1,6 +1,12 @@
 #ifndef RASTERIZER_RASTERIZER_D3D_ALLOCATIONS_H
 #define RASTERIZER_RASTERIZER_D3D_ALLOCATIONS_H
 
+enum e_d3d_resource_allocate_bit
+{
+    _d3d_resource_alias_source_data_bit = 0,
+    _d3d_resource_source_data_writeable_bit
+};
+
 // Functions defined in tu/graphicslibxbox/rasterizer_d3d_allocations.cpp.
 
 struct D3DVertexBuffer;

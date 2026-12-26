@@ -189,12 +189,12 @@ static __forceinline void network_search_recruiting_search_end()
   long now = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
   g.matchmaking_quality.m_search_time = (now - start) / 1000;
   // match: 0x419ad0: direct flag-byte access preserves the elapsed-time/flag-test schedule.
-  if (g.recruiting_seeker.flags.m_storage & 4)
+  if (g.recruiting_seeker.flags.m_storage & FLAG(_recruiting_seeker_online_search_in_progress_bit))
     g.recruiting_seeker.flags.m_storage &= ~FLAG(_recruiting_seeker_online_search_in_progress_bit);
   session_tracker_globals.session_tracker.release_storage();
   g.recruiting_seeker.flags.m_storage &= ~FLAG(_recruiting_seeker_search_in_progress_bit);
   // match: 0x419ad0: spelled `= false`, the zero is hoisted into nonvolatile r28 and the frame grows 112->128B
-  g.search_active = (bool)(_rotl(g.recruiting_seeker.flags.m_storage & ~1u, 32 - _recruiting_seeker_search_in_progress_bit) & 1);
+  g.search_active = (bool)(_rotl(g.recruiting_seeker.flags.m_storage & ~FLAG(_recruiting_seeker_search_in_progress_bit), 32 - _recruiting_seeker_search_in_progress_bit) & 1);
 }
 
 void network_search_end()

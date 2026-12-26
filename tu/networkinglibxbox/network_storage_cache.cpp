@@ -431,10 +431,10 @@ bool c_network_storage_cache::resize_cache(long new_file_size)
             file.signature = 0x66696c6f;
             file.location = -1;
             file.handle = (void *)-1;
-            if (file.flags & 1)
+            if (file.flags & FLAG(_has_filename_bit))
                 ::file_path_remove_name((char *)(file.path));
             file_path_add_name(file.path, 256, path);
-            file.flags |= 1;
+            file.flags |= FLAG(_has_filename_bit);
             result = ::file_delete(&file);
             if (!result)
                 break;
@@ -481,7 +481,7 @@ bool c_network_storage_cache::read_cache_entries()
     file_reference_create_from_path(&file, "cache1:\\webcache\\dir_001", false);
     if (file_exists(&file))
     {
-        if (file_open(&file, 1, (unsigned long *)&count))
+        if (file_open(&file, FLAG(_permission_read_bit), (unsigned long *)&count))
         {
             if (file_get_size(&file, (unsigned long *)&count) && (unsigned long)count >= 4)
             {
@@ -527,7 +527,7 @@ void c_network_storage_cache::clean_cache_directory()
         bool keep = true;
         c_static_string<41> name;
         char filename[256];
-        file_reference_get_name(&file, 12, filename, 256);
+        file_reference_get_name(&file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), filename, 256);
         name.set(filename);
         if (name.is_equal("dir_001")) keep = true;
         else {
@@ -650,7 +650,7 @@ static bool network_storage_cache_open_map_image_file(s_file_reference *file, bo
         file_reference_create_from_path(&trial, candidate, false);
         trial.location = file->location;
         unsigned long error = 0;
-        if (file_open(&trial, suppress_errors ? 17ul : 1ul, &error)) {
+        if (file_open(&trial, suppress_errors ? FLAG(_permission_read_bit) | FLAG(_file_open_silent_bit) : FLAG(_permission_read_bit), &error)) {
             *file = trial;
             *out_is_raw = is_raw != 0;
             return true;
@@ -671,7 +671,7 @@ extern "C" e_async_completion load_image_from_blf_file_callback(s_cache_load_ope
     if (operation->state == 0) {
         if (!abort) {
             char path[256];
-            operation->mounted = content_catalogue_open_dlc(file_reference_get_name(operation->file, 13, path, 256), true);
+            operation->mounted = content_catalogue_open_dlc(file_reference_get_name(operation->file, _name_full_mask, path, 256), true);
 #if !defined(_XBOX) || defined(__clang__)
             if (port_config_modded_maps()) {
                 bool is_raw_file = false;
@@ -709,7 +709,7 @@ extern "C" e_async_completion load_image_from_blf_file_callback(s_cache_load_ope
                 }
             } else {
                 unsigned long error;
-                if (file_open(operation->file, 1, &error)) {
+                if (file_open(operation->file, FLAG(_permission_read_bit), &error)) {
                     if (file_get_size(operation->file, &operation->file_size) && operation->file_size < operation->capacity) {
                         progress = true;
                         operation->state = 1;

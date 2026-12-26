@@ -143,7 +143,7 @@ static __forceinline void creature_control(long creature_index, const s_creature
 void swarms_dispose_from_old_map()
 {
     c_object_iterator<creature_datum> iterator;
-    iterator.begin(0x800, 0);
+    iterator.begin(_object_mask_creature, 0);
     while (iterator.next()) {
         swarm_creature_state *link = creature_link(iterator.get_datum());
         if (link != 0) {
@@ -491,7 +491,7 @@ void swarm_spawners_update()
 {
     for (short spawner_index = 0; spawner_index < 5; spawner_index++) {
         s_swarm_spawner *spawner = &g_swarm_spawners[spawner_index];
-        if ((spawner->flags & 1) && spawner->lifetime_ticks > 0) {
+        if ((spawner->flags & FLAG(_swarm_spawner_started_bit)) && spawner->lifetime_ticks > 0) {
             spawner->ticks_until_next_creation--;
             if (spawner->ticks_until_next_creation <= 0) {
                 swarm_spawner_new_creature(spawner_index);
@@ -579,7 +579,7 @@ static __forceinline bool swarm_actor_infection_immune(long actor_index)
 {
     character_general_properties *properties = character_definition_general_properties_get(swarm_actor_get(actor_index)->character_definition_index);
     bool immune = false;
-    if (properties && (properties->flags & 0x80))
+    if (properties && (properties->flags & FLAG(_character_general_hero_bit)))
         immune = true;
     return immune;
 }
@@ -598,7 +598,7 @@ long swarm_perception_creature_from_swarm(long swarm_index, actor_position_data 
     while ((creature = swarms_creature_iterator_next_inline(&iterator)) != 0) {
         swarm_creature_state *link = creature_link(creature);
         float distance = distance_squared3d(&link->position, &sense_position->body_position);
-        if (link->flags & 1)
+        if (link->flags & FLAG(_swarm_creature_attached_to_object_bit))
             distance *= 2.25f;
         else if (iterator.creature_index == existing_creature_index)
             distance *= 0.36f;
@@ -813,12 +813,12 @@ long swarm_create_creature(long swarm_index, long character_definition_index, lo
     bool success = false;
     object_placement_data_new(&placement, creature_definition_index, -1, 0);
     ai_point_get_position(&starting_location->position, &placement.position);
-    if ((starting_location->flags & 2) != 0) {
+    if ((starting_location->flags & FLAG(_actor_swarm_lock_on_position_bit)) != 0) {
         vectors3d_from_euler_angles2d(&placement.forward, &placement.up, &starting_location->facing_angles);
     } else {
         real_vector3d angle;
         vector3d_from_angle(&angle, _real_random_range(tls_random_seed(), -3.1415927f, 3.1415927f));
-        if ((starting_location->flags & 1) != 0) {
+        if ((starting_location->flags & FLAG(_actor_infection_form_explode_bit)) != 0) {
             float velocity = _real_random_range(tls_random_seed(), 2.0f, 3.0f);
             float pitch = _real_random_range(tls_random_seed(), 15.0f * k_swarms_degrees_to_radians, 1.5707964f);
             placement.forward = angle;
@@ -930,7 +930,7 @@ void swarm_spawner_new_swarm(short spawner_index)
         return;
     s_swarm_spawner *spawner = &g_swarm_spawners[spawner_index];
     short squad_index = -1;
-    if ((spawner->flags & 2) != 0)
+    if ((spawner->flags & FLAG(_swarm_spawner_explode_bit)) != 0)
     {
         starting_location.flags = FLAG(_actor_infection_form_explode_bit);
         starting_location.swarm_count = 3;
@@ -966,7 +966,7 @@ void swarm_spawner_new_swarm(short spawner_index)
             spawner_initialize_creature(spawner_index, swarm->first_swarm_creature_index);
         }
     }
-    if ((spawner->flags & 2) != 0)
+    if ((spawner->flags & FLAG(_swarm_spawner_explode_bit)) != 0)
         swarm_spawner_end(spawner_index);
 }
 
@@ -1033,7 +1033,7 @@ long swarm_place(long character_definition_index, actor_starting_location_defini
     character_definition *character = (character_definition *)tag_get('char', character_definition_index);
     character_general_properties *properties = character_definition_general_properties_get(character_definition_index);
     long swarm_index = -1;
-    if ((properties->flags & 1) != 0 && character->creature_reference.index != -1) {
+    if ((properties->flags & FLAG(_character_general_swarm_bit)) != 0 && character->creature_reference.index != -1) {
         swarm_index = datum_new(g_swarm_data);
         if (swarm_index != -1) {
             long creature_index = character->creature_reference.index;

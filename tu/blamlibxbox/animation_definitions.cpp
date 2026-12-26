@@ -50,6 +50,7 @@ class c_animation_data;
 struct render_model_definition;
 #include "animations/animation_node_orientations.h"
 #include "animations/animation_search_path_iterator.h"
+#include "animations/animation_event_data.h"
 struct s_animation_blend_screen { long name; animation_aiming_screen_bounds bounds; };
 struct s_foot_tracking_member {
     long foot_marker_name;
@@ -243,11 +244,12 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
       if (frame >= lower && frame < upper) {
         const animation_graph_sound_reference *ref = animation_definitions_sound_reference(g, event->sound_index);
         if (ref && ref->sound.index != -1 && callback) {
-          if ((!(ref->flags & 2) || play->test(_animation_playback_left_arm_sounds_allowed)) && (!(ref->flags & 4) || play->test(_animation_playback_right_arm_sounds_allowed))) {
+          if ((!(ref->flags & FLAG(_key_event_left_arm_only)) || play->test(_animation_playback_left_arm_sounds_allowed)) &&
+              (!(ref->flags & FLAG(_key_event_right_arm_only)) || play->test(_animation_playback_right_arm_sounds_allowed))) {
             bool valid = true;
-            if ((ref->flags & 16) && start > end)
+            if ((ref->flags & FLAG(_key_event_forward_only)) && start > end)
               valid = false;
-            if ((ref->flags & 32) && start < end)
+            if ((ref->flags & FLAG(_key_event_backwards_only)) && start < end)
               valid = false;
             if (valid) {
               s_animation_range_event_data data;
@@ -285,11 +287,12 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
       if (frame >= lower && frame < upper) {
         const animation_graph_sound_reference *ref = animation_definitions_effect_reference(g, event->sound_index);
         if (ref && ref->sound.index != -1) {
-          if ((!(ref->flags & 2) || play->test(_animation_playback_left_arm_sounds_allowed)) && (!(ref->flags & 4) || play->test(_animation_playback_right_arm_sounds_allowed))) {
+          if ((!(ref->flags & FLAG(_key_event_left_arm_only)) || play->test(_animation_playback_left_arm_sounds_allowed)) &&
+              (!(ref->flags & FLAG(_key_event_right_arm_only)) || play->test(_animation_playback_right_arm_sounds_allowed))) {
             bool valid = true;
-            if ((ref->flags & 16) && start > end)
+            if ((ref->flags & FLAG(_key_event_forward_only)) && start > end)
               valid = false;
-            if ((ref->flags & 32) && start < end)
+            if ((ref->flags & FLAG(_key_event_backwards_only)) && start < end)
               valid = false;
             if (valid && callback) {
               s_animation_range_event_data data;

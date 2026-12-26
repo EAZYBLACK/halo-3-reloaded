@@ -211,7 +211,7 @@ static __forceinline bool animation_manager_setup_animation_channel_by_index(
 static __forceinline void animation_manager_pause_playback(c_animation_channel *channel, bool pause_setting)
 {
  if (channel->m_playback_flags.get_unsafe() & FLAG(_animation_playback_autoplay_bit))
-  channel->m_state_flags.set_unsafe(pause_setting ? channel->m_state_flags.get_unsafe() | 1 : channel->m_state_flags.get_unsafe() & ~FLAG(_animation_state_paused_bit));
+  channel->m_state_flags.set_unsafe(pause_setting ? channel->m_state_flags.get_unsafe() | FLAG(_animation_state_paused_bit) : channel->m_state_flags.get_unsafe() & ~FLAG(_animation_state_paused_bit));
 }
 static __forceinline void animation_manager_reset_auxilary(c_auxilary_channel *channel)
 {
@@ -368,7 +368,7 @@ bool c_animation_manager::setup_animation_channel_by_index(c_animation_channel *
 }
 // @address 0xfde20 ?state_channel_paused@c_animation_manager@@QBA_NXZ
 bool c_animation_manager::state_channel_paused() const {
-    bool result = (m_flags & 1) != 0;
+    bool result = (m_flags & FLAG(_animation_manager_pause_animation)) != 0;
     if (!result) {
         if (m_transition_channel.valid())
             result = m_transition_channel.paused();
@@ -825,7 +825,7 @@ bool c_animation_manager::reset_graph(long graph_tag_index, long model_tag_index
   m_transition_channel.reset();
   if (m_mixing_board_definition_index != -1)
    reset_mixing_board();
-  set_goal(1, 1, 1, 1, 0xb17, 31);
+  set_goal(1, 1, 1, 1, 0xb17, k_animation_playback_looping_flags);
   m_animation_node_interpolator.disable();
   m_animation_node_interpolator.m_interpolation_type = 1;
   m_internal_flags = 0;
@@ -946,7 +946,7 @@ bool c_animation_manager::setup_animation_channel_by_name(c_animation_channel *a
    settings.m_impulse_name = animation_name;
    settings.m_primary_animation_id = animation;
    settings.m_graph_location = _animation_graph_action;
-   settings.m_playback_flags.set_unsafe(64);
+   settings.m_playback_flags.set_unsafe(FLAG(_animation_playback_force_subframe_interpolation));
    apply_random_permutations_to_settings(&settings);
    result = internal_setup_animation_channel(anim_channel, &settings);
   }
@@ -1064,7 +1064,7 @@ bool c_animation_manager::setup_animation_channel_by_death_or_damage(c_animation
   settings.m_impulse_name = damage_type;
   settings.m_primary_animation_id = animation;
   settings.m_graph_location = _animation_graph_death_and_damage;
-  settings.m_playback_flags.set_unsafe(29);
+  settings.m_playback_flags.set_unsafe(k_animation_playback_once_flags);
   apply_random_permutations_to_settings(&settings);
   result = internal_setup_animation_channel(animation_channel, &settings);
  }
@@ -1179,7 +1179,7 @@ extern "C" short *find_acceleration_axis_animation(short *__restrict out, const 
 // @address 0x2a0338 ?set_custom_goal@c_animation_manager@@QAA_NVc_animation_id@@J@Z
 bool c_animation_manager::set_custom_goal(c_animation_id animation_id, long flags)
 {
- set_goal(226, 226, 226, 182, 4, 29);
+ set_goal(226, 226, 226, 182, FLAG(_animation_not_required), k_animation_playback_once_flags);
  bool result = animation_manager_setup_animation_channel_by_index(this, &m_state_channel, animation_id, flags);
  if (result)
   m_transition_channel.reset();
@@ -1619,7 +1619,7 @@ bool c_animation_manager::internal_validate_goal_state(long input_mode_name, lon
     if (animation_id->valid()) {
         valid = true;
     } else {
-        if (flags & 2) {
+        if (flags & FLAG(_allow_default_state)) {
             *animation_id = graph->find_action(filtered_settings->mode, filtered_settings->weapon_class, filtered_settings->weapon_type, 12,
                 &actual_settings->mode, &actual_settings->weapon_class, &actual_settings->weapon_type);
             if (animation_id->valid()) {
@@ -1627,7 +1627,7 @@ bool c_animation_manager::internal_validate_goal_state(long input_mode_name, lon
                 valid = true;
             }
         }
-        if (!animation_id->valid() && (flags & 4)) {
+        if (!animation_id->valid() && (flags & FLAG(_animation_not_required))) {
             if (animation_manager_find_weapon_type(graph, filtered_settings->mode, filtered_settings->weapon_class, filtered_settings->weapon_type)) {
                 valid = true;
             } else if (animation_manager_find_weapon_type(graph, filtered_settings->mode, filtered_settings->weapon_class, 200)) {
@@ -1648,7 +1648,7 @@ bool c_animation_manager::internal_validate_goal_state(long input_mode_name, lon
             }
         }
     }
-    if (!valid && input_state_name == 182 && (flags & 4)) {
+    if (!valid && input_state_name == 182 && (flags & FLAG(_animation_not_required))) {
         actual_settings->mode = 138;
         actual_settings->weapon_class = 200;
         actual_settings->weapon_type = 200;
@@ -1678,7 +1678,7 @@ static __forceinline void animation_manager_apply_root_delta(const real_vector3d
 
 void c_animation_manager::apply_transition_delta(float scale, real_orientation *out_node_orientation)
 {
-    if ((m_internal_flags & 2) == 0)
+    if ((m_internal_flags & FLAG(_animation_manager_sliding_transition)) == 0)
         return;
 
     if (!transition_channel_valid(&m_transition_channel))
@@ -1823,7 +1823,8 @@ extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant)
       if (object->multiplayer_game_object_properties.cached_object_type == _territory_area) {
         const s_scenario_multiplayer_object_properties *properties = map_variant_get_object_scenario_multiplayer_properties(map_variant, index);
         if (properties && (properties->game_engine_symmetric_placement == _game_engine_disregard_symmetry_for_placement || (properties->game_engine_symmetric_placement == _game_engine_asymmetric_placement && !asymmetric) || (properties->game_engine_symmetric_placement == _game_engine_symmetric_placement && !symmetric))) {
-          object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) | FLAG(_map_variant_scenario_object_removed))) | 9);
+          object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) |
+              FLAG(_map_variant_scenario_object_removed))) | (FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit)));
           object->multiplayer_game_object_properties.team_affiliation = static_cast<e_variant_team_designator>(_multiplayer_team_designator_neutral);
           object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, true);
           object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, true);
@@ -1859,7 +1860,8 @@ extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant)
         for (long index = first; index < scenario_count; index++) {
           s_variant_object_datum *object = &map_variant->m_variant_objects[index];
           if (object->multiplayer_game_object_properties.cached_object_type == _koth_hill_area && object->flags.test(_map_variant_scenario_object_removed)) {
-            object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) | FLAG(_map_variant_scenario_object_removed))) | 9);
+            object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) |
+                FLAG(_map_variant_scenario_object_removed))) | (FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit)));
             break;
           }
         }
@@ -1881,7 +1883,8 @@ extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant)
         for (long index = first; index < scenario_count; index++) {
           s_variant_object_datum *object = &map_variant->m_variant_objects[index];
           if (object->multiplayer_game_object_properties.cached_object_type == _oddball_spawn_location && object->flags.test(_map_variant_scenario_object_removed)) {
-            object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) | FLAG(_map_variant_scenario_object_removed))) | 9);
+            object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) |
+                FLAG(_map_variant_scenario_object_removed))) | (FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit)));
             break;
           }
         }
@@ -1903,7 +1906,8 @@ extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant)
         for (long index = first; index < scenario_count; index++) {
           s_variant_object_datum *object = &map_variant->m_variant_objects[index];
           if (object->multiplayer_game_object_properties.cached_object_type == _juggernaut_destination_zone && object->flags.test(_map_variant_scenario_object_removed)) {
-            object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) | FLAG(_map_variant_scenario_object_removed))) | 9);
+            object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) |
+                FLAG(_map_variant_scenario_object_removed))) | (FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit)));
             break;
           }
         }
@@ -1932,7 +1936,8 @@ for (long index = first; index < scenario_count; index++) {
       if (object->multiplayer_game_object_properties.cached_object_type == _vip_destination_zone) {
         const s_scenario_multiplayer_object_properties *properties = map_variant_get_object_scenario_multiplayer_properties(map_variant, index);
         if (properties && (properties->game_engine_symmetric_placement == _game_engine_disregard_symmetry_for_placement || (properties->game_engine_symmetric_placement == _game_engine_asymmetric_placement && !asymmetric) || (properties->game_engine_symmetric_placement == _game_engine_symmetric_placement && !symmetric))) {
-          object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) | FLAG(_map_variant_scenario_object_removed))) | 9);
+          object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) |
+              FLAG(_map_variant_scenario_object_removed))) | (FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit)));
           object->multiplayer_game_object_properties.team_affiliation = static_cast<e_variant_team_designator>(_multiplayer_team_designator_neutral);
           object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, true);
           object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, true);
@@ -2114,7 +2119,7 @@ bool c_animation_manager::update_animation_channel(
     c_animation_channel *animation_channel, void (*event_callback)(const s_animation_event_data *, long), long user_param) const
 {
     bool result = false;
-    if (m_graph_tag_index != -1 && animation_channel->valid() && !(m_flags & 1))
+    if (m_graph_tag_index != -1 && animation_channel->valid() && !(m_flags & FLAG(_animation_manager_pause_animation)))
         result = animation_channel->update(this, event_callback, user_param);
     return result;
 }
@@ -2212,7 +2217,7 @@ bool c_animation_manager::recommend_state_change(long input_mode_name, long inpu
         settings->goal = filtered;
         c_flags<e_goal_settings_comparison_bits, unsigned long, 4> difference = ((const s_animation_goal_settings
             *)&m_goal_settings)->compare_goals(filtered);
-        if (difference.is_empty() && m_state_channel.valid() && m_state_channel.m_impulse_name == actual.state && !(goal_flags & 0x10))
+        if (difference.is_empty() && m_state_channel.valid() && m_state_channel.m_impulse_name == actual.state && !(goal_flags & FLAG(_stop_current_animation)))
         {
             get_current_settings(settings);
             const c_model_animation *current = m_state_channel.get_dominant_animation();
@@ -2222,7 +2227,7 @@ bool c_animation_manager::recommend_state_change(long input_mode_name, long inpu
             result = true;
         }
         else if (!animation.valid())
-            result = (goal_flags & 4) != 0;
+            result = (goal_flags & FLAG(_animation_not_required)) != 0;
         else
         {
             result = true;
@@ -2233,16 +2238,16 @@ bool c_animation_manager::recommend_state_change(long input_mode_name, long inpu
             settings->state.m_playback_flags.set_unsafe((unsigned short)playback_flags);
             if (m_state_channel.valid())
             {
-                if (goal_flags & 0x40)
+                if (goal_flags & FLAG(_transfer_inverted_relative_frame_position))
                     settings->state.m_playback_ratio = m_state_channel.get_playback_ratio_remaining();
-                else if (goal_flags & 0x20)
+                else if (goal_flags & FLAG(_transfer_relative_frame_position))
                     settings->state.m_playback_ratio = m_state_channel.get_playback_ratio();
             }
             if (!settings->state.m_playback_flags.test(_animation_playback_loop_bit) &&
                 animation_manager_animation_loops(settings->state.m_impulse_name))
                 settings->state.m_playback_flags.set(_animation_playback_loop_bit, true);
             long blend_state = -1;
-            if (!(goal_flags & 0x100))
+            if (!(goal_flags & FLAG(_disable_analog_blending)))
             {
                 c_animation_id blend;
                 blend = locate_blend_animation(filtered.mode, filtered.weapon_class, filtered.weapon_type, filtered.state, &blend_state);
@@ -2266,7 +2271,7 @@ bool c_animation_manager::recommend_state_change(long input_mode_name, long inpu
                     }
                 }
             }
-            if (!(goal_flags & 0x200) && m_state_channel.valid())
+            if (!(goal_flags & FLAG(_disable_transitions)) && m_state_channel.valid())
             {
                 long delay = 0;
                 c_animation_id transition;
@@ -2277,7 +2282,8 @@ bool c_animation_manager::recommend_state_change(long input_mode_name, long inpu
                     settings->transition.m_primary_animation_id = transition;
                     settings->transition.m_impulse_name = filtered.state;
                     settings->transition.m_graph_location = _animation_graph_transition;
-                    settings->transition.m_playback_flags.set_unsafe(21);
+                    settings->transition.m_playback_flags.set_unsafe(FLAG(_animation_playback_autoplay_bit) |
+                        FLAG(_animation_playback_allow_random_start) | FLAG(_animation_playback_allow_random_variation));
                     if (settings->state.m_blended_animation_id[0].valid() && blend_state != -1)
                     {
                         long blend_delay;

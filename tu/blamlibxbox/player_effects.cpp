@@ -118,12 +118,12 @@ void player_effect_update()
             > ((s_player_effect_globals *)g_player_effect_globals)->screen_fade_ticks &&
         !((s_player_effect_globals *)g_player_effect_globals)->screen_fading_out)
         ((s_player_effect_globals *)g_player_effect_globals)->screen_fade_ticks = NONE;
-    if (((s_player_effect_globals *)g_player_effect_globals)->global_flags & 1) {
+    if (((s_player_effect_globals *)g_player_effect_globals)->global_flags & FLAG(_scripted_effect_running_bit)) {
         scripted_player_effect_definition *effect = &((s_player_effect_globals *)g_player_effect_globals)->scripted_effect;
         if (effect->timer > 0)
             --effect->timer;
-        else if (((s_player_effect_globals *)g_player_effect_globals)->global_flags & 2) {
-            ((s_player_effect_globals *)g_player_effect_globals)->global_flags &= ~1;
+        else if (((s_player_effect_globals *)g_player_effect_globals)->global_flags & FLAG(_scripted_effect_ending_bit)) {
+            ((s_player_effect_globals *)g_player_effect_globals)->global_flags &= ~FLAG(_scripted_effect_running_bit);
             rumble_player_clear_scripted_effect();
         }
     }
@@ -335,7 +335,7 @@ extern "C" void player_effect_update_motion_blur(long user_index, player_effect_
     short rate = TLS_GAME_TIME_GLOBALS->tick_rate;
     effect->motion_blur.amount[0] *= scale;
     effect->motion_blur.amount[1] *= scale;
-    effect->flags = flags | 2;
+    effect->flags = flags | FLAG(_motion_blur_just_started_bit);
     effect->motion_blur.amount[2] *= scale;
     float ticks = (float)rate * duration;
     effect->motion_blur.duration = ticks;
@@ -389,7 +389,7 @@ void player_effect_get_motion_blur_adjustment(long user_index, real_rgb_color *m
         player_effect_datum *effect = player_effect_get(user_index);
         // match: 0x24f5e0: pointer __restrict qualifier prevents alias reload
         s_damage_response_motion_blur_definition * __restrict tint = &effect->motion_blur;
-        if (effect->motion_blur_time_left > 0 || (effect->flags & 2)) {
+        if (effect->motion_blur_time_left > 0 || (effect->flags & FLAG(_motion_blur_just_started_bit))) {
             float scale = 1.0f;
             if (tint->duration > 0.0f)
                 scale = transition_function_evaluate(tint->fade_function, (float)effect->motion_blur_time_left / tint->duration);
@@ -419,7 +419,7 @@ void player_effect_get_screen_flash(long user_index, render_screen_flash *__rest
     } else if (user_index != NONE) {
         player_effect_datum *effect = player_effect_get(user_index);
         const s_damage_response_screen_flash_definition *definition = &effect->screen_flash;
-        if (effect->screen_flash_time_left > 0 || (effect->flags & 1)) {
+        if (effect->screen_flash_time_left > 0 || (effect->flags & FLAG(_screen_flash_just_started_bit))) {
             screen_flash->type = definition->type;
             screen_flash->color = definition->screen_flash_color;
             if (definition->duration > 0.0f)
@@ -642,8 +642,8 @@ static void player_effect_apply_damage_camera_interpolated(long user_index, floa
 {
     const player_effect_datum *datum = player_effect_get(user_index);
     real_matrix4x3 damage = k_real_math_identity_matrix_storage;
-    if (datum->camera_impulse_time_left > 0 || (datum->flags & 4)) {
-        const float scale = (datum->flags & 4) ? 1.0f :
+    if (datum->camera_impulse_time_left > 0 || (datum->flags & FLAG(_camera_impulse_just_started_bit))) {
+        const float scale = (datum->flags & FLAG(_camera_impulse_just_started_bit)) ? 1.0f :
             transition_function_evaluate(datum->camera_impulse.temporary_transition, datum->camera_impulse_time_left / datum->camera_impulse.temporary_duration) *
                 datum->camera_impulse_scale;
         real_vector3d axis;
@@ -655,9 +655,9 @@ static void player_effect_apply_damage_camera_interpolated(long user_index, floa
         damage.position.y = datum->jitter.j * scale + datum->direction.j * push;
         damage.position.z = datum->jitter.k * scale + datum->direction.k * push;
     }
-    if (datum->camera_shake_time_left > 0 || (datum->flags & 8)) {
+    if (datum->camera_shake_time_left > 0 || (datum->flags & FLAG(_camera_shake_just_started_bit))) {
         const float elapsed = datum->camera_shake.duration - TLS_GAME_TIME_GLOBALS->tick_length * datum->camera_shake_time_left;
-        const float scale = (datum->flags & 8) ? 1.0f :
+        const float scale = (datum->flags & FLAG(_camera_shake_just_started_bit)) ? 1.0f :
             transition_function_evaluate(datum->camera_shake.falloff_transition_function, 1.0f - elapsed / datum->camera_shake.duration) *
                 datum->camera_shake_scale;
         const float phase = datum->camera_shake.periodic_period > 0.0f ? elapsed / datum->camera_shake.periodic_period : 0.0f;
@@ -681,13 +681,13 @@ static void player_effect_apply_camera_effect_matrix_eased(long user_index, real
     scripted_player_effect_definition *script = &globals->scripted_effect;
     real_matrix4x3 effect;
     unsigned long scripted_flags = globals->global_flags;
-    if (scripted_flags & 1) {
+    if (scripted_flags & FLAG(_scripted_effect_running_bit)) {
         g_damage_camera_interpolation[user_index].valid = false;
         float intensity = script->max_intensity;
         effect = k_real_math_identity_matrix_storage;
         if (script->timer > 0) {
             const float ticks = player_effect_camera_ticks(script->timer, leftover);
-            intensity *= (scripted_flags & 2) ? ticks / script->total_time : 1.0f - ticks / script->total_time;
+            intensity *= (scripted_flags & FLAG(_scripted_effect_ending_bit)) ? ticks / script->total_time : 1.0f - ticks / script->total_time;
         }
         intensity = PIN(intensity, 0.0f, 1.0f);
         ((s_rumble_globals *)g_rumble_globals)->scripted_scale = intensity;
@@ -736,11 +736,11 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
     scripted_player_effect_definition *script = &globals->scripted_effect;
     real_matrix4x3 effect;
     unsigned long scripted_flags = globals->global_flags;
-    if (scripted_flags & 1) {
+    if (scripted_flags & FLAG(_scripted_effect_running_bit)) {
         float intensity = script->max_intensity;
         effect = k_real_math_identity_matrix_storage;
         if (script->timer > 0)
-            intensity *= (scripted_flags & 2) ? (float)script->timer / script->total_time
+            intensity *= (scripted_flags & FLAG(_scripted_effect_ending_bit)) ? (float)script->timer / script->total_time
                                               : 1.0f - (float)script->timer / script->total_time;
         intensity = PIN(intensity, 0.0f, 1.0f);
         ((s_rumble_globals *)g_rumble_globals)->scripted_scale = intensity;
@@ -752,9 +752,9 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
     } else {
         player_effect_datum *user_effect = player_effect_get(user_index);
         player_effect_datum *datum = user_effect;
-        if (datum->camera_impulse_time_left > 0 || (datum->flags & 4)) {
+        if (datum->camera_impulse_time_left > 0 || (datum->flags & FLAG(_camera_impulse_just_started_bit))) {
             float scale;
-            if (datum->flags & 4) scale = 1.0f;
+            if (datum->flags & FLAG(_camera_impulse_just_started_bit)) scale = 1.0f;
             else scale = transition_function_evaluate(
                              datum->camera_impulse.temporary_transition, 1.0f - (datum->camera_impulse.temporary_duration - datum->camera_impulse_time_left) / datum->camera_impulse.temporary_duration) *
                 datum->camera_impulse_scale;
@@ -769,10 +769,10 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
             effect.position.z = datum->jitter.k*scale + datum->direction.k*push;
             matrix4x3_multiply(matrix, &effect, matrix);
         }
-        if (datum->camera_shake_time_left > 0 || (datum->flags & 8)) {
+        if (datum->camera_shake_time_left > 0 || (datum->flags & FLAG(_camera_shake_just_started_bit))) {
             effect = k_real_math_identity_matrix_storage;
             float scale;
-            if (datum->flags & 8) scale = 1.0f;
+            if (datum->flags & FLAG(_camera_shake_just_started_bit)) scale = 1.0f;
             else scale = transition_function_evaluate(datum->camera_shake.falloff_transition_function,
                              1.0f - (datum->camera_shake.duration - TLS_GAME_TIME_GLOBALS->tick_length * datum->camera_shake_time_left) / datum->camera_shake.duration) *
                 datum->camera_shake_scale;

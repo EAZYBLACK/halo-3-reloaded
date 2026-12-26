@@ -15,6 +15,14 @@ enum
     _machine_using_default_occlusion_bounds_bit
 };
 
+// bits of device_definition::device_flags
+enum
+{
+    _device_position_loops_bit = 0,
+    _device_unused_bit,
+    _device_allow_interpolation_bit
+};
+
 struct device_definition : _object_definition
 {
     unsigned long device_flags;

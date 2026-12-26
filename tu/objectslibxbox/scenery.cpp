@@ -39,7 +39,7 @@ void scenery_preprocess_root_node_matrix(long object_index, real_matrix4x3 *node
   s_object_header *headers = (s_object_header *)object_header_data->data;
   _scenery_datum *scenery = (_scenery_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
   unsigned int linked_object_index = scenery->animation_relative_object_index;
-  if (linked_object_index != 0xffffffff && object_try_and_get_and_verify_type(linked_object_index, 0xffffffff) != 0)
+  if (linked_object_index != 0xffffffff && object_try_and_get_and_verify_type(linked_object_index, _object_mask_all) != 0)
   {
     _scenery_datum *linked_object = (_scenery_datum *)headers[datum_index_to_absolute_index(linked_object_index)].datum;
     const real_matrix4x3 *root_node_matrix = (const real_matrix4x3 *)((char *)linked_object + linked_object->object.node_matrices.offset);
@@ -186,17 +186,17 @@ bool scenery_new(long object_index, object_placement_data *placement_data, bool 
   ::object_set_at_rest(object_index, true);
   scenery_animation_start_idle(object_index);
   scenery->flags = 0;
-  if ((placement_data->flags & 64) != 0)
-    scenery->flags = scenery->flags | 4;
+  if ((placement_data->flags & FLAG(_new_object_sky_visibility_bit)) != 0)
+    scenery->flags = scenery->flags | FLAG(_scenery_sky_visibility_bit);
   else
-    scenery->flags = scenery->flags & 0xfffffffb;
+    scenery->flags = scenery->flags & ~FLAG(_scenery_sky_visibility_bit);
   long linked_definition_index = definition->model.index;
   if (linked_definition_index != -1)
   {
     s_model_definition *linked_definition =
         (s_model_definition *)tag_get(0, linked_definition_index);
     if ((definition->flags & 1) != 0 || linked_definition->physics_model_index != -1)
-      scenery->flags = scenery->flags | 8;
+      scenery->flags = scenery->flags | FLAG(_scenery_non_collision_model_physics_bit);
   }
   return true;
 }

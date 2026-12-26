@@ -32,7 +32,7 @@ void c_visibility_collection::postprocess_filter_unlight_non_visible_items()
                     {
                         s_visible_object_render_visibility &camera_visibility = items.objects[object_index];
                         found |= camera_visibility.object_index - visibility.object_index == 0;
-                        camera_flag = (camera_root.flags & 1) != 0;
+                        camera_flag = (camera_root.flags & FLAG(_visible_item_lit_bit)) != 0;
                     }
                 }
             }

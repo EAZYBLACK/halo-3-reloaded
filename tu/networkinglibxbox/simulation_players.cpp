@@ -32,6 +32,7 @@ struct s_game_state;
 #include "networking/network_configuration.h"
 #include "networking/network_configuration_types.h"
 #include "game/player_configuration.h"
+#include "game/game_engine_base_variant.h"
 namespace {
 static __forceinline bool simulation_players_is_authority(const c_simulation_world *world)
 {
@@ -141,7 +142,7 @@ void simulation_player_collection_build(s_player_collection *collection)
         s_player_collection_player *entry = &collection->players[absolute_index];
         collection->player_valid_mask |= 1 << absolute_index;
         entry->identifier = player->player_identifier;
-        if (player->flags & 2) {
+        if (player->flags & FLAG(_player_left_game_bit)) {
             entry->left_game = true;
             entry->left_game_time = player->left_game_time;
             memset(&entry->machine_identifier, 0, sizeof(entry->machine_identifier));
@@ -266,7 +267,7 @@ bool simulation_player_update_apply_left_game(const simulation_player_update *pl
     }
     bool result = false;
     if (datum != 0) {
-        if (memcmp(datum->player_identifier.data, &player_update->player_identifier, sizeof(datum->player_identifier.data)) == 0 && !(datum->flags & 2)) {
+        if (memcmp(datum->player_identifier.data, &player_update->player_identifier, sizeof(datum->player_identifier.data)) == 0 && !(datum->flags & FLAG(_player_left_game_bit))) {
             long identifier = -1;
             if (index != -1)
                 identifier = (*(unsigned short *)(array->data + array->size * index) << 16) | index;
@@ -283,7 +284,7 @@ bool simulation_player_update_apply_swap(const simulation_player_update *player_
     player_datum *swap_player = simulation_player_update_datum_try_get(player_update->swap_player_index);
     bool success = false;
     if (player || swap_player) {
-        if ((!player || (player->flags & 2)) && (!swap_player || (swap_player->flags & 2))) {
+        if ((!player || (player->flags & FLAG(_player_left_game_bit))) && (!swap_player || (swap_player->flags & FLAG(_player_left_game_bit)))) {
             s_player_identifier identifier;
             s_player_identifier swap_identifier;
             if (player)
@@ -318,7 +319,7 @@ bool simulation_player_update_apply_remove(const simulation_player_update *playe
     }
     bool result = false;
     if (datum != 0) {
-        if (memcmp(datum->player_identifier.data, &player_update->player_identifier, sizeof(datum->player_identifier.data)) == 0 && (datum->flags & 2)) {
+        if (memcmp(datum->player_identifier.data, &player_update->player_identifier, sizeof(datum->player_identifier.data)) == 0 && (datum->flags & FLAG(_player_left_game_bit))) {
             long player_index = -1;
             if (index != -1)
                 player_index = (*(unsigned short *)(array->data + array->size * index) << 16) | index;
@@ -397,7 +398,7 @@ bool simulation_player_update_apply_added(const simulation_player_update *player
         }
         options.player_identifier = player_update->player_identifier;
         memcpy(&options.configuration_data, &player_update->player_data, sizeof(options.configuration_data));
-        if (game_globals->options.multiplayer_variant.flags & 1) {
+        if (game_globals->options.multiplayer_variant.flags & FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit)) {
             if (options.configuration_data.host.team_index > 0) {
                 if (options.configuration_data.host.team_index >= 7)
                     options.configuration_data.host.team_index = _multiplayer_team_last;
@@ -410,7 +411,7 @@ bool simulation_player_update_apply_added(const simulation_player_update *player
         if (!player) {
             if (player_new(player_update->player_index, &options, player_update->player_joined_in_progress) != -1)
                 success = true;
-        } else if (memcmp(&player->player_identifier, &options.player_identifier, sizeof(s_player_identifier)) == 0 && (player->flags & 2)) {
+        } else if (memcmp(&player->player_identifier, &options.player_identifier, sizeof(s_player_identifier)) == 0 && (player->flags & FLAG(_player_left_game_bit))) {
             s_data_array *players = tls_player_data();
             long player_index = -1;
             if (player_update->player_index != -1)

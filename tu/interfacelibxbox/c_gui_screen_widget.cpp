@@ -309,11 +309,11 @@ void c_gui_screen_widget::reload_assets()
 static __forceinline bool c_gui_screen_widget_group_widget_loaded_on_initialization(const s_group_widget_block *group)
 {
     bool result = false;
-    if ((group->override_definition.core.flags & 8) != 0)
+    if ((group->override_definition.core.flags & FLAG(s_list_widget_definition::_submenu_list_bit)) != 0)
         result = true;
     else if (group->widget_template_reference.index != -1)
         result = (((const s_group_widget_definition *)((cache_file_tag_instance *)global_tag_instances)[(unsigned short)group->widget_template_reference.index]
-            .definition)->core.flags & 8) != 0;
+            .definition)->core.flags & FLAG(s_list_widget_definition::_submenu_list_bit)) != 0;
     return result;
 }
 
@@ -467,7 +467,7 @@ bool c_gui_screen_widget::handle_controller_input_message(const c_controller_inp
             switch (message->get_component())
             {
             case _controller_component_button_b:
-                if (!(screen->get_core_definition()->flags & 8))
+                if (!(screen->get_core_definition()->flags & FLAG(s_list_widget_definition::_submenu_list_bit)))
                 {
                     screen->transition_out_with_transition_type(_transition_out_back_out, _screen_transition_type_normal);
                     handled = true;
@@ -954,7 +954,7 @@ void c_gui_screen_widget::create_and_add_child_widgets_from_definition(s_runtime
             continue;
         const s_core_widget_definition *tag_definition = (const s_core_widget_definition *)((cache_file_tag_instance *)global_tag_instances)
             [(unsigned short)block->button_key_reference.index].definition;
-        if (!(((tag_definition->flags & 8) != 0 && definition->initial_button_key_name == 0)
+        if (!(((tag_definition->flags & FLAG(s_list_widget_definition::_submenu_list_bit)) != 0 && definition->initial_button_key_name == 0)
               || tag_definition->widget_identifier == definition->initial_button_key_name))
             continue;
         c_gui_group_widget *button_key_widget = load_display_group_inline(definition, _display_group_type_button_key, button_index);

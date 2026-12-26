@@ -24,7 +24,7 @@ static __forceinline void *object_get_and_verify_type(datum_index object_index, 
 }
 
 static __forceinline void object_get_bounding_sphere(datum_index object_index, real_point3d *center, float *radius) {
-    object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 0xffffffff);
+    object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_all);
     *center = object->bounding_sphere_center;
     *radius = object->bounding_sphere_radius;
 }

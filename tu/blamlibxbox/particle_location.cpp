@@ -117,9 +117,9 @@ extern "C" int particle_location_pulse(s_particle_location_datum *location, floa
     const c_particle_system_definition *definition = get_location_system_definition(system);
     bool flag = particle_location_test_long_flag(location->m_flags, c_particle_location::_location_passed_visibility_last_frame_bit) || !particle_location_test_long_flag(location->m_flags, c_particle_location::_location_failed_visibility_last_frame_bit);
     bool update_emitters = location->m_lod_amount > 0.0f
-        && (flag || flag_test(definition->m_flags, 1));
+        && (flag || flag_test(definition->m_flags, c_particle_system_definition::_particle_system_continue_when_offscreen_bit));
     bool remove_emitters = location->m_lod_amount == 0.0f
-        || (!flag && (definition->m_flags & 1) == 0);
+        || (!flag && (definition->m_flags & FLAG(c_particle_system_definition::_particle_system_freeze_when_offscreen_bit)) == 0);
     long emitter_index = location->m_emitter_list_head;
     if (emitter_index != -1) {
         do {
@@ -132,12 +132,12 @@ extern "C" int particle_location_pulse(s_particle_location_datum *location, floa
             emitter_index = emitter->m_next_sibling_index;
         } while (emitter_index != -1);
     }
-    unsigned long flags = location->m_flags | 16;
+    unsigned long flags = location->m_flags | FLAG(c_particle_location::_location_ever_pulsed_bit);
     location->m_flags = flags;
     if (!update_emitters)
         return count;
     if (!particle_location_test_long_flag(flags, c_particle_location::_location_bounding_sphere_initialized_bit)) {
-        location->m_flags = flags | 2;
+        location->m_flags = flags | FLAG(c_particle_location::_location_bounding_sphere_initialized_bit);
         location->m_bounding_sphere_center = location->m_matrix.position;
         return count;
     }

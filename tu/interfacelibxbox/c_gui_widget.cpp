@@ -399,21 +399,21 @@ void c_gui_widget::set_enabled(bool enabled)
 e_controller_index c_gui_widget::get_any_responding_controller() const
 {
     long controller_mask = get_controller_mask();
-    if ((controller_mask & 1) && controller_get(_controller0)->in_use())
+    if ((controller_mask & FLAG(_responds_to_controller0_bit)) && controller_get(_controller0)->in_use())
         return _controller0;
-    if ((controller_mask & 2) && controller_get(_controller1)->in_use())
+    if ((controller_mask & FLAG(_responds_to_controller1_bit)) && controller_get(_controller1)->in_use())
         return _controller1;
-    if ((controller_mask & 4) && controller_get(_controller2)->in_use())
+    if ((controller_mask & FLAG(_responds_to_controller2_bit)) && controller_get(_controller2)->in_use())
         return _controller2;
-    if ((controller_mask & 8) && controller_get(_controller3)->in_use())
+    if ((controller_mask & FLAG(_responds_to_controller3_bit)) && controller_get(_controller3)->in_use())
         return _controller3;
-    if (controller_mask & 1)
+    if (controller_mask & FLAG(_responds_to_controller0_bit))
         return _controller0;
-    if (controller_mask & 2)
+    if (controller_mask & FLAG(_responds_to_controller1_bit))
         return _controller1;
-    if (controller_mask & 4)
+    if (controller_mask & FLAG(_responds_to_controller2_bit))
         return _controller2;
-    if (controller_mask & 8)
+    if (controller_mask & FLAG(_responds_to_controller3_bit))
         return _controller3;
     return _controller0;
 }
@@ -472,7 +472,7 @@ void c_gui_widget::add_definition_fields(e_gui_widget_type widget_type, const s_
 {
     e_authored_ui_aspect_ratio aspect_ratio = interface_get_closest_authored_ui_aspect_ratio();
 
-    dest_definition->flags = (source_definition->flags & 2) ? source_definition->flags : dest_definition->flags | source_definition->flags;
+    dest_definition->flags = (source_definition->flags & FLAG(s_core_widget_definition::_override_flags_field_bit)) ? source_definition->flags : dest_definition->flags | source_definition->flags;
     if (source_definition->widget_identifier != 0 && source_definition->widget_identifier != -1)
         dest_definition->widget_identifier = source_definition->widget_identifier;
     if (source_definition->scaled_anchoring >= 0 && source_definition->scaled_anchoring < 10 && source_definition->scaled_anchoring != 0)
@@ -523,7 +523,8 @@ void c_gui_widget::create_and_add_children_from_skin_definition(const s_gui_skin
     {
         const s_text_widget_block *text_widget_block = &((const s_text_widget_block *)skin_definition->text_blocks.address)[text_widget_index];
         s_text_widget_block text_widget_block_copy;
-        if ((text_widget_block->override_definition.core.flags & 0x20000) && (override_animation_collection_reference_index != -1 || render_depth_bias != 0))
+        if ((text_widget_block->override_definition.core.flags & FLAG(s_text_widget_definition::_allow_list_item_to_override_animation_skin)) &&
+            (override_animation_collection_reference_index != -1 || render_depth_bias != 0))
         {
             memcpy(&text_widget_block_copy, text_widget_block, sizeof(s_text_widget_block));
             text_widget_block = &text_widget_block_copy;
@@ -539,7 +540,8 @@ void c_gui_widget::create_and_add_children_from_skin_definition(const s_gui_skin
     {
         const s_bitmap_widget_block *bitmap_widget_block = &((const s_bitmap_widget_block *)skin_definition->bitmap_blocks.address)[bitmap_widget_index];
         s_bitmap_widget_block bitmap_widget_block_copy;
-        if ((bitmap_widget_block->override_definition.core.flags & 0x200) && (override_animation_collection_reference_index != -1 || render_depth_bias != 0))
+        if ((bitmap_widget_block->override_definition.core.flags & FLAG(s_bitmap_widget_definition::_allow_list_item_to_override_animation_skin)) &&
+            (override_animation_collection_reference_index != -1 || render_depth_bias != 0))
         {
             memcpy(&bitmap_widget_block_copy, bitmap_widget_block, sizeof(s_bitmap_widget_block));
             bitmap_widget_block = &bitmap_widget_block_copy;
@@ -1861,11 +1863,11 @@ template<> c_sized_user_interface_text<48>::c_sized_user_interface_text()
 // @address 0x4a1eb0 ?create_text_widget@c_gui_widget@@UAAPAVc_gui_text_widget@@PBUs_runtime_text_widget_definition@@@Z
 c_gui_text_widget *c_gui_widget::create_text_widget(const s_runtime_text_widget_definition *definition)
 {
-    if (definition->core.flags & 0x4000) {
+    if (definition->core.flags & FLAG(s_text_widget_definition::_extra_large_text_field_bit)) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_sized_text_widget<1024>), 0, 0);
         if (memory)
             return new (memory) c_gui_sized_text_widget<1024>();
-    } else if (definition->core.flags & 0x2000) {
+    } else if (definition->core.flags & FLAG(s_text_widget_definition::_large_text_field_bit)) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_sized_text_widget<256>), 0, 0);
         if (memory)
             return new (memory) c_gui_sized_text_widget<256>();

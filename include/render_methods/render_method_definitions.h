@@ -71,6 +71,13 @@ struct s_render_method_postprocess_pass { s_tag_block_index bitmaps; s_tag_block
 
 struct s_render_method_postprocess_definition
 {
+    // bits of s_render_method_postprocess_definition::m_flags
+    enum e_flags
+    {
+        _alpha_to_coverage_bit = 1,
+        k_flags_count
+    };
+
     enum e_runtime_queryable_property
     {
         _query_blend_map,

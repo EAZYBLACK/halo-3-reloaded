@@ -42,7 +42,7 @@ public:
     float cumulative_length;
     real_argb_color m_initial_color;
     float initial_alpha;
-    __forceinline bool get_temporary() const { return (flags & 1) != 0; }
+    __forceinline bool get_temporary() const { return (flags & FLAG(_profile_temporary_bit)) != 0; }
     __forceinline void set_temporary(bool temporary) { if (temporary) flags |= FLAG(_profile_temporary_bit); else flags &= ~FLAG(_profile_temporary_bit); }
     static long create(const class c_contrail *contrail);
     static __forceinline c_contrail_profile *get(long datum_index) { return datum_get<c_contrail_profile>(g_contrail_profile_data, datum_index); }

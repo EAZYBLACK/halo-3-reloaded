@@ -36,7 +36,7 @@ inline c_simulation_entity_database *c_simulation_world::get_entity_database() {
 
 static __forceinline bool simulation_game_entities_entity_is_local(c_simulation_entity_database *database, long entity_index)
 {
-    return (database->m_entity_manager->m_entity_data[entity_index & 0x3ff].flags & 4) != 0;
+    return (database->m_entity_manager->m_entity_data[entity_index & 0x3ff].flags & FLAG(_replication_entity_local_flag)) != 0;
 }
 
 static __forceinline void simulation_game_entities_set_simulation_entity_index(long gamestate_index, long simulation_entity_index)
@@ -130,7 +130,7 @@ enum e_simulation_entity_type simulation_entity_type_from_object_creation(long o
             if (model->physics_model_index != -1)
             {
                 s_physics_model_definition *physics_model = TAG_GET('phmo', s_physics_model_definition, model->physics_model_index);
-                physics_only = (physics_model->flags & 2) != 0;
+                physics_only = (physics_model->flags & FLAG(_physics_model_is_expensive_plant_bit)) != 0;
             }
             if (!physics_only)
             {

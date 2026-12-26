@@ -55,6 +55,9 @@
 #include "memory/data.h"
 #include "memory/datum_index.h"
 #include "math/random_math_range.h"
+#include "simulation/game_interface/simulation_game_engine_player_types.h"
+#include "simulation/game_interface/simulation_game_engine_sandbox.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 
 // @flags /TP /O2 /Oc
 
@@ -223,7 +226,7 @@ void sandbox_engine_set_player_mode(class c_teleporter_area * _sym_p0, long play
         if (sandbox_engine_reassign_cameras_to_players(flags) & (1 << absolute_index))
         {
             teleporter_sandbox_globals()->sandbox.player_role_bit_array = flags;
-            simulation_action_game_engine_globals_update(0x40);
+            simulation_action_game_engine_globals_update(FLAG(_simulation_sandbox_update_player_roles_bit));
             if (mode == 1)
             {
                 if (player_index != -1)
@@ -279,7 +282,7 @@ extern "C" bool attach_biped_to_player(long player_index)
     {
         unit_datum *sender_datum = teleporter_get_object_datum(sender_object);
         sender_datum->unit.map_editor_helper_flags.set(_unit_map_editor_detached_from_world, false);
-        simulation_action_object_update(sender_object, 0x40000000);
+        simulation_action_object_update(sender_object, FLAG(_simulation_unit_update_map_editor_flags_bit));
         object_activate(sender_object);
         object_set_hidden(sender_object, false);
         object_reconnect_to_physics(sender_object);
@@ -315,10 +318,10 @@ extern "C" bool attach_biped_to_player(long player_index)
         object_get_origin(sender_object, &origin);
         object_set_position_direct(sender_object, &origin, &forward, &up, 0, false);
         unit_set_aiming_vectors(sender_object, &forward, &forward);
-        simulation_action_object_update(sender_object, 6);
+        simulation_action_object_update(sender_object, FLAG(_simulation_object_update_position_bit) | FLAG(_simulation_object_update_forward_and_up_bit));
         player_increment_control_context((unsigned long)player_index);
         player_set_facing(player_index, &forward);
-        simulation_action_game_engine_player_update((short)player_index, 0x10000);
+        simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_player_control_aiming_bit));
         bool skip_restore = false;
         if (game_globals->options.game_simulation == 4)
             skip_restore = true;
@@ -327,7 +330,7 @@ extern "C" bool attach_biped_to_player(long player_index)
             unit_datum *restore_datum = teleporter_get_object_datum(sender_object);
             restore_datum->object.shield_vitality = saved_fc;
             restore_datum->object.body_vitality = saved_f8;
-            simulation_action_object_update(sender_object, 0xc0);
+            simulation_action_object_update(sender_object, FLAG(_simulation_object_update_body_vitality_bit) | FLAG(_simulation_object_update_shield_vitality_bit));
         }
     }
     return true;
@@ -336,7 +339,7 @@ extern "C" bool attach_biped_to_player(long player_index)
 extern "C" void update_objects_before_teleporters()
 {
     c_teleporter_object_iterator objects;
-    objects.begin(2, 0, 0);
+    objects.begin(_object_mask_vehicle, 0, 0);
     while (objects.next()) {
         long object_index = objects.get_index();
         s_multiplayer_object_properties *properties = teleporter_try_multiplayer_inline(object_index);
@@ -348,7 +351,7 @@ extern "C" void update_objects_before_teleporters()
 extern "C" void update_objects_after_teleporters()
 {
     c_teleporter_object_iterator objects;
-    objects.begin(2, 0, 0);
+    objects.begin(_object_mask_vehicle, 0, 0);
     while (objects.next()) {
         long object_index = objects.get_index();
         s_multiplayer_object_properties *properties = teleporter_try_multiplayer_inline(object_index);
@@ -475,7 +478,7 @@ void c_teleporter_area::update_projectiles()
     if (update)
     {
         c_teleporter_object_iterator objects;
-        objects.begin(40, 0, 0x20000);
+        objects.begin(_object_mask_equipment | _object_mask_projectile, 0, FLAG(_multiplayer_object_projectile_or_grenade_bit));
         while (objects.next())
         {
             long object_index = objects.get_index();
@@ -504,7 +507,7 @@ void c_teleporter_area::update_vehicles()
     if (update)
     {
         c_teleporter_object_iterator objects;
-        objects.begin(2, 0, 0);
+        objects.begin(_object_mask_vehicle, 0, 0);
         while (objects.next())
         {
             long object_index = objects.get_index();
@@ -739,12 +742,12 @@ extern "C" bool teleporter_is_blocked_for_object(c_teleporter_area *sender, c_te
         long object_type = ((s_object_header *)((char *)object_header_data->data + doffset))->object_type;
         teleporter_get_teleport_destination_position(sender, receiver, teleported_object_index, &destination);
         long type_bit = 1 << object_type;
-        if ((type_bit & 1) != 0)
+        if ((type_bit & _object_mask_biped) != 0)
         {
             unit_datum *object = (unit_datum *)((s_object_header *)((char *)object_header_data->data + doffset))->datum;
             ok = game_engine_biped_can_spawn_at_location_unobstructed(object->object.definition, &destination, false);
         }
-        else if ((type_bit & 2) != 0)
+        else if ((type_bit & _object_mask_vehicle) != 0)
         {
             bool vehicle_ok = false;
             unit_datum *object = (unit_datum *)((s_object_header *)((char *)object_header_data->data + doffset))->datum;
@@ -965,7 +968,7 @@ void c_area_set<t_area, k_area_count>::update_areas()
     while (iterator.next() && count < 32) {
         int handle = iterator.get_index();
         char *owner_data = teleporter_slot_get_owner_data(handle);
-        if (!(teleporter_slot_get_header(handle)->flags & 0x10)) {
+        if (!(teleporter_slot_get_header(handle)->flags & FLAG(_object_header_being_deleted_bit))) {
             if (!owner_data || ((s_multiplayer_object_properties *)owner_data)->team_designator.get() == table->m_team_designator)
                 handles[count++] = handle;
         }
@@ -1104,7 +1107,7 @@ extern "C" unsigned char teleporter_teleport_object(c_teleporter_area *sender, c
                     forward = k_real_math_identity_matrix_storage.forward;
                 player_set_facing(player_index, &forward);
                 player_increment_control_context(player_index);
-                simulation_action_game_engine_player_update((short)player_index, 0x10000);
+                simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_player_control_aiming_bit));
             }
             else if (player_object->object.identifier.m_type == 1 && player_object->object.parent == -1 && player_object->unit.motion_control_unit_index != -1)
             {

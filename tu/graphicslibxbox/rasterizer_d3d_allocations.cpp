@@ -6,6 +6,7 @@
 #include <string.h>
 #include "rasterizer/rasterizer.h"
 #include "rasterizer/rasterizer_d3d_allocations.h"
+#include "cseries/cseries.h"
 
 // @address 0x8e68b8 g_d3d_resource_allocator_device
 void *g_d3d_resource_allocator_device;
@@ -72,8 +73,8 @@ HRESULT c_d3d_resource_allocator::create_render_target(UINT width, UINT height, 
 long c_d3d_resource_allocator::create_texture(unsigned int width, unsigned int height, unsigned int levels, unsigned long usage,
     D3DFORMAT format, unsigned long pool, D3DTexture **out_texture, unsigned long *out_size, unsigned char *data, unsigned long flags)
 {
-    bool user_memory = (flags & 1) != 0;
-    bool tiled = user_memory && !(flags & 2);
+    bool user_memory = (flags & FLAG(_d3d_resource_alias_source_data_bit)) != 0;
+    bool tiled = user_memory && !(flags & FLAG(_d3d_resource_source_data_writeable_bit));
     unsigned long texture_usage = tiled ? 4 : usage;
     D3DTexture *texture = (D3DTexture *)RtlAllocateHeap(GetProcessHeap(), 0, sizeof(D3DTexture));
     unsigned int size = XGSetTextureHeader(width, height, levels, texture_usage, format, (D3DPOOL)pool, 0, -1, 0, texture, 0, 0);
@@ -100,12 +101,12 @@ long c_d3d_resource_allocator::create_cube_texture(unsigned int edge, unsigned i
 {
  // match: 0x47f480: __assume folds user_memory ? 4 : usage into a branchless subfic/subfe select (removal emits cmplwi/bne + r5 usage load)
  __assume(usage==0); long result=0;
- bool user_memory=(flags&1)!=0;
+ bool user_memory=(flags&FLAG(_d3d_resource_alias_source_data_bit))!=0;
  unsigned long texture_usage=user_memory ? 4 : usage;
  D3DCubeTexture *texture=(D3DCubeTexture *)RtlAllocateHeap(GetProcessHeap(),0,sizeof(D3DCubeTexture));
  unsigned long size=XGSetCubeTextureHeader(edge,levels,texture_usage,format,(D3DPOOL)1,0,-1,texture,0,0);
  if(size>0) {
-  bool use_data=(flags&1)!=0;
+  bool use_data=(flags&FLAG(_d3d_resource_alias_source_data_bit))!=0;
   void *memory=use_data ? data : allocate_d3d_memory_tracked(size);
   if(memory) {
    XGOffsetResourceAddress(texture,memory);

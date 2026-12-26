@@ -69,15 +69,15 @@ protected:
     bool compute_bounds_internal(c_font_cache_base *font_cache, long user_index, const rectangle2d *text_rect, float depth, const rectangle2d *window_bounds,
         short caret_position_characters, rectangle2d *out_caret_bounds, rectangle2d *out_text_bounds);
 public:
-    bool has_overflowed() const { return (m_flags & 8) != 0; }
+    bool has_overflowed() const { return (m_flags & FLAG(_has_overflowed_bit)) != 0; }
     __forceinline void set_render_uppercase(bool uppercase) { if (uppercase) m_flags |= FLAG(_interface_text_render_uppercase_bit); else m_flags &= ~FLAG(_interface_text_render_uppercase_bit); }
-    __forceinline void set_unknown_flag2(bool value) { if (value) m_flags |= FLAG(_wrap_horizontally_bit); else m_flags &= ~FLAG(_wrap_horizontally_bit); }
+    __forceinline void set_wrap_horizontally(bool wrap) { if (wrap) m_flags |= FLAG(_wrap_horizontally_bit); else m_flags &= ~FLAG(_wrap_horizontally_bit); }
     __forceinline void set_font(long new_font) { m_font = new_font; }
     __forceinline void set_drop_shadow_style(long drop_shadow_style) { m_drop_shadow_style = drop_shadow_style; }
     __forceinline void set_justification(long new_justification) { m_justification = new_justification; }
-    __forceinline bool get_render_uppercase() const { return (m_flags & 1) != 0; }
-    __forceinline bool get_wrap_horizontally() const { return (m_flags & 4) != 0; }
-    __forceinline bool get_align_vertically() const { return (m_flags & 2) != 0; }
+    __forceinline bool get_render_uppercase() const { return (m_flags & FLAG(_interface_text_render_uppercase_bit)) != 0; }
+    __forceinline bool get_wrap_horizontally() const { return (m_flags & FLAG(_wrap_horizontally_bit)) != 0; }
+    __forceinline bool get_align_vertically() const { return (m_flags & FLAG(_align_vertically_bit)) != 0; }
     __forceinline long get_font() const { return m_font; }
     __forceinline long get_style() const { return m_style; }
     __forceinline long get_justification() const { return m_justification; }

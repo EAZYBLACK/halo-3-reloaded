@@ -77,7 +77,7 @@ long clump_get_first_unit(long clump_index) {
 
 static __forceinline bool prop_dialogue_object_is_special(long object_index) {
  object_datum *object=object_get(object_index);
- return (object->damage_flags & 4)!=0;
+ return (object->damage_flags & FLAG(_object_dead_bit))!=0;
 }
 
 // @address 0x57e508 ?prop_dialogue_event_play_allowed@@YA_NJJW4e_prop_dialogue_event@@_NPAF@Z
@@ -95,7 +95,7 @@ bool prop_dialogue_event_play_allowed(long clump_index,long prop_index,e_prop_di
  switch(event) {
  case _prop_dialogue_event_sighted:
   if(prop) {
-   if(!(prop->dialogue_ability_flags&16)) prop_calculate_dialogue_flags(clump_index,prop_index);
+   if(!(prop->dialogue_ability_flags&FLAG(_prop_flag_dialogue_calculated))) prop_calculate_dialogue_flags(clump_index,prop_index);
    if((prop->dialogue_ability_flags&FLAG(_prop_anounce_bit)) && !(prop->dialogue_completed_flags&FLAG(_prop_anounce_bit))) {
     dialogue_index=3;
    } else if(clump->dialogue_state==_prop_dialogue_state_unacknowledged || clump->dialogue_state==_prop_dialogue_state_never_seen) {
@@ -441,5 +441,5 @@ void prop_calculate_dialogue_flags(long clump_index, long prop_index) {
   if(ai_dialogue_test(&hostile_event)) prop->dialogue_ability_flags|=FLAG(_prop_remind_bit);
   else prop->dialogue_ability_flags&=~FLAG(_prop_remind_bit);
  }
- prop->dialogue_ability_flags|=16;
+ prop->dialogue_ability_flags|=FLAG(_prop_flag_dialogue_calculated);
 }

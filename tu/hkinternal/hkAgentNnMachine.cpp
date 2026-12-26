@@ -106,7 +106,7 @@ static __forceinline void free_last_entry(phys_pair_agent_track &track, int type
         track.m_last_sector_bytes = 512;
     }
     phys_array<phys_pair_agent_sector *> &array = sectors(track);
-    if ((array.m_capacity_and_flags & (int)0x80000000) == 0) {
+    if ((array.m_capacity_and_flags & (int)PHYS_ARRAY_DONT_DEALLOCATE_FLAG) == 0) {
         int requested = array.getSize() + 4;
         if (requested < 1 || requested * 2 < array.get_sector_capacity())
             phys_array_util::shrink_array_storage(&array, (int)sizeof(phys_pair_agent_sector *), (char *)static_cast<phys_inline_array<phys_pair_agent_sector *, 1> &>(array).m_storage, 1);
@@ -202,7 +202,7 @@ phys_pair_agent_entry *phys_pair_agent_alloc_entry(phys_pair_agent_track &track,
     phys_thread_memory *tm = (phys_thread_memory *)TlsGetValue(phys_thread_memory::s_threadMemoryInstance.m_slot);
     phys_pair_agent_sector *p = (phys_pair_agent_sector *)tm->allocate_chunk(0x200, (phys_memory_class)37);
     phys_array<phys_pair_agent_sector *> *arr = &track.m_track_sectors;
-    if (arr->m_size == (arr->m_capacity_and_flags & 0x3fffffff))
+    if (arr->m_size == (arr->m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK))
         phys_array_util::grow_array_storage(arr, (int)sizeof(phys_pair_agent_sector *));
     arr->m_data[arr->m_size] = p;
     arr->m_size++;
@@ -227,9 +227,9 @@ extern "C" void phys_pair_agent_pop_last_entry(phys_pair_agent_track &track)
         track.m_last_sector_bytes = 0x200;
     }
     sector_array = &track.m_track_sectors;
-    if ((sector_array->m_capacity_and_flags & (int)0x80000000) == 0) {
+    if ((sector_array->m_capacity_and_flags & (int)PHYS_ARRAY_DONT_DEALLOCATE_FLAG) == 0) {
         count = sector_array->m_size + 4;
-        if (count < 1 || (count << 1) < (sector_array->m_capacity_and_flags & 0x3fffffff))
+        if (count < 1 || (count << 1) < (sector_array->m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK))
             phys_array_util::shrink_array_storage(sector_array, (int)sizeof(phys_pair_agent_sector *), (char *)static_cast<phys_inline_array<phys_pair_agent_sector *,
                 1> *>(sector_array)->m_storage, 1);
     }

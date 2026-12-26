@@ -39,7 +39,7 @@ public:
     void update(s_character_physics_update_output_datum *, const s_character_physics_update_input_datum *);
     void snap_facing(real_vector3d *, real_vector3d *, const s_character_physics_update_input_datum *);
     __forceinline c_global_material_type get_ground_material_type() const { return m_ground_material_type; }
-    __forceinline bool ground_contact_offset_disabled() const { return (m_flags & 1) != 0; }
+    __forceinline bool ground_contact_offset_disabled() const { return (m_flags & FLAG(_collision_surface_ground_plane_bit)) != 0; }
     float get_ground_plane_contact_offset() const;
     __forceinline void set_ground_plane(const real_vector3d *ground_plane) { m_ground_plane = *ground_plane; }
     __forceinline long get_support_havok_component_index() const { return m_support_havok_component_index; }

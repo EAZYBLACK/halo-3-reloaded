@@ -108,7 +108,7 @@ void c_replication_entity_manager::acknowledge_entity_deletion(long view_index, 
 void c_replication_entity_manager::make_all_local() {
     for (long entity_index = 0; entity_index < 1024; entity_index++) {
         s_replication_entity_data *entity = &m_entity_data[entity_index];
-        if (entity->flags & 1) {
+        if (entity->flags & FLAG(_replication_entity_allocated_flag)) {
             long entity_id = entity_index | (entity->seed << 28);
             entity->seed = rotate_seed(entity->seed);
             s_simulation_entity *simulation_entity = m_client->entity_get(entity_id);
@@ -124,7 +124,7 @@ void c_replication_entity_manager::make_all_local() {
                 gamestate_entities[datum_index_to_absolute_index(simulation_entity->gamestate_index)].simulation_entity_index =
                     simulation_entity->entity_index;
             }
-            if (!(entity->flags & 4)) {
+            if (!(entity->flags & FLAG(_replication_entity_local_flag))) {
                 entity->flags |= FLAG(_replication_entity_local_flag);
                 simulation_queue_entity_promotion_insert((s_simulation_entity *)m_client->entity_get(entity_index));
             }

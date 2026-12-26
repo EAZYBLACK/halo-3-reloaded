@@ -110,7 +110,7 @@ bool unit_phase_update(long unit_index, s_animation_control_data *animation_cont
         requested.transition_flags.clear();
         requested.state_flags.clear();
         motor_animation_build_state_change_settings_from_control_data(unit_index, &local_control, &requested, &settings);
-        motor_task_execute_state_change_settings(unit_index, _motor_task_default, _action_none, &settings, 1, local_control.state_is_urgent);
+        motor_task_execute_state_change_settings(unit_index, _motor_task_default, _action_none, &settings, _motor_resource_mask_state, local_control.state_is_urgent);
     }
     return true;
 }

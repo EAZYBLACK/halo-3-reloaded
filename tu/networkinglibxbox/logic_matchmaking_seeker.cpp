@@ -158,7 +158,7 @@ void c_matchmaking_seeker::search_begin(const s_matchmaking_seeker_search_start_
 }
 void c_matchmaking_seeker::add_session_searches_to_matchmaking_quality(c_matchmaking_quality *matchmaking_quality)
 {
-    if ((m_flags.m_storage & 1) != 0)
+    if ((m_flags.m_storage & FLAG(_matchmaking_seeker_search_in_progress_bit)) != 0)
     {
         for (long search_index = 0; search_index <= m_current_session_search_index; ++search_index)
             matchmaking_quality->add_session_search(&m_session_searches[search_index]);
@@ -174,7 +174,7 @@ unsigned long c_matchmaking_seeker::get_current_search_start_time() const
 // @address 0x455ed0 ?set_session_properties@c_matchmaking_seeker@@QAAXPBUs_matchmaking_session_properties@@@Z
 void c_matchmaking_seeker::set_session_properties(const s_matchmaking_session_properties *session_properties)
 {
-    if ((m_flags.m_storage & 4) != 0)
+    if ((m_flags.m_storage & FLAG(_matchmaking_seeker_online_search_in_progress_bit)) != 0)
         m_flags.m_storage &= ~FLAG(_matchmaking_seeker_online_search_in_progress_bit);
     m_flags.m_storage &= ~FLAG(_matchmaking_seeker_online_search_results_being_tracked_bit);
     session_tracker_globals.session_tracker.clear();
@@ -206,7 +206,7 @@ bool c_matchmaking_seeker::get_session_to_join(s_suitable_matchmaking_session *s
     long session_count;
     found = false;
     session_count = session_tracker_globals.session_tracker.get_session_count();
-    if ((m_flags.m_storage & 16) != 0)
+    if ((m_flags.m_storage & FLAG(_matchmaking_seeker_online_search_results_being_tracked_bit)) != 0)
     {
         update_tracked_sessions();
         // Volatile: the out-param is written through the callee's `__restrict`
@@ -456,7 +456,7 @@ void c_matchmaking_seeker::build_online_query_from_query(const s_matchmaking_ses
         online_query_out->properties[online_query_out->property_count].value_as_long = query->gamer_region;
         ++online_query_out->property_count;
     }
-    if (!(bool)(query->query_flags.m_storage & 1))
+    if (!(bool)(query->query_flags.m_storage & FLAG(_matchmaking_session_search_query_average_skill_excluded)))
     {
         online_query_out->properties[online_query_out->property_count].id = _online_property_id_min_average_skill_level;
         online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(52);
@@ -750,20 +750,20 @@ void c_matchmaking_seeker::update_online_session_search_initiate()
 void c_matchmaking_seeker::update(void)
 {
     unsigned char flags = m_flags.m_storage;
-    if ((flags & 0x40) == 0) {
-        if ((flags & 4) == 0 && (flags & 0x10) == 0) {
+    if ((flags & FLAG(_matchmaking_seeker_search_failed_bit)) == 0) {
+        if ((flags & FLAG(_matchmaking_seeker_online_search_in_progress_bit)) == 0 && (flags & FLAG(_matchmaking_seeker_online_search_results_being_tracked_bit)) == 0) {
             if (online_session_search_get_status() == _online_session_search_in_progress) {
-                if ((flags & 0x20) == 0)
-                    m_flags.m_storage = flags | 0x20;
+                if ((flags & FLAG(_matchmaking_seeker_online_search_blocked_bit)) == 0)
+                    m_flags.m_storage = flags | FLAG(_matchmaking_seeker_online_search_blocked_bit);
             } else {
-                if ((flags & 0x20) != 0)
+                if ((flags & FLAG(_matchmaking_seeker_online_search_blocked_bit)) != 0)
                     m_flags.m_storage = flags & 0xdf;
                 update_online_session_search_initiate();
             }
         }
-        if ((m_flags.m_storage & 4) != 0)
+        if ((m_flags.m_storage & FLAG(_matchmaking_seeker_online_search_in_progress_bit)) != 0)
             update_online_session_search();
-        if ((m_flags.m_storage & 0x10) != 0) {
+        if ((m_flags.m_storage & FLAG(_matchmaking_seeker_online_search_results_being_tracked_bit)) != 0) {
             update_tracked_sessions();
             update_tracked_session_statistics();
         }

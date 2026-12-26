@@ -644,7 +644,7 @@ bool pureform_pathfind_to_firing_position(long actor_index, e_pureform target_fo
                                     if (corner->type == 6)
                                         *needs_wall_ref = true;
                                     else if (corner->sector_ref.valid()) {
-                                        *needs_wall_ref = (pathfinding_get_sector(corner->sector_ref)->flags & 0x10) == 0;
+                                        *needs_wall_ref = (pathfinding_get_sector(corner->sector_ref)->flags & FLAG(_sector_floor)) == 0;
                                     }
                                     if (*needs_wall_ref)
                                         break;

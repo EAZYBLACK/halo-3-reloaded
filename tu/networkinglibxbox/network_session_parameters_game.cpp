@@ -61,7 +61,7 @@ bool c_network_session_parameter_matchmaking_hopper_statistics::set(const s_matc
     if (set_allowed()) {
         // match: 0x427cb0: __restrict lets the m_flags load (lwz 0x28) schedule before the 8-byte m_data copy instead of reloading after it
         s_matchmaking_single_hopper_statistics *__restrict current = &m_data;
-        if (memcmp(hopper_statistics, current, sizeof(m_data)) != 0 || (m_flags & 1) == 0) {
+        if (memcmp(hopper_statistics, current, sizeof(m_data)) != 0 || (m_flags & FLAG(_network_session_parameter_valid_bit)) == 0) {
             memcpy(current, hopper_statistics, sizeof(m_data));
             set_update_required();
         }
@@ -99,7 +99,7 @@ bool c_network_session_parameter_countdown_timer::set(
     bool result = false;
     if (set_allowed()) {
         set_internal(countdown_timer_running, countdown_timer, m_data.countdown_delayed_timer, delayed_reason, responsible_player);
-        if (!(m_flags & 1))
+        if (!(m_flags & FLAG(_network_session_parameter_valid_bit)))
             set_update_required();
         result = true;
     }
@@ -531,7 +531,7 @@ extern "C" bool network_session_parameter_saved_film_game_options_request_change
             parameter->m_flags = 0;
             static_cast<c_network_session_parameter_base *>(parameter)->notify_clear();
         } else {
-            if (!(parameter->m_flags & 1) || parameter->m_data.length_in_ticks != length_in_ticks || parameter->m_data.start_tick != start_tick
+            if (!(parameter->m_flags & FLAG(_network_session_parameter_valid_bit)) || parameter->m_data.length_in_ticks != length_in_ticks || parameter->m_data.start_tick != start_tick
                 || memcmp(&parameter->m_data.options, options, sizeof(parameter->m_data.options)) != 0) {
                 parameter->m_data.length_in_ticks = length_in_ticks;
                 parameter->m_data.start_tick = start_tick;

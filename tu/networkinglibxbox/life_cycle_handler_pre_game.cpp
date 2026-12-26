@@ -90,17 +90,17 @@ void c_life_cycle_state_handler_pre_game::clean_disallowed_parameters()
     const e_gui_game_mode *allowed_data = 0;
     c_generic_network_session_parameter<e_gui_game_mode> *allowed_slot = (c_generic_network_session_parameter<e_gui_game_mode>
         *)&parameters->ui_game_mode;
-    if (allowed_slot->m_flags & 1)
+    if (allowed_slot->m_flags & FLAG(_network_session_parameter_valid_bit))
         allowed_data = &allowed_slot->m_data;
     if (*allowed_data != 0)
         return;
-    if ((parameters->map.m_flags & 1) == 0)
+    if ((parameters->map.m_flags & FLAG(_network_session_parameter_valid_bit)) == 0)
         return;
     if (parameters->map.change_request_allowed() == 0)
         return;
     s_network_session_parameter_map *request_data = 0;
     c_generic_network_session_parameter<s_network_session_parameter_map> *request_slot = &parameters->map;
-    if (request_slot->m_flags & 1)
+    if (request_slot->m_flags & FLAG(_network_session_parameter_valid_bit))
         request_data = &request_slot->m_data;
     long map_id = request_data->map_id;
     s_level_datum level;

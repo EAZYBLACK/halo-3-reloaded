@@ -16,6 +16,7 @@ enum
     _simulation_game_engine_update_current_round_bit,
     _simulation_game_engine_update_round_timer_bit
 };
+const unsigned long k_simulation_game_engine_update_mask = (1 << (_simulation_game_engine_update_round_timer_bit + 1)) - 1;
 
 // The state is padded to 4-byte alignment, leaving two implicit bytes after round_timer.
 struct __declspec(align(4)) s_game_engine_state_data

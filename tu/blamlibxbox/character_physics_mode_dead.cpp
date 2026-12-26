@@ -58,7 +58,7 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
     c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, physics_input->havok_component_index);
     physics_output->new_velocity = physics_input->velocity;
     if (physics_input->accepted_early_mover_object_index != NONE) {
-        object_datum *support_object = (object_datum *)object_get_and_verify_type(physics_input->accepted_early_mover_object_index, 0xffffffff);
+        object_datum *support_object = (object_datum *)object_get_and_verify_type(physics_input->accepted_early_mover_object_index, _object_mask_all);
         if (support_object->havok_component_index != NONE) {
             c_havok_component *support_component = datum_get<c_havok_component>(g_havok_component_data, support_object->havok_component_index);
             if (character_physics_mode_dead_controlling_body(support_component) != NONE) {

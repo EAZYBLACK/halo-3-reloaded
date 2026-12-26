@@ -72,7 +72,7 @@ void c_vehicle_type_alien_scout::process_animation_channels(long vehicle_index, 
 
 void c_vehicle_type_alien_scout::compute_throttle(long vehicle_index, real_vector3d *throttle)
 {
-  vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+  vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
   vehicle_definition *definition = TAG_GET('vehi', vehicle_definition, object->object.definition_index);
   s_vehicle_alien_scout_definition *alien_scout = (s_vehicle_alien_scout_definition *)definition->alien_scout.address;
   if (alien_scout->specific_type == 4) {
@@ -183,7 +183,7 @@ static __forceinline void vehicle_type_alien_scout_create_effect(c_tag_index def
 // @address 0x3883b8
 void c_vehicle_type_alien_scout::create_effects(long vehicle_index)
 {
-  unit_datum *vehicle = (unit_datum *)object_get_and_verify_type(vehicle_index, 2);
+  unit_datum *vehicle = (unit_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
   const vehicle_definition *definition = (const vehicle_definition *)tag_get('vehi', vehicle->object.definition_index);
   if (definition->special_effect.index != -1 && vehicle->unit.seat_power[0] > 0.0f)
   {
@@ -229,7 +229,7 @@ void c_vehicle_type_alien_scout::create_effects(long vehicle_index)
 // @address 0x3886d8 ?compute_function_value@c_vehicle_type_alien_scout@@QAA_NJJPAMPA_N@Z
 bool c_vehicle_type_alien_scout::compute_function_value(long vehicle_index, long function, float *magnitude, bool *force_active)
 {
-  vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+  vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
   vehicle_definition *definition = TAG_GET('vehi', vehicle_definition, object->object.definition_index);
   s_vehicle_alien_scout_definition *scout = (s_vehicle_alien_scout_definition *)definition->alien_scout.address;
   bool result = true;
@@ -339,7 +339,7 @@ static const float vehicle_type_alien_scout_effect_epsilon = 0.0001f;
 void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance)
 {
   float tick_length = vehicle_type_alien_scout_tick_length();
-  vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+  vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
   bool boosted = unit_compute_boost_fraction(vehicle_index) != 0.0f ? true : false;
   const vehicle_definition *definition =
       TAG_GET('vehi', vehicle_definition, vehicle->object.definition_index);

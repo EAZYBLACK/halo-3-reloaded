@@ -99,8 +99,8 @@ public:
     bool valid() const;
 
     __forceinline bool valid_graph() const { return m_graph_tag_index != -1; }
-    __forceinline bool valid_goals() const { return (m_flags & 0x40) != 0; }
-    __forceinline bool paused() const { return (m_flags & 1) != 0; }
+    __forceinline bool valid_goals() const { return (m_flags & FLAG(_animation_manager_valid_goals_underway)) != 0; }
+    __forceinline bool paused() const { return (m_flags & FLAG(_animation_manager_pause_animation)) != 0; }
     __forceinline void pause_playback(bool pause_setting)
     {
         if (pause_setting)
@@ -108,9 +108,9 @@ public:
         else
             m_flags &= ~FLAG(_animation_manager_pause_animation);
     }
-    __forceinline bool get_randomness_affects_game_state() const { return (m_flags & 2) != 0; }
-    __forceinline bool interpolation_discouraged() const { return (m_flags & 0x10) != 0; }
-    __forceinline bool awaiting_transition() const { return (m_internal_flags & 1) != 0; }
+    __forceinline bool get_randomness_affects_game_state() const { return (m_flags & FLAG(_animation_manager_randomness_affects_game_state)) != 0; }
+    __forceinline bool interpolation_discouraged() const { return (m_flags & FLAG(_animation_manager_interpolation_discouraged)) != 0; }
+    __forceinline bool awaiting_transition() const { return (m_internal_flags & FLAG(_animation_manager_waiting_for_transition)) != 0; }
     __forceinline bool transition_underway() const { return m_transition_channel.valid(); }
     __forceinline long get_graph_tag_index() const { return m_graph_tag_index; }
     __forceinline long get_mode_name() const { return m_goal_settings.mode; }

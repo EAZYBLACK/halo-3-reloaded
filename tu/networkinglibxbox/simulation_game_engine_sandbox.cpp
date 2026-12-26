@@ -91,19 +91,19 @@ long c_simulation_sandbox_engine_globals_definition::update_minimum_required_bit
   pending_update_mask = (unsigned int)update_data->update_mask;
   required_bits = global_update_minimum_required_bits(update_data);
   required_bits = required_bits + 5;
-  if (((pending_update_mask & 0x40) != 0) && (0x1b <= (int)required_bits)) {
+  if (((pending_update_mask & FLAG(_simulation_sandbox_update_player_roles_bit)) != 0) && (0x1b <= (int)required_bits)) {
     required_bits = 0x1b;
   }
-  if (((pending_update_mask & 0x80) != 0) && (0xab <= (int)required_bits)) {
+  if (((pending_update_mask & FLAG(_simulation_sandbox_update_edited_object_ids)) != 0) && (0xab <= (int)required_bits)) {
     required_bits = 0xab;
   }
-  if (((pending_update_mask & 0x100) != 0) && (0x1b <= (int)required_bits)) {
+  if (((pending_update_mask & FLAG(_simulation_sandbox_budget_modified)) != 0) && (0x1b <= (int)required_bits)) {
     required_bits = 0x1b;
   }
-  if (((pending_update_mask & 0x200) != 0) && (0x2b <= (int)required_bits)) {
+  if (((pending_update_mask & FLAG(_simulation_sandbox_variant_object_count_updated)) != 0) && (0x2b <= (int)required_bits)) {
     required_bits = 0x2b;
   }
-  if (((pending_update_mask & 0x400) != 0) && (0x2b <= (int)required_bits)) {
+  if (((pending_update_mask & FLAG(_simulation_sandbox_gametype_changed)) != 0) && (0x2b <= (int)required_bits)) {
     required_bits = 0x2b;
   }
   return required_bits;
@@ -144,7 +144,7 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_decode(
     if (success) {
         if (packet->read_bool("player-roles-exist")) {
             state->player_role_bit_array = (unsigned short)packet->read_integer("player-roles", 16);
-            mask = decoded_mask | 64;
+            mask = decoded_mask | FLAG(_simulation_sandbox_update_player_roles_bit);
         } else {
             mask = decoded_mask;
         }

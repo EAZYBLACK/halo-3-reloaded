@@ -464,7 +464,7 @@ void havok_proxies_update()
 {
     {
     c_object_iterator<object_datum> objects;
-    objects.begin(0x1003, 0);
+    objects.begin(_object_mask_unit, 0);
     if (objects.next()) {
     s_data_array *const &proxy_data = g_havok_proxy_data;
     s_data_array *const &object_headers = object_header_data;
@@ -472,7 +472,7 @@ void havok_proxies_update()
         s_object_header *header = datum_get<s_object_header>(object_headers, objects.get_index());
         long free_proxies = 16 - ((s_data_array *)proxy_data)->actual_count;
         object_datum *object = objects.get_datum();
-        bool active = (header->flags & 1) != 0;
+        bool active = (header->flags & FLAG(_object_header_active_bit)) != 0;
         bool requires_proxy = (object->m_physics_flags.m_storage & (1 << _object_connected_to_physics_bit)) != 0;
         bool damaged = (object->damage_flags & (1 << _object_dead_bit)) != 0;
         long object_index = objects.get_index();

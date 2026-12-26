@@ -26,7 +26,7 @@ Runs once per player on the screen, up to four times. It works out the lighting,
 
 ### The order things are drawn in, and how objects are drawn
 
-**Understood** · [`c_player_view::render`](../../tu/graphicslibxbox/render_objects.cpp#L2335)
+**Understood** · [`c_player_view::render`](../../tu/graphicslibxbox/render_objects.cpp#L2332)
 
 Holds the order of one view: solid things, object shadows, moving lights, the first-person weapon, water, fog, see-through things, screen effects and finally the HUD. For each visible object it collects the parts to draw, their lighting and any special look. Camouflage draws the object using a copy of the picture behind it. A shield hit is drawn as an extra glowing layer over the same model. It also blends the fog settings of nearby rooms, so walking between rooms does not make the fog jump.
 
@@ -38,7 +38,7 @@ A moving object takes its light from the level around it, and the result is reme
 
 ### Preparing one visible object
 
-**Understood** · [`visibility_render_objects_get_model_info`](../../tu/graphicslibxbox/render_visibility_collection.cpp#L292)
+**Understood** · [`visibility_render_objects_get_model_info`](../../tu/graphicslibxbox/render_visibility_collection.cpp#L293)
 
 For each object that can be seen, this picks the level of detail, the model parts and the bone positions to draw. Bone positions are worked out once per frame and shared by every player's view if the detail level is the same. It also passes on how strong the camouflage, shield glow and shield damage are. If the memory for bones runs out, the object is not drawn that frame.
 
@@ -50,7 +50,7 @@ Converts the camera into the slice of space it can see: four sides, a near limit
 
 ### Screen shapes, split screen and the lens
 
-**Understood** · [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L194)
+**Understood** · [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L195)
 
 Lays out one to four player windows and the safe area for their HUD. With two players on a widescreen TV each window is narrower than the screen, with bars at the sides; PC can use the full width. It turns the field of view into the numbers used to draw, and can say how many pixels wide an object appears, always measured as if the screen were 1280 by 720. The curved shape of the HUD is also set up here.
 
@@ -100,7 +100,7 @@ Takes a depth picture looking straight down at the level around the camera. It c
 
 ### How much of something is hidden
 
-**Understood** · [`rasterizer_occlusion_submit`](../../tu/graphicslibxbox/rasterizer_occlusion_queries.cpp#L132)
+**Understood** · [`rasterizer_occlusion_submit`](../../tu/graphicslibxbox/rasterizer_occlusion_queries.cpp#L133)
 
 The graphics hardware can count how many dots of a shape are visible, but the answer comes late. This keeps up to 256 such questions for each player's view and reads the answers when they arrive, so the game never waits. Until then the last known answer is used, and a question that has not been asked again for more than three frames is dropped. It can also ask the hardware to skip drawing something by itself if its test shape turned out to be hidden.
 
@@ -108,7 +108,7 @@ The graphics hardware can count how many dots of a shape are visible, but the an
 
 ### Water surfaces and ripples
 
-**Understood** · [`water_renderer_ripple_add`](../../tu/graphicslibxbox/render_water.cpp#L1464)
+**Understood** · [`water_renderer_ripple_add`](../../tu/graphicslibxbox/render_water.cpp#L1465)
 
 When something touches water, the game writes down where, how fast and which kind of splash; at most 128 events are kept per frame. The graphics hardware keeps 2,048 ripples in a circle, so a new one replaces the oldest. Each frame it moves them, draws them into a height picture and turns that into slopes. The water surface is then divided more finely near the camera and bent by those slopes. If the camera is under water, the whole picture gets that water's colour and murkiness. Ripples are only for show and do not feed back into the game.
 
@@ -122,7 +122,7 @@ Turns the finished scene into the picture that is shown. Bright parts are copied
 
 ### How bright the picture is
 
-**Understood** · [`c_camera_fx_values`](../../tu/graphicslibxbox/camera_fx_settings.cpp#L150)
+**Understood** · [`c_camera_fx_values`](../../tu/graphicslibxbox/camera_fx_settings.cpp#L151)
 
 Each room can choose its own brightness, glow and colour settings. With automatic exposure the target comes from the measured brightness, so eyes seem to adjust. Up to 60 recent targets are kept, and the picture changes only once the new brightness has lasted, not for a quick flash. Glow and colours slide towards their new values instead of jumping. On PC the adjustment still runs 30 times a second when the game draws faster.
 
@@ -286,7 +286,7 @@ Models can keep their points in several lists. This joins the separate layouts i
 
 ### Making room for a picture
 
-**Understood** · [`allocate`](../../tu/graphicslibxbox/rasterizer_textures_cache.cpp#L41)
+**Understood** · [`allocate`](../../tu/graphicslibxbox/rasterizer_textures_cache.cpp#L42)
 
 Creates a picture on the graphics hardware from its description: size, format and whether its colours need brightness correction. It can also report the size of an existing one.
 
@@ -298,7 +298,7 @@ Translates the game's picture formats into those of the graphics hardware, and l
 
 ### Asking for graphics memory
 
-**Understood** · [`create_texture`](../../tu/graphicslibxbox/rasterizer_d3d_allocations.cpp#L72)
+**Understood** · [`create_texture`](../../tu/graphicslibxbox/rasterizer_d3d_allocations.cpp#L73)
 
 The usual place where point lists, shaders, pictures and surfaces are created while the game runs. The loading screen, depth surfaces and data that comes with the map have their own way. A picture that did not fit in memory is still reported as a success, only without a picture, so callers have to check for that.
 

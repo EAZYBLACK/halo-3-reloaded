@@ -112,7 +112,8 @@ extern "C" void render_visibility_camera_collection_compute(
     ::render_visibility_build_projection(
         camera, projection, camera_cluster_reference, &visibility);
     ((c_visibility_collection *)&g_visibility_globals.collection_input)
-        ->compute(_visibility_collection_type_camera, single_cluster_only ? 256 : 0, &visibility, 1, &visibility.basis_to_world.position, 1024.0f, 0, camera_cluster_reference, user_index, player_window_index);
+        ->compute(_visibility_collection_type_camera, single_cluster_only ? FLAG(_visibility_collection_single_cluster_only_bit) :
+            0, &visibility, 1, &visibility.basis_to_world.position, 1024.0f, 0, camera_cluster_reference, user_index, player_window_index);
 }
 
 // @address 0x16a978 render_object_get_object_values
@@ -174,7 +175,7 @@ extern "C" void render_object_get_object_values(long object_index, s_render_obje
     if (model_tag_index != -1)
     {
         s_model_definition *model_definition = TAG_GET('hlmt', s_model_definition, model_tag_index);
-        if ((model_definition->flags & 1) != 0)
+        if ((model_definition->flags & FLAG(_model_active_camo_always_on_bit)) != 0)
             info->render_info->active_camo_amount = 255;
     }
 }

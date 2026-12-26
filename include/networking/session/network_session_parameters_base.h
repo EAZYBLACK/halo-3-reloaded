@@ -131,7 +131,7 @@ public:
         notify_transition_state_to_become_host();
     }
 
-    bool get_allowed() const { return (m_flags & 1) != 0; }
+    bool get_allowed() const { return (m_flags & FLAG(_network_session_parameter_valid_bit)) != 0; }
     const char *get_set_denied_reason() const;
     bool set_allowed() const;
     bool change_request_allowed() const;

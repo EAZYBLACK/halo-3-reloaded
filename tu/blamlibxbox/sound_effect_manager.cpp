@@ -159,7 +159,7 @@ bool sound_effect_track_component_sound(long source_identifier, long unused_defi
 {
     long effect_index = ((const sound_effect_manager_origin *)track_data)->effect_index;
     s_sound_effect_datum *effect = (s_sound_effect_datum *)datum_try_and_get_inline(g_sound_effect_data, effect_index);
-    bool result = effect != 0 && (effect->flags & 1) == 0;
+    bool result = effect != 0 && (effect->flags & FLAG(_sound_effect_finished_bit)) == 0;
     if (result && effect != 0)
     {
         bool stopped = (effect->flags >> _sound_effect_source_stopped_bit) & 1;
@@ -174,7 +174,7 @@ bool sound_effect_track_origin_sound(long source_identifier, long unused_definit
 {
     long effect_index = ((const sound_effect_manager_origin *)track_data)->effect_index;
     const s_sound_effect_datum *effect = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), effect_index);
-    bool result = (effect->flags & 16) == 0;
+    bool result = (effect->flags & FLAG(_sound_effect_source_stopped_bit)) == 0;
     if (result)
         sound_effect_get_source(effect_index, sound_source);
     return result;
@@ -217,7 +217,7 @@ bool sound_effect_track_and_update_internal(long sound_effect_index)
     switch (sound_effect->source_type.m_value)
     {
     case _sound_effect_source_impulse:
-        if (!(sound_effect->flags & 8) && !(sound_effect->flags & 16))
+        if (!(sound_effect->flags & FLAG(_sound_effect_stop_tracking_bit)) && !(sound_effect->flags & FLAG(_sound_effect_source_stopped_bit)))
         {
             long sound_index = sound_effect->source_sound_identifier;
             sound_effect_manager_sound_datum *sound = datum_get<sound_effect_manager_sound_datum>(g_sound_data, sound_index);
@@ -232,7 +232,7 @@ bool sound_effect_track_and_update_internal(long sound_effect_index)
     case _sound_effect_source_looping:
         return false;
     case _sound_effect_source_manual:
-        result = !(sound_effect->flags & 16);
+        result = !(sound_effect->flags & FLAG(_sound_effect_source_stopped_bit));
         break;
     default:
         break;
@@ -330,7 +330,7 @@ void sound_effect_set_track_data(long sound_effect_index, s_sound_impulse_defini
 // 0xf8550
 long sound_effect_manager_create_impulse(long sound_definition_index, s_sound_impulse_definition *in_out_impulse_definition)
 {
-    long playback_index = (in_out_impulse_definition->valid_flags & 0x100) ? in_out_impulse_definition->playback_designator : -1;
+    long playback_index = (in_out_impulse_definition->valid_flags & FLAG(_sound_impulse_playback_designator_valid_bit)) ? in_out_impulse_definition->playback_designator : -1;
     const s_sound_effect_definition *effect_definition = 0;
     long effect_index = -1;
     long result;
@@ -339,7 +339,7 @@ long sound_effect_manager_create_impulse(long sound_definition_index, s_sound_im
     if (effect_index != -1)
     {
         const s_platform_sound_playback_definition *platform = game_sound_get_platform_playback_definition(sound_definition_index, playback_index);
-        if (platform && (platform->flags & 1))
+        if (platform && (platform->flags & FLAG(_platform_sound_playback_radio_hack_bit)))
             in_out_impulse_definition->source.flags |= FLAG(_sound_source_radioize_hack_bit);
         sound_effect_set_track_data(effect_index, in_out_impulse_definition);
         result = sound_impulse_new(sound_definition_index, in_out_impulse_definition, 0);
@@ -417,7 +417,7 @@ void sound_effects_update()
     {
         long effect_index = iterator.index;
         s_sound_effect_datum *effect = (s_sound_effect_datum *)iterator.datum;
-        if (effect->flags & 1)
+        if (effect->flags & FLAG(_sound_effect_finished_bit))
             sound_effect_manager_delete_internal(effect_index);
         else if (sound_effect_track_and_update_internal(effect_index))
             sound_effect_update_components_internal(effect_index, _sound_effect_refresh_update);
@@ -503,8 +503,8 @@ void sound_effect_update_components_internal(long sound_effect_index, e_sound_ef
                 break;
             }
             case 'snd!':
-                if (((long)effect_refresh_state == _sound_effect_refresh_start && !(component->flags & 1))
-                    || ((long)effect_refresh_state == _sound_effect_refresh_stop && (component->flags & 2)))
+                if (((long)effect_refresh_state == _sound_effect_refresh_start && !(component->flags & FLAG(_sound_effect_component_dont_play_at_start_bit)))
+                    || ((long)effect_refresh_state == _sound_effect_refresh_stop && (component->flags & FLAG(_sound_effect_component_play_on_stop_bit))))
                 {
                     s_sound_impulse_definition impulse;
                     impulse.valid_flags = (FLAG(_sound_impulse_playback_flags_valid_bit) | FLAG(_sound_impulse_source_valid_bit) | FLAG(_sound_impulse_controller_valid_bit));

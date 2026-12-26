@@ -53,18 +53,18 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
     {
         sector_link *link = TAG_BLOCK_GET_ELEMENT(&data->sector_links, current_link_index, sector_link);
         bool forward = !(link->sectors[0] == NONE || link->sectors[0] == 0xffff) &&
-                       ((pathfinding_get_sector(data, link->sectors[0])->flags & 1) ||
-                           (allow_flagged && (pathfinding_get_sector(data, link->sectors[0])->flags & 0x8000))) &&
-                       (!(pathfinding_get_sector(data, link->sectors[0])->flags & 2) ||
+                       ((pathfinding_get_sector(data, link->sectors[0])->flags & FLAG(_sector_walkable)) ||
+                           (allow_flagged && (pathfinding_get_sector(data, link->sectors[0])->flags & FLAG(_sector_user)))) &&
+                       (!(pathfinding_get_sector(data, link->sectors[0])->flags & FLAG(_sector_breakable)) ||
                            !sector_broken(structure_bsp_index, data,
                                pathfinding_get_sector(data, link->sectors[0])));
         long sector_index = link->sectors[!forward];
         if ((sector_index == NONE || sector_index == 0xffff))
             return false;
         pathfinding_sector *sector = pathfinding_get_sector(data, (short)sector_index);
-        if (!(sector->flags & 1) && (!allow_flagged || !(sector->flags & 0x8000)))
+        if (!(sector->flags & FLAG(_sector_walkable)) && (!allow_flagged || !(sector->flags & FLAG(_sector_user))))
             return false;
-        if ((sector->flags & 2) && sector_broken(structure_bsp_index, data, sector))
+        if ((sector->flags & FLAG(_sector_breakable)) && sector_broken(structure_bsp_index, data, sector))
             return false;
         long vertex0, vertex1;
         bool blocked = false;
@@ -160,8 +160,8 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
                         if (!(other_sector == NONE || other_sector == 0xffff))
                         {
                             pathfinding_sector *sector = pathfinding_get_sector(data, (short)other_sector);
-                            if (((sector->flags & 1) || (allow_flagged && (sector->flags & 0x8000))) &&
-                                (!(sector->flags & 2) || !sector_broken(structure_bsp_index, data, sector)))
+                            if (((sector->flags & FLAG(_sector_walkable)) || (allow_flagged && (sector->flags & FLAG(_sector_user)))) &&
+                                (!(sector->flags & FLAG(_sector_breakable)) || !sector_broken(structure_bsp_index, data, sector)))
                                 blocked_sector = other_sector;
                         }
                         crossed = true;
@@ -203,8 +203,8 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
             else
             {
                 pathfinding_sector *sector = pathfinding_get_sector(data, (short)current_sector);
-                can_continue = ((sector->flags & 1) || (allow_flagged && (sector->flags & 0x8000))) &&
-                               (!(sector->flags & 2) || !sector_broken(structure_bsp_index, data, sector)) &&
+                can_continue = ((sector->flags & FLAG(_sector_walkable)) || (allow_flagged && (sector->flags & FLAG(_sector_user)))) &&
+                               (!(sector->flags & FLAG(_sector_breakable)) || !sector_broken(structure_bsp_index, data, sector)) &&
                                current_sector != blocked_sector;
             }
             if (!can_continue)
@@ -415,19 +415,19 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
             }
             else
             {
-                long sector_flags = current_sector->flags & 0x3f0;
-                if (sector_flags & 0x10)
+                long sector_flags = current_sector->flags & k_sector_direction_mask;
+                if (sector_flags & FLAG(_sector_floor))
                     sector_flags |= FLAG(_sector_step);
-                else if (current_sector->flags & 0x1000)
+                else if (current_sector->flags & FLAG(_sector_step))
                     sector_flags |= FLAG(_sector_floor);
-                if (current_sector->flags & 0x3c0)
+                if (current_sector->flags & k_sector_wall_mask)
                 {
-                    if (sector_flags & 0xc0)
+                    if (sector_flags & (FLAG(_sector_wall_north) | FLAG(_sector_wall_south)))
                         sector_flags |= (FLAG(_sector_wall_east) | FLAG(_sector_wall_west));
-                    else if (sector_flags & 0x300)
+                    else if (sector_flags & (FLAG(_sector_wall_east) | FLAG(_sector_wall_west)))
                         sector_flags |= (FLAG(_sector_wall_north) | FLAG(_sector_wall_south));
                 }
-                else if (current_sector->flags & 0x20)
+                else if (current_sector->flags & FLAG(_sector_ceiling))
                 {
                     sector_flags |= (FLAG(_sector_wall_north) | FLAG(_sector_wall_south) | FLAG(_sector_wall_east) | FLAG(_sector_wall_west));
                 }

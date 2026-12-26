@@ -269,11 +269,11 @@ void leaf_system_cleanup(long leaf_system_index, float delta)
     for (long leaf_index = 0; leaf_index < 64; leaf_index++)
     {
         s_leaf *leaf = &datum->leaves[leaf_index];
-        if (leaf->flags & 1)
+        if (leaf->flags & FLAG(_leaf_flag_active_bit))
         {
             leaf->age_in_quarter_ticks = (unsigned short)((float)leaf->age_in_quarter_ticks + (float)TLS_GAME_TIME_GLOBALS->tick_rate * delta * 4.0f);
             if ((float)leaf->age_in_quarter_ticks / 4.0f / (float)TLS_GAME_TIME_GLOBALS->tick_rate >= definition->lifetime)
-                leaf->flags = (unsigned char)(leaf->flags & 0xfe);
+                leaf->flags = (unsigned char)(leaf->flags & ~FLAG(_leaf_flag_active_bit));
         }
     }
 }

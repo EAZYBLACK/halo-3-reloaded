@@ -182,7 +182,7 @@ bool biped_climb_update_turning(long biped_index, s_animation_control_data *anim
                 else if (animation->get_state_name() == _string_id_global__turn_left)
                     clockwise = false;
             }
-            if ((motor_state->state) == 1 || (definition->flags & 1) != 0)
+            if ((motor_state->state) == 1 || (definition->flags & FLAG(_biped_turns_without_animating_bit)) != 0)
             {
                 real_vector3d rotated = unit->object.forward;
                 float angle = biped_climb_game_tick_length() * definition->moving_turning_speed;
@@ -208,7 +208,7 @@ bool biped_climb_update_turning(long biped_index, s_animation_control_data *anim
             else if ((motor_state->state) == 0 && ((unsigned char)((unit->unit.unit_flags >> _unit_aim_without_turning_bit) & 1)) == 0)
             {
                 float limit = 0.99f;
-                if ((unit->unit.control_flags & 8) == 0)
+                if ((unit->unit.control_flags & FLAG(_unit_control_exact_facing_bit)) == 0)
                     limit = definition->runtime_cosine_stationary_turning_threshold + 0.0001f;
                 if (facing_dot <= limit && ((unsigned char)((((const unit_definition *)definition)->flags >> _unit_is_special_bit) & 1)) == 0)
                     animation_control_data->state_desired = clockwise ? _string_id_global__turn_right : _string_id_global__turn_left;

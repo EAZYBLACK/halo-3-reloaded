@@ -5,6 +5,7 @@
 #include "interface/gui_widget_types.h"
 #include "interface/gui_animation_transform.h"
 #include "text/font_id_types.h"
+#include "cseries/cseries.h"
 
 template<long k_maximum_count> class c_static_wchar_string;
 struct s_tag_block;
@@ -225,7 +226,8 @@ private:
 
 protected:
     void animate_recursively(unsigned long current_milliseconds);
-    __forceinline long get_controller_mask() const { return (long)(m_flags & 15); }
+    __forceinline long get_controller_mask() const { return (long)(m_flags & (FLAG(_responds_to_controller0_bit) | FLAG(_responds_to_controller1_bit) |
+        FLAG(_responds_to_controller2_bit) | FLAG(_responds_to_controller3_bit))); }
 
 public:
     union {

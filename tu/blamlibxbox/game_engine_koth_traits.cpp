@@ -32,7 +32,7 @@ void c_game_engine_infection_variant::set(const c_game_engine_infection_variant 
 {
     c_game_engine_base_variant::set(variant);
     m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_teams_enabled_bit, false);
-    if (variant->m_flags & 1)
+    if (variant->m_flags & FLAG(_respawn_on_haven_move_bit))
         m_flags |= FLAG(_respawn_on_haven_move_bit);
     else
         m_flags &= ~FLAG(_respawn_on_haven_move_bit);
@@ -89,7 +89,7 @@ void c_game_engine_infection_variant::set(const s_game_engine_infection_variant_
 {
     game_engine_base_variant_set(this, &definition->base, _game_engine_type_infection);
     m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_teams_enabled_bit, false);
-    if (definition->flags & 1)
+    if (definition->flags & FLAG(_respawn_on_haven_move_bit))
         m_flags |= FLAG(_respawn_on_haven_move_bit);
     else
         m_flags &= ~FLAG(_respawn_on_haven_move_bit);

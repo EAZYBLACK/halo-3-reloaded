@@ -43,7 +43,7 @@ extern "C" bool object_is_mobile(long object_index)
             result = true;
     } else {
         const machine_definition *machine_tag = TAG_GET('mach', const machine_definition, header->datum->definition_index);
-        if ((machine_tag->flags & 16) == 0)
+        if ((machine_tag->flags & FLAG(_machine_is_pathfinding_stationary_bit)) == 0)
             result = machine_tag->type != 0;
     }
     return result;
@@ -235,9 +235,9 @@ bool ai_reference_frames_isolated(short a, short b)
     if (a != b) {
         ai_reference_frame *state_a = a != -1 ? &g_ai_reference_frame_data[a] : 0;
         ai_reference_frame *state_b = b != -1 ? &g_ai_reference_frame_data[b] : 0;
-        if (state_a && (state_a->runtime_flags & 1))
+        if (state_a && (state_a->runtime_flags & FLAG(_ai_reference_frame_runtime_isolated_bit)))
             result = true;
-        else if (state_b && (state_b->runtime_flags & 1))
+        else if (state_b && (state_b->runtime_flags & FLAG(_ai_reference_frame_runtime_isolated_bit)))
             result = true;
     }
     return result;

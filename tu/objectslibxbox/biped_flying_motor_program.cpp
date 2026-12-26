@@ -77,7 +77,7 @@ e_motor_result biped_flying_land_submit(long unit_index, const c_motor_request *
         ::motor_animation_get_mode_and_state(unit_index, (long *)(&mode), (long *)(&state));
         if (task != 0 && state == 687) {
             submit = _motor_persistent;
-        } else if (motor_animation_set_mode_weapons_and_state(unit_index, 138, 226, 226, 12, 8.0f, 0, 31, submit != _motor_failed)) {
+        } else if (motor_animation_set_mode_weapons_and_state(unit_index, 138, 226, 226, 12, 8.0f, 0, k_animation_playback_looping_flags, submit != _motor_failed)) {
             submit = _motor_immediate;
         }
         if (submit != _motor_failed) {
@@ -116,7 +116,7 @@ bool biped_update_turning(long biped_index, s_animation_control_data *animation_
     biped_definition *definition = TAG_GET('bipd', biped_definition, biped->object.definition_index);
     if (!biped->biped.physics.get_mode_flying()->is_turning_disabled()) {
         float turning_velocity;
-        if (biped->unit.control_flags & 8)
+        if (biped->unit.control_flags & FLAG(_unit_control_exact_facing_bit))
             turning_velocity = k_biped_flying_turning_velocity_override;
         else
             turning_velocity = definition->runtime_cosine_stationary_turning_threshold;
@@ -240,7 +240,7 @@ bool biped_flying_update(long object_index, s_animation_control_data *animation_
         requested.transition_flags = 0;
         requested.state_flags = 0;
         motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-        result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
+        result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, _motor_resource_mask_state, control.state_is_urgent)) | result;
     }
     motor_animation_update_analog_blending(object_index);
     return result;

@@ -18,6 +18,14 @@ struct s_muffin_marker
 
 struct s_muffin_type
 {
+    // bits of s_muffin_type::flags
+    enum e_flags
+    {
+        _debug_disable_bit = 0,
+        _jump_to_marker_on_transition_bit,
+        k_flag_count
+    };
+
     short permutation_index;
     unsigned short flags;
     float delay_min;

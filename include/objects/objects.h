@@ -2,6 +2,14 @@
 #ifndef OBJECTS_OBJECTS_H
 #define OBJECTS_OBJECTS_H
 
+// which of an object region's model states object_set_model_state_property_per_region sets
+enum
+{
+    _model_state_property_blurred_bit = 0,
+    _model_state_property_very_blurred_bit,
+    _model_state_property_shield_inactive_bit
+};
+
 // Functions defined in tu/objectslibxbox/objects.cpp.
 
 class c_global_material_type;

@@ -106,6 +106,7 @@
 #include "tag_files/string_ids.h"
 #include "physics/collision_surface_types.h"
 #include "physics/collision_result_types.h"
+#include "objects/damage_reporting_types.h"
 
 // match: 0x355000: canonical object-prefix adoption changes native c2 operand ranks.
 struct s_projectile_object_datum : object_datum, _projectile_datum {
@@ -869,7 +870,7 @@ void projectile_attach(long projectile_index, long parent_index, short parent_no
             node_matrix = (real_matrix4x3 *)((char *)parent + parent->node_matrices_offset + parent_node_index * 52);
         }
         matrix4x3_transpose_transform_normal(node_matrix, &projectile->hit_normal, &projectile->hit_normal);
-        simulation_action_object_update(projectile_index, 0x800);
+        simulation_action_object_update(projectile_index, FLAG(_simulation_object_update_parent_bit));
         if (((1 << projectile_supercombine_object_type(parent_index)) & _object_mask_unit) != 0)
             ai_handle_projectile_attach(parent_index, projectile_index);
     }
@@ -1806,7 +1807,7 @@ extern "C" unsigned char projectile_collision_test_line(long projectile_index, c
     {
         const bool object_hit = result && collision->type == _collision_result_object;
         const bool biped = object_hit && collision->object_index != NONE &&
-            object_try_and_get_and_verify_type(collision->object_index, 1) != 0;
+            object_try_and_get_and_verify_type(collision->object_index, _object_mask_biped) != 0;
         if (evidence_step)
             hit_evidence::record(3, game_time_globals->time, projectile->shot_id, projectile_index, hit_evidence::step{
                 definition->reporting_type, (shot_flags.object_flags & hit_registration::continuing_round) != 0,
@@ -2172,7 +2173,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                     const bool evidence_damage = hit_evidence::port_hit_active(projectile_index);
                     const bool log_damage = hit_registration::tracing(definition->reporting_type) && game_globals->options.game_mode == 2;
                     const object_datum *before = (evidence_damage || log_damage) ?
-                        (const object_datum *)object_try_and_get_and_verify_type(trace_target, 1) : 0;
+                        (const object_datum *)object_try_and_get_and_verify_type(trace_target, _object_mask_biped) : 0;
                     const bool trace_damage = before != 0;
                     const float shields = before ? before->shield_vitality : 0.0f;
                     const float health = before ? before->body_vitality : 0.0f;
@@ -2184,7 +2185,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                     if (trace_damage)
                     {
                         // Damage can remove the biped. Recheck the salted index before reading its state again.
-                        const object_datum *after = (const object_datum *)object_try_and_get_and_verify_type(trace_target, 1);
+                        const object_datum *after = (const object_datum *)object_try_and_get_and_verify_type(trace_target, _object_mask_biped);
                         if (evidence_damage)
                             hit_evidence::record(4, game_time_globals->time, trace_shot, projectile_index, hit_evidence::damage{
                                 (int)trace_target, (int)collision->node_index, (int)collision->region_index, (int)collision->material_index,
@@ -2627,7 +2628,7 @@ void projectile_detonate(long projectile_index, long collision_object_index, boo
                 s_damage_data damage;
                 projectile_damage_data_new(damage_data_new, &damage, damage_effect_index);
                 damage.scales[0] = damage_scale;
-                damage.damage_reporting_info = (unsigned char)(_rotl(definition->damage_reporting_type, 2) | 2);
+                damage.damage_reporting_info = (unsigned char)(_rotl(definition->damage_reporting_type, 2) | _damage_reporting_modifier_silent_melee_or_attached_damage);
                 damage.flags |= (FLAG(_damage_from_weapon_bit) | FLAG(_damage_attached_damage_bit));
                 object_get_orientation(projectile_index, &damage.direction, 0);
                 object_get_origin(projectile_index, &damage.origin);
@@ -2895,7 +2896,7 @@ void projectile_translate(long projectile_index, real_vector3d *unswept_velocity
                 short flags = 12;
                 // match: 0x355000: zero-bit rotate preserves 32-bit GPR value
                 if (!projectile_flag_test(_rotl(_rotl(_rotl(definition->targeting_flags, 0), 0), 0), 12))
-                    flags |= 1;
+                    flags |= FLAG(_unit_tracking_silent_bit);
                 unit_notify_of_tracking_or_locking(projectile->object_index, projectile_index, flags);
                 if (projectile_object_get_datum(projectile->object_index)->object_index != -1)
                     angular_velocity *= game_difficulty_get_value(19);

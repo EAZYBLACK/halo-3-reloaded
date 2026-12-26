@@ -309,6 +309,9 @@ typedef char emp_stun_shield_stun_offset[(offsetof(s_emp_stun_globals, shield_st
 #include "ai/actor_perception.h"
 #include "effects/effect_deterministic_types.h"
 #include "physics/collision_result_types.h"
+#include "motor/state_change_flag_bits_types.h"
+#include "physics/collision_surface_types.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 
 struct s_seat_acceleration_entry { float seconds; float scale; };
 
@@ -469,7 +472,7 @@ static __forceinline bool unit_damage_ai_handle_killing_spree(long unit_index, s
 
 static __forceinline bool units_object_is_being_deleted(long index)
 {
-    return (object_header_get(index)->flags & 16) != 0;
+    return (object_header_get(index)->flags & FLAG(_object_header_being_deleted_bit)) != 0;
 }
 
 
@@ -540,7 +543,7 @@ long unit_get_aiming_unit_index(long unit_index)
             long child_index = parent->object.first_child_object_index;
             while (child_index != NONE)
             {
-                unit_datum *child = (unit_datum *)object_try_and_get_and_verify_type(child_index, 0x1003);
+                unit_datum *child = (unit_datum *)object_try_and_get_and_verify_type(child_index, _object_mask_unit);
                 if (child)
                 {
                     unit_definition *child_definition = (unit_definition *)tag_get(0, child->object.definition_index);
@@ -895,7 +898,7 @@ void unit_control(long unit_index, const unit_control_data *control_data)
     unit->unit.desired_animation_seat = control_data->animation_seat;
     unit->unit.gaze_position = control_data->gaze_position;
     memcpy(&unit->unit.aim_assist_data, &control_data->aim_assist_data, sizeof(control_data->aim_assist_data));
-    ::simulation_action_object_update(unit_index, 0x30000);
+    ::simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_desired_aiming_vector_bit) | FLAG(_simulation_unit_update_desired_weapon_bit));
 }
 
 // 0xadef0 natural source
@@ -1003,7 +1006,7 @@ void unit_set_aiming_vectors(long unit_index, const real_vector3d *aiming_vector
     unit_datum *unit = unit_get(unit_index);
     unit->unit.desired_aiming_vector = *aiming_vector;
     unit->unit.desired_looking_vector = *looking_vector;
-    ::simulation_action_object_update(unit_index, 0x10000);
+    ::simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_desired_aiming_vector_bit));
 }
 
 // @address 0xe7f70 ?unit_delete@@YAXJ@Z
@@ -1300,7 +1303,7 @@ extern "C" void unit_respond_to_emp(long unit_index, bool applied_new_damage)
         long old_stun_ticks = unit->unit.emp_timer;
         unit->unit.emp_timer = (short)stun_ticks;
         if (unit->object.object_type == 1)
-            simulation_action_object_update(unit_index, 0x10000);
+            simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_desired_aiming_vector_bit));
         for (long index = 0; index < definition->powered_seats.count; index++)
             unit->unit.seat_power[index] = 0.0f;
         if (old_stun_ticks == 0 && definition->emp_disabled_effect.index != NONE)
@@ -1372,7 +1375,7 @@ bool unit_update_control(long unit_index)
         unit_running_blind(unit_index, &unit->unit.facing_vector);
         unit->unit.desired_aiming_vector = unit->unit.facing_vector;
         unit->unit.desired_looking_vector = unit->unit.desired_aiming_vector;
-        simulation_action_object_update(unit_index, 0x10000);
+        simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_desired_aiming_vector_bit));
         unit->unit.throttle = *global_forward3d;
         unit->unit.control_flags = 0;
         result = true;
@@ -1387,7 +1390,7 @@ bool unit_update_control(long unit_index)
         unit->unit.desired_looking_vector = forward;
         unit->unit.desired_aiming_vector = forward;
         unit->unit.facing_vector = forward;
-        simulation_action_object_update(unit_index, 0x10000);
+        simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_desired_aiming_vector_bit));
         unit->unit.throttle = *global_zero_vector3d;
         unit->unit.control_flags = 0;
     }
@@ -1400,7 +1403,7 @@ bool unit_update_control(long unit_index)
             unsigned long forced_flags = unit->unit.persistent_control_flags;
             unsigned long control_flags = unit->unit.control_flags;
             unit->unit.control_flags = forced_flags | control_flags;
-            if (unit->unit.persistent_control_flags & 0x40000) {
+            if (unit->unit.persistent_control_flags & FLAG(_unit_control_primary_weapon_primary_trigger_bit)) {
                 long pulse_ticks = (long)((float)game_time_globals->tick_rate * 0.25f + 0.5f);
                 if (unit->unit.persistent_control_timer % pulse_ticks == 0)
                     unit->unit.control_flags |= FLAG(_unit_control_primary_weapon_primary_trigger_bit);
@@ -1466,11 +1469,11 @@ bool unit_update_control(long unit_index)
                 if (copy_aiming) {
                     unit->unit.desired_aiming_vector = gunner->unit.desired_aiming_vector;
                     unit->unit.desired_looking_vector = unit->unit.desired_aiming_vector;
-                    simulation_action_object_update(unit_index, 0x10000);
+                    simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_desired_aiming_vector_bit));
                 }
                 if (copy_control) {
                     unit->unit.control_flags |= gunner->unit.control_flags & 0xfffc0000;
-                    unit->unit.control_flags |= gunner->unit.control_flags & 0x20;
+                    unit->unit.control_flags |= gunner->unit.control_flags & FLAG(_unit_control_melee_attack_bit);
                     unit->unit.primary_trigger = gunner->unit.primary_trigger;
                 }
                 gunner_updated = true;
@@ -1493,7 +1496,7 @@ bool unit_update_control(long unit_index)
         }
     }
     bool trick = (unsigned char)unit->object.object_type == 1 && vehicle_is_running_trick(unit_index);
-    unsigned char boost = trick || (unit->unit.control_flags & 0x800) != 0;
+    unsigned char boost = trick || (unit->unit.control_flags & FLAG(_unit_control_boost_bit)) != 0;
     if (FLAG_TEST(definition->flags, _unit_has_boost_bit) && (boost || unit->unit.boost_time > 0.0f)) {
         if (unit->unit.boost_dead_time == 0.0f) {
             float peak_time = definition->boost_rise_time + definition->boost_peak_time;
@@ -1532,7 +1535,7 @@ void unit_update_vision_mode(long unit_index)
     unit_datum *unit = unit_get(unit_index);
     if ((unit->unit.player_index != NONE || unit->unit.actor_index != NONE) && game_globals->options.game_mode == 1)
     {
-        if (unit->unit.control_flags & 4)
+        if (unit->unit.control_flags & FLAG(_unit_control_vision_mode_bit))
         {
             if (unit->unit.m_unit_flags.test(_unit_integrated_light_on_bit))
             {
@@ -1976,7 +1979,7 @@ extern "C" long unit_get_aim_assist_dash_target(long unit_index)
     if (unit->unit.aim_assist_data.primary_autoaim_level >= 1.0f)
     {
         long object_index = unit->unit.aim_assist_data.object_index;
-        if (object_try_and_get_unsafe_and_verify_type(object_index, 0x1003) != NULL)
+        if (object_try_and_get_unsafe_and_verify_type(object_index, _object_mask_unit) != NULL)
             result = object_index;
     }
     return result;
@@ -1987,7 +1990,7 @@ extern "C" long unit_get_aim_assist_dash_target(long unit_index)
 bool any_unit_is_dangerous(long *dangerous_object_index)
 {
     c_object_iterator<unit_datum> iterator;
-    iterator.begin(0x1003, 1);
+    iterator.begin(_object_mask_unit, FLAG(_object_header_active_bit));
     while (iterator.next())
     {
         long index = iterator.get_index();
@@ -2115,19 +2118,19 @@ static __forceinline void units_player_notify_equipment_pickup(long player_index
 void unit_add_equipment_to_inventory(long unit_index, long equipment_index)
 {
     unit_datum *unit = unit_get(unit_index);
-    unit_datum *equipment = unit_get(equipment_index);
+    object_datum *equipment = object_get(equipment_index);
     if (unit->unit.player_index != NONE)
         units_player_notify_equipment_pickup(unit->unit.player_index);
-    bool connected = FLAG_TEST(equipment->object.physics_flags, _object_connected_to_physics_bit);
+    bool connected = FLAG_TEST(equipment->physics_flags, _object_connected_to_physics_bit);
     if (connected)
         object_disconnect_from_physics(equipment_index);
-    if (equipment->object.parent_object_index != NONE)
+    if (equipment->parent_object_index != NONE)
         object_detach(equipment_index);
     ::item_in_unit_inventory(equipment_index, unit_index);
     ::item_hide_inventory(equipment_index);
     unit->unit.equipment_object_index = equipment_index;
     unit->unit.equipment_pickup_time = game_time_globals->time;
-    ::simulation_action_object_update(unit_index, 0x10000000);
+    ::simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_equipment_bit));
     if (unit->unit.player_index != NONE)
         equipment_definition_handle_pickup(unit->unit.player_index, unit_get(equipment_index)->object.definition_index);
 }
@@ -2242,7 +2245,7 @@ void unit_inventory_cycle_weapon_set_identifier(long unit_index)
         next = 0;
     object->unit.weapon_set_identifier = next;
     object->unit.desired_weapon_set_identifier = next;
-    ::simulation_action_object_update(unit_index, 0x20000);
+    ::simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_desired_weapon_bit));
 }
 
 // 0x32a7f8 natural source
@@ -2481,7 +2484,7 @@ void unit_show_weapon_from_inventory(long weapon_index, long unit_index, e_unit_
 {
     unit_datum *unit = unit_get(unit_index);
     unit_definition *definition = (unit_definition *)tag_get(0, unit->object.definition_index);
-    unit_datum *weapon = unit_get(weapon_index);
+    item_datum *weapon = (item_datum *)object_get(weapon_index);
     struct weapon_definition *weapon_definition = (struct weapon_definition *)tag_get(0, weapon->object.definition_index);
     long parent_marker;
     if (hand == _unit_hand_primary)
@@ -2492,13 +2495,13 @@ void unit_show_weapon_from_inventory(long weapon_index, long unit_index, e_unit_
     object_marker marker;
     if (child_marker == NONE || child_marker == 0 || internal_object_get_markers_by_string_id(weapon_index, child_marker, &marker, 1, true) == 0)
         child_marker = weapon_definition->weapon_handle_node;
-    if (weapon->unit.kind == 3)
+    if (weapon->inventory_state == 3)
     {
         ::item_unstow_inventory(weapon_index, unit_index, parent_marker, child_marker);
         return;
     }
     ::item_show_inventory_unattached(weapon_index, unit_index);
-    unit_get(weapon_index)->unit.kind = 1;
+    ((item_datum *)object_get(weapon_index))->inventory_state = 1;
     object_attach_to_marker(unit_index, parent_marker, weapon_index, child_marker);
     if (FLAG_TEST(((unit_definition *)tag_get(0, unit_get(unit_index)->object.definition_index))->flags, _unit_does_not_show_readied_weapon_bit))
         ::object_set_hidden(weapon_index, true);
@@ -2676,7 +2679,7 @@ extern "C" void unit_active_camouflage_enable(long unit_index, float transition_
     float tick_length = game_tick_length();
     transition_time = transition_time > tick_length ? transition_time : tick_length;
     unit->unit.active_camouflage_regrowth = 1.0f / transition_time;
-    ::simulation_action_object_update(unit_index, 0x8000000);
+    ::simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_active_camouflage_bit));
 }
 
 // @address 0x3435c8 ?unit_active_camouflage_disable@@YAXJM@Z
@@ -2688,7 +2691,7 @@ void unit_active_camouflage_disable(long unit_index, float transition_time)
     float tick_length = game_tick_length();
     transition_time = transition_time > tick_length ? transition_time : tick_length;
     unit->unit.active_camouflage_regrowth = 1.0f / transition_time;
-    ::simulation_action_object_update(unit_index, 0x8000000);
+    ::simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_active_camouflage_bit));
 }
 
 // 0x32dbb8 natural source
@@ -2705,7 +2708,7 @@ void unit_active_camouflage_ding(long unit_index, float ding_amount, float trans
     unit->unit.active_camouflage -= ding_amount;
     if ((bool)((unit->unit.unit_flags >> _unit_active_camouflaged_bit) & 1) && unit->unit.active_camouflage < 0.05f)
         unit->unit.active_camouflage = 0.05f;
-    ::simulation_action_object_update(unit_index, 0x8000000);
+    ::simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_active_camouflage_bit));
 }
 
 // 0x32dc58 natural source
@@ -2890,7 +2893,7 @@ void data_mine_add_player_death_with_killer_data(c_datamine *datamine, long unit
     c_static_string<32> vehicle("unknown");
     long killer_unit = result_data->damage_owner_object_index;
     if (killer_unit != NONE) {
-        unit_datum *u = (unit_datum *)object_try_and_get_and_verify_type(killer_unit, 4099);
+        unit_datum *u = (unit_datum *)object_try_and_get_and_verify_type(killer_unit, _object_mask_unit);
         if (u) unit_get_body_position(killer_unit, &position);
         if (killer_unit == unit_index) killer.set("suicide");
         else if (game_globals->options.game_mode == 2) {
@@ -2915,11 +2918,11 @@ void data_mine_add_player_death_with_killer_data(c_datamine *datamine, long unit
 void data_mine_insert_sp_actor_death(long victim_unit_index, const s_damage_aftermath_result_data *damage_aftermath_result_data)
 {
     if (victim_unit_index != NONE && damage_aftermath_result_data != NULL) {
-        unit_datum *victim = (unit_datum *)object_try_and_get_and_verify_type(victim_unit_index, 4099);
+        unit_datum *victim = (unit_datum *)object_try_and_get_and_verify_type(victim_unit_index, _object_mask_unit);
         if (victim && victim->unit.actor_index != NONE) {
             long killer_index = damage_aftermath_result_data->damage_owner_object_index;
             if (killer_index != NONE) {
-                unit_datum *killer = (unit_datum *)object_try_and_get_and_verify_type(killer_index, 4099);
+                unit_datum *killer = (unit_datum *)object_try_and_get_and_verify_type(killer_index, _object_mask_unit);
                 if (killer) {
                     real_point3d killer_position = {0.0f}, victim_position = {0.0f};
                     unit_get_body_position(killer_index, &killer_position);
@@ -2966,7 +2969,7 @@ bool unit_update_damage(long unit_index)
         if (skip == 0) {
             unit->unit.emp_timer--;
             if (unit->object.object_type == 1)
-                ::simulation_action_object_update(unit_index, 0x10000);
+                ::simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_desired_aiming_vector_bit));
             changed = 1;
         }
     }
@@ -3024,7 +3027,7 @@ extern "C" void unit_update_active_camouflage(long unit_index)
         }
     }
     if (changed)
-        ::simulation_action_object_update(unit_index, 0x8000000);
+        ::simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_active_camouflage_bit));
     if (FLAG_TEST(unit->unit.unit_flags, _unit_super_camouflaged_bit)) {
         unit->unit.active_camouflage_super_amount += game_tick_length() * 0.33333334f;
         if (unit->unit.active_camouflage_super_amount > 1.0f)
@@ -3041,7 +3044,7 @@ extern "C" void unit_update_active_camouflage(long unit_index)
 void unit_update_team_index(long unit_index)
 {
     unit_datum *unit = unit_get(unit_index);
-    if (flag_test(unit->object.damage_flags, 2L) == 0)
+    if (flag_test(unit->object.damage_flags, (long)_object_dead_bit) == 0)
     {
         long player = unit->unit.player_index;
         if (player != NONE)
@@ -3073,7 +3076,7 @@ void unit_update_team_index(long unit_index)
                         if (parent != NONE)
                         {
                             unit_definition *definition = (unit_definition *)tag_get(0, unit_get(parent)->object.definition_index);
-                            if (flag_test(definition->seats[seat].flags, 11L))
+                            if (flag_test(definition->seats[seat].flags, (long)_unit_seat_boarding_bit))
                                 tr27 = passenger->unit.team_index;
                             else
                                 tr28 = passenger->unit.team_index;
@@ -3211,7 +3214,7 @@ void unit_delete_current_equipment(long unit_index)
         unit_drop_item(unit_index, equipment_index, _unit_drop_type_delete);
         unit->unit.equipment_object_index = NONE;
         unit->unit.equipment_pickup_time = NONE;
-        ::simulation_action_object_update(unit_index, 0x10000000);
+        ::simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_equipment_bit));
         long datum_index = unit->unit.actor_index;
         if (datum_index != NONE)
             datum_get<actor_datum>(actor_data, datum_index)->character_equipment_definition_index = NONE;
@@ -3224,7 +3227,7 @@ void unit_set_actively_controlled(long unit_index, bool actively_controlled)
     unit_datum *unit = unit_get(unit_index);
     if (!(unit->unit.actor_index == NONE && unit->unit.simulation_actor_index == NONE && unit->unit.player_index == NONE))
         actively_controlled = true;
-    if (flag_test(unit->object.damage_flags, 2L))
+    if (flag_test(unit->object.damage_flags, (long)_object_dead_bit))
         actively_controlled = false;
     unit->unit.m_unit_flags.set(_unit_actively_controlled_bit, actively_controlled);
     if (actively_controlled)
@@ -3277,13 +3280,13 @@ void unit_drop_current_equipment(long unit_index)
                 unit_delete_current_equipment(unit_index);
                 return;
             }
-            unit_datum *equipment = unit_get(equipment_index);
+            object_datum *equipment = object_get(equipment_index);
             unit_drop_item(unit_index, equipment_index, _unit_drop_type_default);
-            if (!flag_test(equipment->object.physics_flags, 7L))
+            if (!flag_test(equipment->physics_flags, (long)_object_connected_to_physics_bit))
                 ::object_reconnect_to_physics(equipment_index);
             unit->unit.equipment_object_index = NONE;
             unit->unit.equipment_pickup_time = NONE;
-            ::simulation_action_object_update(unit_index, 0x10000000);
+            ::simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_equipment_bit));
         }
     }
 }
@@ -3358,15 +3361,15 @@ bool unit_put_away_weapon(long unit_index, short weapon_set_index, bool immediat
 void unit_drop_item(long unit_index, long item_index, e_unit_drop_type drop_type)
 {
     unit_datum *unit = unit_get(unit_index);
-    unit_datum *object = unit_get(item_index);
-    unit_definition *definition = (unit_definition *)tag_get(0, object->object.definition_index);
+    item_datum *item = (item_datum *)object_get(item_index);
+    _item_definition *definition = (_item_definition *)tag_get(0, item->object.definition_index);
     if (FLAG_TEST(unit->unit.unit_flags, _unit_doesnt_drop_items_bit))
         drop_type = _unit_drop_type_delete;
-    if (definition->model.index == NONE)
+    if (definition->object.model.index == NONE)
         drop_type = _unit_drop_type_delete;
-    if (object->unit.kind == 3)
+    if (item->inventory_state == 3)
         ::item_unstow_inventory(item_index, unit_index, 0, 0);
-    else if (object->unit.kind == 2)
+    else if (item->inventory_state == 2)
         ::item_show_inventory_unattached(item_index, unit_index);
     ::item_in_unit_inventory(item_index, NONE);
     if ((int)drop_type == _unit_drop_type_delete)
@@ -3855,8 +3858,8 @@ extern "C" int unit_calculate_is_in_illegal_position(int unit_index)
     object_datum *object = header->datum;
     int result = 0;
     if (cluster_reference_valid(&header->cluster_reference)
-        && (header->flags & 1) != 0
-        && (header->flags & 64) != 0
+        && (header->flags & FLAG(_object_header_active_bit)) != 0
+        && (header->flags & FLAG(_object_header_connected_to_map_bit)) != 0
         && object->m_physics_flags.test(_object_connected_to_physics_bit)
         && object->havok_component_index != NONE)
     {
@@ -4022,21 +4025,13 @@ void unit_inventory_drop_weapon(long unit_index, short inventory_index, e_unit_d
     }
 }
 
-enum
-{
-    _unit_tracking_silent_bit = 0,
-    _unit_tracking_locking_bit,
-    _unit_tracking_locked_bit,
-    _unit_tracking_launched_bit
-};
-
 // 0x322390 natural source
 // @address 0x3381d8 ?unit_notify_of_tracking_or_locking@@YAXJJF@Z
 static __forceinline void units_player_notify_of_tracking_or_locking(long player_index, short flags)
 {
     if (game_simulation::game_is_predicted())
         return;
-    if ((flags & 1))
+    if ((flags & FLAG(_unit_tracking_silent_bit)))
         return;
     player_datum *player = player_get(player_index);
     int ticks = (int)game_seconds_to_ticks_round(0.666f);
@@ -4096,7 +4091,7 @@ static __forceinline bool units_actor_is_unsuspecting(long actor_index)
 // @address 0x33d290 unit_unsuspecting
 bool unit_unsuspecting(long unit_index, const real_point3d *attacker_position, const real_vector3d *attacker_direction)
 {
-    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
     bool result = false;
     if (unit != 0 && unit->object.object_type == 0)
     {
@@ -4305,8 +4300,8 @@ static __forceinline void units_player_notify_grenade_pickup(long player_index)
 }
 bool unit_add_grenade_to_inventory(long unit_index, long equipment_index)
 {
-    unit_datum *equipment = unit_get(equipment_index);
-    long grenade_index = game_get_grenade_type_index_from_item_defintion(equipment->object.definition_index);
+    object_datum *equipment = object_get(equipment_index);
+    long grenade_index = game_get_grenade_type_index_from_item_defintion(equipment->definition_index);
     unit_datum *unit = unit_get(unit_index);
     bool result = false;
     if (grenade_index != NONE)
@@ -4321,8 +4316,8 @@ bool unit_add_grenade_to_inventory(long unit_index, long equipment_index)
             if (!game_simulation::game_is_predicted())
             {
                 unit->unit.grenade_counts[grenade_index]++;
-                ::simulation_action_object_update(unit_index, 0x4000000);
-                simulation_action_pickup_equipment(unit_index, equipment->object.definition_index);
+                ::simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_grenade_counts_bit));
+                simulation_action_pickup_equipment(unit_index, equipment->definition_index);
                 if (unit->unit.player_index != NONE)
                     equipment_definition_handle_pickup(unit->unit.player_index, unit_get(equipment_index)->object.definition_index);
                 object_delete(equipment_index);
@@ -4530,7 +4525,7 @@ extern "C" void unit_force_detach_from_parent_object(long unit_index)
         unit_datum *unit = unit_get(unit_index);
         if (unit->object.parent_object_index != -1)
         {
-            motor_task_interrupt(unit_index, 15, 0);
+            motor_task_interrupt(unit_index, _motor_resource_mask_all, 0);
             if (unit->unit.parent_seat_index != -1)
                 motor_animation_exit_seat_immediate(unit_index, 0, 0, false, 0, 0);
             if (unit->object.parent_object_index != -1)
@@ -4652,7 +4647,7 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
             unit->unit.team_index = (e_game_team)placement->creator_team_index;
             if (game_is_campaign() && (unit->unit.team_index == _campaign_team_default || unit->unit.team_index == NONE))
                 unit->unit.team_index = (e_game_team)definition->default_team;
-            motor_animation_set_mode_weapons_and_state(unit_index, 1, 0xe2, 0xe2, 1, 0.0f, 2, 0x1d, false);
+            motor_animation_set_mode_weapons_and_state(unit_index, 1, 0xe2, 0xe2, 1, 0.0f, FLAG(_allow_default_state), k_animation_playback_once_flags, false);
             unit->unit.left_eye_node = (signed char)model_find_node(definition->model.index, 0x101);
             unit->unit.right_eye_node = (signed char)model_find_node(definition->model.index, 0x102);
             unit->unit.ai_flags = 0;
@@ -4725,7 +4720,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
     unit_datum *unit = unit_get(unit_index);
     s_damage_effect_definition *definition = (s_damage_effect_definition *)tag_get(0, result_data->damage_definition_index);
 
-    bool killed = (result_data->flags & 1) != 0;
+    bool killed = (result_data->flags & FLAG(_object_damage_aftermath_body_depleted_bit)) != 0;
     float total_damage = result_data->shield_damage + result_data->body_damage;
     if (result_data->special_death_type != 1 || !unit_secondary_skull_test(3)) {
     }
@@ -4748,7 +4743,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
                 damage_data_new(&damage_data, item->detonation_damage_effect.index);
                 damage_data.scales[0] = 1.0f;
                 damage_data.damage_owner = owner;
-                damage_data.damage_reporting_info = 16;
+                damage_data.damage_reporting_info = _damage_reporting_type_explosion << 2;
                 object_get_location(unit_index, &damage_data.location);
                 damage_data.epicenter = origin;
                 damage_data.origin = origin;
@@ -4809,7 +4804,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
         submitted = action_submit(unit_index, &request);
     }
     if (!submitted && killed)
-        motor_task_interrupt(unit_index, 15, 0);
+        motor_task_interrupt(unit_index, _motor_resource_mask_all, 0);
     long owner_player = result_data->owner_player_index;
     long damage_owner_object = result_data->damage_owner_object_index;
     long unit_player = unit->unit.player_index;
@@ -4830,7 +4825,8 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
     if (result_data->owner_player_index != NONE || result_data->damage_owner_object_index != NONE)
         unit_record_damage(unit_index, total_damage, definition->damage.category, killed, result_data->owner_player_index,
             (e_game_team)result_data->owner_team, result_data->damage_owner_object_index, result_data->damage_reporting_info);
-    if (!((result_data->flags >> _object_damage_aftermath_silent_bit) & 1) && ((result_data->flags & 1) || result_data->body_damage > 0.0f || result_data->shield_damage > 0.0f))
+    if (!((result_data->flags >> _object_damage_aftermath_silent_bit) & 1) &&
+        ((result_data->flags & FLAG(_object_damage_aftermath_body_depleted_bit)) || result_data->body_damage > 0.0f || result_data->shield_damage > 0.0f))
         unit_make_damage_sound(unit_index, result_data->damage_definition_index, killed, ((result_data->flags >> _object_damage_aftermath_killed_instantly_bit) & 1) != 0,
             unit->object.current_body_damage, unit->object.current_shield_damage);
     if (result_data->body_damage > 0.0f || result_data->shield_damage > 0.0f)
@@ -4850,7 +4846,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
         case _damage_reporting_type_wraith - _damage_reporting_type_banshee:
         case _damage_reporting_type_wraith_antiinfantry - _damage_reporting_type_banshee:
         case _damage_reporting_type_tank - _damage_reporting_type_banshee:
-            if ((result_data->damage_reporting_info & 3) == 3)
+            if ((result_data->damage_reporting_info & 3) == _damage_reporting_modifier_collision_damage)
                 material = 9;
             break;
         default:
@@ -5319,7 +5315,7 @@ void unit_add_starting_profile_equipment(long unit_index, short starting_profile
                         }
                         if (infinite_supply)
                         {
-                            placed_datum->item.inventory_flags = placed_datum->item.inventory_flags | 16;
+                            placed_datum->item.inventory_flags = placed_datum->item.inventory_flags | FLAG(_item_infinite_supply_bit);
                         }
                         if (!unit_add_weapon_to_inventory(unit_index, placed, _unit_add_weapon_silently))
                         {
@@ -5996,7 +5992,7 @@ bool unit_update_weapons(long unit_index)
     }
     if (!FLAG_TEST(definition->flags, _unit_has_no_aiming_bit) && !FLAG_TEST(unit->object.damage_flags, _object_dead_bit))
     {
-        if ((unit->object.inhibited_flags & 8) != 0)
+        if ((unit->object.inhibited_flags & FLAG(_object_hold_weapon_inhibited_bit)) != 0)
         {
             action_submit(unit_index, _action_secondary_weapon_drop);
             action_submit(unit_index, _action_primary_weapon_drop);
@@ -6218,7 +6214,7 @@ bool unit_update_aiming(long unit_index)
                 cross_product3d(&matrix.up, &matrix.forward, &matrix.left);
                 matrix.position = *global_origin3d;
                 real_vector3d direction;
-                if ((unit->unit.control_flags & 0x10000) != 0)
+                if ((unit->unit.control_flags & FLAG(_unit_control_lock_facing_to_aiming_bit)) != 0)
                 {
                     direction = unit->unit.desired_aiming_vector;
                     direction.k = 0.0f;
@@ -6516,7 +6512,7 @@ void unit_consider_nearby_seats(long unit_index, long parent_unit_index, long *b
     {
         short seat_count = 0;
         ::unit_get_all_seats_internal(parent_unit_index, sources, &seat_count, 64, false);
-        if (unit->unit.player_index != NONE && flag_test(target->unit.unit_flags, 12L))
+        if (unit->unit.player_index != NONE && flag_test(target->unit.unit_flags, (long)_unit_not_enterable_by_player_bit))
             return;
         seat_limit = seat_count;
     }
@@ -6550,7 +6546,7 @@ void unit_consider_nearby_seats(long unit_index, long parent_unit_index, long *b
         }
         if (priority > 1)
         {
-            if (flag_test(seat->flags, 9L) && seat_unit_datum->unit.motion_control_unit_index == NONE)
+            if (flag_test(seat->flags, (long)_unit_seat_not_valid_without_driver_bit) && seat_unit_datum->unit.motion_control_unit_index == NONE)
                 priority = 0;
             else if (!motor_animation_test_mode(unit_index, seat->label))
                 priority = 0;
@@ -6602,11 +6598,11 @@ void unit_place(long unit_index, s_scenario_unit_datum *scenario_unit)
     unit_datum *unit = unit_get(unit_index);
     if (scenario_unit->body_vitality > 0.0f)
         unit->object.body_vitality = scenario_unit->body_vitality;
-    if ((scenario_unit->flags & 4) != 0)
+    if ((scenario_unit->flags & FLAG(_scenario_unit_not_enterable_by_player_bit)) != 0)
         unit->unit.m_unit_flags.set(_unit_not_enterable_by_player_bit, true);
     object_set_invalid_for_recycling(unit_index, true);
     unit->object.in_water_ticks = -0x8000;
-    if ((scenario_unit->flags & 1) != 0)
+    if ((scenario_unit->flags & FLAG(_scenario_unit_dead_bit)) != 0)
     {
         unit->unit.m_unit_flags.set(_unit_placed_here_dead_bit, true);
         s_damage_response_data response;
@@ -6640,11 +6636,12 @@ extern "C" void biped_fix_position_to_pill(long biped_index, real_point3d *posit
     s_character_physics_definition *physics = &definition->physics;
     // match: 0x35e4d8: value range assumption guides branch lowering
     __assume(physics != 0);
-    if (component_index == NONE || unit->object.parent_object_index != NONE || !flag_test(unit->object.physics_flags, 7L) ||
-        flag_test(physics->flags, 0L))
+    if (component_index == NONE || unit->object.parent_object_index != NONE || !flag_test(unit->object.physics_flags, (long)_object_connected_to_physics_bit) ||
+        flag_test(physics->flags, (long)s_character_physics_definition::_centered_at_origin_bit))
         return;
     c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, component_index);
-    if (flag_test(component->m_flags, 8L) || component->m_rigid_bodies.getSize() <= 0 || !(component->m_rigid_bodies[0].m_flags & 2))
+    if (flag_test(component->m_flags, (long)c_havok_component::_is_physics_model_havok_component_bit) || component->m_rigid_bodies.getSize() <= 0 ||
+        !(component->m_rigid_bodies[0].m_flags & FLAG(c_havok_component::c_rigid_body::_has_infinite_inertia_tensor_bit)))
         return;
     const void *first_shape = physics->pills.count ? (const void *)&TAG_BLOCK_GET_ELEMENT(&physics->pills, 0,
         s_physics_model_pill)->pill_shape : (const void *)&TAG_BLOCK_GET_ELEMENT(&physics->spheres, 0, s_physics_model_sphere)->convex_translate_shape;
@@ -6807,7 +6804,7 @@ void unit_damage_aftermath_compute(long unit_index, long being_damaged_flags, co
     long *model_damage = 0;
     s_damage_effect_definition *damage_definition = (s_damage_effect_definition *)tag_get(0, result_data->damage_definition_index);
     struct damage_definition *damage_info = &damage_definition->damage;
-    bool killed = (result_data->flags & 1) != 0;
+    bool killed = (result_data->flags & FLAG(_object_damage_aftermath_body_depleted_bit)) != 0;
     bool heavy = false;
     bool airborne = false;
     if (definition->model.index != -1) {
@@ -6826,25 +6823,27 @@ void unit_damage_aftermath_compute(long unit_index, long being_damaged_flags, co
         request.setup_stun(_action_none);
         motor_system_submit(unit_index, &request);
     }
-    unsigned long ignore_ping = damage_data->flags & 0x10;
+    unsigned long ignore_ping = damage_data->flags & FLAG(_damage_silent_bit);
     bool no_ping = false;
     bool blocked = false;
     bool reaction = false;
     bool special = false;
     result_data->ping_type = 0;
-    if (ignore_ping || (damage_info->flags & 0x10) || units_aftermath_flag_test(object->unit.unit_flags, _unit_impervious_bit)) no_ping = true;
+    if (ignore_ping || (damage_info->flags & FLAG(_damage_does_not_ping_units_bit)) || units_aftermath_flag_test(object->unit.unit_flags, _unit_impervious_bit)) no_ping = true;
     long type_mask = 1 << object_header_get(unit_index)->object_type;
-    if (((type_mask & 1) && ((biped_datum *)object_header_get(unit_index)->datum)->biped.physics.get_mode() == c_character_physics_component::_mode_flying)
-        || (type_mask & 2)) blocked = true;
-    else if ((being_damaged_flags & 2) || (being_damaged_flags & 0x80) || ((being_damaged_flags & 8) && model_damage && (*model_damage & 0x400))) reaction = true;
+    if (((type_mask & _object_mask_biped) && ((biped_datum *)object_header_get(unit_index)->datum)->biped.physics.get_mode() == c_character_physics_component::_mode_flying)
+        || (type_mask & _object_mask_vehicle)) blocked = true;
+    else if ((being_damaged_flags & FLAG(_object_being_damaged_region_destroyed_bit)) ||
+        (being_damaged_flags & FLAG(_object_being_damaged_force_hard_ping_bit)) ||
+        ((being_damaged_flags & FLAG(_object_being_damaged_shield_depleted_bit)) && model_damage && (*model_damage & 0x400))) reaction = true;
     else {
         if (object->unit.player_index != -1) blocked = true;
-        if (units_aftermath_flag_test(definition->flags, _unit_resists_pings_bit) && !(damage_info->flags & 4)) blocked = true;
+        if (units_aftermath_flag_test(definition->flags, _unit_resists_pings_bit) && !(damage_info->flags & FLAG(_damage_pings_resistant_units_bit))) blocked = true;
         if (units_aftermath_flag_test(object->unit.unit_flags, _unit_ignore_hard_pings_bit)) blocked = true;
     }
-    if ((damage_info->flags & 0x4000) && result_data->body_damage > 0.0f) reaction = true;
+    if ((damage_info->flags & FLAG(_damage_forces_hard_ping_if_body_damaged_bit)) && result_data->body_damage > 0.0f) reaction = true;
     bool ping_reaction = reaction;
-    if (killed && !heavy && !airborne && (damage_info->flags & 0x200000) && !ignore_ping
+    if (killed && !heavy && !airborne && (damage_info->flags & FLAG(_damage_force_soft_kill_on_death_bit)) && !ignore_ping
         && !units_aftermath_flag_test(object->unit.unit_flags, _unit_impervious_bit)) {
         no_ping = false; ping_reaction = false; blocked = true; special = true;
     }
@@ -6988,7 +6987,7 @@ bool unit_fix_position(long unit_index, long line_of_site_object_index, real_poi
                         {
                             s_object_header *parent_header = object_header_get(line_of_site_object_index);
                             unit_datum *parent_unit = (unit_datum *)parent_header->datum;
-                            if (flag_test(parent_unit->object.physics_flags, 7L) && ((1 << parent_header->object_type) & _object_mask_unit) != 0)
+                            if (flag_test(parent_unit->object.physics_flags, (long)_object_connected_to_physics_bit) && ((1 << parent_header->object_type) & _object_mask_unit) != 0)
                                 override_point = object_get_center_of_mass(line_of_site_object_index, &raycast_center);
                         }
                     }
@@ -7015,7 +7014,7 @@ bool unit_fix_position(long unit_index, long line_of_site_object_index, real_poi
                     }
                 }
             }
-            if (reset_on_exit && (header->flags & 1) == 0)
+            if (reset_on_exit && (header->flags & FLAG(_object_header_active_bit)) == 0)
                 havok_object_deactivate(unit_index);
         }
     }
@@ -7213,7 +7212,7 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
                             memcpy(&position, &collision.point, sizeof(position));
                             normal = collision.plane.n;
                             material = units_melee_attack_material(collision.global_material_type.m_index);
-                            if (collision.flags & 8)
+                            if (collision.flags & FLAG(_collision_surface_breakable_bit))
                             {
                                 breakable_surface_index = collision.breakable_surface_set_index;
                                 breakable_surface_instance_index = collision.breakable_surface_index;
@@ -7359,7 +7358,7 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
             }
             else if (melee_prediction_type == 1)
                 simulation_request_unit_melee_damage(unit_index, effect_index, clang_effect_index, &target, false);
-            else if (!units_game_simulation_is_predicted() && !(unit_get(unit_index)->object.simulation_flags & 2))
+            else if (!units_game_simulation_is_predicted() && !(unit_get(unit_index)->object.simulation_flags & FLAG(_object_simulation_multiplayer_cinematic_object_bit)))
                 unit_resolve_melee_attack(unit_index, effect_index, clang_effect_index, &owner, &target, synchronized, clang);
         }
     }
@@ -7595,7 +7594,7 @@ void unit_cause_ai_melee_attack(long unit_index, short melee_type)
     s_damage_data damage;
     damage_data_new(&damage, damage_definition_index);
     object_get_location(unit_index, &damage.location);
-    damage.damage_reporting_info = 12;
+    damage.damage_reporting_info = _damage_reporting_type_melee << 2;
     damage_compute_damage_owner_from_object_index(unit_index, &damage.damage_owner);
     damage.origin = position;
     damage.epicenter = unit->object.bounding_sphere_center;

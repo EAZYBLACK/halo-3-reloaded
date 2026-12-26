@@ -231,7 +231,7 @@ extern "C" void biped_notify_game_ragdoll_allocation_state_change(c_biped_dead_s
 // @address 0x39fd40 ?biped_dead_in_airborne_state@@YA_NJ@Z
 bool biped_dead_in_airborne_state(long biped_index)
 {
-    biped_datum *biped=OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped=OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     c_biped_dead_state *header=(c_biped_dead_state *)object_header_block_get(biped, &biped->unit.motor_state);
     unsigned char dead_bit=(unsigned char)((biped->object.physics_flags >> _object_at_rest_bit) & 1);
     bool result=dead_bit == 0 && header->m_airborne_ticks >= biped_dead_seconds_to_ticks_round(0.18f) && biped->object.parent_object_index == -1;
@@ -241,7 +241,7 @@ bool biped_dead_in_airborne_state(long biped_index)
 // @address 0x39fe20 biped_dead_is_super_collidable_ragdoll
 bool biped_dead_is_super_collidable_ragdoll(long biped_index)
 {
-    biped_datum *biped=OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped=OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     c_biped_dead_state *header=(c_biped_dead_state *)object_header_block_get(biped, &biped->unit.motor_state);
     bool result=false;
     unsigned char flagged=(unsigned char)((biped->object.damage_flags >> _object_dead_bit) & 1);
@@ -258,7 +258,7 @@ bool biped_dead_is_super_collidable_ragdoll(long biped_index)
 // @address 0x39e370 ?biped_initialize_melee_death@@YAXJJPBTreal_vector3d@@@Z
 void biped_initialize_melee_death(long biped_index,long best_parent_rigid_body_index,const real_vector3d *death_node_acceleration)
 {
-    biped_datum *biped=OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped=OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     if (biped->object.havok_component_index != -1) {
         c_havok_component *component=havok_component_get(biped->object.havok_component_index);
         real_vector3d velocity;
@@ -311,7 +311,7 @@ void biped_dead_delete(long biped_index)
 
 // @address 0x39d1d0 ?biped_update_constraint_limits@@YAXJ@Z
 void biped_update_constraint_limits(long biped_index) {
-    biped_datum *biped=OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped=OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     if ((unsigned char)biped->biped.physics.get_mode() == c_character_physics_component::_mode_dead && biped->object.havok_component_index != -1) {
         c_havok_component *component=havok_component_get(biped->object.havok_component_index);
         if (component->is_physics_model_havok_component()) {
@@ -328,7 +328,7 @@ static const float k_biped_relaxation_key_scale = 0.1f;
 // @address 0x39d7c0 ?biped_move_relaxation@@YAXJ@Z
 void biped_move_relaxation(long biped_index)
 {
-    biped_datum *biped=OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped=OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     bool physics_disabled = ((biped->object.physics_flags >> _object_at_rest_bit) & 1) != 0;
     bool physics_flag4 = ((biped->object.physics_flags >> _object_is_early_mover_child_bit) & 1) != 0;
     if (!physics_disabled && !physics_flag4) {
@@ -407,7 +407,7 @@ static __forceinline void biped_dead_set_rigid_body_linear_velocity(c_havok_comp
 }
 // @address 0x39e5e0 ?biped_relaxation_calculate_object_relative_safe_position@@YAXJ@Z
 void biped_relaxation_calculate_object_relative_safe_position(long biped_index) {
-    biped_datum *biped=OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped=OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     if (biped->object.havok_component_index != -1) {
         c_havok_component *component=havok_component_get(biped->object.havok_component_index);
         long body_index=biped_dead_controlling_rigid_body_index(component);
@@ -423,7 +423,7 @@ void biped_relaxation_calculate_object_relative_safe_position(long biped_index) 
 // @address 0x39e6c0 ?biped_update_out_of_map_status@@YAXJ@Z
 void biped_update_out_of_map_status(long biped_index)
 {
-    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     bool physics_disabled = ((biped->object.physics_flags >> _object_at_rest_bit) & 1) != 0;
     bool out_of_map = ((biped->biped.flags >> _biped_outside_map_bit) & 1) != 0;
     if (!physics_disabled && !out_of_map && biped->object.havok_component_index != -1 && ((unsigned long)(game_time_get() + biped_index) & 3) == 0) {
@@ -479,7 +479,7 @@ static __forceinline real_point3d *biped_dead_scale_point3d(const real_point3d *
 // @address 0x39ddf0 ?biped_initialize_head_shot_death@@YAXJJPBTreal_vector3d@@@Z
 void biped_initialize_head_shot_death(long biped_index, long best_parent_rigid_body_index, const real_vector3d *death_node_acceleration)
 {
-    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     if (biped->object.havok_component_index != -1) {
         biped_definition *definition =
             TAG_GET('bipd', biped_definition, biped->object.definition_index);
@@ -576,7 +576,7 @@ void biped_initialize_head_shot_death(long biped_index, long best_parent_rigid_b
 // @address 0x39f440 ?biped_relaxation_pose_update_scale@@YAXJ@Z
 void biped_relaxation_pose_update_scale(long biped_index)
 {
-    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     c_biped_dead_state *relaxation = (c_biped_dead_state *)object_header_block_get(biped, &biped->unit.motor_state);
     if ((unsigned char)relaxation->relaxation_pose != 0xff && biped->object.havok_component_index != NONE) {
         c_havok_component *component = havok_component_get(biped->object.havok_component_index);
@@ -664,7 +664,7 @@ void biped_keyframe_ragdoll_motors_to_nodes(long object_index)
     for (long index = 0; index < component->get_constraint_count(); index++)
     {
         c_havok_component::c_constraint *c = &component->m_constraints[index];
-        if ((c->m_header.flags & 1) == 0)
+        if ((c->m_header.flags & FLAG(c_havok_component::c_constraint::_flag_powered_bit)) == 0)
             continue;
         short type = c->m_header.constraint_type;
         short body = c->m_header.constraint_type_index;
@@ -701,7 +701,7 @@ void biped_keyframe_ragdoll_motors_to_nodes(long object_index)
                 target_matrix.rotation = basis.rotation;
                 matrix4x3_inverse(&target_matrix, &target_matrix);
                 c = &component->m_constraints[index];
-                if ((c->m_header.flags & 1) == 0)
+                if ((c->m_header.flags & FLAG(c_havok_component::c_constraint::_flag_powered_bit)) == 0)
                     continue;
                 phys_constraint_data *data = c->m_constraint->get_chain_data();
                 phys_mat3 *from_frame = (phys_mat3 *)&basis;
@@ -715,7 +715,7 @@ void biped_keyframe_ragdoll_motors_to_nodes(long object_index)
         {
             float angle = (float)atan2((double)basis.rotation.left.i, (double)basis.rotation.left.j);
             c = &component->m_constraints[index];
-            if ((c->m_header.flags & 1) == 0)
+            if ((c->m_header.flags & FLAG(c_havok_component::c_constraint::_flag_powered_bit)) == 0)
                 continue;
             phys_constraint_data *data = c->m_constraint->get_chain_data();
             ((phys_limited_hinge_data *)data)->m_data_atoms.m_ang_motor.m_target_angle = angle;
@@ -739,7 +739,7 @@ static __forceinline void biped_dead_channel_set_position(c_animation_manager *c
 // @address 0x39f610 ?biped_relaxation_pose_set@@YAXJW4e_biped_relaxation_pose@@@Z
 void biped_relaxation_pose_set(long biped_index, e_biped_relaxation_pose pose)
 {
-    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     c_biped_dead_state *relaxation = (c_biped_dead_state *)object_header_block_get(biped, &biped->unit.motor_state);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(biped, &biped->object.animation);
     bool first = (signed char)relaxation->relaxation_pose == NONE;
@@ -773,7 +773,7 @@ void biped_relaxation_pose_set(long biped_index, e_biped_relaxation_pose pose)
 // @address 0x39f258 ?biped_relaxation_pose_rebuild@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 e_motor_result biped_relaxation_pose_rebuild(long biped_index, const c_motor_request *request)
 {
-    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     c_biped_dead_state *relaxation = (c_biped_dead_state *)object_header_block_get(biped, &biped->unit.motor_state);
     long pose = (signed char)relaxation->relaxation_pose;
     if (pose != NONE && biped->object.havok_component_index != NONE) {
@@ -789,7 +789,7 @@ e_motor_result biped_relaxation_pose_rebuild(long biped_index, const c_motor_req
 // @address 0x39f308 ?biped_relaxation_pose_update@@YAXJ@Z
 void biped_relaxation_pose_update(long biped_index)
 {
-    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     c_biped_dead_state *relaxation = (c_biped_dead_state *)object_header_block_get(biped, &biped->unit.motor_state);
     long old_pose = (signed char)relaxation->relaxation_pose;
     if (old_pose != NONE && biped->object.havok_component_index != NONE) {
@@ -846,11 +846,11 @@ static __forceinline void biped_dead_apply_relaxation_velocity(long object_index
 // @address 0x39ec08 biped_dead_force_airborne
 extern "C" void biped_dead_force_airborne(long biped_index)
 {
-    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     short header_offset = biped->unit.motor_state.offset;
     unsigned short physics_flags = biped->biped.physics.m_flags;
     c_biped_dead_state *holder = (c_biped_dead_state *)((char *)biped + header_offset);
-    biped->biped.physics.m_flags = physics_flags | 2;
+    biped->biped.physics.m_flags = physics_flags | FLAG(c_character_physics_component::_no_contact_with_ground_bit);
     short tick_rate = game_time_globals->tick_rate;
     holder->m_grounded_ticks = 0;
     holder->m_airborne_ticks = (unsigned char)(long)((float)tick_rate * 0.18f + 0.5f);
@@ -887,7 +887,7 @@ extern "C" void biped_dead_force_airborne(long biped_index)
 // @address 0x39c6a0 ?biped_dead_force_airborne_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 enum e_motor_result biped_dead_force_airborne_submit(long biped_index, class c_motor_request const *request)
 {
-    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     c_biped_dead_state *holder = (c_biped_dead_state *)object_header_block_get(biped, &biped->unit.motor_state);
     enum e_motor_result result = _motor_failed;
     bool exit_relaxation = true;
@@ -931,7 +931,7 @@ enum e_motor_result biped_dead_force_airborne_submit(long biped_index, class c_m
 // @address 0x39c7a0 ?biped_dead_force_relaxation_state_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 e_motor_result biped_dead_force_relaxation_state_submit(long biped_index, const c_motor_request *request)
 {
-    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     c_biped_dead_state *holder = (c_biped_dead_state *)object_header_block_get(biped, &biped->unit.motor_state);
 
     if ((unsigned long)request->m_force_relaxation_state.force_relaxation_type >= 1) {
@@ -968,7 +968,7 @@ enum e_motor_program biped_dead_move(long biped_index, class c_motor_request *ne
         (bool)((definition->flags >> _biped_dead_physics_when_stunned_bit) & 1) && !(bool)((object->object.damage_flags >> _object_dead_bit) & 1)) {
         biped_enter_default_physics(biped_index);
         motor_animation_set_mode_weapons_and_state(biped_index, _string_id_global__default, _string_id_global__current, _string_id_global__current,
-            _string_id_global__default, 0.0f, 2, 31, false);
+            _string_id_global__default, 0.0f, FLAG(_allow_default_state), k_animation_playback_looping_flags, false);
         object_freeze_node_orientations(biped_index, false);
         if (object->biped.physics.m_mode == 2) {
             c_character_physics_mode_flying_datum *flying = object->biped.physics.get_mode_flying();
@@ -992,7 +992,7 @@ unsigned char debug_objects_disable_relaxation;
 // @address 0x39d930 ?biped_update_relaxation@@YA_NJ@Z
 bool biped_update_relaxation(long biped_index)
 {
-    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     c_biped_dead_state *holder = (c_biped_dead_state *)object_header_block_get(biped, &biped->unit.motor_state);
     bool allow = (biped->unit.special_death_type != 0 && !(bool)((holder->flags >> c_biped_dead_state::_late_ragdoll_relaxation_bit) & 1)) ? true : false;
     bool result = false;
@@ -1117,7 +1117,7 @@ bool biped_update_relaxation(long biped_index)
 e_motor_result biped_dead_handle_simulation_warp(long biped_index, const c_motor_request *request)
 {
     (void)request;
-    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     if (biped->object.parent_object_index == -1) {
         c_biped_dead_state *holder = (c_biped_dead_state *)object_header_block_get(biped, &biped->unit.motor_state);
         bool accepted = false;
@@ -1178,7 +1178,7 @@ static __forceinline bool biped_dead_physics_bit4_set(unsigned long physics_flag
 // its own datum reload and shift-extract form
 static __forceinline bool biped_dead_node_orientations_frozen(long object_index)
 {
-    biped_datum *frozen_biped = OBJECT_GET(object_index, biped_datum, 1);
+    biped_datum *frozen_biped = OBJECT_GET(object_index, biped_datum, _object_mask_biped);
     return ((frozen_biped->object.flags >> _object_orientations_frozen_bit) & 1) != 0;
 }
 
@@ -1189,7 +1189,7 @@ static const float biped_dead_exit_velocity_threshold = 1.4f;
 // @address 0x39cf40 ?biped_exit_relaxation@@YAXJ_N@Z
 void biped_exit_relaxation(long biped_index, bool fixup_position)
 {
-    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     c_biped_dead_state *holder = (c_biped_dead_state *)object_header_block_get(biped, &biped->unit.motor_state);
     e_biped_relaxation_state relaxation_state = holder->get_relaxation_state();
     if (relaxation_state == _biped_relaxation_state_in_progress)
@@ -1210,11 +1210,11 @@ void biped_exit_relaxation(long biped_index, bool fixup_position)
         object_freeze_node_orientations(biped_index, false);
         object_start_interpolation(biped_index, k_standard_interpolation_time);
         motor_animation_set_mode_weapons_and_state(biped_index, _string_id_global__current, _string_id_global__current, _string_id_global__current,
-            _string_id_global__airborne_dead, 0.0f, 0x210, 31, false);
+            _string_id_global__airborne_dead, 0.0f, FLAG(_stop_current_animation) | FLAG(_disable_transitions), k_animation_playback_looping_flags, false);
     }
     holder->set_relaxation_state(_biped_relaxation_state_none);
     unsigned long *holder_flags_a = &holder->flags;
-    *holder_flags_a &= ~1ul;
+    *holder_flags_a &= ~FLAG(c_biped_dead_state::_failed_to_create_ragdoll_bit);
     holder->m_flags.set(c_biped_dead_state::_late_ragdoll_relaxation_bit, false);
     holder->flags &= ~FLAG(c_biped_dead_state::_ragdolls_disabled_bit);
     object_set_at_rest(biped_index, false);
@@ -1245,7 +1245,7 @@ void biped_exit_relaxation(long biped_index, bool fixup_position)
 
 static __forceinline c_animation_manager *biped_dead_animation_manager_get(long object_index)
 {
-    biped_datum *biped = OBJECT_GET(object_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(object_index, biped_datum, _object_mask_biped);
     return (c_animation_manager *)object_header_block_get(biped, &biped->object.animation);
 }
 static __forceinline bool biped_dead_physics_bit9_set(unsigned long physics_flags)
@@ -1255,7 +1255,7 @@ static __forceinline bool biped_dead_physics_bit9_set(unsigned long physics_flag
 
 static __forceinline bool biped_dead_animation_nodes_frozen(long object_index)
 {
-    return ((OBJECT_GET(object_index, biped_datum, 1)->object.flags >> _object_orientations_frozen_bit) & 1) != 0;
+    return ((OBJECT_GET(object_index, biped_datum, _object_mask_biped)->object.flags >> _object_orientations_frozen_bit) & 1) != 0;
 }
 static __forceinline bool biped_dead_animation_delete_finished(unsigned long flags)
 {
@@ -1276,7 +1276,7 @@ static __forceinline bool biped_dead_animation_resurrection_pending(const biped_
 static __forceinline bool biped_dead_animation_resurrection_requested(long object_index)
 {
     bool requested = false;
-    biped_datum *biped = OBJECT_GET(object_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(object_index, biped_datum, _object_mask_biped);
     if (biped->object.identifier_type == 0)
         requested = biped_dead_animation_resurrection_pending(biped);
     return requested;
@@ -1289,7 +1289,7 @@ static __forceinline void *biped_dead_animation_block_get(long object_index, con
 // @address 0x39e800 ?biped_dead_update_animation@@YA_NJPAUs_animation_control_data@@PAUs_character_physics_update_input_datum@@@Z
 bool biped_dead_update_animation(long biped_index, s_animation_control_data *animation, s_character_physics_update_input_datum *physics_input)
 {
-    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     biped_definition *definition =
         TAG_GET('bipd', biped_definition, biped->object.definition_index);
     c_biped_dead_state *holder = (c_biped_dead_state *)biped_dead_animation_block_get(biped_index, &biped->unit.motor_state);
@@ -1338,7 +1338,7 @@ bool biped_dead_update_animation(long biped_index, s_animation_control_data *ani
     {
         if (biped_dead_in_airborne_state(biped_index) && biped_dead_animation_manager_get(biped_index)->find_goal(226, 226, 226, 79, 0))
         {
-            if ((manager_state->m_flags & 1) != 0)
+            if ((manager_state->m_flags & FLAG(_animation_manager_pause_animation)) != 0)
                 manager_state->m_flags &= ~FLAG(_animation_manager_pause_animation);
             if (action_executing(biped_index, _action_death_ping))
             {
@@ -1424,7 +1424,7 @@ static __forceinline void biped_dead_apply_relaxation_velocity(long object_index
 // controlling body's and the object's velocity across the rebuild, as biped_start_relaxation does across its own.
 static void biped_dead_rebuild_keeping_velocity(long object_index)
 {
-    biped_datum *biped = OBJECT_GET(object_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(object_index, biped_datum, _object_mask_biped);
     real_vector3d body_velocity = *global_zero_vector3d;
     if (biped->object.havok_component_index != -1) {
         c_havok_component *component = havok_component_get(biped->object.havok_component_index);
@@ -1445,7 +1445,7 @@ static void biped_dead_rebuild_keeping_velocity(long object_index)
 bool biped_start_relaxation(long biped_index, bool perform_z_fixup)
 {
     bool relaxed = false;
-    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     real_vector3d body_velocity;
     // match: 0x39d320: initialize the first component before assigning the zero vector.
     body_velocity.i = 0.0f;
@@ -1476,7 +1476,7 @@ bool biped_start_relaxation(long biped_index, bool perform_z_fixup)
                 .m_pre_simulation_linear_velocity;
     }
     if (perform_z_fixup) {
-        biped_datum *lift_biped = OBJECT_GET(biped_index, biped_datum, 1);
+        biped_datum *lift_biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
         long node_count = (unsigned long)lift_biped->object.node_matrices.size / sizeof(real_matrix4x3);
         real_matrix4x3 *node_matrices = (real_matrix4x3 *)object_header_block_get(lift_biped, &lift_biped->object.node_matrices);
         biped->object.relative_position.z += 0.125f;
@@ -1528,7 +1528,7 @@ bool biped_dead_update(long object_index, s_animation_control_data *animation_co
 {
     s_animation_control_data control;
     control.set_defaults();
-    biped_datum *biped = OBJECT_GET(object_index, biped_datum, 1);
+    biped_datum *biped = OBJECT_GET(object_index, biped_datum, _object_mask_biped);
     c_biped_dead_state *holder = (c_biped_dead_state *)object_header_block_get(biped, &biped->unit.motor_state);
     bool result = false;
     s_character_physics_update_output_datum output;
@@ -1537,7 +1537,7 @@ bool biped_dead_update(long object_index, s_animation_control_data *animation_co
     if (biped->object.havok_component_index != NONE) {
         long ancestor_index = biped->object.parent_object_index;
         while (ancestor_index != NONE) {
-            biped_datum *ancestor = OBJECT_GET(ancestor_index, biped_datum, 1);
+            biped_datum *ancestor = OBJECT_GET(ancestor_index, biped_datum, _object_mask_biped);
             if (!(bool)((ancestor->object.flags >> _object_created_with_parent_bit) & 1))
                 break;
             ancestor_index = ancestor->object.parent_object_index;
@@ -1546,7 +1546,7 @@ bool biped_dead_update(long object_index, s_animation_control_data *animation_co
             biped_relaxation_pose_update(object_index);
             if (game_globals->options.game_mode == 2)
                 biped_update_out_of_map_status(object_index);
-            if ((biped->biped.physics.m_flags & 2) != 0) {
+            if ((biped->biped.physics.m_flags & FLAG(c_character_physics_component::_no_contact_with_ground_bit)) != 0) {
                 signed char count = holder->m_airborne_ticks;
                 if (count < 127)
                     holder->m_airborne_ticks = (unsigned char)(count + 1);
@@ -1579,7 +1579,7 @@ bool biped_dead_update(long object_index, s_animation_control_data *animation_co
                 if (moved) {
                     long child_index = biped->object.parent_object_index;
                     while (child_index != NONE) {
-                        biped_datum *child = OBJECT_GET(child_index, biped_datum, 1);
+                        biped_datum *child = OBJECT_GET(child_index, biped_datum, _object_mask_biped);
                         if (!(bool)((child->object.flags >> _object_created_with_parent_bit) & 1))
                             break;
                         child_index = child->object.parent_object_index;
@@ -1609,7 +1609,7 @@ bool biped_dead_update(long object_index, s_animation_control_data *animation_co
             (unsigned short)channel->m_state_channel.m_animation_id.m_index < 0x8000;
         if (!valid || settings->goal.state != _string_id_global__landing_dead || (bool)(((unsigned long)requested.goal_flags >> _new_state) & 1))
             result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default,
-                _action_none, settings, 1, control.state_is_urgent)) | result;
+                _action_none, settings, _motor_resource_mask_state, control.state_is_urgent)) | result;
         return result;
     }
 }
@@ -1627,7 +1627,7 @@ bool biped_dead_resurrect_finished(long biped_index, c_motor_task *)
             result = true;
         else
             result = !motor_animation_set_mode_weapons_and_state(biped_index, _string_id_global__current, _string_id_global__current,
-                _string_id_global__current, _string_id_global__resurrect_front, 0.1f, 0, 29, false);
+                _string_id_global__current, _string_id_global__resurrect_front, 0.1f, 0, k_animation_playback_once_flags, false);
     }
     return result;
 }
@@ -1650,7 +1650,7 @@ static __forceinline void biped_dead_resurrect_matrix_from_point_and_vectors(rea
 
 static __forceinline bool biped_dead_resurrect_is_unarmed(long biped_index)
 {
-    unit_datum *unit = OBJECT_GET(biped_index, unit_datum, 1);
+    unit_datum *unit = OBJECT_GET(biped_index, unit_datum, _object_mask_biped);
     bool unarmed = true;
     for (long weapon_index = 0; weapon_index < 2; weapon_index++)
     {
@@ -1663,7 +1663,7 @@ static __forceinline bool biped_dead_resurrect_is_unarmed(long biped_index)
 // @address 0x39c868
 e_motor_result biped_dead_resurrect_submit(long biped_index, const c_motor_request *request)
 {
-    unit_datum *biped = OBJECT_GET(biped_index, unit_datum, 1);
+    unit_datum *biped = OBJECT_GET(biped_index, unit_datum, _object_mask_biped);
     c_biped_dead_state *holder = (c_biped_dead_state *)((byte *)biped + biped->unit.motor_state_offset);
     e_motor_result result = _motor_failed;
     if (!biped_dead_in_airborne_state(biped_index) && !(bool)((biped->object.object_flags >> _object_in_limbo_bit) & 1))

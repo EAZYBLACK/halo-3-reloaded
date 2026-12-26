@@ -30,6 +30,13 @@ struct s_unit_camera_acceleration
     float maximum_displacement_velocity;
 };
 
+// bits of s_unit_camera::flags
+enum e_unit_camera_flags
+{
+    _unit_camera_flag_pitch_bounds_in_absolute_space = 0,
+    k_unit_camera_flags_count
+};
+
 struct s_unit_camera
 {
     unsigned short flags;

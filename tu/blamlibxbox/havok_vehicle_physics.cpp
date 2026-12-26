@@ -245,7 +245,7 @@ bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instan
 {
     union real_rectangle3d aabb;
     game_time_globals_definition *time_globals = TLS_GAME_TIME_GLOBALS;
-    vehicle_datum *object = OBJECT_GET(vehicle_index, vehicle_datum, 2);
+    vehicle_datum *object = OBJECT_GET(vehicle_index, vehicle_datum, _object_mask_vehicle);
     vehicle_definition *vehicle = (vehicle_definition *)tag_get('vehi', object->object.definition_index);
     s_havok_vehicle_physics_definition *definition = &vehicle->physics;
     // match: 0x1011d0: pre-existing definition hint; removal changes the address-operand tie.
@@ -266,7 +266,7 @@ bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instan
     if (object->object.havok_component != -1)
     {
         c_havok_component *component = havok_vehicle_physics_component_datum_get(object->object.havok_component);
-        if ((definition->flags & 1) == 0 && component->get_rigid_body_count() > 0)
+        if ((definition->flags & FLAG(_havok_vehicle_physics_definition_invalid_bit)) == 0 && component->get_rigid_body_count() > 0)
         {
             if (!component->get_rigid_body_has_infinite_inertia_tensor(0))
             {
@@ -785,7 +785,7 @@ void havok_vehicle_physics_update(long vehicle_index, s_havok_vehicle_physics_in
     const real_vector3d *magic_force, const real_vector3d *magic_torque, const real_point3d *anti_gravity_point_force_position)
 {
     float tick_length = TLS_GAME_TIME_GLOBALS->tick_length;
-    vehicle_datum *object = OBJECT_GET(vehicle_index, vehicle_datum, 2);
+    vehicle_datum *object = OBJECT_GET(vehicle_index, vehicle_datum, _object_mask_vehicle);
     vehicle_definition *vehicle = (vehicle_definition *)tag_get('vehi', object->object.definition_index);
     s_havok_vehicle_physics_definition *physics = &vehicle->physics;
     c_havok_component *component = havok_vehicle_physics_component_datum_get(object->object.havok_component);

@@ -71,6 +71,20 @@ typedef char render_surface_first_address_offset[(sizeof(void *) != 4 || ((offse
 typedef char render_surface_last_address_offset[(sizeof(void *) != 4 || ((offsetof(c_render_surface, last_address) == 0x8c))) ? 1 : -1];
 typedef char render_surface_mask_offset[(sizeof(void *) != 4 || ((offsetof(c_render_surface, clear_mask) == 0x90))) ? 1 : -1];
 
+// bits of s_surface_group_description::specialization_flags
+enum e_specialization_flags
+{
+    _specialization_none = 0,
+    _specialization_screen_res,
+    _specialization_tiled_surface,
+    _specialization_screen_sized_texture = 4,
+    _specialization_HDRformat = 8,
+    _specialization_EDRAM_tile_width_aligned = 16,
+    _specialization_splitscreen_res = 32,
+    _specialization_alias_to_buffer_end = 64,
+    _specialization_read_only_alias = 128
+};
+
 struct s_surface_group_description {
     long specialization_flags;
     unsigned char m_is_depth_stencil;

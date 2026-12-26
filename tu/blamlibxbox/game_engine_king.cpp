@@ -177,16 +177,16 @@ void c_king_engine::build_simulation_update(unsigned long *update_mask, long sta
 {
     s_king_engine_state_data *king_state = (s_king_engine_state_data *)state_data;
     unsigned long updated_mask = 0;
-    unsigned long global_mask = *update_mask & 63;
+    unsigned long global_mask = *update_mask & k_simulation_game_engine_update_mask;
     if (global_mask)
         build_global_update(global_mask, &updated_mask, (s_game_engine_state_data *)king_state);
-    if (*update_mask & 64) {
+    if (*update_mask & FLAG(_simulation_king_update_players_in_hill_bit)) {
         if (king_state->players_in_hill != king_globals_get()->players_in_hill) {
             king_state->players_in_hill = king_globals_get()->players_in_hill;
             updated_mask |= FLAG(_simulation_king_update_players_in_hill_bit);
         }
     }
-    if (*update_mask & 128) {
+    if (*update_mask & FLAG(_simulation_king_update_hill_timer_bit)) {
         if (king_state->hill_timer != king_globals_get()->hill_timer) {
             king_state->hill_timer = (short)king_globals_get()->hill_timer;
             updated_mask |= FLAG(_simulation_king_update_hill_timer_bit);
@@ -199,14 +199,14 @@ bool c_king_engine::apply_simulation_update(unsigned long update_mask, long stat
 {
     const s_king_engine_state_data *king_state = (const s_king_engine_state_data *)state_data;
     bool success = true;
-    unsigned long global_mask = update_mask & 63;
+    unsigned long global_mask = update_mask & k_simulation_game_engine_update_mask;
     if (global_mask) {
         bool handled = apply_global_update(global_mask, (const s_game_engine_state_data *)king_state);
         success = success && handled;
     }
-    if ((update_mask & 64) && king_globals_get()->players_in_hill != king_state->players_in_hill)
+    if ((update_mask & FLAG(_simulation_king_update_players_in_hill_bit)) && king_globals_get()->players_in_hill != king_state->players_in_hill)
         king_globals_get()->players_in_hill = king_state->players_in_hill;
-    if ((update_mask & 128) && king_globals_get()->hill_timer != king_state->hill_timer)
+    if ((update_mask & FLAG(_simulation_king_update_hill_timer_bit)) && king_globals_get()->hill_timer != king_state->hill_timer)
         king_globals_get()->hill_timer = king_state->hill_timer;
     return success;
 }
@@ -364,7 +364,7 @@ void c_area_set<t_area, k_area_count>::update_areas()
     while (iterator.next() && count < 20) {
         long handle = iterator.get_index();
         s_multiplayer_object_properties *owner_data = king_object_get_owner_data(handle);
-        if (!(king_object_get_header(handle)->flags & 0x10)) {
+        if (!(king_object_get_header(handle)->flags & FLAG(_object_header_being_deleted_bit))) {
             if (!owner_data || owner_data->team_designator == m_team_designator)
                 handles[count++] = handle;
         }
@@ -442,7 +442,7 @@ bool c_king_engine::initialize_for_new_round() const
     value = game_engine_king_variant_get_hill_move_in_seconds(king_variant);
     short factor = tls_game_time_globals()->tick_rate;
     engine->king().hill_timer = (int)value * (int)factor;
-    king_initialize_areas(&engine->king().the_hills, 0x440, 0x800, 8);
+    king_initialize_areas(&engine->king().the_hills, _object_mask_koth_hill, FLAG(_multiplayer_object_koth_hill_area_bit), 8);
     ((c_area_set<c_area, 10> *)&king_globals_get()->the_hills)->select_area((e_area_cycle_options)king_variant->m_moving_hill_order);
     return true;
 }
@@ -455,7 +455,7 @@ void c_king_engine::promote_to_simulation_authority() const
     if (!areas->find_selected_area()) {
         bool round_started = game->king().the_hills.m_area_count > 0;
         if (!round_started)
-            king_initialize_areas(areas, 0x440, 0x800, 8);
+            king_initialize_areas(areas, _object_mask_koth_hill, FLAG(_multiplayer_object_koth_hill_area_bit), 8);
         ((c_area_set<c_area, 10> *)&king_globals_get()->the_hills)
             ->select_area((e_area_cycle_options)king_variant->m_moving_hill_order);
     }
@@ -561,7 +561,7 @@ void c_king_engine::update() const
         if (players_in_hill != king_globals_get()->players_in_hill) {
             king_engine_handle_hill_messages(king_globals_get()->players_in_hill, players_in_hill);
             king_globals_get()->players_in_hill = players_in_hill;
-            simulation_action_game_engine_globals_update(64);
+            simulation_action_game_engine_globals_update(FLAG(_simulation_king_update_players_in_hill_bit));
         }
         king_engine_update_scoring();
         if (game_engine_king_variant_get_hill_move_in_seconds(king_variant) != 0) {
@@ -577,7 +577,7 @@ void c_king_engine::update() const
                 for (long i = 0; i < 16; ++i)
                     values[i] = 0;
             }
-            simulation_action_game_engine_globals_update(128);
+            simulation_action_game_engine_globals_update(FLAG(_simulation_king_update_hill_timer_bit));
         }
     }
     tls_game_engine_globals()->king().the_hills.update();

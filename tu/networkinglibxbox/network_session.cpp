@@ -52,6 +52,7 @@
 #include "networking/session/network_session_membership.h"
 #include "networking/session/network_session.h"
 #include "tag_files/string_ids.h"
+#include "networking/online/managed_session_status_flags.h"
 class c_network_channel;
 struct s_transport_session_description;
 enum e_transport_platform;
@@ -346,7 +347,7 @@ __forceinline bool c_network_session_parameter_session_size::set_max_peer_count(
 {
     bool result = false;
     if (this->set_allowed()) {
-        if (m_data.maximum_peer_count != max_peer_count || !(m_flags & 1)) {
+        if (m_data.maximum_peer_count != max_peer_count || !(m_flags & FLAG(_network_session_parameter_valid_bit))) {
             m_data.maximum_peer_count = max_peer_count;
             m_flags |= FLAG(_network_session_parameter_valid_bit);
             for (long peer_index = 0; peer_index < 16; peer_index++)
@@ -1022,7 +1023,7 @@ static __forceinline const s_network_session_privacy_mode *network_session_limit
     const c_generic_network_session_parameter<s_network_session_privacy_mode> *block)
 {
     const s_network_session_privacy_mode *limits = 0;
-    if (block->m_flags & 1)
+    if (block->m_flags & FLAG(_network_session_parameter_valid_bit))
         limits = &block->m_data;
     return limits;
 }
@@ -1033,7 +1034,7 @@ extern "C" long network_session_get_maximum_player_count(const c_network_session
     long maximum_player_count = 16;
     if (settings->m_parameters.session_size.get_allowed())
         maximum_player_count = settings->m_parameters.session_size.m_data.maximum_player_count;
-    if (settings->m_parameters.privacy_mode.m_flags & 1)
+    if (settings->m_parameters.privacy_mode.m_flags & FLAG(_network_session_parameter_valid_bit))
     {
         long limit = network_session_limit_block_get_limits(&settings->m_parameters.privacy_mode)->maximum_player_count;
         if (limit != 0 && maximum_player_count >= limit)
@@ -1047,7 +1048,7 @@ static __forceinline const s_network_session_privacy_mode *network_session_host_
     const c_generic_network_session_parameter<s_network_session_privacy_mode> *peer)
 {
     const s_network_session_privacy_mode *status = 0;
-    if (peer->m_flags & 1)
+    if (peer->m_flags & FLAG(_network_session_parameter_valid_bit))
         status = &peer->m_data;
     return status;
 }
@@ -1056,7 +1057,7 @@ extern "C" long network_session_get_join_refuse_reason(const c_network_session *
 {
     long refuse_reason = 0;
     const c_network_session_parameters *membership = session->get_session_parameters();
-    if (membership->m_parameters.privacy_mode.m_flags & 1)
+    if (membership->m_parameters.privacy_mode.m_flags & FLAG(_network_session_parameter_valid_bit))
     {
         const s_network_session_privacy_mode *status = network_session_host_peer_get_status(&membership->m_parameters.privacy_mode);
         if (status->closed_mode == _network_session_closed_campaign)
@@ -1121,7 +1122,7 @@ bool c_network_session::ready_for_remote_peers_to_join() const {
     bool result = false;
     unsigned short status;
     bool is_established;
-    if (network_session3_status_test(managed_session_get_status(&status, m_managed_session_index), 1)) {
+    if (network_session3_status_test(managed_session_get_status(&status, m_managed_session_index), _managed_session_creation_succeeded_bit)) {
         is_established = ((unsigned long)m_local_state >= 4 && (unsigned long)m_local_state < 10);
         if (is_established)
             result = true;
@@ -2021,7 +2022,7 @@ e_peer_reestablish_state c_network_session::check_to_send_peer_reestablish(e_pee
     managed_session_get_status(&status, managed_session_index);
     switch (peer_reestablish_state) {
     case _peer_reestablish_state_creating_host_migration:
-        if (network_session3_status_test(&status, 4)) {
+        if (network_session3_status_test(&status, _managed_session_host_migration_session_created_bit)) {
             managed_session_use_new_host(managed_session_index);
             if (m_session_class == _network_session_class_system_link) {
                 c_network_session_membership *membership = &m_session_membership;
@@ -2298,13 +2299,13 @@ void c_network_session::process_pending_joins()
     unsigned short session_flags;
     managed_session_get_status(&session_flags, m_managed_session_index);
 
-    if (network_session_status_test(session_flags, 6) || network_session_status_test(session_flags, 7))
+    if (network_session_status_test(session_flags, _managed_session_players_add_succeeded_bit) || network_session_status_test(session_flags, _managed_session_players_add_failed_bit))
     {
         network_session_managed_session_reset_players_add_status(m_managed_session_index);
         if (network_session_player_identifier_is_valid(&m_player_we_are_adding.player_identifier))
         {
             e_network_join_refuse_reason refuse_reason = _network_join_refuse_reason_player_add_failed;
-            if (network_session_status_test(session_flags, 6))
+            if (network_session_status_test(session_flags, _managed_session_players_add_succeeded_bit))
             {
                 refuse_reason = can_accept_player_join_request(
                     &m_player_we_are_adding.player_identifier,
@@ -2337,7 +2338,7 @@ void c_network_session::process_pending_joins()
             if (peer_index != -1)
             {
                 unsigned __int64 join_nonce = membership->get_join_nonce(peer_index);
-                if (network_session_status_test(session_flags, 6))
+                if (network_session_status_test(session_flags, _managed_session_players_add_succeeded_bit))
                 {
                     for (; peer_index != -1; peer_index = (membership)->get_next_peer(peer_index))
                     {
@@ -2385,7 +2386,7 @@ void c_network_session::process_pending_joins()
             long connection_state = membership->get_peer_connection_state(peer_index);
             if (connection_state == 7)
                 peer_waiting_mask |= (1 << peer_index);
-            else if (connection_state == 4 && !network_session_status_test(session_flags, 5))
+            else if (connection_state == 4 && !network_session_status_test(session_flags, _managed_session_players_add_in_progress_bit))
                 peer_waiting_mask |= (1 << peer_index);
         }
 
@@ -2415,7 +2416,7 @@ void c_network_session::process_pending_joins()
                     if (connection_state == 4)
                     {
                         add_pending_join_to_session(join_nonce);
-                        network_session_status_set(session_flags, 5, true);
+                        network_session_status_set(session_flags, _managed_session_players_add_in_progress_bit, true);
                     }
                     else
                     {
@@ -2433,7 +2434,7 @@ void c_network_session::process_pending_joins()
         }
     }
 
-    if (!disconnected() && !network_session_status_test(session_flags, 5))
+    if (!disconnected() && !network_session_status_test(session_flags, _managed_session_players_add_in_progress_bit))
     {
         const s_player_add_queue_entry *add_entry = membership->get_first_player_from_player_add_queue();
         bool player_occupies_public_slot = true;

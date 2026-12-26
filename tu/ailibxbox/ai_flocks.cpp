@@ -508,7 +508,7 @@ bool flock_update_activation_status(long flock_index)
   while ((boid = flock_boid_iterator_advance(&it)) != 0) {
     object_header_datum *h = object_header_get(it.boid_index);
     boid_state *ai = boid->creature.ai_state_type == 1 ? (boid_state *)((char *)boid + boid->creature.ai_state_storage.offset) : 0;
-    bool active = (bool)(h->flags & 1);
+    bool active = (bool)(h->flags & FLAG(_object_header_active_bit));
     result |= active;
     if (ai) ai->active = active;
   }
@@ -1006,7 +1006,7 @@ void boundary_force_bounding_volume(s_flock_instance *flock_instance, real_point
 {
   scenario *scenario = global_scenario;
   float range = 1.0f;
-  bool clamp = (flock_instance->flags & 2) != 0;
+  bool clamp = (flock_instance->flags & FLAG(_flock_volume_solid_bit)) != 0;
   *environment_total_ref = 0.0f;
   *modified_position = false;
   *normal_ref = *global_zero_vector3d;
@@ -1077,7 +1077,7 @@ extern "C" void boid_update_target(long flock_index, long creature_index)
     object_get_orientation(creature_index, &forward, 0);
     if (link->target_object_index != -1) {
         creature_datum *target = (creature_datum *)object_get_and_verify_type(link->target_object_index, NONE);
-        bool dead = (target->object.damage_flags & 4) != 0;
+        bool dead = (target->object.damage_flags & FLAG(_object_dead_bit)) != 0;
         if (dead) link->target_object_index = -1;
     }
     flock_iterator iterator;

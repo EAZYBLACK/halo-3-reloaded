@@ -12,6 +12,7 @@
 #include "objects/object_header.h"
 #include "game/game_engine_area_types.h"
 #include "objects/object_multiplayer_access.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 
 void c_area::set_selected(bool selected)
 {
@@ -21,7 +22,7 @@ void c_area::set_selected(bool selected)
         if (multiplayer)
         {
             multiplayer->flags.set(_active_goal_area_bit, selected);
-            simulation_action_object_update(m_object_index, 4096);
+            simulation_action_object_update(m_object_index, FLAG(_simulation_object_update_multiplayer_properties_bit));
         }
     }
 }

@@ -13,6 +13,7 @@
 #include "cseries/cseries.h"
 #include "memory/bitstream.h"
 #include "simulation/game_interface/simulation_game_engine_assault.h"
+#include "simulation/game_interface/simulation_game_engine_ctf.h"
 
 struct s_game_engine_state_data;
 
@@ -73,22 +74,22 @@ long c_simulation_assault_engine_globals_definition::update_minimum_required_bit
   assault_update_mask = (unsigned int)update_data->update_mask;
   minimum_bits = global_update_minimum_required_bits(update_data);
   minimum_bits = minimum_bits + 10;
-  if (((assault_update_mask & 0x40) != 0) && (0x14 <= (int)minimum_bits)) {
+  if (((assault_update_mask & FLAG(_simulation_ctf_update_defensive_team_bit)) != 0) && (0x14 <= (int)minimum_bits)) {
     minimum_bits = 0x14;
   }
-  if (((assault_update_mask & 0x2000) != 0) && (0x58 <= (int)minimum_bits)) {
+  if (((assault_update_mask & FLAG(_simulation_assault_update_bomb_reset_timers_bit)) != 0) && (0x58 <= (int)minimum_bits)) {
     minimum_bits = 0x58;
   }
-  if (((assault_update_mask & 0x1000) != 0) && (0x6a <= (int)minimum_bits)) {
+  if (((assault_update_mask & FLAG(_simulation_assault_update_bomb_arming_timers_bit)) != 0) && (0x6a <= (int)minimum_bits)) {
     minimum_bits = 0x6a;
   }
-  if (((assault_update_mask & 0x4000) != 0) && (0x2b <= (int)minimum_bits)) {
+  if (((assault_update_mask & FLAG(_simulation_assault_update_bomb_flags_bit)) != 0) && (0x2b <= (int)minimum_bits)) {
     minimum_bits = 0x2b;
   }
-  if (((assault_update_mask & 0x8000) != 0) && (0x3d <= (int)minimum_bits)) {
+  if (((assault_update_mask & FLAG(_simulation_assault_update_player_that_placed_bomb_bit)) != 0) && (0x3d <= (int)minimum_bits)) {
     minimum_bits = 0x3d;
   }
-  if (((assault_update_mask & 0x800) != 0) && (0xf <= (int)minimum_bits)) {
+  if (((assault_update_mask & FLAG(_simulation_ctf_update_helper_flags_bit)) != 0) && (0xf <= (int)minimum_bits)) {
     minimum_bits = 0xf;
   }
   return minimum_bits;
@@ -107,7 +108,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_encode(bool i
 {
     const s_assault_engine_state_data *state = (const s_assault_engine_state_data *)state_data;
     bool result = false;
-    if (global_update_encode(update_mask & 63, update_mask_written,
+    if (global_update_encode(update_mask & k_simulation_game_engine_update_mask, update_mask_written,
         (const s_game_engine_state_data *)state, packet, must_leave_space_bits + 10))
     {
         c_entity_update_encode_helper helper;
@@ -193,7 +194,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_decode(
         {
             success = (success && defensive_team >= 0) ? (defensive_team < 8) : 0;
         }
-        mask = decoded_mask | 0x40;
+        mask = decoded_mask | FLAG(_simulation_ctf_update_defensive_team_bit);
     }
     else
     {
@@ -260,7 +261,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_decode(
     if (packet->read_bool("helper-flags-exist"))
     {
         state->helper_flags = (unsigned short)packet->read_integer("helper-flags", 3);
-        mask |= 0x800;
+        mask |= FLAG(_simulation_ctf_update_helper_flags_bit);
     }
 
     success = success && mask != 0;

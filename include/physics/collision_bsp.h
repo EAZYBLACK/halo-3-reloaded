@@ -4,6 +4,23 @@
 #include <stddef.h>
 #include "cseries/cseries_wrapped.h"
 
+// bits of collision_bsp_test_vector::flags
+enum
+{
+    _collision_bsp_test_front_facing_surfaces_bit = 0,
+    _collision_bsp_test_back_facing_surfaces_bit,
+    _collision_bsp_test_ignore_two_sided_surfaces_bit,
+    _collision_bsp_test_ignore_invisible_surfaces_bit,
+    _collision_bsp_test_ignore_breakable_surfaces_bit,
+    _collision_bsp_test_allow_early_out_bit
+};
+
+// bits of collision_leaf::flags
+enum
+{
+    _collision_leaf_contains_two_sided_bit = 0
+};
+
 struct collision_leaf
 {
     unsigned char flags;

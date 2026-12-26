@@ -699,7 +699,7 @@ static __forceinline bool gui_screen_scoreboard_voice_private_chat(long player_i
         unsigned long flags = 0;
         if (g_voice_interface_globals.player_states[player_index].status_flags.get_unsafe() & (1 << _voice_player_in_session))
             flags = g_voice_interface_globals.player_states[player_index].voice_flags;
-        away = (flags & 8) != 0;
+        away = (flags & FLAG(_voice_flag_away_in_private_chat)) != 0;
     }
     return away;
 }

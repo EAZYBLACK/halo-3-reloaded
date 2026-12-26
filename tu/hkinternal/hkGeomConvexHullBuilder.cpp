@@ -325,7 +325,7 @@ void phys_hull_builder::remove_coplanar_neighbours(const phys_hull_tolerances &h
             compute_new_neighbours(vertices, hull_tolerances, weight, plane, edge, first_hull_vertices, second_vertices, coplanar);
             neighbour_list.m_data[0] = coplanar.m_data[0];
             neighbour_list.m_data[0].m_neighbour_weight = weight;
-            int capacity = neighbour_list.m_capacity_and_flags & 0x3fffffff;
+            int capacity = neighbour_list.m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK;
             if (capacity < 1) {
                 int array_new_capacity = capacity << 1;
                 if (array_new_capacity <= 1) array_new_capacity = 1;

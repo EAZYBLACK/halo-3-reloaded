@@ -16,6 +16,7 @@ struct bsp2d;
 #include "physics/bsp3d.h"
 #include "physics/collision_bsp_query_types.h"
 #include "math/projection_math.h"
+#include "physics/collision_surface_types.h"
 
 // collision_bsp_test_vector types, shared with bsp3d_test_sphere_recursive
 struct test_vector_data
@@ -206,7 +207,7 @@ void bsp2d_test_sphere_recursive(test_sphere_data *data, long child_index, long 
 void collision_surface_test_sphere(test_sphere_data *data, long surface_index, long bsp3d_leaf_index)
 {
     const collision_surface *surface = &((const collision_surface *)data->bsp->surfaces.address)[surface_index];
-    if (!(surface->flags & 8) ||
+    if (!(surface->flags & FLAG(_collision_surface_breakable_bit)) ||
         surface->breakable_surface_set_index < 0 ||
         surface->breakable_surface_set_index >= data->breakable_surface_set_count ||
         !data->breakable_surface_sets ||
@@ -345,20 +346,20 @@ bool collision_bsp_test_vector_recursive(test_vector_data *data, long child_inde
     if (child_index != -1)
     {
         leaf_index = child_index & 0x7fffff;
-        leaf_type = (((const collision_leaf *)data->bsp->leaves.address)[leaf_index].flags & 1) ? 2 : 1;
+        leaf_type = (((const collision_leaf *)data->bsp->leaves.address)[leaf_index].flags & FLAG(_collision_leaf_contains_two_sided_bit)) ? 2 : 1;
     }
 
-    if ((data->flags & 1) && (data->last_contents == 1 || data->last_contents == 2) && leaf_type == 3)
+    if ((data->flags & FLAG(_collision_bsp_test_front_facing_surfaces_bit)) && (data->last_contents == 1 || data->last_contents == 2) && leaf_type == 3)
     {
         test_leaf_index = data->last_leaf_index;
     }
-    else if ((data->flags & 2) && data->last_contents == 3 && (leaf_type == 1 || leaf_type == 2))
+    else if ((data->flags & FLAG(_collision_bsp_test_back_facing_surfaces_bit)) && data->last_contents == 3 && (leaf_type == 1 || leaf_type == 2))
     {
         test_leaf_index = leaf_index;
     }
-    else if (!(data->flags & 4) && data->last_contents == 2 && leaf_type == 2)
+    else if (!(data->flags & FLAG(_collision_bsp_test_ignore_two_sided_surfaces_bit)) && data->last_contents == 2 && leaf_type == 2)
     {
-        test_leaf_index = (data->flags & 1) ? data->last_leaf_index : leaf_index;
+        test_leaf_index = (data->flags & FLAG(_collision_bsp_test_front_facing_surfaces_bit)) ? data->last_leaf_index : leaf_index;
         test_all_surfaces = true;
     }
 
@@ -369,7 +370,9 @@ bool collision_bsp_test_vector_recursive(test_vector_data *data, long child_inde
         if (surface_index != -1)
         {
             const collision_surface *surface = &((const collision_surface *)data->bsp->surfaces.address)[surface_index];
-            if ((!(surface->flags & 2) || !(data->flags & 8)) && (!(surface->flags & 8) || !(data->flags & 16)))
+            if ((!(surface->flags & FLAG(_collision_surface_invisible_bit)) ||
+                !(data->flags & FLAG(_collision_bsp_test_ignore_invisible_surfaces_bit))) &&
+                (!(surface->flags & FLAG(_collision_surface_breakable_bit)) || !(data->flags & FLAG(_collision_bsp_test_ignore_breakable_surfaces_bit))))
             {
                 data->result->t = t0;
                 data->result->plane = &((const real_plane3d *)data->bsp->planes.address)[data->last_plane_index];
@@ -438,7 +441,7 @@ bool collision_surface_test_point(const collision_bsp *bsp, short breakable_surf
     const s_breakable_surface_set *breakable_surface_sets, long surface_index, short projection_axis, bool projection_sign, const real_point2d *point)
 {
     const collision_surface *surface = &((const collision_surface *)bsp->surfaces.address)[surface_index];
-    if (breakable_surface_sets && (surface->flags & 8) &&
+    if (breakable_surface_sets && (surface->flags & FLAG(_collision_surface_breakable_bit)) &&
         surface->breakable_surface_set_index >= 0 && surface->breakable_surface_set_index < breakable_surface_set_count &&
         !breakable_surface_sets[surface->breakable_surface_set_index].extant_flags.test(surface->breakable_surface_index))
         return false;

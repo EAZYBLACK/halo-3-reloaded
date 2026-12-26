@@ -151,7 +151,7 @@ bool c_gui_content_item_datasource::get_text_value(long element_handle, long val
         if (value_name == _string_id_gui__filename)
         {
             char file_name[0x100];
-            buffer->set_char(file_reference_get_name(&m_content_items[element_handle].file, 13, file_name, 0x100));
+            buffer->set_char(file_reference_get_name(&m_content_items[element_handle].file, _name_full_mask, file_name, 0x100));
             result = true;
         }
         if (!result)

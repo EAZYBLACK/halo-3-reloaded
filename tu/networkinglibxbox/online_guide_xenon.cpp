@@ -362,26 +362,26 @@ unsigned long online_guide_show_virtual_keyboard_ui(e_controller_index controlle
     unsigned long maximum_character_count, _XOVERLAPPED *platform_handle)
 {
     unsigned long flags = 0;
-    if (character_flags & 2) flags = 1;
-    else if (character_flags & 4) flags = 2;
-    else if (character_flags & 8) flags = 4;
-    else if (character_flags & 16) flags = 8;
-    else if (character_flags & 32) flags = 16;
-    else if (character_flags & 64) flags = 32;
-    else if (character_flags & 128) flags = 64;
-    else if (character_flags & 256) flags = 128;
-    else if (character_flags & 512) flags = 256;
-    else if (character_flags & 1024) flags = 4096;
-    else if (character_flags & 2048) flags = 8192;
-    else if (character_flags & 4096) flags = 16384;
+    if (character_flags & FLAG(_virtual_keyboard_latin_full_bit)) flags = 1;
+    else if (character_flags & FLAG(_virtual_keyboard_latin_email_bit)) flags = 2;
+    else if (character_flags & FLAG(_virtual_keyboard_latin_gamertag_bit)) flags = 4;
+    else if (character_flags & FLAG(_virtual_keyboard_latin_telephone_bit)) flags = 8;
+    else if (character_flags & FLAG(_virtual_keyboard_ip_address_bit)) flags = 16;
+    else if (character_flags & FLAG(_virtual_keyboard_latin_numeric_bit)) flags = 32;
+    else if (character_flags & FLAG(_virtual_keyboard_latin_alphabit_bit)) flags = 64;
+    else if (character_flags & FLAG(_virtual_keyboard_latin_password_bit)) flags = 128;
+    else if (character_flags & FLAG(_virtual_keyboard_latin_subscription_bit)) flags = 256;
+    else if (character_flags & FLAG(_virtual_keyboard_japanese_full_bit)) flags = 4096;
+    else if (character_flags & FLAG(_virtual_keyboard_korean_full_bit)) flags = 8192;
+    else if (character_flags & FLAG(_virtual_keyboard_taiwan_chinese_full_bit)) flags = 16384;
     else {
         bool supported = false;
         unsigned long language = XTLGetLanguage();
         if (language >= 1 && language <= 10) supported = true;
         flags = !supported;
     }
-    if (character_flags & 8192) flags |= 0x10000000;
-    if (character_flags & 16384) flags |= 0x20000000;
+    if (character_flags & FLAG(_virtual_keyboard_select_ok_bit)) flags |= 0x10000000;
+    if (character_flags & FLAG(_virtual_keyboard_highlight_initial_text_bit)) flags |= 0x20000000;
     unsigned long result;
     if (controller_get(static_cast<e_controller_index>(controller_index))->is_signed_in_to_machine())
         result = XShowKeyboardUI(controller_index, flags, default_text, title_text, description_text, result_text, maximum_character_count, platform_handle);

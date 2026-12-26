@@ -360,7 +360,7 @@ c_decal::c_vertex_allocator *c_decal::get_vertex_allocator() const
 {
     s_data_array *array = g_decal_system_data;
     const c_decal_system *entry = (const c_decal_system *)(array->data + (unsigned short)m_parent_system_index * sizeof(c_decal_system));
-    if (entry->m_flags & 1)
+    if (entry->m_flags & FLAG(c_decal_system::_preplaced_bit))
         return &c_decal::x_preplaced_vertex_allocator;
     return &c_decal::x_runtime_vertex_allocator;
 }
@@ -374,7 +374,7 @@ c_decal::c_index_allocator *c_decal::get_index_allocator() const
 {
     s_data_array *array = g_decal_system_data;
     const c_decal_system *entry = (const c_decal_system *)(array->data + (unsigned short)m_parent_system_index * sizeof(c_decal_system));
-    if (entry->m_flags & 1)
+    if (entry->m_flags & FLAG(c_decal_system::_preplaced_bit))
         return &c_decal::x_preplaced_index_allocator;
     return &c_decal::x_runtime_index_allocator;
 }
@@ -715,7 +715,7 @@ void c_decal_system::frame_advance_all(float delta_time)
         cursor.m_datum = ::data_iterator_next(&cursor.m_iterator))
     {
         c_decal_system *parent = (c_decal_system *)cursor.m_datum;
-        if (parent->m_flags & 1)
+        if (parent->m_flags & FLAG(_preplaced_bit))
             continue;
         c_decal *prev = 0;
         long child_index = parent->m_first_decal_index;
@@ -726,7 +726,7 @@ void c_decal_system::frame_advance_all(float delta_time)
                 child->m_flags &= ~FLAG(c_decal::_alive_bit);
             long current_child = child_index;
             child_index = child->m_next_sibling_index;
-            if (child->m_flags & 1) {
+            if (child->m_flags & FLAG(c_decal::_alive_bit)) {
                 prev = child;
             } else {
                 if (prev)
@@ -753,7 +753,7 @@ void c_decal_system::dispose_from_old_structure_bsp(unsigned long deactivating_s
     {
         c_decal_system *parent = (c_decal_system *)cursor.m_datum;
         s_cluster_reference *cluster_reference = &parent->m_cluster_refs[0];
-        if ((parent->m_flags & 1) && (((1 << cluster_reference->bsp_index) & deactivating_structure_bsp_mask) != 0))
+        if ((parent->m_flags & FLAG(_preplaced_bit)) && (((1 << cluster_reference->bsp_index) & deactivating_structure_bsp_mask) != 0))
             c_decal_system::destroy(cursor.m_iterator.index);
     }
     for (long index = 0; index < 16; index++) {
@@ -829,7 +829,7 @@ extern "C" void decal_system_remove_cluster_from_pvs(const s_cluster_reference *
         cursor.m_datum = ::data_iterator_next(&cursor.m_iterator))
     {
         c_decal_system *parent = (c_decal_system *)cursor.m_datum;
-        if ((parent->m_flags & 1) && (parent->m_cluster_refs[0].value() == cluster_ref->value()))
+        if ((parent->m_flags & FLAG(c_decal_system::_preplaced_bit)) && (parent->m_cluster_refs[0].value() == cluster_ref->value()))
             c_decal_system::destroy(cursor.m_iterator.index);
     }
     x_last_known_cluster_pvs.bit_vectors[cluster_ref->bsp_index].set(cluster_ref->cluster_index, false);
@@ -848,7 +848,7 @@ void c_decal_system::destroy(long datum_index)
             child_index = child->m_next_sibling_index;
             decal_destroy(deleted_index);
         }
-        (g_decal_counts + (parent->m_flags & 1))->decal_system_count--;
+        (g_decal_counts + (parent->m_flags & FLAG(_preplaced_bit)))->decal_system_count--;
         ::datum_delete((s_data_array *)(g_decal_system_data), datum_index);
     }
 }
@@ -1083,18 +1083,18 @@ extern "C" void decal_destroy(long datum_index)
         lruv_block_delete(((c_decal::c_mesh_allocator<c_rasterizer_vertex_buffer,
             rasterizer_vertex_world> *)child->get_vertex_allocator())->get_cache(), child->m_vertex_allocation_index, false);
         parent = (c_decal_system *)((g_decal_system_data)->data + (child->m_parent_system_index & 0xffff) * sizeof(c_decal_system));
-        counts = g_decal_counts + (parent->m_flags & 1);
+        counts = g_decal_counts + (parent->m_flags & FLAG(c_decal_system::_preplaced_bit));
         counts->vertex_count -= child->m_vertex_count;
     }
     if (child->m_index_allocation_index != -1) {
         lruv_block_delete(((c_decal::c_mesh_allocator<c_rasterizer_index_buffer,
             unsigned short> *)child->get_index_allocator())->get_cache(), child->m_index_allocation_index, false);
         parent = (c_decal_system *)((g_decal_system_data)->data + (child->m_parent_system_index & 0xffff) * sizeof(c_decal_system));
-        counts = g_decal_counts + (parent->m_flags & 1);
+        counts = g_decal_counts + (parent->m_flags & FLAG(c_decal_system::_preplaced_bit));
         counts->index_count -= child->m_index_count;
     }
     parent = (c_decal_system *)((g_decal_system_data)->data + (child->m_parent_system_index & 0xffff) * sizeof(c_decal_system));
-    counts = g_decal_counts + (parent->m_flags & 1);
+    counts = g_decal_counts + (parent->m_flags & FLAG(c_decal_system::_preplaced_bit));
     counts->decal_count -= 1;
     ::datum_delete((s_data_array *)(g_decal_array), datum_index);
 }
@@ -1404,7 +1404,7 @@ extern "C" void decals_add_decal_to_render_list(const c_decal *decal)
         const c_decal_system_definition *definition
             = (const c_decal_system_definition *)global_tag_instances[datum_index_to_absolute_index(recomputed->m_definition_index)].definition;
         long visual_index = definition->decals[decal->m_definition_block_index].m_pass;
-        if (datum->m_flags & 1) {
+        if (datum->m_flags & FLAG(c_decal_system::_preplaced_bit)) {
             long count = g_decal_preplaced_render_counts[visual_index];
             g_decal_preplaced_render_counts[visual_index] = count + 1;
             c_decal::x_preplaced_to_render_this_frame[visual_index][count] = decal;
@@ -1537,7 +1537,7 @@ static __forceinline unsigned long decals_get_max_count(bool preplaced)
 // @address 0x240d00 ?create@c_decal@@SAJEJJ@Z
 long c_decal::create(unsigned char priority, long parent_index, long definition_block_index)
 {
-    bool preplaced = (decals_get_system(parent_index)->m_flags & 1) != 0;
+    bool preplaced = (decals_get_system(parent_index)->m_flags & FLAG(c_decal_system::_preplaced_bit)) != 0;
     unsigned long count = *decals_get_current_count_modifiable(preplaced);
     if (count < decals_get_max_count(preplaced) && (preplaced || count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_decal].holdbacks[priority].m_budget))
     {
@@ -2197,7 +2197,7 @@ bool c_decal::build_mesh_recursive(s_decals_weld_buffers *buffers, s_decal_mesh_
     const c_decal_definition *definition = &(
         (const c_decal_system_definition *)global_tag_instances[datum_index_to_absolute_index(system->m_definition_index)].definition)
                                                 ->decals[m_definition_block_index];
-    if (flags_test(system_definition->flags, 3))
+    if (flags_test(system_definition->flags, c_decal_system_definition::_force_quad_bit))
         return true;
 
     for (long surface_index = 0; surface_index < builder->count; surface_index++)
@@ -2246,7 +2246,7 @@ bool c_decal::build_mesh_recursive(s_decals_weld_buffers *buffers, s_decal_mesh_
                 s_fold neighbor_fold;
                 if (edge_iterator.get_opposing_surface_fold(start.position, end.position,
                     &neighbor_fold,
-                        flags_test(system_definition->flags, 4), flags_test(system_definition->flags, 5))
+                        flags_test(system_definition->flags, c_decal_system_definition::_force_planar_bit), flags_test(system_definition->flags, c_decal_system_definition::_first_material_only_bit))
                     && builder->push_neighbor_surface(surface_index, &neighbor_fold))
                 {
                     s_decal_projection_builder *neighbor_projection = &builder->surfaces[builder->count - 1].projection_builder;
@@ -2368,13 +2368,13 @@ extern "C" bool decal_build_mesh(
         }
         decal_smooth_mesh_fragment(&buffers, batch);
     }
-    if (result && !flags_test(decal->m_flags, 1))
+    if (result && !flags_test(decal->m_flags, c_decal::_floating_bit))
     {
         decal->m_vertex_count = (unsigned short)buffers.output_vertex_count;
         decal->m_index_count = (unsigned short)buffers.output_index_count;
         if (decal->m_vertex_count > 0 && decal->m_index_count > 0)
         {
-            bool preplaced = (decals_quad_get_system(decal)->m_flags & 1) != 0;
+            bool preplaced = (decals_quad_get_system(decal)->m_flags & FLAG(c_decal_system::_preplaced_bit)) != 0;
             if (preplaced
                 || (g_decal_counts[preplaced].vertex_count + decal->m_vertex_count
                     <= effect_globals->component_holdbacks[_effect_holdback_type_decal_vertex].holdbacks[priority].m_budget
@@ -2394,11 +2394,11 @@ extern "C" bool decal_build_mesh(
                 {
                     const c_decal_system *system = &((c_decal_system *)g_decal_system_data->data)[(unsigned short)decal->m_parent_system_index];
                     const t_decal_vertex_allocator *vertex_allocator =
-                        system->m_flags & 1 ? &c_decal::x_preplaced_vertex_allocator : &c_decal::x_runtime_vertex_allocator;
+                        system->m_flags & FLAG(c_decal_system::_preplaced_bit) ? &c_decal::x_preplaced_vertex_allocator : &c_decal::x_runtime_vertex_allocator;
                     rasterizer_vertex_world *vertices = (rasterizer_vertex_world *)vertex_allocator->get_locked_data() +
                         (decals_block_offset(vertex_allocator, decal->m_vertex_allocation_index) >> 5);
                     const t_decal_index_allocator *index_allocator =
-                        system->m_flags & 1 ? &c_decal::x_preplaced_index_allocator : &c_decal::x_runtime_index_allocator;
+                        system->m_flags & FLAG(c_decal_system::_preplaced_bit) ? &c_decal::x_preplaced_index_allocator : &c_decal::x_runtime_index_allocator;
                     unsigned short *indices = (unsigned short *)index_allocator->get_locked_data() + (decals_block_offset(index_allocator,
                         decal->m_index_allocation_index) >> 1);
                     for (long index = 0; index < collisions->count(); index++)

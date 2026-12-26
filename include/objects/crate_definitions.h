@@ -6,6 +6,12 @@
 #include "objects/object_definitions.h"
 #include "tag_files/tag_types.h"
 
+// bits of crate_definition::flags
+enum
+{
+    _crate_definition_does_not_block_aoe_bit = 0
+};
+
 struct crate_definition
 {
     _object_definition object;

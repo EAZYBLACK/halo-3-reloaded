@@ -40,6 +40,7 @@ class c_gui_selected_item;
 
 
 #include "interface/user_interface_global_string_inlines.h"
+#include "interface/bitmap_widget_definition.h"
 
 
 // @address 0x4d9398 ?update@c_gui_screen_in_progress@@UAAXK@Z
@@ -87,9 +88,9 @@ void c_gui_spartan_milestone::update(unsigned long current_milliseconds)
                         // TU2 (12070): flag 0x400 draws the icon with explicit shader -2 (see c_gui_bitmap_widget::
                         // assemble_render_data); set for the first milestone, cleared for the others.
                         if (m_player_milestone == _experience_milestone_recruit)
-                            ((c_gui_bitmap_widget *)sprite)->m_definition.flags |= 0x400;
+                            ((c_gui_bitmap_widget *)sprite)->m_definition.flags |= FLAG(s_bitmap_widget_definition::_render_as_au2_playlist_rating);
                         else
-                            ((c_gui_bitmap_widget *)sprite)->m_definition.flags &= ~0x400;
+                            ((c_gui_bitmap_widget *)sprite)->m_definition.flags &= ~FLAG(s_bitmap_widget_definition::_render_as_au2_playlist_rating);
                     }
                     else
                     {
@@ -163,7 +164,7 @@ void c_gui_spartan_milestone::update_player_strip()
         if (row <= 13 && column <= 3)
             value = g_experience_rank_icon_element_handles[row][column];
         ((c_gui_bitmap_widget *)widget)->set_sprite_frame(value);
-        ((c_gui_bitmap_widget *)widget)->m_definition.flags |= 0x400;
+        ((c_gui_bitmap_widget *)widget)->m_definition.flags |= FLAG(s_bitmap_widget_definition::_render_as_au2_playlist_rating);
     }
     widget = get_child_widget(_gui_bitmap, _string_id_gui__skill_level);
     if (widget)
@@ -311,7 +312,7 @@ void c_gui_spartan_rank::update_medal(c_gui_group_widget *group_widget, e_experi
         {
             sprite->set_visible(true);
             ((c_gui_bitmap_widget *)sprite)->set_sprite_frame(frame);
-            ((c_gui_bitmap_widget *)sprite)->m_definition.flags |= 0x400;   // TU2 (12070)
+            ((c_gui_bitmap_widget *)sprite)->m_definition.flags |= FLAG(s_bitmap_widget_definition::_render_as_au2_playlist_rating);   // TU2 (12070)
         }
         else
         {

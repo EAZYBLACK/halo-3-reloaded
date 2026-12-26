@@ -2315,7 +2315,7 @@ void hs_initialize_for_new_map(bool, bool)
 {
     scenario *definition = global_scenario;
     if (definition != 0) {
-        if ((g_hs_syntax_data->flags & 2) != 0)
+        if ((g_hs_syntax_data->flags & FLAG(_data_array_disconnected_bit)) != 0)
             ::data_connect(g_hs_syntax_data, definition->hs_syntax_datums.count, (void *)(definition->hs_syntax_datums.address));
         if (!hs_scenario_has_only_source_files(definition)) {
             hs_compile_postprocess_fast();
@@ -2330,7 +2330,7 @@ void hs_initialize_for_new_map(bool, bool)
 void hs_dispose_from_old_map()
 {
     hs_node_gc();
-    if ((g_hs_syntax_data->flags & 2) == 0)
+    if ((g_hs_syntax_data->flags & FLAG(_data_array_disconnected_bit)) == 0)
         data_disconnect(g_hs_syntax_data);
     hs_runtime_dispose_from_old_map();
     object_lists_dispose_from_old_map();
@@ -2359,10 +2359,10 @@ void hs_node_gc(void)
     }
 
     s_data_array *array = g_hs_syntax_data;
-    if ((array->flags & 2) == 0) {
+    if ((array->flags & FLAG(_data_array_disconnected_bit)) == 0) {
         for (long index = ::data_next_index(array, -1); index != -1; index = inl_data_next_index(array, index)) {
             hs_syntax_node *datum = (hs_syntax_node *)(array->data + (index & 0xffff) * sizeof(hs_syntax_node));
-            if ((datum->flags & 8) == 0)
+            if ((datum->flags & FLAG(_hs_syntax_node_permanent_bit)) == 0)
                 ::datum_delete(array, index);
         }
     }

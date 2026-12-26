@@ -523,7 +523,7 @@ void c_gui_list_widget::offset_horizontal_list_item_indicators()
     c_gui_list_widget *self = this;
     if (self->m_more_items_following_bitmap == 0 && self->m_more_items_preceeding_bitmap == 0)
         return;
-    bool update_indicators = (self->m_definition.flags & 16) != 0;
+    bool update_indicators = (self->m_definition.flags & FLAG(s_list_widget_definition::_horizontal_list_bit)) != 0;
     if (update_indicators) {
         rectangle2d bounds;
         bounds.y0 = 0;
@@ -594,11 +594,11 @@ bool c_gui_list_widget::handle_tab_direction(c_gui_list_item_widget *item, e_lis
     
     if (direction == _list_scroll_direction_forward) {
         element_handle = data->get_next_element_handle(item->get_element_handle());
-        if (element_handle == -1 && (_rotl(m_definition.flags, 32 - 5) & 1) != 0)
+        if (element_handle == -1 && (_rotl(m_definition.flags, 32 - s_list_widget_definition::_list_wraps_bit) & 1) != 0)
             element_handle = data->get_first_element_handle();
     } else if (direction == _list_scroll_direction_backward) {
         element_handle = data->get_previous_element_handle(item->get_element_handle());
-        if (element_handle == -1 && (_rotl(m_definition.flags, 32 - 5) & 1) != 0) {
+        if (element_handle == -1 && (_rotl(m_definition.flags, 32 - s_list_widget_definition::_list_wraps_bit) & 1) != 0) {
             while (data->get_next_element_handle(element_handle) != -1)
                 element_handle = data->get_next_element_handle(element_handle);
         }

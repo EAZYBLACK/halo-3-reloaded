@@ -616,7 +616,7 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
                     int player_index = player_mapping_get_player_for_user((short)controller->m_user_index);
                     if (player_index != -1) {
                         s_simulation_queue_sandbox_event_data action;
-                        action.properties.flags.set_unsafe(12);
+                        action.properties.flags.set_unsafe(FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
                         action.properties.game_engine_flags.clear();
                         action.properties.shape = _shape_unused;
                         action.properties.spawn_time_in_seconds = 0;
@@ -808,7 +808,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                                     break;
                             }
                             s_simulation_queue_sandbox_event_data action;
-                            action.properties.flags.set_unsafe(12);
+                            action.properties.flags.set_unsafe(FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
                             action.properties.game_engine_flags.clear();
                             action.properties.shape = _shape_unused;
                             action.properties.spawn_time_in_seconds = 0;
@@ -866,7 +866,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                     if (player_index != -1)
                     {
                         s_simulation_queue_sandbox_event_data action;
-                        action.properties.flags.set_unsafe(12);
+                        action.properties.flags.set_unsafe(FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
                         action.properties.game_engine_flags.clear();
                         action.properties.shape = _shape_unused;
                         action.properties.spawn_time_in_seconds = 0;

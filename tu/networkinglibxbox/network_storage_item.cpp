@@ -16,8 +16,8 @@ __forceinline bool c_network_storage_item_interface::use_default_data_proc() {
     bool result = false;
     if (m_definition != 0 && m_definition->default_data_func != 0) {
         result = m_definition->default_data_func(this);
-        set_flag(this, 2, result);
-        set_flag(this, 8, result);
+        set_flag(this, FLAG(_network_storage_item_state_ready_bit), result);
+        set_flag(this, FLAG(_network_storage_item_state_default_bit), result);
     }
     return result;
 }
@@ -31,14 +31,14 @@ bool c_network_storage_item_interface::begin_download(
         m_controller_index = controller_index;
         m_source_xuid = source_xuid;
         m_online_action_flags = (unsigned short)online_action_flags;
-        if (ready() != 0 && (m_state_flags & 8) == 0) {
+        if (ready() != 0 && (m_state_flags & FLAG(_network_storage_item_state_default_bit)) == 0) {
             result = true;
         } else {
             m_queue_id = network_storage_queue_download_item(this, m_buffer, m_buffer_size);
             if (m_queue_id != -1) {
                 m_current_action = 1;
                 if (m_type != 4) {
-                    m_state_flags = (unsigned short)(m_state_flags & 0xfffffffd);
+                    m_state_flags = (unsigned short)(m_state_flags & ~FLAG(_network_storage_item_state_ready_bit));
                 }
                 result = true;
             }
@@ -86,7 +86,7 @@ void c_network_storage_item_interface::notify_task_completed(enum e_network_stor
         if (this->m_last_action == 1 && ((int)_sym_p1) == _network_storage_queue_task_result_file_not_found) {
             this->m_state_flags |= FLAG(_network_storage_item_state_no_file_bit);
         }
-        if (((int)_sym_p1) == _network_storage_queue_task_result_communication_failed && (this->m_online_action_flags & 1) == 0) {
+        if (((int)_sym_p1) == _network_storage_queue_task_result_communication_failed && (this->m_online_action_flags & FLAG(_network_storage_transmission_no_auto_retry_bit)) == 0) {
             if (this->m_last_action == 1) {
                 begin_download(this->m_controller_index,
                     this->m_source_xuid, this->m_online_action_flags);
@@ -97,7 +97,7 @@ void c_network_storage_item_interface::notify_task_completed(enum e_network_stor
         }
     }
     if (this->m_definition != 0) {
-        int merged = old_flags | (this->m_state_flags & 4);
+        int merged = old_flags | (this->m_state_flags & FLAG(_network_storage_item_state_no_file_bit));
         if (this->m_last_action == 2) {
             if (this->m_definition->upload_completed_func != 0 &&
                 this->m_definition->upload_completed_func(this) == 0)
@@ -114,7 +114,7 @@ void c_network_storage_item_interface::notify_task_completed(enum e_network_stor
             }
         }
     }
-    if (succeeded == false && (this->m_online_action_flags & 2) == 0) {
+    if (succeeded == false && (this->m_online_action_flags & FLAG(_network_storage_transmission_no_defaults_on_download_error_bit)) == 0) {
         bool used = use_default_data_proc();
         if (used == false) {
             if (this->m_last_action == 1) {

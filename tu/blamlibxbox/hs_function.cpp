@@ -266,6 +266,7 @@
 #include "game/director_perspective_types.h"
 #include "text/draw_string.h"
 #include "text/font_id_types.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 // @address 0x8c3f2c g_active_designer_zone_mask
 // @address 0x8c3f30 g_active_cinematic_zone_mask
 // @address 0x119cb88 g_controller_globals
@@ -813,7 +814,7 @@ static __forceinline long hs_interpolator_restart(long name_id)
 {
     long index = -1;
     s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, &index);
-    if (state && !(state->flags & 1)) {
+    if (state && !(state->flags & FLAG(_scenario_interpolator_state_active_bit))) {
         float now = game_time_get_safe_in_seconds();
         state->start_time += now - state->time_current;
         state->end_time += now - state->time_current;
@@ -840,7 +841,7 @@ static __forceinline float hs_interpolator_get_current_time_fraction(long name_i
         result = (state->time_current - state->start_time) / (state->end_time - state->start_time) < 0.0f
             ? 0.0f
             : (state->time_current - state->start_time) / (state->end_time - state->start_time);
-        if (state->flags & 2)
+        if (state->flags & FLAG(_scenario_interpolator_state_smooth_bit))
             result = scenario_interpolator_time_fraction_smooth(result);
     }
     return result;
@@ -1070,14 +1071,14 @@ static __forceinline void scripted_player_effect_start(float max_intensity, floa
     ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.timer = ticks;
     ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.total_time = ticks;
     ((s_player_effect_globals *)g_player_effect_globals)->global_flags =
-        (((s_player_effect_globals *)g_player_effect_globals)->global_flags & ~3) | 1;
+        (((s_player_effect_globals *)g_player_effect_globals)->global_flags & ~(FLAG(_scripted_effect_running_bit) | FLAG(_scripted_effect_ending_bit))) | FLAG(_scripted_effect_running_bit);
 }
 static __forceinline void scripted_player_effect_stop(float decay)
 {
     short ticks = (short)(long)((float)game_time_globals->tick_rate * decay + 0.5f);
     ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.timer = ticks;
     ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.total_time = ticks;
-    ((s_player_effect_globals *)g_player_effect_globals)->global_flags |= 2;
+    ((s_player_effect_globals *)g_player_effect_globals)->global_flags |= FLAG(_scripted_effect_ending_bit);
 }
 }
 
@@ -1153,7 +1154,7 @@ static __forceinline void hs_function_interpolators_restart_all()
         float now = game_time_get_safe_in_seconds();
         for (long index = 0; index < global_scenario->interpolators.count; ++index) {
             s_scenario_interpolator_state *state = &((s_scenario_interpolator_globals *)scenario_interpolator_globals)->states[index];
-            if (!(state->flags & 1)) {
+            if (!(state->flags & FLAG(_scenario_interpolator_state_active_bit))) {
                 state->start_time += now - state->time_current;
                 state->end_time += now - state->time_current;
                 state->time_current = now;
@@ -1937,7 +1938,7 @@ static __forceinline void objects_scripting_attach(long parent_object_index, lon
                 if (!((1 << child_object->object_type) & _object_mask_item) || !((item_datum *)child_object)->inventory_state) {
                     object_attach_to_marker(parent_object_index, parent_marker_name_id, child_object_index, child_marker_name_id);
                     if (child_object->parent_object_index == parent_object_index)
-                        ::simulation_action_object_update(child_object_index, 0x800);
+                        ::simulation_action_object_update(child_object_index, FLAG(_simulation_object_update_parent_bit));
                 }
             }
         }
@@ -2488,7 +2489,7 @@ void recorded_animation_play_and_delete_evaluate(short function_index, long thre
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = recorded_animation_play_internal(arguments[0].long_value, (short)arguments[1].short_value, 8);
+        result.boolean_value = recorded_animation_play_internal(arguments[0].long_value, (short)arguments[1].short_value, FLAG(_recording_thread_delete_unit_on_complete_bit));
         hs_return(thread_index, result.long_value);
     }
 }
@@ -2501,7 +2502,7 @@ void recorded_animation_play_and_hover_evaluate(short function_index, long threa
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = recorded_animation_play_internal(arguments[0].long_value, (short)arguments[1].short_value, 16);
+        result.boolean_value = recorded_animation_play_internal(arguments[0].long_value, (short)arguments[1].short_value, FLAG(_recording_thread_hover_vehicle_on_complete_bit));
         hs_return(thread_index, result.long_value);
     }
 }
@@ -2634,7 +2635,7 @@ extern "C" void render_texture_camera_attach_to_object_evaluate(short function_i
 namespace {
 static __forceinline void render_texture_camera_target_object(long object_index, long marker_id)
 {
-    if (object_try_and_get_and_verify_type(object_index, 0xffffffff)) {
+    if (object_try_and_get_and_verify_type(object_index, _object_mask_all)) {
         s_render_texture_camera_globals *globals = g_render_texture_camera_globals;
         globals->target_type = _texture_camera_type_marker_id;
         globals->target_object_index = object_index;
@@ -3235,7 +3236,7 @@ void unit_scripting_actively_controlled_evaluate(short function_index, long thre
 namespace {
 static __forceinline short unit_get_team_index(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
     long team_index = -1;
     if (unit)
         team_index = unit->unit.team_index;
@@ -3556,7 +3557,7 @@ void unit_scripting_vehicle_test_seat_evaluate(short function_index, long thread
 namespace {
 static __forceinline void unit_set_prefer_tight_camera_track(long unit_index, bool setting)
 {
-    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
     if (unit) {
         if (setting)
             unit->unit.unit_flags |= FLAG(_unit_desires_tight_camera_track);
@@ -3728,7 +3729,7 @@ void unit_scripting_unit_riders_evaluate(short function_index, long thread_index
 namespace {
 static __forceinline long unit_scripting_unit_driver(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
     long driver_index = -1;
     if (unit)
         driver_index = unit->unit.motion_control_unit_index;
@@ -3736,7 +3737,7 @@ static __forceinline long unit_scripting_unit_driver(long unit_index)
 }
 static __forceinline long unit_scripting_unit_gunner(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
     long gunner_index = -1;
     if (unit)
         gunner_index = unit->unit.weapon_control_unit_index;
@@ -3744,7 +3745,7 @@ static __forceinline long unit_scripting_unit_gunner(long unit_index)
 }
 static __forceinline short unit_scripting_get_grenade_count(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
     short grenade_count = 0;
     if (unit) {
         for (long grenade_type = 0; grenade_type < 4; grenade_type++)
@@ -4037,10 +4038,10 @@ namespace {
 static __forceinline void device_set_never_appears_locked(long device_index, bool never_appears_locked)
 {
     if (device_index != -1) {
-        _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+        _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_machine);
         if (device) {
             if (never_appears_locked)
-                device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 0x10);
+                device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | FLAG(_machine_never_appears_locked_bit));
             else
                 device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_never_appears_locked_bit));
         }
@@ -4148,10 +4149,10 @@ void device_group_get_value_evaluate(short function_index, long thread_index, bo
 namespace {
 static __forceinline void device_one_sided_set(long device_index, bool one_sided)
 {
-    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_machine);
     if (device) {
         if (one_sided)
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 4);
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | FLAG(_machine_one_sided_bit));
         else
             device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_one_sided_bit));
     }
@@ -4198,10 +4199,10 @@ void device_one_sided_set_evaluate(short function_index, long thread_index, bool
 namespace {
 static __forceinline void device_ignore_player_set(long device_index, bool ignore_player)
 {
-    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_machine);
     if (device) {
         if (ignore_player)
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 0x80);
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | FLAG(_machine_ignores_player_bit));
         else
             device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_ignores_player_bit));
         object_wake(device_index);
@@ -4209,10 +4210,10 @@ static __forceinline void device_ignore_player_set(long device_index, bool ignor
 }
 static __forceinline void device_operates_automatically_set(long device_index, bool operates_automatically)
 {
-    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_machine);
     if (device) {
         if (!operates_automatically)
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 1);
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | FLAG(_machine_does_not_operate_automatically_bit));
         else
             device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_does_not_operate_automatically_bit));
         object_wake(device_index);
@@ -4220,10 +4221,10 @@ static __forceinline void device_operates_automatically_set(long device_index, b
 }
 static __forceinline void device_closes_automatically_set(long device_index, bool closes_automatically)
 {
-    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_machine);
     if (device) {
         if (!closes_automatically)
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 2);
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | FLAG(_machine_does_not_close_automatically_bit));
         else
             device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_does_not_close_automatically_bit));
         object_wake(device_index);
@@ -4296,8 +4297,8 @@ static __forceinline void device_animate_position(long device_index, float targe
     float acceleration_time, float deceleration_time, bool inherit_current_velocity)
 {
     if (device_index != -1) {
-        _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, 0x190);
-        if (device && (device->device_flags & 0x8)) {
+        _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_device);
+        if (device && (device->device_flags & FLAG(_device_animation_using_position_track))) {
             device->device_flags &= ~FLAG(_device_position_track_animation_complete);
             setup_device_animation_control(&device->position_track, target_pos, travel_time, acceleration_time, deceleration_time,
                 inherit_current_velocity ? device->position_track.current_velocity : 0.0f, 0.0f);
@@ -4324,8 +4325,8 @@ static __forceinline void device_animate_overlay(long device_index, float target
     float acceleration_time, float deceleration_time)
 {
     if (device_index != -1) {
-        _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, 0x190);
-        if (device && (device->device_flags & 0x10)) {
+        _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_device);
+        if (device && (device->device_flags & FLAG(_device_animation_using_overlay_track))) {
             device->device_flags &= ~FLAG(_device_overlay_track_animation_complete);
             setup_device_animation_control(&device->overlay_track, target_pos, travel_time, acceleration_time, deceleration_time,
                 0.0f, 0.0f);
@@ -5918,8 +5919,8 @@ extern "C" void campaign_metagame_enabled_evaluate(short function_index, long th
     hs_value result;
     result.long_value = 0;
     result.boolean_value = game_globals->options.campaign_metagame_enabled != 0
-        && !(g_campaign_metagame_runtime_globals->flags & 0x10)
-        && !(g_campaign_metagame_runtime_globals->flags & 0x20);
+        && !(g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_disabled_due_to_saved_game_bit))
+        && !(g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_suppressed_due_to_no_gameplay_bit));
     hs_return(thread_index, result.long_value);
 }
 
@@ -6261,7 +6262,7 @@ namespace {
 static __forceinline void vs_set_cleanup_script_thread_1(long thread_index, short script_index)
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
-    if ((thread->ai_flags & 0x10) == 0) {
+    if ((thread->ai_flags & FLAG(_hs_thread_ai_cleanup_bit)) == 0) {
         scenario *current_scenario = global_scenario;
         if (script_index >= 0 && script_index < current_scenario->hs_scripts.count) {
             hs_script *script = &((hs_script *)current_scenario->hs_scripts.address)[script_index];
@@ -6650,7 +6651,7 @@ void cs_running_atom_evaluate(short function_index, long thread_index, bool init
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, 7);
+        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, FLAG(_atom_channel_movement) | FLAG(_atom_channel_action) | FLAG(_atom_channel_dialogue));
         hs_return(thread_index, result.long_value);
     }
 }
@@ -6663,7 +6664,7 @@ void cs_running_atom_movement_evaluate(short function_index, long thread_index, 
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, 1);
+        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, FLAG(_atom_channel_movement));
         hs_return(thread_index, result.long_value);
     }
 }
@@ -6676,7 +6677,7 @@ void cs_running_atom_action_evaluate(short function_index, long thread_index, bo
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, 2);
+        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, FLAG(_atom_channel_action));
         hs_return(thread_index, result.long_value);
     }
 }
@@ -6689,7 +6690,7 @@ void cs_running_atom_dialogue_evaluate(short function_index, long thread_index, 
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, 4);
+        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, FLAG(_atom_channel_dialogue));
         hs_return(thread_index, result.long_value);
     }
 }
@@ -11148,7 +11149,7 @@ void player_control_action_test_jump_evaluate(short function_index, long thread_
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(1);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_jump_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11158,7 +11159,7 @@ void player_control_action_test_primary_trigger_evaluate(short function_index, l
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(4);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_primary_trigger_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11168,7 +11169,7 @@ void player_control_action_test_grenade_trigger_evaluate(short function_index, l
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(5);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_grenade_trigger_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11178,7 +11179,7 @@ void player_control_action_test_vision_trigger_evaluate(short function_index, lo
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(20);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_vision_trigger_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11188,7 +11189,7 @@ void player_control_action_test_zoom_evaluate(short function_index, long thread_
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(9);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_zoom_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11198,7 +11199,7 @@ void player_control_action_test_rotate_weapons_evaluate(short function_index, lo
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(7);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_rotate_weapons_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11208,7 +11209,7 @@ void player_control_action_test_rotate_grenades_next_evaluate(short function_ind
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(8);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_rotate_grenades_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11218,7 +11219,7 @@ void player_control_action_test_melee_evaluate(short function_index, long thread
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(6);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_melee_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11228,7 +11229,7 @@ void player_control_action_test_action_evaluate(short function_index, long threa
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test_requested(0);
+    result.boolean_value = hs_function_action_test_requested(_player_control_action_test_action_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11238,7 +11239,7 @@ void player_control_action_test_accept_evaluate(short function_index, long threa
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test_requested(2);
+    result.boolean_value = hs_function_action_test_requested(_player_control_action_test_accept_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11248,7 +11249,7 @@ void player_control_action_test_cancel_evaluate(short function_index, long threa
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test_requested(3);
+    result.boolean_value = hs_function_action_test_requested(_player_control_action_test_cancel_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11258,7 +11259,7 @@ void player_control_action_test_look_relative_up_evaluate(short function_index, 
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(10);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_look_positive_pitch_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11268,7 +11269,7 @@ void player_control_action_test_look_relative_down_evaluate(short function_index
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(11);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_look_negative_pitch_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11278,7 +11279,7 @@ void player_control_action_test_look_relative_left_evaluate(short function_index
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(12);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_look_positive_yaw_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11288,7 +11289,7 @@ void player_control_action_test_look_relative_right_evaluate(short function_inde
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(13);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_look_negative_yaw_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11298,7 +11299,7 @@ void player_control_action_test_look_relative_all_directions_evaluate(short func
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = (g_player_control_globals_deterministic->deterministic_action_test_flags & 0x3c00) != 0;
+    result.boolean_value = (g_player_control_globals_deterministic->deterministic_action_test_flags & (FLAG(_player_control_action_test_look_positive_pitch_bit) | FLAG(_player_control_action_test_look_negative_pitch_bit) | FLAG(_player_control_action_test_look_positive_yaw_bit) | FLAG(_player_control_action_test_look_negative_yaw_bit))) != 0;
     hs_return(thread_index, result.long_value);
 }
 
@@ -11308,7 +11309,7 @@ void player_control_action_test_move_relative_all_directions_evaluate(short func
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = (g_player_control_globals_deterministic->deterministic_action_test_flags & 0x3c000) != 0;
+    result.boolean_value = (g_player_control_globals_deterministic->deterministic_action_test_flags & (FLAG(_player_control_action_test_move_forward_bit) | FLAG(_player_control_action_test_move_backward_bit) | FLAG(_player_control_action_test_move_right_bit) | FLAG(_player_control_action_test_move_left_bit))) != 0;
     hs_return(thread_index, result.long_value);
 }
 
@@ -11318,7 +11319,7 @@ void player_control_action_test_cinematic_skip_evaluate(short function_index, lo
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(25);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_cinematic_skip_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11328,7 +11329,7 @@ void player_control_action_test_start_evaluate(short function_index, long thread
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(18);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_start_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11338,7 +11339,7 @@ void player_control_action_test_back_evaluate(short function_index, long thread_
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(19);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_back_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11414,18 +11415,18 @@ extern "C" void player3_set_pitch_evaluate(short function_index, long thread_ind
 namespace {
 static __forceinline void hs_function_player_control_set_scripted_look(long action_bit, float pitch, float yaw)
 {
-    set_bit_value(&((s_player_control_globals *)player_control_globals)->inhibit_button_flags, 12, true);
-    set_bit_value(&((s_player_control_globals *)player_control_globals)->inhibit_button_flags, 13, true);
+    set_bit_value(&((s_player_control_globals *)player_control_globals)->inhibit_button_flags, _player_control_action_test_look_positive_yaw_bit, true);
+    set_bit_value(&((s_player_control_globals *)player_control_globals)->inhibit_button_flags, _player_control_action_test_look_negative_yaw_bit, true);
     set_bit_value(&((s_player_control_globals *)player_control_globals)->action_test_flags, action_bit, true);
     ((s_player_control_globals *)player_control_globals)->maximum_down_pitch_allowed = yaw;
     ((s_player_control_globals *)player_control_globals)->maximum_up_pitch_allowed = pitch;
 }
 static __forceinline void hs_function_player_control_clear_scripted_look()
 {
-    set_bit_value(&((s_player_control_globals *)player_control_globals)->inhibit_button_flags, 12, false);
-    set_bit_value(&((s_player_control_globals *)player_control_globals)->inhibit_button_flags, 13, false);
-    set_bit_value(&((s_player_control_globals *)player_control_globals)->action_test_flags, 21, false);
-    set_bit_value(&((s_player_control_globals *)player_control_globals)->action_test_flags, 22, false);
+    set_bit_value(&((s_player_control_globals *)player_control_globals)->inhibit_button_flags, _player_control_action_test_look_positive_yaw_bit, false);
+    set_bit_value(&((s_player_control_globals *)player_control_globals)->inhibit_button_flags, _player_control_action_test_look_negative_yaw_bit, false);
+    set_bit_value(&((s_player_control_globals *)player_control_globals)->action_test_flags, _player_control_action_test_look_up_training_bit, false);
+    set_bit_value(&((s_player_control_globals *)player_control_globals)->action_test_flags, _player_control_action_test_look_down_training_bit, false);
     ((s_player_control_globals *)player_control_globals)->maximum_down_pitch_allowed = 0.0f;
     ((s_player_control_globals *)player_control_globals)->maximum_up_pitch_allowed = 0.0f;
 }
@@ -11466,7 +11467,7 @@ void player_control_action_test_lookstick_forward_evaluate(short function_index,
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(23);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_lookstick_forward_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11819,7 +11820,7 @@ extern "C" void cinematic_light_object_evaluate(short function_index, long threa
         if (global_scenario && cinematic_lighting_index != -1) {
             long lighting_index =
         ((s_scenario_cinematic_lighting_palette_entry *)global_scenario->cinematic_lighting_palette.address)[cinematic_lighting_index].cinematic_lighting_reference.index;
-            if (lighting_index != -1 && object_index != -1 && object_try_and_get_and_verify_type(object_index, 0xffffffff) &&
+            if (lighting_index != -1 && object_index != -1 && object_try_and_get_and_verify_type(object_index, _object_mask_all) &&
                 camera_point_index >= 0 && camera_point_index < global_scenario->cutscene_camera_points.count) {
                 scenario_cutscene_camera_point *camera_point =
                     &((scenario_cutscene_camera_point *)global_scenario->cutscene_camera_points.address)[camera_point_index];
@@ -12594,7 +12595,7 @@ namespace {
 static __forceinline void biped_ragdoll(long biped_index)
 {
     if (biped_index != -1) {
-        biped_datum *biped = (biped_datum *)object_try_and_get_and_verify_type(biped_index, 1);
+        biped_datum *biped = (biped_datum *)object_try_and_get_and_verify_type(biped_index, _object_mask_biped);
         if (biped) {
             unsigned long &flags = biped->object.damage_flags;
             flags |= FLAG(_object_die_act_of_god_silent_bit);
@@ -13058,7 +13059,7 @@ void player0_controller_get_look_invert_evaluate(short function_index, long thre
         long player = player_mapping_globals->input_user_player_mapping[user];
         long controller = player_mapping_globals->player_input_controller_mapping[datum_index_to_absolute_index(player)];
         if (controller != -1)
-            inverted = (g_controller_globals.controller[controller].get_player_profile_interface()->m_flags & 1) != 0;
+            inverted = (g_controller_globals.controller[controller].get_player_profile_interface()->m_flags & FLAG(c_player_profile_interface::_look_inverted_bit)) != 0;
     }
     result.boolean_value = inverted;
     hs_return(thread_index, result.long_value);
@@ -13277,7 +13278,7 @@ static __forceinline bool hs_interpolator_is_active(long name_id)
     s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, 0);
     bool active = false;
     if (state)
-        active = (state->flags & 1) != 0;
+        active = (state->flags & FLAG(_scenario_interpolator_state_active_bit)) != 0;
     return active;
 }
 static __forceinline bool hs_interpolator_is_finished(long name_id)
@@ -14129,7 +14130,7 @@ extern "C" void predict_bink_movie_from_tag_evaluate(short function_index, long 
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        predict_bink_movie_fullpath("", arguments[0].long_value, 0x1000);
+        predict_bink_movie_fullpath("", arguments[0].long_value, FLAG(_bink_playback_from_tag_bit));
         hs_return(thread_index, 0);
     }
 }
@@ -15940,7 +15941,7 @@ extern "C" void object_set_custom_animation_speed_evaluate(short function_index,
 // @address 0x2f4010 play_credits_movie_unskippable_evaluate
 extern "C" void play_credits_movie_unskippable_evaluate(short function_index, long thread_index, bool initialize)
 {
-    hs_function_bink_play_credits(0x41c);
+    hs_function_bink_play_credits(FLAG(_bink_playback_prevent_events_to_ui_bit) | FLAG(_bink_playback_dont_render_ui_bit) | FLAG(_bink_playback_full_screen_bit) | FLAG(_bink_playback_outro_bit));
     hs_return(thread_index, 0);
 }
 

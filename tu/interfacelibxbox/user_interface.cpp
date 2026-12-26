@@ -736,7 +736,7 @@ void user_interface_initialize(void)
     user_interface_networking_globals.active_alert = -1;
     user_interface_networking_globals.active_dialog = -1;
     user_interface_networking_globals.previous_join_alert = -1;
-    g_user_interface_globals.flags.set_bit(3, true);
+    g_user_interface_globals.flags.set_bit(s_user_interface_globals::_defer_storage_device_selector_ui_bit, true);
 }
 
 // @address 0x486230 user_interface_get_number_of_render_windows

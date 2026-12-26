@@ -4,6 +4,14 @@
 #include "tag_files/tag_types.h"
 #include "math/real_math_types.h"
 
+// bits of collision_model_pathfinding_sphere::flags
+enum
+{
+    _pathfinding_sphere_remains_when_open_bit = 0,
+    _pathfinding_sphere_vehicle_only_bit,
+    _pathfinding_sphere_sectors_bit
+};
+
 struct collision_model_pathfinding_sphere
 {
     short node_index;

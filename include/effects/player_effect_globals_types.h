@@ -40,6 +40,13 @@ struct scripted_player_effect_definition
     short timer;
     short total_time;
 };
+// bits of s_player_effect_globals::global_flags
+enum
+{
+    _scripted_effect_running_bit = 0,
+    _scripted_effect_ending_bit
+};
+
 struct s_player_effect_globals {
     long screen_fade_start_time;
     short screen_fade_ticks;

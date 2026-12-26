@@ -74,6 +74,7 @@
 #include "ai/character_definitions.h"
 #include "ai/character_perception.h"
 #include "items/weapon_definitions.h"
+#include "ai/weapon_datum_types.h"
 #include "ai/pathfinding_utilities.h"
 #include "ai/styles.h"
 #include "memory/data.h"
@@ -273,7 +274,7 @@ short actor_visibility_at_point(long actor_index, actor_position_data *sense_pos
                                 if (occupant_index != -1)
                                 {
                                     unit_datum *unit =
-                                        (unit_datum *)object_get_and_verify_type(occupant_index, 0x2003);
+                                        (unit_datum *)object_get_and_verify_type(occupant_index, _object_mask_unit);
                                     if (unit->unit.player_index != -1)
                                     {
                                         real_vector3d left;
@@ -1112,9 +1113,9 @@ short calculate_prop_class(long actor_index, e_ai_posture my_posture, prop_ref_d
         }
     } else if (prop_ref->status >= 3) {
         if (view) {
-            if ((view->flags & 16) != 0)
+            if ((view->flags & FLAG(_actor_view_abandoned_search_bit)) != 0)
                 prop_class = 3;
-            else if ((view->flags & 64) != 0)
+            else if ((view->flags & FLAG(_actor_view_orphan_inspected_bit)) != 0)
                 prop_class = 4;
             else if ((float)(TLS_GAME_TIME_GLOBALS->time - view->last_visible_time) * TLS_GAME_TIME_GLOBALS->tick_length < 1.0f && view->prop_class >= 6)
                 prop_class = 6;
@@ -1492,13 +1493,13 @@ float actor_get_inherent_scariness(long object_index)
                 }
             }
             if (weapon_index != -1) {
-                unit_datum *weapon = scariness_object_get(weapon_index);
-                weapon_definition *definition = (weapon_definition *)scariness_tag_get(weapon->object.definition_index);
+                weapon_datum *weapon = (weapon_datum *)scariness_object_get(weapon_index);
+                weapon_definition *definition = (weapon_definition *)scariness_tag_get(weapon->definition_index);
                 scariness += definition->scariness;
             }
             if (secondary_weapon_index != -1) {
-                unit_datum *weapon = scariness_object_get(secondary_weapon_index);
-                weapon_definition *definition = (weapon_definition *)scariness_tag_get(weapon->object.definition_index);
+                weapon_datum *weapon = (weapon_datum *)scariness_object_get(secondary_weapon_index);
+                weapon_definition *definition = (weapon_definition *)scariness_tag_get(weapon->definition_index);
                 scariness += definition->scariness;
             }
             if (actor && ai_globals) {
@@ -1511,8 +1512,8 @@ float actor_get_inherent_scariness(long object_index)
                 long equipment_index = unit->unit.equipment_object_index;
                 if (equipment_index != -1) {
                     float fraction = equipment_active_fraction(equipment_index);
-                    unit_datum *equipment = scariness_object_get(equipment_index);
-                    equipment_definition *definition = (equipment_definition *)scariness_tag_get(equipment->object.definition_index);
+                    equipment_datum *equipment = (equipment_datum *)scariness_object_get(equipment_index);
+                    equipment_definition *definition = (equipment_definition *)scariness_tag_get(equipment->item.object.definition_index);
                     if (fraction > k_actor_perception_real_zero &&
                         (k_actor_perception_real_one - fraction) * definition->duration > definition->ai_awareness_time
                         && definition->equipment_types[7].count != 0)
@@ -1667,9 +1668,9 @@ extern "C" void actor_situation_update(long actor_index)
                 view = &view_datum->view;
         }
         prop = datum_get_typed<prop_datum>(prop_data, prop_ref->prop_index);
-        if ((prop_ref->flags.m_storage & 8) != 0)
+        if ((prop_ref->flags.m_storage & FLAG(_prop_ref_salience_dirty_bit)) != 0)
             actor_compute_prop_salience(actor_index, current_prop, _prop_stimulus_none);
-        if ((prop_ref->flags.m_storage & 1) == 0)
+        if ((prop_ref->flags.m_storage & FLAG(_prop_ref_valid_target_bit)) == 0)
             continue;
         if (current_prop == actor->target_prop_index)
             target_seen = true;
@@ -1859,7 +1860,7 @@ static __forceinline short prop_status_get_ineffability(long actor_index, long p
     } else if (prop->player && prop->enemy) {
         actor_datum *actor = datum_get_typed<actor_datum>(actor_data, actor_index);
         long squad_index = actor->squad_index;
-        if (squad_index != -1 && ((*datum_get_typed<squad_datum>(squad_data, squad_index)).flags & 0x400))
+        if (squad_index != -1 && ((*datum_get_typed<squad_datum>(squad_data, squad_index)).flags & FLAG(_squad_runtime_magically_see_player_bit)))
             result = 3;
     }
     return result;
@@ -1977,7 +1978,7 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
             short visibility = prop_get_visibility(actor_index, prop_ref_index, prop->player, los, sense_position, target_data, &visible_out);
             if (view && prop_ref->status >= 3) {
                 prop_state *state = prop_state_get(prop_ref);
-                if (!(view->flags & 0x40)) {
+                if (!(view->flags & FLAG(_actor_view_orphan_inspected_bit))) {
                     long *hit_object2 = same_target ? &actor->target_occluding_object_index : 0;
                     long ignore_b2 = actor->unit_index;
                     if (ignore_b2 != -1) {
@@ -2087,7 +2088,7 @@ void actor_player_prop_state_refresh(long actor_index, long prop_ref_index)
         if (normalize3d(&direction) == 0.0f)
             direction = *global_forward3d;
         short facing = actor_prop_facing_category(&direction, &aiming, reference->distance);
-        if (!(prop->flags & 1)) {
+        if (!(prop->flags & FLAG(_prop_flag_greeted))) {
             if (facing <= 2) {
                 if (TLS_GAME_TIME_GLOBALS->time - actor->spawn_time > game_seconds_to_ticks_round(4.0f))
                     actor_dialogue_event(actor_index, 0x54, object_index, 0);

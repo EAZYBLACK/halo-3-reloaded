@@ -8,9 +8,9 @@ The [opcode comparison](script-names.md) identifies 391 as `ai_set_task`, 392 as
 
 | HS slot | Path | Failure semantics |
 | --- | --- | --- |
-| 391 [`ai_scripting_set_task_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5300) | AI index, objective string ID, task string ID | A missing nonzero task name clears **both** destination indices. |
-| 392 [`ai_scripting_set_task2_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5312) | AI index, objective string ID and implicit task name zero | A resolved objective with task −1 means unassigned within that objective. |
-| 345 [`ai_scripting_flood_disperse_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L16446) | AI index and packed AI target | A valid objective with an invalid task retains the objective. The wrapper returns void and the body has actor side effects before target validation. |
+| 391 [`ai_scripting_set_task_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5301) | AI index, objective string ID, task string ID | A missing nonzero task name clears **both** destination indices. |
+| 392 [`ai_scripting_set_task2_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5313) | AI index, objective string ID and implicit task name zero | A resolved objective with task −1 means unassigned within that objective. |
+| 345 [`ai_scripting_flood_disperse_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L16447) | AI index and packed AI target | A valid objective with an invalid task retains the objective. The wrapper returns void and the body has actor side effects before target validation. |
 
 [`ai_scripting_set_task`](../../tu/ailibxbox/objectives.cpp#L2662) resolves the first matching [`objectives_objective_get_by_name`](../../tu/ailibxbox/objectives.cpp#L2643) and, for nonzero names, [`objectives_objective_task_get_by_name`](../../tu/ailibxbox/objectives.cpp#L2652). Both name-based wrappers get true from the helper even if no squad was visited or a lookup failed. A failed lookup with a nonempty selection can **remove an existing assignment**.
 
@@ -20,7 +20,7 @@ All three paths can call [`squad_set_objective`](../../tu/ailibxbox/objectives.c
 
 ## When does a decision happen?
 
-[`objectives_update`](../../tu/ailibxbox/objectives.cpp#L213) runs between squads and clumps in [`ai_update`](../../tu/ailibxbox/ai.cpp#L2405).
+[`objectives_update`](../../tu/ailibxbox/objectives.cpp#L213) runs between squads and clumps in [`ai_update`](../../tu/ailibxbox/ai.cpp#L2407).
 
 1. Every objective gets an [`objective_update`](../../tu/ailibxbox/objectives.cpp#L2739) call. Unchanged records return immediately. A changed record zeroes task counts, adds [`current_non_swarm_count`](../../tu/ailibxbox/objectives.cpp#L2764) for valid assignments, checks active squads on **both** lists, runs [`task_update`](../../tu/ailibxbox/objectives.cpp#L2784) and [`task_update_behaviors`](../../tu/ailibxbox/objectives.cpp#L2791), and clears `changed` when there are no active squads.
 2. Starting at `current_objective_index`, the scheduler tries at most the number of objectives. A negative or past-end cursor resets to zero **before a probe**. Each probe advances the cursor, including the successful one. The first true [`objective_decide`](../../tu/ailibxbox/objectives.cpp#L626) ends the search.
@@ -30,7 +30,7 @@ For three objectives with cursor 2, a rejected 2 followed by accepted 0 leaves c
 
 ## What can HS observe?
 
-[`ai_scripting_task_status_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5326) (393) calls [`ai_scripting_task_status`](../../tu/ailibxbox/objectives.cpp#L2616). Read the conditions in order.
+[`ai_scripting_task_status_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5327) (393) calls [`ai_scripting_task_status`](../../tu/ailibxbox/objectives.cpp#L2616). Read the conditions in order.
 
 | Result | First matching case |
 | --- | --- |
@@ -41,7 +41,7 @@ For three objectives with cursor 2, a rejected 2 followed by accepted 0 leaves c
 | 4 | Activation test fails and reports exhaustion |
 | 3 | Activation test fails without exhaustion |
 
-Slot 394 [`ai_scripting_set_task_condition_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5339) calls [`ai_scripting_set_task_condition`](../../tu/ailibxbox/objectives.cpp#L1881). A valid type 5 target gets `active_latched = condition` and `exhausted = !condition`. This leaves the separate activation history unchanged. Setting true can still yield status 0.
+Slot 394 [`ai_scripting_set_task_condition_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L5340) calls [`ai_scripting_set_task_condition`](../../tu/ailibxbox/objectives.cpp#L1881). A valid type 5 target gets `active_latched = condition` and `exhausted = !condition`. This leaves the separate activation history unchanged. Setting true can still yield status 0.
 
 [`objective_task_test_activation`](../../tu/ailibxbox/objectives.cpp#L2536) checks exhaustion, difficulty and task flag 10, death and minimum-strength limits, and a body-count rule requiring task info and zero squad count. These precede the active latch and script fallback. Status queries supply no task info and `update=false`. They skip the body-count rule and do not persist the activation or exhaustion writes guarded by `update`. They can still evaluate the script fallback. A reported 4 need not correspond to an already stored exhausted bit.
 

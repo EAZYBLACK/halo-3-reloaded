@@ -180,7 +180,7 @@ void simulation_game_build_predicted_aim_assist(struct s_aim_assist_targeting_re
     long object_index;
     long entity;
     bool authoritative;
-    if ((aim_assist_targeting->flags & 4) == 0)
+    if ((aim_assist_targeting->flags & FLAG(_aim_assist_targeting_result_lead_vector_valid_bit)) == 0)
         return;
     object_index = aim_assist_targeting->object_index;
     if (object_index == -1)
@@ -199,7 +199,7 @@ void simulation_game_build_predicted_aim_assist(struct s_aim_assist_targeting_re
     predicted_aim_assist->model_target_index = aim_assist_targeting->model_target_index;
     predicted_aim_assist->primary_autoaim_level = aim_assist_targeting->primary_autoaim_level;
     predicted_aim_assist->secondary_autoaim_level = aim_assist_targeting->secondary_autoaim_level;
-    predicted_aim_assist->only_target_lead_vector_valid = (aim_assist_targeting->flags & 1) != 0;
+    predicted_aim_assist->only_target_lead_vector_valid = (aim_assist_targeting->flags & FLAG(_aim_assist_targeting_result_only_lead_vector_valid_bit)) != 0;
     predicted_aim_assist->target_lead_vector_valid = ((aim_assist_targeting->flags >> _aim_assist_targeting_result_lead_vector_valid_bit) & 1) != 0;
     if (predicted_aim_assist->target_lead_vector_valid)
         predicted_aim_assist->target_lead_vector = aim_assist_targeting->target_lead_vector;
@@ -261,7 +261,7 @@ void simulation_game_build_predicted_weapon(long unit_index, const s_aim_assist_
     if (unit_index == -1)
         return;
     unit_datum *unit =
-        (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     weapon_indices[0] = unit_inventory_get_weapon_or_none(unit_index, unit->unit.current_weapon_index);
     weapon_indices[1] = unit_inventory_get_weapon_or_none(unit_index, unit->unit.secondary_weapon_index);
     if (weapon_indices[0] == -1 && weapon_indices[1] == -1)
@@ -304,7 +304,7 @@ void simulation_game_build_predicted_weapon(long unit_index, const s_aim_assist_
                         if (trigger_definition->trigger_prediction_type == 2 && (trigger->state == 1 || trigger->state == 2))
                             player_motion->predicted_weapon_fire[(index << 1) + trigger_index] = 1;
                     }
-                    else if ((trigger->flags & 0x20) != 0 || trigger->recent_spew_timer != 0)
+                    else if ((trigger->flags & FLAG(_weapon_trigger_spewing_bit)) != 0 || trigger->recent_spew_timer != 0)
                     {
                         if (trigger_definition->primary_barrel_index != -1 && definition->barrels[trigger_definition->primary_barrel_index].barrel_prediction_type == 1)
                         {
@@ -531,7 +531,7 @@ extern "C" void simulation_game_build_motion_data_from_action(const player_actio
     SET_BIT(motion->motion_flags, _player_motion_drop_bit, TEST_BIT(action->map_editor_data.flags, _player_action_map_editor_flag_moving_down));
     if (unit_index != -1)
     {
-        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         motion->zoom_level = unit->unit.current_zoom_level;
         *simulation_game_motion_weapon(motion) = unit->unit.current_weapon_set;
         motion->player_velocity_exceeds_motion_sensor_threshold = object_velocity_exceeds_threshold(unit_index);
@@ -558,7 +558,7 @@ extern "C" void simulation_game_build_motion_data_from_action(const player_actio
 // dev: simulation_game_build_motion_data_from_control(const unit_control_data *, long, s_player_motion *)
 extern "C" void simulation_game_build_motion_data_from_control(const unit_control_data *control_data, long unit_index, s_player_motion *motion_data)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     memset(motion_data, 0, sizeof(s_player_motion));
     motion_data->control_context = _player_action_control_context_unit;
     motion_data->control_context_identifier = unit->unit.control_context_identifier;

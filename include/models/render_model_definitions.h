@@ -46,6 +46,12 @@ struct render_model_node
     float distance_from_parent;
 };
 
+// bits of render_model_definition::flags
+enum
+{
+    _render_model_force_node_maps_bit = 2
+};
+
 // Field order follows the tag layout; sizes are verified below.
 struct render_model_definition
 {

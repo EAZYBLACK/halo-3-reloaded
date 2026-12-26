@@ -1,5 +1,8 @@
 // Small stand-ins for the game world, object table, views and clock.
 // One simulated unit moves from the unassigned path to a freed control slot.
+#ifndef _CRT_SECURE_NO_WARNINGS
+#define _CRT_SECURE_NO_WARNINGS
+#endif
 #include "networking/campaign_gameplay.h"
 #include <cassert>
 #include <cstdio>
@@ -23,7 +26,6 @@ struct s_player_motion {
     vector2 desired_facing_angles, throttle;
     int weapon_set, zoom_level, predicted_weapon_fire[4], predicted_aim_assist;
 };
-#define TEST_BIT(value, bit) (((value) & (1u << (bit))) != 0)
 #define SET_BIT(value, bit, flag) ((value) = (flag) ? (value) | (1u << (bit)) : (value) & ~(1u << (bit)))
 void vector3d_from_euler_angles2d(int *, const vector2 *) {}
 const int *simulation_game_motion_weapon(const s_player_motion *m) { return &m->weapon_set; }

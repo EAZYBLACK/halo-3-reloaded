@@ -32,7 +32,7 @@ bool firing_position_get_normal(firing_position_definition *firing_position, rea
 {
     bool result;
     real_vector3d untransformed_normal;
-    if (!((firing_position->flags & 128) == 0)) {
+    if (!((firing_position->flags & FLAG(_firing_position_dynamic_cover_bit)) == 0)) {
         result = 1;
         *normal = *global_up3d;
     } else {
@@ -153,7 +153,7 @@ bool runtime_cornering_get_info(pathfinding_data *data, long link_index, const c
                     }
                     if (check_start)
                     {
-                        if (distance < 0.4f && (link->flags & 0x400) != 0)
+                        if (distance < 0.4f && (link->flags & FLAG(_sector_link_leanable_start_corner)) != 0)
                         {
                             result = true;
                             distance = 0.0f;
@@ -163,7 +163,7 @@ bool runtime_cornering_get_info(pathfinding_data *data, long link_index, const c
                     }
                     if (check_end)
                     {
-                        if (length - distance < 0.4f && (link->flags & 0x800) != 0)
+                        if (length - distance < 0.4f && (link->flags & FLAG(_sector_link_leanable_end_corner)) != 0)
                         {
                             result = true;
                             distance = length;

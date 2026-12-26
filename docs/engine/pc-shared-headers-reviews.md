@@ -185,9 +185,9 @@ An object has a different number on each machine, so [`translate_entities`](../.
 
 ### The small rules of that mode
 
-**Understood** · [`campaign_gameplay`](../../include/networking/campaign_gameplay.h#L6)
+**Understood** · [`campaign_gameplay`](../../include/networking/campaign_gameplay.h#L7)
 
-Rules that were kept apart from the engine so they can be tested alone. [`pose_period`](../../include/networking/campaign_gameplay.h#L37) decides how often a character's pose is sent: several times a second when it is close, in view or in a fight, and once a second when it is far away. [`needs_refresh`](../../include/networking/campaign_gameplay.h#L91) asks the host again about something that is moving and has not been heard of for over a second, or that has just left a vehicle. [`nearby_in_loaded_section`](../../include/networking/campaign_gameplay.h#L14) lets a player who is close by stay where they are when the mission moves on.
+Rules that were kept apart from the engine so they can be tested alone. [`pose_period`](../../include/networking/campaign_gameplay.h#L38) decides how often a character's pose is sent: several times a second when it is close, in view or in a fight, and once a second when it is far away. [`needs_refresh`](../../include/networking/campaign_gameplay.h#L96) asks the host again about something that is moving and has not been heard of for over a second, or that has just left a vehicle. [`nearby_in_loaded_section`](../../include/networking/campaign_gameplay.h#L15) lets a player who is close by stay where they are when the mission moves on.
 
 ### A name kept for older code
 

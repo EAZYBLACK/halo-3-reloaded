@@ -23,7 +23,7 @@ A **screen** is anything that opens: a menu, a question box, the scoreboard. A *
 | 3 | Compare the network state with the open screen, and change the screen if they differ | [`c_gui_location_manager::update`](../../tu/interfacelibxbox/gui_location_manager.cpp#L161) |
 | 4 | Give each open screen its messages, act on those that nobody took, then update every screen | [`c_window_manager::update`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L2107) |
 | 5 | Choose which error or warning to show | [`gui_error_manager_update`](../../tu/interfacelibxbox/user_interface_error_manager.cpp#L328) |
-| 6 | Start games that were waiting, joins, and the "please wait" box | [`user_interface_networking_join_update`](../../tu/interfacelibxbox/user_interface_networking.cpp#L432) |
+| 6 | Start games that were waiting, joins, and the "please wait" box | [`user_interface_networking_join_update`](../../tu/interfacelibxbox/user_interface_networking.cpp#L433) |
 
 There are five stacks of screens: one for each of four players, and one shared by the whole console. Each holds up to ten. The newest screen in a stack gets a button first.
 
@@ -31,7 +31,7 @@ All screens share one fixed block of memory. When it is full, a new screen does 
 
 ## Where the player is decides the screen
 
-[`user_interface_networking_get_current_location`](../../tu/interfacelibxbox/user_interface_networking.cpp#L556) gives one of six answers, or none while a game is starting:
+[`user_interface_networking_get_current_location`](../../tu/interfacelibxbox/user_interface_networking.cpp#L557) gives one of six answers, or none while a game is starting:
 
 | Place | Screen |
 | --- | --- |
@@ -84,9 +84,9 @@ Most control settings reach the game in one place: [`c_player_profile_interface:
 
 ## The in-game display
 
-1. [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4126) gathers the snapshot: weapons, shields, health, zoom, grenades, equipment, vehicle, game type, team, voice and network state.
-2. [`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1605) tests each piece against it: hidden, shown, flashing or a single pulse.
-3. [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2516) places the piece, cuts it into tiles and bends it into the curved shape.
+1. [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4127) gathers the snapshot: weapons, shields, health, zoom, grenades, equipment, vehicle, game type, team, voice and network state.
+2. [`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1606) tests each piece against it: hidden, shown, flashing or a single pulse.
+3. [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2517) places the piece, cuts it into tiles and bends it into the curved shape.
 
 Because the conditions are data, most questions such as "why is this icon not shown" have their answer in the snapshot or the layout and not in code for that icon.
 
@@ -98,7 +98,7 @@ Because the conditions are data, most questions such as "why is this icon not sh
 | Medals | Four at once, five seconds each |
 | First-person weapon | Follows the real weapon. The length of its melee and reload animation sets the timing of the real action |
 
-In the last row, something on screen also decides something in the game. [`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L764) is where that happens.
+In the last row, something on screen also decides something in the game. [`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L766) is where that happens.
 
 ## Where to look
 
@@ -106,13 +106,13 @@ In the last row, something on screen also decides something in the game. [`weapo
 | --- | --- |
 | Why did this screen open or close by itself? | [`c_gui_location_manager::update`](../../tu/interfacelibxbox/gui_location_manager.cpp#L161), then the session state |
 | Why does a new screen not open? | [`c_window_manager::named_screen_defined_in_code`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L1139), then [`user_interface_memory_initialize`](../../tu/interfacelibxbox/user_interface_memory.cpp#L61) |
-| Why is an option grey or missing? | The part of that screen's file that switches rows off, such as [`c_start_menu_game_campaign::initialize_datasource`](../../tu/interfacelibxbox/start_menu_game_campaign.cpp#L176) |
+| Why is an option grey or missing? | The part of that screen's file that switches rows off, such as [`c_start_menu_game_campaign::initialize_datasource`](../../tu/interfacelibxbox/start_menu_game_campaign.cpp#L177) |
 | Why can we not start the game? | [`get_start_status_text`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L407) |
 | Where does this error text come from? | [`gui_error_manager_update`](../../tu/interfacelibxbox/user_interface_error_manager.cpp#L328) |
 | Why does a prompt show the wrong button? | [`user_interface_parse_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L531) |
-| Why is a HUD piece not shown? | [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4126) |
+| Why is a HUD piece not shown? | [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4127) |
 | Why did someone not appear on the motion sensor? | [`c_chud_motion_sensor::object_should_be_tracked`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L339), then [`c_chud_motion_sensor::entity_create_blip`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L631) |
-| Why does "pick up" not appear? | [`chud_post_action_response`](../../tu/interfacelibxbox/chud_messaging.cpp#L625) |
+| Why does "pick up" not appear? | [`chud_post_action_response`](../../tu/interfacelibxbox/chud_messaging.cpp#L626) |
 | Why is this armour locked? | [`c_player_profile_interface::get_unlockable_unlocked`](../../tu/interfacelibxbox/c_player_profile.cpp#L675) |
 | Why did a setting not stay? | [`write_player_profile_interface_to_xenon_profile`](../../tu/interfacelibxbox/c_player_profile_storage.cpp#L523) |
 | Why is an upload not moving? | [`online_file_manager_is_running`](../../tu/networkinglibxbox/online_files.cpp#L704) |

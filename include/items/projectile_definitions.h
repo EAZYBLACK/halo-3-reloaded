@@ -41,15 +41,10 @@ struct projectile_definition {
     struct { unsigned short targeting_flags_lower; unsigned short targeting_flags_upper; };
 #endif
   };
-  union {
-    s_tag_block campaign_metagame;
-    struct {
-      short detonation_timer_mode;
-      short impact_noise;
-      float collision_radius;
-      float arming_time;
-    };
-  };
+  short detonation_timer_mode;
+  short impact_noise;
+  float collision_radius;
+  float arming_time;
   float danger_radius;
   float detonation_minimum_time;
   float detonation_maximum_time;
@@ -103,7 +98,6 @@ struct projectile_definition {
 };
 
 
-typedef char projectile_definition_metagame_offset[(offsetof(projectile_definition, campaign_metagame) == 0xfc) ? 1 : -1];
 typedef char projectile_definition_initial_velocity_offset[(offsetof(projectile_definition, initial_velocity) == 0x23c) ? 1 : -1];
 typedef char projectile_definition_reporting_type_offset[(offsetof(projectile_definition, reporting_type) == 0x1a8) ? 1 : -1];
 #if defined(_XBOX) && !defined(__clang__)

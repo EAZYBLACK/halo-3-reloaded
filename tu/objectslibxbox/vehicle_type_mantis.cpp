@@ -140,7 +140,7 @@ void c_vehicle_type_mantis::update_leg_turn_and_displacment(long vehicle_index, 
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     s_vehicle_mantis_definition *definition = get_type_definition(vehicle_index);
-    bool jump_requested = ((vehicle->unit.control_flags & 1) != 0) || vehicle->unit.seat_power[0] == 0.0f;
+    bool jump_requested = ((vehicle->unit.control_flags & FLAG(_unit_control_crouch_modifier_bit)) != 0) || vehicle->unit.seat_power[0] == 0.0f;
     const long crouch_ticks = mantis_seconds_to_ticks_round(definition->jump_set_time);
     const long crouch_interpolate_ticks = mantis_seconds_to_ticks_round(definition->jump_set_time * definition->jump_set_interpolation_fraction);
     const long leap_ticks = mantis_seconds_to_ticks_round(definition->jump_leap_time);

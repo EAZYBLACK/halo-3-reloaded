@@ -216,7 +216,7 @@ static __forceinline phys_atom *last_atom_of(const phys_constraint_internal &con
 
 static __forceinline void physics_system_array_push(phys_array<phys_physics_system *> &array, phys_physics_system *system)
 {
-    if (array.m_size == (array.m_capacity_and_flags & 0x3fffffff))
+    if (array.m_size == (array.m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK))
         phys_array_util::grow_array_storage(&array, static_cast<int>(sizeof(phys_physics_system *)));
     array.m_data[array.m_size++] = system;
 }
@@ -284,7 +284,7 @@ static __forceinline void mark_island_dirty(phys_world *world, phys_island *isla
     if (island->m_dirty_list_idx == 0xffff) {
         island->m_dirty_list_idx = (unsigned short)world->m_dirty_islands.m_size;
         phys_array<phys_island *> &dirty = world->m_dirty_islands;
-        if (dirty.m_size == (dirty.m_capacity_and_flags & 0x3fffffff))
+        if (dirty.m_size == (dirty.m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK))
             phys_array_util::grow_array_storage(&dirty, static_cast<int>(sizeof(phys_island *)));
         dirty.m_data[dirty.m_size] = island;
         ++dirty.m_size;

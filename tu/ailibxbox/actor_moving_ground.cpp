@@ -816,7 +816,8 @@ e_movement_result actor_move_calculate_ground_movement(
                     }
                 }
             }
-            if (!hint_handled && (movement_props->movement_hint_flags & 0xe0) != 0 && movement->ignorable_object_flags.test(_obstacle_mountable_bit) &&
+            if (!hint_handled && (movement_props->movement_hint_flags & (FLAG(_movement_hint_mount_step_bit) | FLAG(_movement_hint_mount_crouch_bit) |
+                FLAG(_movement_hint_mount_stand_bit))) != 0 && movement->ignorable_object_flags.test(_obstacle_mountable_bit) &&
                 !motor_animation_busy(actor->unit_index) && TEST_BIT(actor->flags, _actor_control_moving_bit)) {
                 object_marker mount_marker;
                 real_point3d mount_point;

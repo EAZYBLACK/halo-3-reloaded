@@ -109,7 +109,7 @@ typedef char hopper_table_sigma_offset[(offsetof(s_hopper_universal_configuratio
 
 static __forceinline bool multiplayer_game_hopper_history_controller_valid(long controller_index)
 {
-    return (g_network_banhammer_globals.controller_data[controller_index].flags & 1) != 0;
+    return (g_network_banhammer_globals.controller_data[controller_index].flags & FLAG(_network_banhammer_controller_valid_bit)) != 0;
 }
 static __forceinline long multiplayer_game_hopper_history_controller_flags(long controller_index)
 {
@@ -734,7 +734,7 @@ extern "C" void multiplayer_game_hopper_client_compute_repeated_play_adjustment_
   long maximum_matches = 0;
   const s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
   unsigned long flags = 0;
-  if (controller->flags & 1)
+  if (controller->flags & FLAG(_network_banhammer_controller_valid_bit))
     flags = controller->ban_flags | g_network_banhammer_globals.machine_ban_flags;
   const s_network_banhammer_repeated_play_list *history = multiplayer_game_hopper_history_controller_get_history(controller_index);
   long entry_count = history->entry_count;
@@ -1165,7 +1165,7 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
             check->player_mask |= player_mask;
             if (multiplayer_game_hopper_status_is_guest(session_membership->get_player_xuid(player_index)))
                 check->guest |= player_mask;
-            if (!(player->player_data.client.ban_flags & 2))
+            if (!(player->player_data.client.ban_flags & FLAG(_network_banhammer_banned_from_matchmaking_bit)))
                 check->allowed_in_matchmaking |= player_mask;
             if (player->player_data.client.global_statistics.valid && player->player_data.client.hopper_statistics.valid &&
                 player->player_data.host.global_stats_valid && player->player_data.host.hopper_stats_valid)
@@ -1873,13 +1873,13 @@ static __forceinline e_hopper_load_status multiplayer_game_hopper_user_file_load
 {
     const s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
     long status = 0;
-    if (controller->flags & 1)
+    if (controller->flags & FLAG(_network_banhammer_controller_valid_bit))
     {
         bool loaded = true;
         loaded = loaded && ((controller->flags >> _network_banhammer_controller_repeated_play_ready_bit) & 1);
         if (!loaded)
         {
-            if (g_network_banhammer_globals.flags & 2)
+            if (g_network_banhammer_globals.flags & FLAG(_network_banhammer_had_repeated_play_load_error_bit))
                 status = 3;
             else
                 status = 1;

@@ -54,7 +54,7 @@ void stationary_steering_control(long actor_index, long unit_index, real_vector3
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     real_vector3d direction;
-    if (actor->flags & 2)
+    if (actor->flags & FLAG(_actor_control_moving_forced_by_aiming_bit))
     {
         direction = actor->moving_forced_aim_direction;
         direction.k = 0.0f;
@@ -77,7 +77,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
     const real_vector2d *velocity = NULL;
     vehicle_datum *object = (vehicle_datum *)object_get(unit_index);
     character_vehicle_properties *props = character_vehicle_properties_get(actor_index, object->object.definition_index);
-    long flags = actor->flags & ~0x200;
+    long flags = actor->flags & ~FLAG(_actor_control_free_facing_vector_bit);
     real_vector3d desired;
     bool desired_flag12 = false;
     actor_path *path = &actor->path;
@@ -94,7 +94,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
     if (object->object.object_type == 1 && object->vehicle.airborne_ticks != 0)
     {
         desired_flag12 = true;
-        actor->flags = flags & ~1;
+        actor->flags = flags & ~FLAG(_actor_control_moving_bit);
     }
     real_point3d origin;
     object_get_origin(unit_index, &origin);
@@ -103,12 +103,12 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
     if (normalize3d(&facing_vec) == 0.0f)
         facing_vec = *global_forward3d;
     if (actor->move_face_exactly != 0)
-        actor->flags = actor->flags | 0x400;
+        actor->flags = actor->flags | FLAG(_actor_control_face_exactly_bit);
     real_vector3d input_dir = *desired_movement_vector;
     input_dir.k = 0.0f;
     float input_length = normalize3d(&input_dir);
     if (input_length == 0.0f)
-        actor->flags = actor->flags & ~1;
+        actor->flags = actor->flags & ~FLAG(_actor_control_moving_bit);
     real_vector3d perp;
     perp.i = -facing_vec.j;
     perp.j = facing_vec.i;
@@ -124,7 +124,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
     else
     {
         long actor_flags = actor->flags;
-        if ((actor_flags & 1) == 0)
+        if ((actor_flags & FLAG(_actor_control_moving_bit)) == 0)
         {
             actor->hovering_turn.current_throttle_scale = 0.0f;
             stationary_steering_control(actor_index, unit_index, &facing_vec, &desired);
@@ -226,7 +226,8 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 else if (direct == 1)
                 {
                     actor_special_movement_new(actor_index, &temp.sp);
-                    obstacles_get_discs_in_sphere(actor_index, 129, 2, true, &temp.sp, &obs, 0, &origin, 0, 20.0f, desired_movement_vector, 0, unit_index, -1);
+                    obstacles_get_discs_in_sphere(actor_index, FLAG(_obstacle_ignore_bit) | FLAG(_obstacle_decelerate_bit), 2, true, &temp.sp, &obs, 0,
+                        &origin, 0, 20.0f, desired_movement_vector, 0, unit_index, -1);
                     obstacles_recompute(&obs, props->ai_pathfinding_radius);
                 }
                 if (direct == 1)
@@ -315,12 +316,12 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
     }
     *desired_facing_vector = desired;
     *desired_throttle = movement;
-    if ((actor->flags & 1) == 0)
+    if ((actor->flags & FLAG(_actor_control_moving_bit)) == 0)
         actor_unit_control_boost(actor_index, false);
     if (desired_flag12)
     {
         actor_datum *flag_actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-        flag_actor->output_control_flags = flag_actor->output_control_flags | 2;
+        flag_actor->output_control_flags = flag_actor->output_control_flags | FLAG(_unit_control_jump_bit);
     }
     return result;
 }

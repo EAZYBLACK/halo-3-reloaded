@@ -475,7 +475,7 @@ void c_start_menu_settings_controls::submenu_invoked(c_gui_list_widget *submenu_
                 {
                     if (name != _string_id_gui__look_inversion)
                         return;
-                    value = (unsigned char)(profile->m_flags & 1);
+                    value = (unsigned char)(profile->m_flags & FLAG(c_player_profile_interface::_look_inverted_bit));
                 }
                 else
                 {

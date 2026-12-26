@@ -4,6 +4,14 @@
 #include "rasterizer/rasterizer.h"
 #include "render_methods/render_method_definitions.h"
 
+enum e_submit_visibility_flags
+{
+    _submit_visibility_transparents = 0,
+    _submit_visibility_treat_active_camo_as_opaque,
+    _submit_visibility_ignore_lighting,
+    _submit_visibility_first_person
+};
+
 struct s_render_geometry;
 struct s_mesh;
 struct s_part;

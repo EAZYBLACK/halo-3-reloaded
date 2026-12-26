@@ -812,7 +812,7 @@ static bool saved_game_files_decode_console_content(unsigned char *bytes, unsign
 static bool saved_game_files_convert_console_file(s_file_reference *file)
 {
     unsigned long error, size;
-    if (!file_open(file, 1, &error))
+    if (!file_open(file, FLAG(_permission_read_bit), &error))
         return false;
     unsigned char *buffer = 0;
     bool converted = false;
@@ -846,12 +846,12 @@ bool saved_game_read_metadata_from_file(s_file_reference *file, s_saved_game_ite
 {
     bool success = false;
     unsigned long error;
-    if (file_open(file, 1, &error)) {
+    if (file_open(file, FLAG(_permission_read_bit), &error)) {
         success = saved_game_read_metadata_from_open_file_internal(file, out_metadata) && saved_game_metadata_is_valid(out_metadata);
         file_close(file);
     }
 #if defined(HALO3_64BIT) && (!defined(_XBOX) || defined(__clang__))
-    if (!success && saved_game_files_convert_console_file(file) && file_open(file, 1, &error)) {
+    if (!success && saved_game_files_convert_console_file(file) && file_open(file, FLAG(_permission_read_bit), &error)) {
         success = saved_game_read_metadata_from_open_file_internal(file, out_metadata) && saved_game_metadata_is_valid(out_metadata);
         file_close(file);
     }
@@ -873,7 +873,7 @@ extern "C" int saved_game_write_metadata_to_file(s_file_reference *reference, co
 #endif
     int result = 0;
     unsigned long error;
-    if (file_open(reference, 3, &error)) {
+    if (file_open(reference, FLAG(_permission_read_bit) | FLAG(_permission_write_bit), &error)) {
         result = ((int (*)(s_file_reference *, const s_saved_game_item_metadata *, int, int))saved_game_write_metadata_to_open_file_internal)(
             reference, metadata, file_type, 1);
         file_close(reference);
@@ -2804,7 +2804,7 @@ static bool saved_game_files_get_game_state_options_for_player_count(
 
     bool result = false;
     unsigned long open_error = 0;
-    if (file_open(&header_file, 1, &open_error)) {
+    if (file_open(&header_file, FLAG(_permission_read_bit), &open_error)) {
         result = file_read(&header_file, sizeof(game_state_header), false, buffer);
         file_close(&header_file);
         if (result && !game_state_header_valid_for_saving((const game_state_header *)buffer))
@@ -2898,7 +2898,7 @@ bool saved_game_files_get_saved_game_state_header(e_controller_index controller_
 
     bool result = false;
     unsigned long open_error = 0;
-    if (file_open(&state_file, 1, &open_error)) {
+    if (file_open(&state_file, FLAG(_permission_read_bit), &open_error)) {
         result = file_read(&state_file, 0x7e0000, false, header);
         file_close(&state_file);
     }
@@ -3139,8 +3139,8 @@ extern "C" e_async_completion autosave_queue_copy_to_content_item_callback(s_sav
             } else if (task->state == 2) {
                 unsigned long open_error;
                 if (::file_create(task->destination) &&
-                    file_open(task->destination, 2, &open_error) &&
-                    file_open(task->source, 1, &open_error) &&
+                    file_open(task->destination, FLAG(_permission_write_bit), &open_error) &&
+                    file_open(task->source, FLAG(_permission_read_bit), &open_error) &&
                     file_get_size(task->source, &task->file_size)) {
                     success = true;
                     task->state = 3;
@@ -3223,7 +3223,7 @@ bool content_catalogue_content_item_set_saved_game_metadata(const c_content_cata
             if (item) {
                 s_saved_game_item_metadata *item_metadata = &item->metadata;
                 memcpy(item_metadata, metadata, sizeof(*metadata));
-                item->flags.set_bit(4, saved_game_metadata_is_valid(item_metadata));
+                item->flags.set_bit(s_content_item::_metadata_valid_bit, saved_game_metadata_is_valid(item_metadata));
                 result = true;
             }
         }
@@ -3474,8 +3474,8 @@ extern "C" long async_perform_operation_between_files(const char *file_name_a, c
         file_create_parent_directories_if_not_present(&destination);
         created = ::file_create(&destination);
     }
-    if (file_open(&source, 1, &error)) {
-        if (file_open(&destination, 2, &error)) {
+    if (file_open(&source, FLAG(_permission_read_bit), &error)) {
+        if (file_open(&destination, FLAG(_permission_write_bit), &error)) {
             *out_file_handle_a = source.handle;
             if (*out_file_handle_a != 0) {
                 *out_file_handle_b = destination.handle;
@@ -3763,7 +3763,7 @@ extern "C" long create_and_copy_to_content_item_callback(s_saved_game_files_writ
             {
                 content_catalogue_content_item_flush(catalogue, *task->content_item_index, true);
                 unsigned long error;
-                if (file_open(task->file, 2, &error))
+                if (file_open(task->file, FLAG(_permission_write_bit), &error))
                 {
                     task->state = 1;
                     success = true;

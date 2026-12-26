@@ -66,10 +66,10 @@ public:
     }
     __forceinline bool is_being_selected() const { return m_device_selector_task.busy(); }
     __forceinline void release() { m_flags &= ~FLAG(_valid_bit); m_device_id = 0xcacacaca; }
-    __forceinline void storage_device_selection_cancelled() { unsigned long flags = m_flags; m_device_id = 0xcacacaca; m_flags = (flags & ~3) | 2; }
+    __forceinline void storage_device_selection_cancelled() { unsigned long flags = m_flags; m_device_id = 0xcacacaca; m_flags = (flags & ~3) | FLAG(_most_recent_device_selection_cancelled_bit); }
     __forceinline e_controller_index get_controller_index() const { return m_controller_index; }
     __forceinline void set_controller_index(e_controller_index controller_index) { m_controller_index = controller_index; }
-    __forceinline bool is_valid() const { return (m_flags & 1) != 0; }
+    __forceinline bool is_valid() const { return (m_flags & FLAG(_valid_bit)) != 0; }
     __forceinline void set_valid(bool valid) {
         if (valid) m_flags |= FLAG(_valid_bit);
         else m_flags &= ~FLAG(_valid_bit);

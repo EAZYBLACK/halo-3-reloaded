@@ -15,8 +15,8 @@ template <long k_maximum_count> class c_static_flags;
 class ik_point_iterator;
 #include "animations/animation_search_path_iterator.h"
 struct fpw_manager {
- __forceinline bool paused() const { return playback_flags.test(0); }
- __forceinline void pause_playback(bool paused) { playback_flags.set(0, paused); }
+ __forceinline bool paused() const { return playback_flags.test(_animation_manager_pause_animation); }
+ __forceinline void pause_playback(bool paused) { playback_flags.set(_animation_manager_pause_animation, paused); }
  c_animation_channel channels[2];
  float elapsed, duration;
  short type, control_flags;

@@ -131,11 +131,11 @@ bool ai_link_hint_traversable(pathfinding_data *pf_data, long link_index)
 short ai_hint_get_vault_markers(long object_index, object_marker *markers, short max_vault_hints, short movement_flags)
 {
     short marker_count = 0;
-    if (movement_flags & 1)
+    if (movement_flags & FLAG(_movement_hint_vault_step_bit))
     {
         marker_count = internal_object_get_markers_by_string_id(object_index, 0x1c3, markers, 32, false);
     }
-    if (marker_count < 32 && (movement_flags & 2))
+    if (marker_count < 32 && (movement_flags & FLAG(_movement_hint_vault_crouch_bit)))
     {
         marker_count += internal_object_get_markers_by_string_id(object_index, 0x1c4, &markers[marker_count],
             32 - marker_count, false);
@@ -146,18 +146,18 @@ short ai_hint_get_vault_markers(long object_index, object_marker *markers, short
 short ai_hint_get_mount_markers(long object_index, object_marker *markers, short max_mount_hints, short movement_flags)
 {
     short marker_count = 0;
-    if (movement_flags & 0x20)
+    if (movement_flags & FLAG(_movement_hint_mount_step_bit))
     {
         marker_count = internal_object_get_markers_by_string_id(object_index, 0x1c5, markers, 32, false);
     }
     if (marker_count < 32)
     {
-        if (movement_flags & 0x40)
+        if (movement_flags & FLAG(_movement_hint_mount_crouch_bit))
         {
             marker_count += internal_object_get_markers_by_string_id(object_index, 0x1c6, &markers[marker_count],
                 32 - marker_count, false);
         }
-        if (marker_count < 32 && (movement_flags & 0x80))
+        if (marker_count < 32 && (movement_flags & FLAG(_movement_hint_mount_stand_bit)))
         {
             marker_count += internal_object_get_markers_by_string_id(object_index, 0x1c7, &markers[marker_count],
                 32 - marker_count, false);
@@ -169,11 +169,11 @@ short ai_hint_get_mount_markers(long object_index, object_marker *markers, short
 short ai_hint_get_hoist_markers(long object_index, object_marker *markers, short max_hoist_hints, short movement_flags)
 {
     short marker_count = 0;
-    if (movement_flags & 0x800)
+    if (movement_flags & FLAG(_movement_hint_hoist_crouch_bit))
     {
         marker_count = internal_object_get_markers_by_string_id(object_index, 0x1c8, markers, 32, false);
     }
-    if (marker_count < 32 && (movement_flags & 0x1000))
+    if (marker_count < 32 && (movement_flags & FLAG(_movement_hint_hoist_stand_bit)))
     {
         marker_count += internal_object_get_markers_by_string_id(object_index, 0x1c9, &markers[marker_count],
             32 - marker_count, false);
@@ -184,7 +184,7 @@ short ai_hint_get_hoist_markers(long object_index, object_marker *markers, short
 bool ai_hint_vault_range_valid(const real_point3d *source, const real_point3d *target, const special_movement *movement)
 {
     bool result = false;
-    int mask = movement->hint_type_flags & 3;
+    int mask = movement->hint_type_flags & (FLAG(_movement_hint_vault_step_bit) | FLAG(_movement_hint_vault_crouch_bit));
     short vault_height;
     float lower;
     float upper;

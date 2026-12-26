@@ -13,12 +13,12 @@
 void control_place(long control_index, s_scenario_control *scenario_control)
 {
     control_datum *control = OBJECT_GET(control_index, control_datum, _object_mask_control);
-    if ((scenario_control->control_flags & 1) != 0)
+    if ((scenario_control->control_flags & FLAG(_scenario_control_usable_from_both_sides_bit)) != 0)
         control->control_flags |= FLAG(_control_usable_from_both_sides_bit);
     if ((scenario_control->control_flags & 16) != 0)
         control->control_flags |= FLAG(_control_toggled_bit);
     control->control_flags &= ~FLAG(_control_toggled_bit);
-    if ((scenario_control->device_flags & 4) != 0)
+    if ((scenario_control->device_flags & FLAG(_scenario_device_changes_only_once_bit)) != 0)
         control->control_flags |= FLAG(_control_toggle_only_once_bit);
     else
         control->control_flags &= ~FLAG(_control_toggle_only_once_bit);
@@ -34,7 +34,7 @@ void control_toggle(long control_index)
     if (group_index == -1)
         return;
     bool toggled = false;
-    if ((control->control_flags & 4) == 0 || (control->control_flags & 2) == 0) {
+    if ((control->control_flags & FLAG(_control_toggle_only_once_bit)) == 0 || (control->control_flags & FLAG(_control_toggled_bit)) == 0) {
         device_group_datum *group = &((device_group_datum *)g_device_groups_data->data)[(unsigned short)group_index];
         float value;
         switch (definition->type) {

@@ -246,7 +246,7 @@ extern "C" void simulation_world_notify_playback_control(c_simulation_world *wor
     if (sends) {
         s_simulation_world_view_iterator iterator;
         c_simulation_view *view;
-        world->iterator_begin(&iterator, 4);
+        world->iterator_begin(&iterator, FLAG(_simulation_view_type_synchronous_to_remote_client));
         if (world->iterator_next(&iterator, &view)) {
             do {
                 s_network_message_synchronous_update_ack_message message;
@@ -544,7 +544,7 @@ void c_simulation_world::drop_simulation_from_active_to_joining()
     if (m_world_state == _simulation_world_state_active) {
         c_simulation_view *view = 0;
         s_simulation_world_view_iterator iterator;
-        iterator_begin(&iterator, 20);
+        iterator_begin(&iterator, FLAG(_simulation_view_type_synchronous_to_remote_client) | FLAG(_simulation_view_type_distributed_to_remote_client));
         while (iterator_next(&iterator, &view)) {
             if (!view->is_dead() && view->get_view_establishment_mode() == _simulation_view_establishment_mode_active) {
                 view->set_view_establishment(_simulation_view_establishment_mode_joining,
@@ -622,7 +622,7 @@ void simulation_world_synchronous_authority_dispatch_update(c_simulation_world *
         update_metadata.flags |= FLAG(_simulation_update_from_synchronous_update_bit);
     }
     s_simulation_world_view_iterator iterator;
-    world->iterator_begin(&iterator, 4);
+    world->iterator_begin(&iterator, FLAG(_simulation_view_type_synchronous_to_remote_client));
     while (world->iterator_next(&iterator, &view)) {
         if (view->m_view_establishment_mode == _simulation_view_establishment_mode_active) {
             s_network_message_synchronous_update message;
@@ -705,7 +705,7 @@ void c_simulation_world::distributed_authority_dispatch_actor_control(unsigned l
             long control_index = actor->m_simulation_actor_index + 16;
             s_simulation_world_view_iterator iterator;
             c_simulation_view *view;
-            iterator_begin(&iterator, 16);
+            iterator_begin(&iterator, FLAG(_simulation_view_type_distributed_to_remote_client));
             while (iterator_next(&iterator, &view)) {
                 c_replication_control_view *control_view = &view->m_distributed_view->m_control_view;
                 if (control_view != 0) {
@@ -726,7 +726,7 @@ void c_simulation_world::recreate_players(e_game_simulation_type simulation_type
     iterator.begin(player_data);
     while (iterator.next()) {
         player_datum *player = iterator.get_datum();
-        if (!(player->flags & 2))
+        if (!(player->flags & FLAG(_player_left_game_bit)))
             create_player(iterator.get_index(), simulation_type);
     }
 }
@@ -749,7 +749,7 @@ c_simulation_view *c_simulation_world::get_client_view_by_machine_index(long rem
 {
     c_simulation_view *result = 0;
     s_simulation_world_view_iterator iterator;
-    iterator_begin(&iterator, 20);
+    iterator_begin(&iterator, FLAG(_simulation_view_type_synchronous_to_remote_client) | FLAG(_simulation_view_type_distributed_to_remote_client));
     c_simulation_view *view;
     while (iterator_next(&iterator, &view)) {
         if (view->get_machine_index() == remote_machine_index) {
@@ -764,7 +764,7 @@ c_simulation_view *c_simulation_world::get_client_view_by_machine_identifier(con
 {
     c_simulation_view *result = 0;
     s_simulation_world_view_iterator iterator;
-    iterator_begin(&iterator, 20);
+    iterator_begin(&iterator, FLAG(_simulation_view_type_synchronous_to_remote_client) | FLAG(_simulation_view_type_distributed_to_remote_client));
     c_simulation_view *view;
     s_machine_identifier view_identifier;
     while (iterator_next(&iterator, &view)) {
@@ -785,11 +785,12 @@ void c_simulation_world::simulation_queue_allocate(e_simulation_queue_element_ty
     if (runs_simulation()) {
         *element_out = 0;
         unsigned long type_bit = 1 << type;
-        if (type_bit & 0x780) {
+        if (type_bit & (FLAG(_simulation_queue_element_type_game_global_bookkeeping_event) | FLAG(_simulation_queue_element_type_player_event) |
+            FLAG(_simulation_queue_element_type_player_update) | FLAG(_simulation_queue_element_type_gamestates_delete))) {
             m_bookkeeping_simulation_queue.allocate(data_size, element_out);
         } else {
             bool allocation_restricted = false;
-            if (!(type_bit & 112)) {
+            if (!(type_bit & (FLAG(_simulation_queue_element_type_entity_deletion) | FLAG(_simulation_queue_element_type_entity_promotion) | FLAG(_simulation_queue_element_type_game_global_event)))) {
                 if ((float)m_game_simulation_queue.m_allocated_size / 131072.0f > g_network_configuration.game_simulation_queue_danger_allocation_size_percentage ||
                     (float)m_game_simulation_queue.m_allocated_count / 4096.0f > g_network_configuration.game_simulation_queue_danger_allocation_count_percentage)
                     allocation_restricted = true;
@@ -1376,7 +1377,7 @@ void c_simulation_world::update()
         if (check_views || world_state == _simulation_world_state_joining) {
             c_simulation_view *view = 0;
             s_simulation_world_view_iterator iterator;
-            iterator_begin(&iterator, 10);
+            iterator_begin(&iterator, FLAG(_simulation_view_type_synchronous_to_remote_authority) | FLAG(_simulation_view_type_distributed_to_remote_authority));
             bool disconnect_view = false;
             iterator_next(&iterator, &view);
             if (!view) {
@@ -1395,7 +1396,7 @@ void c_simulation_world::update()
             if (synchronous && m_world_type != _simulation_world_type_synchronous_game_client) {
                 c_simulation_view *view = 0;
                 s_simulation_world_view_iterator iterator;
-                iterator_begin(&iterator, 10);
+                iterator_begin(&iterator, FLAG(_simulation_view_type_synchronous_to_remote_authority) | FLAG(_simulation_view_type_distributed_to_remote_authority));
                 iterator_next(&iterator, &view);
                 if (view) {
                     bool established = view->established();
@@ -1703,7 +1704,7 @@ static __forceinline bool simulation_world_authority_in_squad_session(c_network_
 static __forceinline const long *simulation_world_authority_slot_value(const c_generic_network_session_parameter<long> *slot)
 {
     const long *result = 0;
-    if (slot->m_flags & 1)
+    if (slot->m_flags & FLAG(_network_session_parameter_valid_bit))
         result = &slot->m_data;
     return result;
 }
@@ -1752,7 +1753,7 @@ void network_session_interface_get_game_network_quality(long *game_quality)
         if (simulation_world_authority_in_squad_session(&session) && session->established()) {
             if (!((unsigned char)session->is_host())) {
                 const c_network_session_parameters *parameters = (const c_network_session_parameters *)session->m_session_parameters;
-                if (parameters->m_parameters.host_frame_quality.m_flags & 1)
+                if (parameters->m_parameters.host_frame_quality.m_flags & FLAG(_network_session_parameter_valid_bit))
                     game_quality[2] = *simulation_world_authority_slot_value(&parameters->m_parameters.host_frame_quality);
             }
         }
@@ -1949,7 +1950,7 @@ void c_simulation_world::build_update(bool build_for_simulation_in_progress, str
             update->flags |= FLAG(_simulation_update_simulation_in_progress_bit);
         else
             update->flags &= ~FLAG(_simulation_update_simulation_in_progress_bit);
-        if ((unsigned short)update->flags & 1) {
+        if ((unsigned short)update->flags & FLAG(_simulation_update_simulation_in_progress_bit)) {
             simulation_world_build_player_actions(this, update_storage);
             if (is_authority() && this->m_gamestate_flushed) {
                 update->flags |= FLAG(_simulation_update_flush_gamestate_bit);
@@ -2144,7 +2145,7 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
                                 }
                             }
                         }
-                        if ((player_mask & 0x40) != 0)
+                        if ((player_mask & FLAG(_network_banhammer_quick_disconnect_bit)) != 0)
                             boot_mask |= bit;
                     }
                     if (boot_mask != 0)

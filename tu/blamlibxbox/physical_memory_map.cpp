@@ -9,6 +9,7 @@
 physical_globals physical_memory_globals;
 
 #include "cseries/xdk_memory.h"
+#include "cseries/cseries.h"
 // @address 0x59fed0 XPhysicalProtect
 // @address 0x59fe40 XPhysicalAlloc
 // @address 0x5b46e8 XMemGetPageSize
@@ -52,7 +53,7 @@ void * _physical_memory_malloc(enum memory_stage stage, char const * name, long 
         unsigned long begin = current_stage->low_address;
         unsigned long end = current_stage->high_address;
         unsigned long physical_address = 0;
-        unsigned char from_beginning = ((~flags >> 2) & 1);
+        unsigned char from_beginning = ((~flags >> _physical_memory_internal_fixed_address_bit) & 1);
         if (from_beginning) {
             unsigned long next = begin + allocation_size;
             if (next <= end) {
@@ -81,7 +82,7 @@ void * _physical_memory_malloc(enum memory_stage stage, char const * name, long 
     }
     if (result) {
         ++current_stage->allocation_count;
-        if (flags & 4) ++current_stage->fixed_address_allocation_count;
+        if (flags & FLAG(_physical_memory_internal_fixed_address_bit)) ++current_stage->fixed_address_allocation_count;
     }
     return result;
 }

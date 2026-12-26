@@ -123,7 +123,7 @@ real_rgb_color *rgb_colors_interpolate(real_rgb_color *rgb_result, unsigned long
 {
     float inverse = 1.0f - t;
 
-    if (flags & 1)
+    if (flags & FLAG(_rgb_colors_interpolate_in_hsv_space_bit))
     {
         real_hsv_color hsv_a;
         real_hsv_color hsv_b;
@@ -132,7 +132,7 @@ real_rgb_color *rgb_colors_interpolate(real_rgb_color *rgb_result, unsigned long
         real_rgb_color_to_real_hsv_color(rgb_lower_bound, &hsv_a);
         real_rgb_color_to_real_hsv_color(rgb_upper_bound, &hsv_b);
 
-        if ((fabs(hsv_a.hue - hsv_b.hue) > 0.5f) != ((flags & 2) != 0))
+        if ((fabs(hsv_a.hue - hsv_b.hue) > 0.5f) != ((flags & FLAG(_rgb_colors_interpolate_along_farthest_hue_path_bit)) != 0))
         {
             if (hsv_a.hue < hsv_b.hue)
                 hsv_a.hue = hsv_a.hue + 1.0f;

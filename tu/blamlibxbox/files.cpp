@@ -13,6 +13,7 @@
 
 #include "tag_files/file_reference.h"
 #include "interface/gui_pregame_selection_transfer_storage.h"
+#include "cseries/cseries.h"
 
 extern "C" {
 char g_pregame_selection_file_transfer_storage[800];
@@ -55,15 +56,15 @@ char *file_reference_get_name(const s_file_reference *reference, unsigned long p
     struct { char *root; char *drive; char *extension; char *directory; } p;
     char path[256] = {0};
     file_location_get_full_path(reference->location, reference->path, path, 256);
-    file_path_split(path, &p.drive, &p.directory, &p.root, &p.extension, reference->flags & 1);
+    file_path_split(path, &p.drive, &p.directory, &p.root, &p.extension, reference->flags & FLAG(_has_filename_bit));
     out_name[0] = 0;
-    if (parts & 1)
+    if (parts & FLAG(_name_directory_bit))
         file_path_add_name(out_name, 256, p.drive);
-    if (parts & 2)
+    if (parts & FLAG(_name_parent_directory_bit))
         file_path_add_name(out_name, 256, p.directory);
-    if (parts & 4)
+    if (parts & FLAG(_name_filename_bit))
         file_path_add_name(out_name, 256, p.root);
-    if ((parts & 8) && *p.extension) {
+    if ((parts & FLAG(_name_extension_bit)) && *p.extension) {
         int length = strlen(out_name);
         char *extension = p.extension;
         char *end = out_name + length;
@@ -85,7 +86,7 @@ bool file_create_parent_directories_if_not_present(const s_file_reference *refer
     char full_path[256];
     s_file_reference directory_reference;
     bool success = true;
-    file_reference_get_name(reference, 1, full_path, sizeof(full_path));
+    file_reference_get_name(reference, FLAG(_name_directory_bit), full_path, sizeof(full_path));
     char *component_start = full_path;
     for (;;)
     {

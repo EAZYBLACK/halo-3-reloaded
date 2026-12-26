@@ -173,6 +173,7 @@
 #include "objects/object_type_access.h"
 #include "units/unit_seat_flags.h"
 #include "game/game_skull_types.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 // @address 0x1202040 g_actor_firing_position_hash
 __declspec(thread) s_hash_table *g_actor_firing_position_hash;
 // @address 0x120200c g_ai_reference_frame_data
@@ -342,7 +343,7 @@ bool actor_is_blind(unsigned short actor_index)
   bool result = actor->blind || !actor->active || actor->state_mode == 1;
   if (!result && actor->squad_index != -1) {
     squad_datum *squad = datum_get<squad_datum>(squad_data, actor->squad_index);
-    bool squad_result = squad->flags & 1;
+    bool squad_result = squad->flags & FLAG(_squad_runtime_blind_bit);
     if (!squad_result && ::squad_valid_task((squad_datum *)(const s_variant_reference *)squad))
       squad_result = _rotl(*(unsigned short *)::squad_get_task(squad), 26) & 1;
     result = squad_result;
@@ -390,8 +391,8 @@ bool actor_has_ranged_weapon(long actor_index)
   long weapon_index = actor_get_weapon(actor_index);
   bool result = false;
   if (weapon_index != -1)
-    result = !(TAG_GET('weap', const weapon_definition, object_get(weapon_index)->definition)->flags & 0x01000000);
-  if (result && player->unit_index != -1 && (object_get(player->unit_index)->inhibited_flags & 2))
+    result = !(TAG_GET('weap', const weapon_definition, object_get(weapon_index)->definition)->flags & FLAG(_weapon_melee_only_bit));
+  if (result && player->unit_index != -1 && (object_get(player->unit_index)->inhibited_flags & FLAG(_object_ranged_attack_inhibited_bit)))
     result = false;
   return result;
 }
@@ -641,7 +642,7 @@ bool actor_set_active(long actor_index, bool active)
         if (actor->squad_index != -1)
         {
           squad_datum *squad = datum_get<squad_datum>(squad_data, actor->squad_index);
-          if (!((short)squad->flags & 0x80))
+          if (!((short)squad->flags & FLAG(_squad_runtime_active_bit)))
             squad_activate(actor->squad_index);
         }
       }
@@ -1561,7 +1562,7 @@ bool actor_get_running_blind_vector(long actor_index, real_vector3d *run_vector)
     bool ok = false;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (!actor->swarm) {
-        if (((long)actor->flags & 1) != 0) {
+        if (((long)actor->flags & FLAG(_actor_control_moving_bit)) != 0) {
             *run_vector = actor->moving_towards_vector;
             ok = true;
         } else if (actor->path.valid) {
@@ -1626,7 +1627,7 @@ void actor_cover_update(long actor_index)
   if (cover_time <= 0.0f)
     cover_time = 2.0f;
   short ticks = TLS_GAME_TIME_GLOBALS->tick_rate;
-  actor->covered_flags = cover_flags | 2;
+  actor->covered_flags = cover_flags | FLAG(_actor_covered_countdown_bit);
   actor->covered_ticks = (short)(int)((float)ticks * cover_time + 0.5f);
 }
 
@@ -2255,7 +2256,7 @@ void actor_input_update(long actor_index)
     unit_get_body_position(actor->unit_index, &body_position);
     s_water_physics_test_sphere_result water_result;
     actor->underwater = water_physics_test_sphere(true, &body_position, 0.0f, &water_result);
-    actor->flying = (general_properties->flags & 2) || (unit_type == 0 && actors_input_unit_get(actor->unit_index)->biped.physics.m_mode == 2);
+    actor->flying = (general_properties->flags & FLAG(_character_general_flying_bit)) || (unit_type == 0 && actors_input_unit_get(actor->unit_index)->biped.physics.m_mode == 2);
     actor->climbing = parent_index == -1 && actors_input_motor_program(actor->unit_index) == 7;
     long vehicle_index = -1;
     long old_vehicle_index = actor->root_vehicle_index;
@@ -2312,9 +2313,9 @@ void actor_input_update(long actor_index)
         long gunned_unit_index = -1;
         long weapon_index = unit_get_active_primary_weapon(unit->object.parent_object_index, &gunned_unit_index);
         if (weapon_index != -1) {
-          biped_datum *weapon = actors_input_unit_get(weapon_index);
+          object_datum *weapon = object_get(weapon_index);
           character_weapon_properties *properties = character_weapon_properties_get(
-              datum_get<actor_datum>(actor_data, actor_index)->character_index, weapon->object.definition);
+              datum_get<actor_datum>(actor_data, actor_index)->character_index, weapon->definition_index);
           if (properties) {
             actor->gunner = true;
             actor->gunning_unit_index = gunned_unit_index;
@@ -2432,10 +2433,10 @@ void actor_unit_control(long actor_index)
   control->aiming_vector = actor->output_aiming_vector;
   control->looking_vector = actor->output_looking_vector;
   control->aiming_speed = actor->output_aiming_speed;
-  if ((flag & 2) != 0)
-    control->control_flags = base_control_flags | 0x10000;
+  if ((flag & FLAG(_actor_control_moving_forced_by_aiming_bit)) != 0)
+    control->control_flags = base_control_flags | FLAG(_unit_control_lock_facing_to_aiming_bit);
   else
-    control->control_flags = base_control_flags & ~0x10000;
+    control->control_flags = base_control_flags & ~FLAG(_unit_control_lock_facing_to_aiming_bit);
   control->gaze_position = actor->output_gaze_position;
   if (actor->frozen != 0) {
     ::unit_set_actively_controlled(actor->unit_index, true);
@@ -2455,7 +2456,7 @@ void actor_unit_control(long actor_index)
         sim_index = world->create_actor(slot, actor->unit_index);
         unit->unit.simulation_actor_index = sim_index;
         unit_set_actively_controlled(actor->unit_index, true);
-        simulation_action_object_update(actor->unit_index, 0x4000);
+        simulation_action_object_update(actor->unit_index, FLAG(_simulation_unit_update_control_bit));
       }
     }
   }
@@ -2794,7 +2795,7 @@ void actor_customize_unit(
         long weapon_index = object_new(&placement);
         if (weapon_index != -1) {
             character_general_properties *general_properties = character_definition_general_properties_get(character_definition_index);
-            if (!((general_properties->flags & 4) != 0 &&
+            if (!((general_properties->flags & FLAG(_character_general_dual_wields_bit)) != 0 &&
                     unit_add_weapon_to_inventory(unit_index, weapon_index, _unit_add_weapon_as_secondary_weapon)) &&
                 !unit_add_weapon_to_inventory(unit_index, weapon_index, _unit_add_weapon_silently))
                 object_delete(weapon_index);
@@ -2825,7 +2826,7 @@ void actor_customize_unit(
 
 static __forceinline bool actors_unit_controllable(long unit_index)
 {
-    return (OBJECT_GET(unit_index, biped_datum, NONE)->unit.unit_flags & 1) != 0;
+    return (OBJECT_GET(unit_index, biped_datum, NONE)->unit.unit_flags & FLAG(_unit_controllable_bit)) != 0;
 }
 static __forceinline short actors_unit_get_current_grenade_type(long unit_index)
 {
@@ -2891,7 +2892,7 @@ void actor_died(long actor_index)
                 else
                     duration = _real_random_range(TLS_RANDOM_SEED, 0.8f, 1.3f);
                 short ticks = (short)game_seconds_to_ticks_round(duration);
-                actors_unit_persistent_control(actor->unit_index, ticks, 0x840000);
+                actors_unit_persistent_control(actor->unit_index, ticks, FLAG(_unit_control_primary_weapon_primary_trigger_bit) | FLAG(_unit_control_secondary_weapon_primary_trigger_bit));
                 unit->unit.weapon_drop_delay_ticks = (signed char)ticks;
             }
         }
@@ -3612,7 +3613,7 @@ long actor_new(long character_definition_index)
             actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
             character_general_properties *properties = character_definition_general_properties_get(character_definition_index);
             actor->character_index = character_definition_index;
-            actor->swarm = (properties->flags & 1) != 0;
+            actor->swarm = (properties->flags & FLAG(_character_general_swarm_bit)) != 0;
             actor->type = (short)properties->type;
             actor->unit_index = -1;
             actor->swarm_index = -1;
@@ -3658,7 +3659,7 @@ long actor_new(long character_definition_index)
             actor->searching = false;
             actor->berserk = false;
             actor->group_searching = false;
-            actor->flying = (properties->flags & 2) != 0;
+            actor->flying = (properties->flags & FLAG(_character_general_flying_bit)) != 0;
             actor->arrived = false;
             actor->blind = false;
             actor->deaf = false;
@@ -3968,8 +3969,8 @@ static __forceinline bool actors_place_set_override(
     actor->persistent_movement.persistent_movement_distance = distance;
     actor->persistent_movement.persistent_movement_ticks = ticks;
     unsigned long enabled_bits = enabled;
-    actor->flags = (actor->flags & ~8UL) | (_rotl(enabled_bits, 5) & 8UL);
-    actor->flags = (actor->flags & ~32UL) | (_rotl(enabled_bits, 5) & 32UL);
+    actor->flags = (actor->flags & ~FLAG(_actor_control_stuck_bit)) | (_rotl(enabled_bits, 5) & 8UL);
+    actor->flags = (actor->flags & ~FLAG(_actor_control_persistent_movement_override_valid_bit)) | (_rotl(enabled_bits, 5) & 32UL);
     return true;
 }
 static __forceinline long actors_place_inventory_weapon(long unit_index, short inventory_index)
@@ -4033,8 +4034,8 @@ long actor_place(long character_definition_index, short squad_index, short fire_
         bool initially_asleep = false;
         bool force_airborne = false;
         short movement_mode = starting_location->initial_movement_mode;
-        if (squad) initially_asleep = (squad->flags & 8) != 0;
-        if (general->flags & 1) {
+        if (squad) initially_asleep = (squad->flags & FLAG(_squad_braindead_bit)) != 0;
+        if (general->flags & FLAG(_character_general_swarm_bit)) {
             swarm_index = swarm_place(character_definition_index, starting_location, flags);
         } else {
             if (starting_location->giant_index != -1) {
@@ -4283,7 +4284,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                     if (_real_random(TLS_RANDOM_SEED, __FILE__, __FUNCTION__, __LINE__) > chance) actor->equipment_use_flags |= 1 << drop->use_when;
                 }
             }
-            if (actor->unit_index != -1 && (starting_location->flags & 8)) object_set_hidden(actor->unit_index, true);
+            if (actor->unit_index != -1 && (starting_location->flags & FLAG(_actor_starting_location_initially_hidden_bit))) object_set_hidden(actor->unit_index, true);
             if (actor->unit_index != -1 && (general->flags & (1 << _character_general_hero_bit))) actor_set_mission_critical(actor_index, character_definition_index);
             if (actor->unit_index != -1 && actor->shield_vitality > 0.0f && actor_test_movement_type(actor_index, 139)) actor->armored = true;
             if (unit_index != -1) simulation_action_actor_create(unit_index);

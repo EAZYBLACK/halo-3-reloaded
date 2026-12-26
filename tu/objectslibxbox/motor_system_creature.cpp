@@ -57,17 +57,17 @@ static __forceinline void motor_system_creature_input_initialize_dead(s_characte
 static __forceinline void object_set_desired_velocities(
     long object_index, const real_vector3d *translational_velocity, const real_vector3d *angular_velocity, bool force_active)
 {
-    object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 4096);
+    object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_creature);
     if (translational_velocity)
         object->translational_velocity = *translational_velocity;
     havok_object_set_velocities(object_index, translational_velocity, angular_velocity, force_active);
 }
 static __forceinline bool motor_system_creature_velocities_unknown(long object_index)
 {
-    creature_datum *creature = (creature_datum *)object_get_and_verify_type(object_index, 4096);
+    creature_datum *creature = (creature_datum *)object_get_and_verify_type(object_index, _object_mask_creature);
     bool result = false;
-    if (!test_bit(creature->object.damage_flags, 2)) {
-        if (test_bit(creature->creature.flags, 5) || test_bit((creature->creature.flags >> 4) & 0xfff, 0))
+    if (!test_bit(creature->object.damage_flags, _object_dead_bit)) {
+        if (test_bit(creature->creature.flags, _creature_airborne_bit) || test_bit((creature->creature.flags >> 4) & 0xfff, 0))
             result = true;
     }
     return result;
@@ -76,14 +76,14 @@ static __forceinline bool motor_system_creature_velocities_unknown(long object_i
 bool motor_system_creature_physics_update(long creature_index, s_character_physics_update_input_datum *physics_input,
     s_character_physics_update_output_datum *physics_output)
 {
-    creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, 4096);
+    creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, _object_mask_creature);
     _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
     const c_animation_manager *animation_manager = (const c_animation_manager *)object_header_block_get(creature,
         &creature->object.animation);
     real_point3d origin;
     real_vector3d linear_velocity;
     object_get_origin(creature_index, &origin);
-    if (test_bit(definition->physics.flags, 5))
+    if (test_bit(definition->physics.flags, s_character_physics_definition::_not_physical_bit))
         linear_velocity = creature->object.translational_velocity;
     else
         object_get_velocities(creature_index, &linear_velocity, 0);
@@ -104,7 +104,7 @@ bool motor_system_creature_physics_update(long creature_index, s_character_physi
     switch (creature->creature.physics.get_mode()) {
     case c_character_physics_component::_mode_ground:
         character_physics_update_input_datum_initialize_ground(physics_input, component, false, false,
-            test_bit(creature->creature.flags, 6), 0.0f, 0.0f);
+            test_bit(creature->creature.flags, _creature_effected_by_phantom_this_tick_bit), 0.0f, 0.0f);
         break;
     case c_character_physics_component::_mode_flying:
         character_physics_update_input_datum_initialize_flying(creature_index, physics_input, component,
@@ -145,21 +145,21 @@ bool motor_system_creature_physics_update(long creature_index, s_character_physi
 // @address 0x117f60 ?motor_system_creature_move@@YA_NJPAUs_character_physics_move_output_datum@@@Z
 bool motor_system_creature_move(long creature_index, s_character_physics_move_output_datum *physics_output)
 {
-    creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, 4096);
+    creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, _object_mask_creature);
     bool result = false;
     _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
     if (creature->object.havok_component_index != -1) {
         c_havok_component *havok_component = datum_get_typed<c_havok_component>(g_havok_component_data,
             creature->object.havok_component_index);
-        if (havok_component_is_active(havok_component) || !test_bit(creature->object.physics_flags, 7)) {
+        if (havok_component_is_active(havok_component) || !test_bit(creature->object.physics_flags, _object_connected_to_physics_bit)) {
             real_point3d origin;
             object_get_origin(creature_index, &origin);
             s_character_physics_move_input_datum input;
             character_physics_move_input_datum_initialize(&input, &creature->creature.physics, &definition->physics,
                 creature_index,
-                creature->object.havok_component_index, test_bit(creature->object.physics_flags, 9),
-                    test_bit(creature->creature.flags, 5), false, false, false,
-                test_bit(definition->physics.flags, 3), false, false, &origin, &creature->object.up,
+                creature->object.havok_component_index, test_bit(creature->object.physics_flags, _object_at_rest_bit),
+                    test_bit(creature->creature.flags, _creature_airborne_bit), false, false, false,
+                test_bit(definition->physics.flags, s_character_physics_definition::_climb_any_surface_bit), false, false, &origin, &creature->object.up,
                     &creature->object.forward, &creature->creature.control_data.throttle);
             switch (creature->creature.physics.m_mode) {
             case c_character_physics_component::_mode_flying: motor_system_creature_move_input_initialize_flying(&input,
@@ -171,11 +171,11 @@ bool motor_system_creature_move(long creature_index, s_character_physics_move_ou
             creature->creature.physics.move(physics_output, &input);
             unsigned long output_flags = physics_output->flags;
             if (test_bit(output_flags,
-                2)) creature->object.physics_flags |= FLAG(_object_accepted_local_physics_bit); else creature->object.physics_flags &= ~FLAG(_object_accepted_local_physics_bit);
-            if (test_bit(~output_flags, 0)) creature->creature.flags |= FLAG(_creature_contact_with_ground_bit); else creature->creature.flags &= ~FLAG(_creature_contact_with_ground_bit);
+                s_character_physics_move_output_datum::_localized_physics_accepted_bit)) creature->object.physics_flags |= FLAG(_object_accepted_local_physics_bit); else creature->object.physics_flags &= ~FLAG(_object_accepted_local_physics_bit);
+            if (test_bit(~output_flags, s_character_physics_move_output_datum::_no_contact_with_ground_bit)) creature->creature.flags |= FLAG(_creature_contact_with_ground_bit); else creature->creature.flags &= ~FLAG(_creature_contact_with_ground_bit);
             result = true;
         }
-        if (test_bit(definition->physics.flags, 5)) creature->object.physics_flags &= ~FLAG(_object_at_rest_bit);
+        if (test_bit(definition->physics.flags, s_character_physics_definition::_not_physical_bit)) creature->object.physics_flags &= ~FLAG(_object_at_rest_bit);
     }
     return result;
 }

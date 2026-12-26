@@ -69,7 +69,7 @@ long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *p
         } while (per_type < scenario->machines.count);
     }
 
-    iterator.begin(128, 0);
+    iterator.begin(_object_mask_machine, 0);
     if (iterator.next()) {
         do {
             object_datum *datum = iterator.get_datum();
@@ -98,7 +98,7 @@ long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *p
         } while (per_type < scenario->crates.count);
     }
 
-    iterator.begin(0x400, 0);
+    iterator.begin(_object_mask_crate, 0);
     if (iterator.next()) {
         short limit = total;
         do {
@@ -131,7 +131,7 @@ long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *p
         } while (per_type < scenario->giants.count);
     }
 
-    iterator.begin(0x1000, 0);
+    iterator.begin(_object_mask_giant, 0);
     if (iterator.next()) {
         short limit = total;
         do {

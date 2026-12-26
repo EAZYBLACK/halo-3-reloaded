@@ -103,7 +103,7 @@ void c_dead_camera::set_target(long target)
 				return;
 			}
 			long object_index = record->damage_owner_object_index;
-			if (object_try_and_get_and_verify_type(object_index, 0xffffffff) != 0)
+			if (object_try_and_get_and_verify_type(object_index, _object_mask_all) != 0)
 				this->m_killer_object_index = object_index;
 		}
 	}
@@ -204,7 +204,7 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 			} while (current != -1);
 		}
 		object_get_center_of_mass(root, &command->safe_position);
-		command->flags = command->flags | 0x400;
+		command->flags = command->flags | FLAG(_observer_command_has_safe_position_bit);
 	}
 	float &time = this->m_timer;
 	time = time + dt;

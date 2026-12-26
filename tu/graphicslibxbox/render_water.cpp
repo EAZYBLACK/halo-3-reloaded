@@ -96,6 +96,7 @@ long g_water_new_interaction_event_count = 0;
 #include "render/structure_renderer.h"
 #include "rasterizer/xenon/xenon_matrix.h"
 #include "sky_atm/sky_atm_parameters_types.h"
+#include "visibility/visible_items_types.h"
 
 real_vector4d g_player_window_constants;
 
@@ -964,7 +965,7 @@ void c_water_renderer::render_cluster_parts(e_entry_point entry_point, long)
         unsigned short sorted_index = (unsigned short)g_water_render_structure_part_indices[part_list_index];
 #endif
         s_render_cluster_part *part = &g_render_structure_globals.render_cluster_parts[sorted_index];
-        if ((part->flags & 3) != 0)
+        if ((part->flags & (FLAG(_visible_item_lit_bit) | FLAG(_visible_item_shadow_casting_bit))) != 0)
         {
             long bsp_index = part->cluster_reference.bsp_index;
             const scenario_structure_bsp_reference *scenario_bsp = (const scenario_structure_bsp_reference *)tag_block_get_element_with_size(
@@ -1234,7 +1235,7 @@ void c_water_renderer::render_water_part(const s_render_geometry *render_geometr
     const s_part *part = &((const s_part *)mesh->parts.address)[part_index];
     const unsigned short *first_indices = (const unsigned short *)mesh->water_indices_start.address;
 
-    if (!(part->flags & 8) || materials[part->render_method_index].render_method.index == -1) {
+    if (!(part->flags & FLAG(_part_is_water_surface)) || materials[part->render_method_index].render_method.index == -1) {
         return;
     }
 
@@ -1388,7 +1389,7 @@ void c_water_renderer::ripple_apply()
     c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_none);
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)56);
     c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
-    c_rasterizer::clear(15, 0, one, 0);
+    c_rasterizer::clear(c_rasterizer::_clear_target, 0, one, 0);
     c_rasterizer::set_vertex_stream(&g_water_ripple_globals.vertex_buffer);
     c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_albedo);
     const render_camera *camera = &c_player_view::get_global_player_view()->rasterizer_camera;

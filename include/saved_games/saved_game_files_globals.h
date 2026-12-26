@@ -8,6 +8,13 @@
 #include "interface/game_tag_parser.h"
 #include "interface/user_interface_error_manager.h"
 
+// bits of s_saved_game_files_globals::flags
+enum e_saved_game_flags
+{
+    _last_game_film_saved_by_user_bit = 0,
+    k_saved_game_flags_count
+};
+
 struct s_saved_game_files_globals
 {
     long flags;

@@ -376,7 +376,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
                 m_keyboard_task->set_title_text(title_prompt.m_string);
                 m_keyboard_task->set_description_text(title_help.m_string);
                 m_keyboard_task->set_maximum_input_characters(16);
-                m_keyboard_task->set_character_flags(0x4000);
+                m_keyboard_task->set_character_flags(FLAG(_virtual_keyboard_highlight_initial_text_bit));
                 if (overlapped_task_start_internal(m_keyboard_task, "..\\interface\\gui_screens\\director\\gui_screen_take_screenshot.cpp", 313))
                     m_state = _take_screenshot_state_getting_title;
             }
@@ -419,7 +419,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
                 m_keyboard_task->set_title_text(description_prompt.m_string);
                 m_keyboard_task->set_description_text(description_help.m_string);
                 m_keyboard_task->set_maximum_input_characters(128);
-                m_keyboard_task->set_character_flags(0x4000);
+                m_keyboard_task->set_character_flags(FLAG(_virtual_keyboard_highlight_initial_text_bit));
                 if (overlapped_task_start_internal(m_keyboard_task, "..\\interface\\gui_screens\\director\\gui_screen_take_screenshot.cpp", 379))
                     m_state = _take_screenshot_state_getting_description;
             }

@@ -84,7 +84,7 @@ void stationary_steering_control(long actor_index, long unit_index, real_vector2
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     real_vector3d direction;
-    if (actor->flags & 2)
+    if (actor->flags & FLAG(_actor_control_moving_forced_by_aiming_bit))
     {
         direction = actor->moving_forced_aim_direction;
         direction.k = 0.0f;
@@ -103,7 +103,7 @@ void stationary_steering_control(long actor_index, long unit_index, real_vector2
 
 static __forceinline bool actor_moving_giant_scarab_unit_pathfinding_is_attached(long unit_index)
 {
-    return (((unit_datum *)object_header_get(unit_index)->datum)->unit.ai_flags & 1) != 0;
+    return (((unit_datum *)object_header_get(unit_index)->datum)->unit.ai_flags & FLAG(_unit_ai_pathfinding_attached_bit)) != 0;
 }
 
 // @address 0xd6920 ?actor_move_calculate_giant_scarab_movement@@YA?AW4e_movement_result@@JJPATreal_vector3d@@00F@Z
@@ -152,7 +152,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
     real_vector3d desired_facing = facing;
     if (properties != NULL && scarab_properties != NULL)
     {
-        if ((actor->flags & 1) == 0)
+        if ((actor->flags & FLAG(_actor_control_moving_bit)) == 0)
         {
             stationary_steering_control(actor_index, unit_index, &facing.xy, &desired_facing);
         }
@@ -200,7 +200,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                 }
             }
             threshold = properties->ai_sideslip_distance;
-            bool slowing = (actor->flags & 2) != 0;
+            bool slowing = (actor->flags & FLAG(_actor_control_moving_forced_by_aiming_bit)) != 0;
             if (slowing && dist > properties->ai_pathfinding_radius)
             {
                 float limit = actor->hovering_turn.last_mode == 0 ? scarab_properties->snap_forward_angle_max : scarab_properties->snap_forward_angle;

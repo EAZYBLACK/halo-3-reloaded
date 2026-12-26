@@ -5,6 +5,13 @@
 #include "cache/restricted_memory_regions.h"
 #include "math/real_math_types.h"
 
+enum e_recycling_object_flag_bits
+{
+    _recycling_object_waiting = 0,
+    _recycling_object_onscreen,
+    _recycling_object_active_only
+};
+
 class c_recycling_tolerance_flags
 {
 public:

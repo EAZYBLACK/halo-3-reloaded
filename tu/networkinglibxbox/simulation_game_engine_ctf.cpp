@@ -1924,7 +1924,7 @@ bool c_simulation_ctf_engine_globals_definition::entity_update_encode(bool initi
     SYMBOL_PAD(1799)
     bool result = false;
     long index;
-    if (global_update_encode(update_mask & 63, update_mask_written, (const s_game_engine_state_data *)state, packet, must_leave_space_bits + 6))
+    if (global_update_encode(update_mask & k_simulation_game_engine_update_mask, update_mask_written, (const s_game_engine_state_data *)state, packet, must_leave_space_bits + 6))
     {
         c_entity_update_encode_helper helper;
         if (helper.make_room_for_update(packet, must_leave_space_bits, 6, 6, update_mask & 0xfc0))
@@ -2001,7 +2001,7 @@ bool c_simulation_ctf_engine_globals_definition::entity_update_decode(
         {
             success = (success && defensive_team >= 0) ? (defensive_team < 8) : 0;
         }
-        mask = decoded_mask | 0x40;
+        mask = decoded_mask | FLAG(_simulation_ctf_update_defensive_team_bit);
     }
     else
     {

@@ -299,7 +299,7 @@ void task_update_group_state(short objective_index, short task_index)
             cumulative_fractions[state_index] /= (float)actor_count;
         }
     }
-    if (!(record->behavior_state.flags & 1) && cumulative_fractions[7] > 0.0f && !all_actors_changed)
+    if (!(record->behavior_state.flags & FLAG(_group_behavior_combat_started_bit)) && cumulative_fractions[7] > 0.0f && !all_actors_changed)
         record->behavior_state.flags |= FLAG(_group_behavior_combat_started_bit);
     c_clump_behavior_state *group = &record->behavior_state;
     short new_state = group_state_update(group, state_fractions, cumulative_fractions);
@@ -854,7 +854,7 @@ bool decide_tasks_priority_group(short objective_index, short root_task_index, s
         s_task_info *task_info = &info[task_index];
         if (objective_task_test_activation(objective_index, task_index, task_info, true, NULL) && !task_info->broken)
         {
-            if (task->filter_type > 0 && ((unsigned short)task->filter_flags & 1U))
+            if (task->filter_type > 0 && ((unsigned short)task->filter_flags & FLAG(_objective_filter_exclusive_bit)))
             {
                 s_task_record *record = &g_tasks_records[(short)(
         ((s_objective_datum *)g_objectives_data->data)[(unsigned short)objective_index].first_task_record_index + task_index)];
@@ -1233,7 +1233,7 @@ bool find_assignment(short objective_index, short first_task_index, short task_c
                         valid_task = false;
                     else if (task->maximum_count > 0 && info->original_number + current_count + squad->current_non_swarm_count > task->maximum_count)
                     {
-                        if (task->filter_type == _objective_filter_leader && ((unsigned short)task->filter_flags & 1U) &&
+                        if (task->filter_type == _objective_filter_leader && ((unsigned short)task->filter_flags & FLAG(_objective_filter_exclusive_bit)) &&
                             squad->highest_rank > info->highest_rank && current_count + squad->current_non_swarm_count <= task->maximum_count)
                             valid_task = true;
                         else
@@ -1968,7 +1968,7 @@ short ai_task_count(long ai_index)
 namespace {
 static __forceinline bool task_has_vehicle_filter(const s_task *task)
 {
-    bool result = (task->filter_flags & 1) != 0;
+    bool result = (task->filter_flags & FLAG(_objective_filter_exclusive_bit)) != 0;
     return result;
 }
 }
@@ -2147,7 +2147,7 @@ extern "C" bool test_vehicle_filter(long squad_index,s_task *task,void *task_inf
   if(vehicle==-1) {
    if(already_part_this_task) match=actor->squad_limbo;
   } else {
-   object_datum *object=(object_datum *)object_get_and_verify_type(vehicle,2);
+   object_datum *object=(object_datum *)object_get_and_verify_type(vehicle,_object_mask_vehicle);
    vehicle_definition *definition=(vehicle_definition *)tag_get('vehi',object->definition);
    if(definition->ai_properties.count>0) {
     object_ai_properties *properties=(object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties,0,sizeof(object_ai_properties));
@@ -2201,10 +2201,10 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
    result=highest_rank==-1 || squad->highest_rank<highest_rank;
    break;
   case _objective_filter_sighted_player:
-   result=(squad->flags & 8)!=0;
+   result=(squad->flags & FLAG(_squad_runtime_sighted_player_bit))!=0;
    break;
   case _objective_filter_sighted_enemy:
-   result=(squad->flags & 16)!=0;
+   result=(squad->flags & FLAG(_squad_runtime_sighted_enemy_bit))!=0;
    break;
   case _objective_filter_strength_above_25:
    result=squad->current_strength_fraction>AI_SQUAD_HEALTH_THRESHOLD;
@@ -2256,8 +2256,8 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
       break;
      case _objective_filter_arbiter:
       if(actor->unit_index!=-1) {
-       object_datum *object=(object_datum *)object_get_and_verify_type(actor->unit_index,8195);
-       vehicle_definition *definition=(vehicle_definition *)tag_get('unit',object->definition);
+       object_datum *object=(object_datum *)object_get_and_verify_type(actor->unit_index,_object_mask_unit);
+       _object_definition *definition=(_object_definition *)tag_get('unit',object->definition);
        if(definition->ai_properties.count>0) {
         object_ai_properties *properties=(object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties,0,sizeof(object_ai_properties));
         match=properties->type_name==_string_id_global__arbiter;
@@ -2314,8 +2314,8 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
       long weapon=actor_get_weapon(iterator.index);
       break_on_match=true;
       if(weapon!=-1) {
-       object_datum *object=(object_datum *)object_get_and_verify_type(weapon,4);
-       vehicle_definition *definition=(vehicle_definition *)tag_get('weap',object->definition);
+       object_datum *object=(object_datum *)object_get_and_verify_type(weapon,_object_mask_weapon);
+       _object_definition *definition=(_object_definition *)tag_get('weap',object->definition);
        if(definition->ai_properties.count>0) {
         object_ai_properties *properties=(object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties,0,sizeof(object_ai_properties));
         match=properties->type_name==_string_id_global__sniper;

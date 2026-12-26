@@ -213,15 +213,15 @@ extern "C" void tag_resource_cache_controller_stagnate_deferred_resources(
 extern "C" void io_result_update_from_page(c_io_result *out_result, c_tag_resource_page_datum resource_page)
 {
   s_tag_resource_page_datum *p = resource_page.m_resource_datum;
-  bool b1 = (p->m_flags & 4) != 0 || (p->m_flags & 2) != 0;
+  bool b1 = (p->m_flags & FLAG(_tag_resource_page_failed_checksum_bit)) != 0 || (p->m_flags & FLAG(_tag_resource_page_failed_to_read_bit)) != 0;
   if (b1) {
    bool b2 = p->m_reservation >= 3;
    if (b2) {
     out_result->set_fail_boat();
-    if ((p->m_flags & 2) != 0) {
+    if ((p->m_flags & FLAG(_tag_resource_page_failed_to_read_bit)) != 0) {
       out_result->set_disk_failure();
     }
-    if ((p->m_flags & 4) != 0) {
+    if ((p->m_flags & FLAG(_tag_resource_page_failed_checksum_bit)) != 0) {
       out_result->set_checksum_failure();
     }
    }
@@ -266,7 +266,7 @@ static __forceinline void median_of_three(unsigned __int64 *first, unsigned __in
 namespace {
 static __forceinline bool page_should_actually_prefetch(const s_tag_resource_page_datum *page)
 {
-    return page->m_reservation == _tag_resource_page_unused && (page->m_flags & 8) != 0;
+    return page->m_reservation == _tag_resource_page_unused && (page->m_flags & FLAG(_tag_resource_page_should_prefetch_bit)) != 0;
 }
 }
 
@@ -414,7 +414,7 @@ extern "C" void tag_resource_page_table_try_to_buyback_memory_from_optional_page
             unsigned int handle = iterator.get_index();
             c_tag_resource_cache_file_location_handler *allocator = table->m_resource_location_handler;
             s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_resource_page_data->data)[(unsigned short)handle];
-            if (!page_is_always_locked(page) && (page->m_flags & 1) != 0)
+            if (!page_is_always_locked(page) && (page->m_flags & FLAG(_tag_resource_page_allocated_bit)) != 0)
             {
                 tag_resource_page_table_flush_page_data(table, handle);
                 long size = allocator->get_location_memory_size(handle);
@@ -451,11 +451,11 @@ extern "C" void tag_resource_page_table_flush_page_data_no_notification(c_tag_re
 {
     long index = handle & 0xffff;
     s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_resource_page_data->data)[index];
-    if (((s_tag_resource_page_datum *)table->m_resource_page_data->data)[index].m_flags & 8)
+    if (((s_tag_resource_page_datum *)table->m_resource_page_data->data)[index].m_flags & FLAG(_tag_resource_page_should_prefetch_bit))
     {
         page->m_flags &= ~FLAG(_tag_resource_page_should_prefetch_bit);
     }
-    if (page->m_flags & 1)
+    if (page->m_flags & FLAG(_tag_resource_page_allocated_bit))
     {
         lruv_block_delete(table->m_resource_page_lruv_cache.m_lruv_cache, handle, false);
         page->m_flags &= ~FLAG(_tag_resource_page_allocated_bit);

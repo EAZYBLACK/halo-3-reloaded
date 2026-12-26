@@ -61,6 +61,7 @@
 #include "structures/structure_portal_reference_types.h"
 #include "objects/object_header_access.h"
 #include "effects/effect_deterministic_types.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 
 
 // @flags /TP /O2
@@ -81,6 +82,12 @@ static const long k_device_function_not_fully_open = 581;
 struct s_data_array;
 
 
+// bits of scenario_device_group::flags
+enum
+{
+    _scenario_device_group_can_change_only_once_bit = 0
+};
+
 struct scenario_device_group {
     char name[32];
     float initial_value;
@@ -96,16 +103,6 @@ struct s_device_groups_data_publisher
 };
 
 
-// bits of s_scenario_device_datum::flags
-enum
-{
-    _scenario_device_initially_open_bit = 0,
-    _scenario_device_initially_off_bit,
-    _scenario_device_changes_only_once_bit,
-    _scenario_device_position_reversed_bit,
-    _scenario_device_not_usable_bit,
-    SCENARIO_DEVICE_DATUM_FLAGS
-};
 
 struct s_scenario_device_datum {
     short power_group_index;
@@ -171,7 +168,7 @@ void devices_initialize_for_new_map(void)
     for (long i = 0; i < scenario->device_groups.count; ++i) {
         scenario_device_group *element = TAG_BLOCK_GET_ELEMENT(&scenario->device_groups, i, scenario_device_group);
         unsigned short flags = 0;
-        if (element->flags & 1)
+        if (element->flags & FLAG(_scenario_device_group_can_change_only_once_bit))
             flags = FLAG(_device_group_can_change_only_once_bit);
         devices_datum_new_with_value(element->initial_value, flags);
     }
@@ -185,13 +182,13 @@ void device_unplace(long device_index)
 {
     _device_datum *device = (_device_datum *)object_header_get(device_index)->datum;
     if (device->power_group_index != -1) {
-        if (datum_get<device_group_datum>(g_device_groups_data, device->power_group_index)->flags & 4)
+        if (datum_get<device_group_datum>(g_device_groups_data, device->power_group_index)->flags & FLAG(_device_group_runtime_bit))
             datum_delete(g_device_groups_data, device->power_group_index);
     }
     long position_group_index = device->position_group_index;
     device->power_group_index = -1;
     if (position_group_index != -1) {
-        if (datum_get<device_group_datum>(g_device_groups_data, position_group_index)->flags & 4)
+        if (datum_get<device_group_datum>(g_device_groups_data, position_group_index)->flags & FLAG(_device_group_runtime_bit))
             datum_delete(g_device_groups_data, position_group_index);
     }
     device->position_group_index = -1;
@@ -226,7 +223,7 @@ long device_group_get_from_scenario_index(short scenario_device_group_index)
     if (scenario_device_group_index >= 0 && scenario_device_group_index < global_scenario_get()->device_groups.count) {
         group_index = datum_absolute_index_to_index(g_device_groups_data, scenario_device_group_index);
         device_group_datum *group = datum_get<device_group_datum>(g_device_groups_data, group_index);
-        if (group->flags & 4)
+        if (group->flags & FLAG(_device_group_runtime_bit))
             group_index = -1;
     }
     return group_index;
@@ -238,7 +235,7 @@ bool device_compute_activation(long device_index, const s_game_cluster_bit_vecto
     bool result = false;
     if (device_index != -1) {
         _device_datum *device = (_device_datum *)object_header_get(device_index)->datum;
-        if (device->device_flags & 128) {
+        if (device->device_flags & FLAG(_device_force_update_bit)) {
             *out_active = true;
             result = true;
         }
@@ -274,7 +271,7 @@ void device_group_change_only_once_more_set(long device_group_index, bool change
         group->flags &= ~FLAG(_device_group_changed_once_bit);
 
         c_object_iterator<_device_datum> iterator;
-        iterator.begin(0x190, 0);
+        iterator.begin(_object_mask_device, 0);
         while (iterator.next()) {
             _device_datum *device = iterator.get_datum();
             if (device->power_group_index == device_group_index)
@@ -295,7 +292,7 @@ void device_set_power(long device_index, float power)
         device->power = power;
         object_wake(device_index);
         device_group_set_desired_value(device_index, device->power_group_index, power);
-        simulation_action_object_update(device_index, 0x10000);
+        simulation_action_object_update(device_index, FLAG(_simulation_device_update_power_bit));
     }
 }
 
@@ -330,7 +327,7 @@ void device_group_set_actual_value(long device_group_index, float value)
         group->desired_value = value;
 
         c_object_iterator<_device_datum> iterator;
-        iterator.begin(0x190, 0);
+        iterator.begin(_object_mask_device, 0);
         while (iterator.next()) {
             long device_index = iterator.get_index();
             _device_datum *device = iterator.get_datum();
@@ -339,14 +336,14 @@ void device_group_set_actual_value(long device_group_index, float value)
                 device->power = value;
                 device->power_velocity = 0.0f;
                 object_wake(device_index);
-                simulation_action_object_update(device_index, 0x10000);
+                simulation_action_object_update(device_index, FLAG(_simulation_device_update_power_bit));
             }
             if (device->position_group_index == device_group_index) {
                 device_set_animation_changed(device_index);
                 device->position = value;
                 device->position_velocity = 0.0f;
                 object_wake(device_index);
-                simulation_action_object_update(device_index, 0x4000);
+                simulation_action_object_update(device_index, FLAG(_simulation_device_update_position_bit));
             }
         }
     }
@@ -483,7 +480,7 @@ bool device_set_overlay_track(long device_index, long animation_name)
     bool result = false;
     if (device_index != -1)
     {
-        _device_datum *state = (_device_datum *)object_try_and_get_and_verify_type(device_index, 400);
+        _device_datum *state = (_device_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_device);
         if (state != 0 && (unsigned short)devices_device_get(device_index)->animation.offset != 0xffff)
         {
             unsigned char ok;
@@ -519,10 +516,11 @@ bool device_setup_position_animation_channel(long device_index, long animation_n
         _device_datum *device = devices_device_get(device_index);
         void *manager = devices_device_block_get(device_index, &device->animation);
         success = ((c_animation_manager *)manager)->setup_animation_channel_by_name(
-            (c_animation_channel *)&device->position_channel, animation_name, 64);
+            (c_animation_channel *)&device->position_channel, animation_name, FLAG(_animation_playback_force_subframe_interpolation));
         if (!success)
             success = ((c_animation_manager *)manager)
-                          ->setup_animation_channel_by_parallel_impulse((c_animation_channel *)&device->position_channel, 226, 226, animation_name, 64);
+                          ->setup_animation_channel_by_parallel_impulse((c_animation_channel *)&device->position_channel, 226, 226, animation_name,
+                              FLAG(_animation_playback_force_subframe_interpolation));
         object_wake(device_index);
     }
     return success;
@@ -537,11 +535,11 @@ bool device_setup_power_and_overlay_track_animation_channel(long device_index, l
         _device_datum *device = devices_device_get(device_index);
         void *manager = devices_device_block_get(device_index, &device->animation);
         success = ((c_animation_manager *)manager)->setup_animation_channel_by_name(
-            (c_animation_channel *)&device->power_and_overlay_track_channel, animation_name, 64);
+            (c_animation_channel *)&device->power_and_overlay_track_channel, animation_name, FLAG(_animation_playback_force_subframe_interpolation));
         if (!success)
             success = ((c_animation_manager *)manager)
                           ->setup_animation_channel_by_parallel_impulse(
-                              (c_animation_channel *)&device->power_and_overlay_track_channel, 226, 226, animation_name, 64);
+                              (c_animation_channel *)&device->power_and_overlay_track_channel, 226, 226, animation_name, FLAG(_animation_playback_force_subframe_interpolation));
         object_wake(device_index);
     }
     return success;
@@ -663,7 +661,7 @@ extern "C" bool device_set_position_track(long device_index, long animation_name
     bool result = false;
     if (device_index != -1)
     {
-        _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, 400);
+        _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_device);
         if (device)
         {
             _object_definition *definition = (_object_definition *)tag_get(0, device->definition);
@@ -682,7 +680,7 @@ extern "C" bool device_set_position_track(long device_index, long animation_name
                         matrix4x3_rotation_from_vectors(&original, &device->forward, &device->up);
                         original.position = device->relative_position;
                         real_matrix4x3 desired = original;
-                        if (device->device_flags & 8)
+                        if (device->device_flags & FLAG(_device_animation_using_position_track))
                         {
                             c_animation_id animation_id = device->position_channel.m_animation_id;
                             float frame = device->position_channel.m_frame_position * devices_position_track_frames_to_seconds;
@@ -874,9 +872,9 @@ void device_touched(long device_index, long unit_index)
 
 static __forceinline bool devices_control_allow_interaction(long device_index, const real_point3d *point, const real_vector3d *vector)
 {
-    control_datum *control = (control_datum *)object_try_and_get_and_verify_type(device_index, 0x100);
+    control_datum *control = (control_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_control);
     bool result = true;
-    if (control && !(control->control_flags & 1))
+    if (control && !(control->control_flags & FLAG(_control_usable_from_both_sides_bit)))
     {
         object_marker marker;
         if (internal_object_get_markers_by_string_id(device_index, 151, &marker, 1, false) == 1 &&
@@ -902,9 +900,9 @@ static __forceinline bool devices_groups_allow_interaction(long device_index)
         result = true;
         device_group_datum *position_group = devices_group_get(device->position_group_index);
         device_group_datum *power_group = devices_group_get(device->power_group_index);
-        if ((position_group->flags & 1) && (position_group->flags & 2))
+        if ((position_group->flags & FLAG(_device_group_can_change_only_once_bit)) && (position_group->flags & FLAG(_device_group_changed_once_bit)))
             result = false;
-        if (device->device_flags & 2)
+        if (device->device_flags & FLAG(_device_not_usable_bit))
             result = false;
         if (power_group->desired_value != 1.0f)
             result = false;
@@ -979,7 +977,7 @@ extern "C" void device_update_portals(long object_index)
     machine_definition *definition = (machine_definition *)tag_get(0, device->definition);
     bool active = false;
     if (device->position_group_index != -1) {
-        bool present = ((device->device_flags & 0x100) != 0 &&
+        bool present = ((device->device_flags & FLAG(_device_can_move_bit)) != 0 &&
                            datum_get<device_group_datum>(g_device_groups_data, device->position_group_index)->desired_value != 0.0f) ||
             device->position != 0.0f;
         active = present;
@@ -999,18 +997,19 @@ void device_place(long device_index, s_scenario_device *actual_scenario_device)
     _device_datum *device = (_device_datum *)object_header_get(device_index)->datum;
     s_scenario_device_datum *properties = &actual_scenario_device->device;
     if (properties->power_group_index == -1)
-        device->power_group_index = device_group_new((properties->flags & 2) ? 0.0f : 1.0f, 4);
+        device->power_group_index = device_group_new((properties->flags & FLAG(_scenario_device_initially_off_bit)) ? 0.0f : 1.0f, FLAG(_device_group_runtime_bit));
     else
         device->power_group_index = device_group_get_from_scenario_index(properties->power_group_index);
     if (properties->position_group_index == -1)
-        device->position_group_index = device_group_new((properties->flags & 1) ? 1.0f : 0.0f, 4 | ((properties->flags >> _scenario_device_changes_only_once_bit) & 1));
+        device->position_group_index = device_group_new((properties->flags & FLAG(_scenario_device_initially_open_bit)) ? 1.0f :
+            0.0f, FLAG(_device_group_runtime_bit) | ((properties->flags >> _scenario_device_changes_only_once_bit) & 1));
     else
         device->position_group_index = device_group_get_from_scenario_index(properties->position_group_index);
     device->power = datum_get<device_group_datum>(g_device_groups_data, device->power_group_index)->desired_value;
     device->position = datum_get<device_group_datum>(g_device_groups_data, device->position_group_index)->desired_value;
-    if (properties->flags & 8)
+    if (properties->flags & FLAG(_scenario_device_position_reversed_bit))
         device->device_flags |= FLAG(_device_position_reversed_bit);
-    if (properties->flags & 0x10)
+    if (properties->flags & FLAG(_scenario_device_not_usable_bit))
         device->device_flags |= FLAG(_device_not_usable_bit);
     device_setup_position_animation_channel(device_index, 132);
     device_setup_power_and_overlay_track_animation_channel(device_index, 133);
@@ -1057,19 +1056,19 @@ bool device_group_set_desired_value(long device_index, long device_group_index, 
     }
     if (changed) {
         c_object_iterator<_device_datum> iterator;
-        iterator.begin(0x190, 0);
+        iterator.begin(_object_mask_device, 0);
         while (iterator.next()) {
             _device_datum *device = iterator.get_datum();
             long object_index = iterator.get_index();
             device_definition *definition =
                 (device_definition *)tag_get(0, device->definition_index);
             if (device->power_group_index == device_group_index) {
-                simulation_action_object_update(object_index, 0x20000);
+                simulation_action_object_update(object_index, FLAG(_simulation_device_update_power_group_power_bit));
                 device_effect_new(object_index, desired_value > 0.0f ? definition->repowered_effect.index : definition->depowered_effect.index);
                 object_wake(object_index);
             }
             if (device->position_group_index == device_group_index) {
-                simulation_action_object_update(object_index, 0x8000);
+                simulation_action_object_update(object_index, FLAG(_simulation_device_update_position_group_position_bit));
                 object_wake(object_index);
             }
         }
@@ -1144,7 +1143,7 @@ bool machine_update(long machine_index)
                     device->position_channel.set_frame_position_from_playback_ratio(0.0f);
                 }
             }
-            simulation_action_object_update(machine_index, 0x4000);
+            simulation_action_object_update(machine_index, FLAG(_simulation_device_update_position_bit));
             device_set_animation_changed(machine_index);
             if (has_animation)
                 device->position_channel.update_to_playback_ratio(device->position, animation_manager, object_animation_callback, machine_index);
@@ -1164,7 +1163,7 @@ bool machine_update(long machine_index)
             if (radius < devices_position_track_epsilon)
                 radius = device->bounding_sphere_radius;
             long object_indices[16];
-            long count = objects_in_sphere(1, 3, &device->location, &device->bounding_sphere_center, radius, object_indices, 16);
+            long count = objects_in_sphere(1, _object_mask_unit_non_giant, &device->location, &device->bounding_sphere_center, radius, object_indices, 16);
             door_tested = machine_door_test_object(machine_index, object_indices, (short)count);
             if (door_tested)
             {
@@ -1197,7 +1196,7 @@ bool machine_update(long machine_index)
         }
     }
 
-    bool node_matrices_changed = (device->device_flags & 4) != 0;
+    bool node_matrices_changed = (device->device_flags & FLAG(_device_animation_changed_bit)) != 0;
     if (node_matrices_changed)
     {
         result = true;
@@ -1219,7 +1218,7 @@ bool machine_update(long machine_index)
     if (requires_motion)
     {
         havok_object_keyframed_rigid_bodies_to_node_transforms(machine_index, false);
-        device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 0x40);
+        device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | FLAG(_machine_in_motion_bit));
         result = true;
         object_set_requires_motion(machine_index);
     }
@@ -1264,9 +1263,9 @@ bool device_compute_function_value(long device_index, long function, long functi
     case k_device_function_position_velocity:
         if (device->position_velocity != 0.0f)
         {
-            if ((device->device_flags & 8))
+            if ((device->device_flags & FLAG(_device_animation_using_position_track)))
             {
-                if (!(device->device_flags & 32) && fabsf(device->position_track.cruise_velocity) >= 0.0001f)
+                if (!(device->device_flags & FLAG(_device_position_track_animation_complete)) && fabsf(device->position_track.cruise_velocity) >= 0.0001f)
                     value = fabsf(device->position_velocity) / fabsf(device->position_track.cruise_velocity);
             }
             else if (fabsf(definition->powered_position_transition_time) >= 0.0001f)
@@ -1285,7 +1284,7 @@ bool device_compute_function_value(long device_index, long function, long functi
                 || (machine->machine_flags.get_unsafe() & FLAG(_machine_one_sided_for_player_bit))
                 || (machine->machine_flags.get_unsafe() & FLAG(_machine_ignores_player_bit)))
                 value = 1.0f;
-            if ((group->flags & 1) != 0 && (group->flags & 2) != 0)
+            if ((group->flags & FLAG(_device_group_can_change_only_once_bit)) != 0 && (group->flags & FLAG(_device_group_changed_once_bit)) != 0)
                 value = 1.0f;
             if (machine->position == 1.0f || (machine->machine_flags.get_unsafe() & FLAG(_machine_never_appears_locked_bit)))
                 value = 0.0f;

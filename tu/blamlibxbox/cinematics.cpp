@@ -312,7 +312,7 @@ static __forceinline void cinematics1_projectiles_delete_all()
 {
     if (!cinematics1_game_is_playback()) {
         c_object_iterator<projectile_datum> iterator;
-        iterator.begin(32, 0);
+        iterator.begin(_object_mask_projectile, 0);
         while (iterator.next()) {
             object_delete(iterator.get_index());
         }
@@ -604,7 +604,7 @@ extern "C" long cinematic_object_try_and_get_by_index(long cinematic_object_inde
         s_cinematic_scene *list = (s_cinematic_scene *)tag_get('cisc', scene_index);
         if (cinematic_object_index >= 0 && cinematic_object_index < list->objects.count) {
             s_scene_object *entry = &((s_scene_object *)list->objects.address)[cinematic_object_index];
-            if ((entry->flags & 1) != 0) {
+            if ((entry->flags & FLAG(_scene_object_flags_not_created_dynamically)) != 0) {
                 short name_index = scenario_object_name_index_from_string((scenario *)global_scenario, entry->name);
                 if (name_index >= 0 && name_index < 0x800)
                     return ((long *)g_object_name_list)[name_index];
@@ -1509,7 +1509,7 @@ extern "C" void cinematic_update(void)
             s_sound_globals_definition *options = game_globals->sound_globals.count() != 0 ? game_globals->sound_globals.begin() : 0;
             sound_classes *classes =
                 (sound_classes *)tag_get('sncl', options->sound_classes_reference.index);
-            if (!(classes->classes[class_index].external_flags & 1)) {
+            if (!(classes->classes[class_index].external_flags & FLAG(_sound_class_plays_during_pause_bit))) {
                 sound_class_set_gain_by_index(class_index, real_gain_to_decibels(gain), 0.0f, _sound_class_gain_modifier_skip_cinematic);
                 game_globals = global_game_globals;
             }

@@ -38,7 +38,7 @@ bool crate_new(long crate_index, object_placement_data *placement_data, bool *ou
     if (placement_data->definition_index != -1)
     {
         crate_definition *definition = TAG_GET('bloc', crate_definition, placement_data->definition_index);
-        if (definition->flags & 1)
+        if (definition->flags & FLAG(_crate_definition_does_not_block_aoe_bit))
             crates_flags_set(&crate->flags, _crate_does_not_block_aoe_bit, true);
         if (definition->flags & 2)
         {

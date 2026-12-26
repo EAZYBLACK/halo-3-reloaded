@@ -43,6 +43,12 @@ enum e_animation_playback_flag_bits
     _animation_playback_acceleration_screen_bit
 };
 
+// the usual ways to play an animation: over and over, or once through
+const unsigned long k_animation_playback_looping_flags = FLAG(_animation_playback_autoplay_bit) | FLAG(_animation_playback_loop_bit) |
+    FLAG(_animation_playback_allow_random_start) | FLAG(_animation_playback_allow_random_speed) | FLAG(_animation_playback_allow_random_variation);
+const unsigned long k_animation_playback_once_flags = FLAG(_animation_playback_autoplay_bit) |
+    FLAG(_animation_playback_allow_random_start) | FLAG(_animation_playback_allow_random_speed) | FLAG(_animation_playback_allow_random_variation);
+
 enum e_animation_graph_location {
     _animation_graph_unknown_location,
     _animation_graph_action,

@@ -133,12 +133,12 @@ __forceinline void c_hold_watcher::check_action(long input_user_index, const pla
     }
     if (m_current_interaction_type == 1 || m_current_interaction_type == 3 || m_current_interaction_type == 4 || m_current_interaction_type == 5 || m_current_interaction_type == 8)
     {
-        if (action->action_flags & 0x8)
+        if (action->action_flags & FLAG(_player_action_primary_release_bit))
             m_primary_hold_fails++;
     }
     if (m_current_interaction_type == 1)
     {
-        if (action->action_flags & 0x80)
+        if (action->action_flags & FLAG(_player_action_secondary_release_bit))
             m_secondary_hold_fails++;
     }
 }
@@ -155,7 +155,7 @@ void player_training_examine_action(long player_index, struct player_action cons
         memcpy(&entry_data->current_action, action, sizeof(player_action));
         if (player->unit_index != NONE)
         {
-            unit_datum *unit = ((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003));
+            unit_datum *unit = ((unit_datum *)object_get_and_verify_type(player->unit_index, _object_mask_unit));
             if (unit->unit.parent_seat_index == NONE && action->desired_weapon_set.weapon_indices[0] != NONE &&
                 action->desired_weapon_set.weapon_indices[0] != unit->unit.desired_weapon_set.weapon_indices[0])
             {
@@ -322,22 +322,22 @@ static __forceinline long player_training_inventory_weapon(long unit_index, shor
 static __forceinline long player_training_primary_weapon(const long &unit_index)
 {
     return player_training_inventory_weapon(unit_index, ((unit_datum *)object_get_and_verify_type(unit_index,
-        0x2003))->unit.current_weapon_index);
+        _object_mask_unit))->unit.current_weapon_index);
 }
 static __forceinline long player_training_secondary_weapon(const long &unit_index)
 {
     return player_training_inventory_weapon(unit_index, ((unit_datum *)object_get_and_verify_type(unit_index,
-        0x2003))->unit.current_weapon_set.weapon_indices[1]);
+        _object_mask_unit))->unit.current_weapon_set.weapon_indices[1]);
 }
 static __forceinline long player_training_primary_weapon_value(long unit_index)
 {
     return player_training_inventory_weapon(unit_index, ((unit_datum *)object_get_and_verify_type(unit_index,
-        0x2003))->unit.current_weapon_index);
+        _object_mask_unit))->unit.current_weapon_index);
 }
 static __forceinline long player_training_secondary_weapon_value(long unit_index)
 {
     return player_training_inventory_weapon(unit_index, ((unit_datum *)object_get_and_verify_type(unit_index,
-        0x2003))->unit.current_weapon_set.weapon_indices[1]);
+        _object_mask_unit))->unit.current_weapon_set.weapon_indices[1]);
 }
 static __forceinline float player_training_target_distance_squared(const real_point3d *a, const real_point3d *b)
 {
@@ -357,14 +357,14 @@ bool training_is_triggerable(long input_user_index, long training_index)
     s_chud_globals_definition *definition = (s_chud_globals_definition *)chud_globals;
     if (definition && training_index >= 0 && training_index < definition->player_training_data.count)
         entry = &((s_player_training_entry_data *)definition->player_training_data.address)[training_index];
-    if (player_index != NONE && entry && entry->display_string && !((entry->flags & 1) && tls_game_globals()->options.game_mode == 2))
+    if (player_index != NONE && entry && entry->display_string && !((entry->flags & FLAG(_player_training_not_in_multiplayer_bit)) && tls_game_globals()->options.game_mode == 2))
     {
         long absolute_player_index = datum_index_to_absolute_index(player_index);
         player_datum *player = player_get(player_index);
         long output_user_index = player_get_first_output_user(player_index);
         if (player->unit_index != NONE)
         {
-            unit_datum *unit = ((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003));
+            unit_datum *unit = ((unit_datum *)object_get_and_verify_type(player->unit_index, _object_mask_unit));
             bool enemies_nearby = false;
             if (output_user_index != NONE)
             {
@@ -414,7 +414,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
             case _player_training_unzoom:
                 {
                     if (player_training_get_completion_count(input_user_index, _player_training_zoom) == 0
-                        && ((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003))->unit.current_zoom_level != NONE)
+                        && ((unit_datum *)object_get_and_verify_type(player->unit_index, _object_mask_unit))->unit.current_zoom_level != NONE)
                         result = true;
                 }
                 break;
@@ -433,7 +433,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                     long parent_index = unit->object.parent_object_index;
                     if (parent_index != NONE && unit->unit.parent_seat_index != NONE)
                     {
-                        unit_datum *parent = ((unit_datum *)object_get_and_verify_type(parent_index, 0x2003));
+                        unit_datum *parent = ((unit_datum *)object_get_and_verify_type(parent_index, _object_mask_unit));
                         vehicle_definition *vehicle =
                             (vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(parent->object.definition_index)]
                                 .definition;
@@ -448,7 +448,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                             iterator.passenger_seat_index = NONE;
                             iterator.unit_index = parent_index;
                             iterator.next_child_index = ((unit_datum *)object_get_and_verify_type(absolute_parent_index,
-                                0x2003))->object.first_child_object_index;
+                                _object_mask_unit))->object.first_child_object_index;
                             while (unit_passenger_iterator_next(&iterator))
                             {
                                 if (iterator.passenger_seat_index != NONE && iterator.passenger_unit_index != player->unit_index
@@ -489,7 +489,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                     const long &unit_index = player->unit_index;
                     if (unit->unit.parent_seat_index == NONE && player_training_secondary_weapon(unit_index) == NONE
                         && (((unit_datum *)object_get_and_verify_type(player->unit_index,
-                            0x2003))->unit.equipment_object_index != NONE || player_training_is_active(input_user_index, training_index)))
+                            _object_mask_unit))->unit.equipment_object_index != NONE || player_training_is_active(input_user_index, training_index)))
                         result = true;
                 }
                 break;
@@ -611,7 +611,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
             case _player_training_enter_vehicle_hold:
                 if (user->hold_watcher.action_type() == 5 && user->hold_watcher.hold_ticks() >= 3)
                 {
-                    unit_datum *vehicle = (unit_datum *)object_try_and_get_and_verify_type(user->hold_watcher.object_index(), 2);
+                    unit_datum *vehicle = (unit_datum *)object_try_and_get_and_verify_type(user->hold_watcher.object_index(), _object_mask_vehicle);
                     if (vehicle &&
                         ((vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(vehicle->object.definition_index)]
                                 .definition)
@@ -620,14 +620,14 @@ bool training_is_triggerable(long input_user_index, long training_index)
                 }
                 break;
             case _player_training_weapon_swap_hold:
-                if (user->hold_watcher.action_type() == 1 && ((user->hold_watcher.action_count() & 1) ||
-                    (user->hold_watcher.action_count() & 2))
+                if (user->hold_watcher.action_type() == 1 && ((user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_primary_add_bit)) ||
+                    (user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_primary_swap_bit)))
                     && user->hold_watcher.hold_ticks() >= 3)
                     result = true;
                 break;
             case _player_training_dual_wield_hold:
-                if (user->hold_watcher.action_type() == 1 && ((user->hold_watcher.action_count() & 4) ||
-                    (user->hold_watcher.action_count() & 8))
+                if (user->hold_watcher.action_type() == 1 && ((user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_secondary_add_bit)) ||
+                    (user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_secondary_swap_bit)))
                     && user->hold_watcher.secondary_hold_ticks() >= 3)
                     result = true;
                 break;
@@ -639,7 +639,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
 
 static __forceinline short unit_get_zoom_level(long unit_index)
 {
-    return ((unit_datum *)object_get_and_verify_type(unit_index, 0x2003))->unit.current_zoom_level;
+    return ((unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit))->unit.current_zoom_level;
 }
 
 // @address 0x235eb8 ?training_is_satisfied@@YA_NJJ@Z
@@ -656,7 +656,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
         player_datum *player = player_get(player_index);
         if (player->unit_index != NONE)
         {
-            unit_datum *unit = ((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003));
+            unit_datum *unit = ((unit_datum *)object_get_and_verify_type(player->unit_index, _object_mask_unit));
             switch (training_index)
             {
             case _player_training_vehicle_look_stick:
@@ -732,7 +732,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 {
                     if (!user->move_stick.initialized)
                     {
-                        user->move_stick.initial_origin = ((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003))->object.relative_position;
+                        user->move_stick.initial_origin = ((unit_datum *)object_get_and_verify_type(player->unit_index, _object_mask_unit))->object.relative_position;
                         user->move_stick.initialized = true;
                     }
                     else
@@ -795,35 +795,35 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 }
                 break;
             case _player_training_flashlight:
-                if ((user->current_action.control_flags & 4) != 0 || (bool)(_rotl(unit->unit.unit_flags, 32 - _unit_integrated_light_on_bit) & 1))
+                if ((user->current_action.control_flags & FLAG(_unit_control_vision_mode_bit)) != 0 || (bool)(_rotl(unit->unit.unit_flags, 32 - _unit_integrated_light_on_bit) & 1))
                 {
                     result = true;
                     user->scripted_training &= ~FLAG(_scripted_training_flashlight_bit);
                 }
                 break;
             case _player_training_crouch:
-                if ((user->current_action.control_flags & 1) != 0)
+                if ((user->current_action.control_flags & FLAG(_unit_control_crouch_modifier_bit)) != 0)
                 {
                     result = true;
                     user->scripted_training &= ~FLAG(_scripted_training_crouch_bit);
                 }
                 break;
             case _player_training_stealth:
-                if ((user->current_action.control_flags & 4) != 0)
+                if ((user->current_action.control_flags & FLAG(_unit_control_vision_mode_bit)) != 0)
                 {
                     result = true;
                     user->scripted_training &= ~FLAG(_scripted_training_stealth_bit);
                 }
                 break;
             case _player_training_equipment:
-                if ((user->current_action.control_flags & 16) != 0)
+                if ((user->current_action.control_flags & FLAG(_unit_control_use_equipment_bit)) != 0)
                 {
                     result = true;
                     user->scripted_training &= ~FLAG(_scripted_training_equipment_bit);
                 }
                 break;
             case _player_training_jump:
-                if ((user->current_action.control_flags & 2) != 0)
+                if ((user->current_action.control_flags & FLAG(_unit_control_jump_bit)) != 0)
                 {
                     result = true;
                     user->scripted_training &= ~FLAG(_scripted_training_jump_bit);
@@ -885,7 +885,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     weapon_build_weapon_interface_state(player_training_primary_weapon(player->unit_index), &state);
                     if (state.magazine_count > 0 && state.magazines[0].rounds_loaded_maximum != 0
                         && state.magazines[0].rounds_loaded < state.magazines[0].rounds_loaded_maximum
-                        && (unit->unit.control_flags & 0x20000000) != 0)
+                        && (unit->unit.control_flags & FLAG(_unit_control_reload_primary_bit)) != 0)
                         result = true;
                 }
                 break;
@@ -896,16 +896,16 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     weapon_build_weapon_interface_state(player_training_secondary_weapon(player->unit_index), &state);
                     if (state.magazine_count > 0 && state.magazines[0].rounds_loaded_maximum != 0
                         && state.magazines[0].rounds_loaded < state.magazines[0].rounds_loaded_maximum
-                        && (unit->unit.control_flags & 0x40000000) != 0)
+                        && (unit->unit.control_flags & FLAG(_unit_control_reload_secondary_bit)) != 0)
                         result = true;
                 }
                 break;
             case _player_training_fire_both_weapons:
-                if ((user->current_action.control_flags & 0x800000) != 0)
+                if ((user->current_action.control_flags & FLAG(_unit_control_secondary_weapon_primary_trigger_bit)) != 0)
                     result = true;
                 break;
             case _player_training_ghost_guns:
-                if ((user->current_action.control_flags & 0x40000) != 0)
+                if ((user->current_action.control_flags & FLAG(_unit_control_primary_weapon_primary_trigger_bit)) != 0)
                     result = true;
                 break;
             case _player_training_banshee_trick:
@@ -913,24 +913,24 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     result = true;
                 break;
             case _player_training_banshee_bomb:
-                if ((user->current_action.control_flags & 0x80000000) != 0)
+                if ((user->current_action.control_flags & FLAG(_unit_control_tertiary_weapon_bit)) != 0)
                     result = true;
                 break;
             case _player_training_warthog_slide:
-                if ((user->current_action.control_flags & 0x4000) != 0)
+                if ((user->current_action.control_flags & FLAG(_unit_control_e_brake_bit)) != 0)
                     result = true;
                 break;
             case _player_training_banshee_boost:
             case _player_training_ghost_boost:
-                if ((user->current_action.control_flags & 0x800) != 0)
+                if ((user->current_action.control_flags & FLAG(_unit_control_boost_bit)) != 0)
                     result = true;
                 break;
             case _player_training_low_shields_take_cover:
-                if ((bool)(_rotl(((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003))->object.damage_flags, 32 - _object_shield_charging_bit) & 1))
+                if ((bool)(_rotl(((unit_datum *)object_get_and_verify_type(player->unit_index, _object_mask_unit))->object.damage_flags, 32 - _object_shield_charging_bit) & 1))
                     result = true;
                 break;
             case _player_training_shields_recharging_take_cover:
-                if (((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003))->object.shield_vitality >= 0.9999f)
+                if (((unit_datum *)object_get_and_verify_type(player->unit_index, _object_mask_unit))->object.shield_vitality >= 0.9999f)
                     result = true;
                 break;
             case _player_training_activate_device_hold:
@@ -943,15 +943,17 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 break;
             case _player_training_weapon_swap_hold:
                 if (user->hold_watcher.action_type() == 1
-                    && ((user->hold_watcher.action_count() & 1) != 0 || (user->hold_watcher.action_count() & 2) != 0)
+                    && ((user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_primary_add_bit)) != 0 ||
+                        (user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_primary_swap_bit)) != 0)
                     && user->hold_watcher.hold_ticks() >= 3
-                    && (user->current_action.action_flags & 2) != 0)
+                    && (user->current_action.action_flags & FLAG(_player_action_primary_held_bit)) != 0)
                     result = true;
                 break;
             case _player_training_dual_wield_hold:
                 if (user->hold_watcher.action_type() == 1
-                    && ((user->hold_watcher.action_count() & 4) != 0 || (user->hold_watcher.action_count() & 8) != 0)
-                    && (user->current_action.action_flags & 32) != 0)
+                    && ((user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_secondary_add_bit)) != 0 ||
+                        (user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_secondary_swap_bit)) != 0)
+                    && (user->current_action.action_flags & FLAG(_player_action_secondary_held_bit)) != 0)
                     result = true;
                 break;
             }
@@ -994,12 +996,12 @@ bool increment_training_completion(long training_index, struct s_player_training
 // @address 0x236a68 ?unit_in_driving_seat@@YA_NJJ_N@Z
 bool unit_in_driving_seat(long unit_index, long desired_vehicle_type, bool any_valid_vehicle_type)
 {
-    unit_datum *unit = ((unit_datum *)object_get_and_verify_type(unit_index, 0x2003));
+    unit_datum *unit = ((unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit));
     bool result = false;
     if (unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE
         && ((1 << object_get_type(unit->object.parent_object_index)) & _object_mask_vehicle) != 0)
     {
-        unit_datum *parent = ((unit_datum *)object_get_and_verify_type(unit->object.parent_object_index, 2));
+        unit_datum *parent = ((unit_datum *)object_get_and_verify_type(unit->object.parent_object_index, _object_mask_vehicle));
         vehicle_definition *definition =
             (vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(parent->object.definition_index)].definition;
         unit_seat *seat = &definition->seats[unit->unit.parent_seat_index];

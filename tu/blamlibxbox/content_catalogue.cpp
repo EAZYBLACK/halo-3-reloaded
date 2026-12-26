@@ -304,7 +304,7 @@ void c_content_catalogue::dispose()
     m_enumeration_metadata_task = -1;
     m_enumeration_metadata_complete.set(0);
     if (m_content_item_data_array) {
-        if (!(m_content_item_data_array->flags & 2))
+        if (!(m_content_item_data_array->flags & FLAG(_data_array_disconnected_bit)))
             data_disconnect(m_content_item_data_array);
         data_dispose(m_content_item_data_array);
         m_content_item_data_array = 0;
@@ -338,7 +338,7 @@ void c_content_catalogue::content_enumeration_success(_XCONTENT_DATA *xcontent_d
     // the content data was enumerated into the item array: items are built over it from the back
     m_content_item_array = (s_content_item *)xcontent_data_array;
     if (m_content_item_data_array != 0) {
-        if (!(m_content_item_data_array->flags & 2))
+        if (!(m_content_item_data_array->flags & FLAG(_data_array_disconnected_bit)))
             data_disconnect(m_content_item_data_array);
     } else {
         m_content_item_data_array = (s_data_array *)data_new_disconnected(
@@ -684,11 +684,11 @@ static __forceinline bool content_catalogue_file_references_equal(const s_file_r
 s_content_item *c_content_catalogue::content_item_try_and_get_by_file_reference(const s_file_reference *file, long *content_item_index) const
 {
     s_content_item *result = 0;
-    bool compare_paths = (file->flags & 1) == 0;
+    bool compare_paths = (file->flags & FLAG(_has_filename_bit)) == 0;
     *content_item_index = -1;
     if (content_catalogue_has_storage_device(this) && content_catalogue_enumeration_is_complete(this)) {
         char file_name[256];
-        file_reference_get_name(file, 13, file_name, sizeof(file_name));
+        file_reference_get_name(file, _name_full_mask, file_name, sizeof(file_name));
         c_content_catalogue_item_iterator iterator(m_content_item_data_array);
         while (iterator.next()) {
             s_content_item *item = iterator.get_datum();
@@ -698,13 +698,13 @@ s_content_item *c_content_catalogue::content_item_try_and_get_by_file_reference(
             if (compare_paths) {
                 // TU2: a reference that differs exactly still matches when the names match ignoring case
                 char directory_name[256];
-                file_reference_get_name(&directory, 13, directory_name, sizeof(directory_name));
+                file_reference_get_name(&directory, _name_full_mask, directory_name, sizeof(directory_name));
                 if (!content_catalogue_file_references_equal(&directory, file) &&
                     csstricmp(directory_name, file_name) != 0)
                     continue;
             } else {
                 char directory_name[256];
-                file_reference_get_name(&directory, 13, directory_name, sizeof(directory_name));
+                file_reference_get_name(&directory, _name_full_mask, directory_name, sizeof(directory_name));
                 if (::csstrnicmp((char const *)(directory_name), (char const *)(file_name),
                         csstrnlen(directory_name, sizeof(directory_name))) != 0)
                     continue;
@@ -738,14 +738,14 @@ extern "C" long content_catalogue_content_item_try_and_get_from_file_reference(c
 extern "C" void content_catalogue_content_item_delete(c_content_catalogue *catalogue, long content_item_index, bool immediate)
 {
     if (content_catalogue_has_storage_device(catalogue)) {
-        if (catalogue->m_content_item_to_delete.is_valid() && catalogue->m_content_item_to_delete.flags.test_bit(3))
+        if (catalogue->m_content_item_to_delete.is_valid() && catalogue->m_content_item_to_delete.flags.test_bit(s_content_item::_busy_bit))
             content_catalogue_block_until_finished(catalogue, &catalogue->m_content_item_to_delete, false, true);
         c_saved_game_scope_lock lock;
         if (content_catalogue_enumeration_is_complete(catalogue)) {
             s_content_item *item = content_catalogue_content_item_try_and_get_absolute(catalogue, content_item_index);
             if (item != 0) {
                 memcpy(&catalogue->m_content_item_to_delete, item, sizeof(s_content_item));
-                catalogue->m_content_item_to_delete.flags.set_bit(3, false);
+                catalogue->m_content_item_to_delete.flags.set_bit(s_content_item::_busy_bit, false);
                 content_item_delete_container(&catalogue->m_content_item_to_delete, true);
                 datum_delete(catalogue->m_content_item_data_array, content_item_index);
             }
@@ -791,7 +791,7 @@ extern "C" bool content_catalogue_content_item_is_corrupt(const c_content_catalo
     if (content_catalogue_has_storage_device(catalogue)) {
         s_content_item *item = content_catalogue_content_item_try_and_get_absolute(catalogue, content_item_index);
         if (item != 0)
-            result = item->flags.test_bit(1);
+            result = item->flags.test_bit(s_content_item::_corrupt_bit);
     }
     return result;
 }
@@ -804,7 +804,7 @@ extern "C" bool content_catalogue_content_item_is_new(const c_content_catalogue 
     if (content_catalogue_has_storage_device(catalogue)) {
         s_content_item *item = content_catalogue_content_item_try_and_get_absolute(catalogue, content_item_index);
         if (item != 0)
-            result = item->flags.test_bit(6);
+            result = item->flags.test_bit(s_content_item::_new_item_bit);
     }
     return result;
 }
@@ -1220,8 +1220,8 @@ extern "C" long content_catalogue_content_item_create(c_content_catalogue *catal
             item_index = datum_new(catalogue->m_content_item_data_array);
             if (item_index != -1) {
                 s_content_item *item = datum_get<s_content_item>(catalogue->m_content_item_data_array, item_index);
-                item->flags.set(0);
-                long creation_flags = 1 | (bind_to_profile ? 4 : 0);
+                item->flags.set(s_content_item::_valid_bit);
+                long creation_flags = FLAG(_content_create_always_bit) | (bind_to_profile ? FLAG(_content_create_bind_to_profile_bit) : 0);
                 if (!content_item_create(item, game_content_type, catalogue, display_name, extra_display_metadata_text, creation_flags, maximum_size_bytes, immediate)) {
                     datum_delete(catalogue->m_content_item_data_array, item_index);
                     item_index = -1;

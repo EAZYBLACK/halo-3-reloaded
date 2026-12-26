@@ -94,9 +94,9 @@ c_render_surface *c_render_surface_group::get_specialized_surface(c_rasterizer::
 {
     c_render_surface_group *slot = this;
     int index = 0;
-    if (slot->m_group_desc.specialization_flags & 1)
+    if (slot->m_group_desc.specialization_flags & _specialization_screen_res)
         index = c_rasterizer::g_screen_resolution;
-    if (slot->m_group_desc.specialization_flags & 2) {
+    if (slot->m_group_desc.specialization_flags & _specialization_tiled_surface) {
         int variant = c_rasterizer::g_tiling_configuration;
         if (!(D3DDevice_GetDeviceState(c_rasterizer::get_device()) & 1) && (variant == 1 || variant == 2))
             variant = 0;
@@ -113,7 +113,7 @@ c_render_surface *c_render_surface_group::get_specialized_surface(c_rasterizer::
         }
         index = index * 6 + variant;
     }
-    if (slot->m_group_desc.specialization_flags & 8) {
+    if (slot->m_group_desc.specialization_flags & _specialization_HDRformat) {
         index *= 4;
         switch (surface_context) {
         case c_rasterizer::_surface_accum_HDR:
@@ -132,7 +132,7 @@ c_render_surface *c_render_surface_group::get_specialized_surface(c_rasterizer::
             break;
         }
     }
-    if (slot->m_group_desc.specialization_flags & 0x20)
+    if (slot->m_group_desc.specialization_flags & _specialization_splitscreen_res)
         index = index * 4 + g_antialiasing_mode;
     return &slot->surfaces[index];
 }
@@ -276,7 +276,7 @@ void c_rasterizer::set_aliased_surface_as_texture(long sampler_index, e_surface 
 void c_screenshot_render_engine::init_bloom_accumulate(unsigned long color)
 {
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)30);
-    c_rasterizer::clear(15, color, 1.0f, 0);
+    c_rasterizer::clear(c_rasterizer::_clear_target, color, 1.0f, 0);
     c_rasterizer::resolve_surface((c_rasterizer::e_surface)30, 0, 0, 0, 0);
 }
 
@@ -684,7 +684,7 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
     description->surface_exp_bias = group_description->surface_exp_bias;
     description->m_resolve_exp_bias = group_description->m_resolve_exp_bias;
     description->m_multisample_type = group_description->surface_msaa;
-    description->m_texture_alias_surface = (!(group_description->specialization_flags & 32) && surface_index > 0) ? surface : group_description->m_texture_alias_surface;
+    description->m_texture_alias_surface = (!(group_description->specialization_flags & _specialization_splitscreen_res) && surface_index > 0) ? surface : group_description->m_texture_alias_surface;
     description->m_texture_alias_byte_offset = 0;
     description->m_base_EDRAM_tile_offset = group_description->surface_EDRAM_offset;
     description->m_base_hierarchical_z_EDRAM_tile_offset = group_description->surface_HiZ_offset;
@@ -693,22 +693,22 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
     long tiling_configuration = 0;
     long level = 0;
     const long flags = group_description->specialization_flags;
-    if (flags & 32)
+    if (flags & _specialization_splitscreen_res)
     {
         level = surface_index % 4;
         index = surface_index / 4;
     }
-    if (flags & 8)
+    if (flags & _specialization_HDRformat)
     {
         view = surface_index % 4;
         index = surface_index / 4;
     }
-    if (flags & 2)
+    if (flags & _specialization_tiled_surface)
     {
         tiling_configuration = index % 6;
         index = index / 6;
     }
-    if (flags & 1)
+    if (flags & _specialization_screen_res)
     {
 #if !defined(_XBOX) || defined(__clang__)
         float screen_width = (float)c_rasterizer::render_globals.k_render_resolution_x;
@@ -751,7 +751,7 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
             break;
         }
     }
-    if (flags & 32)
+    if (flags & _specialization_splitscreen_res)
     {
         switch (level)
         {
@@ -773,7 +773,7 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
             break;
         }
     }
-    if (flags & 8)
+    if (flags & _specialization_HDRformat)
     {
         // retail's switch: every view 0x18280186, unbiased, sRGB but view 2
         description->m_surface_format = 0x18280186;
@@ -784,7 +784,7 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
         description->m_surface_srgb = view != 2;
         description->texture_srgb = view != 2;
     }
-    if (flags & 2)
+    if (flags & _specialization_tiled_surface)
     {
         const s_rasterizer_tiling_settings *tiling_settings = rasterizer_xenon_main_get_tiling_settings(0, tiling_configuration);
         description->surface_width = tiling_settings->k_tiling_resolution_x;
@@ -792,13 +792,13 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
         description->m_texture_width = tiling_settings->k_render_resolution_x;
         description->m_texture_height = tiling_settings->k_render_resolution_y;
         description->m_multisample_type = tiling_settings->k_multisample_type;
-        if (!(flags & 4))
+        if (!(flags & _specialization_screen_sized_texture))
         {
             description->m_texture_width = description->surface_width;
             description->m_texture_height = description->surface_height;
         }
     }
-    if (flags & 16)
+    if (flags & _specialization_EDRAM_tile_width_aligned)
     {
         if (description->m_multisample_type == 0 || description->m_multisample_type == 1)
             description->surface_width = (description->surface_width + 79) / 80 * 80;
@@ -815,11 +815,11 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
     group->m_count_specializations = 1;
     memcpy(&group->m_group_desc, &surface_group_description, sizeof(group->m_group_desc));
     long group_flags = group->m_group_desc.specialization_flags;
-    if (group_flags & 2)
+    if (group_flags & _specialization_tiled_surface)
         group->m_count_specializations = 6;
-    if (group_flags & 8)
+    if (group_flags & _specialization_HDRformat)
         group->m_count_specializations *= 4;
-    if (group_flags & 32)
+    if (group_flags & _specialization_splitscreen_res)
         group->m_count_specializations *= 4;
     group->surfaces = &c_render_surface_group::g_surface_buffer[g_rasterizer_surface_count];
 #if !defined(_XBOX) || defined(__clang__)

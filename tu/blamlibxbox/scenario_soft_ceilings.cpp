@@ -433,7 +433,7 @@ extern "C" bool scenario_soft_ceilings_pin_camera_position(real_point3d *positio
                     &design->plane_count, triangle, position, k_ceiling_search_radius, &plane_distance))
             {
               s_scenario_soft_ceiling *ceiling = scenario_soft_ceiling_from_name(group->name);
-              if (ceiling && (ceiling->flags & 4) == 0) {
+              if (ceiling && (ceiling->flags & FLAG(_scenario_soft_ceiling_ignore_camera_bit)) == 0) {
                 real_vector3d normal;
                 float distance;
                 if (havok_calculate_sphere_vs_triangle_collision(
@@ -501,7 +501,7 @@ extern "C" void scenario_soft_ceilings_get_features(
             float distance;
             if (scenario_soft_ceiling_triangle_vs_sphere_fast_test(&design->plane_count, triangle, position, radius, &distance)) {
               s_scenario_soft_ceiling *ceiling = scenario_soft_ceiling_from_name(group->name);
-              if (ceiling && (ceiling->flags & 4) == 0)
+              if (ceiling && (ceiling->flags & FLAG(_scenario_soft_ceiling_ignore_camera_bit)) == 0)
                 scenario_soft_ceiling_triangle_features_get(features, bsp_index, triangle, position, radius, height, width);
             }
           }
@@ -591,13 +591,13 @@ extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_contact *sof
               switch (type) {
               case 0: {
                 if (ultimate_parent_is_huge_vehicle) {
-                  if (ceiling->flags & 8)
+                  if (ceiling->flags & FLAG(_scenario_soft_ceiling_ignore_huge_vehicles_bit))
                     type = -1;
                 } else if ((1 << ultimate_parent_object_type) & _object_mask_biped) {
-                  if (ceiling->flags & 1)
+                  if (ceiling->flags & FLAG(_scenario_soft_ceiling_ignore_bipeds_bit))
                     type = -1;
                 } else {
-                  if (ceiling->flags & 2)
+                  if (ceiling->flags & FLAG(_scenario_soft_ceiling_ignore_vehicles_bit))
                     type = -1;
                 }
                 break;

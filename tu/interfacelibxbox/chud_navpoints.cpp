@@ -146,7 +146,7 @@ long c_chud_navpoint_manager::determine_distanced_navpoint(long user_index)
     float closestAngle = maximumAngle;
     for (long index = 0; index < 20; index++) {
         c_chud_navpoint_manager::s_managed_navpoint *entry = &m_managed_navpoints[index];
-        if (entry->valid && ((long)entry->flags & 128) != 0) {
+        if (entry->valid && ((long)entry->flags & FLAG(_chud_navpoint_can_display_distance_bit)) != 0) {
             real_vector3d direction;
             vector_from_points3d(&cameraPosition, &entry->position_worldspace, &direction);
             normalize3d(&direction);
@@ -285,12 +285,12 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
     long player_index = player_index_from_user_index_render(user_index);
     if (tls_game_globals()->options.game_mode == 1 && !game_is_cooperative() && manager->show_arbiter_ai_navpoint) {
         long object_index = manager->cached_arbiter_unit_index;
-        if (object_index == -1 || !object_try_and_get_and_verify_type(object_index, 0x1003) || !unit_is_arbiter(object_index))
+        if (object_index == -1 || !object_try_and_get_and_verify_type(object_index, _object_mask_unit) || !unit_is_arbiter(object_index))
             manager->cached_arbiter_unit_index = -1;
         if (manager->cached_arbiter_unit_index == -1) {
             if (!g_chud_navpoint_companion_search_timer) {
                 c_object_iterator<biped_datum> objects;
-                objects.begin(1, 1);
+                objects.begin(_object_mask_biped, FLAG(_object_header_active_bit));
                 while (objects.next()) {
                     long candidate = objects.get_index();
                     if (unit_is_arbiter(candidate)) {
@@ -429,7 +429,7 @@ void c_chud_navpoint_manager::update(long user_index)
         long scan_index = 0;
         c_chud_navpoint_manager::s_managed_navpoint *scan = m_managed_navpoints;
         do {
-            if (scan->valid && ((long)scan->flags & 0x20) != 0) {
+            if (scan->valid && ((long)scan->flags & FLAG(_chud_navpoint_name_bit)) != 0) {
                 first = scan_index;
                 break;
             }
@@ -535,13 +535,13 @@ void c_chud_navpoint_manager::update(long user_index)
                 entry->scale = max_scale;
             long flags = (long)entry->flags;
             long icon;
-            if ((flags & 0x10) != 0)
+            if ((flags & FLAG(_chud_navpoint_speaking_bit)) != 0)
                 icon = 4;
-            else if ((flags & 4) != 0)
+            else if ((flags & FLAG(_chud_navpoint_firing_bit)) != 0)
                 icon = 2;
-            else if ((flags & 8) != 0)
+            else if ((flags & FLAG(_chud_navpoint_taking_damage_bit)) != 0)
                 icon = 3;
-            else if ((flags & 2) != 0)
+            else if ((flags & FLAG(_chud_navpoint_standing_by_bit)) != 0)
                 icon = 1;
             else
                 icon = -1;

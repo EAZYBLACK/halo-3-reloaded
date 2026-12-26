@@ -16,6 +16,16 @@ class c_particle_system;
 class c_particle_emitter_definition
 {
 public:
+    // bits of c_particle_emitter_definition::m_flags
+    enum e_emitter_flags
+    {
+        _emitter_can_be_gpu_bit = 0,
+        _emitter_is_cpu_bit,
+        _emitter_is_gpu_bit,
+        _emitter_becomes_gpu_when_at_rest_bit,
+        _emitter_using_black_point
+    };
+
     enum e_emission_shape
     {
         _emission_shape_sprayer = 0,
@@ -40,9 +50,9 @@ public:
         k_emission_axis_count
     };
     void initialize_particle(const c_particle_state_list *particle_states, c_particle *particle, c_particle_emitter *emitter, const c_particle_system *system) const;
-    __forceinline bool is_cpu() const { return (m_flags & 2) != 0; }
-    __forceinline bool is_gpu() const { return (m_flags & 4) != 0; }
-    __forceinline bool is_gpu_when_at_rest() const { return (m_flags & 8) != 0; }
+    __forceinline bool is_cpu() const { return (m_flags & FLAG(_emitter_is_cpu_bit)) != 0; }
+    __forceinline bool is_gpu() const { return (m_flags & FLAG(_emitter_is_gpu_bit)) != 0; }
+    __forceinline bool is_gpu_when_at_rest() const { return (m_flags & FLAG(_emitter_becomes_gpu_when_at_rest_bit)) != 0; }
     __forceinline unsigned char get_emission_shape() const { return m_emission_shape; }
     const real_point3d evaluate_emitter_offset(const c_particle_state_list *particle_states) const { return m_emitter_offset.evaluate(particle_states); }
     const real_vector3d evaluate_emitter_direction(const c_particle_state_list *particle_states) const { return m_emitter_direction.evaluate(particle_states); }

@@ -239,18 +239,20 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
             if (player)
                 player_flags |= player->player_data.client.ban_flags;
         } while (++player_index < 4);
-        if (player_flags & 8)
+        if (player_flags & FLAG(_network_banhammer_banned_from_hosting_bit))
             continue;
-        if (host_preference_mode == _host_preference_matchmaking && ((player_flags & 4) || (player_flags & 0x20) || (player_flags & 0x40)))
+        if (host_preference_mode == _host_preference_matchmaking &&
+            ((player_flags & FLAG(_network_banhammer_banned_from_hosting_in_matchmaking_bit)) ||
+            (player_flags & FLAG(_network_banhammer_bad_client_bit)) || (player_flags & FLAG(_network_banhammer_quick_disconnect_bit))))
             continue;
         peer_quality[peer_index] = peer_properties->connectivity_badness_rating;
         peer_latency[peer_index] = peer_properties->host_badness_rating;
-        if (network_owner_entry_is_pending(const_cast<c_network_session_membership *>(membership), peer_index) || (player_flags & 0x40))
+        if (network_owner_entry_is_pending(const_cast<c_network_session_membership *>(membership), peer_index) || (player_flags & FLAG(_network_banhammer_quick_disconnect_bit)))
         {
             peer_quality[peer_index] = 100;
             peer_latency[peer_index] = 100;
         }
-        else if (player_flags & 0x10)
+        else if (player_flags & FLAG(_network_banhammer_reduced_hosting_chance_bit))
         {
             peer_latency[peer_index] = 100 - (100 - peer_latency[peer_index]) * g_network_configuration.host_chance_reduction_percentage / 100;
             if (peer_latency[peer_index] > 100)

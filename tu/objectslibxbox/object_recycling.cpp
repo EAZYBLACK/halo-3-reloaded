@@ -226,12 +226,14 @@ long find_worst_object_in_group(long filter_flags,s_recycling_group *recycling_g
    s_object_header *header=object_header_get(index);
    long score=object->recycling_time;
    if(score<worst_score) {
-    if(!(object->recycling_flags & 8)) {
+    if(!(object->recycling_flags & FLAG(_object_recycling_filtered))) {
      object->m_recycling_flags.set(_object_recycling_filtered, true);
      object->m_recycling_flags.set(_object_recycling_filter_waiting, score >= current_time);
      object->m_recycling_flags.set(_object_recycling_filter_visible, ::object_visible_to_any_player(index));
     }
-    if((!(filter_flags&4) || (header->flags&FLAG(_object_header_active_bit))) && ((filter_flags&1) || !(object->recycling_flags&FLAG(_object_recycling_filter_waiting))) && ((filter_flags&2) || !(object->recycling_flags&FLAG(_object_recycling_filter_visible)))) {
+    if((!(filter_flags&FLAG(_recycling_object_active_only)) || (header->flags&FLAG(_object_header_active_bit))) &&
+        ((filter_flags&FLAG(_recycling_object_waiting)) || !(object->recycling_flags&FLAG(_object_recycling_filter_waiting))) &&
+        ((filter_flags&FLAG(_recycling_object_onscreen)) || !(object->recycling_flags&FLAG(_object_recycling_filter_visible)))) {
      worst_score=score;
      worst=index;
     }
@@ -890,11 +892,11 @@ void objects_recycling_update(e_recycling_methods method)
         } while (more);
     } else {
         c_recycling_tolerance_flags tolerance = recycling_get_tolerance_flags();
-        if (tolerance.value & 15UL) {
+        if (tolerance.value & (FLAG(_recycling_reduce_memory) | FLAG(_recycling_reduce_objects) | FLAG(_recycling_reduce_activity) | FLAG(_recycling_tolerances_critical))) {
             long released = 0;
             if (tolerance.test(_recycling_reduce_memory)) objects_compact_memory_pool();
             c_recycling_tolerance_flags pressure = recycling_get_target_flags(tolerance);
-            if (pressure.value & 15UL) {
+            if (pressure.value & (FLAG(_recycling_reduce_memory) | FLAG(_recycling_reduce_objects) | FLAG(_recycling_reduce_activity) | FLAG(_recycling_tolerances_critical))) {
             s_recycling_filter_functions *entry = g_recycling_filter_functions;
             unsigned long offset = 0;
             do {
@@ -927,7 +929,7 @@ void objects_recycling_update(e_recycling_methods method)
                 }
                 offset += sizeof(s_recycling_filter_functions);
                 ++entry;
-            } while (pressure.value & 15UL);
+            } while (pressure.value & (FLAG(_recycling_reduce_memory) | FLAG(_recycling_reduce_objects) | FLAG(_recycling_reduce_activity) | FLAG(_recycling_tolerances_critical)));
             }
         }
     }

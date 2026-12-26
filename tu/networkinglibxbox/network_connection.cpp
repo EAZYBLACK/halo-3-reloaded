@@ -153,7 +153,7 @@ e_network_read_result c_network_connection::handle_acknowledgements(
         for (long sequence_number = acknowledged_sequence_number; sequence_number > m_outgoing_window.trailing_edge(); --sequence_number)
         {
             s_connection_outgoing_packet *packet = get_outgoing_packet(sequence_number);
-            if (!(packet->flags & 1))
+            if (!(packet->flags & FLAG(_outgoing_packet_acknowledged_bit)))
             {
                 bool acknowledged_directly = false;
                 bool acknowledged;
@@ -192,13 +192,13 @@ bool c_network_connection::retire_packet(
     bool result = false;
     if (packet)
     {
-        if (packet->flags & 1)
+        if (packet->flags & FLAG(_outgoing_packet_acknowledged_bit))
         {
-            if (packet->flags & 2) *packet_event = _network_packet_event_retired;
+            if (packet->flags & FLAG(_outgoing_packet_generated_acknowledgement_event_bit)) *packet_event = _network_packet_event_retired;
             else { *packet_event = _network_packet_event_retired_acknowledged; packet->flags |= FLAG(_outgoing_packet_generated_acknowledgement_event_bit); }
             *sequence_number = number;
             *packet_size_bytes = packet->size_on_wire;
-            if (packet->flags & 32) *round_trip_msec = packet->round_trip_msec;
+            if (packet->flags & FLAG(_outgoing_packet_explicitly_acknowledged_bit)) *round_trip_msec = packet->round_trip_msec;
             else *round_trip_msec = -1;
             packet->flags |= FLAG(_outgoing_packet_delivered_bit);
         }
@@ -224,7 +224,7 @@ bool c_network_connection::retire_packet(
                 packet->flags |= FLAG(_outgoing_packet_lost_bit);
             }
         }
-        if ((packet->flags & 4) || (packet->flags & 8))
+        if ((packet->flags & FLAG(_outgoing_packet_delivered_bit)) || (packet->flags & FLAG(_outgoing_packet_lost_bit)))
         {
             result = true;
             packet->flags |= FLAG(_outgoing_packet_retired_bit);
@@ -242,7 +242,7 @@ void c_network_connection::retire_incoming_packets()
         {
             long sequence_number = m_incoming_window.oldest_sequence_number();
             s_connection_incoming_packet *packet = connection_incoming_packet(this, sequence_number);
-            if (packet->flags & 1) m_incoming_window.close(sequence_number);
+            if (packet->flags & FLAG(_incoming_packet_received_bit)) m_incoming_window.close(sequence_number);
             else break;
         }
     }
@@ -258,11 +258,11 @@ bool c_network_connection::remove_retired_packet(bool window_critical, long *__r
         if (oldest_sequence_number <= m_outgoing_retired_sequence_number)
         {
             s_connection_outgoing_packet *packet = get_outgoing_packet(oldest_sequence_number);
-            if (packet->flags & 4) retired = true;
-            else if (packet->flags & 8)
+            if (packet->flags & FLAG(_outgoing_packet_delivered_bit)) retired = true;
+            else if (packet->flags & FLAG(_outgoing_packet_lost_bit))
             {
                 if (window_critical) retired = true;
-                else if ((packet->flags & 1) && (packet->flags & 2)) retired = true;
+                else if ((packet->flags & FLAG(_outgoing_packet_acknowledged_bit)) && (packet->flags & FLAG(_outgoing_packet_generated_acknowledgement_event_bit))) retired = true;
                 else if (connection_time_since(packet->send_timestamp) >= m_current_timeout_msec + g_network_configuration.retain_lost_packets_msec) retired = true;
             }
             // match: 0x42e810: omits flags-bit-3 re-test (rlwinm+cmplwi+beq) on the fall-through edge
@@ -322,7 +322,7 @@ bool c_network_connection::write_to_packet(long packet_sequence_number, c_bitstr
             for (long sequence_number = latest_sequence_number; sequence_number > m_incoming_window.trailing_edge(); sequence_number--)
             {
                 s_connection_incoming_packet *incoming_packet = get_incoming_packet(sequence_number);
-                if (!(incoming_packet->flags & 1))
+                if (!(incoming_packet->flags & FLAG(_incoming_packet_received_bit)))
                 {
                     long packet_offset = latest_sequence_number - sequence_number;
                     bitmask |= 1 << packet_offset;
@@ -354,7 +354,7 @@ bool c_network_connection::write_to_packet(long packet_sequence_number, c_bitstr
             packet->write_bool("bit2", false);
             packet->write_integer("window-size", m_incoming_window.current_size() - 1, 7);
             for (long sequence_number = latest_sequence_number; sequence_number > m_incoming_window.trailing_edge(); sequence_number--)
-                packet->write_bool("bitmask", !(get_incoming_packet(sequence_number)->flags & 1));
+                packet->write_bool("bitmask", !(get_incoming_packet(sequence_number)->flags & FLAG(_incoming_packet_received_bit)));
         }
     }
     else
@@ -409,16 +409,16 @@ e_network_packet_event c_network_connection::get_packet_event(long *__restrict s
             packet_sequence_number < m_outgoing_window.newest_sequence_number(); packet_sequence_number++)
         {
             s_connection_outgoing_packet *packet = get_outgoing_packet(packet_sequence_number);
-            if ((packet->flags & 1) && !(packet->flags & 2))
+            if ((packet->flags & FLAG(_outgoing_packet_acknowledged_bit)) && !(packet->flags & FLAG(_outgoing_packet_generated_acknowledgement_event_bit)))
             {
                 e_network_packet_event acknowledged_event;
-                if (packet->flags & 8)
+                if (packet->flags & FLAG(_outgoing_packet_lost_bit))
                     acknowledged_event = _network_packet_event_acknowledged_after_lost;
                 else
                     acknowledged_event = _network_packet_event_acknowledged;
                 *sequence_number = packet_sequence_number;
                 *packet_size_bytes = packet->size_on_wire;
-                if (packet->flags & 32)
+                if (packet->flags & FLAG(_outgoing_packet_explicitly_acknowledged_bit))
                     *round_trip_msec = packet->round_trip_msec;
                 else
                     *round_trip_msec = -1;
@@ -440,7 +440,7 @@ void c_network_connection::notify_packet_received(long incoming_packet_sequence_
             memset(packet, 0, sizeof(*packet));
         }
         s_connection_incoming_packet *packet = get_incoming_packet(incoming_packet_sequence_number);
-        if (!(packet->flags & 1))
+        if (!(packet->flags & FLAG(_incoming_packet_received_bit)))
             packet->flags |= FLAG(_incoming_packet_received_bit);
     }
 }

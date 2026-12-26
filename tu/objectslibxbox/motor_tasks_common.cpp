@@ -58,6 +58,7 @@
 #include "units/unit_inventory_inline.h"
 #include "tag_files/string_ids.h"
 #include "units/unit_animation_types.h"
+#include "motor/state_change_flag_bits_types.h"
 
 struct ai_information_packet;
 // @address 0x3ab418 ?animation_task_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
@@ -219,13 +220,13 @@ e_motor_result unit_enter_submit(long unit_index, const c_motor_request *request
     e_action action = request->m_action;
     bool immediate = false;
     c_motor_task *task = 0;
-    if ((force || motor_task_allow(unit_index, action, 15)) &&
+    if ((force || motor_task_allow(unit_index, action, _motor_resource_mask_all)) &&
         motor_task_enter_seat_internal(unit_index, vehicle_index, seat_index, animate, action, &immediate, force))
     {
         if (immediate)
             motor_animation_unit_entry_finished(unit_index, action);
         else
-            task = motor_task_new(unit_index, _motor_resource_state, 1, 15, _motor_task_unit_enter, action);
+            task = motor_task_new(unit_index, _motor_resource_state, _motor_resource_mask_state, _motor_resource_mask_all, _motor_task_unit_enter, action);
     }
     if (task || immediate)
     {
@@ -254,11 +255,11 @@ bool unit_enter_finished(long unit_index, c_motor_task *motor_task)
 static __forceinline c_motor_task *motor_tasks_common_motor_task_exit_seat(long unit_index, e_motor_task type, e_action action, bool force)
 {
     c_motor_task *task = 0;
-    if (force || motor_task_allow(unit_index, action, 15))
+    if (force || motor_task_allow(unit_index, action, _motor_resource_mask_all))
     {
         bool exited = false;
         if (motor_animation_exit_seat_internal(unit_index, action == _action_vehicle_exit_and_detach ? 1190 : 85, &exited) && !exited)
-            task = motor_task_new(unit_index, _motor_resource_state, 1, 15, type, action);
+            task = motor_task_new(unit_index, _motor_resource_state, _motor_resource_mask_state, _motor_resource_mask_all, type, action);
     }
     return task;
 }
@@ -283,9 +284,9 @@ e_motor_result unit_exit_submit(long unit_index, const c_motor_request *request)
     if (request->m_exit.immediate)
     {
         e_motor_program program = _motor_program_none;
-        if (request->force() || motor_task_allow(unit_index, request->m_action, 1))
+        if (request->force() || motor_task_allow(unit_index, request->m_action, _motor_resource_mask_state))
         {
-            motor_task_interrupt(unit_index, 1, 0);
+            motor_task_interrupt(unit_index, _motor_resource_mask_state, 0);
             motor_animation_exit_seat_immediate(unit_index, 0, 0, false, 0, (long *)&program);
             if (object_header_get(unit_index)->object_type == _object_type_biped)
             {
@@ -409,18 +410,18 @@ e_motor_result posture_exit_submit(long unit_index, const c_motor_request *reque
         else
         {
             bool force = request->force();
-            if (force || motor_task_allow(unit_index, request->m_action, 1))
+            if (force || motor_task_allow(unit_index, request->m_action, _motor_resource_mask_state))
             {
                 c_motor_task *task = 0;
                 if (request->m_exit.attempt_idle_exit)
                 {
                     force = request->force();
                     task = motor_task_set_mode_and_state(unit_index, _motor_task_exit, request->m_action, 226, 86,
-                        k_posture_exit_interpolation_time, 15, 0, 29, force);
+                        k_posture_exit_interpolation_time, _motor_resource_mask_all, 0, k_animation_playback_once_flags, force);
                 }
                 if (!task)
                     task = motor_task_set_mode_and_state(unit_index, _motor_task_exit, request->m_action, 226, 85,
-                        k_posture_exit_interpolation_time, 15, 0, 29, request->force());
+                        k_posture_exit_interpolation_time, _motor_resource_mask_all, 0, k_animation_playback_once_flags, request->force());
                 if (task)
                 {
                     task->exit_to_standing = request->m_exit.exit_to_standing;
@@ -496,7 +497,7 @@ e_motor_result weapon_draw_submit(long unit_index, const c_motor_request *reques
     {
         result = _motor_immediate;
     }
-    else if (request->m_weapon_draw.m_immediate || motor_task_allow(unit_index, request->m_action, 15))
+    else if (request->m_weapon_draw.m_immediate || motor_task_allow(unit_index, request->m_action, _motor_resource_mask_all))
     {
         result = _motor_immediate;
         short inventory = unit_weapon_next_index(unit_index, 139, -1, 0);
@@ -529,14 +530,14 @@ e_motor_result weapon_draw_submit(long unit_index, const c_motor_request *reques
                     ::unit_animation_set_weapon(unit_index, weapon_class, weapon_type, true);
                     if (!request->m_weapon_draw.m_immediate)
                         task = motor_task_start_animation(unit_index, request->m_task, request->m_action, animation, mode,
-                            k_unit_animation_primary_weapon_only, 12, k_standard_interpolation_time, true);
+                            k_unit_animation_primary_weapon_only, _motor_resource_mask_impulse, k_standard_interpolation_time, true);
                     if (task)
                     {
                         result = _motor_persistent;
                     }
                     else if (request->m_weapon_draw.m_immediate ||
                         motor_animation_set_mode_weapons_and_state(
-                            unit_index, mode, weapon_class, weapon_type, 12, 0.0f, 2, 29, false))
+                            unit_index, mode, weapon_class, weapon_type, 12, 0.0f, FLAG(_allow_default_state), k_animation_playback_once_flags, false))
                     {
                         ::weapon_draw_event(unit_index, task, _motor_event_animation_event);
                         result = _motor_immediate;
@@ -845,11 +846,12 @@ e_motor_result unit_die_submit(long unit_index, const c_motor_request *request)
     if (object->unit.parent_seat_index != -1)
     {
         motor_animation_exit_seat_immediate(unit_index, 0, 0, false, 0, 0);
-        motor_task_interrupt(unit_index, 15, 0);
+        motor_task_interrupt(unit_index, _motor_resource_mask_all, 0);
         was_seated = true;
         if (object_type == 0)
         {
-            motor_task_set_mode_and_state(unit_index, _motor_task_default, _action_none, 226, 79, 0.0f, 1, 528, 31, true);
+            motor_task_set_mode_and_state(unit_index, _motor_task_default, _action_none, 226, 79, 0.0f, _motor_resource_mask_state,
+                FLAG(_stop_current_animation) | FLAG(_disable_transitions), k_animation_playback_looping_flags, true);
             motor_tasks_common_reset_interpolation(unit_index);
         }
     }
@@ -890,7 +892,7 @@ e_motor_result melee_task_submit(long mover_index, const c_motor_request *reques
         result = _motor_persistent;
         if (!request->m_melee.use_interpolation)
             motor_tasks_common_reset_interpolation(mover_index);
-        if (motor_tasks_common_task_conflicts(task, 1))
+        if (motor_tasks_common_task_conflicts(task, _motor_resource_mask_state))
         {
             s_object_header *header = object_header_get(mover_index);
             unit_datum *object = (unit_datum *)header->datum;
@@ -909,7 +911,7 @@ e_motor_result melee_task_submit(long mover_index, const c_motor_request *reques
 
 static __forceinline creature_datum *motor_tasks_common_creature_get(long creature_index)
 {
-    return OBJECT_GET(creature_index, creature_datum, 4096);
+    return OBJECT_GET(creature_index, creature_datum, _object_mask_creature);
 }
 
 static __forceinline c_motor_task *motor_tasks_common_motor_task_get(long object_index, long resource)
@@ -1004,7 +1006,7 @@ bool unit_exit_finished(long unit_index, c_motor_task *motor_task)
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object_get(unit_index), &object->unit.motor_state);
     long parent_object = object->object.parent_object_index;
     s_action_state *action = (s_action_state *)object_header_block_get(object_get(unit_index), &object->unit.action);
-    unsigned long immediate = action->flags & 1;
+    unsigned long immediate = action->flags & FLAG(_unit_action_vehicle_exit_to_standing_bit);
     unsigned long detach = (action->flags >> _unit_action_vehicle_exit_and_detach_bit) & 1;
     motor_animation_exit_seat_immediate(unit_index, immediate, 0, true, detach, &result);
     if (detach != 0)
@@ -1025,7 +1027,7 @@ bool unit_exit_finished(long unit_index, c_motor_task *motor_task)
 e_motor_result posture_ping_task_submit(long biped_index, const c_motor_request *request)
 {
     e_motor_result result = _motor_failed;
-    if (motor_task_allow(biped_index, request->m_action, 15))
+    if (motor_task_allow(biped_index, request->m_action, _motor_resource_mask_all))
     {
         biped_datum *object = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
         long actor = object->unit.actor_index;
@@ -1036,7 +1038,7 @@ e_motor_result posture_ping_task_submit(long biped_index, const c_motor_request 
             if (ping_type >= 3 || actor == -1 || hard_ping_allowed)
             {
                 c_motor_program_state *state = (c_motor_program_state *)((char *)object + object->unit.motor_state.offset);
-                motor_task_interrupt(biped_index, 15, 0);
+                motor_task_interrupt(biped_index, _motor_resource_mask_all, 0);
                 motor_tasks_common_posture_exit_end(biped_index);
                 state->set_program(biped_index, _motor_program_biped_ground);
                 result = motor_system_submit(biped_index, request);

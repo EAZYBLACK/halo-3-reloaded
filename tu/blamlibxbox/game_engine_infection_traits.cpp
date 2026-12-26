@@ -146,7 +146,7 @@ void c_game_engine_infection_variant::validate()
 void c_game_engine_infection_variant::encode(c_bitstream *packet) const
 {
     c_game_engine_base_variant::encode(packet);
-    packet->write_bool("infection-respawn-on-haven-move", m_flags & 1);
+    packet->write_bool("infection-respawn-on-haven-move", m_flags & FLAG(_respawn_on_haven_move_bit));
     packet->write_integer("infection-safe-havens", m_safe_havens, 2);
     packet->write_integer("infection-next-zombie", m_next_zombie, 2);
     packet->write_integer("infection-initial-zombie-count", m_initial_zombie_count, 5);
@@ -269,7 +269,7 @@ void c_game_engine_ctf_variant::set(const s_game_engine_ctf_variant_definition *
         m_sudden_death_time = sudden_death_time;
     else
         m_sudden_death_time = 0;
-    if (m_game_type == _game_type_multi_flag && (definition->flags & 1))
+    if (m_game_type == _game_type_multi_flag && (definition->flags & FLAG(_flag_at_home_to_score_bit)))
         m_flags.set(_flag_at_home_to_score_bit, true);
     else
         m_flags.set(_flag_at_home_to_score_bit, false);

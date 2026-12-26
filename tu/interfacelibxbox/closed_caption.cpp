@@ -87,7 +87,7 @@ static __forceinline void closed_caption_get_bounds(rectangle2d *bounds) {
 // @address 0x1a1160
 void closed_caption_render()
 {
-    if (!(g_closed_caption_globals.flags & 1)) return;
+    if (!(g_closed_caption_globals.flags & FLAG(s_closed_caption_globals::_caption_active_bit))) return;
     unsigned long now = g_user_interface_globals.m_current_milliseconds.peek();
     c_rasterizer_draw_string rasterizer_draw;
     c_draw_string &draw = rasterizer_draw;
@@ -111,7 +111,7 @@ void closed_caption_render()
     for (unsigned long i = 0; i < 5; ++i)
     {
         s_caption_entry *entry = &g_closed_caption_globals.entries[i];
-        if (entry->flags & 1)
+        if (entry->flags & FLAG(s_caption_entry::_caption_valid_bit))
         {
             if (overflow) { closed_caption_scroll_one_entry(); break; }
             usnzprintf(g_closed_caption_text_buffer, 128, k_closed_caption_format, entry->entry_time_milliseconds);

@@ -98,15 +98,17 @@ void c_network_channel::allocate(unsigned long flags, const char *remote_address
     connection->m_allocated = true;
     connection->m_channel_name = NULL;
     connection->reset();
-    register_base_client(49, (c_network_channel_client *)connection);
+    register_base_client(FLAG(_network_channel_client_base_client_bit) | FLAG(_network_channel_client_can_lose_connection_bit) |
+        FLAG(_network_channel_client_data_may_be_delayed_safely_bit), (c_network_channel_client *)connection);
     c_network_message_queue *queue = &m_message_queue;
     queue->reset();
     queue->m_allocated = 1;
     queue->m_channel_name = NULL;
     queue->m_message_types = message_types;
-    register_base_client(25, (c_network_channel_client *)queue);
+    register_base_client(FLAG(_network_channel_client_base_client_bit) | FLAG(_network_channel_client_wants_retired_events_bit) |
+        FLAG(_network_channel_client_can_lose_connection_bit), (c_network_channel_client *)queue);
     if (m_channel_flags & 8)
-        register_base_client(1, (c_network_channel_client *)&m_simulation_gatekeeper);
+        register_base_client(FLAG(_network_channel_client_base_client_bit), (c_network_channel_client *)&m_simulation_gatekeeper);
 }
 
 // @address 0x42eac8 ?open@c_network_channel@@QAAXPBUtransport_address@@_NK@Z
@@ -236,7 +238,7 @@ void c_network_channel::update_packet_delivery()
         if (packet_event == _network_packet_event_acknowledged)
         {
             s_client_iterator iterator;
-            iterator_begin(&iterator, 4);
+            iterator_begin(&iterator, FLAG(_network_channel_client_wants_acknowledgement_events_bit));
             while (iterator_next(&iterator))
                 iterator.client->notify_packet_acknowledged(sequence_number);
         }
@@ -246,7 +248,7 @@ void c_network_channel::update_packet_delivery()
             bool lost = packet_event == _network_packet_event_lost;
             bool delivered = !lost;
             s_client_iterator iterator;
-            iterator_begin(&iterator, 8);
+            iterator_begin(&iterator, FLAG(_network_channel_client_wants_retired_events_bit));
             while (iterator_next(&iterator))
                 iterator.client->notify_packet_retired(sequence_number, delivered);
         }
@@ -608,7 +610,7 @@ bool c_network_channel::idle()
     if (network_channel_established())
     {
         s_client_iterator iterator;
-        iterator_begin(&iterator, 16);
+        iterator_begin(&iterator, FLAG(_network_channel_client_can_lose_connection_bit));
         while (iterator_next(&iterator))
         {
             e_network_channel_closure_reason reason = _network_channel_reason_none;
@@ -636,7 +638,7 @@ bool c_network_channel::idle()
             bool urgent = false;
             if (iterator.client->has_data_to_transmit(&urgent))
             {
-                if (iterator.client_flags & 32)
+                if (iterator.client_flags & FLAG(_network_channel_client_data_may_be_delayed_safely_bit))
                     force_heartbeat = true;
                 else
                     game_data_pending = true;

@@ -87,11 +87,11 @@ void c_gui_group_widget::create_and_add_children_from_definition()
     for (long list_widget_index = 0; list_widget_index < m_definition.list_blocks.count; list_widget_index++)
     {
         s_list_widget_block *list_widget_block = &((s_list_widget_block *)m_definition.list_blocks.address)[list_widget_index];
-        bool is_submenu = (list_widget_block->override_definition.core.flags & 8) != 0;
-        if ((list_widget_block->override_definition.core.flags & 2) == 0 && list_widget_block->widget_template_reference.index != -1)
+        bool is_submenu = (list_widget_block->override_definition.core.flags & FLAG(s_list_widget_definition::_submenu_list_bit)) != 0;
+        if ((list_widget_block->override_definition.core.flags & FLAG(s_core_widget_definition::_override_flags_field_bit)) == 0 && list_widget_block->widget_template_reference.index != -1)
         {
             s_list_widget_definition *template_definition = (s_list_widget_definition *)tag_get('lst3', list_widget_block->widget_template_reference.index);
-            is_submenu |= (template_definition->core.flags & 8) != 0;
+            is_submenu |= (template_definition->core.flags & FLAG(s_list_widget_definition::_submenu_list_bit)) != 0;
         }
         if (!is_submenu)
             group_widget_create_and_add_child_list_widget(widget, list_widget_block);
@@ -133,13 +133,13 @@ bool c_gui_group_widget::contains_submenu_control_definition(long submenu_name,
         for (long index = 0; index < m_definition.list_blocks.count; ++index)
         {
             s_list_widget_block *list_widget = &((s_list_widget_block *)m_definition.list_blocks.address)[index];
-            bool is_submenu = (list_widget->override_definition.core.flags & 8) != 0;
+            bool is_submenu = (list_widget->override_definition.core.flags & FLAG(s_list_widget_definition::_submenu_list_bit)) != 0;
             s_list_widget_definition *referenced_definition = 0;
-            if ((list_widget->override_definition.core.flags & 2) == 0 && list_widget->widget_template_reference.index != -1)
+            if ((list_widget->override_definition.core.flags & FLAG(s_core_widget_definition::_override_flags_field_bit)) == 0 && list_widget->widget_template_reference.index != -1)
             {
                 s_list_widget_definition *template_definition = static_cast<s_list_widget_definition *>(
                     tag_get('lst3', list_widget->widget_template_reference.index));
-                is_submenu |= (template_definition->core.flags & 8) != 0;
+                is_submenu |= (template_definition->core.flags & FLAG(s_list_widget_definition::_submenu_list_bit)) != 0;
             }
             if (is_submenu && (list_widget->override_definition.core.widget_identifier == submenu_name ||
                 ((list_widget->override_definition.core.widget_identifier == -1 || list_widget->override_definition.core.widget_identifier == 0) &&

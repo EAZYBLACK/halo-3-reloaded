@@ -46,7 +46,7 @@ static __forceinline const e_matchmaking_search_preference *user_interface_match
     const c_generic_network_session_parameter<e_matchmaking_search_preference> *parameter)
 {
   const e_matchmaking_search_preference *result = 0;
-  if (parameter->m_flags & 1)
+  if (parameter->m_flags & FLAG(_network_session_parameter_valid_bit))
     result = &parameter->m_data;
   return result;
 }
@@ -218,7 +218,7 @@ e_matchmaking_search_preference user_interface_matchmaking_squad_get_search_pref
     long result = 0;
     if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
         const c_network_session_parameters::s_network_session_parameters_internal *membership = &session->get_session_parameters()->m_parameters;
-        if (membership->matchmaking_search_preference.m_flags & 1)
+        if (membership->matchmaking_search_preference.m_flags & FLAG(_network_session_parameter_valid_bit))
             result = *user_interface_matchmaking_search_preference_get_value(&membership->matchmaking_search_preference);
     }
     return (e_matchmaking_search_preference)result;

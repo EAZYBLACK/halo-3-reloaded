@@ -58,7 +58,7 @@ static __forceinline s_per_mesh_node_map *model_skinning_get_node_map(const s_ta
 long render_model_get_skinning_matrix_count(long render_model_index, long level_of_detail, const unsigned char *region_mesh_indices) {
     render_model_definition *render_model = (render_model_definition *)tag_get('mode', render_model_index);
     long matrix_count = 0;
-    if (render_model->flags & 4)
+    if (render_model->flags & FLAG(_render_model_force_node_maps_bit))
         matrix_count = 1;
     else
         matrix_count += render_model->nodes.count;
@@ -120,13 +120,13 @@ void render_model_build_skinning(long object_index, long render_model_index, con
     }
     s_model_skinning_matrix base_node_matrices_buffer[255];
     s_model_skinning_matrix *base_node_matrices;
-    if (render_model->flags & 4)
+    if (render_model->flags & FLAG(_render_model_force_node_maps_bit))
         base_node_matrices = base_node_matrices_buffer;
     else
         base_node_matrices = skinning->matrices;
     skinning->region_count = (unsigned short)render_model->regions.count;
     long base_node_matrix_count = render_model_build_skinning_for_base_nodes(render_model_index, node_matrices, base_node_matrices);
-    if (render_model->flags & 4) {
+    if (render_model->flags & FLAG(_render_model_force_node_maps_bit)) {
         base_node_matrix_count = 0;
         memcpy(&skinning->matrices[base_node_matrix_count], base_node_matrices, sizeof(s_model_skinning_matrix));
         base_node_matrix_count++;

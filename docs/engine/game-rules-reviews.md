@@ -14,9 +14,9 @@ One block of data holds a complete game type: which mode it is, the options shar
 
 ### Flags: taking, dropping and returning
 
-**Understood** · [`c_ctf_engine::process_player_holding_object`](../../tu/blamlibxbox/game_engine_ctf.cpp#L423)
+**Understood** · [`c_ctf_engine::process_player_holding_object`](../../tu/blamlibxbox/game_engine_ctf.cpp#L424)
 
-A capture counts when a player on foot stands in their own goal area with an enemy flag in hand. An option also asks for the team's own flag to be at home. A dropped flag goes back in two ways: a defender stands near it for the set time, and that count runs backwards when they leave, or nobody touches it until the reset time is over. It also returns when it falls out of the map. If the rules give extra time, the round does not end while a flag is carried or an enemy is close to it ([`c_ctf_engine::get_time_left_in_ticks`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1651)). In the one-sided game the defending team changes every round.
+A capture counts when a player on foot stands in their own goal area with an enemy flag in hand. An option also asks for the team's own flag to be at home. A dropped flag goes back in two ways: a defender stands near it for the set time, and that count runs backwards when they leave, or nobody touches it until the reset time is over. It also returns when it falls out of the map. If the rules give extra time, the round does not end while a flag is carried or an enemy is close to it ([`c_ctf_engine::get_time_left_in_ticks`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1653)). In the one-sided game the defending team changes every round.
 
 ### The hill
 
@@ -26,7 +26,7 @@ Points are given once a second for standing in the hill, with a bonus when no en
 
 ### The ball
 
-**Understood** · [`oddball_update_ball`](../../tu/blamlibxbox/game_engine_oddball.cpp#L635)
+**Understood** · [`oddball_update_ball`](../../tu/blamlibxbox/game_engine_oddball.cpp#L636)
 
 A carrier scores once a second. Picking the ball up starts a new second, so passing it quickly between players earns nothing. A ball that nobody carries and that is away from its start goes back after a set time, unless something is holding it. A ball that falls too far is deleted and made again. A game type can ask for one to three balls. The melee kill medal and its points are given only to a player who holds the ball.
 
@@ -38,45 +38,45 @@ Each team's VIP is remembered by player. This check runs on every step: when the
 
 ### Taking a territory
 
-**Understood** · [`update_territory`](../../tu/blamlibxbox/game_engine_territories.cpp#L1297)
+**Understood** · [`update_territory`](../../tu/blamlibxbox/game_engine_territories.cpp#L1298)
 
-Every step counts the players of each team inside each territory. With one team inside, that team's progress grows; with two players it grows a third faster, with three or more half as fast again, and further players add nothing. With two teams inside, nobody makes progress, and the progress of a team that has left falls back. Changing hands moves one point from one team to the other, so the score is the number of territories held ([`capture_territory`](../../tu/blamlibxbox/game_engine_territories.cpp#L650)). The round ends when one team holds all of them for six seconds, or when all are locked. In a one-sided game only the attackers score, and the defenders do not end the round by holding everything.
+Every step counts the players of each team inside each territory. With one team inside, that team's progress grows; with two players it grows a third faster, with three or more half as fast again, and further players add nothing. With two teams inside, nobody makes progress, and the progress of a team that has left falls back. Changing hands moves one point from one team to the other, so the score is the number of territories held ([`capture_territory`](../../tu/blamlibxbox/game_engine_territories.cpp#L651)). The round ends when one team holds all of them for six seconds, or when all are locked. In a one-sided game only the attackers score, and the defenders do not end the round by holding everything.
 
 ### The bomb
 
-**Understood** · [`c_assault_engine::update_object`](../../tu/blamlibxbox/game_engine_assault.cpp#L1044)
+**Understood** · [`c_assault_engine::update_object`](../../tu/blamlibxbox/game_engine_assault.cpp#L1047)
 
-Holding the bomb in an enemy goal area for the arming time arms it and leaves it standing there. Leaving early makes the arming count run backwards. An armed bomb cannot be picked up. Its fuse runs until it explodes, while defenders in the area count down the disarming time; if they leave, that count climbs again. The point goes to the player who planted it. The same file also holds the traits given by the three custom power-ups, which has nothing to do with Assault ([`game_get_powerup_traits`](../../tu/blamlibxbox/game_engine_assault.cpp#L759)).
+Holding the bomb in an enemy goal area for the arming time arms it and leaves it standing there. Leaving early makes the arming count run backwards. An armed bomb cannot be picked up. Its fuse runs until it explodes, while defenders in the area count down the disarming time; if they leave, that count climbs again. The point goes to the player who planted it. The same file also holds the traits given by the three custom power-ups, which has nothing to do with Assault ([`game_get_powerup_traits`](../../tu/blamlibxbox/game_engine_assault.cpp#L762)).
 
 ### Weapons and vehicles that come back
 
-**Understood** · [`c_candy_spawner::update`](../../tu/blamlibxbox/game_engine_candy_monitor.cpp#L256)
+**Understood** · [`c_candy_spawner::update`](../../tu/blamlibxbox/game_engine_candy_monitor.cpp#L258)
 
 Two lists of 512: one of places that make objects, one of objects being watched. Each entry is looked at once a second. An object's timer starts when it has been moved and lies still, or when it is destroyed, as its map entry says; it also runs when the object is gone. It is made again when the timer is over and the map's limits for that object allow it. When fewer are left than the map asks for, the timer is skipped. A dropped weapon is deleted when nobody is within three units, nobody within eight units looks at it, and its time is over. A vehicle must also be still and empty. A vehicle whose place is blocked by a character is tried again after ten seconds.
 
 ### Teleporters
 
-**Understood** · [`teleporter_area_update_players`](../../tu/blamlibxbox/game_engine_teleporters.cpp#L397)
+**Understood** · [`teleporter_area_update_players`](../../tu/blamlibxbox/game_engine_teleporters.cpp#L400)
 
-A sender picks one of the free receivers on its channel at random. A player on foot leaves at the receiver with the same speed, now pointing the way the receiver faces, and the sender then rests for a set time. A teleported player or vehicle is marked, together with what it carries, so that it does not go straight back; the mark is cleared only when it is outside every teleporter. For a player that is measured with a slightly larger border. A receiver counts as blocked when there is no room for the player there. Two functions here have misleading names: [`sandbox_engine_set_player_mode`](../../tu/blamlibxbox/game_engine_teleporters.cpp#L213) and [`sandbox_engine_reassign_cameras_to_players`](../../tu/blamlibxbox/game_engine_teleporters.cpp#L146) move a player in and out of editing in Forge.
+A sender picks one of the free receivers on its channel at random. A player on foot leaves at the receiver with the same speed, now pointing the way the receiver faces, and the sender then rests for a set time. A teleported player or vehicle is marked, together with what it carries, so that it does not go straight back; the mark is cleared only when it is outside every teleporter. For a player that is measured with a slightly larger border. A receiver counts as blocked when there is no room for the player there. Two functions here have misleading names: [`sandbox_engine_set_player_mode`](../../tu/blamlibxbox/game_engine_teleporters.cpp#L216) and [`sandbox_engine_reassign_cameras_to_players`](../../tu/blamlibxbox/game_engine_teleporters.cpp#L149) move a player in and out of editing in Forge.
 
 ### Editing in Forge
 
-**Understood** · [`c_sandbox_engine::update_player`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L2716)
+**Understood** · [`c_sandbox_engine::update_player`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L2718)
 
-Entering edit mode swaps the player's body for a Monitor and keeps the old one for later. The object pointed at is found with a line from the player's view. Only one player can hold an object, and only the machine of the player who holds it moves it; the rest follow. An object that falls far behind the point of aim jumps there. Placing something costs its price from the map's budget and must fit the limit for its kind ([`game_engine_sandbox_update_budget_quotas`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L1067)). Every change made on another machine goes to the host as a request and comes back as a change of the map.
+Entering edit mode swaps the player's body for a Monitor and keeps the old one for later. The object pointed at is found with a line from the player's view. Only one player can hold an object, and only the machine of the player who holds it moves it; the rest follow. An object that falls far behind the point of aim jumps there. Placing something costs its price from the map's budget and must fit the limit for its kind ([`game_engine_sandbox_update_budget_quotas`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L1069)). Every change made on another machine goes to the host as a request and comes back as a change of the map.
 
 ### Choosing where a player appears
 
-**Understood** · [`game_engine_find_best_player_respawn_object_index`](../../tu/blamlibxbox/game_engine_spawning.cpp#L165)
+**Understood** · [`game_engine_find_best_player_respawn_object_index`](../../tu/blamlibxbox/game_engine_spawning.cpp#L166)
 
 Collects up to 256 spawn points the player's team may use. The first spawn of a round uses the starting points together with the normal ones; if none fit, any point will do. Each gets a score from what is near it, such as enemies, teammates and objectives, and the best one with free room for a body wins. In campaign the room is not checked. The file also counts down the respawn timer, with a beep at three, two and one seconds, and hands out the starting weapons and grenades. A starting weapon the map does not know is replaced by the map's own.
 
 ### Turning an event into words, sound and medals
 
-**Understood** · [`game_engine_events_update`](../../tu/blamlibxbox/game_engine_simulation.cpp#L351)
+**Understood** · [`game_engine_events_update`](../../tu/blamlibxbox/game_engine_simulation.cpp#L357)
 
-Modes only report what happened, such as "flag taken by this player". Each report waits 0.15 seconds in a list of 64, and two kinds wait two seconds, so that several can be put in order. For each player the game's data is searched for a response that suits who they are: the one who did it, a teammate, an enemy or everyone ([`find_event_response`](../../tu/blamlibxbox/game_engine_simulation.cpp#L444)). The response gives the text, the announcer line, the sound and the medal. The file also prepares a machine that has just become the host: it recounts teams, restores the round clock, and gives waiting players at least one second before they return.
+Modes only report what happened, such as "flag taken by this player". Each report waits 0.15 seconds in a list of 64, and two kinds wait two seconds, so that several can be put in order. For each player the game's data is searched for a response that suits who they are: the one who did it, a teammate, an enemy or everyone ([`find_event_response`](../../tu/blamlibxbox/game_engine_simulation.cpp#L450)). The response gives the text, the announcer line, the sound and the medal. The file also prepares a machine that has just become the host: it recounts teams, restores the round clock, and gives waiting players at least one second before they return.
 
 ### Shared services for the modes
 
@@ -98,7 +98,7 @@ Chooses the text that says what is going on: round over, game over, the round nu
 
 ### The order of hills, goals and zones
 
-**Understood** · [`c_area_set_compare_by_order_index`](../../tu/blamlibxbox/game_engine_area_set.cpp#L49)
+**Understood** · [`c_area_set_compare_by_order_index`](../../tu/blamlibxbox/game_engine_area_set.cpp#L50)
 
 Areas of one kind are put in a fixed order: by the order number set in Forge, then by their place in the map, then by their place in the Forge map. Every machine therefore agrees which hill is next. The active area is marked on the object itself, which is how the choice reaches the other machines.
 
@@ -110,7 +110,7 @@ Finds the block that holds the game types shipped with the game and the named se
 
 ### Two script commands for multiplayer
 
-**Understood** · [`game_engine_respawn_override_timers`](../../tu/blamlibxbox/game_engine_scripting.cpp#L16)
+**Understood** · [`game_engine_respawn_override_timers`](../../tu/blamlibxbox/game_engine_scripting.cpp#L18)
 
 One brings back every waiting player of a team at once. The other gives an object to a team. Both work only on the host.
 
@@ -134,7 +134,7 @@ Checks teams, rounds, respawning, social options and map options by copying them
 
 ### Starting values for Capture the Flag
 
-**Understood** · [`c_game_engine_ctf_variant::initialize`](../../tu/blamlibxbox/game_engine_ctf_traits.cpp#L285)
+**Understood** · [`c_game_engine_ctf_variant::initialize`](../../tu/blamlibxbox/game_engine_ctf_traits.cpp#L286)
 
 Without other settings a dropped flag returns after 30 seconds, and a defender needs five. Despite its name, much of this file belongs to Oddball: reading its built-in rules and sending them over the network.
 
@@ -176,7 +176,7 @@ Two zombies at first, a point for a survivor who kills a zombie, none for infect
 
 ### Starting values for Territories
 
-**Understood** · [`c_game_engine_territories_variant::initialize`](../../tu/blamlibxbox/game_engine_territories_traits.cpp#L150)
+**Understood** · [`c_game_engine_territories_variant::initialize`](../../tu/blamlibxbox/game_engine_territories_traits.cpp#L151)
 
 One-sided, 30 seconds to capture, and a captured territory is locked. The round is extended for as long as a territory is contested, because the extra time has no limit.
 
@@ -202,7 +202,7 @@ Packs a finished game into the file format of the old Bungie service and hands i
 
 ### When an achievement may be earned
 
-**Understood** · [`game_conditions_allow_achievement`](../../tu/blamlibxbox/game_achievements.cpp#L53)
+**Understood** · [`game_conditions_allow_achievement`](../../tu/blamlibxbox/game_achievements.cpp#L54)
 
 Nothing can be earned while a film plays. Mission achievements need the campaign, and the skull ones at least Normal difficulty. The kill achievements such as Triple Kill need a ranked match without teams, and "MVP" a ranked match with teams. "Fear the Pink Mist" and "Headshot Honcho" count in the campaign as well.
 
@@ -220,15 +220,15 @@ Every effect of difficulty, such as enemy health or accuracy, is a number looked
 
 ### Campaign scoring
 
-**Understood** · [`campaign_metagame_process_kill`](../../tu/blamlibxbox/campaign_metagame.cpp#L1204)
+**Understood** · [`campaign_metagame_process_kill`](../../tu/blamlibxbox/campaign_metagame.cpp#L1210)
 
-Every kill in the campaign is kept with its style, such as a headshot or a stick, and is worth points taken from the game's data. A kill by an ally in a vehicle counts for the player who drives it. Betrayals and suicides cost points. The points for each kill are multiplied by a factor for the difficulty and the skulls ([`campaign_metagame_scenario_subtotal_multiplier_get`](../../tu/blamlibxbox/campaign_metagame.cpp#L552)). The time counts once, at the end of the mission. Going back to a checkpoint counts as a death for everybody alive, so loading a checkpoint is never free.
+Every kill in the campaign is kept with its style, such as a headshot or a stick, and is worth points taken from the game's data. A kill by an ally in a vehicle counts for the player who drives it. Betrayals and suicides cost points. The points for each kill are multiplied by a factor for the difficulty and the skulls ([`campaign_metagame_scenario_subtotal_multiplier_get`](../../tu/blamlibxbox/campaign_metagame.cpp#L556)). The time counts once, at the end of the mission. Going back to a checkpoint counts as a death for everybody alive, so loading a checkpoint is never free.
 
 ### Checkpoints
 
-**Understood** · [`game_state_save`](../../tu/blamlibxbox/game_state.cpp#L461)
+**Understood** · [`game_state_save`](../../tu/blamlibxbox/game_state.cpp#L462)
 
-A checkpoint is one plain copy of the whole game memory that matters: just under eight megabytes. It is copied first and written to disk afterwards, so the game stops only for the copy. A checksum in the header shows later whether the copy is intact. Two copies are kept. If the player dies five times in a row within eight seconds of a checkpoint, the older one is used ([`game_state_prepare_for_revert`](../../tu/blamlibxbox/game_state.cpp#L505)). The port also keeps a save on disk for resuming later, one for each number of players. It is left alone when it cannot be read while resuming or quitting. When going back fails during play, the mission starts again and that save is removed.
+A checkpoint is one plain copy of the whole game memory that matters: just under eight megabytes. It is copied first and written to disk afterwards, so the game stops only for the copy. A checksum in the header shows later whether the copy is intact. Two copies are kept. If the player dies five times in a row within eight seconds of a checkpoint, the older one is used ([`game_state_prepare_for_revert`](../../tu/blamlibxbox/game_state.cpp#L506)). The port also keeps a save on disk for resuming later, one for each number of players. It is left alone when it cannot be read while resuming or quitting. When going back fails during play, the mission starts again and that save is removed.
 
 ### Borrowing memory for a checkpoint
 

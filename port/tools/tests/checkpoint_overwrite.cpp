@@ -6,6 +6,7 @@
 #include <cstring>
 
 #define PD_EVENT(...) ((void)0)
+#define FLAG(bit) (1 << (bit))
 enum e_controller_index { player };
 struct game_options {};
 struct game_player_options {};
@@ -46,6 +47,7 @@ enum { _async_category_saved_games = 8, _async_priority_blocking_generic = 9 };
 enum { _saved_film_open_for_read, _saved_film_open_for_write };
 enum { _optional_cache_user_game_state_loading, _optional_cache_user_cant_fail_blocking };
 enum { _game_state_revert_by_scripting_bit, _game_state_revert_keep_playing_cinematic_outros_bit };
+enum { _rebuild_players_bit = 2, _disable_campaign_metagame_bit = 10 };
 enum Fault { none, missing, incompatible, mismatch, short_read, mixed_pair, bad_digest,
              no_memory, post_load_mismatch, write_error };
 Fault fault;

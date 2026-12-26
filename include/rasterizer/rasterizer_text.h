@@ -9,6 +9,17 @@
 
 namespace simple_font
 {
+// bits of simple_font_render_text::flags
+enum RenderFlags
+{
+    eHandleNone = 0,
+    eHandleTab,
+    eHandleNewline,
+    eRenderSolid = 4,
+    ePrintDown = 8,
+    eRightJustify = 16
+};
+
 extern s_font_data g_font_6x10;
 extern s_font_data g_font_4x6;
 extern s_font_data *g_fonts[2];

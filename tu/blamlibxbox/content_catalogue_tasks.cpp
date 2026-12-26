@@ -132,12 +132,12 @@ void c_content_item_overlapped_task::success(unsigned long return_result)
 {
     if (m_task_type != _content_item_task_type_create) {
         if (m_task_type == _content_item_task_type_close)
-            m_content_item->flags.set_bit(2, false);
+            m_content_item->flags.set_bit(s_content_item::_open_bit, false);
     } else {
-        m_content_item->flags.set_bit(0, true);
-        m_content_item->flags.set_bit(2, true);
+        m_content_item->flags.set_bit(s_content_item::_valid_bit, true);
+        m_content_item->flags.set_bit(s_content_item::_open_bit, true);
         if (return_result == 0x570)
-            m_content_item->flags.set_bit(1, true);
+            m_content_item->flags.set_bit(s_content_item::_corrupt_bit, true);
     }
 }
 // @address 0x30d0e0 ?failure@c_content_item_overlapped_task@@UAAXKKK@Z
@@ -167,9 +167,9 @@ void c_content_item_overlapped_task::failure(unsigned long calling_result, unsig
 void c_content_item_overlapped_task::complete()
 {
     s_content_item *content_item = m_content_item;
-    content_item->flags.set_bit(3, false);
+    content_item->flags.set_bit(s_content_item::_busy_bit, false);
     if (m_task_type == _content_item_task_type_delete)
-        content_item->flags.set(0);
+        content_item->flags.set(s_content_item::_valid_bit);
     m_task_type = _content_item_task_type_none;
     m_content_item = 0;
     reset();
@@ -194,7 +194,7 @@ unsigned long c_content_item_overlapped_task::start_content_create(void *platfor
         unsigned long result = XContentCreateEx(content_item->get_controller_index(), container_path, &content_item->content_data,
             content_flags, 0, 0, 0, *(unsigned __int64 *)content_size, platform_handle);
         if (result == 0x570)
-            m_content_item->flags.set_bit(1, true);
+            m_content_item->flags.set_bit(s_content_item::_corrupt_bit, true);
         return result;
     }
     return 0x80004005UL;

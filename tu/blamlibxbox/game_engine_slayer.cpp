@@ -160,7 +160,7 @@ void c_slayer_engine::player_killed_player(long killing_player_index, long killi
         long sticky_points = slayer_variant->m_sticky_points;
         long splatter_points = slayer_variant->m_splatter_points;
         long spree_points = slayer_variant->m_killing_spree_points;
-        if (killing_player_index != -1 && !(player->flags & 2)) {
+        if (killing_player_index != -1 && !(player->flags & FLAG(_player_left_game_bit))) {
             if (suicide) killer_score += suicide_points;
             else if (friendly_fire) {
                 killer_score += betrayal_points;

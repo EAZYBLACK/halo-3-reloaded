@@ -25,7 +25,7 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
 {
     actor_datum *actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
     actor_datum *vehicle = (actor_datum *)actor;
-    object_datum *object = (object_datum *)object_get_and_verify_type(unit_index, 8195);
+    object_datum *object = (object_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, object->definition_index);
     short turn_index = NONE;
     bool last_step = false;

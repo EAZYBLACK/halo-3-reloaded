@@ -11,6 +11,7 @@
 #include "networking/logic/logic_matchmaking_seeker_search_types.h"
 #include <stddef.h>
 #include "networking/online/online_nat_types.h"
+#include "cseries/cseries.h"
 
 enum e_network_session_matchmaking_composition_flags
 {
@@ -135,7 +136,7 @@ public:
     long m_game_type;
 public:
     __forceinline unsigned long get_initial_search_start_time() const { return m_search_start_time; }
-    __forceinline bool search_in_progress() const { return (m_flags.m_storage & 1) != 0; }
+    __forceinline bool search_in_progress() const { return (m_flags.m_storage & FLAG(_matchmaking_seeker_search_in_progress_bit)) != 0; }
     __forceinline long get_total_sessions_contacted_count() const
     {
         long count = 0;

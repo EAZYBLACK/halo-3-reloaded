@@ -706,7 +706,7 @@ bool s_depth_of_field::get_current_depth_of_field_parameters(const s_observer_de
     // match: 0x461608: pointer __restrict qualifier prevents alias reload
     float *aperture, float *focus_half_width, float *__restrict depth_of_field_blur) const
 {
-    bool has_source = observer_depth_of_field != NULL && (observer_depth_of_field->flags & 1);
+    bool has_source = observer_depth_of_field != NULL && (observer_depth_of_field->flags & FLAG(s_observer_depth_of_field::_active_bit));
     if (has_source) {
         *focus_distance = (observer_depth_of_field->near_focal_plane_distance + observer_depth_of_field->far_focal_plane_distance) * 0.005f;
         double raw_scale = observer_depth_of_field->focal_depth * 0.01f;
@@ -941,7 +941,7 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
     real_vector4d exposure_constant;
     exposure_constant.i = exposure_constant.j = exposure_constant.k = exposure_constant.l = exposure_scale;
     set_pixel_shader_constant_inline(232, 1, &exposure_constant);
-    bool depth_of_field = g_depth_of_field_game_globals->enabled || (focus && (focus->flags & 1));
+    bool depth_of_field = g_depth_of_field_game_globals->enabled || (focus && (focus->flags & FLAG(s_observer_depth_of_field::_active_bit)));
     real_rectangle2d bounds;
     bounds.x0 = 0.0f;
     bounds.x1 = 1.0f;
@@ -1001,9 +1001,9 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
         else
         {
             c_rasterizer::set_render_target(0, extract);
-            c_rasterizer::clear(15, 0, 0.0f, 0);
+            c_rasterizer::clear(c_rasterizer::_clear_target, 0, 0.0f, 0);
         }
-        if ((c_screen_postprocess::x_editable_settings.m_bloom_source & 1) && !(c_performance_throttles::m_current_throttles.throttle_flags & 1))
+        if ((c_screen_postprocess::x_editable_settings.m_bloom_source & 1) && !(c_performance_throttles::m_current_throttles.throttle_flags & FLAG(s_performance_throttles::_bloom_ignore_LDR_bit)))
         {
             c_rasterizer::resolve_surface(extract, 0, 0, 0, 0);
             c_screen_postprocess::apply_binary_op_ex(67, extract, screen_postprocess_xenon_get_surface_accum(13), extract,

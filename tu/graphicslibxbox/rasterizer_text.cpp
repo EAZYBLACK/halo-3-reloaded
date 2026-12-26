@@ -1778,8 +1778,8 @@ extern "C" void simple_font_render_text(simple_font::s_font_data *font, long pix
         float char_height = (float)simple_font_get_height();
         float one_over_texture_width = 1.0f / (float)font->texture_width;
         float one_over_texture_height = 1.0f / (float)font->texture_height;
-        bool vertical = (flags & 8) != 0;
-        if (((flags & 16) != 0))
+        bool vertical = (flags & simple_font::ePrintDown) != 0;
+        if (((flags & simple_font::eRightJustify) != 0))
         {
             if (vertical)
                 pixelY -= (long)((float)charCount * char_height);
@@ -1793,9 +1793,9 @@ extern "C" void simple_font_render_text(simple_font::s_font_data *font, long pix
         for (unsigned long index = 0; index < charCount; index++)
         {
             char character = *cursor++;
-            if ((flags & 2) && character == '\n')
+            if ((flags & simple_font::eHandleNewline) && character == '\n')
                 continue;
-            if ((flags & 1) && character == '\t')
+            if ((flags & simple_font::eHandleTab) && character == '\t')
                 continue;
             visible_count++;
         }
@@ -1806,13 +1806,13 @@ extern "C" void simple_font_render_text(simple_font::s_font_data *font, long pix
         for (unsigned long index = 0; index < charCount; index++)
         {
             char character = *cursor++;
-            if ((flags & 2) && character == '\n')
+            if ((flags & simple_font::eHandleNewline) && character == '\n')
             {
                 column = 0;
                 row++;
                 continue;
             }
-            if ((flags & 1) && character == '\t')
+            if ((flags & simple_font::eHandleTab) && character == '\t')
             {
                 column = (column + 8) & ~7;
                 continue;

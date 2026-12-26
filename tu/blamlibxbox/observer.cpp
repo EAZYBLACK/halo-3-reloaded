@@ -76,6 +76,7 @@
 #include "game/game_engine_scoring_globals.h"
 #include "objects/object_definitions.h"
 #include "game/director_perspective_types.h"
+#include "game/game_state_procs_types.h"
 
 // @address 0x120207c g_observer_gamestate_globals
 // @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
@@ -269,7 +270,7 @@ static __forceinline bool observer_command_in_range(float value, float low, floa
 extern "C" bool observer_valid_camera_command(s_observer_command *command)
 {
     return command != 0
-        && ((command->flags & 1) == 0
+        && ((command->flags & FLAG(_observer_command_valid_bit)) == 0
             || (valid_real_vector3d_axes2(&command->forward, &command->up)
                 && valid_world_real_point3d(&command->focus_position)
                 && valid_world_real_point3d(&command->focus_offset)
@@ -369,7 +370,7 @@ void observer_initialize()
 // @address 0x2134c0 ?observer_initialize_before_saved_game@@YAXJ@Z
 void observer_initialize_before_saved_game(long game_state_proc_flags)
 {
-    bool before_saved_game = (game_state_proc_flags & 8) == 0;
+    bool before_saved_game = (game_state_proc_flags & FLAG(_doesnt_effect_location_after_death_bit)) == 0;
     if (before_saved_game) {
         s_observer_gamestate_globals *gamestate = (s_observer_gamestate_globals *)g_observer_gamestate_globals;
         gamestate->active_structure_bsp_index_mask = g_active_structure_bsp_mask;
@@ -533,7 +534,7 @@ s_collision_test_flags observer_collision_flags_get(int user_index)
         bits = 0x2984;
     s_collision_test_flags mask;
     mask.collision_flags = FLAG(_collision_test_ignore_non_camera_camera_collision_bit);
-    mask.object_flags = bits | 1;
+    mask.object_flags = bits | FLAG(_collision_test_objects_bit);
     s_collision_test_flags result;
     result.collision_flags = _collision_test_environment_flags.collision_flags | mask.collision_flags;
     result.object_flags = _collision_test_environment_flags.object_flags | mask.object_flags;
@@ -618,12 +619,12 @@ void observer_update_command(long user_index)
 
     observer_validate_camera_command(observer->pending_command);
 
-    if ((observer->pending_command->flags & 1) != 0) {
+    if ((observer->pending_command->flags & FLAG(_observer_command_valid_bit)) != 0) {
         for (short i = 0; i < 6; i++) {
-            if ((*value_flags & 1) != 0) {
-                if ((*value_flags & 2) == 0 && *values < *previous_values)
+            if ((*value_flags & FLAG(_observer_time_valid_bit)) != 0) {
+                if ((*value_flags & FLAG(_observer_time_force_bit)) == 0 && *values < *previous_values)
                     *values = observer_update_pin_to_maximum(*previous_values);
-            } else if (observer->pending_command->timer < *previous_values && (observer->pending_command->flags & 8) == 0) {
+            } else if (observer->pending_command->timer < *previous_values && (observer->pending_command->flags & FLAG(_observer_command_force_time_bit)) == 0) {
                 *values = observer_update_pin_to_maximum(*previous_values);
             } else {
                 *values = observer->pending_command->timer;
@@ -634,11 +635,11 @@ void observer_update_command(long user_index)
         }
 
         bool previous_using_matrix = observer->is_relative;
-        if (previous_using_matrix || ((command = observer->pending_command)->flags & 0x100) != 0) {
-            if (((observer->pending_command->flags & 0x100) != 0) != previous_using_matrix
+        if (previous_using_matrix || ((command = observer->pending_command)->flags & FLAG(_observer_command_relative_bit)) != 0) {
+            if (((observer->pending_command->flags & FLAG(_observer_command_relative_bit)) != 0) != previous_using_matrix
                 || observer->pending_command->relative_space_identifier != observer->last_command.relative_space_identifier) {
                 real_matrix4x3 matrix;
-                if ((observer->pending_command->flags & 0x100) != 0)
+                if ((observer->pending_command->flags & FLAG(_observer_command_relative_bit)) != 0)
                     matrix4x3_inverse(&observer->pending_command->focus_space, &matrix);
                 else
                     memcpy(&matrix, &k_real_math_identity_matrix_storage, sizeof(matrix));
@@ -655,11 +656,11 @@ void observer_update_command(long user_index)
                 matrix4x3_transform_vector(&matrix, &observer->displacements.rotation, &observer->displacements.rotation);
             }
             command = observer->pending_command;
-            observer->is_relative = (command->flags & 0x100) != 0;
+            observer->is_relative = (command->flags & FLAG(_observer_command_relative_bit)) != 0;
             if (observer->is_relative)
                 observer->focus_space = command->focus_space;
         }
-        observer->variable_up = (command->flags & 0x200) != 0;
+        observer->variable_up = (command->flags & FLAG(_observer_command_variable_up_bit)) != 0;
         memcpy(&observer->last_command, command, sizeof(s_observer_command));
     }
 }
@@ -877,7 +878,7 @@ void observer_clear(s_observer *observer)
 static __forceinline const real_matrix4x3 *observer_camera_effect_get_weapon_matrix(long user_index)
 {
     fpw_weapon *state = &tls_first_person_weapon_data()[user_index].weapons[0];
-    if (state->camera_control_node != -1 && (state->flags & 16) != 0)
+    if (state->camera_control_node != -1 && (state->flags & FLAG(_first_person_camera_matrix_ready_bit)) != 0)
         return &state->camera_control_offset_matrix;
     return 0;
 }
@@ -1268,7 +1269,7 @@ void observer_update_polynomial(long user_index)
     *accelerations = *accelerations;
     short parameter_index = 0;
     while (parameter_index < 6) {
-        if ((observer->last_command.flags & 1) != 0) {
+        if ((observer->last_command.flags & FLAG(_observer_command_valid_bit)) != 0) {
             float time = *parameter_timers;
             if (time > globals->dtime) {
                 float t1 = 1.0f / time;
@@ -1553,7 +1554,7 @@ extern "C" void observer_update_positions(long user_index)
         ;
     for (parameter = 0; parameter < 6; parameter++) {
         float t = *times - globals->dtime;
-        if (t > 0.0f || !(observer->last_command.flags & 1)) {
+        if (t > 0.0f || !(observer->last_command.flags & FLAG(_observer_command_valid_bit))) {
             short i;
             if (t > 0.0f) {
                 float t2 = t * t;
@@ -1655,7 +1656,7 @@ extern "C" void observer_compute_result(long user_index, float *focus)
     observer->result.rotation.k = observer->velocities.rotation.k;
     observer->result.forward = observer->forward;
     observer->result.up = observer->up;
-    if ((observer->pending_command->flags & 0x800) == 0) {
+    if ((observer->pending_command->flags & FLAG(_observer_command_can_modify_fov_bit)) == 0) {
         observer->horizontal_field_of_view = k_default_horizontal_field_of_view;
         observer->pending_command->horizontal_field_of_view = k_default_horizontal_field_of_view;
         observer->result.horizontal_field_of_view = observer->pending_command->horizontal_field_of_view;
@@ -1758,7 +1759,7 @@ void observer_update(float elapsed)
             if (globals->dtime != 0.0f) {
                 s_observer *observer = &block->observers[user_index];
                 float *timer = observer->last_command.parameter_timers;
-                if ((observer->pending_command->flags & 0x80) == 0) {
+                if ((observer->pending_command->flags & FLAG(_observer_command_freeze_camera_bit)) == 0) {
                     observer_find_displacement(observer->focus_position.n, observer->last_command.focus_position.n, observer->displacements.all);
                     observer_update_polynomial(user_index);
                     observer_update_accelerations(user_index);
@@ -1864,7 +1865,7 @@ extern "C" long map_variant_create_object(c_map_variant *map_variant, long objec
                     c_map_variant::setup_object_properties(variant_object);
                     map_variant->apply_multiplayer_properties(object->map_variant_index, object_index);
                 }
-                simulation_action_game_map_variant_update_internal(object->map_variant_index, 4, true);
+                simulation_action_game_map_variant_update_internal(object->map_variant_index, FLAG(_simulation_map_variant_update_properties), true);
             }
             game_engine_register_object(object_index);
             simulation_action_object_create(object_index);

@@ -179,11 +179,11 @@ long c_particle_system::create(const c_particle_system_definition *definition, l
             result = datum_new((s_data_array *)g_particle_system_data_array);
             c_particle_system *system = datum_get<c_particle_system>(g_particle_system_data_array, result);
             system->set_flag(FLAG(_system_ever_frame_advanced_bit), false);
-            system->set_flag(0x40, true);
+            system->set_flag(FLAG(_system_should_render_bit), true);
             system->set_flag(FLAG(_system_update_particles_bit), true);
-            system->set_flag(0x20, true);
+            system->set_flag(FLAG(_system_should_frame_advance_bit), true);
             system->set_flag(FLAG(_system_should_live_bit), true);
-            system->set_flag(0x10, true);
+            system->set_flag(FLAG(_system_should_pulse_bit), true);
             if (definition->get_particle_system_die_when_orphaned() || definition->get_freeze_when_offscreen())
                 system->set_flag(FLAG(_system_die_when_orphaned_bit), true);
             else
@@ -284,7 +284,7 @@ float c_particle_location::calc_lod_amount(long user_index) const
             return render_object->effect_weight;
         return 0.0f;
     }
-    if (m_flags & 1)
+    if (m_flags & FLAG(_location_first_person_bit))
         return 1.0f;
     if (user_index != -1) {
         const real_point3d *position = &m_matrix.position;
@@ -360,14 +360,14 @@ void c_particle_system::query_effect()
     effect_update_particle_system(this);
     switch (effect_get_event_status(m_effect_index, m_event_block_index, m_event_counter, &m_age)) {
     case _event_dead:
-        set_flag(0x8, false);
-        set_flag(0x10, false);
+        set_flag(FLAG(_system_should_live_bit), false);
+        set_flag(FLAG(_system_should_pulse_bit), false);
         break;
     case _event_dormant:
-        set_flag(0x10, false);
+        set_flag(FLAG(_system_should_pulse_bit), false);
         break;
     case _event_active:
-        set_flag(0x10, true);
+        set_flag(FLAG(_system_should_pulse_bit), true);
         break;
     default:
         // match: 0x159db0: unreachable hint omits dead branch check
@@ -380,8 +380,8 @@ void c_particle_system::query_effect()
         }
     } else {
         short particle_count = (short)m_particle_count;
-        set_flag(0x20, particle_system_effect_should_frame_advance(m_effect_index, particle_count));
-        set_flag(0x40, particle_system_effect_should_render(m_effect_index, bit_test(m_flags, _system_should_frame_advance_bit)));
+        set_flag(FLAG(_system_should_frame_advance_bit), particle_system_effect_should_frame_advance(m_effect_index, particle_count));
+        set_flag(FLAG(_system_should_render_bit), particle_system_effect_should_render(m_effect_index, bit_test(m_flags, _system_should_frame_advance_bit)));
     }
 }
 // @address 0x159f48 ?frame_advance@c_particle_system@@QAAJM@Z
@@ -532,7 +532,7 @@ extern "C" void particle_system_render(c_particle_system *system, long user_inde
         if (location_index != -1) {
             do {
                 s_particle_location_datum *location = particle_system_location_get(location_index);
-                if (first_person == (location->m_flags & 1) && location->calc_lod_amount(user_index) > 0.0f) {
+                if (first_person == (location->m_flags & FLAG(c_particle_location::_location_first_person_bit)) && location->calc_lod_amount(user_index) > 0.0f) {
                     long emitter_index = location->m_emitter_list_head;
                     while (emitter_index != -1) {
                         c_particle_emitter *emitter = datum_get<c_particle_emitter>(g_particle_emitter_data, emitter_index);

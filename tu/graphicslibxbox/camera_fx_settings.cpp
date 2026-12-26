@@ -83,7 +83,8 @@ void c_camera_fx_settings::s_real_exposure_parameter::calculate_new_value(c_expo
     s_scripted_exposure *globals = scripted_exposure_game_globals;
     if ((unsigned char)((~globals->m_flags >> s_scripted_exposure::_render_disable_autoexposure_bit) & 1))
         camera_fx_settings_update_exposure_buffer(exposure, exposure_target);
-    bool instantly = (unsigned char)((~globals->m_flags >> s_scripted_exposure::_render_disable_autoexposure_bit) & 1) && (globals->m_flags & 1);
+    bool instantly = (unsigned char)((~globals->m_flags >> s_scripted_exposure::_render_disable_autoexposure_bit) & 1) &&
+        (globals->m_flags & FLAG(s_scripted_exposure::_render_fast_adapt_autoexposure_bit));
     if (instantly) {
         exposure.m_exposure = (float)(0.1 * exposure.m_exposure + 0.9 * exposure_target);
     } else {
@@ -164,15 +165,15 @@ const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::updat
     float maximum = exposure->target_max;
     if (cluster_palette_entry && exposure != &script_settings->m_exposure) {
         unsigned char palette_flags = cluster_palette_entry->flags;
-        if (palette_flags & 1) {
+        if (palette_flags & FLAG(structure_camera_fx_palette_entry::_force_exposure_bit)) {
             target = cluster_palette_entry->forced_exposure;
             flags &= ~FLAG(c_camera_fx_settings::_parameter_auto_bit);
         }
-        if (palette_flags & 2) {
+        if (palette_flags & FLAG(structure_camera_fx_palette_entry::_force_auto_exposure_bit)) {
             adjustment = cluster_palette_entry->forced_exposure;
             flags |= FLAG(c_camera_fx_settings::_parameter_auto_bit);
         }
-        if (palette_flags & 4) {
+        if (palette_flags & FLAG(structure_camera_fx_palette_entry::_override_exposure_bounds_bit)) {
             minimum = cluster_palette_entry->exposure_min;
             maximum = cluster_palette_entry->exposure_max;
         }
@@ -203,12 +204,12 @@ const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::updat
         self->m_bloom_point = bloom_intensity->calculate_new_value(self->m_bloom_point, bloom_intensity->target);
         const c_camera_fx_settings::s_real_parameter *bloom_threshold = camera_fx_settings_select(script_settings, tag, scenario_settings, default_settings, &c_camera_fx_settings::m_bloom_inherent);
         float threshold_target = bloom_threshold->target;
-        if (cluster_palette_entry && exposure != &script_settings->m_exposure && (cluster_palette_entry->flags & 8))
+        if (cluster_palette_entry && exposure != &script_settings->m_exposure && (cluster_palette_entry->flags & FLAG(structure_camera_fx_palette_entry::_override_inherent_bloom_bit)))
             threshold_target = cluster_palette_entry->inherent_bloom;
         self->m_bloom_inherent = bloom_threshold->calculate_new_value(self->m_bloom_inherent, threshold_target);
         const c_camera_fx_settings::s_real_parameter *bloom_brightness = camera_fx_settings_select(script_settings, tag, scenario_settings, default_settings, &c_camera_fx_settings::m_bloom_intensity);
         float brightness_target = bloom_brightness->target;
-        if (cluster_palette_entry && exposure != &script_settings->m_exposure && (cluster_palette_entry->flags & 8))
+        if (cluster_palette_entry && exposure != &script_settings->m_exposure && (cluster_palette_entry->flags & FLAG(structure_camera_fx_palette_entry::_override_inherent_bloom_bit)))
             brightness_target = cluster_palette_entry->bloom_intensity;
         self->m_bloom_intensity = bloom_brightness->calculate_new_value(self->m_bloom_intensity, brightness_target);
         camera_fx_settings_blend_color(&self->m_bloom_large_color, camera_fx_settings_select(script_settings, tag, scenario_settings, default_settings, &c_camera_fx_settings::m_bloom_large_color));
@@ -356,7 +357,7 @@ extern "C" void render_exposure_set_environment_darken(float stops)
 
 void s_scripted_exposure::update_scripted_exposure(float)
 {
-    if (m_flags & 4) {
+    if (m_flags & FLAG(_update_animate_exposure_bit)) {
         long start_time = g_exposure_animation_start_time;
         long end_time = g_exposure_animation_end_time;
         long duration = end_time - start_time;
@@ -373,7 +374,7 @@ void s_scripted_exposure::update_scripted_exposure(float)
             g_disable_autoexposure_frames = 3;
         }
     }
-    if (m_exposure_blend > 0.0f || (m_flags & 8) != 0 || g_disable_autoexposure_frames > 0)
+    if (m_exposure_blend > 0.0f || (m_flags & FLAG(_update_force_disable_autoexposure_bit)) != 0 || g_disable_autoexposure_frames > 0)
         m_flags |= FLAG(_render_disable_autoexposure_bit);
     else
         m_flags &= ~FLAG(_render_disable_autoexposure_bit);
@@ -417,8 +418,8 @@ static __forceinline void camera_fx_settings_init_color(c_camera_fx_settings::s_
 // @address 0x464770 ?set_defaults@c_camera_fx_settings@@QAAX_N@Z
 void c_camera_fx_settings::set_defaults(bool)
 {
-    unsigned short flags = 1;
-    m_exposure.set(0.0f, 0.05f, 0.05f, flags | 6);
+    unsigned short flags = FLAG(_parameter_use_default_bit);
+    m_exposure.set(0.0f, 0.05f, 0.05f, flags | FLAG(_parameter_blend_limit_relative_bit) | FLAG(_parameter_auto_bit));
     m_exposure.target_min = -6.0f;
     m_exposure.target_max = 6.0f;
     m_exposure.auto_exposure_delay = 0.5f;

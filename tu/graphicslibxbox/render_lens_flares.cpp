@@ -392,11 +392,11 @@ extern "C" void lens_flares_submit_occlusions(long user_index, int rendering_typ
         lens_flare_entry * flare = &globals->entries[index];
         if (frame - flare->frame == 0) {
             s_lens_flare_definition *definition = (s_lens_flare_definition *)tag_get('lens', flare->tag_index);
-            if (!(definition->flags & 2)) {
+            if (!(definition->flags & FLAG(_lens_flare_no_occlusion_test_bit))) {
                 if (!rendering_type)
-                    rasterizer_occlusion_submit(k_occlusion_query_type_lens_flare, 1, index, user_index, lens_flare_render_occlusion);
+                    rasterizer_occlusion_submit(k_occlusion_query_type_lens_flare, FLAG(_occlusion_query_rendering_type_occlusion_bit), index, user_index, lens_flare_render_occlusion);
                 else
-                    rasterizer_occlusion_submit(k_occlusion_query_type_lens_flare, 2, index, user_index, lens_flare_render_occlusion);
+                    rasterizer_occlusion_submit(k_occlusion_query_type_lens_flare, FLAG(_occlusion_query_rendering_type_conditional_bit), index, user_index, lens_flare_render_occlusion);
             }
         }
     }
@@ -433,7 +433,7 @@ void lens_flares_render(long user_index)
         bool current = globals->frame - flare->frame == 0;
         s_lens_flare_definition *definition = (s_lens_flare_definition *)tag_get('lens', flare->tag_index);
         float ratio = 1.0f;
-        if ((definition->flags & 2) == 0) {
+        if ((definition->flags & FLAG(_lens_flare_no_occlusion_test_bit)) == 0) {
             rasterizer_occlusions_get_result(k_occlusion_query_type_lens_flare, index, user_index, &occlusion[0], &occlusion[1]);
             ratio = (float)occlusion[0] / (float)flare->age;
             ratio = PIN(ratio, 0.0f, 1.0f);
@@ -770,9 +770,9 @@ extern "C" void lens_flare_render_internal(int user_index, int lens_flare_index,
     {
         const s_lens_flare_reflection *reflection = (const s_lens_flare_reflection *)definition->reflections.address;
         bool matches_user = user_index == -1 || user_index == flare->element_key2;
-        bool visible = (!(definition->flags & 4) && !(definition->flags & 8)) ||
-            ((definition->flags & 4) && (flare->flags & 1)) ||
-            ((definition->flags & 8) && !(flare->flags & 1));
+        bool visible = (!(definition->flags & FLAG(_lens_flare_only_render_in_first_person_bit)) && !(definition->flags & FLAG(_lens_flare_only_render_in_third_person_bit))) ||
+            ((definition->flags & FLAG(_lens_flare_only_render_in_first_person_bit)) && (flare->flags & FLAG(_lens_flare_first_person_bit))) ||
+            ((definition->flags & FLAG(_lens_flare_only_render_in_third_person_bit)) && !(flare->flags & FLAG(_lens_flare_first_person_bit)));
         occlusion_factor = transition_function_evaluate(definition->effect_falloff_function, occlusion_factor);
         if (matches_user && visible && occlusion_factor > 0.0001f)
         {
@@ -786,7 +786,7 @@ extern "C" void lens_flare_render_internal(int user_index, int lens_flare_index,
             {
                 if ((unsigned char)screen_space)
                 {
-                    if (reflection->flags & 4)
+                    if (reflection->flags & FLAG(_lens_flare_reflection_radius_scaled_by_occlusion_bit))
                         parameters.radius *= occlusion_factor;
                     real_vector4d position;
                     position.i = projected_point.i;

@@ -143,7 +143,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
       result = input;
       break;
     case 1:
-      if (((const s_function_definition_internal *)(const void *)m_data.address)->m_flags & 1)
+      if (((const s_function_definition_internal *)(const void *)m_data.address)->m_flags & FLAG(_function_flag_range_bit))
         result = range;
       else
         result = 0.0f;
@@ -152,7 +152,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
     {
       const c_transition_function_compact *function = (const c_transition_function_compact *)definition->compact_data;
       result = function->evaluate(input);
-      if (definition->m_flags & 1)
+      if (definition->m_flags & FLAG(_function_flag_range_bit))
         result = interpolate_linear(result, (function + 1)->evaluate(input), range);
       break;
     }
@@ -161,7 +161,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
       const c_exponent_function_compact *function =
           (const c_exponent_function_compact *)((const s_function_definition_internal *)(const void *)m_data.address)->compact_data;
       result = function->evaluate(input);
-      if (((const s_function_definition_internal *)(const void *)m_data.address)->m_flags & 1)
+      if (((const s_function_definition_internal *)(const void *)m_data.address)->m_flags & FLAG(_function_flag_range_bit))
         result = interpolate_linear(result, (function + 1)->evaluate(input), range);
       break;
     }
@@ -169,7 +169,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
     {
       const c_periodic_function_compact *function = (const c_periodic_function_compact *)definition->compact_data;
       result = function->evaluate(input);
-      if (definition->m_flags & 1)
+      if (definition->m_flags & FLAG(_function_flag_range_bit))
         result = interpolate_linear(result, (function + 1)->evaluate(input), range);
       break;
     }
@@ -177,7 +177,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
     {
       const c_linear_function_compact *function = (const c_linear_function_compact *)definition->compact_data;
       result = function->evaluate(input);
-      if (definition->m_flags & 1)
+      if (definition->m_flags & FLAG(_function_flag_range_bit))
         result = interpolate_linear(result, (function + 1)->evaluate(input), range);
       break;
     }
@@ -185,7 +185,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
     {
       const c_linear_key_function *function = (const c_linear_key_function *)definition->compact_data;
       result = function->evaluate(input);
-      if (definition->m_flags & 1)
+      if (definition->m_flags & FLAG(_function_flag_range_bit))
         result = interpolate_linear(result, (function + 1)->evaluate(input), range);
       break;
     }
@@ -193,7 +193,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
     {
       const c_spline_function_compact *function = (const c_spline_function_compact *)definition->compact_data;
       result = function->evaluate(input);
-      if (definition->m_flags & 1)
+      if (definition->m_flags & FLAG(_function_flag_range_bit))
         result = interpolate_linear(result, (function + 1)->evaluate(input), range);
       break;
     }
@@ -202,7 +202,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
       const c_spline2_function_compact *function =
           (const c_spline2_function_compact *)((const s_function_definition_internal *)(const void *)m_data.address)->compact_data;
       result = function->evaluate(input);
-      if (((const s_function_definition_internal *)(const void *)m_data.address)->m_flags & 1)
+      if (((const s_function_definition_internal *)(const void *)m_data.address)->m_flags & FLAG(_function_flag_range_bit))
         result = interpolate_linear(result, (function + 1)->evaluate(input), range);
       break;
     }
@@ -211,7 +211,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
       const c_multi_part_function_compact *function =
           (const c_multi_part_function_compact *)((const s_function_definition_internal *)(const void *)m_data.address)->compact_data;
       result = function->evaluate(input);
-      if (((const s_function_definition_internal *)(const void *)m_data.address)->m_flags & 1)
+      if (((const s_function_definition_internal *)(const void *)m_data.address)->m_flags & FLAG(_function_flag_range_bit))
       {
         const c_multi_part_function_compact *next = c_multi_part_function_iterator::increment_multi_part_function_pointer(
             const_cast<c_multi_part_function_compact *>(function), 1);
@@ -313,7 +313,7 @@ unsigned long c_function_definition::map_to_color_range_legacy(float normalized_
     if (m_data.address != 0 && m_data.size > 0)
     {
         const s_function_definition_internal *definition = (const s_function_definition_internal *)(const void *)m_data.address;
-        if (definition->m_function_type == 1 && (!(definition->m_flags & 1) || definition->m_color_graph_type <= 1))
+        if (definition->m_function_type == 1 && (!(definition->m_flags & FLAG(_function_flag_range_bit)) || definition->m_color_graph_type <= 1))
             result = definition->m_colors[0];
         else
         {

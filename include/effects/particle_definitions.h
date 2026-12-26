@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "tag_files/tag_types.h"
 #include "effects/editable_property.h"
+#include "cseries/cseries.h"
 
 class c_particle_state_list;
 class c_particle;
@@ -48,13 +49,13 @@ class c_particle_definition
 {
 public:
     void initialize_particle(const c_particle_state_list *particle_states, c_particle *particle, long lightprobe_index) const;
-    __forceinline bool get_particle_is_particle_model() const { return (m_appearance_flags & 0x8000) != 0; }
+    __forceinline bool get_particle_is_particle_model() const { return (m_appearance_flags & FLAG(_particle_is_particle_model_bit)) != 0; }
     __forceinline bool get_particle_dies_on_structure_collision() const { return (m_main_flags >> _particle_dies_on_structure_collision_bit) & 1; }
     __forceinline bool get_particle_dies_on_media_collision() const { return (m_main_flags >> _particle_dies_on_media_collision_bit) & 1; }
     __forceinline bool get_particle_has_collision_attachment() const { return (m_main_flags >> _particle_has_collision_attachment_bit) & 1; }
 private:
-    __forceinline bool get_particle_tint_from_lightmap() const { return (m_appearance_flags & 8) != 0; }
-    __forceinline bool get_particle_tint_from_diffuse_texture() const { return (m_appearance_flags & 0x10) != 0; }
+    __forceinline bool get_particle_tint_from_lightmap() const { return (m_appearance_flags & FLAG(_particle_tint_from_lightmap_bit)) != 0; }
+    __forceinline bool get_particle_tint_from_diffuse_texture() const { return (m_appearance_flags & FLAG(_particle_tint_from_diffuse_texture_bit)) != 0; }
     __forceinline void evaluate_animation_rate_if_not_constant_over_time(const c_particle_state_list *particle_states, float *result) const;
 public:
     unsigned long m_main_flags;

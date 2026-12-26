@@ -21,6 +21,13 @@ struct s_magazine_ammunition {
     long equipment_name_length;
     long definition_index;
 };
+// bits of weapon_magazine_definition::flags
+enum
+{
+    _weapon_magazine_wastes_rounds_when_reloaded_bit = 0,
+    _weapon_magazine_must_be_chambered_every_shot_bit
+};
+
 struct weapon_magazine_definition {
     unsigned long flags;
     short rounds_recharged_per_second;
@@ -47,6 +54,13 @@ struct weapon_magazine_definition {
     TAG_POINTER(s_magazine_ammunition) ammunition_objects;
     long ammunition_objects_definition;
 };
+// bits of weapon_trigger_definition::flags
+enum e_weapon_trigger_definition_flags
+{
+    _weapon_trigger_autofire_single_action_bit = 0,
+    k_weapon_trigger_flags_count
+};
+
 struct weapon_trigger_definition {
     long flags;
     short input;

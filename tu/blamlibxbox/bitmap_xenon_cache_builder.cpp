@@ -10,6 +10,7 @@
 #include "bitmaps/bitmaps.h"
 #include "bitmaps/bitmap_xenon_cache_builder.h"
 #include "bitmaps/s3tc/s3tc.h"
+#include "cseries/cseries.h"
 using HaloS3TC::S3TC_COLOR;
 using HaloS3TC::S3TCBlockRGB;
 using HaloS3TC::S3TCBlockAlpha3;
@@ -150,7 +151,7 @@ real_argb_color bitmap_2d_xenon_get_real_pixel(const bitmap_data *bitmap,void *t
         XGGetBlockDimensions(format,&block_width,&block_height);
         unsigned long offset;
         XGMIPTAIL_DESC tail;
-        if (bitmap->more_flags & 8)
+        if (bitmap->more_flags & FLAG(_bitmap_xenon_tiled_bit))
             offset=bitmap_xenon_cache_builder_pixel_offset(bitmap,texture,level,format,x,y,block_width,block_height,desc,pixel,tail,true);
         else
             offset=bitmap_xenon_cache_builder_pixel_offset(bitmap,texture,level,format,x,y,block_width,block_height,desc,pixel,tail,false);

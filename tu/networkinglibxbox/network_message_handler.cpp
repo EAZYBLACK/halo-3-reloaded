@@ -83,6 +83,7 @@ class c_network_session;
 #include "networking/messages/network_message_join_abort_types.h"
 
 #include "networking/transport/transport_unique_identifier_accessors.h"
+#include "networking/online/managed_session_status_flags.h"
 struct s_network_message_membership_update;
 
 struct s_network_message_broadcast_search;
@@ -187,7 +188,7 @@ static __forceinline bool network_life_cycle_in_system_link_advertisable_session
         if (session->is_host() && session->m_session_class == _network_session_class_system_link)
         {
             unsigned short status;
-            bool advertised = ((*managed_session_get_status(&status, session->m_managed_session_index) >> 1) & 1) != 0;
+            bool advertised = ((*managed_session_get_status(&status, session->m_managed_session_index) >> _managed_session_creation_succeeded_bit) & 1) != 0;
             if (advertised)
             {
                 *session_out = session;

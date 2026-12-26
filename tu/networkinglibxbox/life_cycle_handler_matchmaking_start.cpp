@@ -320,7 +320,7 @@ static __forceinline long matchmaking_start_network_time_since(long time)
 static __forceinline bool matchmaking_start_get_hopper_data(s_transport_qos_result *data)
 {
     bool result = false;
-    if (g_logic_qos_reply_manager_globals.live_service_qos.flags.bits & 2)
+    if (g_logic_qos_reply_manager_globals.live_service_qos.flags.bits & FLAG(_live_service_qos_manager_qos_completed_bit))
     {
         *data = g_logic_qos_reply_manager_globals.live_service_qos.live_service_qos;
         result = true;
@@ -336,7 +336,7 @@ static __forceinline void matchmaking_start_clear_controller_flag(long index, un
 static __forceinline void matchmaking_start_set_repeated_play_coefficient(long index, long coefficient)
 {
     s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[index];
-    if (controller->flags & 1) {
+    if (controller->flags & FLAG(_network_banhammer_controller_valid_bit)) {
         controller->repeated_play_coefficient = coefficient;
         user_interface_controller_update_network_properties((e_controller_index)index);
     }
@@ -344,7 +344,7 @@ static __forceinline void matchmaking_start_set_repeated_play_coefficient(long i
 static __forceinline void matchmaking_start_clear_experience_growth_ban(long index)
 {
     s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[index];
-    if (controller->flags & 1) {
+    if (controller->flags & FLAG(_network_banhammer_controller_valid_bit)) {
         controller->flags &= ~FLAG(_network_banhammer_controller_experience_growth_banned_bit);
         user_interface_controller_update_network_properties((e_controller_index)index);
     }

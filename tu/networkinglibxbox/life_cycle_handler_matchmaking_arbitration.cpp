@@ -189,7 +189,7 @@ bool c_life_cycle_state_handler_matchmaking_arbitration::ready_to_start()
     if (life_cycle_arbitration_flag_test(flags, _matchmaking_arbitration_complete_bit) && !life_cycle_arbitration_flag_test(flags, _matchmaking_arbitration_failed_bit))
         arbitration_complete = true;
     if (life_cycle_arbitration_flag_test(flags, _matchmaking_arbitration_set_initial_participants_bit) &&
-        group_session->get_session_parameters()->parameters_transmitted_to_peers(0x100))
+        group_session->get_session_parameters()->parameters_transmitted_to_peers(FLAG(_network_session_parameter_initial_participants)))
         parameters_transmitted = true;
     if (life_cycle_arbitration_flag_test(flags, _matchmaking_arbitration_start_match_session_completed_bit) && !life_cycle_arbitration_flag_test(flags, _matchmaking_arbitration_start_match_session_failed_bit) &&
         group_session->get_session_membership_for_update()->peer_property_flag_test(_peer_property_flag_test_all_peers,
@@ -374,7 +374,7 @@ static __forceinline bool life_cycle_arbitration_update_results(long index, s_ar
 }
 #define life_cycle_arbitration_update_failed() do { \
     mark_arbitration_complete(); \
-    session_interface_globals.peer.flags |= 8; \
+    session_interface_globals.peer.flags |= FLAG(_network_session_peer_properties_status_match_arbitration_failed_bit); \
     life_cycle_arbitration_update_set(&m_flags, 8, 1); \
 } while (0)
 
@@ -540,7 +540,7 @@ static __forceinline const s_network_session_matchmaking_hopper *life_cycle_arbi
 static __forceinline void life_cycle_arbitration_repeated_play_coefficient_set(long controller, long coefficient)
 {
     s_network_banhammer_controller_data *state = &g_network_banhammer_globals.controller_data[controller];
-    if (state->flags & 1) {
+    if (state->flags & FLAG(_network_banhammer_controller_valid_bit)) {
         state->repeated_play_coefficient = coefficient;
         user_interface_controller_update_network_properties((e_controller_index)controller);
     }
@@ -548,7 +548,7 @@ static __forceinline void life_cycle_arbitration_repeated_play_coefficient_set(l
 static __forceinline void life_cycle_arbitration_repeated_play_banned_set(long controller, bool banned)
 {
     s_network_banhammer_controller_data *state = &g_network_banhammer_globals.controller_data[controller];
-    if (state->flags & 1) {
+    if (state->flags & FLAG(_network_banhammer_controller_valid_bit)) {
         if (banned)
             state->flags |= FLAG(_network_banhammer_controller_experience_growth_banned_bit);
         else

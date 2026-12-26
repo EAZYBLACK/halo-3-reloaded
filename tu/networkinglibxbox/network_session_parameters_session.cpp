@@ -182,7 +182,7 @@ bool c_network_session_parameter_session_mode::set(e_network_session_mode sessio
     int value = (int)session_mode;
     bool result = false;
     if (set_allowed()) {
-        if (m_data.session_mode != value || (m_flags & 1) == 0) {
+        if (m_data.session_mode != value || (m_flags & FLAG(_network_session_parameter_valid_bit)) == 0) {
             m_data.session_mode = (e_network_session_mode)value;
             m_data.session_mode_sequence_number++;
             m_data.session_mode_timestamp = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
@@ -253,7 +253,7 @@ bool network_session_parameter_matchmaking_messaging_set(
         parameter->m_data.type = message_type;
         parameter->m_data.display_cookie = display_cookie % 16;
         long player_sequence_number = session->get_session_membership()->get_current_membership()->player_sequence_number;
-        parameter->m_flags = flags | 1;
+        parameter->m_flags = flags | FLAG(_network_session_parameter_valid_bit);
         parameter->m_data.player_sequence_number = player_sequence_number;
         parameter->m_transmitted_peer_updates.set_all(false);
         parameter->notify_set_update_required();

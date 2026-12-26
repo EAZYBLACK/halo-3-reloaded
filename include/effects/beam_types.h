@@ -14,6 +14,17 @@ struct real_matrix4x3;
 class c_beam_definition
 {
 public:
+    // bits of c_beam_definition::m_appearance_flags
+    enum e_appearance_flags
+    {
+        _double_sided_bit = 0,
+        _origin_faded_bit,
+        k_number_of_on_disk_beam_appearance_flags = 1,
+        _edge_faded_bit,
+        _fogged_bit,
+        k_number_of_beam_appearance_flags
+    };
+
     string_id m_name;
     union
     {
@@ -74,7 +85,7 @@ public:
         if (!c_editable_property_base::property_value_is_initialized(result) || !m_profile_density.is_constant_over_time())
             *result = m_profile_density.evaluate(particle_states);
     }
-    __forceinline bool get_fogged() const { return (m_appearance_flags & 8) != 0; }
+    __forceinline bool get_fogged() const { return (m_appearance_flags & FLAG(_fogged_bit)) != 0; }
 };
 
 class c_beam_system_definition

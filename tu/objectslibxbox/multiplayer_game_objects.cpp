@@ -103,7 +103,7 @@ void s_multiplayer_object_properties::initialize_from_object_definition_and_scen
     game_engine_symmetric_placement = _game_engine_disregard_symmetry_for_placement;
     game_engine_placement_flags = object_definition->game_engine_placement_flags;
     if (game_engine_placement_flags.is_empty())
-        game_engine_placement_flags.set_unsafe(0x3ff);
+        game_engine_placement_flags.set_unsafe(k_all_scenario_game_engine_types);
     team_designator.m_storage = _multiplayer_team_designator_neutral;
     spawn_order = -1;
     quota_minimum = 0;

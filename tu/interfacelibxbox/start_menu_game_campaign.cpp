@@ -65,6 +65,7 @@ class c_gui_list_item_widget;
 #include "memory/tls_globals.h"
 #include "saved_games/content_catalogue_types.h"
 #include "saved_games/content_catalogue_externs.h"
+#include "game/game_skull_types.h"
 
 // @address 0x4c3040 ?handle_leave_game_response@c_start_menu_game_multiplayer@@SA_NPAVc_start_menu_pane_screen_widget@@PBVc_dialog_result_message@@@Z
 // @address 0x5b6148 XShowMarketplaceUI_thunk
@@ -200,7 +201,7 @@ void c_start_menu_game_campaign::initialize_datasource()
                     {
                         game_globals_storage *globals = tls_game_globals();
                         if (globals->options.game_mode == 1 && !game_is_cooperative() &&
-                            (((unsigned int)(globals->options.game_mode == 1 ? globals->options.campaign_active_primary_skulls : 0) & 1u) != 0))
+                            (((unsigned int)(globals->options.game_mode == 1 ? globals->options.campaign_active_primary_skulls : 0) & FLAG(_campaign_skull_primary_iron)) != 0))
                             item->set_disabled_element(_string_id_global__name, _string_id_global__revert_to_last_save);
                     }
                     const long max_coop_players = saved_game_files_get_max_coop_players();

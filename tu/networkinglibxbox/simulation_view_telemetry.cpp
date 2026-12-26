@@ -63,7 +63,7 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
           if (object_index == -1)
           {
             long unit_index = player_record->dead_unit_index;
-            if (unit_index != -1 && object_try_and_get_and_verify_type(unit_index, 0x1003))
+            if (unit_index != -1 && object_try_and_get_and_verify_type(unit_index, _object_mask_unit))
               object_index = unit_index;
             if (player_record->dead_camera_target_player_index != -1)
             {
@@ -76,7 +76,7 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
                 else
                 {
                   unit_index = target->dead_unit_index;
-                  if (unit_index != -1 && object_try_and_get_and_verify_type(unit_index, 0x1003))
+                  if (unit_index != -1 && object_try_and_get_and_verify_type(unit_index, _object_mask_unit))
                     object_index = unit_index;
                 }
               }
@@ -169,8 +169,8 @@ bool c_simulation_view_telemetry_provider::entity_is_active(long entity_index) c
     s_replication_entity_view_data *entry = &table->m_entity_data[index];
     if (entry->entity_index == entity_index) {
       unsigned char flags = table->m_entity_manager->m_entity_data[index].flags;
-      if (flags & 4)
-        result = (unsigned short)entry->state.m_storage == _replication_entity_view_state_active && !(flags & 2);
+      if (flags & FLAG(_replication_entity_local_flag))
+        result = (unsigned short)entry->state.m_storage == _replication_entity_view_state_active && !(flags & FLAG(_replication_entity_marked_for_deletion_flag));
       else
         result = true;
     }

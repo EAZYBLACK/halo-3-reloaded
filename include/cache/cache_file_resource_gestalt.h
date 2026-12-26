@@ -35,6 +35,16 @@ struct s_tag_persistent_identifier
 {
     unsigned long data[4];
 };
+// bits of s_cache_file_tag_resource_definition::flags
+enum e_tag_resource_definition_bit
+{
+    _tag_resource_is_not_cached_bit = 0,
+    _tag_resource_data_is_streamed_bit,
+    _tag_resource_not_required_immediately_bit,
+    _tag_resource_game_bit,
+    k_number_of_tag_resource_flags
+};
+
 // The resource-type flags are read at +0x10 by 0x1afda8.
 struct s_cache_file_tag_resource_definition
 {

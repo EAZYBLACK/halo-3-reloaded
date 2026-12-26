@@ -79,9 +79,9 @@ extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *
     const auto *shader_template = (const rasterizer_implicit_geometry_template *)tag_get('rmt2', template_index);
     if (!is_implicit_geometry && entry_point != _entry_point_albedo && entry_point != _entry_point_shadow_generate)
     {
-        if (render_method->flags & 2)
+        if (render_method->flags & FLAG(c_render_method::k_shader_flag_atmosphere_custom_settings))
             atmosphere_fog_interface_set_atmosphere_constants_by_index(render_method->m_custom_setting_index);
-        else if (render_method->flags & 1)
+        else if (render_method->flags & FLAG(c_render_method::k_shader_flag_atmosphere_fog))
             c_atmosphere_fog_interface::disable_atmosphere();
         else if (c_atmosphere_fog_interface::m_last_custom_index != -2)
         {

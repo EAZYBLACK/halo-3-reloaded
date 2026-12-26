@@ -161,7 +161,7 @@ bool unit_weapon_in_overheated_loop(long unit_index, long weapon_slot)
         long weapon_index = unit->unit.weapon_object_indices[current_weapon_index];
         if (weapon_index != -1) {
             unsigned short flags = ((weapon_datum *)object_get(weapon_index))->flags;
-            result = flag_test(flags, 1) && !flag_test(flags, 2);
+            result = flag_test(flags, _weapon_overheated_bit) && !flag_test(flags, _weapon_overheated_exit_bit);
         }
     }
     return result;
@@ -550,7 +550,7 @@ bool unit_action_weapon_reload_update_helper(long unit_index, e_action action_ty
 void unit_action_weapon_reload_interrupt_helper(long unit_index, e_action action_type)
 {
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
-    if (!(weapon_actions_header_block_get(unit)->flags & 8))
+    if (!(weapon_actions_header_block_get(unit)->flags & FLAG(_unit_action_reload_dont_stop_on_interruption_bit)))
     {
         bool successful = false;
         bool empty = false;
@@ -666,7 +666,7 @@ extern "C" bool throw_move_to_hand(long unit_index, long object_definition_index
     internal_object_get_markers_by_string_id(unit_index, 225, &hand_marker, 1, false);
     short hand_node_index = hand_marker.node_index;
     object_marker projectile_marker[1];
-    if (weapon_actions_get_default_markers(model->render_model_index, 225, (placement.flags & 1) != 0, projectile_marker, 1))
+    if (weapon_actions_get_default_markers(model->render_model_index, 225, (placement.flags & FLAG(_new_object_mirrored_bit)) != 0, projectile_marker, 1))
     {
         real_matrix4x3 inverse;
         real_matrix4x3 transform;
@@ -704,7 +704,7 @@ extern "C" long throw_release(long unit_index, const real_point3d *predicted_aim
     long result = -1;
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
     s_action_state *block = weapon_actions_header_block_get(unit);
-    if (block->throw_object_index != -1 && !object_try_and_get_and_verify_type(block->throw_object_index, 0xffffffff))
+    if (block->throw_object_index != -1 && !object_try_and_get_and_verify_type(block->throw_object_index, _object_mask_all))
         block->throw_object_index = -1;
     if (block->throw_object_index != -1)
     {
@@ -849,7 +849,7 @@ extern "C" void grenade_throw_move_to_hand(long unit_index, bool network_death_g
                 if (unit->unit.grenade_counts[grenade_type] > 0)
                 {
                     unit->unit.grenade_counts[unit->unit.current_grenade_index]--;
-                    simulation_action_object_update(unit_index, 0x4000000);
+                    simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_grenade_counts_bit));
                 }
                 else if (!network_death_grenade)
                 {
@@ -881,7 +881,7 @@ void grenade_throw_release(long unit_index, bool premature, const real_point3d *
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
     s_action_state *block = weapon_actions_header_block_get(unit);
     unit_definition *definition = (unit_definition *)tag_get('unit', unit->object.definition_index);
-    if (block->throw_object_index != -1 && !object_try_and_get_and_verify_type(block->throw_object_index, 0xffffffff))
+    if (block->throw_object_index != -1 && !object_try_and_get_and_verify_type(block->throw_object_index, _object_mask_all))
         block->throw_object_index = -1;
     if (block->throw_object_index != -1)
     {
@@ -1070,7 +1070,7 @@ bool unit_action_weapon_stow_immediate(long unit_index, bool update_animation)
 
 void unit_action_kamikaze_event(long unit_index, e_action action_type, long event_flags)
 {
-    if (event_flags & 1) {
+    if (event_flags & FLAG(_animation_frame_event_primary_key_frame_bit)) {
         short activated = 0;
         long actor_index = ((unit_datum *)object_get(unit_index))->unit.actor_index;
         short layer = actor_executing_layer(actor_index, 18);
@@ -1269,7 +1269,7 @@ void unit_action_weapon_ready(long unit_index, long desired_mode, bool immediate
 {
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
     s_action_state *block = weapon_actions_header_block_get(unit);
-    if (!(block->flags & 16))
+    if (!(block->flags & FLAG(_unit_action_suppress_weapon_ready_bit)))
     {
         bool result = false;
         long weapon_set_index = !primary_weapon;

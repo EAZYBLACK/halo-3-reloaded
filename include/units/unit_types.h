@@ -97,13 +97,7 @@ enum e_unit_ai_flags
 
 // Unit state following object_datum.
 struct _unit_datum {
-    union {
-        object_header_block_reference motor_tasks; // (unit_animation: object_header_block_get(unit, &unit->motor_tasks))
-        struct {
-            unsigned char pad160;
-            unsigned char kind;
-        };
-    };
+    object_header_block_reference motor_tasks; // (unit_animation: object_header_block_get(unit, &unit->motor_tasks))
     union {
         object_header_block_reference motor_state;
         struct {

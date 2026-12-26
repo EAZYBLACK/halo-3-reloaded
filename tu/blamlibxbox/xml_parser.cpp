@@ -188,7 +188,7 @@ bool c_xml_parser<wchar_t>::parse_text(const wchar_t *text, wchar_t *output, lon
                 tag[index] = 0;
             }
         }
-        if (!result && !((long)m_flags & 1)) {
+        if (!result && !((long)m_flags & FLAG(_parser_error_bit))) {
             consumed = 0;
             while (xml_is_nonbreaking_space(text[consumed])) {
                 if (written < capacity) {
@@ -281,7 +281,7 @@ bool c_xml_parser<wchar_t>::parse_xml_tag(const wchar_t *stream, long *parsed, w
     bool result = false;
     *parsed = 0;
     *written = 0;
-    if (!((long)m_flags & 1) &&
+    if (!((long)m_flags & FLAG(_parser_error_bit)) &&
         (iswalpha(stream[1]) || stream[1] == L'/' || stream[1] == L'?' || stream[1] == L'!')) {
         for (long parser_index = 0; parser_index < m_tag_parser_count; parser_index++) {
             long length = wcslen(m_tag_parsers[parser_index]->get_tag_text());

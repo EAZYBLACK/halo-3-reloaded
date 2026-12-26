@@ -64,6 +64,7 @@ static bool g_local_mod_resources;
 #include "memory/lruv_cache_types.h"
 #include "cache/geometry_storage.h"
 #include "physics/collision_bsp_cache_types.h"
+#include "cache/physical_memory_map.h"
 
 // @address 0x76b8d0 g_resource_runtime_manager
 extern "C" {
@@ -181,6 +182,12 @@ struct c_cache_file_page_restorer
     long m_next_file_location_index;
 };
 struct s_cache_file_shared_resource_usage;
+// bits of s_cache_file_tag_resource_runtime_shared_file::flags
+enum e_cache_file_tag_resource_runtime_shared_file_bit
+{
+    _cache_file_tag_resource_runtime_shared_file_locked_bit = 0
+};
+
 struct s_cache_file_tag_resource_runtime_shared_file
 {
     short identifier;
@@ -238,6 +245,13 @@ struct s_data_array;
 class c_allocation_base;
 #include "saved_games/game_state_procs_types.h"
 class c_allocation_base;
+// bits of s_cache_file_local_resource_location::flags
+enum e_cache_file_local_resource_location_bit
+{
+    _cache_file_local_resource_location_uses_codec_bit = 0,
+    _cache_file_local_resource_location_dvd_only_bit
+};
+
 struct s_cache_file_local_resource_location
 {
     unsigned long flags;                            // bit 0: keyed, bit 1: shared, size << 2
@@ -574,7 +588,7 @@ bool c_cache_file_tag_resource_runtime_manager::register_resource(long tag_index
 
 void *c_physical_memory_allocation::allocate(unsigned int size, const char *name)
 {
-    return ::_physical_memory_malloc((memory_stage)m_memory_stage, (char const *)(NULL), size, 1, (char const *)(NULL), -1);
+    return ::_physical_memory_malloc((memory_stage)m_memory_stage, (char const *)(NULL), size, FLAG(_physical_memory_minidump_bit), (char const *)(NULL), -1);
 }
 
 void c_cache_file_tag_resource_runtime_manager::unregister_resource(long tag_index, long resource_type, void *resource)
@@ -844,7 +858,7 @@ bool c_cache_file_tag_resource_setup_iterator::next_tracked_resource_handle(long
             return found;
         const s_cache_file_tag_resource_data *entry = &((const s_cache_file_tag_resource_data *)m_resource_gestalt->resources.address)[m_next_index];
         if (entry->resource_handle_salt != -1 && entry->cache_file_build_time_type_index != -1
-            && (m_cache_streaming_data != 0 || (((const s_cache_file_tag_resource_definition *)m_resource_gestalt->resource_definitions.address)[entry->cache_file_build_time_type_index].flags & 2) == 0))
+            && (m_cache_streaming_data != 0 || (((const s_cache_file_tag_resource_definition *)m_resource_gestalt->resource_definitions.address)[entry->cache_file_build_time_type_index].flags & FLAG(_tag_resource_data_is_streamed_bit)) == 0))
         {
             found = true;
             *out_resource_handle = (entry->resource_handle_salt << 16) | m_next_index;
@@ -1037,7 +1051,7 @@ void cache_file_tag_resource_runtime_manager_open_cache_file(
         if (cache_map_file_can_use_for_io(file_index))
             definition->overlapped_file_handle = cache_file_table_of_contents.cached_map_files[file_index].overlapped_handle;
     }
-    if (reference_shared_file != NULL && (reference_shared_file->flags & 1) == 0)
+    if (reference_shared_file != NULL && (reference_shared_file->flags & FLAG(_cache_file_resource_shared_file_use_header_io_offset_bit)) == 0)
         definition->io_offset = reference_shared_file->io_offset;
     else
     {
@@ -1173,7 +1187,7 @@ extern "C" void cache_file_tag_resource_runtime_manager_dispose_files(c_cache_fi
     iterator.m_iterator.index = -1;
     iterator.m_iterator.data = (s_data_array *)*definitions;
     while (iterator.next()) {
-        if (datum_get<s_cache_file_tag_resource_runtime_shared_file>(*definitions, iterator.m_iterator.index)->flags & 1)
+        if (datum_get<s_cache_file_tag_resource_runtime_shared_file>(*definitions, iterator.m_iterator.index)->flags & FLAG(_cache_file_tag_resource_runtime_shared_file_locked_bit))
             cache_file_table_of_contents.locked_map_file_index = -1;
         ::datum_delete(*definitions, iterator.m_iterator.index);
     }
@@ -2228,7 +2242,7 @@ extern "C" void cache_file_resource_runtime_location_table_initialize_shared_usa
     {
         const s_cache_file_local_resource_location *page = &resource_usage->local_locations[page_index];
         long key_index = -1;
-        if (page->flags & 1)
+        if (page->flags & FLAG(_cache_file_local_resource_location_uses_codec_bit))
         {
             bool found = false;
             const s_tag_persistent_identifier *found_key;
@@ -2245,7 +2259,7 @@ extern "C" void cache_file_resource_runtime_location_table_initialize_shared_usa
             s_cache_file_resource_file_location *datum = datum_get<s_cache_file_resource_file_location>(*table, datum_index);
             cache_file_tag_resource_flags_set(&datum->flags, FLAG(_cache_file_location_full_checksum_valid_only_bit));
             cache_file_tag_resource_flags_set(&datum->flags, FLAG(_cache_file_location_shared_required_bit));
-            if (page->flags & 2)
+            if (page->flags & FLAG(_cache_file_local_resource_location_dvd_only_bit))
                 cache_file_tag_resource_flags_set(&datum->flags, FLAG(_cache_file_location_shared_required_dvd_only_bit));
             datum->codec_index = (unsigned char)key_index;
             datum->shared_file_index = shared_file_identifier;
@@ -2696,7 +2710,7 @@ long c_cache_file_tag_resource_runtime_manager::c_cache_file_tag_resource_datum_
 bool c_cache_file_tag_resource_runtime_manager::c_cache_file_tag_resource_datum_handler::any_pageable_data(long resource_handle)
 {
     const s_cache_file_tag_resource_data *entry = get_entry(resource_handle);
-    bool result = (entry->flags & 1) != 0;
+    bool result = (entry->flags & FLAG(_cache_file_resource_has_pageable_data_bit)) != 0;
     if (result && cache_file_resource_uber_location_table_get_pageable_location_handle(m_file_location_table, entry->location_index) == -1)
         result = false;
     return result;
@@ -2727,7 +2741,7 @@ bool c_cache_file_tag_resource_location_handler::try_to_get_location_checksum(lo
 {
     bool result = false;
     const s_cache_file_resource_file_location *element = cache_file_resource_uber_location_table_get_location_from_handle(m_file_location_table, handle);
-    if ((unsigned short)element->streaming_sublocation_table_index == 0xffff && (element->flags & 1))
+    if ((unsigned short)element->streaming_sublocation_table_index == 0xffff && (element->flags & FLAG(_cache_file_location_all_checksums_valid_bit)))
     {
         memcpy(hash, element->checksum, sizeof(element->checksum));
         result = true;
@@ -2954,7 +2968,8 @@ extern "C" void cache_file_tag_resource_runtime_manager_process_prefetching_requ
             long handle = manager->m_prefetching_state.prefetching_shared_file_index;
             if (handle != -1)
             {
-                if (datum_get<s_cache_file_tag_resource_runtime_shared_file>(cache_file_tag_resource_definitions(manager), handle)->flags & 1)
+                if (datum_get<s_cache_file_tag_resource_runtime_shared_file>(cache_file_tag_resource_definitions(manager),
+                    handle)->flags & FLAG(_cache_file_tag_resource_runtime_shared_file_locked_bit))
                     cache_file_table_of_contents.locked_map_file_index = -1;
                 datum_delete((s_data_array *)cache_file_tag_resource_definitions(manager), handle);
                 manager->m_prefetching_state.prefetching_shared_file_index = -1;
@@ -3018,8 +3033,8 @@ bool c_cache_file_tag_resource_runtime_manager::should_prefetch_location(long re
     if (m_active_zone_state.prefetching_shared_file_index != -1) {
         s_cache_file_resource_file_location *element = cache_file_resource_uber_location_table_get_location_from_handle(
             &m_uber_location_table, resource_index);
-        if (element->shared_file_index != -1 && (element->flags & 2)) {
-            if (!(element->flags & 4) || m_cache_streaming_data) {
+        if (element->shared_file_index != -1 && (element->flags & FLAG(_cache_file_location_shared_required_bit))) {
+            if (!(element->flags & FLAG(_cache_file_location_shared_required_dvd_only_bit)) || m_cache_streaming_data) {
                 s_cache_file_shared_resource_usage *file
                     = (s_cache_file_shared_resource_usage *)cache_file_try_to_get_shared_resource_usage(
                     m_prefetching_state.active_prefetch.map_name.get_string());
@@ -3046,7 +3061,8 @@ bool c_cache_file_tag_resource_runtime_manager::should_prefetch_location(long re
                         available = true;
                 }
                 if (available)
-                    result = (!(element->flags & 4) && !(element->flags & 8)) || m_cache_streaming_data;
+                    result = (!(element->flags & FLAG(_cache_file_location_shared_required_dvd_only_bit)) &&
+                        !(element->flags & FLAG(_cache_file_location_required_dvd_only_bit))) || m_cache_streaming_data;
             }
         }
     }
@@ -4089,7 +4105,8 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
     long previous_game_mode = manager->m_last_game_mode;
     cache_file_tag_resource_physical_memory_push_stage();
     c_basic_buffer<void> region = cache_file_tag_resource_physical_memory_get_stage_buffer();
-    _physical_memory_malloc(_memory_stage_resize_locked, NULL, region.m_size, 10, NULL, NONE);
+    _physical_memory_malloc(_memory_stage_resize_locked, NULL, region.m_size,
+        FLAG(_physical_memory_allocation_tracked_externally_bit) | FLAG(_physical_memory_internal_lock_entire_resize_region_bit), NULL, NONE);
     manager->m_cache_file_resource_allocation_region = region;
     c_cache_file_tag_resource_runtime_control_allocation *allocator = &manager->m_cache_file_resource_allocation;
     allocator->set_allocation_space(region);

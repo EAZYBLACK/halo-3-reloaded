@@ -169,8 +169,8 @@ static __forceinline bool giants_control_flag_test(const giant_datum *giant, lon
 extern "C" float giant_buckling_magnitude_get(long giant_index)
 {
     float result = 0.0f;
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
-    if ((unsigned char)giant_waiting_to_buckle_or_buckling(giant_index) != 0 && !flag_test(giant->flags, 2L))
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
+    if ((unsigned char)giant_waiting_to_buckle_or_buckling(giant_index) != 0 && !flag_test(giant->flags, (long)k_giant_buckle_crouch_bit))
     {
         const c_animation_manager *animation = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
         result = animation->get_mixing_board_slider(6)->get_value().export_real();
@@ -208,7 +208,7 @@ void giant_place(long giant_index, s_scenario_giant *scenario_giant)
 // 0x35e0e0: the giant's construction: motor program set, identity matrix copied, foot tracking set up, center found
 bool giant_new(long giant_index, struct object_placement_data *placement, bool *out_of_memory)
 {
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     c_motor_program_state *state = (c_motor_program_state *)((char *)giant + giant->unit.motor_state.offset);
     state->set_program(giant_index, _motor_program_giant_scarab);
     giant->weapon_timeout = 0;
@@ -229,12 +229,12 @@ static const float k_giant_active_interpolation_time = 1.0f;
 // @address 0x374080 ?giant_update@@YA_NJ@Z
 bool giant_update(long giant_index)
 {
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     do
     {
         if (*(long *)((char *)giant + giant->unit.motor_state.offset) != 11)
         {
-            if (flag_test(giant->flags, 5L))
+            if (flag_test(giant->flags, (long)k_giant_custom_animation_recovery_bit))
             {
                 unsigned long *giant_flags = &giant->flags;
                 *giant_flags &= ~FLAG(k_giant_custom_animation_recovery_bit);
@@ -251,7 +251,7 @@ bool giant_update(long giant_index)
                 if (havok_component_index != -1)
                     havok_component_update_phantoms(objects_havok_component_get(havok_component_index), (bool)((giant->object.physics_flags >> _object_physics_phantom_power_on_bit) & 1));
             }
-            giant_datum *object = OBJECT_GET(giant_index, giant_datum, 0x2000);
+            giant_datum *object = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
             if (giants_control_flag_test(object, _unit_control_crouch_modifier_bit))
             {
                 if (!giants_unit_flag_test(object, _unit_crouching_bit))
@@ -263,7 +263,7 @@ bool giant_update(long giant_index)
                     *object_unit_flags |= FLAG(_unit_crouching_bit);
                     break;
                 }
-                if ((object->unit.control_flags & 1) != 0)
+                if ((object->unit.control_flags & FLAG(_unit_control_crouch_modifier_bit)) != 0)
                     break;
             }
             if ((bool)(_rotl(object->unit.unit_flags, 32 - _unit_crouching_bit) & 1))
@@ -278,7 +278,7 @@ bool giant_update(long giant_index)
         else
         {
             giant->custom_animation_recovery_time = k_giant_active_interpolation_time;
-            if (!flag_test(giant->flags, 5L))
+            if (!flag_test(giant->flags, (long)k_giant_custom_animation_recovery_bit))
             {
                 unsigned long *giant_flags = &giant->flags;
                 *giant_flags |= FLAG(k_giant_custom_animation_startup_bit);
@@ -318,7 +318,7 @@ extern "C" bool giant_compute_function_value(long giant_index, long function_nam
     }
     else
     {
-        giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+        giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
         signed char index = giant->unit.current_weapon_index;
         if (index != -1)
         {
@@ -332,7 +332,7 @@ extern "C" bool giant_compute_function_value(long giant_index, long function_nam
 
 void giant_clear_foot_tracking_data(long giant_index)
 {
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
 
     for (long foot_index = 0; foot_index < 4; foot_index++)
     {
@@ -352,7 +352,7 @@ void giant_clear_foot_tracking_data(long giant_index)
 
 void giant_setup_foot_tracking_data(long giant_index)
 {
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     const c_animation_manager *animation = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
     const c_model_animation_graph *graph = (const c_model_animation_graph *)tag_get('jmad', animation->m_graph_tag_index);
 
@@ -372,7 +372,7 @@ void giant_setup_foot_tracking_data(long giant_index)
 // @address 0x3747f8 giant_update_elevation
 extern "C" void giant_update_elevation(long giant_index, float adjustment_scale)
 {
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     float elevation = giant->object.relative_position.z;
     long count = 0;
     float elevation_delta = 0.0f;
@@ -415,7 +415,7 @@ class c_model_animation;
 // @address 0x374928 ?giant_update_foot_tracking@@YAXJ@Z
 void giant_update_foot_tracking(long giant_index)
 {
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     const c_animation_manager *manager = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
     for (long foot_index = 0; foot_index < giant->foot_count; foot_index++)
     {
@@ -460,7 +460,7 @@ bool giant_find_ground_point(long giant_index, union real_point3d const *foot_po
     union real_vector3d *test_vector_out, union real_point3d *ground_point_out)
 {
     bool result = false;
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     const giant_definition *definition = (const giant_definition *)tag_get('gint', giant->object.definition_index);
     float height = definition->max_vertical_reach * 2.0f;
     real_point3d start;
@@ -499,7 +499,7 @@ static __forceinline short giants_game_difficulty_level_get(void)
 // @address 0x375828 giant_set_buckle_desire
 extern "C" void giant_set_buckle_desire(long object_index)
 {
-    giant_datum *giant = OBJECT_GET(object_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(object_index, giant_datum, _object_mask_giant);
     bool active = (unsigned char)giant_waiting_to_buckle_or_buckling(object_index) && giant->buckling_type == 0;
     if (!active)
     {
@@ -538,7 +538,7 @@ extern "C" void giant_set_buckle_desire(long object_index)
 // @address 0x375a78 giant_waiting_to_buckle_or_buckling
 extern "C" long giant_waiting_to_buckle_or_buckling(long giant_index)
 {
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     // match: 0x375a78: volatile read preserves memory access order
     long flag = static_cast<volatile unsigned long &>(giant->flags) & FLAG(k_giant_waiting_to_buckle);
     long value = giant_get_variant_animation_state(giant_index);
@@ -564,8 +564,8 @@ void giant_animation_setup_mixing_board(c_animation_manager *animation_manager)
 // 0x35fcb0: the giant's node orientation, blended from identity by its mixing board slider and multiplied in
 void giant_preprocess_node_orientations(long giant_index, const c_static_flags<255> *node_mask, long node_orientation_count, real_orientation *node_orientations)
 {
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
-    if (*(long *)((char *)giant + giant->unit.motor_state.offset) != 11 && flag_test(giant->flags, 1L))
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
+    if (*(long *)((char *)giant + giant->unit.motor_state.offset) != 11 && flag_test(giant->flags, (long)k_giant_buckle_rotation_bit))
     {
         const c_animation_manager *animation = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
         if (animation->m_goal_settings.state == giant_get_variant_animation_state(giant_index) &&
@@ -629,7 +629,7 @@ float compute_score_of_buckle_angles(const s_buckling_workspace *__restrict work
 extern "C" long giant_get_variant_animation_state(long giant_index)
 {
     long value = 845;
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     const giant_definition *definition = (const giant_definition *)tag_get(0, giant->object.definition_index);
     // match: 0x376ae8: tag definition is non-null, folding the variant check below
     __assume(definition != 0);
@@ -665,7 +665,7 @@ static __forceinline float giants_buckling_distance_squared2d(const real_point3d
 void setup_buckling_globals(long giant_index, long x_step_count, long y_step_count, const real_matrix4x3 *world_center_matrix,
     float x_min, float y_min, float x_stride, float y_stride)
 {
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     giant->buckle_workspace.width = (short)x_step_count;
     giant->buckle_workspace.height = (short)y_step_count;
     memcpy(&giant->bottom_center, world_center_matrix, sizeof(real_matrix4x3));
@@ -717,7 +717,7 @@ struct render_model_definition;
 // @address 0x3754b0 ?giant_adjust_node_matrices@@YAXJJPAUreal_matrix4x3@@@Z
 void giant_adjust_node_matrices(long giant_index, long node_matrices_count, real_matrix4x3 *node_matrices)
 {
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     const giant_definition *definition = (const giant_definition *)tag_get(0, giant->object.definition_index);
     float ik_scale = definition->ankle_ik_scale > 0.0f ? definition->ankle_ik_scale : 1.0f;
     ik_scale = MIN(ik_scale, 1.0f);
@@ -795,7 +795,7 @@ bool giant_ik_foot_chain(long giant_index, real_point3d *world_target_point, flo
     long node_matrices_count, real_matrix4x3 *node_matrices)
 {
     bool result = false;
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     const s_model_definition *model = (const s_model_definition *)tag_get(0, 
         ((const _object_definition *)global_tag_instances[datum_index_to_absolute_index(giant->object.definition_index)].definition)->model.index);
     const c_model_animation_graph *graph = (const c_model_animation_graph *)tag_get(0, 
@@ -901,7 +901,7 @@ bool giant_solve_future_marker_position(long giant_index, long marker_name, long
     object_marker marker;
     if (internal_object_get_markers_by_string_id(giant_index, marker_name, &marker, 1, false))
     {
-        giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+        giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
         memcpy(marker_matrix_out, &marker.matrix, sizeof(*marker_matrix_out));
         const c_animation_channel *channel = (const c_animation_channel *)((const char *)giant + giant->object.animation.offset);
         if (channel->valid())
@@ -980,7 +980,7 @@ bool giant_solve_future_marker_position(long giant_index, long marker_name, long
 // @address 0x3761c8 ?giant_setup_buckling_parameters@@YAXJ@Z
 void giant_setup_buckling_parameters(long giant_index)
 {
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     const c_animation_manager *animation_manager = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
     const giant_definition *definition = (const giant_definition *)tag_get(0, giant->object.definition_index);
     // match: 0x3761c8: tag definition is non-null, folding the variant check below
@@ -1131,14 +1131,14 @@ static __forceinline void giants_read_state_motion_offsets(const c_animation_man
 // @address 0x376690 ?giant_handle_motor_update@@YA_NJ_N@Z
 bool giant_handle_motor_update(long giant_index, bool allow_giant_ik_and_elevation_control)
 {
-    object_datum *object = (object_datum *)OBJECT_GET(giant_index, giant_datum, 0x2000);
+    object_datum *object = (object_datum *)OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     c_animation_manager *motion = (c_animation_manager *)((char *)object + ((giant_datum *)object)->object.animation.offset);
     c_animation_manager *manager = (c_animation_manager *)motion;
     bool result = false;
     if (manager->current_state_contains_motion_data()
         && !manager->state_channel_finished()
         && !manager->state_channel_paused()
-        && (motion->m_flags & 1) == 0)
+        && (motion->m_flags & FLAG(_animation_manager_pause_animation)) == 0)
     {
         real_vector3d forward = object->forward;
         const c_model_animation *animation = giants_get_active_animation(motion);
@@ -1164,7 +1164,7 @@ bool giant_handle_motor_update(long giant_index, bool allow_giant_ik_and_elevati
         result = true;
     }
     havok_object_halt_keyframed_rigid_bodies(giant_index);
-    if (flag_test(((giant_datum *)object)->flags, 4L))
+    if (flag_test(((giant_datum *)object)->flags, (long)k_giant_custom_animation_startup_bit))
         object_disconnect_from_physics(giant_index);
     object_compute_node_matrices(giant_index);
     if (allow_giant_ik_and_elevation_control)
@@ -1174,7 +1174,7 @@ bool giant_handle_motor_update(long giant_index, bool allow_giant_ik_and_elevati
         giant_adjust_node_matrices(giant_index, node_count, node_matrices);
     }
     bool reconnected = false;
-    if (flag_test(((giant_datum *)object)->flags, 4L))
+    if (flag_test(((giant_datum *)object)->flags, (long)k_giant_custom_animation_startup_bit))
     {
         object_reconnect_to_physics(giant_index);
         reconnected = true;
@@ -1182,7 +1182,7 @@ bool giant_handle_motor_update(long giant_index, bool allow_giant_ik_and_elevati
     giant_datum *giant = (giant_datum *)object;
     unsigned long *flags = &giant->flags;
     *flags &= ~FLAG(k_giant_custom_animation_startup_bit);
-    if (flag_test(giant->flags, 6L))
+    if (flag_test(giant->flags, (long)k_giant_dead_and_finished_animating_bit))
     {
         giant->static_physics_timer = (unsigned char)MIN(giant->static_physics_timer + 1, 254);
         float rebuild_time = (float)TLS_GAME_TIME_GLOBALS->tick_rate * 0.7f + 0.5f;
@@ -1193,7 +1193,7 @@ bool giant_handle_motor_update(long giant_index, bool allow_giant_ik_and_elevati
             havok_object_rebuild(giant_index, 0);
             if (object_early_mover_local_space_index(giant_index) != -1)
             {
-                long child_index = ((object_datum *)OBJECT_GET(giant_index, giant_datum, 0x2000))->first_child_object_index;
+                long child_index = ((object_datum *)OBJECT_GET(giant_index, giant_datum, _object_mask_giant))->first_child_object_index;
                 while (child_index != -1)
                 {
                     object_datum *child = object_get(child_index);
@@ -1218,7 +1218,7 @@ void giant_find_pathfinding_location(
     // match: 0x376c48: pointer __restrict qualifier prevents alias reload
     long giant_index, short *, long *, c_sector_ref *__restrict sector_ref, real_point3d *pathfinding_point_ref, long *pathfinding_object_index_ref, unsigned long *pathfinding_bsp_reference_ref)
 {
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     bool result = false;
     long game_time = TLS_GAME_TIME_GLOBALS->time;
     if (game_time > giant->last_pathfinding_attempt_time)

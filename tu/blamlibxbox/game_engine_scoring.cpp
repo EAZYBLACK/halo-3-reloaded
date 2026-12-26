@@ -253,10 +253,10 @@ long game_engine_scoring_compare_players_by_key(long player_index_a, long player
     {
     case _game_engine_rank_compare_key_left_game:
         if (!game_engine_has_teams())
-            result = ((second_player->flags & 2) == 0) - ((first_player->flags & 2) == 0);
+            result = ((second_player->flags & FLAG(_player_left_game_bit)) == 0) - ((first_player->flags & FLAG(_player_left_game_bit)) == 0);
         break;
     case _game_engine_rank_compare_key_connecting_to_game:
-        result = ((second_player->flags & 1) != 0) - ((first_player->flags & 1) != 0);
+        result = ((second_player->flags & FLAG(_player_active_in_game_bit)) != 0) - ((first_player->flags & FLAG(_player_active_in_game_bit)) != 0);
         break;
     case _game_engine_rank_compare_key_out_of_lives:
     {

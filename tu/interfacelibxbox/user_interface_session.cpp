@@ -1076,7 +1076,7 @@ bool user_interface_session_parameters_are_valid_for_ui_game_mode(class c_networ
     valid = session_parameters->parameters_valid(0x182780);
     break;
   case _gui_game_setup_mode_theater:
-    valid = session_parameters->parameters_valid(0x600080);
+    valid = session_parameters->parameters_valid(FLAG(_network_session_parameter_map) | FLAG(_network_session_parameter_saved_film) | FLAG(_network_session_parameter_saved_film_game_options));
     break;
   case _gui_game_setup_mode_mapeditor:
     valid = session_parameters->parameters_valid(0x182780);

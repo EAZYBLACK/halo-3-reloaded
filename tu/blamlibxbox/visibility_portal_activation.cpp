@@ -139,10 +139,10 @@ void portal_activation_dispose_from_old_structure_bsp(unsigned long deactivating
 void portal_activation_clear_portals(void)
 {
     c_object_iterator<visibility_portal_machine_datum> iterator;
-    iterator.begin(128, 0);
+    iterator.begin(_object_mask_machine, 0);
     while (iterator.next())
     {
-        visibility_portal_machine_datum *device = (visibility_portal_machine_datum *)object_get_and_verify_type(iterator.get_index(), 128);
+        visibility_portal_machine_datum *device = (visibility_portal_machine_datum *)object_get_and_verify_type(iterator.get_index(), _object_mask_machine);
         device->portal_index = -1;
         device->portal_flags = 0;
         device->portal_structure_bsp_index = -1;
@@ -171,7 +171,7 @@ void portal_activation_door_portal_search_for_doors(void)
                     s_structure_portal_device_machine_association *door_references =
                         (s_structure_portal_device_machine_association *)mapping->machine_door_objects.address;
                     s_structure_portal_device_machine_association *door_reference = &door_references[door_index];
-                    iterator.begin(128, 0);
+                    iterator.begin(_object_mask_machine, 0);
                     if ((unsigned char)iterator.next() != 0) {
                         s_object_header *headers = (s_object_header *)tls_object_header_data()->data;
                         do {

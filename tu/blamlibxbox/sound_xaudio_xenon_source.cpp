@@ -141,7 +141,7 @@ bool c_platform_source_datum::queue_packet(bool force)
         if (result)
         {
             packet_submitted();
-            if (flags_test_inline(6))
+            if (flags_test_inline(_platform_sound_source_ignore_stereo_headroom_bit))
             {
                 XAudioSourceVoice_Start(voice, 1);
                 sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_ignore_stereo_headroom_bit, false);
@@ -195,7 +195,7 @@ void c_platform_source_datum::initialize_channel(long channel)
 {
     this->channel = channel;
     sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_not_spatialized_yet_bit, channel != -1);
-    if (!flags_test_inline(7))
+    if (!flags_test_inline(_platform_sound_source_not_spatialized_yet_bit))
         sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_ignore_stereo_headroom_bit, true);
     else
         sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_ignore_stereo_headroom_bit, false);
@@ -231,7 +231,7 @@ void c_platform_source_datum::fake_finish_packets_due_to_stop()
 void c_platform_source_datum::flush_xaudio_source_internal()
 {
     XAudioSourceVoice_Stop(voice, 1);
-    if (flags_test_inline(8)) {
+    if (flags_test_inline(_platform_sound_source_show_in_debug_bit)) {
         XAudioSourceVoice_FlushSourceBuffers(voice);
         return;
     }

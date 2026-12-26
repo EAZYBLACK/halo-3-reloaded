@@ -26,6 +26,8 @@
 #include "game/game_engine_list.h"
 #include "game/game_variant_inline.h"
 #include "game/game_engine_get_inline.h"
+#include "simulation/game_interface/simulation_game_engine_player_types.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 // @address 0x33cec literal_1000_0f
 // @address 0x24334 k_real_constant_pool_two
 // @address 0x231fc8 ?write_value_internal@c_bitstream@@QAAXKJ@Z
@@ -645,7 +647,7 @@ extern "C" void game_engine_apply_respawn_traits(long player_index, const c_play
         return;
     if (player->recently_spawned_timer_is_initial_spawn)
         return;
-    if (player->flags & 8)
+    if (player->flags & FLAG(_player_initial_spawn_bit))
         return;
     if (!current_game_variant())
         return;
@@ -679,7 +681,7 @@ void game_engine_apply_shield_vitality_traits(long player_index, const c_player_
     game_engine_player_traits_apply_shield_setting(
         &player->player_traits.m_shield_vitality.m_shield_multiplier_setting, traits->get_shield_multiplier_setting(), 5, &changed);
     if (changed)
-        ::simulation_action_game_engine_player_update((short)player_index, 2);
+        ::simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_shield_traits_bit));
 }
 // @address 0x2788d8 ?game_engine_apply_weapons_traits@@YAXJPBVc_player_trait_weapons@@@Z
 void game_engine_apply_weapons_traits(long player_index, const c_player_trait_weapons *traits)
@@ -727,7 +729,7 @@ void game_engine_apply_weapons_traits(long player_index, const c_player_trait_we
         changed = true;
     }
     if (changed != 0)
-        ::simulation_action_game_engine_player_update((short)player_index, 4);
+        ::simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_weapon_traits_bit));
 }
 // @address 0x278a60 ?game_engine_apply_movement_traits@@YAXJPBVc_player_trait_movement@@@Z
 void game_engine_apply_movement_traits(long player_index, const c_player_trait_movement *traits)
@@ -756,7 +758,7 @@ void game_engine_apply_movement_traits(long player_index, const c_player_trait_m
         changed = true;
     }
     if (changed)
-        ::simulation_action_game_engine_player_update((short)player_index, 8);
+        ::simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_movement_traits_bit));
 }
 
 static __forceinline void game_engine_player_traits_apply_sensor_traits(long player_index, const c_player_trait_sensors *traits)
@@ -772,7 +774,7 @@ static __forceinline void game_engine_player_traits_apply_sensor_traits(long pla
         changed = true;
     }
     if (changed)
-        ::simulation_action_game_engine_player_update((short)player_index, 32);
+        ::simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_sensor_traits_bit));
 }
 // @address 0x2786e8 ?game_engine_apply_player_traits@@YAXJPBVc_player_traits@@@Z
 void game_engine_apply_player_traits(long player_index, const c_player_traits *traits)
@@ -822,7 +824,7 @@ static __forceinline void game_engine_player_traits_set_camo_maximum(long unit_i
 {
     unit_datum *unit = (unit_datum *)object_get(unit_index);
     unit->unit.active_camouflage_maximum = maximum;
-    ::simulation_action_object_update(unit_index, 0x08000000);
+    ::simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_active_camouflage_bit));
 }
 // @address 0x278b58 ?game_engine_apply_appearance_traits@@YAXJPBVc_player_trait_appearance@@@Z
 void game_engine_apply_appearance_traits(long player_index, const c_player_trait_appearance *traits)
@@ -842,7 +844,7 @@ void game_engine_apply_appearance_traits(long player_index, const c_player_trait
     game_engine_player_traits_apply_shield_setting(&player->player_traits.m_appearance.m_forced_change_color_setting,
         traits->m_forced_change_color_setting, 13, &changed);
     if (changed)
-        ::simulation_action_game_engine_player_update((short)player_index, 16);
+        ::simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_appearance_traits_bit));
     if (update_camouflage && player->unit_index != -1) {
         switch ((int)traits->m_active_camo_setting) {
         case _active_camo_poor:

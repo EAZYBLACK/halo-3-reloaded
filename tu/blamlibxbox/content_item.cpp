@@ -97,7 +97,7 @@ __forceinline void s_content_item::block_until_finished()
 
 __forceinline void s_content_item::set_valid(bool valid)
 {
-    flags.set_bit(0, valid);
+    flags.set_bit(_valid_bit, valid);
 }
 
 
@@ -122,12 +122,16 @@ extern "C" bool content_item_create(s_content_item *item, e_game_content_type ga
         if (extra_display_metadata_text)
             ustrnzcat(content_data.szDisplayName, extra_display_metadata_text, 128);
         content_catalogue_build_new_saved_game_file_type_container_name(game_content_type, content_data.szFileName, 42);
-        item->flags.set(0);
+        item->flags.set(s_content_item::_valid_bit);
         item->set_content_catalogue(content_catalogue);
         item->set_game_content_type(game_content_type);
         item->set_content_data(&content_data);
         if (immediate) {
-            unsigned long content_flags = (content_creation_flags & 1 ? 2 : 0) | (content_creation_flags & 2 ? 3 : 0) | (content_creation_flags & 4 ? 16 : 0) | (content_creation_flags & 8 ? 32 : 0) | (content_creation_flags & 16 ? 64 : 0);
+            unsigned long content_flags = (content_creation_flags & FLAG(_content_create_always_bit) ? 2 : 0) |
+                (content_creation_flags & FLAG(_content_create_open_existing_bit) ? 3 : 0) |
+                (content_creation_flags & FLAG(_content_create_bind_to_profile_bit) ? 16 : 0) |
+                (content_creation_flags & FLAG(_content_create_bind_to_storage_device_bit) ? 32 : 0) |
+                (content_creation_flags & FLAG(_content_create_strong_signed_bit) ? 64 : 0);
             ULARGE_INTEGER content_size;
             content_size.LowPart = 0;
             if (maximum_size_bytes >= 0)
@@ -138,7 +142,7 @@ extern "C" bool content_item_create(s_content_item *item, e_game_content_type ga
             if ((long)XContentCreateEx(item->get_controller_index(), full_path, &item->content_data, content_flags, 0, 0, 0, content_size.QuadPart, 0) >= 0) {
                 item->set_valid(true);
                 item->set_open(true);
-                item->flags.set_bit(6, true);
+                item->flags.set_bit(s_content_item::_new_item_bit, true);
                 result = true;
             }
         } else {
@@ -154,7 +158,7 @@ extern "C" bool content_item_create(s_content_item *item, e_game_content_type ga
             if (result) {
                 item->set_valid(true);
                 item->set_busy(true);
-                item->flags.set_bit(6, true);
+                item->flags.set_bit(s_content_item::_new_item_bit, true);
             }
         }
     }
@@ -165,7 +169,7 @@ extern "C" bool content_item_create(s_content_item *item, e_game_content_type ga
 void s_content_item::create_from_enumeration(e_game_content_type game_content_type, c_content_catalogue *content_catalogue, const _XCONTENT_DATA *content_data)
 {
     set_content_data(content_data);
-    flags.set(0);
+    flags.set(_valid_bit);
     set_content_catalogue(content_catalogue);
     set_game_content_type(game_content_type);
     set_valid(true);
@@ -211,7 +215,8 @@ bool s_content_item::open(bool create, bool no_profile_transfer, long maximum_co
                     c_content_item_overlapped_task *task = get_content_catalogue()->get_content_item_task();
                     task->reset();
                     task->set_content_item(this);
-                    task->set_content_creation_flags((create ? 1 : 2) | (no_profile_transfer ? 4 : 0));
+                    task->set_content_creation_flags((create ? FLAG(_content_create_always_bit) : FLAG(_content_create_open_existing_bit)) |
+                        (no_profile_transfer ? FLAG(_content_create_bind_to_profile_bit) : 0));
                     task->set_maximum_content_size_bytes(maximum_content_size_bytes);
                     task->set_task_type(_content_item_task_type_create);
                     success = overlapped_task_start_internal(task, "..\\saved_games\\content_item.cpp", 395);
@@ -320,14 +325,14 @@ extern "C" void content_item_delete_container(s_content_item *content_item, bool
             task->set_content_item(content_item);
             task->set_task_type(_content_item_task_type_delete);
             if (overlapped_task_start_internal(task, "..\\saved_games\\content_item.cpp", 235))
-                content_item->flags.set_bit(3, true); // busy
+                content_item->flags.set_bit(s_content_item::_busy_bit, true); // busy
         }
     }
 }
 
 extern "C" bool content_item_get_saved_game_metadata(const s_content_item *content_item, s_saved_game_item_metadata *out_metadata)
 {
-    bool metadata_valid = content_item->is_valid() && content_item->flags.test_bit(4) && saved_game_metadata_is_valid(&content_item->metadata);
+    bool metadata_valid = content_item->is_valid() && content_item->flags.test_bit(s_content_item::_metadata_valid_bit) && saved_game_metadata_is_valid(&content_item->metadata);
     if (metadata_valid) {
         *out_metadata = content_item->metadata;
         return true;
@@ -450,8 +455,8 @@ extern "C" bool content_item_retrieve_saved_game_metadata_internal(s_content_ite
                         }
                         saved_game_item_metadata_initialize(&content_item->metadata,
                             content_item->content_catalogue->get_controller_index(), file_type, display_name, L"", 0, 0);
-                        content_item->flags.set_bit(4, true);
-                        content_item->flags.set_bit(1, true);
+                        content_item->flags.set_bit(s_content_item::_metadata_valid_bit, true);
+                        content_item->flags.set_bit(s_content_item::_corrupt_bit, true);
                     }
                     success = true;
                 }
@@ -460,6 +465,6 @@ extern "C" bool content_item_retrieve_saved_game_metadata_internal(s_content_ite
             }
         }
     }
-    content_item->flags.set_bit(4, success);
+    content_item->flags.set_bit(s_content_item::_metadata_valid_bit, success);
     return success;
 }

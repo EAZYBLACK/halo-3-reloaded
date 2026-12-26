@@ -25,6 +25,7 @@
 #include "interface/controller_types.h"
 #include "interface/controller_inline.h"
 #include "game/game_globals_storage.h"
+#include "game/game_engine_base_variant.h"
 
 static __forceinline long game_achievements_local_player_index_get(e_controller_index controller_index)
 {
@@ -89,7 +90,7 @@ bool game_conditions_allow_achievement(long game_options_absolute_player_index, 
             } while (false);
             unsigned char teams;
             if (multiplayer)
-                teams = options->multiplayer_variant.flags & 1;
+                teams = options->multiplayer_variant.flags & FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
             else
                 teams = 0;
             long difficulty = options->campaign_difficulty;

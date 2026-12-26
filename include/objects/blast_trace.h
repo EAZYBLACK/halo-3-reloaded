@@ -3,6 +3,7 @@
 
 #include "items/hit_registration_trace.h"
 #include "objects/object_damage_flags.h"
+#include "objects/object_type_enums.h"
 
 // HALO3_HITREG_TRACE=all on a multiplayer host: who each explosion reached, and what it did to them. Simulation
 // thread only. Reads the game and never changes it. Read the log with port/tools/explosions.py.
@@ -31,7 +32,7 @@ namespace blast_trace
         victim(long object_index, const s_damage_data *data) :
             blocked(false), object(object_index), damage(data), player(-1), shield(0.0f), body(0.0f)
         {
-            const unit_datum *unit = enabled(data) ? (const unit_datum *)object_try_and_get_and_verify_type(object, 1) : 0;
+            const unit_datum *unit = enabled(data) ? (const unit_datum *)object_try_and_get_and_verify_type(object, _object_mask_biped) : 0;
             if (unit && unit->unit.player_index != -1)
             {
                 player = unit->unit.player_index & 0xffff;
@@ -44,7 +45,7 @@ namespace blast_trace
         {
             if (player == -1)
                 return;
-            const unit_datum *unit = (const unit_datum *)object_try_and_get_and_verify_type(object, 1);
+            const unit_datum *unit = (const unit_datum *)object_try_and_get_and_verify_type(object, _object_mask_biped);
             HITREG_TRACE("explosion_player tick=%ld player=%ld gap=%.4f strength=%.4f close=%d cover=%d dead=%d "
                 "shield=%.5f,%.5f body=%.5f,%.5f\n", game_time_globals->time, player, damage->area_of_effect_distance, damage->area_of_effect_intensity,
                 (int)damage->area_of_effect_spike, (int)blocked, (int)(!unit || ((unit->object.damage_flags >> _object_dead_bit) & 1)), shield,

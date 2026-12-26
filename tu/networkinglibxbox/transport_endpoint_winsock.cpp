@@ -89,7 +89,7 @@ bool transport_endpoint_set_blocking(transport_endpoint *endpoint, bool blocking
 void transport_endpoint_disconnect(transport_endpoint *endpoint)
 {
  if (endpoint->socket != -1) {
-  if ((endpoint->flags & 1) != 0) {
+  if ((endpoint->flags & FLAG(_transport_endpoint_connected_bit)) != 0) {
    if (shutdown(endpoint->socket, SD_BOTH) != 0) {
     int error = WSAGetLastError();
    }
@@ -105,7 +105,7 @@ void transport_endpoint_disconnect(transport_endpoint *endpoint)
 extern "C" int transport_endpoint_read(transport_endpoint *endpoint, void *buffer, short length)
 {
     int result = 0;
-    if (transport_available() && (endpoint->flags & 1) != 0) {
+    if (transport_available() && (endpoint->flags & FLAG(_transport_endpoint_connected_bit)) != 0) {
         result = (short)recv(endpoint->socket, (char *)buffer, length, 0);
         short bytes_read = (short)result;
         if (bytes_read == -1)
@@ -237,7 +237,7 @@ extern "C" bool transport_endpoint_async_is_connected(transport_endpoint *endpoi
                     if (__WSAFDIsSet(endpoint->socket, &write_set)) {
                         unsigned long flags = endpoint->flags;
                         *is_connected = true;
-                        endpoint->flags = flags | 33;
+                        endpoint->flags = flags | (FLAG(_transport_endpoint_connected_bit) | FLAG(_transport_endpoint_clientside_bit));
                     }
                 }
             } else {

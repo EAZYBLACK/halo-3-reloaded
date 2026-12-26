@@ -302,10 +302,10 @@ class c_player_profile_interface { public:
         return count;
     }
 
-    bool get_controller_look_inverted() const { return (m_flags & 1) != 0; }
-    bool get_controller_auto_center_look() const { return (m_flags & 4) != 0; }
-    bool get_controller_crouch_lock_enabled() const { return (m_flags & 8) != 0; }
-    bool get_female_voice_enabled() const { return (m_flags & 16) != 0; }
+    bool get_controller_look_inverted() const { return (m_flags & FLAG(_look_inverted_bit)) != 0; }
+    bool get_controller_auto_center_look() const { return (m_flags & FLAG(_auto_center_look_bit)) != 0; }
+    bool get_controller_crouch_lock_enabled() const { return (m_flags & FLAG(_crouch_lock_bit)) != 0; }
+    bool get_female_voice_enabled() const { return (m_flags & FLAG(_voice_female_bit)) != 0; }
     // match: 0x222868: player_control inlines this; a direct controls read swaps the operands of its fmuls at +0x5d8.
     e_button_presets get_button_preset() const
     {
@@ -319,7 +319,7 @@ class c_player_profile_interface { public:
     e_player_color_index get_secondary_change_color() const { return m_appearance.secondary_change_color; }
     e_player_color_index get_tertiary_change_color() const { return m_appearance.tertiary_change_color; }
     bool get_service_tag_failed_verification() const { return m_appearance.service_tag_failed_verification; }
-    bool get_controller_vibration_enabled() const { return (m_flags & 2) == 0; }
+    bool get_controller_flight_stick_aircraft_controls() const { return (m_flags & FLAG(_flight_stick_aircraft_controls_bit)) != 0; }
     e_controller_index get_controller_index() const { return (e_controller_index)m_controller_index; }
     short get_last_campaign_played_absolute_index() const { return m_campaign.last_campaign_played_absolute_index; }
     short get_last_campaign_map_played_absolute_index() const { return m_campaign.last_campaign_map_played_absolute_index; }
@@ -378,9 +378,9 @@ class c_player_profile_interface { public:
     const wchar_t *get_service_tag_validated() const { return m_appearance.service_tag; }
     short get_campaign_terminal_read_level1_bitvector() const { return m_campaign.terminals_read_level1_bitvector; }
     short get_campaign_terminal_read_level2_bitvector() const { return m_campaign.terminals_read_level2_bitvector; }
-    bool get_async_io_busy() const { return (m_flags & 0x100) != 0; }
-    bool get_unsafe_to_save() const { return (m_flags & 0x400) != 0; }
-    bool get_title_specific_settings_previously_retrieved() const { return (m_flags & 0x200) != 0; }
+    bool get_async_io_busy() const { return (m_flags & FLAG(_settings_io_busy_bit)) != 0; }
+    bool get_unsafe_to_save() const { return (m_flags & FLAG(_settings_unsafe_to_save_bit)) != 0; }
+    bool get_title_specific_settings_previously_retrieved() const { return (m_flags & FLAG(_title_specific_settings_previously_retrieved_bit)) != 0; }
     void mark_for_update_from_storage() { m_flags |= FLAG(_settings_need_retrieval_bit); }
     __forceinline void synchronization_with_storage_complete()
     {
@@ -391,13 +391,13 @@ class c_player_profile_interface { public:
     void set_async_io_busy(bool busy) { if (busy) m_flags |= FLAG(_settings_io_busy_bit); else m_flags &= ~FLAG(_settings_io_busy_bit); }
     void set_unsafe_to_save(bool unsafe) { if (unsafe) m_flags |= FLAG(_settings_unsafe_to_save_bit); else m_flags &= ~FLAG(_settings_unsafe_to_save_bit); }
     void set_title_specific_settings_previously_retrieved(bool retrieved) { if (retrieved) m_flags |= FLAG(_title_specific_settings_previously_retrieved_bit); else m_flags &= ~FLAG(_title_specific_settings_previously_retrieved_bit); }
-    void set_controller_vibration_enabled(bool enabled, bool dirty)
+    void set_controller_flight_stick_aircraft_controls(bool aircraft_controls, bool set_by_user)
     {
-        dirty_or(dirty && enabled != get_controller_vibration_enabled());
-        if (enabled)
-            m_flags &= ~FLAG(_flight_stick_aircraft_controls_bit);
-        else
+        dirty_or(set_by_user && aircraft_controls != get_controller_flight_stick_aircraft_controls());
+        if (aircraft_controls)
             m_flags |= FLAG(_flight_stick_aircraft_controls_bit);
+        else
+            m_flags &= ~FLAG(_flight_stick_aircraft_controls_bit);
     }
     void set_last_campaign_played_absolute_index(short absolute_campaign_index, bool set_by_user)
     {

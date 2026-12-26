@@ -130,7 +130,7 @@ bool creature_compute_function_value(long creature_index, long function_name, lo
   if (function_name != _string_id_global__shooting) {
     result = false;
   }
-  else if ((((creature_datum *)object_get_and_verify_type(creature_index, NONE))->creature.control_data.control_flags & 32) != 0) {
+  else if ((((creature_datum *)object_get_and_verify_type(creature_index, NONE))->creature.control_data.control_flags & FLAG(_creature_control_shooting_bit)) != 0) {
     function_value = one;
   } else {
     function_value = zero;
@@ -377,10 +377,10 @@ bool creature_try_to_impact(long creature_index)
   {
     _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
     long damage_effect = definition->impact_damage.index;
-    creature_datum *unit = (creature_datum *)object_get_and_verify_type(impact_object_index, NONE);
+    object_datum *impact_object = (object_datum *)object_get_and_verify_type(impact_object_index, NONE);
     bool destroy = false;
     bool infectable = false;
-    if (unit->object.shield_vitality > 0.0f)
+    if (impact_object->shield_vitality > 0.0f)
     {
       destroy = TEST_BIT(definition->flags, _creature_definition_zapped_by_shields_bit);
       if (definition->impact_shield_damage.index != -1)

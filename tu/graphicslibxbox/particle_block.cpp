@@ -876,18 +876,18 @@ static __forceinline s_particle_block_element *particle_block_element_try_get(lo
 void c_particle_emitter_gpu::frame_advance(float elapsed_time, const s_gpu_constant_table_base *table, c_particle_state_list *states)
 {
     c_particle_emitter *emitter = emitter_get(m_emitter_index);
-    if (m_row_head == -1 || !flag_test_mask(emitter->m_flags, 3))
+    if (m_row_head == -1 || !flag_test_mask(emitter->m_flags, c_particle_emitter::_emitter_was_frame_advanced_this_frame_bit))
         return;
 
     c_particle_system *system = system_get(m_system_index);
     c_particle_system_definition *definition = get_system_definition(system);
 
-    BOOL use_fade = flag_test_mask(system->m_flags, 7) && system->m_effect_index != -1;
+    BOOL use_fade = flag_test_mask(system->m_flags, c_particle_system::_system_attached_to_camera_bit) && system->m_effect_index != -1;
     c_rasterizer::get_device()->SetVertexShaderConstantB(20, &use_fade, 1);
     if (use_fade)
         render_setup_tiling_constants(0, definition->m_lod_in_distance, definition->m_lod_out_distance);
 
-    BOOL use_occlusion = flag_test_mask(system->m_flags, 8) && flag_test_mask(definition->m_flags, 13) && system->m_effect_index != -1;
+    BOOL use_occlusion = flag_test_mask(system->m_flags, c_particle_system::_system_is_weather_bit) && flag_test_mask(definition->m_flags, c_particle_system_definition::_particle_system_gpu_occlusion) && system->m_effect_index != -1;
     c_rasterizer::get_device()->SetVertexShaderConstantB(21, &use_occlusion, 1);
     if (use_occlusion)
         render_setup_occlusion_constants(0);
@@ -1499,17 +1499,17 @@ void c_particle_emitter_gpu::render() const
     c_rasterizer::set_vertex_stream(&c_particle_emitter_gpu::x_overall_storage);
     c_rasterizer::get_device()->SetVertexShaderConstantF(32, g_gpu_particle_default_constants, 1);
 
-    if (flag_test_mask(particle->m_appearance_flags, 10))
+    if (flag_test_mask(particle->m_appearance_flags, _particle_fogged_bit))
         particle_block_restore_atmosphere_constants();
 
     DWORD cull_mode;
-    if (flag_test_mask(particle->m_appearance_flags, 9)) {
+    if (flag_test_mask(particle->m_appearance_flags, _particle_double_sided_bit)) {
         c_rasterizer::get_device()->GetRenderState(D3DRS_CULLMODE, &cull_mode);
         c_rasterizer::get_device()->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
     }
 
     s_gpu_variant_data *variant;
-    if (flag_test_mask(particle->m_appearance_flags, 15)) {
+    if (flag_test_mask(particle->m_appearance_flags, _particle_is_particle_model_bit)) {
         variant = &g_particle_model_gpu_variant;
         const c_particle_model_definition *model = c_particle_model_definition::get(c_tag_index(particle->m_model_index));
         model->set_vertex_stream();
@@ -1523,9 +1523,9 @@ void c_particle_emitter_gpu::render() const
         variant->shader->initialize(render_method);
     set_shader_variants<s_render_vertex_shader_constant_list>(variant->shader->get_constant_table());
     set_shader_render_state<s_render_vertex_shader_constant_list>(variant->shader->get_constant_table(), variant->vertex_count);
-    if (flag_test_mask(particle->m_appearance_flags, 8))
+    if (flag_test_mask(particle->m_appearance_flags, _particle_motion_blur_bit))
         particle_block_set_direction_constants(this, (s_gpu_constant_table_base *)variant->shader->get_constant_table());
-    if (flag_test_mask(particle->m_appearance_flags, 11)) {
+    if (flag_test_mask(particle->m_appearance_flags, _particle_lightmap_lit_bit)) {
         const s_geometry_sample *sample = particle_block_get_geometry_sample(system->m_lightprobe_index);
         c_lighting_interface::calculate_and_set_ravi_constants(sample->light_probe_r, sample->light_probe_g, sample->light_probe_b, 1.0f);
     }
@@ -1551,7 +1551,7 @@ void c_particle_emitter_gpu::render() const
             row_index = row->next_index;
         }
     }
-    if (flag_test_mask(particle->m_appearance_flags, 9))
+    if (flag_test_mask(particle->m_appearance_flags, _particle_double_sided_bit))
         c_rasterizer::get_device()->SetRenderState(D3DRS_CULLMODE, cull_mode);
     c_render_method_data::m_valid = false;
     render_method_submit_valid();

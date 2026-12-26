@@ -170,7 +170,7 @@ static __forceinline bool network_join_online_title_flag(long flag)
 }
 static __forceinline bool network_join_online_title_connected()
 {
-  bool result = network_join_online_title_flag(1) || network_join_online_title_flag(2);
+  bool result = network_join_online_title_flag(_live_service_qos_manager_qos_completed_bit) || network_join_online_title_flag(_live_service_qos_manager_qos_failed_bit);
   return result;
 }
 static __forceinline bool network_join_managed_session_created(long index)

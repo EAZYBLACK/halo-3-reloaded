@@ -5,6 +5,7 @@
 #include "cache/tag_resource_cache_internal_handle.h"
 #include "cache/tag_resource_cache_file_datum_handler.h"
 #include "memory/data_types.h"
+#include "cseries/cseries.h"
 class c_tag_resource_fixup
 {
 public:
@@ -81,10 +82,13 @@ public:
     c_basic_buffer<void> get_optional_data();
     c_basic_buffer<void> try_to_get_optional_data();
     void *get_root_address();
-    __forceinline bool active() const { return ((m_resource_datum->m_flags >> _tag_resource_control_necessary_bit) & 1) != 0 || (m_resource_datum->m_flags & 4) != 0; }
-    __forceinline bool not_required() const { return ((m_resource_datum->m_flags >> _tag_resource_control_necessary_bit) & 1) == 0 && (m_resource_datum->m_flags & 8) != 0; }
-    __forceinline bool pending() const { return !m_is_optional && ((m_resource_datum->m_flags >> _tag_resource_control_necessary_bit) & 1) == 0 && (m_resource_datum->m_flags & 8) != 0; }
-    __forceinline bool should_have_page_data() const { return (m_resource_datum->m_flags & 0x20) != 0; }
+    __forceinline bool active() const { return ((m_resource_datum->m_flags >> _tag_resource_control_necessary_bit) & 1) != 0 ||
+        (m_resource_datum->m_flags & FLAG(_tag_resource_control_deferred_bit)) != 0; }
+    __forceinline bool not_required() const { return ((m_resource_datum->m_flags >> _tag_resource_control_necessary_bit) & 1) == 0 &&
+        (m_resource_datum->m_flags & FLAG(_tag_resource_control_pending_bit)) != 0; }
+    __forceinline bool pending() const { return !m_is_optional && ((m_resource_datum->m_flags >> _tag_resource_control_necessary_bit) & 1) == 0 &&
+        (m_resource_datum->m_flags & FLAG(_tag_resource_control_pending_bit)) != 0; }
+    __forceinline bool should_have_page_data() const { return (m_resource_datum->m_flags & FLAG(_tag_resource_control_should_have_page_data_bit)) != 0; }
     __forceinline bool test_flag(long bit) const { return m_resource_datum->test_flag(bit); }
     bool deferred() const;
     __forceinline void set_flag(long bit, bool state)

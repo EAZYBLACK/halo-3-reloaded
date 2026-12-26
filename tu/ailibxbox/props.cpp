@@ -244,7 +244,7 @@ short prop_get_visibility(long actor_index, long prop_ref_index, bool player, sh
   actor_datum *act = datum_get<actor_datum>(tls_actor_data(), actor_index);
   prop_ref_datum *r = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_ref_index);
   prop_state *state = props_visibility_state_get(r);
-  unit_datum *u = (unit_datum *)object_try_and_get_and_verify_type(r->object_index, 0x1003);
+  unit_datum *u = (unit_datum *)object_try_and_get_and_verify_type(r->object_index, _object_mask_unit);
   signed char type = r->type;
   bool enemy = type == 1;
   // NOTE: keep '|| false': without it the 6130 optimizer drops the bool materialization the shipped image has.
@@ -305,7 +305,7 @@ long prop_get_target_object_index(long prop_ref_index)
   long object_index = datum_get<prop_datum>(tls_ai_prop_data(), prop_ref_index)->object_index;
   s_object_header *header = object_header_get(object_index);
   unit_datum *unit = (unit_datum *)header->datum;
-  if (unit->object.object_type == 0 && (1 << header->object_type & 0x1003) != 0 &&
+  if (unit->object.object_type == 0 && (1 << header->object_type & _object_mask_unit) != 0 &&
       unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != -1) {
     vehicle_definition *vehicle = TAG_GET('vehi', vehicle_definition, object_get(unit->object.parent_object_index)->definition_index);
     unit_seat *seat = &((unit_seat *)vehicle->seats.address)[unit->unit.parent_seat_index];
@@ -433,14 +433,14 @@ short behavior_search_next(long actor_index, c_behavior_state *behavior_state, c
         if (ref->status >= 3)
         {
             prop_view *view = (prop_view *)prop_view_from_reference(ref);
-            if (view && (view->flags & 16) == 0)
+            if (view && (view->flags & FLAG(_actor_view_abandoned_search_bit)) == 0)
             {
                 if (state->duration + state->time < tls_game_time_globals()->time && !keep_searching)
                     actor_prop_abandon_search(actor_index, actor->target_prop_index, 1);
                 else
                     result = -2;
             }
-            if ((view->flags & 16) != 0 && props_search_behavior_is_allowed(63, global_behavior_info[63].pointer))
+            if ((view->flags & FLAG(_actor_view_abandoned_search_bit)) != 0 && props_search_behavior_is_allowed(63, global_behavior_info[63].pointer))
                 result = 63;
         }
     }
@@ -561,10 +561,10 @@ void actor_prop_abandon_search(long actor_index, long prop_ref_index, short reas
         prop_view *view = prop_view_get(prop_ref_index);
         if (view != 0)
         {
-            short flags = (short)(view->flags | 16);
+            short flags = (short)(view->flags | FLAG(_actor_view_abandoned_search_bit));
             view->flags = flags;
             if (reason == 3)
-                view->flags = flags | 32;
+                view->flags = flags | FLAG(_actor_view_abandoned_search_restricted_bit);
             short dialogue_index = -1;
             if (reason != 1)
             {
@@ -1182,10 +1182,10 @@ extern "C" void actor_prop_update_new_position(long actor_index, long prop_ref_i
         threshold = 1.5f;
     else
         threshold = (reference->distance - 10.0f) * 0.5f + 1.5f;
-    if (!(view->flags & 0x80) ||
+    if (!(view->flags & FLAG(_actor_view_last_new_position_valid_bit)) ||
         !(props_distance_squared(&view->last_new_position, &state->body_position) <= threshold * threshold)) {
         ::prop_ref_reset_search(prop_ref_index, false);
-        if (view->flags & 0x80) {
+        if (view->flags & FLAG(_actor_view_last_new_position_valid_bit)) {
             real_vector3d *direction = &view->orphan_hint_vector;
             props_battle_direction(&view->last_new_position, &state->body_position, direction);
             normalize3d(direction);
@@ -1556,7 +1556,7 @@ extern "C" void accumulate_danger_vector(flock_datum *flock, s_flock_instance *f
    } while (iterator.next());
   }
  }
- if (flock_instance->flags & 0x20UL) {
+ if (flock_instance->flags & FLAG(_flock_scared_by_ai_bit)) {
   actor_iterator iterator;
   props_actor_iterator_new(&iterator, true);
   actor_datum *current = actor_iterator_next(&iterator);

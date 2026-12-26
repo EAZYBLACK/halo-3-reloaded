@@ -683,7 +683,7 @@ extern "C" long game_playback_should_display_crosshair(long user_index)
     if (entry->get_camera()->get_type() == _camera_mode_following)
     {
         long object_index = entry->get_camera()->get_target();
-        if (object_index != -1 && object_try_and_get_and_verify_type(object_index, 0x1003) != 0)
+        if (object_index != -1 && object_try_and_get_and_verify_type(object_index, _object_mask_unit) != 0)
         {
             long last_index;
             long parent_index = object_index;
@@ -1039,7 +1039,7 @@ bool chud_text_widget_compute_string(s_chud_draw_widget_data *draw_widget_data, 
 {
     bool result = false;
     s_chud_widget_text *widget = draw_widget_data->widget_base;
-    if (widget->flags & 1)
+    if (widget->flags & FLAG(_chud_widget_text_string_is_number_bit))
     {
         c_static_wchar_string<256> number;
         wchar_t prefix[8];
@@ -1110,13 +1110,13 @@ else negative = false;
             case 0:
                 {
                     long rounded = chud_draw_round(value);
-                    if (widget->flags & 2)
+                    if (widget->flags & FLAG(_chud_widget_text_force_2_digit_number_bit))
                     {
                         long clamped = (rounded > -99 ? rounded : -99) < 99 ? (rounded > -99 ? rounded : -99) : 99;
                         if (clamped < 10) number.print(L"0%d", clamped);
                         else number.print(L"%d", clamped);
                     }
-                    else if (widget->flags & 4)
+                    else if (widget->flags & FLAG(_chud_widget_text_force_3_digit_number_bit))
                     {
                         long clamped = (rounded > -999 ? rounded : -999) < 999 ? (rounded > -999 ? rounded : -999) : 999;
                         if (clamped < 10) number.print(L"00%d", clamped);
@@ -1178,7 +1178,7 @@ void cortana_effect_render_cortana_buffer()
         D3DDevice_SetRenderState_DestBlend(device, 1);
     }
     s_dynamic_render_target *target = c_dynamic_render_targets::get_target_from_target_type(_dynamic_render_target_type_texture_camera);
-    c_rasterizer::clear(15, 0, 1.0f, 0);
+    c_rasterizer::clear(c_rasterizer::_clear_target, 0, 1.0f, 0);
     if (target)
     {
         float width = g_chud_draw_globals.virtual_width;
@@ -2068,7 +2068,7 @@ extern "C" void chud_draw_bitmap_widget(long user_index, s_chud_draw_widget_data
 {
     s_chud_widget_placement_data *placement = draw_widget_data->widget_base->base.placement_data.count
         ? (s_chud_widget_placement_data *)draw_widget_data->widget_base->base.placement_data.address : 0;
-    if (!placement || (draw_widget_data->widget->flags & 1))
+    if (!placement || (draw_widget_data->widget->flags & FLAG(s_chud_runtime_widget_datum::_widget_hidden_bit)))
         return;
 
     s_widget_geometry geometry;
@@ -2088,10 +2088,11 @@ extern "C" void chud_draw_bitmap_widget(long user_index, s_chud_draw_widget_data
     if (!chud_apply_render_data(&render, false))
         return;
 
-    bool horizontal = (widget->flags & 1) != 0;
-    bool vertical = (widget->flags & 2) != 0;
+    bool horizontal = (widget->flags & FLAG(_chud_widget_text_string_is_number_bit)) != 0;
+    bool vertical = (widget->flags & FLAG(_chud_widget_text_force_2_digit_number_bit)) != 0;
     bool cortana = ((widget->flags >> _chud_widget_text_kudos_bit) & 1) != 0;
-    bool use_emblem = (widget->flags & 0x3c0) != 0;
+    bool use_emblem = (widget->flags & (FLAG(_chud_widget_text_decimal_3_digits_bit) | FLAG(_chud_widget_text_decimal_5_digits_bit) |
+        FLAG(_chud_widget_text_superhuge_number_bit) | FLAG(_chud_widget_text_postfix_x_bit))) != 0;
     bool draw_geometry = true;
     if (cortana)
     {
@@ -2233,7 +2234,7 @@ extern "C" void chud_draw_text_widget(int user_index, s_chud_draw_widget_data *d
     if (widget->base.placement_data.count != 0)
     {
         void *element = widget->base.placement_data.address;
-        if (element != 0 && !(draw_widget_data->widget->flags & 1))
+        if (element != 0 && !(draw_widget_data->widget->flags & FLAG(s_chud_runtime_widget_datum::_widget_hidden_bit)))
         {
             geometry.texture_reference = -1;
             if (chud_compute_render_data(draw_widget_data, &render, is_draw_turbulence) != 0)
@@ -3400,7 +3401,7 @@ extern "C" void chud_navpoint_manager_draw(c_chud_navpoint_manager *manager, lon
             c_chud_navpoint_manager::s_managed_navpoint *navpoint = &manager->m_managed_navpoints[index];
             if (valid)
             {
-                bool show_arrow = (navpoint->flags & 1) != 0;
+                bool show_arrow = (navpoint->flags & FLAG(_chud_navpoint_draw_offscreen_bit)) != 0;
                 if (navpoint->flash_type != -1 && player_mapping_globals->active_output_user_count == 1)
                     show_arrow = true;
                 c_curved_hud_test curved_test;

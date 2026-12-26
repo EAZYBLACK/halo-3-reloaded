@@ -132,7 +132,7 @@ extern "C" void saved_film_manager_set_director_state(s_saved_film_manager_user_
                 player_index = player_index_from_absolute_player_index(absolute_index);
             if (player)
             {
-                if (!(player->flags & 2))
+                if (!(player->flags & FLAG(_player_left_game_bit)))
                 {
                     director_set_watched_player(director, player_index);
                     if (!director_in_free_camera_mode(director))

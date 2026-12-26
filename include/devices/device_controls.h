@@ -19,6 +19,23 @@ struct control_datum : _device_datum
     short hud_override_index;
 };
 
+// bits of s_scenario_control::control_flags
+enum
+{
+    _scenario_control_usable_from_both_sides_bit = 0
+};
+
+// bits of s_scenario_device_datum::flags
+enum
+{
+    _scenario_device_initially_open_bit = 0,
+    _scenario_device_initially_off_bit,
+    _scenario_device_changes_only_once_bit,
+    _scenario_device_position_reversed_bit,
+    _scenario_device_not_usable_bit,
+    SCENARIO_DEVICE_DATUM_FLAGS
+};
+
 struct s_scenario_control : s_scenario_object_datum
 {
     short power_group_index;

@@ -1526,7 +1526,7 @@ void rasterizer_main_create_atlas_texture(char *base_address, long index, D3DTex
 {
     rasterizer_main_texture_definition *definition = &k_rasterizer_texture_definitions[index];
     c_d3d_resource_allocator::create_texture(definition->width, definition->height, 1, 0, (_D3DFORMAT)0x4900002, 2, out_texture, 0,
-        (unsigned char *)base_address + (definition->offset_high << 8) + definition->offset_low, 1);
+        (unsigned char *)base_address + (definition->offset_high << 8) + definition->offset_low, FLAG(_d3d_resource_alias_source_data_bit));
 }
 
 static __forceinline rasterizer_main_line_vertex *rasterizer_main_add_line_vertex(rasterizer_main_line_vertex *vertex,

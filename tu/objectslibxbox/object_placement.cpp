@@ -67,6 +67,7 @@
 #include "scenario/scenario_sky.h"
 #include "scenario/scenario_definitions.h"
 #include "objects/object_header.h"
+#include "game/game_engine_base_variant.h"
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
 
@@ -633,7 +634,7 @@ extern "C" unsigned char object_placement_find_initial_location(
 #else
             collision_bsp_test_sphere(((const collision_bsp **)&g_collision_bsp_cache)[thread_offset + index],
 #endif
-                c_collision_bsp_test_sphere_flags(5), 0, 0, center, radius, &sphere_result);
+                c_collision_bsp_test_sphere_flags(FLAG(_collision_bsp_test_sphere_early_out_bit) | FLAG(_collision_bsp_test_sphere_test_geometry_bit)), 0, 0, center, radius, &sphere_result);
             if (sphere_result.surface_count != 0)
             {
                 long surface = sphere_result.surface_leaf_indices[0];
@@ -763,7 +764,7 @@ extern "C" void object_placement_deactivate_on_zone_set_switch(int object_index)
     int object_index_copy = object_index;
     if (should_remain) {
         object_set_in_limbo(object_index_copy, true);
-        object->flags = object->flags | 0x8000000;
+        object->flags = object->flags | FLAG(_object_reconnect_to_map_bit);
         return;
     } else {
         if ((unsigned char)simulation_query_object_is_predicted(object_index_copy) == 0) {
@@ -1048,15 +1049,15 @@ static __forceinline bool object_placement_map_variant_valid(const game_options 
 static __forceinline void object_placement_filter_engine(bool *allowed, unsigned short flags, long engine)
 {
     switch (engine) {
-    case 1: *allowed &= (flags & (1 << 0)) != 0; break;
-    case 2: *allowed &= (flags & (1 << 1)) != 0; break;
-    case 3: *allowed &= (flags & (1 << 2)) != 0; break;
-    case 4: *allowed &= (flags & (1 << 3)) != 0; break;
-    case 6: *allowed &= (flags & (1 << 7)) != 0; break;
-    case 7: *allowed &= (flags & (1 << 4)) != 0; break;
-    case 8: *allowed &= (flags & (1 << 5)) != 0; break;
-    case 9: *allowed &= (flags & (1 << 6)) != 0; break;
-    case _game_engine_type_infection: *allowed &= (flags & (1 << 8)) != 0; break;
+    case 1: *allowed &= (flags & (1 << _scenario_game_engine_type_ctf)) != 0; break;
+    case 2: *allowed &= (flags & (1 << _scenario_game_engine_type_slayer)) != 0; break;
+    case 3: *allowed &= (flags & (1 << _scenario_game_engine_type_oddball)) != 0; break;
+    case 4: *allowed &= (flags & (1 << _scenario_game_engine_type_king)) != 0; break;
+    case 6: *allowed &= (flags & (1 << _scenario_game_engine_type_vip)) != 0; break;
+    case 7: *allowed &= (flags & (1 << _scenario_game_engine_type_juggernaut)) != 0; break;
+    case 8: *allowed &= (flags & (1 << _scenario_game_engine_type_territories)) != 0; break;
+    case 9: *allowed &= (flags & (1 << _scenario_game_engine_type_assault)) != 0; break;
+    case _game_engine_type_infection: *allowed &= (flags & (1 << _scenario_game_engine_type_infection)) != 0; break;
     }
 }
 static __forceinline void object_placement_pixel_to_color(unsigned long pixel, real_rgb_color *color)
@@ -1126,11 +1127,11 @@ bool object_placement_data_new_from_scenario_object(e_object_type object_type, l
                 bool has_properties = multiplayer_count > 0;
                 long grenade_index = game_get_grenade_type_index_from_item_defintion(definition_index);
                 if (grenade_index != -1)
-                    allowed = (object_placement_game_variant_get()->variant_flags & 1) != 0;
+                    allowed = (object_placement_game_variant_get()->variant_flags & FLAG(c_game_engine_map_override_options::_grenades_on_map_bit)) != 0;
                 if (has_properties && multiplayer) {
                     const unsigned short *engine_flags =
                         &((const s_multiplayer_object_properties_definition *)definition->multiplayer_object.address)->game_engine_placement_flags.m_storage;
-                    if (*engine_flags & 0x3ff)
+                    if (*engine_flags & k_all_scenario_game_engine_types)
                         object_placement_filter_engine(&allowed, *engine_flags, engine);
                 }
             }
@@ -1161,7 +1162,7 @@ bool object_placement_data_new_from_scenario_object(e_object_type object_type, l
         out_placement_data->object_identifier = scenario_object->object_identifier;
         if (force_physically_simulated_objects_at_rest && ((1 << scenario_object->object_identifier.get_type()) & _object_mask_physically_simulated))
             out_placement_data->flags |= FLAG(_new_object_at_rest_bit);
-        else if (test_bit(scenario_object->placement_flags, 8))
+        else if (test_bit(scenario_object->placement_flags, _scenario_object_placement_create_at_rest_bit))
             out_placement_data->flags |= FLAG(_new_object_at_rest_bit);
         else
             out_placement_data->flags &= ~FLAG(_new_object_at_rest_bit);
@@ -1237,12 +1238,12 @@ static __forceinline e_object_bsp_placement_policy scenario_object_runtime_place
 }
 static __forceinline bool scenario_object_is_placed_globally(scenario *scenario_data, const s_scenario_object_datum *scenario_object)
 {
-    bool placed_automatically = !test_bit(scenario_object->placement_flags, 0);
+    bool placed_automatically = !test_bit(scenario_object->placement_flags, _scenario_object_placement_not_automatic_bit);
     bool placed_globally = test_bit(scenario_object->placement_flags, 11);
     // Evaluate the runtime placement policy before checking global placement flags.
     bool global = scenario_object_managed_by_script(scenario_data, scenario_object) || scenario_object_runtime_placement_policy(scenario_object) != _object_bsp_placement_policy_only_on_origin_bsp;
     bool persistent_or_global = global || placed_globally;
-    return placed_automatically && placed_globally && !test_bit(scenario_object->placement_flags, 10);
+    return placed_automatically && placed_globally && !test_bit(scenario_object->placement_flags, _scenario_object_placement_pvs_bound_bit);
 }
 static __forceinline c_map_variant *object_placement_runtime_map_variant()
 {
@@ -1335,12 +1336,12 @@ static __forceinline void object_placement_create_sky_objects(unsigned long acti
 }
 static __forceinline bool scenario_object_placed_automatically(const s_scenario_object_datum *scenario_object)
 {
-    return !test_bit(scenario_object->placement_flags, 0);
+    return !test_bit(scenario_object->placement_flags, _scenario_object_placement_not_automatic_bit);
 }
 static __forceinline bool scenario_object_placed_globally(unsigned long placement_flags)
 {
-    const bool &placed_automatically = !test_bit(placement_flags, 0);
-    const bool &placed_globally = test_bit(placement_flags, 11);
+    const bool &placed_automatically = !test_bit(placement_flags, _scenario_object_placement_not_automatic_bit);
+    const bool &placed_globally = test_bit(placement_flags, _scenario_object_placement_startup_bit);
     return placed_automatically && placed_globally;
 }
 static __forceinline bool scenario_object_placed_in_structure_bsps(const s_scenario_object_datum *scenario_object, unsigned long structure_bsp_mask)
@@ -1385,7 +1386,7 @@ void object_placement_create_active_zone_set_objects(long create_mode)
                     if (existing_objects.test(absolute_index))
                         continue;
                     s_scenario_object_datum *scenario_object = (s_scenario_object_datum *)tag_block_get_element_with_size(datums, index, datum_size);
-                    if (test_bit(scenario_object->placement_flags, 10) || scenario_object_placed_globally(scenario_object->placement_flags))
+                    if (test_bit(scenario_object->placement_flags, _scenario_object_placement_pvs_bound_bit) || scenario_object_placed_globally(scenario_object->placement_flags))
                         continue;
                     bool persistent = create_mode == _object_placement_zone_set_create_default && scenario_object_has_persistent_state(scenario_data, scenario_object);
                     unsigned long structure_bsp_mask = persistent ? activating_structure_bsp_mask : active_structure_bsp_mask;

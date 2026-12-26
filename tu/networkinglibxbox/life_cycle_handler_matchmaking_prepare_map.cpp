@@ -43,6 +43,7 @@ struct utf8;
 #include "game/multiplayer_game_hopper_globals.h"
 #include "game/multiplayer_game_hopper.h"
 #include "networking/network_configuration.h"
+#include "game/game_engine_base_variant.h"
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" void port_matchmaking_note_disband(const char *where, int line);
 #define PORT_NOTE_DISBAND(where) port_matchmaking_note_disband(where, __LINE__),
@@ -295,7 +296,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_veto(s_replicate
                 else
                 {
                     progress->current_game_map_index = next_game_index;
-                    m_flags.m_storage = (unsigned char)(m_flags.m_storage | 1);
+                    m_flags.m_storage = (unsigned char)(m_flags.m_storage | FLAG(_matchmaking_prepare_map_request_next_game_and_map_bit));
                 }
                 progress->state = _matchmaking_configuring_match_vetoed_loading;
             }
@@ -376,7 +377,7 @@ extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_game_var
         c_network_session *group_session = (c_network_session *)handler->get_manager()->m_group_session;
         c_network_session_parameters *parameters = group_session->get_session_parameters();
         const s_network_session_matchmaking_hopper *hopper_map = parameters->m_parameters.matchmaking_hopper.get();
-        if (hopper_map->team_game == (multiplayer_game_hopper_globals.game_variant.flags & 1) &&
+        if (hopper_map->team_game == (multiplayer_game_hopper_globals.game_variant.flags & FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit)) &&
             ((c_network_session_parameter_game_variant *)&parameters->m_parameters.game_variant)->set(&multiplayer_game_hopper_globals.game_variant))
         {
             result = true;
@@ -533,7 +534,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_loading(s_replic
                 flag_set(_matchmaking_prepare_map_request_next_game_and_map_bit, true);
             }
         }
-        else if (!parameters->parameters_transmitted_to_peers(128))
+        else if (!parameters->parameters_transmitted_to_peers(FLAG(_network_session_parameter_map)))
             progress->map_load_progress_percentage = 0;
         else
         {
@@ -609,7 +610,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_loading(s_replic
                 if (loaded)
                 {
                     long elapsed = prepare_map_network_time_since(m_loading_start_time) / 1000;
-                    if (!parameters->parameters_transmitted_to_peers(0x180000))
+                    if (!parameters->parameters_transmitted_to_peers(FLAG(_network_session_parameter_game_variant) | FLAG(_network_session_parameter_map_variant)))
                         progress->map_load_progress_percentage = 99;
                     else if (elapsed > g_network_configuration.prepare_map_minimum_load_time_seconds)
                     {

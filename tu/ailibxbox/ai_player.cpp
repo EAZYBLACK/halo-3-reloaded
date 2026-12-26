@@ -211,7 +211,7 @@ void actor_player_update_vehicle_interest(long actor_index)
         while (iterator.next())
         {
             player_datum *player = iterator.get_datum();
-            if (!(player->flags & 1) || (player->flags & 2))
+            if (!(player->flags & FLAG(_player_active_in_game_bit)) || (player->flags & FLAG(_player_left_game_bit)))
                 continue;
 
             long player_index = iterator.get_index();

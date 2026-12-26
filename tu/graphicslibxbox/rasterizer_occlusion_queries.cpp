@@ -8,6 +8,7 @@
 #include "d3d9/device.h"
 #include "render/render.h"
 #include "rasterizer/rasterizer_occlusion_query_globals.h"
+#include "cseries/cseries.h"
 
 // @address 0x8afee8 g_occlusion_query_globals
 s_occlusion_query_globals g_occlusion_query_globals;
@@ -149,7 +150,7 @@ long rasterizer_occlusion_submit(e_occlusion_query_types type, long flags, long 
     if (index != -1)
     {
         s_occlusion_query *query = table->get_element(index);
-        if (!query->occlusion_submitted_not_returned && (flags & 1))
+        if (!query->occlusion_submitted_not_returned && (flags & FLAG(_occlusion_query_rendering_type_occlusion_bit)))
         {
             query->d3d_occlusion_query->Issue(2);
             render_callback(user_index);
@@ -157,7 +158,7 @@ long rasterizer_occlusion_submit(e_occlusion_query_types type, long flags, long 
             query->occlusion_submitted_not_returned = true;
             query->frame_last_submitted = c_render_globals::get_frame_index();
         }
-        if (flags & 2)
+        if (flags & FLAG(_occlusion_query_rendering_type_conditional_bit))
         {
             query->conditional_rendering_index = -1;
             if (g_occlusion_query_globals.conditional_rendering_count <= 63)

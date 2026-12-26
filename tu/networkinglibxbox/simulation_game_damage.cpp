@@ -703,7 +703,7 @@ bool c_simulation_damage_section_response_event_definition::apply_game_event(
             if (data->damage_section_index >= 0 && data->damage_section_index < damage_section_count)
             {
                 s_model_damage_section *section = 0;
-                s_model_definition *model_definition = TAG_GET('mode', s_model_definition, object_definition->model.index);
+                s_model_definition *model_definition = TAG_GET('hlmt', s_model_definition, object_definition->model.index);
                 s_model_damage_info *damage_info = (s_model_damage_info *)model_definition->damage_info.address;
                 if (model_definition->damage_info.count > 0)
                 {

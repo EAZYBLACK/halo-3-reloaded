@@ -6,9 +6,9 @@ Run `python -B port/tools/tests/vehicle_handling.py` from the repository root. T
 
 ### Vehicle control and physics eligibility
 
-**Understood** · [`vehicle_program_update`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L955)
+**Understood** · [`vehicle_program_update`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L956)
 
-On the enabled physics path, a parent can send the vehicle to rest. For an eligible unparented vehicle the program runs [`update_control`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L988) before deciding whether to take the resting path. The active path can clear throttle and restore facing. It needs a successful [`havok_vehicle_physics_instance_new`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L1024) and vehicle flag bit 2 clear to dispatch [`update_physics`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L1026). Engine scales, suspension and airborne accounting follow inside the successful initialization block. No resting or parented state is simulated here.
+On the enabled physics path, a parent can send the vehicle to rest. For an eligible unparented vehicle the program runs [`update_control`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L989) before deciding whether to take the resting path. The active path can clear throttle and restore facing. It needs a successful [`havok_vehicle_physics_instance_new`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L1025) and vehicle flag bit 2 clear to dispatch [`update_physics`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L1027). Engine scales, suspension and airborne accounting follow inside the successful initialization block. No resting or parented state is simulated here.
 
 ### Selecting a vehicle physics implementation
 
@@ -116,9 +116,9 @@ This turns a floating body straight to where it looks and limits its speed separ
 
 ### Turrets that aim by themselves
 
-**Understood** · [`update_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L37)
+**Understood** · [`update_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L38)
 
-A turret can be told to choose its own target among the players. After it changes target it waits a second, and then looks for a better one at every update. Without a given area it takes players within 10 units and prefers the nearest. With an area it prefers the player who is furthest away, which looks unintended. No check of teams was found here. It keeps a lost target for two seconds, aims ahead of a moving one and fires when it is within five degrees ([`track_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L118)). A predicting machine does not decide this.
+A turret can be told to choose its own target among the players. After it changes target it waits a second, and then looks for a better one at every update. Without a given area it takes players within 10 units and prefers the nearest. With an area it prefers the player who is furthest away, which looks unintended. No check of teams was found here. It keeps a lost target for two seconds, aims ahead of a moving one and fires when it is within five degrees ([`track_auto_target`](../../tu/objectslibxbox/vehicle_type_turret.cpp#L119)). A predicting machine does not decide this.
 
 ## The Scarab
 

@@ -6,6 +6,7 @@
 #include <cstring>
 #include <new>
 #include "items/weapon_definition_flags.h"
+#include "objects/object_type_enums.h"
 
 namespace shot_delivery {
     int unfired_loaded = -1;
@@ -190,7 +191,11 @@ void *tag_get(long group) {
     return &world.model_def;
 }
 unit_datum *unit_get(long i) { return static_cast<unit_datum *>(object_header_get(i)->datum); }
-void *tag_get(long group,long index) { assert((group==0 || group=='weap') && index==10); return &def; }
+void *tag_get(long group,long index) {
+    if (group=='unit') { assert(index==11); return &world.unit_def; }
+    assert((group==0 || group=='weap') && index==10);
+    return &def;
+}
 #define TAG_GET(tag,type,id) (static_cast<type *>(tag_get(tag)))
 void object_get_origin(long i,real_point3d *p) { *p={i==owner ? 0.f : world.distance,0,0}; }
 float distance_squared3d(real_point3d *p,real_point3d *q) { return (p->x-q->x)*(p->x-q->x); }

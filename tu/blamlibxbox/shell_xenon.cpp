@@ -62,6 +62,7 @@
 #include "main/global_preferences_scope_lock_inlines.h"
 #include "saved_games/game_state_procs_externs.h"
 #include "saved_games/game_state_procs_types.h"
+#include "cache/physical_memory_map.h"
 extern "C" {
 #include "sound/sound_xaudio_xenon_imports.h"
 #include "cseries/xenon_platform_api.h"
@@ -363,7 +364,8 @@ extern "C" unsigned char shell_initialize(long null_device) {
     initialize_synchronization_objects();
     game_state_shell_gobble_first_physical_allocation();
 #ifdef HALO3_64BIT
-    g_runtime_state_globals.base_address = _physical_memory_malloc(_memory_stage_game_initialize, 0, 0x600000, 3, 0, -1);
+    g_runtime_state_globals.base_address = _physical_memory_malloc(_memory_stage_game_initialize, 0, 0x600000,
+        FLAG(_physical_memory_minidump_bit) | FLAG(_physical_memory_allocation_tracked_externally_bit), 0, -1);
 #else
     g_runtime_state_globals.base_address = _physical_memory_malloc((memory_stage)1, 0, 0x2f0000, 3, 0, -1);
 #endif
@@ -374,7 +376,7 @@ extern "C" unsigned char shell_initialize(long null_device) {
     shell_initialize_utility_drive();
     {
         s_shell_memory_buffer buffer;
-        buffer.address = _physical_memory_malloc(_memory_stage_game_initialize, 0, 0x1b0000, 2, 0, -1);
+        buffer.address = _physical_memory_malloc(_memory_stage_game_initialize, 0, 0x1b0000, FLAG(_physical_memory_allocation_tracked_externally_bit), 0, -1);
         buffer.size = 0x1b0000;
         g_shell_physical_memory_stage.initialize_buffer(buffer);
     }

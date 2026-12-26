@@ -176,7 +176,13 @@ enum e_motor_resource {
     _motor_resource_state = 0,
     _motor_resource_overlay = 1,
     _motor_resource_primary_impulse = 2,
-    _motor_resource_secondary_impulse = 3
+    _motor_resource_secondary_impulse = 3,
+    k_motor_resource_count,
+
+    // the sets of these that tasks ask for
+    _motor_resource_mask_state = 1 << _motor_resource_state,
+    _motor_resource_mask_impulse = (1 << _motor_resource_primary_impulse) | (1 << _motor_resource_secondary_impulse),
+    _motor_resource_mask_all = (1 << k_motor_resource_count) - 1
 };
 
 typedef char motor_enums_size_action[(sizeof(e_action) == 4) ? 1 : -1];

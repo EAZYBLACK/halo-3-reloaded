@@ -264,7 +264,7 @@ void c_lights_view::render_submit_visibility()
 void c_lightmap_shadows_view::render_submit_visibility()
 {
   ::c_structure_renderer::submit_visibility(0);
-  ::c_object_renderer::submit_visibility(6);
+  ::c_object_renderer::submit_visibility(FLAG(_submit_visibility_treat_active_camo_as_opaque) | FLAG(_submit_visibility_ignore_lighting));
 }
 #else
 // @address 0x473310 ?render_submit_visibility@c_lightmap_shadows_view@@UAAXXZ
@@ -434,7 +434,7 @@ void c_lights_view::submit_visibility_and_render(long light_index, float light_i
     render_lights_push_object_marker();
     render_submit_visibility();
     D3DDevice_FlushHiZStencil(c_rasterizer::get_device(), (D3DFHZS_FLUSHTYPE)1);
-    bool shadows = (definition->flags & 2) != 0 && (short)geometry->geometry_type != 0;
+    bool shadows = (definition->flags & FLAG(_light_definition_shadow_casting_bit)) != 0 && (short)geometry->geometry_type != 0;
     if (shadows) {
         c_view::begin(this);
         render_setup_window((const render_camera *)&state->rasterizer_camera, (const render_projection *)&state->rasterizer_projection);
@@ -523,7 +523,7 @@ void c_lights_view::fade_and_process_highest_priority_visible_lights(long user_i
             s_nondeterministic_light_data *entry = &g_nondeterministic_light_data[datum_index_to_absolute_index(id)];
             if (light_adjust_position_from_attachment_last_minute((light_datum *)light,
                 c_player_view::get_global_player_view()->get_rasterizer_camera())) {
-                if (definition->flags & 0x100) {
+                if (definition->flags & FLAG(_light_definition_never_priority_cull_bit)) {
                     process_light_callback(id, player_window_index, entry->distance_fade * entry->distance_fade * global_light_intensity_scale, this);
                     --desired_light_count;
                 } else if (insert_light_priority(id, entry->priority, values, items, &count) == -1) {

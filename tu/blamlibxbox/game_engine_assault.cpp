@@ -77,6 +77,9 @@
 #include "cseries/language.h"
 #include "effects/effect_creation.h"
 #include "simulation/game_interface/simulation_game_engine_assault.h"
+#include "simulation/game_interface/simulation_game_engine_ctf.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "objects/damage_reporting_types.h"
 // @flags /TP /O2 /Oc
 // @address 0x2b49e0 team_in_own_goal_area
 // @address 0x2b3b00 ?player_killed_player@c_assault_engine@@UBAXJJJ_NV?$c_flags@W4e_game_engine_kill_flags@@J$0BI@@@J@Z
@@ -195,11 +198,11 @@ void c_assault_engine::initialize_object_data(long object_id) const
 {
     assault_globals_get()->bomb_reset_timer[object_id] = -1;
     assault_globals_get()->assault_timeout_return_second_counter[object_id] = 0;
-    simulation_action_game_engine_globals_update(0x2000);
+    simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_reset_timers_bit));
     assault_globals_get()->arming_or_disarming_timer[object_id] = -1;
-    simulation_action_game_engine_globals_update(0x1000);
+    simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_arming_timers_bit));
     assault_globals_get()->bomb_flags[object_id] = 0;
-    simulation_action_game_engine_globals_update(0x4000);
+    simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_flags_bit));
 }
 
 // @address 0x2b3228 ?dispose_from_old_map@c_assault_engine@@UBAXXZ
@@ -288,7 +291,7 @@ bool c_assault_engine::build_player_nav_point(long user_index, long target_playe
         navpoint->icon_type = 5;
         if (navpoint->arrow_type == -1)
             navpoint->arrow_type = 1;
-        navpoint->flags = navpoint->flags | 1;
+        navpoint->flags = navpoint->flags | FLAG(_chud_navpoint_draw_offscreen_bit);
     }
     return result;
 }
@@ -339,16 +342,16 @@ void c_assault_engine::build_simulation_update(unsigned long *update_mask, long 
 {
   s_assault_engine_state_data *cache = (s_assault_engine_state_data *)state_data;
   unsigned long changed = 0;
-  if ((*update_mask & 0x3f) != 0)
-    build_global_update(*update_mask & 0x3f, &changed, (s_game_engine_state_data *)state_data);
-  if ((*update_mask & 0x40) != 0) {
+  if ((*update_mask & k_simulation_game_engine_update_mask) != 0)
+    build_global_update(*update_mask & k_simulation_game_engine_update_mask, &changed, (s_game_engine_state_data *)state_data);
+  if ((*update_mask & FLAG(_simulation_ctf_update_defensive_team_bit)) != 0) {
     long value = assault_globals_get()->defensive_team_index;
     if (cache->defensive_team_index != value) {
-      changed |= 0x40;
+      changed |= FLAG(_simulation_ctf_update_defensive_team_bit);
       cache->defensive_team_index = value;
     }
   }
-  if ((*update_mask & 0x2000) != 0) {
+  if ((*update_mask & FLAG(_simulation_assault_update_bomb_reset_timers_bit)) != 0) {
     for (unsigned int i = 0; i < 9; i++) {
       short value = assault_globals_get()->bomb_reset_timer[i];
       if (cache->bomb_reset_timers[i] != value) {
@@ -357,7 +360,7 @@ void c_assault_engine::build_simulation_update(unsigned long *update_mask, long 
       }
     }
   }
-  if ((*update_mask & 0x1000) != 0) {
+  if ((*update_mask & FLAG(_simulation_assault_update_bomb_arming_timers_bit)) != 0) {
     short *dst = cache->bomb_arming_timers;
     unsigned int count = 9;
     long *src = assault_globals_get()->arming_or_disarming_timer;
@@ -372,7 +375,7 @@ void c_assault_engine::build_simulation_update(unsigned long *update_mask, long 
       dst++;
     } while (count != 0);
   }
-  if ((*update_mask & 0x4000) != 0) {
+  if ((*update_mask & FLAG(_simulation_assault_update_bomb_flags_bit)) != 0) {
     for (unsigned int i = 0; i < 9; i++) {
       unsigned char value = assault_globals_get()->bomb_flags[i];
       if (cache->bomb_flags[i] != value) {
@@ -381,7 +384,7 @@ void c_assault_engine::build_simulation_update(unsigned long *update_mask, long 
       }
     }
   }
-  if ((*update_mask & 0x8000) != 0) {
+  if ((*update_mask & FLAG(_simulation_assault_update_player_that_placed_bomb_bit)) != 0) {
     for (unsigned int i = 0; i < 9; i++) {
       long handle = assault_globals_get()->player_that_placed_bomb[i];
       if (handle != -1)
@@ -392,10 +395,10 @@ void c_assault_engine::build_simulation_update(unsigned long *update_mask, long 
       }
     }
   }
-  if ((*update_mask & 0x800) != 0) {
+  if ((*update_mask & FLAG(_simulation_ctf_update_helper_flags_bit)) != 0) {
     unsigned short value = assault_globals_get()->helper_flags;
     if (cache->helper_flags != value) {
-      changed |= 0x800;
+      changed |= FLAG(_simulation_ctf_update_helper_flags_bit);
       cache->helper_flags = value;
     }
   }
@@ -426,26 +429,26 @@ bool c_assault_engine::apply_simulation_update(unsigned long update_mask, long s
 {
     const s_assault_engine_state_data *state = (const s_assault_engine_state_data *)state_data;
     bool success = true;
-    unsigned long base_mask = update_mask & 0x3f;
+    unsigned long base_mask = update_mask & k_simulation_game_engine_update_mask;
     if (base_mask)
         success = success && apply_global_update(base_mask, (const s_game_engine_state_data *)state);
-    if (update_mask & 0x40) {
+    if (update_mask & FLAG(_simulation_ctf_update_defensive_team_bit)) {
         if (assault_globals_get()->defensive_team_index != state->defensive_team_index)
             side_switch_ctf_switch_sides((e_game_team)state->defensive_team_index);
     }
-    if (update_mask & 0x2000) {
+    if (update_mask & FLAG(_simulation_assault_update_bomb_reset_timers_bit)) {
         for (long i = 0; i < 9; i++)
             assault_globals_get()->bomb_reset_timer[i] = state->bomb_reset_timers[i];
     }
-    if (update_mask & 0x1000) {
+    if (update_mask & FLAG(_simulation_assault_update_bomb_arming_timers_bit)) {
         for (long i = 0; i < 9; i++)
             assault_globals_get()->arming_or_disarming_timer[i] = state->bomb_arming_timers[i];
     }
-    if (update_mask & 0x4000) {
+    if (update_mask & FLAG(_simulation_assault_update_bomb_flags_bit)) {
         for (long i = 0; i < 9; i++)
             assault_globals_get()->bomb_flags[i] = state->bomb_flags[i];
     }
-    if (update_mask & 0x8000) {
+    if (update_mask & FLAG(_simulation_assault_update_player_that_placed_bomb_bit)) {
         for (long i = 0; i < 9; i++) {
             void *player = assault_datum_try_and_get_absolute(player_data, state->absolute_player_that_placed_bomb[i]);
             long player_index = -1;
@@ -454,7 +457,7 @@ bool c_assault_engine::apply_simulation_update(unsigned long update_mask, long s
             assault_globals_get()->player_that_placed_bomb[i] = player_index;
         }
     }
-    if (update_mask & 0x800)
+    if (update_mask & FLAG(_simulation_ctf_update_helper_flags_bit))
         assault_globals_get()->helper_flags = state->helper_flags;
     return success;
 }
@@ -484,7 +487,7 @@ static __forceinline bool assault_neutral_flag()
 }
 static __forceinline bool assault_side_switch()
 {
-    return assault_globals_get()->flags & 1;
+    return assault_globals_get()->flags & FLAG(_ctf_shared_flag_single_object_gametype);
 }
 // @address 0x2b3b78 ?object_should_exist@c_assault_engine@@UBA_NJ@Z
 bool c_assault_engine::object_should_exist(long object_id) const
@@ -628,11 +631,11 @@ void c_assault_engine::multiplayer_weapon_picked_up(long weapon_index, long unit
         if (team != -1) {
             assault_globals_get()->bomb_flags[team] |= 1;
             assault_globals_get()->bomb_flags[team] &= ~4;
-            simulation_action_game_engine_globals_update(0x4000);
+            simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_flags_bit));
             if ((unsigned long)team <= 8) {
                 assault_globals_get()->bomb_reset_timer[team] = -1;
                 assault_globals_get()->assault_timeout_return_second_counter[team] = 0;
-                simulation_action_game_engine_globals_update(0x2000);
+                simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_reset_timers_bit));
             }
             game_results_statistic_increment(
                 unit->unit.player_index & 0xffff, (e_game_team)player->configuration.host.team_index, _game_results_statistic_assault_bomb_grabs, 1);
@@ -657,10 +660,10 @@ void c_assault_engine::multiplayer_weapon_dropped(long weapon_index, long unit_i
             unit_datum *unit = (unit_datum *)assault_weapon_get(unit_index);
             if ((assault_globals_get()->bomb_flags[team] & 1) != 0) {
                 assault_globals_get()->bomb_reset_timer[team] = -1;
-                simulation_action_game_engine_globals_update(0x2000);
+                simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_reset_timers_bit));
                 assault_globals_get()->assault_timeout_return_second_counter[team] = 0;
             }
-            if (unit->unit.player_index != -1 && (assault_globals_get()->helper_flags & 1) == 0) {
+            if (unit->unit.player_index != -1 && (assault_globals_get()->helper_flags & FLAG(_shared_helper_suppress_flag_dropped_message_bit)) == 0) {
                 s_game_engine_event_data event;
                 assault_event_initialize(10, 2, &event);
                 assault_event_set_cause_player_and_team(unit->unit.player_index, &event);
@@ -868,7 +871,7 @@ extern "C" void defuse_bomb(long bomb_id)
             object_get_origin(weapon_index, &origin);
             origin.z += 0.1f;
             object_set_position_direct(weapon_index, &origin, 0, 0, 0, false);
-            simulation_action_object_update(weapon_index, 0x802);
+            simulation_action_object_update(weapon_index, FLAG(_simulation_object_update_position_bit) | FLAG(_simulation_object_update_parent_bit));
             show_effect(weapon_index, constants->bomb_defuse_effect.index, -1, -1, _simulation_weapon_effect_type_bomb_defuse);
         }
     }
@@ -902,7 +905,7 @@ void explode_bomb(long bomb_id)
                 event_data.effect_team_index = team;
                 game_engine_send_event((s_game_engine_event_data *)&event_data);
                 assault_globals_get()->player_that_placed_bomb[bomb_id] = -1;
-                simulation_action_game_engine_globals_update(0x8000);
+                simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_player_that_placed_bomb_bit));
                 if (assault_variant_get_respawn(assault_variant) != 0)
                 {
                     c_player_in_game_iterator players;
@@ -910,7 +913,7 @@ void explode_bomb(long bomb_id)
                     while (players.next())
                     {
                         const player_datum *player = (const player_datum *)players.get_datum();
-                        if (!(player->flags & 2) && (player->flags & 1) && player->unit_index == -1)
+                        if (!(player->flags & FLAG(_player_left_game_bit)) && (player->flags & FLAG(_player_active_in_game_bit)) && player->unit_index == -1)
                         {
                             bool respawn = false;
                             switch (assault_variant_get_respawn(assault_variant))
@@ -964,7 +967,7 @@ void c_assault_engine::process_player_holding_object(long player_index, long obj
             }
             long arming_ticks = assault_variant->m_bomb_arming_time * tls_game_time_globals()->tick_rate;
             assault_globals_get()->arming_or_disarming_timer[object_id]++;
-            simulation_action_game_engine_globals_update(0x1000);
+            simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_arming_timers_bit));
             if (assault_globals_get()->arming_or_disarming_timer[object_id] >= arming_ticks) {
                 assault_globals_get()->bomb_flags[object_id] |= 4;
                 assault_globals_get()->arming_or_disarming_timer[object_id] = assault_variant->m_bomb_disarming_time *
@@ -973,7 +976,7 @@ void c_assault_engine::process_player_holding_object(long player_index, long obj
                 assault_event_initialize(10, 15, &event_data2);
                 assault_event_set_cause_player_and_team(player_index, &event_data2);
                 game_engine_send_event((s_game_engine_event_data *)&event_data2);
-                simulation_action_game_engine_globals_update(0x4000);
+                simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_flags_bit));
             }
             // TU2: from determinism version 3 on, a bomb that finishes arming is planted in the same tick
             // (version 1-2 games plant it on the next tick the carrier is still in the area).
@@ -989,7 +992,7 @@ void c_assault_engine::process_player_holding_object(long player_index, long obj
 
 static __forceinline s_multiplayer_object_properties *assault_object_try_and_get_multiplayer(long object_index)
 {
-    object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_index, 0xffffffff);
+    object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_index, _object_mask_all);
     if (object && object->multiplayer_data_offset != -1)
         return (s_multiplayer_object_properties *)((char *)object + object->multiplayer_data_offset);
     return 0;
@@ -1012,15 +1015,15 @@ void bomb_place_on_enemy_post(long weapon_index, long player_index, c_area *area
         }
         assault_globals_get()->helper_flags &= ~FLAG(_shared_helper_suppress_flag_dropped_message_bit);
         object_attach_to_marker(area->get_object_index(), _string_id_game_engine__spawn, weapon_index, _string_id_game_engine__spawn);
-        simulation_action_object_update(weapon_index, 0x800);
+        simulation_action_object_update(weapon_index, FLAG(_simulation_object_update_parent_bit));
         assault_globals_get()->player_that_placed_bomb[team] = player_index;
-        simulation_action_game_engine_globals_update(0x8000);
+        simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_player_that_placed_bomb_bit));
         assault_globals_get()->arming_or_disarming_timer[team] = tls_game_time_globals()->tick_rate * assault_variant->m_bomb_disarming_time;
-        simulation_action_game_engine_globals_update(0x1000);
+        simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_arming_timers_bit));
         assault_globals_get()->bomb_reset_timer[team] = -1;
-        simulation_action_game_engine_globals_update(0x2000);
+        simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_reset_timers_bit));
         assault_globals_get()->assault_timeout_return_second_counter[team] = -1;
-        simulation_action_game_engine_globals_update(0x2000);
+        simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_reset_timers_bit));
         {
             s_game_engine_event_data event_data;
             assault_event_initialize(10, 13, &event_data);
@@ -1064,7 +1067,7 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
                     {
                         assault_globals_get()->assault_timeout_return_second_counter[type] = -1;
                         assault_globals_get()->bomb_reset_timer[type] = -1;
-                        simulation_action_game_engine_globals_update(0x2000);
+                        simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_reset_timers_bit));
                     }
                 }
                 if (!has_carrier && !flag_bit0_clear)
@@ -1075,7 +1078,7 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
                         if (assault_globals_get()->assault_timeout_return_second_counter[type] >= tls_game_time_globals()->tick_rate)
                         {
                             assault_globals_get()->bomb_reset_timer[type]++;
-                            simulation_action_game_engine_globals_update(0x2000);
+                            simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_reset_timers_bit));
                             assault_globals_get()->assault_timeout_return_second_counter[type] = -1;
                             if (assault_globals_get()->bomb_reset_timer[type] >= variant_value)
                                 result = true;
@@ -1089,7 +1092,7 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
                     if (assault_globals_get()->arming_or_disarming_timer[type] > 0)
                     {
                         assault_globals_get()->arming_or_disarming_timer[type]--;
-                        simulation_action_game_engine_globals_update(0x1000);
+                        simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_arming_timers_bit));
                     }
                 }
             }
@@ -1100,14 +1103,14 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
                 if (assault_globals_get()->assault_timeout_return_second_counter[type] >= tls_game_time_globals()->tick_rate)
                 {
                     assault_globals_get()->bomb_reset_timer[type]++;
-                    simulation_action_game_engine_globals_update(0x2000);
+                    simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_reset_timers_bit));
                     assault_globals_get()->assault_timeout_return_second_counter[type] = -1;
                     if (assault_globals_get()->bomb_reset_timer[type] >= fuse_time)
                     {
                         result = true;
                         explode_bomb(type);
                         assault_globals_get()->bomb_flags[type] &= 0xFB;
-                        simulation_action_game_engine_globals_update(0x4000);
+                        simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_flags_bit));
                         assault_globals_get()->suppress_reset_message = 1;
                     }
                 }
@@ -1119,12 +1122,12 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
                     if (assault_globals_get()->arming_or_disarming_timer[type] > 0)
                     {
                         assault_globals_get()->arming_or_disarming_timer[type]--;
-                        simulation_action_game_engine_globals_update(0x1000);
+                        simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_arming_timers_bit));
                     }
                     else
                     {
                         assault_globals_get()->bomb_flags[type] &= 0xFB;
-                        simulation_action_game_engine_globals_update(0x4000);
+                        simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_flags_bit));
                         player_datum *disarmer = assault_player_get(player_out);
                         if (disarmer != 0)
                             game_results_statistic_increment(player_out & 0xffff, (e_game_team)disarmer->configuration.host.team_index,
@@ -1144,7 +1147,7 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
                     tls_game_time_globals()->tick_rate * assault_variant->m_bomb_disarming_time)
                     {
                         assault_globals_get()->arming_or_disarming_timer[type]++;
-                        simulation_action_game_engine_globals_update(0x1000);
+                        simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_arming_timers_bit));
                     }
                 }
             }
@@ -1190,7 +1193,7 @@ void c_assault_engine::submit_nav_points(long user_index, long named_player_inde
         bool defending_player = assault_side_switch() && initial_globals->defensive_team_index == player->configuration.host.team_index;
         if (team_has_object(player->configuration.host.team_index))
         {
-            if ((initial_globals->flags & 1) != 0)
+            if ((initial_globals->flags & FLAG(_ctf_shared_flag_single_object_gametype)) != 0)
                 has_defensive_bomb = true;
             else
                 has_offensive_bomb = true;
@@ -1406,7 +1409,7 @@ extern "C" void show_effect(long weapon_index, long effect_definition_index, lon
         damage_data.epicenter = origin;
         damage_data.origin = damage_data.epicenter;
         damage_data.direction = *global_up3d;
-        damage_data.damage_reporting_info = 132;
+        damage_data.damage_reporting_info = _damage_reporting_type_bomb_explosion << 2;
         area_of_effect_cause_damage(&damage_data, -1, -1);
     }
 }

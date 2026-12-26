@@ -1307,7 +1307,7 @@ FLOAT* xm_convert_half_to_float_stream
 
 void c_structure_renderer::render_transparent_cluster_mesh_part(const void *user_data, long context)
 {
-    render_cluster_mesh_part(context, _entry_point_static_lighting_per_pixel, 4);
+    render_cluster_mesh_part(context, _entry_point_static_lighting_per_pixel, FLAG(_render_structure_mesh_part_transparent_bit));
 }
 
 void c_structure_renderer::initialize_for_new_map()
@@ -1419,7 +1419,7 @@ void structure_renderer_render_lights(e_entry_point entry_point)
     {
         templated_sort<short>::qsort(&g_cluster_sorted_order.m_order[first], count, cluster_sort_proc, g_cluster_sorted_order.m_context);
     }
-    ::c_structure_renderer::render_cluster_parts(entry_point, 1);
+    ::c_structure_renderer::render_cluster_parts(entry_point, FLAG(_render_structure_mesh_part_lit_bit));
 }
 
 // @address 0x8470a4 g_water_render_structure_part_count
@@ -1444,7 +1444,7 @@ void c_structure_renderer::update_water_structure_part_list(long *, long *)
             &geometry->meshes, part->mesh_index, sizeof(s_mesh));
         const s_part *element = (const s_part *)tag_block_get_element_with_size(
             &section->parts, part->part_index, sizeof(s_part));
-        if ((element->flags & 8) != 0)
+        if ((element->flags & FLAG(_part_is_water_surface)) != 0)
         {
 #if defined(_XBOX) && !defined(__clang__)
             g_water_cluster_part_indices[g_water_render_structure_part_count] = index;
@@ -1475,7 +1475,7 @@ void structure_renderer_render_shadows_generate(c_rasterizer::e_z_buffer_mode z_
     {
         templated_sort<short>::qsort(&g_cluster_sorted_order.m_order[first], count, cluster_sort_proc, g_cluster_sorted_order.m_context);
     }
-    ::c_structure_renderer::render_cluster_parts(_entry_point_shadow_generate, 2);
+    ::c_structure_renderer::render_cluster_parts(_entry_point_shadow_generate, FLAG(_render_structure_mesh_part_shadow_casting_bit));
 }
 
 static __forceinline s_scenario_lightmap_bsp_data *render_structure_get_lightmap_bsp_data(long structure_bsp_index)
@@ -1584,7 +1584,7 @@ extern "C" void structure_renderer_render_static_lighting()
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
     g_render_method_submit_cached_state_enabled = g_disable_render_state_cache_optimization == 0;
-    ::c_structure_renderer::render_cluster_parts(_entry_point_static_lighting_per_pixel, 3);
+    ::c_structure_renderer::render_cluster_parts(_entry_point_static_lighting_per_pixel, FLAG(_render_structure_mesh_part_lit_bit) | FLAG(_render_structure_mesh_part_shadow_casting_bit));
     render_method_submit_reset_cached_state();
 }
 
@@ -1603,7 +1603,7 @@ void c_structure_renderer::render_albedo()
         templated_sort<short>::qsort(&g_cluster_sorted_order.m_order[first], count, cluster_sort_proc, g_cluster_sorted_order.m_context);
     }
     g_render_method_submit_cached_state_enabled = g_disable_render_state_cache_optimization == 0;
-    ::c_structure_renderer::render_cluster_parts(_entry_point_albedo, 3);
+    ::c_structure_renderer::render_cluster_parts(_entry_point_albedo, FLAG(_render_structure_mesh_part_lit_bit) | FLAG(_render_structure_mesh_part_shadow_casting_bit));
     render_method_submit_reset_cached_state();
 }
 
@@ -1848,7 +1848,7 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
         unsigned long *selection = 0;
         rasterizer_set_shadow_stencil_ref(instance_part->alpha_byte, 0, 0, 0);
         unsigned char set_index = materials[part->render_method_index].breakable_surface_set_index;
-        if (set_index != 255 && (instance->flags & 2) == 0)
+        if (set_index != 255 && (instance->flags & FLAG(_instanced_geometry_render_only_bit)) == 0)
         {
             s_breakable_surface_set *sets = breakable_surface_get_first_set(instance_part->structure_bsp_index, instance_part->structure_instance_index);
             s_breakable_surface_set *set = sets ? &sets[set_index] : 0;
@@ -1856,7 +1856,7 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
             if ((long)c_render_globals::get_frame_index() != g_breakable_surface_frame_index)
             {
                 g_breakable_surface_frame_index = c_render_globals::get_frame_index();
-                c_rasterizer::clear(32, 0, 0.0f, 0);
+                c_rasterizer::clear(c_rasterizer::_clear_stencil, 0, 0.0f, 0);
             }
             if (++g_breakable_surface_stencil_ref == 0)
                 g_breakable_surface_stencil_ref = 1;
@@ -1865,7 +1865,7 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
         __int64 mesh_part_key = ((__int64)(short)instance_part->part_index << 16) + (short)definition->mesh_index;
         unsigned __int64 key = (mesh_part_key << 32) + (__int64)geometry;
         render_method_submit_draw_mesh_part(key, geometry, mesh, (const s_part *)part, mode, selection, materials);
-        if (materials[part->render_method_index].breakable_surface_set_index != 255 && (instance->flags & 2) == 0)
+        if (materials[part->render_method_index].breakable_surface_set_index != 255 && (instance->flags & FLAG(_instanced_geometry_render_only_bit)) == 0)
         {
             rasterizer_set_stencil_mode_with_value(c_rasterizer::_stencil_mode_glass_decals_read, g_breakable_surface_stencil_ref);
             breakable_surface_render_cracks(instance_part->structure_bsp_index, instance_part->structure_instance_index,
@@ -2000,7 +2000,7 @@ void c_structure_renderer::submit_visibility(bool submit_transparents)
                         {
                             s_render_instance_part *instance_part = &g_render_structure_globals.render_instance_parts[g_render_structure_globals.render_instance_part_count];
                             bool is_transparent = c_render_method::get_is_transparent(render_method_index);
-                            long pass = is_transparent ? 4 : (instance->flags & 3);
+                            long pass = is_transparent ? 4 : (instance->flags & (FLAG(_visible_item_lit_bit) | FLAG(_visible_item_shadow_casting_bit)));
                             instance_part->part_index = (unsigned short)part_index;
                             instance_part->flags = pass;
                             instance_part->structure_bsp_index = instance->structure_bsp_index;

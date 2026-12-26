@@ -36,6 +36,13 @@ struct s_metagame_state
 
 #pragma pack(pop)
 
+// bits of s_campaign_metagame_bucket::flags
+enum e_campaign_metagame_bucket_flag
+{
+    _campaign_metagame_bucket_flag_only_counts_with_riders_bit = 0,
+    k_campaign_metagame_bucket_flag_count
+};
+
 // The first eight bytes are copied from the object's metagame tag definition.
 struct s_campaign_metagame_bucket
 {

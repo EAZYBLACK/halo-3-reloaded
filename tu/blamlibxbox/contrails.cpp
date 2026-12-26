@@ -374,7 +374,7 @@ void c_contrail_system::query_effect(float delta_time)
         if (status != 1)
             m_flags &= ~(FLAG(_contrail_system_should_live_bit) | FLAG(_contrail_system_should_pulse_bit));
         else
-            set_flag(2, m_age == 0.0f);
+            set_flag(FLAG(_contrail_system_should_pulse_bit), m_age == 0.0f);
     } else {
         m_flags |= FLAG(_contrail_system_should_pulse_bit);
     }
@@ -389,7 +389,7 @@ void c_contrail_system::pulse(float delta_time, bool force_profile)
         contrail_location_pulse(location, delta_time, force_profile || !get_should_pulse(), &states);
         index = location->m_next_sibling_index;
     }
-    set_flag(4, true);
+    set_flag(FLAG(_contrail_system_should_frame_advance_bit), true);
 }
 // @address 0x2ca668 ?create@c_contrail_location@@SAJEJPBUreal_matrix4x3@@K@Z
 long c_contrail_location::create(unsigned char priority, long parent_index, const real_matrix4x3 *matrix, unsigned long random_seed)
@@ -651,7 +651,7 @@ long c_contrail_profile::create(const c_contrail *contrail)
 // @address 0x2cb958 ?evaluate@?$c_editable_property@Vc_contrail_states@@@@QBAMPBVc_contrail_states@@@Z
 float c_editable_property<c_contrail_states>::evaluate(const c_contrail_states *states) const
 {
-    if (m_flags & 0x20)
+    if (m_flags & FLAG(_bit_is_constant))
         return m_constant_value;
     float value = m_function.evaluate_scalar(states->m_state_values[m_input_index], states->m_state_values[m_range_input_index]);
     int modifier_input = m_output_modifier_input_index;
@@ -781,12 +781,12 @@ void c_contrail_system::frame_advance(float delta_time)
     for (long location_index = m_first_location_index; location_index != -1;) {
         c_contrail_location *location = c_contrail_location::get(location_index);
         location->frame_advance(delta_time);
-        should_frame_advance = should_frame_advance || (location->flags & 1) != 0;
+        should_frame_advance = should_frame_advance || (location->flags & FLAG(c_contrail_location::_contrail_location_should_frame_advance_bit)) != 0;
         location_index = location->m_next_sibling_index;
     }
-    set_flag(4, should_frame_advance);
-    set_flag(8, should_frame_advance);
-    set_flag(16, true);
+    set_flag(FLAG(_contrail_system_should_frame_advance_bit), should_frame_advance);
+    set_flag(FLAG(_contrail_system_should_render_bit), should_frame_advance);
+    set_flag(FLAG(_contrail_system_ever_frame_advanced_bit), true);
 }
 
 
@@ -863,7 +863,7 @@ extern "C" void light_volume_system_frame_advance(c_light_volume_system *system,
             location_index = location->m_next_sibling_index;
         } while (location_index != -1);
     }
-    system->m_flags = (unsigned short)(system->m_flags | 8);
+    system->m_flags = (unsigned short)(system->m_flags | FLAG(c_light_volume_system::_light_volume_system_ever_frame_advanced_bit));
 }
 
 
@@ -887,7 +887,7 @@ extern "C" void light_volume_systems_frame_advance_all(float delta_time)
     }
     iterator.begin(g_light_volume_system_data);
     while (iterator.next()) {
-        if (!(iterator.get_datum()->m_flags & 1)) {
+        if (!(iterator.get_datum()->m_flags & FLAG(c_light_volume_system::_light_volume_system_should_live_bit))) {
             if (iterator.get_index() != -1)
                 light_volume_system_destroy(iterator.get_index());
         } else {

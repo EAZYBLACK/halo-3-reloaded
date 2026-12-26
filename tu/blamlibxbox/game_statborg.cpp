@@ -54,6 +54,7 @@
 #include "game/game_achievements.h"
 #include "game/game_achievements_types.h"
 #include "simulation/game_interface/simulation_game_statborg.h"
+#include "simulation/game_interface/simulation_game_engine_player_types.h"
 
 class c_allocation_base;
 
@@ -149,7 +150,7 @@ void c_game_statborg::stats_promote_to_authority() {
 }
 static __forceinline bool game_statborg_game_has_teams()
 {
- return current_game_engine_entry() != 0 && (tls_game_engine_globals()->flags & 8) != 0;
+ return current_game_engine_entry() != 0 && (tls_game_engine_globals()->flags & FLAG(_game_engine_variant_has_teams_bit)) != 0;
 }
 void c_game_statborg::build_statborg_update(unsigned long *update_mask, long state_data_size, void *state_data)
 {
@@ -240,7 +241,7 @@ void c_game_statborg::record_player_kill(long killing_player_index, long dead_pl
  long absolute=(unsigned short)killing_player_index;
  adjust_player_stat(killing_player_index,_statborg_entry_kills,1,8,true);
  game_results_damage_statistic_increment(absolute,_game_results_damage_statistic_kills,damage_type,1);
- if((damage_reporting_info&3)==1) game_results_damage_statistic_increment(absolute,_game_results_damage_statistic_headshots,damage_type,1);
+ if((damage_reporting_info&3)==_damage_reporting_modifier_headshot) game_results_damage_statistic_increment(absolute,_game_results_damage_statistic_headshots,damage_type,1);
  short current_spree=(short)game_statborg_results_statistic_get_current(absolute,-1,13);
  stats[absolute].kills_in_a_row++;
  if(current_spree<stats[absolute].kills_in_a_row)
@@ -327,7 +328,7 @@ void c_game_statborg::record_player_death(long dead_player_index, long killing_p
   player_datum *player = &((player_datum *)tls_player_data()->data)[absolute_player_index];
   if (player->last_betrayer_player_index == -1) {
    player->last_betrayer_player_index = killing_player_index;
-   ::simulation_action_game_engine_player_update((short)dead_player_index, 1024);
+   ::simulation_action_game_engine_player_update((short)dead_player_index, FLAG(_simulation_game_engine_player_update_last_betrayer_bit));
   }
  }
  player_stats = &players[absolute_player_index];
@@ -403,7 +404,7 @@ static __forceinline void *statborg_datum_try_and_get(const s_data_array *data, 
 }
 static __forceinline long game_statborg_player_index_from_unit_index(long unit_index)
 {
- unit_datum *unit=(unit_datum *)object_try_and_get_and_verify_type(unit_index,0x1003);
+ unit_datum *unit=(unit_datum *)object_try_and_get_and_verify_type(unit_index,_object_mask_unit);
  long player_index=-1;
  if(unit)
   player_index=unit->unit.player_index;

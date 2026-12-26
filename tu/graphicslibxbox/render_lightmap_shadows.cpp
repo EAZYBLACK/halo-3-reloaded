@@ -272,7 +272,7 @@ void render_objects_prepare_for_window(long user_index)
 
     g_object_to_use_special_alpha_on = -1;
     g_motion_blur_enabled = g_rasterizer_game_states->motion_blur_enabled;
-    if (user_index != -1 && ((1UL << tls_director_globals()->director_info[user_index].perspective) & 3) != 0)
+    if (user_index != -1 && ((1UL << tls_director_globals()->director_info[user_index].perspective) & (FLAG(_director_perspective_first_person) | FLAG(_director_perspective_third_person))) != 0)
     {
         long unit_index = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
         if (unit_index != -1)

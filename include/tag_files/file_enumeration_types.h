@@ -3,6 +3,14 @@
 
 #include <stddef.h>
 
+// bits of s_find_file_data::flags
+enum
+{
+    _find_files_recursive_bit = 0,
+    _find_files_enumerate_directories_bit,
+    _find_files_enumerate_files_with_directories_bit
+};
+
 struct s_find_file_data
 {
     unsigned long flags;

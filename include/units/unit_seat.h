@@ -5,6 +5,8 @@
 
 #include "tag_files/tag_types.h"
 #include "units/unit_camera.h"
+#include "cseries/cseries.h"
+#include "units/unit_seat_flags.h"
 
 struct unit_seat_acceleration {
     float forward_scale;
@@ -54,7 +56,7 @@ struct unit_seat {
     float entry_maximum_relative_velocity;
     string_id invisible_seat_region;
     __forceinline bool test_flag(long bit) const { return (flags & (1 << bit)) != 0; }
-    __forceinline bool is_driver_seat() const { return (flags & 4) != 0; }
+    __forceinline bool is_driver_seat() const { return (flags & FLAG(_unit_seat_is_driver_bit)) != 0; }
 
     long invisible_seat_runtime_region_index;                        // (NONE when the seat has no region)
 };

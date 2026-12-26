@@ -241,7 +241,7 @@ extern "C" long hs_runtime_internal_evaluate(long expression_index)
             memset(&destination, 0, sizeof(destination));
             destination.destination_type = 3;
             hs_evaluate(thread_index, expression_index, destination, 0);
-            if (thread->flags & 1)
+            if (thread->flags & FLAG(_hs_thread_in_function_call_bit))
                 hs_thread_main(thread_index);
             result = thread->result;
             hs_thread_delete(thread_index, true);
@@ -323,9 +323,9 @@ bool hs_evaluate(long thread_index, long expression_index, hs_destination_pointe
     hs_syntax_node *expression = hs_runtime_syntax_get(expression_index);
     long value = -1;
     bool result = true;
-    if (hs_runtime_syntax_get(expression_index)->flags & 1) {
-        if (expression->flags & 4) {
-            if (expression->flags & 0x10) {
+    if (hs_runtime_syntax_get(expression_index)->flags & FLAG(_hs_syntax_node_primitive_bit)) {
+        if (expression->flags & FLAG(_hs_syntax_node_variable_bit)) {
+            if (expression->flags & FLAG(_hs_syntax_node_parameter_bit)) {
                 hs_stack_frame *frame;
                 for (frame = hs_runtime_evaluate_stack_frame(thread, thread->stack); frame;
                     frame = hs_runtime_evaluate_stack_frame(thread, frame->parent)) {
@@ -456,13 +456,13 @@ void hs_thread_main(long thread_index)
     if (thread->stack != 0) {
         while (thread->stack != 0 && thread->sleep_until >= 0 &&
             (!game_in_progress() || thread->sleep_until <= game_time_get()) &&
-            !(thread->flags & 64) && tls_hs_runtime_globals()->initialized) {
+            !(thread->flags & FLAG(_hs_thread_terminate_bit)) && tls_hs_runtime_globals()->initialized) {
             hs_syntax_node *expression = &(
                 (hs_syntax_node *)g_hs_syntax_data->data)[datum_index_to_absolute_index(hs_runtime_main_frame_get(thread)->expression_index)];
-            bool initialize = (thread->flags & 1) != 0;
+            bool initialize = (thread->flags & FLAG(_hs_thread_in_function_call_bit)) != 0;
             hs_runtime_main_frame_get(thread)->size = 0;
             thread->flags &= ~FLAG(_hs_thread_in_function_call_bit);
-            if (!(expression->flags & 2)) {
+            if (!(expression->flags & FLAG(_hs_syntax_node_script_bit))) {
 #if !defined(_XBOX) || defined(__clang__)
                 // (a function with arguments is recorded when they are known, hs_arguments_evaluate)
                 if (hs_function_table[expression->script_index]->formal_parameter_count == 0)
@@ -480,9 +480,9 @@ void hs_thread_main(long thread_index)
         object_list_gc();
         globals->object_lists_need_gc = false;
     }
-    if (thread->stack == 0 || (thread->flags & 64)) {
+    if (thread->stack == 0 || (thread->flags & FLAG(_hs_thread_terminate_bit))) {
         bool finished = true;
-        if (thread->ai_flags & 16) {
+        if (thread->ai_flags & FLAG(_hs_thread_ai_cleanup_bit)) {
             short saved_script_index = thread->script_index;
             thread->script_index = thread->cleanup_script_index;
             thread->cleanup_script_index = saved_script_index;
@@ -584,7 +584,7 @@ void hs_return(long thread_index, long value)
     hs_stack_frame *frame = hs_runtime_script_frame(thread, thread->stack);
     hs_syntax_node *expression = hs_runtime_syntax_get(frame->expression_index);
     short actual_type;
-    if ((expression->flags & 2) == 0) {
+    if ((expression->flags & FLAG(_hs_syntax_node_script_bit)) == 0) {
         actual_type = hs_function_table[expression->script_index]->return_type;
     } else if ((short)expression->script_index != -1) {
         actual_type = ((hs_script *)global_scenario_get()->hs_scripts.address)[expression->script_index].return_type;
@@ -1066,7 +1066,7 @@ void hs_evaluate_sleep(short function_index, long thread_index, bool initialize)
                         hs_thread *sleep_thread = hs_runtime_script_thread_get(sleep_thread_index);
                         long sleep_until = game_time_get() + ticks;
                         if (sleep_thread->sleep_until != -1) {
-                            if (sleep_thread_index != thread_index && (sleep_thread->flags & 2) == 0) {
+                            if (sleep_thread_index != thread_index && (sleep_thread->flags & FLAG(_hs_thread_latent_sleep_bit)) == 0) {
                                 sleep_thread->flags |= FLAG(_hs_thread_latent_sleep_bit);
                                 sleep_thread->latent_sleep_until = sleep_thread->sleep_until;
                             }
@@ -1175,7 +1175,7 @@ void hs_evaluate_inspect(short function_index, long thread_index, bool initializ
         } else {
             hs_syntax_node *expression = hs_runtime_syntax_get(hs_runtime_syntax_get(hs_runtime_syntax_get(
                 hs_runtime_script_frame(thread, thread->stack)->expression_index)->data)->next_node_index);
-            if ((thread->flags & 4) && hs_type_inspectors[(short)expression->type]) {
+            if ((thread->flags & FLAG(_hs_thread_display_expression_bit)) && hs_type_inspectors[(short)expression->type]) {
                 char buffer[1024];
                 hs_type_inspectors[(short)expression->type](expression->type, *value, buffer, sizeof(buffer));
             }
@@ -1286,7 +1286,7 @@ extern "C" long hs_runtime_evaluate(long expression_index, bool, bool)
                 destination.destination_type = 3;
                 thread->flags &= ~FLAG(_hs_thread_display_expression_bit);
                 hs_evaluate(thread_index, expression_index, destination, 0);
-                if (thread->flags & 1)
+                if (thread->flags & FLAG(_hs_thread_in_function_call_bit))
                     hs_thread_main(thread_index);
                 else
                     result = thread->result;
@@ -1357,7 +1357,7 @@ extern "C" void hs_wake(long thread_index, long waking_thread_index)
     if (thread->sleep_until == -1 || thread->sleep_until == -3)
         return;
     thread->sleep_until = 0;
-    if (thread->flags & 2) {
+    if (thread->flags & FLAG(_hs_thread_latent_sleep_bit)) {
         thread->flags &= ~FLAG(_hs_thread_latent_sleep_bit);
         thread->sleep_until = thread->latent_sleep_until;
     }
@@ -1420,7 +1420,7 @@ long *hs_arguments_evaluate(long thread_index, short formal_parameter_count, con
 #if !defined(_XBOX) || defined(__clang__)
         else if (formal_parameter_count > 0) {
             const hs_syntax_node *call = hs_runtime_syntax_get(hs_runtime_script_frame(thread, thread->stack)->expression_index);
-            if (!(call->flags & 2))
+            if (!(call->flags & FLAG(_hs_syntax_node_script_bit)))
                 simulation_campaign_state_record_call(call->script_index, formal_parameter_count, actual_parameters);
         }
 #endif
@@ -1912,7 +1912,7 @@ void hs_runtime_initialize_for_new_map()
         destination.stack_offset = (short)index;
         hs_runtime_main_frame_get((hs_thread *)thread)->size = 0;
         hs_evaluate(thread_index, global->initialization_expression_index, destination, 0);
-        if (thread->flags & 1) {
+        if (thread->flags & FLAG(_hs_thread_in_function_call_bit)) {
             hs_thread_main(thread_index);
             if (global->type == _hs_type_object_list) {
                 long object_list = hs_global_evaluate((short)index);
@@ -2063,7 +2063,7 @@ static __forceinline bool hs_runtime_script_started(const char *name)
     if (thread_index != -1)
     {
         hs_thread *thread = hs_runtime_thread_get(thread_index);
-        if (thread->sleep_until == -2 && (thread->flags & 32) == 0)
+        if (thread->sleep_until == -2 && (thread->flags & FLAG(_hs_thread_woken_bit)) == 0)
             started = false;
         else
             started = true;
@@ -2325,7 +2325,7 @@ void hs_evaluate_set(short function_index, long thread_index, bool initialize)
                 if (list_index != -1)
                     ++(short &)hs_runtime_set_list_get(list_index)->reference_count;
             }
-            if (g_hs_set_inspect_override || (thread->flags & 16)) {
+            if (g_hs_set_inspect_override || (thread->flags & FLAG(_hs_thread_verbose_bit))) {
                 if (hs_type_inspectors[(short)variable->type]) {
                     hs_type_inspectors[(short)variable->type](variable->type,
                         hs_runtime_set_global_get(variable->data)->value.long_value, buffer, sizeof(buffer));
@@ -2512,7 +2512,7 @@ void hs_script_evaluate(short script_index, long thread_index, bool initialize)
                     destination.destination_type = 1;
                     destination.stack_offset = value_offset;
                     if (hs_evaluate(thread_index, script->root_expression_index, destination, 0)) {
-                        if (thread->flags & 16) {
+                        if (thread->flags & FLAG(_hs_thread_verbose_bit)) {
                             char buffer[10240];
                             char value_buffer[100];
                             csnzprintf(buffer, sizeof(buffer), "%s: %s ", hs_thread_format(thread_index), script->name);

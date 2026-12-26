@@ -33,6 +33,7 @@
 #include "units/biped_types.h"
 #include "animations/animation_manager.h"
 #include "items/weapon_definitions.h"
+#include "ai/weapon_datum_types.h"
 #include "objects/object_definitions.h"
 #include "models/render_model_definitions.h"
 #include "objects/object_runtime_tls.h"
@@ -45,6 +46,7 @@
 #include "animations/animation_graph_node_types.h"
 #include "animations/animation_search_path_iterator.h"
 #include "physics/collision_vector_query.h"
+#include "motor/state_change_flag_bits_types.h"
 
 struct c_unit_custom_animation_state
 {
@@ -114,7 +116,7 @@ e_motor_result unit_custom_animation_play_animation_submit(long unit_index, cons
    }
    unsigned short flags = anim_task->flags;
    anim_task->custom_animation_object_index = land_index;
-   anim_task->flags = (unsigned short)(flags | 17);
+   anim_task->flags = (unsigned short)(flags | (FLAG(_unit_animation_postpone_weapon_ik_until_interpolation_ends_bit) | FLAG(_unit_animation_custom_bit)));
    motor_state->finished = 0;
    if (land_index != -1)
    {
@@ -238,11 +240,11 @@ e_motor_result unit_custom_animation_death_ping_submit(long unit_index, const c_
  e_motor_result result = _motor_failed;
  if (unit_custom_animation_object_type_get(unit_index) == 0) {
   if (request->m_ping.ping_type >= 3) {
-   if (motor_task_allow(unit_index, request->m_action, 15)) {
+   if (motor_task_allow(unit_index, request->m_action, _motor_resource_mask_all)) {
     unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object_get(unit_index), &datum->unit.motor_state);
     e_motor_program program = mover_default_program(unit_index);
-    motor_task_interrupt(unit_index, 15, 0);
+    motor_task_interrupt(unit_index, _motor_resource_mask_all, 0);
     state->set_program(unit_index, program);
     motor_system_submit(unit_index, request);
    }
@@ -260,7 +262,7 @@ bool unit_custom_animation_activate(long unit_index)
  state->animate_to_death = 0;
  state->finished = 0;
  state->finished_ticks = 0;
- state->motor.generic_flags = flags | 4;
+ state->motor.generic_flags = flags | FLAG(_motor_generic_very_heavy_bit);
  // match: 0x3a7460: value range assumption guides branch lowering
  __assume((flags | 4) != 0);
  ::havok_object_rebuild(unit_index, 0);
@@ -403,7 +405,7 @@ void unit_custom_animation_deactivate(long unit_index)
         (unit_custom_animation_flags_block *)unit_custom_animation_block_get(datum, &datum->unit.animation_storage);
     const c_model_animation *state_animation = animation->get_state_animation();
     bool world_relative = state_animation != 0 && state_animation->animation_is_world_relative();
-    motor_task_interrupt(unit_index, 15, 0);
+    motor_task_interrupt(unit_index, _motor_resource_mask_all, 0);
     motor->motor.generic_flags &= ~FLAG(_motor_generic_very_heavy_bit);
     havok_object_rebuild(unit_index, 0);
     if (custom_animation->test_flag(_unit_animation_custom_bit))
@@ -424,8 +426,8 @@ void unit_custom_animation_deactivate(long unit_index)
             long weapon_index = datum->unit.weapon_object_indices[datum->unit.current_weapon_indices[0]];
             if (weapon_index != -1)
             {
-                unit_datum *weapon = OBJECT_GET(weapon_index, unit_datum, _object_mask_weapon);
-                const weapon_definition *definition = (const weapon_definition *)unit_custom_animation_tag_get(weapon->object.definition_index);
+                weapon_datum *weapon = OBJECT_GET(weapon_index, weapon_datum, _object_mask_weapon);
+                const weapon_definition *definition = (const weapon_definition *)unit_custom_animation_tag_get(weapon->definition_index);
                 weapon_class = dual_wielding ? 486 : definition->weapon_class_name;
                 weapon_type = definition->weapon_name;
             }
@@ -449,7 +451,7 @@ void unit_custom_animation_deactivate(long unit_index)
         }
         else
         {
-            motor_animation_set_mode_weapons_and_state(unit_index, mode, weapon_class, weapon_type, state, 0.0f, 2, 31, true);
+            motor_animation_set_mode_weapons_and_state(unit_index, mode, weapon_class, weapon_type, state, 0.0f, FLAG(_allow_default_state), k_animation_playback_looping_flags, true);
             long node_index = animation->find_node(459);
             if (node_index != -1)
             {
@@ -531,8 +533,8 @@ void unit_custom_animation_deactivate(long unit_index)
             long weapon_index = datum->unit.weapon_object_indices[datum->unit.current_weapon_indices[1]];
             if (weapon_index != -1)
             {
-                unit_datum *weapon = OBJECT_GET(weapon_index, unit_datum, _object_mask_weapon);
-                const weapon_definition *definition = (const weapon_definition *)unit_custom_animation_tag_get(weapon->object.definition_index);
+                weapon_datum *weapon = OBJECT_GET(weapon_index, weapon_datum, _object_mask_weapon);
+                const weapon_definition *definition = (const weapon_definition *)unit_custom_animation_tag_get(weapon->definition_index);
                 long secondary_class = dual_wielding ? 486 : definition->weapon_class_name;
                 unit_animation_set_weapon(unit_index, secondary_class, definition->weapon_name, false);
             }

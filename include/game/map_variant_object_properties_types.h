@@ -47,6 +47,7 @@ enum e_scenario_game_engine
     _scenario_game_engine_type_target_training,
     k_scenario_game_engine_type_count
 };
+const unsigned long k_all_scenario_game_engine_types = (1 << k_scenario_game_engine_type_count) - 1;
 
 enum e_variant_placement_flags {
     _map_variant_unique_spawn_bit = 0,

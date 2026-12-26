@@ -16,7 +16,7 @@ The initializer sets 25 to win, +1 per kill, -1 for suicide or betrayal and zero
 
 **Verified** · [`c_slayer_engine::player_killed_player`](../../tu/blamlibxbox/game_engine_slayer.cpp#L142)
 
-[`game_engine_player_killed`](../../tu/blamlibxbox/game_statborg.cpp#L535) reaches the [`player_killed_player`](../../tu/blamlibxbox/game_engine_notifications.cpp#L1106) callback before [`record_player_death`](../../tu/blamlibxbox/game_statborg.cpp#L572) handles death counters. The base kill handler is intercepted. Slayer checks [`game_is_authoritative`](../../tu/blamlibxbox/game_engine_slayer.cpp#L146) before awarding points. Suicides use the suicide value alone. Betrayals charge the killer the betrayal value and give the victim the configured death value. Ordinary kills use kill and death values.
+[`game_engine_player_killed`](../../tu/blamlibxbox/game_statborg.cpp#L536) reaches the [`player_killed_player`](../../tu/blamlibxbox/game_engine_notifications.cpp#L1111) callback before [`record_player_death`](../../tu/blamlibxbox/game_statborg.cpp#L573) handles death counters. The base kill handler is intercepted. Slayer checks [`game_is_authoritative`](../../tu/blamlibxbox/game_engine_slayer.cpp#L146) before awarding points. Suicides use the suicide value alone. Betrayals charge the killer the betrayal value and give the victim the configured death value. Ordinary kills use kill and death values.
 
 | Synthetic case | Counter outcome | Points with starting values and summed teams |
 | --- | --- | --- |
@@ -30,13 +30,13 @@ The initializer sets 25 to win, +1 per kill, -1 for suicide or betrayal and zero
 
 The teammate case is possible because the mode receives a betrayal before the separate [death counter policy](death-credit.md) takes effect. It does not establish when a live weapon sets that bit.
 
-After deduplication each helper gets an [`_statborg_entry_assists`](../../tu/blamlibxbox/game_statborg.cpp#L556) increment. [`c_slayer_engine::player_assisted_with_kill`](../../tu/blamlibxbox/game_engine_slayer.cpp#L80) skips predicted games, invalid helpers and zero awards. A driver also in the damage list received one assist. With +3 per kill, +4 per headshot, +2 per assist and -1 per death the killer earned 7, the helper 2, blue 9 and red -1.
+After deduplication each helper gets an [`_statborg_entry_assists`](../../tu/blamlibxbox/game_statborg.cpp#L557) increment. [`c_slayer_engine::player_assisted_with_kill`](../../tu/blamlibxbox/game_engine_slayer.cpp#L80) skips predicted games, invalid helpers and zero awards. A driver also in the damage list received one assist. With +3 per kill, +4 per headshot, +2 per assist and -1 per death the killer earned 7, the helper 2, blue 9 and red -1.
 
 In the bonus checks, assassination replaced melee, overlapping elimination flags paid once, and spree bonuses fired at five and ten. Killing the leading player added a configured 3 to the ordinary 1. The special bonus block has its own guard. Passing victim flags with bit 1 set suppressed the base award but still allowed a supplied headshot bonus. Whether a real departure generates that combination remains open.
 
 ## What gets stored
 
-[`game_engine_adjust_player_score`](../../tu/blamlibxbox/game_engine.cpp#L1010) requires an in-round player. It writes player points separately from the team calculation. [`adjust_player_stat`](../../tu/blamlibxbox/game_statborg.cpp#L190) and [`adjust_team_stat`](../../tu/blamlibxbox/game_statborg.cpp#L206) clamp to +/-30,000 and request updates. The [stat slots](../../include/game/statborg_entry_types.h) and [result identifiers](../../include/game/game_results_types.h) use different orders.
+[`game_engine_adjust_player_score`](../../tu/blamlibxbox/game_engine.cpp#L1013) requires an in-round player. It writes player points separately from the team calculation. [`adjust_player_stat`](../../tu/blamlibxbox/game_statborg.cpp#L191) and [`adjust_team_stat`](../../tu/blamlibxbox/game_statborg.cpp#L207) clamp to +/-30,000 and request updates. The [stat slots](../../include/game/statborg_entry_types.h) and [result identifiers](../../include/game/game_results_types.h) use different orders.
 
 | Value | Stat slot | Result ID |
 | --- | ---: | ---: |
@@ -48,17 +48,17 @@ In the bonus checks, assassination replaced melee, overlapping elimination flags
 | Betrayals | 5 | 11 |
 | Assists | 6 | 9 |
 
-[`c_game_engine::recompute_team_score`](../../tu/blamlibxbox/game_engine_default.cpp#L201) produced three useful boundary cases.
+[`c_game_engine::recompute_team_score`](../../tu/blamlibxbox/game_engine_default.cpp#L203) produced three useful boundary cases.
 
 - With team scoring disabled the team still recorded a kill. Its points stayed unchanged.
 - Summed scoring used the requested delta. Starting with a capped player at 30,000 and team at zero, another +1 moved the team to 1 while the player stayed capped.
 - For maximum scoring the previous team value must match the new extreme minus the requested change. A player jumping from 3 to 5 past a teammate on 4 left the team at 4. The mirrored minimum case left -4 after -3 became -5. A zero-delta call did not repair these examples. These are synthetic configurations. Playlist use and subsequent correction are open questions.
 
-[`stats_reset_for_round_switch`](../../tu/blamlibxbox/game_statborg.cpp#L85) moves nonzero round points into totals. A new round clears the round value. Finishing keeps it visible and locks it against double counting. Rounds of 1 and 3 produced a total of 4 and a final round of 3 even after repeated finalisation. Compare [`game_engine_get_player_score_for_display`](../../tu/blamlibxbox/game_engine.cpp#L596) with the team reader [`game_engine_get_team_score_for_display`](../../tu/blamlibxbox/game_engine.cpp#L576).
+[`stats_reset_for_round_switch`](../../tu/blamlibxbox/game_statborg.cpp#L86) moves nonzero round points into totals. A new round clears the round value. Finishing keeps it visible and locks it against double counting. Rounds of 1 and 3 produced a total of 4 and a final round of 3 even after repeated finalisation. Compare [`game_engine_get_player_score_for_display`](../../tu/blamlibxbox/game_engine.cpp#L599) with the team reader [`game_engine_get_team_score_for_display`](../../tu/blamlibxbox/game_engine.cpp#L579).
 
 ## How changed rows reach another scoreboard
 
-[`simulation_action_game_statborg_update`](../../tu/networkinglibxbox/simulation_game_action.cpp#L697) requested updates in the tested non-cooperative simulation mode 5 with valid handles and entity. Bits 0-15 select players, 16-23 teams and 24 finalisation. [`build_statborg_update`](../../tu/blamlibxbox/game_statborg.cpp#L154) selects changed rows with 11 short values and the round lock. Changing only the lock mattered. Changing only killing spree did not.
+[`simulation_action_game_statborg_update`](../../tu/networkinglibxbox/simulation_game_action.cpp#L698) requested updates in the tested non-cooperative simulation mode 5 with valid handles and entity. Bits 0-15 select players, 16-23 teams and 24 finalisation. [`build_statborg_update`](../../tu/blamlibxbox/game_statborg.cpp#L155) selects changed rows with 11 short values and the round lock. Changing only the lock mattered. Changing only killing spree did not.
 
 ### Component budget and rollback
 
@@ -70,7 +70,7 @@ In the bonus checks, assassination replaced melee, overlapping elimination flags
 
 **Verified** · [`c_simulation_game_statborg_entity_definition::entity_update_encode`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L167)
 
-An earlier [`m_update_overflowed_mask`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L199) prevents sending the final flag prematurely. The port added this wait; the original sends the flag without looking at what was left out. [`entity_update_decode`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L211) preserves signed values. [`update_game_entity`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L152) checks attachment before [`apply_statborg_update`](../../tu/blamlibxbox/game_statborg.cpp#L357) updates rows and invalidates cached scores (that last step is also the port's). Manually supplying the remainder with a 2,048-bit budget brought all five numeric rows into agreement, including blue 4 and red -2. The recorder models field widths. This does not measure packet sizes, scheduling, retransmission or delivery.
+An earlier [`m_update_overflowed_mask`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L199) prevents sending the final flag prematurely. The port added this wait; the original sends the flag without looking at what was left out. [`entity_update_decode`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L211) preserves signed values. [`update_game_entity`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L152) checks attachment before [`apply_statborg_update`](../../tu/blamlibxbox/game_statborg.cpp#L358) updates rows and invalidates cached scores (that last step is also the port's). Manually supplying the remainder with a 2,048-bit budget brought all five numeric rows into agreement, including blue 4 and red -2. The recorder models field widths. This does not measure packet sizes, scheduling, retransmission or delivery.
 
 ## Place, row order and wins
 
@@ -80,13 +80,13 @@ An earlier [`m_update_overflowed_mask`](../../tu/networkinglibxbox/simulation_ga
 
 The cached lists use [`k_game_engine_scoring_keys_mode0`](../../tu/blamlibxbox/game_engine_scoring.cpp#L102) and [`k_game_engine_scoring_keys_mode1`](../../tu/blamlibxbox/game_engine_scoring.cpp#L107). [`game_engine_scoring_build_player_compound_rank_from_score_list`](../../tu/blamlibxbox/game_engine_scoring.cpp#L425) encodes twice the number ahead plus a tie bit. With free-for-all scores 4, 4, 3 the ranks were 1, 1, 4 and zero-based places 0, 0, 2. That means joint first and third.
 
-[`game_engine_choose_winner_index`](../../tu/blamlibxbox/game_engine.cpp#L980) returned no unique winner for a top tie. At finish [`game_engine_update_score_and_standing`](../../tu/blamlibxbox/game_engine.cpp#L2803) requested wins for both leaders at 4, 4, 3. With everyone tied at 0, 0 it requested none. See [`game_engine_are_players_tied`](../../tu/blamlibxbox/game_engine.cpp#L891) and [`game_engine_use_final_scores`](../../tu/blamlibxbox/game_engine.cpp#L801). The port added that last function: it waits for the host's final scores. The original uses the final ranking as soon as the match has ended.
+[`game_engine_choose_winner_index`](../../tu/blamlibxbox/game_engine.cpp#L983) returned no unique winner for a top tie. At finish [`game_engine_update_score_and_standing`](../../tu/blamlibxbox/game_engine.cpp#L2808) requested wins for both leaders at 4, 4, 3. With everyone tied at 0, 0 it requested none. See [`game_engine_are_players_tied`](../../tu/blamlibxbox/game_engine.cpp#L894) and [`game_engine_use_final_scores`](../../tu/blamlibxbox/game_engine.cpp#L804). The port added that last function: it waits for the host's final scores. The original uses the final ranking as soon as the match has ended.
 
 ### Scoreboard data rows
 
 **Verified** · [`c_gui_scoreboard_data::update_for_scoreboard_mode`](../../tu/interfacelibxbox/gui_screen_scoreboard.cpp#L1202)
 
-A player row in a team game takes the [`game_engine_scoring_get_team_compound_rank`](../../tu/interfacelibxbox/gui_screen_scoreboard.cpp#L1263) result. Individual standing requests can differ from that team place. Rows carry overall and round scores. [`scoreboard_sort_proc`](../../tu/interfacelibxbox/gui_screen_scoreboard.cpp#L269) uses [`game_engine_compare_players`](../../tu/blamlibxbox/game_engine.cpp#L1466) and [`game_engine_compare_teams`](../../tu/blamlibxbox/game_engine.cpp#L1511). For tied players the fixture resolved order by more kills, fewer deaths, more assists and then handle while preserving equal place. A constructed finish sorted rounds won before total even when the rank calculation prioritised total. Real match reachability remains unverified.
+A player row in a team game takes the [`game_engine_scoring_get_team_compound_rank`](../../tu/interfacelibxbox/gui_screen_scoreboard.cpp#L1263) result. Individual standing requests can differ from that team place. Rows carry overall and round scores. [`scoreboard_sort_proc`](../../tu/interfacelibxbox/gui_screen_scoreboard.cpp#L269) uses [`game_engine_compare_players`](../../tu/blamlibxbox/game_engine.cpp#L1469) and [`game_engine_compare_teams`](../../tu/blamlibxbox/game_engine.cpp#L1514). For tied players the fixture resolved order by more kills, fewer deaths, more assists and then handle while preserving equal place. A constructed finish sorted rounds won before total even when the rank calculation prioritised total. Real match reachability remains unverified.
 
 ## Reproduce offline
 

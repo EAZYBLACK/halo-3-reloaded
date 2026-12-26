@@ -300,13 +300,13 @@ void prop_find_pathfinding_location(long actor_index, long prop_ref_index)
 
 static __forceinline bool pathfinding_unit_is_attached(long object_index)
 {
-    return TEST_BIT(((unit_datum *)pathfinding_object_get(object_index, 0x1003))->unit.ai_flags, _unit_ai_pathfinding_attached_bit);
+    return TEST_BIT(((unit_datum *)pathfinding_object_get(object_index, _object_mask_unit))->unit.ai_flags, _unit_ai_pathfinding_attached_bit);
 }
 static __forceinline c_sector_ref pathfinding_unit_get_attached_sector(long object_index)
 {
     c_sector_ref result;
     result.clear();
-    unit_datum *unit = (unit_datum *)pathfinding_object_get(object_index, 0x1003);
+    unit_datum *unit = (unit_datum *)pathfinding_object_get(object_index, _object_mask_unit);
     if (TEST_BIT(unit->unit.ai_flags, _unit_ai_pathfinding_attached_bit))
         result = unit->unit.ai_sector;
     return result;

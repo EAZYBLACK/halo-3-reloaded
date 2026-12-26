@@ -71,7 +71,7 @@ short generate_turns(long actor_index, long unit_index, character_vehicle_proper
     real_point3d *position, real_vector2d *facing, real_vector2d *left_vector, real_vector2d *desired_alignment,
     float turning_radius, const real_vector3d *desired_movement_vector, turn_info *turns, short max_turn_count)
 {
-    object_datum *object = (object_datum *)object_get_and_verify_type(unit_index, 8195);
+    object_datum *object = (object_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     short turn_count = 0;
     real_point2d target;
     point_from_line2d(&position->xy, &desired_movement_vector->xy, 1.0f, &target);
@@ -525,7 +525,7 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
                 special_movement special;
                 actor_special_movement_new(actor_index, &special);
                 directional_ground_obstacles_new(&obstacle_storage);
-                obstacles_get_discs_in_sphere(actor_index, 129, 2, true, &special, &obstacle_storage, 0, &position, 0,
+                obstacles_get_discs_in_sphere(actor_index, FLAG(_obstacle_ignore_bit) | FLAG(_obstacle_decelerate_bit), 2, true, &special, &obstacle_storage, 0, &position, 0,
                     radius * 3.0f, &direction, 0, unit_index, NONE);
                 obstacles_recompute(&obstacle_storage, properties->ai_pathfinding_radius);
             }

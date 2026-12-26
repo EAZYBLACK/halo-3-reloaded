@@ -256,7 +256,7 @@ bool ai_unit_seat_disallowed(long actor_index, long unit_index, short seat_index
             actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             actor_unit_index = actor->unit_index;
             if ((short &)actor->attached_seat_index_unsigned == seat_index && actor->attached_seat_unit_index == unit_index
-                && actor->attachment_status >= 3 && (actor->vehicle_flags & 4))
+                && actor->attachment_status >= 3 && (actor->vehicle_flags & FLAG(_vehicle_memory_scripted_entry_bit)))
                 goto done;
         }
         if (seat_index >= 0 && seat_index < 64
@@ -307,7 +307,7 @@ void actor_handle_seat_exit(long actor_index, long vehicle_index, short seat_ind
             character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
             if (movement && actor->unit_index != -1
                 && object_header_get(actor->unit_index)->object_type == 0
-                && (movement->flags & 0x200) != 0)
+                && (movement->flags & FLAG(_character_movement_has_flying_mode)) != 0)
                 *motor_program = _motor_program_biped_flying;
         }
     }
@@ -354,7 +354,7 @@ void actor_handle_vehicle_detach(long actor_index, long vehicle_index, long pare
         character_vehicle_properties *properties =
             (character_vehicle_properties *)character_vehicle_properties_get(actor_index, vehicle->object.definition_index);
         if (properties != 0 && actor->prevehicle_squad_index != -1
-            && (properties->flags & 1) != 0) {
+            && (properties->flags & FLAG(_character_vehicle_exiting_units_assume_prevehicle_squad)) != 0) {
             actor_change_squad(actor_index, (short)actor->prevehicle_squad_index);
         } else if (actor->prevehicle_squad_index != -1
                    && squad_adoption_distance_to_actor(actor->prevehicle_squad_index, actor_index, 0)
@@ -533,7 +533,7 @@ void ai_vehicle_lock_actors(long vehicle_index, e_game_team team_index)
                     short reserved_flags = reserved_actor->vehicle_flags;
                     reserved_actor->attachment_status = 3;
                     reserved_actor->attachment_locked_ticks = 0;
-                    reserved_actor->vehicle_flags = reserved_flags & ~2;
+                    reserved_actor->vehicle_flags = reserved_flags & ~FLAG(_vehicle_memory_attach_failed_bit);
                 }
             }
         }
@@ -614,7 +614,7 @@ bool ai_vehicle_reserve_seat(long actor_index, long vehicle_index, long seat_ind
             previous->attached_seat_unit_index = -1;
             if (previous->attachment_status >= 2) {
                 previous->attachment_status = 2;
-                previous->vehicle_flags = previous->vehicle_flags & ~4;
+                previous->vehicle_flags = previous->vehicle_flags & ~FLAG(_vehicle_memory_scripted_entry_bit);
                 previous->attachment_recent_ticks = 0;
             }
         }
@@ -942,7 +942,7 @@ bool ai_vehicle_desirable(long actor_index, long vehicle_index, bool check_turre
         squad_datum *squad = datum_get<squad_datum>(tls_squad_data(), actor->squad_index);
         s_task *task = ::squad_get_task(squad);
         if (task != 0)
-            result = (task->inhibitions & 4) == 0;
+            result = (task->inhibitions & FLAG(_inhibit_vehicles_bit)) == 0;
     }
     return result;
 }
@@ -977,7 +977,7 @@ bool actor_handle_seat_attach(long actor_index, long parent_unit_index, short pa
                 if (!compatible) {
                     long driver_index = vehicle->unit.motion_control_unit_index;
                     if (driver_index != -1) {
-                        vehicle_datum *driver = ai_vehicle_unit_get(driver_index);
+                        unit_datum *driver = (unit_datum *)ai_vehicle_unit_get(driver_index);
                         if (driver->unit.player_index != -1
                             && !(unsigned char)game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)driver->unit.team_index)) {
                             compatible = true;

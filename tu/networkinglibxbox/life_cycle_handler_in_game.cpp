@@ -124,7 +124,7 @@ void c_life_cycle_state_handler_in_game::update()
     c_network_session *session = manager->get_active_squad_session();
     c_network_session_parameters *params = session->get_session_parameters();
     c_network_session_membership *membership = session->get_session_membership_for_update();
-    if ((m_flags & 1) != 0) {
+    if ((m_flags & FLAG(_life_cycle_state_handler_in_game_map_load)) != 0) {
         if (!main_game_change_in_progress()) {
             if (!::user_interface_session_parameters_are_valid_for_ui_game_mode(
                     get_manager()->get_active_squad_session()->get_session_parameters()))

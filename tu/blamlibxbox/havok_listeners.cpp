@@ -276,7 +276,7 @@ void c_entity_listener::add_contact_point_to_havok_component(bool reversed, phys
     c_havok_component *component_a = listener_component_get(component_index_a);
     s_havok_contact_point_reference reference = k_invalid_contact_point_reference;
     long rigid_body_index_a = ::havok_entity_get_havok_component_rigid_body_index((::phys_world_object const *)rigid_body_a);
-    if ((component_a->m_rigid_bodies[rigid_body_index_a].m_flags & 8) != 0)
+    if ((component_a->m_rigid_bodies[rigid_body_index_a].m_flags & FLAG(c_havok_component::c_rigid_body::_exceeded_broadphase_bit)) != 0)
         return;
     if (bsp_index == NONE && component_index_b == NONE)
         return;

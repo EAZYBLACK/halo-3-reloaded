@@ -36,7 +36,7 @@ bool creature_flying_activate(long creature_index)
 {
 	creature_datum *creature = creature_flying_motor_program_get(creature_index);
 	creature->creature.physics.set_mode(c_character_physics_component::_mode_flying);
-	motor_task_set_mode_and_state(creature_index, _motor_task_default, _action_none, 1, 1, 0.0f, 1, 2, 31, false);
+	motor_task_set_mode_and_state(creature_index, _motor_task_default, _action_none, 1, 1, 0.0f, _motor_resource_mask_state, FLAG(_allow_default_state), k_animation_playback_looping_flags, false);
 	creature->creature.flags |= 1 << _creature_airborne_bit;
 	return true;
 }
@@ -130,7 +130,7 @@ bool creature_flying_update(long creature_index, s_animation_control_data *anima
 		requested.transition_flags.clear();
 		requested.state_flags.clear();
 		motor_animation_build_state_change_settings_from_control_data(creature_index, &control, &requested, &settings);
-		result = (0 != motor_task_execute_state_change_settings(creature_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
+		result = (0 != motor_task_execute_state_change_settings(creature_index, _motor_task_default, _action_none, &settings, _motor_resource_mask_state, control.state_is_urgent)) | result;
 	}
 	return result;
 }

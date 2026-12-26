@@ -3,8 +3,22 @@
 
 #include "math/function_definitions.h"
 #include "math/real_math_types.h"
+#include "cseries/cseries.h"
 
 class c_particle_state_list;
+
+// bits of c_editable_property_base::m_flags
+enum
+{
+    _bit_type_real_point2d = 0,
+    _bit_type_real_point3d,
+    _bit_type_real_vector3d,
+    _bit_is_zero,
+    _bit_is_one,
+    _bit_is_constant,
+    _bit_is_constant_per_instance,
+    _bit_is_constant_over_time
+};
 
 class c_editable_property_base
 {
@@ -25,7 +39,7 @@ public:
         }
         return value;
     }
-    __forceinline bool is_constant_over_time() const { return (m_flags & 0x80) != 0; }
+    __forceinline bool is_constant_over_time() const { return (m_flags & FLAG(_bit_is_constant_over_time)) != 0; }
     static __forceinline bool property_value_is_initialized(const float *value)
     {
         return *(const long *)value != -1;

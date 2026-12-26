@@ -76,9 +76,9 @@ Menus are laid out for two sizes: 1152 by 640, and 640 by 480. The console picks
 
 ### What every menu piece shares
 
-**Understood** · [`c_gui_widget::animate`](../../tu/interfacelibxbox/c_gui_widget.cpp#L818)
+**Understood** · [`c_gui_widget::animate`](../../tu/interfacelibxbox/c_gui_widget.cpp#L820)
 
-Every piece of a screen is a widget: text, picture, 3D model, list, list entry, group or whole screen. Widgets form a tree. Each one has a layout from the map file, which can start from a template and override parts of it. [`gui_widget_calculate_animation_transform`](../../tu/interfacelibxbox/c_gui_widget.cpp#L2028) moves it through named states such as "focused", "not focused" or "leaving", changing colour, position, size, rotation, picture and font over time. Links between widgets are stored three times and repaired by majority, so one damaged copy does not break the tree.
+Every piece of a screen is a widget: text, picture, 3D model, list, list entry, group or whole screen. Widgets form a tree. Each one has a layout from the map file, which can start from a template and override parts of it. [`gui_widget_calculate_animation_transform`](../../tu/interfacelibxbox/c_gui_widget.cpp#L2030) moves it through named states such as "focused", "not focused" or "leaving", changing colour, position, size, rotation, picture and font over time. Links between widgets are stored three times and repaired by majority, so one damaged copy does not break the tree.
 
 ### What every screen does
 
@@ -112,7 +112,7 @@ Each update looks for its words in order: the label of its list entry, a number,
 
 ### A picture on a screen
 
-**Understood** · [`c_gui_bitmap_widget::update_render_state`](../../tu/interfacelibxbox/c_gui_bitmap_widget.cpp#L185)
+**Understood** · [`c_gui_bitmap_widget::update_render_state`](../../tu/interfacelibxbox/c_gui_bitmap_widget.cpp#L186)
 
 Draws one frame of a picture set. The frame can be fixed, or can come from the row it belongs to, which is how one icon place can show a different icon in every row. The size normally comes from the picture and not from the layout. On PC, the grid of extra player colours is drawn here too, dimmed while the grid is not in use.
 
@@ -130,7 +130,7 @@ Three helpers rotate, scale and project the corners of a widget. Menus have dept
 
 ### Pictures loaded while the menu runs
 
-**Understood** · [`c_gui_custom_bitmap_widget::update`](../../tu/interfacelibxbox/gui_custom_bitmap_widget.cpp#L333)
+**Understood** · [`c_gui_custom_bitmap_widget::update`](../../tu/interfacelibxbox/gui_custom_bitmap_widget.cpp#L334)
 
 Map pictures, screenshots and downloaded pictures are not part of the map file. This widget loads one in the background and plays an animation when it is ready. Choosing another map picture waits for the present load to finish; a screenshot or a downloaded picture cancels it. If a picture cannot be loaded, the space stays empty.
 
@@ -200,9 +200,9 @@ Reserves memory for first-person weapons and campaign objectives. It also draws 
 
 ### What the in-game display knows
 
-**Understood** · [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4126)
+**Understood** · [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4127)
 
-Once per update, for each local player, this gathers one snapshot of everything the display can show: the weapons in hand and on the back, vehicle, grenades, equipment, shields, health, zoom, game type, team, voice and network state. Each piece of the display then checks the snapshot. It appears when all of its conditions are met, and moves between entering, shown, flashing and leaving ([`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1605)). The layout data in the map decides which pieces exist, so most changes to what appears are data, not code. Spartans, Elites and Monitors have separate layouts and colours, and there is a layout for each screen shape and number of split-screen players. The code's own limit is 128 pieces per player. The curve calculation, the pieces' sounds and a few script commands were not followed.
+Once per update, for each local player, this gathers one snapshot of everything the display can show: the weapons in hand and on the back, vehicle, grenades, equipment, shields, health, zoom, game type, team, voice and network state. Each piece of the display then checks the snapshot. It appears when all of its conditions are met, and moves between entering, shown, flashing and leaving ([`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1606)). The layout data in the map decides which pieces exist, so most changes to what appears are data, not code. Spartans, Elites and Monitors have separate layouts and colours, and there is a layout for each screen shape and number of split-screen players. The code's own limit is 128 pieces per player. The curve calculation, the pieces' sounds and a few script commands were not followed.
 
 ### How long display animations last
 
@@ -218,15 +218,15 @@ Looks up one of 28 colours for the current character type. A request outside the
 
 ### Drawing the in-game display
 
-**Understood** · [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2516)
+**Understood** · [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2517)
 
-Turns each piece into picture tiles and places it relative to an anchor: a corner, the middle, the crosshair, a tracked object, a grenade slot, a score row or another piece. Pieces are cut into as many as 96 tiles so that the whole display can be bent into its curved shape. Navigation markers, messages, medals, the motion sensor, the red damage arrows, the cinematic strips and the ring shown while loading are all drawn here ([`chud_navpoint_manager_draw`](../../tu/interfacelibxbox/chud_draw.cpp#L3392), [`chud_loading_draw_screen`](../../tu/interfacelibxbox/chud_draw.cpp#L2995)). On PC, text in the display is drawn from sharp outlines at the real screen size, and falls back to the original letters if that fails ([`chud_draw_hd_characters`](../../tu/interfacelibxbox/chud_draw.cpp#L1858)).
+Turns each piece into picture tiles and places it relative to an anchor: a corner, the middle, the crosshair, a tracked object, a grenade slot, a score row or another piece. Pieces are cut into as many as 96 tiles so that the whole display can be bent into its curved shape. Navigation markers, messages, medals, the motion sensor, the red damage arrows, the cinematic strips and the ring shown while loading are all drawn here ([`chud_navpoint_manager_draw`](../../tu/interfacelibxbox/chud_draw.cpp#L3393), [`chud_loading_draw_screen`](../../tu/interfacelibxbox/chud_draw.cpp#L2996)). On PC, text in the display is drawn from sharp outlines at the real screen size, and falls back to the original letters if that fails ([`chud_draw_hd_characters`](../../tu/interfacelibxbox/chud_draw.cpp#L1858)).
 
 ### Messages, prompts and medals
 
-**Understood** · [`chud_post_action_response`](../../tu/interfacelibxbox/chud_messaging.cpp#L625)
+**Understood** · [`chud_post_action_response`](../../tu/interfacelibxbox/chud_messaging.cpp#L626)
 
-"Hold to pick up" and similar prompts are worked out here from what the player is standing next to: a weapon, equipment, a switch, a seat, an overturned vehicle or an ally with a weapon to trade. With nothing nearby, an empty weapon brings up the "switch weapon" or "no ammo" text. The text itself comes from the weapon's or vehicle's own data. Kill messages are kept separately. Up to four medals show at once, each for five seconds: the last second and a half is a fade ([`c_chud_messaging_manager::update_medals`](../../tu/interfacelibxbox/chud_messaging.cpp#L148)). The loading and checkpoint messages are only posted in campaign.
+"Hold to pick up" and similar prompts are worked out here from what the player is standing next to: a weapon, equipment, a switch, a seat, an overturned vehicle or an ally with a weapon to trade. With nothing nearby, an empty weapon brings up the "switch weapon" or "no ammo" text. The text itself comes from the weapon's or vehicle's own data. Kill messages are kept separately. Up to four medals show at once, each for five seconds: the last second and a half is a fade ([`c_chud_messaging_manager::update_medals`](../../tu/interfacelibxbox/chud_messaging.cpp#L149)). The loading and checkpoint messages are only posted in campaign.
 
 ### The motion sensor
 
@@ -242,9 +242,9 @@ Keeps up to 20 markers for each player: teammates, objectives, script markers an
 
 ### The weapon in your hands
 
-**Understood** · [`first_person_weapon_update`](../../tu/interfacelibxbox/first_person_weapons.cpp#L2380)
+**Understood** · [`first_person_weapon_update`](../../tu/interfacelibxbox/first_person_weapons.cpp#L2384)
 
-The arms and weapon seen in first person are a separate model with its own animations. They follow the real weapon; they do not control it. When a unit fires, reloads or swings, a message arrives here and is turned into an animation ([`first_person_weapon_handle_message`](../../tu/interfacelibxbox/first_person_weapons.cpp#L1633)), and the weapon's state decides what follows. The sway from walking, turning and firing is blended on top, and the ammunition on the weapon is posed from the real round count. After a random wait with no input, the idle fidget plays. Melee and reload lengths are read from this first-person animation ([`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L764)), so for a player that animation also sets the timing of the action. On PC, a campaign bot's first-person sounds are silent, and the weapon sits slightly lower when the crosshair is centred.
+The arms and weapon seen in first person are a separate model with its own animations. They follow the real weapon; they do not control it. When a unit fires, reloads or swings, a message arrives here and is turned into an animation ([`first_person_weapon_handle_message`](../../tu/interfacelibxbox/first_person_weapons.cpp#L1637)), and the weapon's state decides what follows. The sway from walking, turning and firing is blended on top, and the ammunition on the weapon is posed from the real round count. After a random wait with no input, the idle fidget plays. Melee and reload lengths are read from this first-person animation ([`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L766)), so for a player that animation also sets the timing of the action. On PC, a campaign bot's first-person sounds are silent, and the weapon sits slightly lower when the crosshair is centred.
 
 ## Players and profiles
 
@@ -296,7 +296,7 @@ Shows one game found in the browser, or the game another player is in. The detai
 
 ### The card for one player
 
-**Understood** · [`player_select_actions_datasource_update_actions`](../../tu/interfacelibxbox/gui_player_select_screen_widget.cpp#L1402)
+**Understood** · [`player_select_actions_datasource_update_actions`](../../tu/interfacelibxbox/gui_player_select_screen_widget.cpp#L1403)
 
 Opens when a player is chosen in a lobby or a report. The list of actions is rebuilt from rules: only the leader can remove someone or hand over the lead, nobody gets friend or mute choices for themselves, and guests get fewer. The player is looked up in the lobby first, then in the last results, then in the running game, and the card closes if they are gone. After a match it also shows medals, kills and deaths. The same file holds the campaign skulls and scoring screen and one unrelated script command that makes computer characters say a line.
 
@@ -488,9 +488,9 @@ Sorts films into recent films, clips, campaign, multiplayer and Forge, using the
 
 ### Where the player is
 
-**Understood** · [`user_interface_networking_get_current_location`](../../tu/interfacelibxbox/user_interface_networking.cpp#L556)
+**Understood** · [`user_interface_networking_get_current_location`](../../tu/interfacelibxbox/user_interface_networking.cpp#L557)
 
-This answer decides which screen is open: main menu, lobby, searching, match found, in game or after the game. The same file turns failed joins into messages, asks before a player leaves a game or party to join another ([`user_interface_join_remote_session`](../../tu/interfacelibxbox/user_interface_networking.cpp#L924)), and handles sign-in problems. Changing between offline, system link and Live ends the party and makes a new one with the same setup ([`user_interface_networking_set_session_advertisement`](../../tu/interfacelibxbox/user_interface_networking.cpp#L756)). On PC, starting a solo game no longer waits for ever when the online session was refused.
+This answer decides which screen is open: main menu, lobby, searching, match found, in game or after the game. The same file turns failed joins into messages, asks before a player leaves a game or party to join another ([`user_interface_join_remote_session`](../../tu/interfacelibxbox/user_interface_networking.cpp#L925)), and handles sign-in problems. Changing between offline, system link and Live ends the party and makes a new one with the same setup ([`user_interface_networking_set_session_advertisement`](../../tu/interfacelibxbox/user_interface_networking.cpp#L757)). On PC, starting a solo game no longer waits for ever when the online session was refused.
 
 ### What the menus may ask the party
 
@@ -520,7 +520,7 @@ Shows one message from the error list, with its own words or the standard ones f
 
 ### "Please wait" and new rank notices
 
-**Understood** · [`c_gui_screen_in_progress::update`](../../tu/interfacelibxbox/gui_screen_in_progress.cpp#L46)
+**Understood** · [`c_gui_screen_in_progress::update`](../../tu/interfacelibxbox/gui_screen_in_progress.cpp#L47)
 
 The "please wait" box only shows a title and a text; the screen that opened it closes it. The same file has two notices after a match. The milestone notice shows the player's rank and experience in the present playlist, and its button works only after a short wait. The new rank notice shows the old and new rank with a sound, ignores the controller and closes by itself.
 
@@ -604,7 +604,7 @@ Choosing a row follows its data: open another page, open a list beside it, or sh
 
 ### The pause menu in campaign
 
-**Understood** · [`c_start_menu_game_campaign::initialize_datasource`](../../tu/interfacelibxbox/start_menu_game_campaign.cpp#L176)
+**Understood** · [`c_start_menu_game_campaign::initialize_datasource`](../../tu/interfacelibxbox/start_menu_game_campaign.cpp#L177)
 
 Only the host can restart the level or go back to the last checkpoint. "Save and quit" is offered to a player who plays alone; otherwise the choice is to leave. On PC it is also offered when up to four players all play on the same PC. Restart and checkpoint put a request into the shared action queue. Saving and quitting starts the fade-out and closes the menu. The two objectives lists are filled in here. The file also handles choices on the Headquarters page. On PC, another machine in a predicted co-op game that picks restart or checkpoint is asked to leave instead, because only the host can do these.
 

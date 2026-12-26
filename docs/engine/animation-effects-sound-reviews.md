@@ -44,7 +44,7 @@ Mixes nine moods, mouth shapes for speech and a small movement, probably a blink
 
 ### Animations as data, and their marked moments
 
-**Understood** · [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L212)
+**Understood** · [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L213)
 
 A set of animations can build on another set and only replace some. An animation has marked moments: footsteps, sounds, effects, spoken lines, or the instant in which a grenade leaves the hand. As time moves from one frame to another, everything marked in between is reported once. Where there are several versions of one movement, one is drawn at random by weight.
 
@@ -106,13 +106,13 @@ A slider moves from where it is to a new strength over a set time, in one of sev
 
 ### What an effect can do
 
-**Understood** · [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5596)
+**Understood** · [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5603)
 
-An effect is a small script from the map's data: a list of events, each with a delay, a length and a chance to be skipped. An event can start particles, sounds, lights, marks on walls, trails and beams. It can also do real things: [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5596) causes damage in an area and puts objects or characters into the world. That is why effects that must be the same on every machine have their own half of the list (320 of 640 places) and are run first.
+An effect is a small script from the map's data: a list of events, each with a delay, a length and a chance to be skipped. An event can start particles, sounds, lights, marks on walls, trails and beams. It can also do real things: [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5603) causes damage in an area and puts objects or characters into the world. That is why effects that must be the same on every machine have their own half of the list (320 of 640 places) and are run first.
 
 ### Things touching things
 
-**Understood** · [`update_state`](../../tu/blamlibxbox/impacts.cpp#L1770)
+**Understood** · [`update_state`](../../tu/blamlibxbox/impacts.cpp#L1769)
 
 An "impact" is not one hit but a whole contact between two bodies that lasts. Every update the game compares how hard, how fast and how turning the contact is, and decides whether it is a hit, rolling or sliding. That decides which sound and which effect it gets. Each contact gets a score from its distance to the nearest camera. When there is no room for a new one, a contact that is further away gives up its place.
 
@@ -172,7 +172,7 @@ Emitters have shapes: a spray, a disc, a ball, and others that pull inwards or f
 
 ### Making and moving particles
 
-**Understood** · [`particle_emitter_frame_advance`](../../tu/blamlibxbox/particle_emitter.cpp#L686)
+**Understood** · [`particle_emitter_frame_advance`](../../tu/blamlibxbox/particle_emitter.cpp#L687)
 
 New particles are spread along the path of the emitter since the last frame, so that fast emitters leave no gaps. An emitter has a highest number of particles. Each particle then ages, speeds up, moves and turns. After that they are passed to the graphics chip to be drawn. Some kinds can be left to the graphics chip altogether once they come to rest.
 
@@ -240,13 +240,13 @@ Draws a smooth curve through four values. The only caller that was found in the 
 
 ### What the game asks for
 
-**Understood** · [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2880)
+**Understood** · [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2886)
 
-The link between the game and the sound engine. It starts sounds for objects, scripts, music and speech. Looping sounds, and kinds of sound that are marked for it, stop when their object goes away; the others play to their end. It also blends the background sound of the area you are in with that of nearby areas. The whizz of a passing bullet is made here as well: [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2126) plays a sound at the point where the path came closest to your head. Your own bullets do not count while you are in first person.
+The link between the game and the sound engine. It starts sounds for objects, scripts, music and speech. Looping sounds, and kinds of sound that are marked for it, stop when their object goes away; the others play to their end. It also blends the background sound of the area you are in with that of nearby areas. The whizz of a passing bullet is made here as well: [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2128) plays a sound at the point where the path came closest to your head. Your own bullets do not count while you are in first person.
 
 ### Who gets to be heard
 
-**Understood** · [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2604)
+**Understood** · [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2606)
 
 There are only so many channels, so sounds compete. The priority comes from the class of the sound and rises when it is close by. A full channel is taken from the least important sound. If the same sound already plays too often, or too often on one object, it may replace the oldest one of its kind. A sound that is not yet loaded is dropped or waits a little, depending on its class. Sounds behind walls are made duller and softer.
 
@@ -294,7 +294,7 @@ Turns a loudness between nothing and full into decibels, where minus 64 is silen
 
 ### Sounds that go on
 
-**Understood** · [`process_looping_sounds`](../../tu/blamlibxbox/looping_sound_manager.cpp#L1912)
+**Understood** · [`process_looping_sounds`](../../tu/blamlibxbox/looping_sound_manager.cpp#L1922)
 
 Engines, music and wind have a start, a loop and an end, and can have several layers and random extra sounds around them. The loops start and stop on the beat of the recordings. When too many of the same loop would play, only the nearest ones are heard and the others are marked as too far away.
 

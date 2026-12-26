@@ -51,6 +51,13 @@ struct vocalization_pattern {
 };
 typedef char vocalization_pattern_size[(sizeof(vocalization_pattern) == 0x34) ? 1 : -1];
 struct vocalization_pattern_range { short start, count; };
+// bits of s_dialogue_reply_option::flags
+enum
+{
+    _response_nonexclusive_bit = 0,
+    _response_trigger_bit
+};
+
 struct s_dialogue_reply_option {
     long vocalization_name;
     short flags;

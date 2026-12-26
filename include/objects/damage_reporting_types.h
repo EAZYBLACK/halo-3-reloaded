@@ -70,4 +70,14 @@ enum e_damage_reporting_type
     k_damage_reporting_type_count
 };
 
+// damage_reporting_info keeps one of these in its two lowest bits, and the damage type above them
+enum e_damage_reporting_modifier
+{
+    _damage_reporting_modifier_none = 0,
+    _damage_reporting_modifier_headshot,
+    _damage_reporting_modifier_silent_melee_or_attached_damage,
+    _damage_reporting_modifier_collision_damage,
+    k_damage_reporting_modifier_count
+};
+
 #endif // OBJECTS_DAMAGE_REPORTING_TYPES_H

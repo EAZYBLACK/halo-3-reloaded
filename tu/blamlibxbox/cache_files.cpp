@@ -57,6 +57,7 @@
 #include "sound/sound_globals_reference_types.h"
 #include "sound/sound_cache_file_definitions.h"
 #include "objects/object_definitions.h"
+#include "cache/physical_memory_map.h"
 
 // @address 0x11bcb74 g_maps_directory
 const char *g_maps_directory;
@@ -880,7 +881,7 @@ bool scenario_tags_load(const char *scenario_path)
         if (cache_file_header_verify_and_version(cache_file_globals_get_header(), scenario_path, false))
         {
             g_cache_file_globals.tag_cache_base_address = _physical_memory_malloc(_memory_stage_level_initialize, (const char *)0,
-                cache_file_globals_get_header()->total_tags_size, 4, (const char *)0, -1);
+                cache_file_globals_get_header()->total_tags_size, FLAG(_physical_memory_internal_fixed_address_bit), (const char *)0, -1);
             success = g_cache_file_globals.tag_cache_base_address != 0;
 #if !defined(_XBOX) || defined(__clang__)
             if (success)

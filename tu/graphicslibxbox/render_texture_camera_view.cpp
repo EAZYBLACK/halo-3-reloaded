@@ -96,7 +96,7 @@ static __forceinline long render_texture_camera_get_target_object_index()
     if (tls_render_texture_camera_globals()->target_type == _render_texture_camera_target_object)
     {
         long target_object_index = tls_render_texture_camera_globals()->target_object_index;
-        if (object_try_and_get_and_verify_type(target_object_index, 0xffffffff))
+        if (object_try_and_get_and_verify_type(target_object_index, _object_mask_all))
             object_index = target_object_index;
     }
     return object_index;
@@ -119,7 +119,7 @@ void c_texture_camera_view::compute_visibility(long player_window_index)
         memcpy(&starting_cluster, &invalid_cluster, sizeof(starting_cluster));
         view->get_starting_cluster(&starting_cluster);
         render_visibility_camera_collection_compute(view->get_render_camera(), starting_cluster, view->get_render_projection(),
-            view->m_user_index, player_window_index, (view->m_flags & 0x400) != 0);
+            view->m_user_index, player_window_index, (view->m_flags & FLAG(_render_cluster_only_bit)) != 0);
     }
 }
 
@@ -220,9 +220,9 @@ struct D3DSurface;
 // @address 0x47d630 ?render_submit_visibility@c_texture_camera_view@@UAAXXZ
 void c_texture_camera_view::render_submit_visibility()
 {
-    bool visible = (m_flags & 0x80) != 0;
+    bool visible = (m_flags & FLAG(_render_transparents_bit)) != 0;
     ::c_structure_renderer::submit_visibility(visible);
-    ::c_object_renderer::submit_visibility(visible ? 3 : 0);
+    ::c_object_renderer::submit_visibility(visible ? FLAG(_submit_visibility_transparents) | FLAG(_submit_visibility_treat_active_camo_as_opaque) : 0);
 }
 
 
@@ -339,22 +339,22 @@ void c_texture_camera_view::render()
     g_render_method_submit_cached_definition_index = -1;
     c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)0);
     c_rasterizer::set_render_target(3, (c_rasterizer::e_surface)0);
-    if (view->m_flags & 0x20)
+    if (view->m_flags & FLAG(_render_static_lighting_bit))
     {
         render_texture_camera_clear_simple_lights(&view->m_lights_view, 0);
         view->m_lights_view.exposure = scripted_exposure_game_globals->m_light_intensity_scale;
-        if (view->m_flags & 0x200)
+        if (view->m_flags & FLAG(_render_dynamic_lights_bit))
             render_texture_camera_build_simple_lights(&view->m_lights_view);
         c_rasterizer::end_high_quality_blend();
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 0, view->m_albedo_surface);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 1, view->m_normal_surface);
         rasterizer_set_depth_stencil_surface_direct(view->m_depth_surface);
-        c_rasterizer::clear(0x10 | ((view->m_flags & 1) ? 0x0f : 0), 0x80808080, k_render_texture_camera_one, 0);
-        if (view->m_flags & 8)
-            c_object_renderer::render_albedo(1);
-        if (view->m_flags & 4)
+        c_rasterizer::clear(c_rasterizer::_clear_zbuffer | ((view->m_flags & FLAG(_render_clear_albedo_buffer_bit)) ? c_rasterizer::_clear_target : 0), 0x80808080, k_render_texture_camera_one, 0);
+        if (view->m_flags & FLAG(_render_objects_bit))
+            c_object_renderer::render_albedo(FLAG(_render_object_mesh_part_lit_bit));
+        if (view->m_flags & FLAG(_render_structure_bit))
             c_structure_renderer::render_albedo();
-        if (view->m_flags & 8)
+        if (view->m_flags & FLAG(_render_objects_bit))
             object_renderer_submit_and_render_sky(0, view->player_window_index);
         c_player_view::render_albedo_decals((view->m_flags >> _render_objects_bit) & 1, 0);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 0, view->m_albedo_surface);
@@ -370,8 +370,8 @@ void c_texture_camera_view::render()
         render_method_submit_single_extern(1);
         render_method_submit_single_extern(2);
         c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
-        if (render_texture_camera_get_render_mode() == _render_texture_camera_mode_object || (view->m_flags & 2))
-            c_rasterizer::clear(15, 0, k_render_texture_camera_one, 0);
+        if (render_texture_camera_get_render_mode() == _render_texture_camera_mode_object || (view->m_flags & FLAG(_render_clear_lighting_buffer_bit)))
+            c_rasterizer::clear(c_rasterizer::_clear_target, 0, k_render_texture_camera_one, 0);
         if (g_user_interface_is_alternate_title)
             render_texture_camera_set_exposure_constants();
         else
@@ -379,32 +379,32 @@ void c_texture_camera_view::render()
         c_rasterizer::end_high_quality_blend();
         render_texture_camera_submit_simple_lights(&view->m_lights_view);
         c_rasterizer::set_using_albedo_sampler(true);
-        if (view->m_flags & 8)
-            c_object_renderer::render_static_lighting(1);
-        if (view->m_flags & 4)
+        if (view->m_flags & FLAG(_render_objects_bit))
+            c_object_renderer::render_static_lighting(FLAG(_render_object_mesh_part_lit_bit));
+        if (view->m_flags & FLAG(_render_structure_bit))
             structure_renderer_render_static_lighting();
-        if (view->m_flags & 8)
+        if (view->m_flags & FLAG(_render_objects_bit))
             object_renderer_submit_and_render_sky(1, view->player_window_index);
         c_rasterizer::begin_high_quality_blend();
     }
-    else if (view->m_flags & 0x40)
+    else if (view->m_flags & FLAG(_render_shadow_generate_bit))
     {
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 0, view->m_render_surface);
         rasterizer_set_depth_stencil_surface_direct(view->m_depth_surface);
         c_rasterizer::clear(31, 0xffffffff, k_render_texture_camera_one, 0);
-        if (view->m_flags & 4)
+        if (view->m_flags & FLAG(_render_structure_bit))
             structure_renderer_render_shadows_generate(c_rasterizer::_z_buffer_mode_shadow_generate);
-        if (view->m_flags & 8)
+        if (view->m_flags & FLAG(_render_objects_bit))
         {
             c_object_renderer::render_shadows_generate(c_rasterizer::_z_buffer_mode_shadow_generate);
         }
     }
 
-    if (view->m_flags & 0x200)
+    if (view->m_flags & FLAG(_render_dynamic_lights_bit))
         render_texture_camera_render_lights(&view->m_lights_view, view->user_index, view->player_window_index, view->m_render_surface, 0, view->m_depth_surface);
-    if (view->m_flags & 0x100)
+    if (view->m_flags & FLAG(_render_lightmap_shadows_bit))
         player_view_render_lightmap_shadows(this);
-    if ((view->m_flags & 0x20) && (view->m_flags & 0x80))
+    if ((view->m_flags & FLAG(_render_static_lighting_bit)) && (view->m_flags & FLAG(_render_transparents_bit)))
     {
         render_texture_camera_submit_simple_lights(&view->m_lights_view);
         c_rasterizer::set_using_albedo_sampler(false);
@@ -416,7 +416,7 @@ void c_texture_camera_view::render()
         c_transparency_renderer::transparent_sorted_order.set_count(count);
         c_visible_items::push_marker();
         c_visibility_collection::expand_sky_object(window_index);
-        ::c_object_renderer::submit_visibility(1);
+        ::c_object_renderer::submit_visibility(FLAG(_submit_visibility_transparents));
         render_player_view_sort_transparents();
         c_transparency_renderer::render(true);
         c_visible_items::pop_marker();
@@ -426,7 +426,7 @@ void c_texture_camera_view::render()
         c_transparency_renderer::render(true);
         c_rasterizer::set_using_albedo_sampler(true);
     }
-    if ((view->m_flags & 0x800) && view->m_render_callback != 0)
+    if ((view->m_flags & FLAG(_render_callback_bit)) && view->m_render_callback != 0)
         view->m_render_callback(view->m_callback_user_data);
 
     texture = view->m_texture;

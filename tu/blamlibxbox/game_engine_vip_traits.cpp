@@ -39,7 +39,7 @@ struct s_game_engine_territories_variant_definition
 void c_game_engine_vip_variant::encode(c_bitstream *packet) const
 {
     c_game_engine_base_variant::encode(packet);
-    packet->write_bool("vip-single-vip", m_variant_flags.m_storage & 1);
+    packet->write_bool("vip-single-vip", m_variant_flags.m_storage & FLAG(_vip_single_vip_bit));
     packet->write_bool("vip-destination-zones-enabled", _rotl(m_variant_flags.m_storage, 32 - _vip_destination_zones_enabled) & 1);
     packet->write_bool("vip-end-round-on-vip-death", _rotl(m_variant_flags.m_storage, 32 - _vip_end_round_on_vip_death) & 1);
     packet->write_integer("vip-score-to-win-round", get_score_to_win_round(), 10);
@@ -171,8 +171,8 @@ static __forceinline void game_engine_vip_traits_set_order(short *order, short v
 void c_game_engine_territories_variant::set(const s_game_engine_territories_variant_definition *definition)
 {
     game_engine_base_variant_set((c_game_engine_base_variant *)this, (const s_game_engine_base_variant_definition *)definition, _game_engine_type_territories);
-    m_miscellaneous_options.m_flags.m_storage = m_miscellaneous_options.m_flags.m_storage | 1;
-    set_one_sided((definition->flags & 1) != 0);
+    m_miscellaneous_options.m_flags.m_storage = m_miscellaneous_options.m_flags.m_storage | FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
+    set_one_sided((definition->flags & FLAG(_territories_one_sided_bit)) != 0);
     set_lock_after_first_capture(((definition->flags >> _territories_lock_after_first_capture_bit) & 1) != 0);
     long respawn_on_capture = definition->respawn_on_capture;
     if ((unsigned long)respawn_on_capture <= _territories_respawn_on_capture_all)

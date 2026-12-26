@@ -146,7 +146,7 @@ bool network_session_matchmaking_composition_session_state_ready(const c_network
                 result = _network_session_matchmaking_composition_build_result_session_not_ready_no_stats;
                 ready = false;
             }
-            if (player->player_data.client.ban_flags & 2) {
+            if (player->player_data.client.ban_flags & FLAG(_network_banhammer_banned_from_matchmaking_bit)) {
                 result = _network_session_matchmaking_composition_build_result_session_not_ready_banned;
                 ready = false;
             }

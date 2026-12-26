@@ -1,3 +1,4 @@
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 // PC only (no retail counterpart): the host's scripts in a predicted campaign game. See
 // include/networking/simulation_campaign_state.h.
 #if !defined(_XBOX) || defined(__clang__)
@@ -723,7 +724,7 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
     objects.begin(_object_mask_unit | _object_mask_crate | _object_mask_device, 0);
     while (objects.next()) {
         const object_datum *o = objects.get_datum();
-        if ((o->damage_flags & 4) || o->gamestate_index == -1) continue;
+        if ((o->damage_flags & FLAG(_object_dead_bit)) || o->gamestate_index == -1) continue;
         const bool is_unit = ((1ul << o->object_type) & _object_mask_unit) != 0;
         const unit_datum *u = is_unit ? (const unit_datum *)o : 0;
         if (u && player_driven(u)) continue;
@@ -763,7 +764,9 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
             age = now - history.last;
             // Position, axes and velocities. A passenger leaving a seat also
             // needs its new seat relationship, even if the host is now still.
-            mask = 0x36 | (actor && (requested || history.detached) ? 0x8000 : 0);
+            mask = (FLAG(_simulation_object_update_position_bit) | FLAG(_simulation_object_update_forward_and_up_bit) |
+                FLAG(_simulation_object_update_translational_velocity_bit) | FLAG(_simulation_object_update_angular_velocity_bit)) |
+                (actor && (requested || history.detached) ? FLAG(_simulation_unit_update_parent_vehicle_bit) : 0);
         }
 
         if (!actor) continue;
@@ -823,7 +826,7 @@ void send_log(bool urgent)
     if (!world || !world->is_authority() || !campaign_state_is_host())
         return;
     s_simulation_world_view_iterator iterator;
-    world->iterator_begin(&iterator, 20);
+    world->iterator_begin(&iterator, FLAG(_simulation_view_type_synchronous_to_remote_client) | FLAG(_simulation_view_type_distributed_to_remote_client));
     c_simulation_view *view;
     while (world->iterator_next(&iterator, &view)) {
         if (!view->established())
@@ -877,7 +880,7 @@ void send_log(bool urgent)
 void send_moment(c_simulation_world *world, const void *message, long size)
 {
     s_simulation_world_view_iterator iterator;
-    world->iterator_begin(&iterator, 20);
+    world->iterator_begin(&iterator, FLAG(_simulation_view_type_synchronous_to_remote_client) | FLAG(_simulation_view_type_distributed_to_remote_client));
     c_simulation_view *view;
     while (world->iterator_next(&iterator, &view)) {
         if (!view->established()) continue;
@@ -1266,7 +1269,7 @@ void simulation_campaign_state_apply_pose(unit_datum *unit)
 {
     if (!campaign_state_is_client() || unit->unit.predicted_player_index != -1 ||
         player_driven(unit) || unit->object.gamestate_index == -1 ||
-        (unit->object.damage_flags & 4) || g_campaign_state.waiting_for_map_reset)
+        (unit->object.damage_flags & FLAG(_object_dead_bit)) || g_campaign_state.waiting_for_map_reset)
         return;
     const long entity = entity_from_gamestate(unit->object.gamestate_index);
     if (entity == -1) return;
@@ -1343,7 +1346,7 @@ void rebuild_entities(c_simulation_world *world)
             continue;
         // As simulation_action_object_create: one picked up since counts as it did when it was made, on its own.
         const e_simulation_entity_type type = simulation_entity_type_from_object_creation(object->definition_index, -1,
-            (object->recycling_flags & 2) != 0);
+            (object->recycling_flags & FLAG(_object_recycling_candidate)) != 0);
         if ((long)type != -1)
             rebuilt += simulation_entity_create(type, entity->object_index, iterator.get_index()) != -1;
     }
@@ -1378,7 +1381,7 @@ void simulation_campaign_state_host_reload_begin()
         return;
     world->reset_world();
     s_simulation_world_view_iterator iterator;
-    world->iterator_begin(&iterator, 20);
+    world->iterator_begin(&iterator, FLAG(_simulation_view_type_synchronous_to_remote_client) | FLAG(_simulation_view_type_distributed_to_remote_client));
     c_simulation_view *view;
     while (world->iterator_next(&iterator, &view))
         view->reopen();
@@ -1483,7 +1486,7 @@ void simulation_campaign_state_apply()
     players.begin(tls_player_data());
     while (players.next()) {
         player_datum *player = players.get_datum();
-        if (!(player->flags & 2)) // left the game
+        if (!(player->flags & FLAG(_player_left_game_bit))) // left the game
             player->flags |= FLAG(_player_active_in_game_bit);
     }
 

@@ -3,6 +3,8 @@
 #include "animations/animation_node_flags.h"
 #include "effects/effect_deterministic_types.h"
 #include "game/director_perspective_types.h"
+#include "animations/animation_playback_flags.h"
+#include "motor/state_change_flag_bits_types.h"
 // @address 0x12020d4 g_first_person_weapon_orientation_data
 // interfacelibxbox/first_person_weapons.obj: from the records 0x111620 0x1538e0 0x22e628 0x2dd4c0 0x2dd548 0x2dd5c0 0x317478 0x320aa8 0x4731d8 0x4731e8 0x4731f8 0x4733b8 0x473418 0x4735a0 0x473750 0x473768 0x473780 0x4738c0 0x4739b8 0x473b48 0x473ba0 0x473da8 0x474178 0x474c00 0x474c60 0x474d58 0x474f30 0x474ff0 0x475c10 0x475ce0 0x476988 0x476ca0 0x476d28 0x476f50 0x477600 0x477868 0x477980 0x477c88 0x477ce8 0x477d50 0x477e90 0x478078 0x478170 0x4782d0 0x478448 0x4784e8 0x478500 0x478520 0x4785c0 0x4785d8 0x57a920
 // @flags /TP /O2
@@ -458,7 +460,7 @@ void first_person_weapon_start_interpolation(long user_index, long weapon_slot, 
 {
     fpw_first_person *first_person = fpw_first_person_get(user_index);
     fpw_weapon *weapon = fpw_weapon_get(first_person, weapon_slot);
-    if (first_person->flags & 2) {
+    if (first_person->flags & FLAG(_first_person_node_orientations_valid_bit)) {
         char *orientations = first_person_weapons_orientations_get(user_index, weapon_slot);
         memcpy(orientations + 2048, orientations, weapon->node_orientations_count << 5);
         if (((const c_animation_manager *)&weapon->animation_manager)->valid()) {
@@ -475,7 +477,7 @@ static __forceinline const real_matrix4x3 *first_person_weapons_get_adjustment(l
     fpw_first_person *first_person = fpw_first_person_get(user_index);
     fpw_weapon *weapon = fpw_weapon_get(first_person, 0);
     const real_matrix4x3 *result = 0;
-    if (weapon->camera_control_node != -1 && (weapon->flags & 16) != 0)
+    if (weapon->camera_control_node != -1 && (weapon->flags & FLAG(_first_person_camera_matrix_ready_bit)) != 0)
         result = &weapon->camera_control_offset_matrix;
     return result;
 }
@@ -574,7 +576,7 @@ bool first_person_custom_animation_running_on_unit(long unit_index)
     if (unit_index != -1) {
         long user_index = first_person_weapons_find_user_index_from_unit(unit_index);
         if (user_index != -1)
-            result = (fpw_first_person_get(user_index)->flags & 0x80) != 0;
+            result = (fpw_first_person_get(user_index)->flags & FLAG(_first_person_waiting_for_custom_animation_bit)) != 0;
     }
     return result;
 }
@@ -651,7 +653,7 @@ short first_person_weapon_get_markers_by_string_id(long weapon_index, long marke
             {
                 fpw_first_person *user = fpw_first_person_get(user_index);
                 fpw_weapon *first_person_weapon = &user->weapons[weapon_slot];
-                if (marker_name != 170 && (first_person_weapon->flags & 4) &&
+                if (marker_name != 170 && (first_person_weapon->flags & FLAG(_weapon_node_table_valid_bit)) &&
                     first_person_weapon->attachment[4] != -1 &&
                     first_person_weapon->attachment[5] != -1)
                 {
@@ -662,7 +664,7 @@ short first_person_weapon_get_markers_by_string_id(long weapon_index, long marke
                         node_remap_count, first_person_weapon->weapon_node_remapping_table, 64,
                         first_person_weapon->node_matrices, false, markers, maximum_marker_count);
                 }
-                if (marker_count == 0 && (first_person_weapon->flags & 8) &&
+                if (marker_count == 0 && (first_person_weapon->flags & FLAG(_arm_node_table_valid_bit)) &&
                     first_person_weapon->attachment[6] != -1)
                 {
                     long render_model_index = first_person_weapon->attachment[6];
@@ -693,7 +695,7 @@ extern "C" bool first_person_weapon_update_visibility(long user_index, long weap
 {
     fpw_weapon *weapon = fpw_weapon_get(fpw_first_person_get(user_index), weapon_slot);
     bool result = false;
-    if (weapon->flags & 1) {
+    if (weapon->flags & FLAG(_weapon_attached_bit)) {
         bool inside = g_director_globals->director_info[user_index].perspective == _director_perspective_first_person && ((const c_animation_manager *)&weapon->animation_manager)->valid();
         result = inside;
     }
@@ -702,7 +704,7 @@ extern "C" bool first_person_weapon_update_visibility(long user_index, long weap
     unsigned long flags = updated_flags;
     if (result != ((flags >> _weapon_visible_bit) & 1)) {
         if (result != 0)
-            flags = flags | 2;
+            flags = flags | FLAG(_weapon_visible_bit);
         else
             flags = flags & -3;
         weapon->flags = flags;
@@ -718,7 +720,7 @@ extern "C" bool first_person_weapon_update_visibility(long user_index, long weap
 static __forceinline bool first_person_weapons_unit_is_dual_wielding(long unit_index)
 {
     unit_datum *unit = (unit_datum *)
-        object_get_and_verify_type(unit_index, 8195);
+        object_get_and_verify_type(unit_index, _object_mask_unit);
     bool result = false;
     if ((unsigned char)unit->unit.current_weapon_indices[0] != 255 && (unsigned char)unit->unit.current_weapon_indices[1] != 255)
         result = true;
@@ -731,13 +733,13 @@ const c_model_animation *weapon_get_deterministic_first_person_animation(long we
     if (weapon_index != -1)
     {
         weapon_datum *weapon = (weapon_datum *)
-            object_get_and_verify_type(weapon_index, 4);
+            object_get_and_verify_type(weapon_index, _object_mask_weapon);
         long unit_index = weapon->item.inventory_unit_index;
         const weapon_definition *definition = (const weapon_definition *)tag_get('weap', weapon->definition_index);
         if (unit_index != -1)
         {
             unit_datum *unit = (unit_datum *)
-                object_get_and_verify_type(unit_index, 8195);
+                object_get_and_verify_type(unit_index, _object_mask_unit);
             long player_index = unit->unit.player_index;
             if (player_index != -1)
             {
@@ -814,10 +816,10 @@ bool first_person_weapon_set_state(long user_index, long weapon_slot, long new_s
     fpw_first_person *first_person = fpw_first_person_get(user_index);
     fpw_weapon *weapon = fpw_weapon_get(first_person, weapon_slot);
     if (first_person->unit_index != -1) {
-        if (first_person->flags & 4) {
+        if (first_person->flags & FLAG(_first_person_attachment_suspended_bit)) {
             weapon->pending_state = new_state;
             weapon->pending_reset_sounds |= reset_sounds;
-        } else if (weapon->flags & 1) {
+        } else if (weapon->flags & FLAG(_weapon_attached_bit)) {
             c_animation_manager *manager = (c_animation_manager *)&weapon->animation_manager;
             c_animation_channel *state_channel = (c_animation_channel *)&weapon->animation_manager.channels[0];
             long current_state = weapon->animation_manager.current.state;
@@ -952,7 +954,7 @@ bool first_person_weapon_set_state(long user_index, long weapon_slot, long new_s
                 if (reset_sounds && weapon->current_sound_index != -1 && weapon->current_sound_state == _string_id_global__overheating)
                     reset_sounds = false;
                 if (((const c_animation_manager *)&weapon->animation_manager)->valid() &&
-                    manager->set_goal(_string_id_global__current, weapon_class, 1, new_state, 146, playback_flags)) {
+                    manager->set_goal(_string_id_global__current, weapon_class, 1, new_state, FLAG(_allow_default_state) | FLAG(_stop_current_animation) | FLAG(_ignore_weapon), playback_flags)) {
                     result = true;
                     weapon->ticks_until_automatic_firing_may_stop = 0;
                     if (manager != 0 && state_channel->valid() && state_channel->m_impulse_name == new_state &&
@@ -985,7 +987,7 @@ void first_person_weapon_suspend_weapon_attachment(long unit_index, bool suspend
                 first_person->flags &= ~FLAG(_first_person_attachment_suspended_bit);
             if (!suspend)
             {
-                if (((first_person->flags >> (3)) & 1))
+                if (((first_person->flags >> (_first_person_attachment_pending_bit)) & 1))
                 {
                     first_person_weapon_attach(user_index, first_person->unit_index, false);
                     first_person->flags &= ~FLAG(_first_person_attachment_pending_bit);
@@ -1012,7 +1014,8 @@ bool first_person_handle_lowering_weapon_on_unit(unsigned long user_index, long 
     bool ret;
     if (user_index <= 3) {
         fpw_first_person *first_person = fpw_first_person_get(user_index);
-        if (!(first_person->flags & 0x40) && !(first_person->flags & 0x10) && !(first_person->flags & 0x20)) {
+        if (!(first_person->flags & FLAG(_first_person_weapon_lowered_bit)) && !(first_person->flags & FLAG(_first_person_lowering_weapon_bit)) &&
+            !(first_person->flags & FLAG(_first_person_raising_weapon_bit))) {
             result = true;
             bool any_set = false;
             for (long slot = 0; slot < 2; ++slot) {
@@ -1030,12 +1033,12 @@ bool first_person_handle_lowering_weapon_on_unit(unsigned long user_index, long 
                 }
             }
             if (any_set) {
-                first_person->flags = (((first_person->flags & ~0x10) | (_rotl((unsigned long)result, 4) & 0x10)) & ~0x40) |
+                first_person->flags = (((first_person->flags & ~FLAG(_first_person_lowering_weapon_bit)) | (_rotl((unsigned long)result, 4) & 0x10)) & ~0x40) |
                     (_rotl((unsigned long)result, 4) & 0x40);
                 ret = result;
                 goto done;
             }
-            first_person->flags = (((first_person->flags & ~0x10) | (_rotl((unsigned long)result, 6) & 0x10)) & ~0x40) |
+            first_person->flags = (((first_person->flags & ~FLAG(_first_person_lowering_weapon_bit)) | (_rotl((unsigned long)result, 6) & 0x10)) & ~0x40) |
                 (_rotl((unsigned long)result, 6) & 0x40);
         }
     }
@@ -1082,7 +1085,7 @@ bool first_person_weapon_adjust_light(long object_index, long marker_name, real_
             if (found < 0 || found >= 2)
                 slot = 0;
             fpw_weapon *weapon = fpw_weapon_get(user, slot);
-            if ((weapon->flags & 2) == 0)
+            if ((weapon->flags & FLAG(_weapon_visible_bit)) == 0)
                 continue;
             object_marker marker;
             if ((short)::first_person_weapon_get_markers_by_string_id(weapon->attachment[2], marker_name, &marker, 1) == 0)
@@ -1124,7 +1127,7 @@ void first_person_weapon_setup_animations(long user_index, long weapon_slot, boo
     weapon->ids[0].clear();
     c_animation_manager *manager = (c_animation_manager *)&weapon->animation_manager;
     manager->setup_animation_channel_by_parallel_impulse(&weapon->extra_channels[1], weapon->attachment[3],
-        _string_id_global__current, _string_id_global__overcharged_jitter, 31);
+        _string_id_global__current, _string_id_global__overcharged_jitter, k_animation_playback_looping_flags);
     weapon->ids[1] = manager->find_parallel_impulse_animation_id(weapon->attachment[3], _string_id_global__current, _string_id_global__overlays);
     weapon->ids[2] = manager->find_parallel_impulse_animation_id(weapon->attachment[3], _string_id_global__current, _string_id_global__ammunition);
     weapon->ids[0] = manager->find_parallel_impulse_animation_id(weapon->attachment[3], _string_id_global__current, _string_id_global__pitch_and_turn);
@@ -1136,7 +1139,8 @@ void first_person_weapon_setup_animations(long user_index, long weapon_slot, boo
             FLAG(_animation_playback_allow_random_variation));
         if (weapon_class == _string_id_global__dual)
             playback_flags = 0x101d + (weapon_slot != 0 ? 0x1000 : 0);
-        if (manager->set_goal(_string_id_global__current, weapon_class, 1, _string_id_global__current, 146, playback_flags)) {
+        if (manager->set_goal(_string_id_global__current, weapon_class, 1, _string_id_global__current,
+            FLAG(_allow_default_state) | FLAG(_stop_current_animation) | FLAG(_ignore_weapon), playback_flags)) {
             result = true;
             if (((c_animation_channel *)manager)->valid())
                 ((c_animation_channel *)manager)->set_frame_position_from_playback_ratio(playback_ratio);
@@ -1161,15 +1165,15 @@ extern "C" bool first_person_handle_raising_weapon(unsigned long user_index, lon
         fpw_first_person *first_person = fpw_first_person_get(user_index);
         bool immediate = hs_ticks < 0;
         long flags = first_person->flags;
-        if ((flags & 0x10 || flags & 0x40) && (immediate || !(flags & 0x20)) &&
-            !(flags & 0x80) && !(flags & 0x100) && !(flags & 0x200)) {
-            first_person->flags = flags & ~0x70;
+        if ((flags & FLAG(_first_person_lowering_weapon_bit) || flags & FLAG(_first_person_weapon_lowered_bit)) && (immediate || !(flags & FLAG(_first_person_raising_weapon_bit))) &&
+            !(flags & FLAG(_first_person_waiting_for_custom_animation_bit)) && !(flags & FLAG(_first_person_waiting_for_scripting_bit)) && !(flags & FLAG(_first_person_waiting_for_claw_bit))) {
+            first_person->flags = flags & ~(FLAG(_first_person_lowering_weapon_bit) | FLAG(_first_person_raising_weapon_bit) | FLAG(_first_person_weapon_lowered_bit));
             first_person_weapon_attach(user_index, first_person->unit_index, true);
             bool any_set = false;
             for (long slot_index = 0; slot_index < 2; ++slot_index) {
                 fpw_weapon *weapon = fpw_weapon_get(first_person, slot_index);
                 c_animation_channel *channel = &weapon->animation_manager.channels[0];
-                if ((weapon->flags & 2) && (weapon->flags & 1)) {
+                if ((weapon->flags & FLAG(_weapon_visible_bit)) && (weapon->flags & FLAG(_weapon_attached_bit))) {
                     first_person_weapon_setup_animations(user_index, slot_index, false);
                     if (first_person_weapon_set_state(user_index, slot_index, _string_id_global__ready, false)) {
                         any_set = true;
@@ -1215,9 +1219,9 @@ extern "C" bool first_person_handle_weapon_down_state(unsigned long user_index)
     bool result = false;
     if (user_index <= 3) {
         fpw_first_person *first_person = fpw_first_person_get(user_index);
-        if (first_person->flags & 0x40) {
+        if (first_person->flags & FLAG(_first_person_weapon_lowered_bit)) {
             result = true;
-            if (first_person->flags & 0x80) {
+            if (first_person->flags & FLAG(_first_person_waiting_for_custom_animation_bit)) {
                 fpw_weapon *weapon = fpw_weapon_get(first_person, 0);
                 bool playing = false;
                 c_animation_manager *manager = (c_animation_manager *)&weapon->animation_manager;
@@ -1264,7 +1268,7 @@ void first_person_weapon_next_state(long user_index, long weapon_slot)
 {
     fpw_first_person *first_person = fpw_first_person_get(user_index);
     fpw_weapon *weapon = fpw_weapon_get(first_person, weapon_slot);
-    weapon_datum *object = (weapon_datum *)object_get_and_verify_type(weapon->attachment[2], 4);
+    weapon_datum *object = (weapon_datum *)object_get_and_verify_type(weapon->attachment[2], _object_mask_weapon);
     const weapon_definition *definition = (const weapon_definition *)tag_get('weap', object->definition_index);
     long state = weapon->animation_manager.current.state;
     long next = _string_id_global__idle;
@@ -1334,7 +1338,7 @@ extern "C" void walker_physics_calculate_foot_matrix(const s_walker_physics_defi
 {
     use_foot_marker_position = false;
     const s_walker_physics_leg *leg = &walker_physics_definition->legs[leg_index];
-    object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 0xffffffff);
+    object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_all);
     const _object_definition *object_definition = (const _object_definition *)tag_get(
         'obje', object->definition_index);
     const s_model_definition *model = (const s_model_definition *)tag_get(
@@ -1348,7 +1352,7 @@ extern "C" void walker_physics_calculate_foot_matrix(const s_walker_physics_defi
     real_orientation orientation;
     orientation.rotation = marker->rotation;
     orientation.scale = marker->scale;
-    if (use_foot_marker_position || !(((long)leg->flags >> (0)) & 1))
+    if (use_foot_marker_position || !(((long)leg->flags >> (s_walker_physics_leg::_flag_physically_constrained_plant_bit)) & 1))
         orientation.translation = marker->translation;
     else
         orientation.translation = leg->plant_constraint_position;
@@ -1385,7 +1389,7 @@ static __forceinline bool first_person_weapons_restore_user(long user_index)
 {
     bool result;
     fpw_first_person *first_person = fpw_first_person_get(user_index);
-    if (((first_person->flags >> (7)) & 1))
+    if (((first_person->flags >> (_first_person_waiting_for_custom_animation_bit)) & 1))
     {
         for (long slot_index = 0; slot_index < 2; slot_index++)
         {
@@ -1399,7 +1403,7 @@ static __forceinline bool first_person_weapons_restore_user(long user_index)
         result = weapon->animation_manager.graph != NONE;
         if (result)
         {
-            result = ((c_animation_manager *)&weapon->animation_manager)->set_custom_goal(first_person->id, 1);
+            result = ((c_animation_manager *)&weapon->animation_manager)->set_custom_goal(first_person->id, FLAG(_allow_weapon_change));
             ::first_person_weapon_start_interpolation(user_index, 0, k_standard_interpolation_time);
         }
         if (!result)
@@ -1489,7 +1493,7 @@ extern "C" void process_first_person_weapon_ik(long user_index, render_first_per
     fpw_first_person *first_person = fpw_first_person_get(user_index);
     fpw_weapon *primary = fpw_weapon_get(first_person, 0);
     fpw_weapon *secondary = fpw_weapon_get(first_person, 1);
-    if ((primary->flags & 2) != 0 && (secondary->flags & 2) == 0 &&
+    if ((primary->flags & FLAG(_weapon_visible_bit)) != 0 && (secondary->flags & FLAG(_weapon_visible_bit)) == 0 &&
         primary->attachment[2] != -1 && primary->attachment[3] != _string_id_global__dual)
     {
         s_object_header *header = object_header_get(first_person->unit_index);
@@ -1591,7 +1595,7 @@ extern "C" void handle_first_person_animation_event_callback(long user_index, co
                 if (sound_index != -1)
                 {
                     bool play = true;
-                    if (((event_data->event_flags >> (6)) & 1))
+                    if (((event_data->event_flags >> (_key_event_fp_no_aged_weapons)) & 1))
                     {
                         weapon_datum *weapon_data = (weapon_datum *)
                             object_get_and_verify_type(weapon_index, _object_mask_weapon);
@@ -1713,7 +1717,7 @@ static __forceinline long first_person_weapons_get_node_count(const fpw_manager 
 }
 static __forceinline bool first_person_weapons_animations_valid_goals(const fpw_manager *animations)
 {
-    bool valid_goals = ((animations->flags >> (6)) & 1);
+    bool valid_goals = ((animations->flags >> (_animation_manager_valid_goals_underway)) & 1);
     return valid_goals;
 }
 static __forceinline bool first_person_weapons_animations_valid(const fpw_manager *animations)
@@ -1765,7 +1769,7 @@ static __forceinline void first_person_weapons_compute_view_offset_matrix(long u
 static __forceinline long first_person_weapons_get_rounds_total(long weapon_index, short magazine_index)
 {
     const weapon_datum *weapon =
-        (const weapon_datum *)object_get_and_verify_type(weapon_index, 4);
+        (const weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
     return weapon->magazines[0].rounds_loaded + weapon_get_rounds_inventory(weapon_index, magazine_index, false);
 }
 template <typename t_type>
@@ -1782,11 +1786,11 @@ void first_person_weapon_build_node_matrices(long user_index, long weapon_slot)
     fpw_first_person *first_person = fpw_first_person_get(user_index);
     fpw_weapon *weapon = fpw_weapon_get(first_person, weapon_slot);
     long weapon_index = weapon->attachment[2];
-    if (((weapon->flags >> (2)) & 1) && ((weapon->flags >> (3)) & 1) && weapon_index != -1 && weapon->attachment[6] != -1)
+    if (((weapon->flags >> (_weapon_node_table_valid_bit)) & 1) && ((weapon->flags >> (_arm_node_table_valid_bit)) & 1) && weapon_index != -1 && weapon->attachment[6] != -1)
     {
         long weapon_model_index = weapon->attachment[4];
         const weapon_datum *weapon_object =
-            (const weapon_datum *)object_get_and_verify_type(weapon_index, 4);
+            (const weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
         const weapon_definition *weapon_tag = (const weapon_definition *)tag_get('weap', weapon_object->definition_index);
         fpw_manager *animations = &weapon->animation_manager;
         const render_model_definition *hands_model = (const render_model_definition *)tag_get('mode', weapon->attachment[6]);
@@ -1834,7 +1838,7 @@ void first_person_weapon_build_node_matrices(long user_index, long weapon_slot)
             if (weapon_model)
                 object_apply_function_overlay_node_orientations(weapon_index, weapon_model, animation_manager, NULL, weapon->node_orientations_count, orientations);
             const c_model_animation *state_animation = first_person_weapons_get_state_animation(animations);
-            if (state_animation && ((state_animation->playback_flags >> (4)) & 1))
+            if (state_animation && ((state_animation->playback_flags >> (_disable_weapon_aiming_screen)) & 1))
                 interpolate = false;
 
             ((c_interpolator_control *)&first_person->elapsed)->set_status(interpolate, interpolate ? 0.4f : 0.2f);
@@ -1953,7 +1957,7 @@ void first_person_weapon_build_node_matrices(long user_index, long weapon_slot)
                 }
             }
 
-            if (((first_person->flags >> (1)) & 1) && ((c_interpolator_control *)&animations->elapsed)->enabled())
+            if (((first_person->flags >> (_first_person_node_orientations_valid_bit)) & 1) && ((c_interpolator_control *)&animations->elapsed)->enabled())
                 first_person_weapons_interpolate_node_orientations(
                     (c_interpolator_control *)&animations->elapsed, (short)weapon->node_orientations_count, orientations + 64, orientations);
         }
@@ -1999,7 +2003,7 @@ void first_person_weapon_build_node_matrices(long user_index, long weapon_slot)
 static __forceinline void first_person_weapons_set_weapon_visible(long user_index, long slot_index, bool visible)
 {
     fpw_weapon *weapon = fpw_weapon_get(fpw_first_person_get(user_index), slot_index);
-    if (visible != ((weapon->flags >> (1)) & 1))
+    if (visible != ((weapon->flags >> (_weapon_visible_bit)) & 1))
     {
         if (visible)
             weapon->flags |= FLAG(_weapon_visible_bit);
@@ -2010,7 +2014,7 @@ static __forceinline void first_person_weapons_set_weapon_visible(long user_inde
 static __forceinline void first_person_weapons_set_weapon_attached(long user_index, long slot_index, bool attached)
 {
     fpw_weapon *weapon = fpw_weapon_get(fpw_first_person_get(user_index), slot_index);
-    if (attached != (((long)weapon->flags >> (0)) & 1))
+    if (attached != (((long)weapon->flags >> (_weapon_attached_bit)) & 1))
     {
         if (attached)
             weapon->flags |= FLAG(_weapon_attached_bit);
@@ -2044,7 +2048,7 @@ void first_person_weapon_attach_weapon_slot(long user_index, long weapon_slot, c
 {
     fpw_first_person *first_person = fpw_first_person_get(user_index);
     fpw_weapon *weapon = fpw_weapon_get(first_person, weapon_slot);
-    bool was_visible = ((weapon->flags >> (1)) & 1);
+    bool was_visible = ((weapon->flags >> (_weapon_visible_bit)) & 1);
     bool attached = true;
     first_person_weapons_set_weapon_visible(user_index, weapon_slot, false);
     first_person_weapons_set_weapon_attached(user_index, weapon_slot, false);
@@ -2096,7 +2100,7 @@ void first_person_weapon_attach_weapon_slot(long user_index, long weapon_slot, c
                             for (long node_index = 0; node_index < weapon->hands_node_remapping_table_count; node_index++)
                             {
                                 long graph_node_index = weapon->hands_node_remapping_table[node_index];
-                                if (graph_node_index != NONE && !((((const animation_graph_node *)graph->m_node_list.address)[graph_node_index].model_flags >> (5)) & 1))
+                                if (graph_node_index != NONE && !((((const animation_graph_node *)graph->m_node_list.address)[graph_node_index].model_flags >> (k_animation_node_model_left_arm_bit)) & 1))
                                     weapon->hands_matrix_remapping_table[node_index] = NONE;
                             }
                         }
@@ -2145,7 +2149,7 @@ void first_person_weapon_attach_weapon_slot(long user_index, long weapon_slot, c
                     weapon->weapon_root_node_index = NONE;
                     weapon->opposite_hand_node_index = NONE;
                 }
-                valid = ((weapon->flags >> (2)) & 1) && ((weapon->flags >> (3)) & 1);
+                valid = ((weapon->flags >> (_weapon_node_table_valid_bit)) & 1) && ((weapon->flags >> (_arm_node_table_valid_bit)) & 1);
             }
         }
         else
@@ -2196,7 +2200,7 @@ bool first_person_weapon_attach(long user_index, long unit_index, bool force_reb
     }
     if (force_rebuild || first_person->unit_index != NONE)
     {
-        if (((first_person->flags >> (2)) & 1))
+        if (((first_person->flags >> (_first_person_attachment_suspended_bit)) & 1))
         {
             first_person->flags |= FLAG(_first_person_attachment_pending_bit);
         }
@@ -2207,7 +2211,7 @@ bool first_person_weapon_attach(long user_index, long unit_index, bool force_reb
             attachment.object_indices[0] = first_person->unit_index;
             if (attachment.object_indices[0] != NONE)
             {
-                const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(attachment.object_indices[0], 8195);
+                const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(attachment.object_indices[0], _object_mask_unit);
                 attachment.object_indices[3] = first_person_weapons_unit_is_dual_wielding(attachment.object_indices[0]) ? _string_id_global__dual : _string_id_global__any;
                 if (unit->unit.player_index != NONE)
                 {
@@ -2236,7 +2240,7 @@ bool first_person_weapon_attach(long user_index, long unit_index, bool force_reb
                     attachment.object_indices[8] = NONE;
                     if (attachment.object_indices[0] != NONE)
                     {
-                        const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(attachment.object_indices[0], 8195);
+                        const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(attachment.object_indices[0], _object_mask_unit);
                         long weapon_index = NONE;
                         signed char weapon_slot = unit->unit.current_weapon_indices[slot_index];
                         if (weapon_slot != NONE)
@@ -2246,7 +2250,7 @@ bool first_person_weapon_attach(long user_index, long unit_index, bool force_reb
                         {
                             const weapon_datum *weapon =
                                 (const weapon_datum *)object_get_and_verify_type(
-                                    attachment.object_indices[2], 4);
+                                    attachment.object_indices[2], _object_mask_weapon);
                             const weapon_first_person_interface_definition *first_person_interface =
                                 weapon_definition_get_first_person_interface_by_character(
                                     TAG_GET('weap', const weapon_definition, weapon->definition_index), attachment.object_indices[1]);
@@ -2258,7 +2262,7 @@ bool first_person_weapon_attach(long user_index, long unit_index, bool force_reb
                             }
                         }
                     }
-                    if (((first_person->flags >> (6)) & 1) && ((first_person->flags >> (7)) & 1))
+                    if (((first_person->flags >> (_first_person_weapon_lowered_bit)) & 1) && ((first_person->flags >> (_first_person_waiting_for_custom_animation_bit)) & 1))
                     {
                         attachment.object_indices[4] = NONE;
                         attachment.object_indices[5] = first_person->unknown_index;
@@ -2320,7 +2324,7 @@ static __forceinline long first_person_weapons_channel_impulse_name(const c_anim
 }
 static __forceinline bool first_person_weapons_flying_through_air(long unit_index)
 {
-    const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     bool result = false;
     if (unit->object.object_identifier.get_type() == _object_type_biped)
         result = motor_system_in_airborne_state(unit_index);
@@ -2330,7 +2334,7 @@ static __forceinline void first_person_weapons_update_interpolators(fpw_manager 
 {
     c_interpolator_control *control = (c_interpolator_control *)&manager->elapsed;
     control->update();
-    if ((bool)(((unsigned short)manager->control_flags >> 1) & 1))
+    if ((bool)(((unsigned short)manager->control_flags >> c_interpolator_control::k_finished) & 1))
         control->disable();
 }
 static inline bool first_person_weapons_slider_active(const c_animation_manager *manager)
@@ -2380,7 +2384,7 @@ static const float first_person_weapons_authored_rate = 30.0f;
 void first_person_weapon_update(long user_index)
 {
     fpw_first_person *first_person = fpw_first_person_get(user_index);
-    const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(first_person->unit_index, 8195);
+    const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(first_person->unit_index, _object_mask_unit);
     bool any_visible = false;
     first_person_weapons_update_camera_estimate(user_index);
     if (!first_person_handle_weapon_down_state(user_index))
@@ -2395,7 +2399,7 @@ void first_person_weapon_update(long user_index)
         {
             const weapon_datum *weapon =
                 (const weapon_datum *)object_get_and_verify_type(
-                    primary_weapon->attachment[2], 4);
+                    primary_weapon->attachment[2], _object_mask_weapon);
             const weapon_definition *definition = TAG_GET('weap', const weapon_definition, weapon->definition_index);
             if (definition->first_person_movement_max_acceleration != 0.0f)
                 movement_acceleration = definition->first_person_movement_max_acceleration;
@@ -2420,7 +2424,7 @@ void first_person_weapon_update(long user_index)
         const long &object_type_bit = _rotl(1, 0);
         const real_euler_angles2d *player_facing = first_person_weapons_facing_get(user_index);
         BLAM_ASSUME(player_facing != NULL);
-        if (((first_person->flags >> (0)) & 1))
+        if (((first_person->flags >> (_first_person_facing_valid_bit)) & 1))
         {
             first_person->facing_delta.yaw = first_person_weapons_signed_angular_difference(first_person->facing_angles.yaw, player_facing->yaw);
             first_person->facing_delta.pitch = first_person_weapons_signed_angular_difference(first_person->facing_angles.pitch, player_facing->pitch);
@@ -2438,12 +2442,12 @@ void first_person_weapon_update(long user_index)
             if (weapon->ticks_until_automatic_firing_may_stop > 0)
                 weapon->ticks_until_automatic_firing_may_stop--;
             any_visible |= first_person_weapon_update_visibility(user_index, slot_index);
-            if (((weapon->flags >> (0)) & 1))
+            if (((weapon->flags >> (_weapon_attached_bit)) & 1))
             {
                 c_animation_manager *manager = (c_animation_manager *)&weapon->animation_manager;
                 const weapon_datum *weapon_data =
                     (const weapon_datum *)object_get_and_verify_type(
-                        weapon->attachment[2], 4);
+                        weapon->attachment[2], _object_mask_weapon);
                 if (manager->valid())
                 {
                     real_orientation *orientations = (real_orientation *)g_first_person_weapon_orientation_data + (user_index * 2 + slot_index) * 128;
@@ -2453,7 +2457,7 @@ void first_person_weapon_update(long user_index)
                     if (!manager->update_state_animation(callback, user_index, weapon->node_orientations_count, orientations + 64, orientations) ||
                         first_person_weapons_reached_last_frame(&weapon->animation_manager) || manager->state_channel_finished())
                     {
-                        if (((first_person->flags >> (4)) & 1))
+                        if (((first_person->flags >> (_first_person_lowering_weapon_bit)) & 1))
                         {
                             first_person->flags &= ~FLAG(_first_person_lowering_weapon_bit);
                             first_person->flags |= FLAG(_first_person_weapon_lowered_bit);
@@ -2461,7 +2465,7 @@ void first_person_weapon_update(long user_index)
                         }
                         else
                         {
-                            if (((first_person->flags >> (5)) & 1))
+                            if (((first_person->flags >> (_first_person_raising_weapon_bit)) & 1))
                                 first_person->flags &= ~(FLAG(_first_person_lowering_weapon_bit) | FLAG(_first_person_raising_weapon_bit) | FLAG(_first_person_weapon_lowered_bit) | FLAG(_first_person_waiting_for_custom_animation_bit) | FLAG(_first_person_waiting_for_scripting_bit));
                             first_person_weapon_next_state(user_index, slot_index);
                         }
@@ -2513,7 +2517,7 @@ void first_person_weapon_update(long user_index)
                     if (weapon->animation_manager.current.state == _string_id_global__overcharged)
                     {
                         manager->setup_animation_channel_by_parallel_impulse(&weapon->extra_channels[1], weapon_class,
-                            _string_id_global__current, _string_id_global__overcharged_jitter, 31);
+                            _string_id_global__current, _string_id_global__overcharged_jitter, k_animation_playback_looping_flags);
                         float time = ((c_animation_channel *)&weapon->extra_channels[1])->m_frame_position * (1.0f / 30.0f);
                         time += (weapon_data->overcharged + 1.0f) * game_time_globals->tick_length * 2.0f;
                         time = (float)fmod(time, ((c_channel_base *)&weapon->extra_channels[1])->get_authored_duration());
@@ -2562,7 +2566,7 @@ void first_person_weapon_update(long user_index)
                     if (weapon->animation_manager.current.state == _string_id_global__posing)
                         first_person_weapon_set_state(user_index, slot_index, _string_id_global__idle, true);
                 }
-                if (((weapon->flags >> (1)) & 1))
+                if (((weapon->flags >> (_weapon_visible_bit)) & 1))
                     first_person_weapon_build_node_matrices(user_index, slot_index);
             }
             weapon->ticks_until_predict--;
@@ -2585,11 +2589,11 @@ void first_person_weapon_update(long user_index)
             if (channel_valid)
             {
                 const c_model_animation *animation = channel->get_dominant_animation();
-                animation_allows = !animation || !((animation->playback_flags >> (3)) & 1);
+                animation_allows = !animation || !((animation->playback_flags >> (_disable_weapon_ik)) & 1);
                 if (((c_animation_channel *)channel)->m_impulse_name == _string_id_global__ready &&
                     channel->get_playback_time_remaining() < k_standard_interpolation_time)
                     immediate = true;
-                if (((animation->playback_flags >> (7)) & 1))
+                if (((animation->playback_flags >> (_force_weapon_ik)) & 1))
                 {
                     animation_allows = true;
                     immediate = true;

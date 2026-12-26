@@ -6,6 +6,12 @@
 #include "math/real_math_types.h"
 #include "animations/animation_codec_flags.h"
 
+// bits of s_model_permutation::flags
+enum
+{
+    _model_permutation_cannot_be_chosen_randomly_bit = 0
+};
+
 struct s_model_permutation
 {
     long name;

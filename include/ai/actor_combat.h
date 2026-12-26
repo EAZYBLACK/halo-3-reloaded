@@ -1,6 +1,13 @@
 #ifndef AI_ACTOR_COMBAT_H
 #define AI_ACTOR_COMBAT_H
 
+// bits of actor_combat_plan_grenade_trajectory::flags
+enum
+{
+    _plan_grenade_aim_at_prop_bit = 0,
+    _plan_grenade_scripted_bit
+};
+
 // Functions defined in tu/ailibxbox/actor_combat.cpp.
 
 class c_ai_point3d;

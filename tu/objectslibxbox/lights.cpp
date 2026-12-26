@@ -205,7 +205,7 @@ static __forceinline long lights_next_active_bsp(unsigned long mask, long index)
 void light_disconnect_from_map(long light_index)
 {
     light_datum *light = datum_get<light_datum>(light_data, light_index);
-    if ((light->flags & 2) != 0) {
+    if ((light->flags & FLAG(_light_active_bit)) != 0) {
         cluster_partition_disconnect((cluster_partition *)&light_cluster_partition, light_index, &light->first_cluster_reference_index);
         light->flags &= ~FLAG(_light_connected_to_map_bit);
     }
@@ -215,8 +215,8 @@ void light_reconnect_to_map(long light_index)
 {
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
-    if ((light->flags & 2) && !(light->flags & 8)) {
-        if (light->flags & 4)
+    if ((light->flags & FLAG(_light_active_bit)) && !(light->flags & FLAG(_light_connected_to_map_bit))) {
+        if (light->flags & FLAG(_light_uses_ray_stepping_bit))
             light_find_valid_point(&light->position, &light->target_position, &light->offset_origin, &light->offset_origin_distance);
         if (!light_adjust_position_from_attachment(light)) {
             light_set_active_bit(light_index, false);
@@ -224,7 +224,7 @@ void light_reconnect_to_map(long light_index)
         }
         light_update_bounding_sphere(light_index);
         scenario_location_from_point(&light->location, &light->origin);
-        if (!lights_location_valid(&light->location) && !((light->flags & 1) && (definition->flags & 2))) {
+        if (!lights_location_valid(&light->location) && !((light->flags & FLAG(_light_dynamic_bit)) && (definition->flags & FLAG(_light_definition_shadow_casting_bit)))) {
             if (light->attached_object_index != -1)
                 object_get_location(light->attached_object_index, &light->location);
             else if (light->unattached_object_index != -1)
@@ -266,8 +266,8 @@ bool light_adjust_position_from_attachment_last_minute(light_datum *light, const
     long object_index = attachment == -1 ? light->unattached_object_index : attachment;
     if (object_index != -1) {
         light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
-        if (definition->flags & 4) {
-            if (definition->flags & 128) {
+        if (definition->flags & FLAG(_light_definition_render_first_person_only_bit)) {
+            if (definition->flags & FLAG(_light_definition_move_to_camera_in_first_person_bit)) {
                 light->position = camera->position;
                 light->forward = camera->forward;
                 light->up = camera->up;
@@ -345,7 +345,7 @@ void lights_update(void)
         light_datum *light = datum_get<light_datum>(light_data, light_index);
         light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
         light_update_state(light_index);
-        if (light->flags & 8) {
+        if (light->flags & FLAG(_light_connected_to_map_bit)) {
             bool reconnect = false;
             if (light->attached_object_index != -1) {
                 const s_object_header *object = object_header_get(light->attached_object_index);
@@ -359,7 +359,7 @@ void lights_update(void)
                 light_reconnect_to_map(light_index);
             }
         }
-        if (light->flags & 16) {
+        if (light->flags & FLAG(_light_has_duration_bit)) {
             if ((float)(current_time - light->creation_time) > (float)game_time_globals->tick_rate * definition->lifetime)
                 light_delete_internal(light_index, true);
         }
@@ -511,7 +511,7 @@ void cinematic_lights_destroy(void)
         do {
             long object_index = object_entry->object_index;
             if (object_index != -1) {
-                object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_index, 0xffffffff);
+                object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_index, _object_mask_all);
                 if (object != 0) {
                     object->flags &= ~FLAG(_object_uses_cinematic_lighting_bit);
                 }
@@ -689,7 +689,7 @@ void lights_dispose_from_old_structure_bsp(unsigned long deactivating_structure_
     delete_iter.begin((s_data_array *)light_data);
     while (delete_iter.next()) {
         if (delete_iter.get_datum()->attached_object_index == -1 && delete_iter.get_datum()->unattached_object_index == -1) {
-            if ((delete_iter.get_datum()->flags & 8) != 0)
+            if ((delete_iter.get_datum()->flags & FLAG(_light_connected_to_map_bit)) != 0)
                 light_disconnect_from_map(delete_iter.get_index());
         }
     }
@@ -698,7 +698,7 @@ void lights_dispose_from_old_structure_bsp(unsigned long deactivating_structure_
             continue;
         delete_iter.begin((s_data_array *)light_data);
         while (delete_iter.next()) {
-            if (delete_iter.get_datum()->location.cluster_reference.bsp_index == bit && (delete_iter.get_datum()->flags & 64) != 0)
+            if (delete_iter.get_datum()->location.cluster_reference.bsp_index == bit && (delete_iter.get_datum()->flags & FLAG(_light_created_from_structure_marker_bit)) != 0)
                 light_delete_internal(delete_iter.get_index(), true);
         }
     }
@@ -814,7 +814,7 @@ long light_new_from_scenario(long definition_index, long scenario_light_index, b
             else
                 geometry.frustum_near_width = lights_scenario_dot_product3d(light->forward, direction) * geometry.cutoff_distance;
             point_from_line3d(&light->position, &direction, geometry.frustum_near_width, &light->target_position);
-            if (definition->flags & 2)
+            if (definition->flags & FLAG(_light_definition_shadow_casting_bit))
                 point_from_line3d(&light->position, &direction, 0.001f, &light->position);
             light_update_state(light_index);
             light->precomputed_structure_visibility_block_index = -1;
@@ -939,7 +939,7 @@ void light_update_state(long light_index)
         if (game_time_initialized())
         {
             color_input = (float)(game_time_globals->time - light->creation_time) * game_time_globals->tick_length;
-            if (light->flags & 0x10)
+            if (light->flags & FLAG(_light_has_duration_bit))
                 color_input /= definition->lifetime > k_real_epsilon ? definition->lifetime : k_real_epsilon;
         }
         float intensity_input = color_input;
@@ -972,10 +972,10 @@ void light_update_state(long light_index)
             long ultimate_parent_index = inl_object_get_ultimate_parent(object_index);
         }
         light->size_modifier = 1.0f;
-        if (light->flags & 1)
+        if (light->flags & FLAG(_light_dynamic_bit))
             active = light->color.red != 0.0f || light->color.green != 0.0f || light->color.blue != 0.0f;
     }
-    if (active && !(light->flags & 2))
+    if (active && !(light->flags & FLAG(_light_active_bit)))
     {
         bool connect = true;
         light_set_active_bit(light_index, true);
@@ -989,9 +989,9 @@ void light_update_state(long light_index)
         if (connect && lights_objects_can_connect_to_map())
             light_reconnect_to_map(light_index);
     }
-    else if (!active && (light->flags & 2))
+    else if (!active && (light->flags & FLAG(_light_active_bit)))
     {
-        if (light->flags & 8)
+        if (light->flags & FLAG(_light_connected_to_map_bit))
             light_disconnect_from_map(light_index);
         light_set_active_bit(light_index, false);
     }
@@ -1199,7 +1199,7 @@ void light_calculate_lod_bounding_sphere(long light_index)
 void light_delete_internal(long light_index, bool maintain_unattached_list)
 {
     light_datum *light = datum_get<light_datum>(light_data, light_index);
-    if ((light->flags & 8) != 0)
+    if ((light->flags & FLAG(_light_connected_to_map_bit)) != 0)
         light_disconnect_from_map(light_index);
     if (light->unattached_object_index != -1 && maintain_unattached_list) {
         object_datum *object = (object_datum *)object_header_get(light->unattached_object_index)->object;
@@ -1376,7 +1376,7 @@ long light_new_from_attachment(const s_cinematic_dynamic_light *definition, cons
         real_point3d position;
         real_vector3d forward, up;
         real_vector3d left;
-        if ((definition->flags & 4) != 0 && has_marker) {
+        if ((definition->flags & FLAG(s_cinematic_dynamic_light::_move_to_marker_bit)) != 0 && has_marker) {
             position = marker.matrix.position;
             forward = marker.matrix.rotation.forward;
             up = marker.matrix.rotation.up;
@@ -1385,7 +1385,7 @@ long light_new_from_attachment(const s_cinematic_dynamic_light *definition, cons
             point_from_line3d(origin, &forward, -definition->distance, &position);
         }
         real_vector3d_build_axes_from_vectors(&forward, &up, &forward, &left, &up);
-        if ((definition->flags & 2) != 0) {
+        if ((definition->flags & FLAG(s_cinematic_dynamic_light::_follow_object_bit)) != 0) {
             long node_index = 0;
             if (has_marker)
                 node_index = marker.node_index;
@@ -1675,20 +1675,22 @@ bool light_theoretically_produces_light(long light_index, long rendering_user_in
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     s_nondeterministic_light_data *render = &g_nondeterministic_light_data[datum_index_to_absolute_index(light_index)];
     lights_game_globals_definition *globals = (lights_game_globals_definition *)lights_game_globals;
-    bool result = globals->render_lights && (light->flags & 2);
+    bool result = globals->render_lights && (light->flags & FLAG(_light_active_bit));
     result &= light->bounding_radius > 0.0001f;
     result &= light->color.red > 0.08f || light->color.green > 0.08f || light->color.blue > 0.08f;
     result &= render->distance_fade > 0.0f;
-    result &= !(light->flags & 0x20) || inl_cinematic_in_progress();
+    result &= !(light->flags & FLAG(_light_cinematic_only_bit)) || inl_cinematic_in_progress();
     if (result)
     {
         light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
-        bool location_valid = lights_location_valid(&light->location) || ((definition->flags & 4) && (definition->flags & 0x80));
+        bool location_valid = lights_location_valid(&light->location) ||
+            ((definition->flags & FLAG(_light_definition_render_first_person_only_bit)) &&
+            (definition->flags & FLAG(_light_definition_move_to_camera_in_first_person_bit)));
         unsigned long definition_flags = definition->flags;
         result &= location_valid;
-        result &= (definition->flags & 0x40) || lights_allow_dynamic_lighting();
-        result &= !(definition_flags & 0x10) || tls_player_mapping_globals()->active_output_user_count == 1;
-        result &= !(definition_flags & 0x200) || globals->can_use_flashlight;
+        result &= (definition->flags & FLAG(_light_definition_render_in_multiplayer_override_bit)) || lights_allow_dynamic_lighting();
+        result &= !(definition_flags & FLAG(_light_definition_dont_render_splitscreen_bit)) || tls_player_mapping_globals()->active_output_user_count == 1;
+        result &= !(definition_flags & FLAG(_light_definition_affected_by_can_use_flashlights_bit)) || globals->can_use_flashlight;
         long object_index;
         if (light->attached_object_index == -1)
             object_index = light->unattached_object_index;
@@ -1697,7 +1699,7 @@ bool light_theoretically_produces_light(long light_index, long rendering_user_in
         bool first_person = false;
         if (rendering_user_index != -1 && object_index != -1)
             first_person = render_object_is_first_person(rendering_user_index, object_index);
-        if (((definition_flags & 4) && !first_person) || ((definition_flags & 8) && first_person))
+        if (((definition_flags & FLAG(_light_definition_render_first_person_only_bit)) && !first_person) || ((definition_flags & FLAG(_light_definition_render_third_person_only_bit)) && first_person))
             return false;
         return result;
     }

@@ -423,7 +423,7 @@ static __forceinline const c_beam_definition *beam_gpu_render_definition(const c
         &((const c_beam_system *)((s_data_array *)g_beam_system_data)->data)[(unsigned short)system_index];
     const unsigned long tag_index = (unsigned short)(long)system->m_definition_index;
     const c_beam_system_definition *const &definition =
-        TAG_GET('ltvl', const c_beam_system_definition, tag_index);
+        TAG_GET('beam', const c_beam_system_definition, tag_index);
     return definition->get_beam_definition(beam->get_definition_index());
 }
 static __forceinline float beam_gpu_profile_product(const c_beam *beam)
@@ -1088,7 +1088,7 @@ void c_beam_gpu::render(const c_beam_states *beam_states) const
             c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
         }
         unsigned long previous_cull_mode;
-        if (definition->m_appearance_flags & 1)
+        if (definition->m_appearance_flags & FLAG(c_beam_definition::_double_sided_bit))
         {
             previous_cull_mode = D3DDevice_GetRenderState_CullMode(c_rasterizer::get_device());
             D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 0);
@@ -1116,7 +1116,7 @@ void c_beam_gpu::render(const c_beam_states *beam_states) const
             if (c_beam_gpu::x_debug_synchronous)
                 D3DDevice_BlockUntilIdle((D3DDevice *)c_rasterizer::get_device());
         }
-        if (definition->m_appearance_flags & 1)
+        if (definition->m_appearance_flags & FLAG(c_beam_definition::_double_sided_bit))
             D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), previous_cull_mode);
         c_render_method_data::m_valid = false;
         render_method_submit_valid();

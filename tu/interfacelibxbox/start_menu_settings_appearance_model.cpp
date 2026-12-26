@@ -140,7 +140,7 @@ long c_model_customization_selections_datasource::get_current_item_count_interna
                 for (long j = 0; j < selection->permutations.count(); j++) {
                     s_multiplayer_customized_model_selection *permutations = selection->permutations.begin();
                     s_multiplayer_customized_model_selection *item = &permutations[j];
-                    if ((item->flags & 2) == 0 ||
+                    if ((item->flags & FLAG(_model_customization_flag_initially_hidden)) == 0 ||
                         m_player_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_player_profile->get_player_model_choice(), i, (char)j))
                         result++;
                 }
@@ -178,7 +178,7 @@ bool c_model_customization_selections_datasource::get_integer_value(
                     for (long j = 0; j < selection->permutations.count(); j++) {
                         s_multiplayer_customized_model_selection *permutations = selection->permutations.begin();
                         s_multiplayer_customized_model_selection *item = &permutations[j];
-                        if ((item->flags & 2) == 0 ||
+                        if ((item->flags & FLAG(_model_customization_flag_initially_hidden)) == 0 ||
                             m_player_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_player_profile->get_player_model_choice(), i, (char)j)) {
                             if (element_handle == visible_index) {
                                 *value = j;
@@ -211,11 +211,11 @@ bool c_model_customization_selections_datasource::get_string_id_value(
                 for (long j = 0; j < selection->permutations.count(); j++) {
                     s_multiplayer_customized_model_selection *permutations = selection->permutations.begin();
                     s_multiplayer_customized_model_selection *item = &permutations[j];
-                    if ((item->flags & 2) != 0 &&
+                    if ((item->flags & FLAG(_model_customization_flag_initially_hidden)) != 0 &&
                         !m_player_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_player_profile->get_player_model_choice(), i, (char)j))
                         continue;
                     else if (element_handle == visible_index) {
-                        if ((item->flags & 1) != 0 &&
+                        if ((item->flags & FLAG(_model_customization_flag_initially_locked)) != 0 &&
                             !m_player_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_player_profile->get_player_model_choice(), i, (char)j)) {
                             if (value_name != _string_id_global__name) {
                                 if (value_name != _string_id_global__description)

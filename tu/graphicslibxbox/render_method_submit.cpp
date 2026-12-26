@@ -1141,7 +1141,7 @@ float evaluate_function(long render_method_context_tag_index, const s_render_met
             s_scenario_interpolator_state *st = scenario_get_interpolator_state(id, 0);
             int flag = 0;
             if (st != 0)
-                flag = st->flags & 1;
+                flag = st->flags & FLAG(_scenario_interpolator_state_active_bit);
             if ((unsigned char)flag != 0)
             {
                 fv4 = hs_interpolator_get_current_value(id, true);
@@ -1341,7 +1341,7 @@ void c_command_buffer_cache::set_dynamic_render_state(s_cached_command_buffer *c
     long shader_entry_point;
     if (entry_point == 8)
     {
-        if (mesh->flags & 1)
+        if (mesh->flags & FLAG(_mesh_has_vertex_color_bit))
             shader_entry_point = 14;
         else if (!memory->alternate_entry_point)
             shader_entry_point = k_mesh_part_type_entry_points[mesh->transfer_vector_vertex_type];
@@ -1354,9 +1354,9 @@ void c_command_buffer_cache::set_dynamic_render_state(s_cached_command_buffer *c
     const c_render_method *method = (const c_render_method *)render_method;
     if (shader_entry_point != 1)
     {
-        if (method->flags & 2)
+        if (method->flags & FLAG(c_render_method::k_shader_flag_atmosphere_custom_settings))
             atmosphere_fog_interface_set_atmosphere_constants_by_index(method->m_custom_setting_index);
-        else if (method->flags & 1)
+        else if (method->flags & FLAG(c_render_method::k_shader_flag_atmosphere_fog))
             c_atmosphere_fog_interface::disable_atmosphere();
         else if (c_atmosphere_fog_interface::m_last_custom_index != -2)
         {
@@ -1424,7 +1424,7 @@ void c_command_buffer_cache::set_dynamic_render_state(s_cached_command_buffer *c
         value[3] = 0;
         c_rasterizer::get_device()->SetPixelShaderConstantI(route.destination_index, value, 1);
     }
-    if (postprocess->m_flags & 2)
+    if (postprocess->m_flags & FLAG(s_render_method_postprocess_definition::_alpha_to_coverage_bit))
         rasterizer_set_alpha_test_enabled(1, 0);
     D3DDevice_RunCommandBuffer(c_rasterizer::get_device(), cached->buffer, 0x3fffffff);
 #ifdef HALO3_64BIT
@@ -1440,7 +1440,7 @@ void c_command_buffer_cache::set_dynamic_render_state(s_cached_command_buffer *c
         render_method_submit_invalidate_cache();
         g_render_method_submit_cache = k_default_render_method_submit_cache;
     }
-    if (postprocess->m_flags & 2)
+    if (postprocess->m_flags & FLAG(s_render_method_postprocess_definition::_alpha_to_coverage_bit))
         rasterizer_set_alpha_test_enabled(0, 0);
 }
 // @address 0x181fa8 render_method_submit_volatile_per_node
@@ -2138,15 +2138,15 @@ extern "C" void get_extern_constant(long extern_index, real_vector4d *constant)
                 {
                 case _render_method_extern_object_emblem_color_background:
                     color_index = g_user_interface_emblem_info.background_color_index;
-                    alpha = (g_user_interface_emblem_info.emblem_info_flags & 1) ? 0.0f : 1.0f;
+                    alpha = (g_user_interface_emblem_info.emblem_info_flags & FLAG(_emblem_info_flag_alternate_foreground_channel_off)) ? 0.0f : 1.0f;
                     break;
                 case _render_method_extern_object_emblem_color_primary:
                     color_index = g_user_interface_emblem_info.primary_color_index;
-                    alpha = (g_user_interface_emblem_info.emblem_info_flags & 2) ? 1.0f : 0.0f;
+                    alpha = (g_user_interface_emblem_info.emblem_info_flags & FLAG(_emblem_info_flag_flip_foreground)) ? 1.0f : 0.0f;
                     break;
                 default:
                     color_index = g_user_interface_emblem_info.secondary_color_index;
-                    alpha = (g_user_interface_emblem_info.emblem_info_flags & 4) ? 1.0f : 0.0f;
+                    alpha = (g_user_interface_emblem_info.emblem_info_flags & FLAG(_emblem_info_flag_flip_background)) ? 1.0f : 0.0f;
                     break;
                 }
             }
@@ -2358,7 +2358,7 @@ unsigned char c_command_buffer_cache::record(s_cached_command_buffer *cached,
         long entry_point;
         if (mode == 8)
         {
-            if (part->flags & 1)
+            if (part->flags & FLAG(_mesh_has_vertex_color_bit))
                 entry_point = 14;
             else if (!g_command_buffer_cache.alternate_entry_point)
                 entry_point = k_mesh_part_type_entry_points[kind];

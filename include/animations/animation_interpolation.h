@@ -1,5 +1,6 @@
 #ifndef ANIMATIONS_ANIMATION_INTERPOLATION_H
 #define ANIMATIONS_ANIMATION_INTERPOLATION_H
+#include "cseries/cseries.h"
 
 // Blends node orientations in or out over a duration. Methods read from the March 2007 debug build
 // (`local/odin-bin/marchbody class c_interpolator_control`): every method but the constructor and destructor
@@ -38,13 +39,13 @@ public:
     // Inlined everywhere; no out-of-line copy.
     __forceinline bool enabled() const { return m_seconds_total != 0.0f; }
     __forceinline bool finished() const { return (bool)((m_flags >> k_finished) & 1); }
-    __forceinline bool interpolating_on() const { return enabled() && (m_flags & 1) != 0; }
-    __forceinline bool interpolating_off() const { return enabled() && (m_flags & 1) == 0; }
+    __forceinline bool interpolating_on() const { return enabled() && (m_flags & FLAG(k_interpolating_on)) != 0; }
+    __forceinline bool interpolating_off() const { return enabled() && (m_flags & FLAG(k_interpolating_on)) == 0; }
     __forceinline float get_time_remaining() const
     {
         float result = 0.0f;
         if (enabled())
-            result = (m_flags & 1) ? m_seconds_total - m_seconds_elapsed : m_seconds_elapsed;
+            result = (m_flags & FLAG(k_interpolating_on)) ? m_seconds_total - m_seconds_elapsed : m_seconds_elapsed;
         return result;
     }
     __forceinline void disable() { m_seconds_elapsed = 0.0f; m_seconds_total = 0.0f; m_flags = 0; }

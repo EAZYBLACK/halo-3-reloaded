@@ -85,7 +85,7 @@ e_motor_result external_biped_posture_submit(long unit_index,const c_motor_reque
     e_motor_result result=_motor_failed;
     if(posture!=-1) {
         if(instant) {
-            if(request->force()||motor_task_allow(unit_index,(e_action)request->m_action,15)) {
+            if(request->force()||motor_task_allow(unit_index,(e_action)request->m_action,_motor_resource_mask_all)) {
                 if(motor_animation_set_posture(unit_index,mode,posture,exit,&position,&forward,0)) {
                     result=_motor_immediate;
                     mover_datum *object=posture_object_datum_get(unit_index);
@@ -99,7 +99,7 @@ e_motor_result external_biped_posture_submit(long unit_index,const c_motor_reque
         } else {
             bool finished;
             if (motor_task_set_posture(unit_index, _motor_task_posture, (e_action)request->m_action, mode, posture, exit, &position, &forward,
-                    15, request->force(), &finished))
+                    _motor_resource_mask_all, request->force(), &finished))
                 result = _motor_persistent;
             else if(finished) result=_motor_immediate;
         }
@@ -157,7 +157,7 @@ bool biped_posture_update(long object_index, struct s_animation_control_data *an
                 short motor_offset = datum->unit.motor_offset;
                 control.state_is_urgent = false;
                 posture_motor_state *state = (posture_motor_state *)((char *)datum + motor_offset);
-                if ((output.flags & 4) != 0)
+                if ((output.flags & FLAG(s_character_physics_update_output_datum::_mode_failed_bit)) != 0)
                 {
                     if (datum->unit.actor_index == -1 || ai_posture_allow_automatic_exit(datum->unit.actor_index))
                     {
@@ -178,7 +178,7 @@ bool biped_posture_update(long object_index, struct s_animation_control_data *an
         requested.transition_flags.clear();
         requested.state_flags.clear();
         motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-        updated = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | updated;
+        updated = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, _motor_resource_mask_state, control.state_is_urgent)) | updated;
     }
     return updated;
 }

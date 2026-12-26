@@ -39,6 +39,12 @@ struct s_chud_skin_info
     float waypoint_maximum_distance_scale;
 };
 struct s_chud_shader { s_tag_reference vertex_shader; s_tag_reference pixel_shader; };
+// bits of s_player_training_entry_data::flags
+enum
+{
+    _player_training_not_in_multiplayer_bit = 0
+};
+
 struct s_player_training_entry_data
 {
     long display_string;

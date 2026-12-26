@@ -343,7 +343,7 @@ void c_voice_observer::set_voice_destination_headset(unsigned long player_mask, 
     for (player_index = 0; player_index < 16; ++player_index) {
         remote_user_index_or_bit = -1;
         if (g_voice_interface_globals.initialized != 0 &&
-            (g_voice_interface_globals.player_states[player_index].status_flags.m_storage & 2) != 0) {
+            (g_voice_interface_globals.player_states[player_index].status_flags.m_storage & FLAG(_voice_player_local)) != 0) {
             remote_user_index_or_bit = g_voice_interface_globals.player_states[player_index].controller_index;
         }
         if (((1u << player_index) & player_mask) != 0) {
@@ -438,7 +438,7 @@ bool c_voice_observer::player_is_alive_or_wounded(long player_index)
             if (player->unit_index != -1) {
                 result = true;
             } else if (player->dead_unit_index != -1) {
-                const unit_datum *unit = (const unit_datum *)object_try_and_get_and_verify_type(player->dead_unit_index, 0x1003);
+                const unit_datum *unit = (const unit_datum *)object_try_and_get_and_verify_type(player->dead_unit_index, _object_mask_unit);
                 if (unit && game_ticks_to_seconds((float)(game_time_get() - unit->unit.time_of_death)) <= 1.0f)
                     result = true;
             }
@@ -451,7 +451,7 @@ bool c_voice_observer::player_ever_alive(long player_index)
     bool result = false;
     if (voice_player_is_valid_in_game(player_index)) {
         const player_datum *player = voice_player_try_and_get_datum(player_index);
-        if (player && (player->flags & 1) != 0 && (player->flags & 8) == 0)
+        if (player && (player->flags & FLAG(_player_active_in_game_bit)) != 0 && (player->flags & FLAG(_player_initial_spawn_bit)) == 0)
             result = true;
     }
     return result;

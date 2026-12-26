@@ -2,6 +2,7 @@
 #define NETWORKING_LOGIC_LIFE_CYCLE_LIFE_CYCLE_HANDLER_IN_GAME_H
 
 #include "networking/logic/life_cycle/life_cycle_handler_types.h"
+#include "cseries/cseries.h"
 
 // Functions defined in tu/networkinglibxbox/life_cycle_handler_in_game.cpp that other units call.
 
@@ -36,7 +37,7 @@ public:
     virtual void exit(c_life_cycle_state_handler *to_handler);
     static unsigned __int64 end_load_map(c_network_session *session);
     __forceinline life_cycle_in_game_handler_flags &get_flags() { return m_flags; }
-    __forceinline bool is_map_load_pending() const { return (m_flags & 1) != 0; }
+    __forceinline bool is_map_load_pending() const { return (m_flags & FLAG(_life_cycle_state_handler_in_game_map_load)) != 0; }
 private:
     life_cycle_in_game_handler_flags m_flags;
     bool m_handled_simulation_abort;

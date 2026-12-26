@@ -3,6 +3,15 @@
 
 #include "math/real_math_types.h"
 
+enum e_simulation_map_variant_slot_update
+{
+    _simulation_map_variant_update_position = 0,
+    _simulation_map_variant_update_object_indices,
+    _simulation_map_variant_update_properties,
+    _simulation_map_variant_update_budget,
+    k_number_of_map_variant_slot_update_flags
+};
+
 // Functions defined in tu/networkinglibxbox/simulation_game_action.cpp.
 
 class c_global_material_type;

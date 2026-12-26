@@ -271,7 +271,7 @@ void c_life_cycle_state_handler_post_match::enter(c_life_cycle_state_handler *pr
         network_join_flush_join_queue();
     g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
     if (previous->get_state() == _life_cycle_state_joining)
-        m_flags = (unsigned short)(m_flags | 64);
+        m_flags = (unsigned short)(m_flags | FLAG(_life_cycle_post_match_ready_for_next_match_bit));
 }
 
 // @address 0x404a40 ?exit@c_life_cycle_state_handler_post_match@@UAAXPAVc_life_cycle_state_handler@@@Z
@@ -279,7 +279,7 @@ void c_life_cycle_state_handler_post_match::exit(c_life_cycle_state_handler *pre
 {
     if ((_rotl(m_flags, 32 - _life_cycle_post_match_refreshed_stats_bit) & 1) == 0) {
         network_leaderboard_globals.refresh_requested = true;
-        m_flags = m_flags | 16;
+        m_flags = m_flags | FLAG(_life_cycle_post_match_refreshed_stats_bit);
     }
 }
 
@@ -617,7 +617,7 @@ bool life_cycle_state_handler_post_match_squad_host_ready_for_matchmaking_start(
             handler->m_waiting_for_stats_replication_timer = now;
             unsigned short *flags_ref;
             flags_ref = &handler->m_flags;
-            *flags_ref = (unsigned short)(*flags_ref | 256);
+            *flags_ref = (unsigned short)(*flags_ref | FLAG(_life_cycle_post_match_waiting_for_stats_replication_bit));
         }
         bool all_ready;
         all_ready = true;

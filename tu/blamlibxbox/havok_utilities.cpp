@@ -103,6 +103,8 @@ const float k_real_min = -FLT_MAX;
 #include "math/real_constant_pool.h"
 #include "physics/havok_vehicle_physics_internals.h"
 #include "physics/havok_vehicle_physics.h"
+#include "items/equipment_definitions.h"
+#include "physics/collision_surface_types.h"
 struct s_havok_sphere_query : s_friction_vehicle_physics_point_datum {};
 struct s_vehicle_physics_cache {
     real_point3d origin;
@@ -1349,23 +1351,23 @@ extern "C" int havok_object_havok_group_estimate(long object_index, long rigid_b
     s_object_header *header = (s_object_header *)&((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)];
     object_datum *object = header->datum;
     long type_mask = 1 << header->object_type;
-    if (type_mask & 0x410) {
+    if (type_mask & (_object_mask_terminal | _object_mask_crate)) {
         if (rigid_body_size != _rigid_body_size_default) {
             bool large = false;
             long model_index = ((s_object_material_definition *)tag_get('obje', object->definition_index))->model.index;
             if (model_index != -1) {
                 long physics_index = ((s_model_definition *)tag_get('hlmt', model_index))->physics_model_index;
                 if (physics_index != -1)
-                    large = havok_utilities_group_test(((s_physics_model_definition *)tag_get('phmo', physics_index))->flags, 1);
+                    large = havok_utilities_group_test(((s_physics_model_definition *)tag_get('phmo', physics_index))->flags, _physics_model_is_expensive_plant_bit);
             }
             group = havok_utilities_rigid_group(large, rigid_body_size);
         }
-    } else if (type_mask & 2) {
+    } else if (type_mask & _object_mask_vehicle) {
         vehicle_definition *definition = (vehicle_definition *)tag_get('vehi', object->definition_index);
-        group = havok_utilities_group_test(definition->flags, 11) ? 16 : 15;
-    } else if (type_mask & 1) {
+        group = havok_utilities_group_test(definition->flags, _vehicle_in_huge_vehicle_physics_group_bit) ? 16 : 15;
+    } else if (type_mask & _object_mask_biped) {
         object = (object_datum *)object_get_and_verify_type(object_index, -1);
-        if (havok_utilities_group_test(object->damage_flags, 2)) {
+        if (havok_utilities_group_test(object->damage_flags, _object_dead_bit)) {
             long program_index = *(long *)((char *)object + ((unit_datum *)object)->unit.motor_state_offset);
             c_motor_program_definition *program = program_index != -1 ? g_program_definition[program_index] : 0;
             bool super_collidable = false;
@@ -1376,12 +1378,12 @@ extern "C" int havok_object_havok_group_estimate(long object_index, long rigid_b
         } else {
             group = 11;
         }
-    } else if ((type_mask & 0x80) || (type_mask & 0x1000)) {
-        group = havok_utilities_group_test(object->physics_flags, 0) ? 10 : 9;
-    } else if (type_mask & 12) {
+    } else if ((type_mask & _object_mask_machine) || (type_mask & _object_mask_giant)) {
+        group = havok_utilities_group_test(object->physics_flags, _object_is_early_mover_bit) ? 10 : 9;
+    } else if (type_mask & _object_mask_item) {
         object = (object_datum *)object_get_and_verify_type(object_index, -1);
         havok_utilities_group_definition *definition = (havok_utilities_group_definition *)tag_get('obje', object->definition_index);
-        if ((type_mask & 8) && ((long)definition->equipment_flags & 2))
+        if ((type_mask & _object_mask_equipment) && ((long)definition->equipment_flags & FLAG(_equipment_gravity_lift_collision_group_bit)))
             group = 8;
         else
             group = (definition->flags >> _item_physics_model_based_collision_filter_bit & 1) | 6;
@@ -1802,7 +1804,7 @@ extern "C" bool calculate_havok_surface_collision(bool accept_negative_surface_c
                         const collision_surface *surface = &((const collision_surface *)bsp->surfaces.address)[index];
                         *result_surface_flags = surface->flags;
                         havok_utilities_bsp3d_get_plane_from_designator(bsp, surface->plane_designator, &plane);
-                        if (surface->flags & 0x20)
+                        if (surface->flags & FLAG(_collision_surface_conveyor_bit))
                             *result_is_conveyor_surface = false;
                         if (accept_negative_surface_collisions || havok_utilities_ray_dot_product3d(&plane.n, result_collision_normal) >= 0.0f)
                             *result_collision_normal = plane.n;

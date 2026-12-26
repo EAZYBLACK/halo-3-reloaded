@@ -40,6 +40,7 @@
 #include "simulation/game_interface/simulation_game_breakable_surfaces.h"
 #include "networking/simulation/simulation_entity_database.h"
 #include "simulation/game_interface/simulation_game_map_variant.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 
 
 
@@ -210,7 +211,9 @@ bool c_simulation_object_refresh_event_definition::apply_game_event(long referen
                 datum_get_typed<s_simulation_gamestate_entity>(data, handle);
             long latch_index = datum->simulation_entity_index;
             if (latch_index != -1)
-                simulation_entity_force_update(latch_index, handle, 54);
+                simulation_entity_force_update(latch_index, handle,
+                    FLAG(_simulation_object_update_position_bit) | FLAG(_simulation_object_update_forward_and_up_bit) |
+                    FLAG(_simulation_object_update_translational_velocity_bit) | FLAG(_simulation_object_update_angular_velocity_bit));
             result = true;
         }
     }

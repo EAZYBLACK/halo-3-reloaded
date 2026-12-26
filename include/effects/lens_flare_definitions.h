@@ -50,6 +50,18 @@ enum
     _lens_flare_animation_synchronized_bit = 0
 };
 
+// bits of s_lens_flare_definition::flags
+enum
+{
+    _lens_flare_sun_bit = 0,
+    _lens_flare_no_occlusion_test_bit,
+    _lens_flare_only_render_in_first_person_bit,
+    _lens_flare_only_render_in_third_person_bit,
+    _lens_flare_fade_in_more_quickly_bit,
+    _lens_flare_fade_out_more_quickly_bit,
+    _lens_flare_scale_by_marker_bit
+};
+
 struct s_lens_flare_definition
 {
     float falloff_angle;

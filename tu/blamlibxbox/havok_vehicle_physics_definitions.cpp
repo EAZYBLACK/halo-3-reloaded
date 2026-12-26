@@ -63,7 +63,7 @@ bool havok_vehicle_physics_get_phantom_aabb(const s_havok_vehicle_physics_defini
     if (physics->phantom_shapes_block.count != 0) {
         s_vehicle_phantom_shape_definition *shapes = (s_vehicle_phantom_shape_definition *)tag_block_get_element_with_size(
             &physics->phantom_shapes_block, 0, sizeof(s_vehicle_phantom_shape_definition));
-        if ((shapes->flags & 1) != 0) {
+        if ((shapes->flags & FLAG(_vehicle_phantom_shape_has_aabb_phantom_bit)) != 0) {
             *aabb = shapes->aabb_phantom_rectangle;
             result = true;
         }

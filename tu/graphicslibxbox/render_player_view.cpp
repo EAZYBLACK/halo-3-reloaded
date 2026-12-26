@@ -389,7 +389,7 @@ void c_rasterizer::setup_targets_albedo(bool unused)
     c_rasterizer::set_viewport(g_rasterizer_last_rectangles.viewport, 0.0f, 1.0f);
     c_rasterizer::set_scissor_rect(&g_rasterizer_last_rectangles.scissor);
     c_rasterizer::clear(clear_target, clear_color, 1.0f, 0);
-    c_rasterizer::clear(2, 0x8080ff, 1.0f, 0);
+    c_rasterizer::clear(_clear_target1, 0x8080ff, 1.0f, 0);
 }
 
 // @address 0x17ee28 rasterizer_setup_render_target_globals_with_exposure
@@ -449,7 +449,7 @@ void c_rasterizer::setup_targets_static_lighting(float exposure, float multiplie
     c_rasterizer::set_viewport(g_rasterizer_last_rectangles.viewport, 0.0f, maximum_z);
     c_rasterizer::set_scissor_rect(&g_rasterizer_last_rectangles.scissor);
     if (clear_targets)
-        c_rasterizer::clear(2, 1, maximum_z, 0);
+        c_rasterizer::clear(_clear_target1, 1, maximum_z, 0);
     rasterizer_setup_render_target_globals_with_exposure(exposure, multiplier, stops, false);
 }
 
@@ -685,13 +685,13 @@ extern "C" c_render_surface *render_texture_slot_get_surface(const c_render_surf
 {
     long flags = slot->m_group_desc.specialization_flags;
     unsigned int value = 0;
-    if (flags & 1)
+    if (flags & _specialization_screen_res)
         value = c_rasterizer::g_screen_resolution;
-    if (flags & 2)
+    if (flags & _specialization_tiled_surface)
         value = (value + (value << 1)) << 1;
-    if (flags & 8)
+    if (flags & _specialization_HDRformat)
         value = value << 2;
-    if (flags & 0x20)
+    if (flags & _specialization_splitscreen_res)
         value = (value << 2) + g_antialiasing_mode;
     return &slot->surfaces[value];
 }
@@ -752,7 +752,7 @@ void c_player_view::render_albedo_decals(bool render_object_decals, bool render_
         g_rasterizer_device->SetPixelShaderConstantF(32, &color.x, 1);
         real_vector4d transform = {0.0f, 0.0f, 1.0f, 1.0f};
         g_rasterizer_device->SetVertexShaderConstantF(228, &transform.x, 1);
-        ::c_object_renderer::render_object_contexts(_entry_point_default, 32);
+        ::c_object_renderer::render_object_contexts(_entry_point_default, FLAG(_render_object_mesh_part_decal_bit));
     }
     if (render_structure_decals) c_decal_system::render_all(c_decal_definition::_pass_post_albedo);
 }
@@ -1223,9 +1223,9 @@ void c_object_renderer::render_static_lighting(long mesh_part_flags)
 // @address 0x18f840 player_view_render_first_person_albedo
 extern "C" void player_view_render_first_person_albedo(c_first_person_view *first_person_view, long view_index)
 {
-    c_object_renderer::render_static_lighting(0x100);
+    c_object_renderer::render_static_lighting(FLAG(_render_object_mesh_part_first_person_squished_bit));
     first_person_view->override_projection(false);
-    c_object_renderer::render_static_lighting(0x200);
+    c_object_renderer::render_static_lighting(FLAG(_render_object_mesh_part_first_person_unsquished_bit));
 }
 
 
@@ -1431,13 +1431,13 @@ extern "C" bool frame_texture_get_source(long frame_texture_index, s_frame_textu
 void c_occlusion_view::render_submit_visibility()
 {
     ::c_structure_renderer::submit_visibility(0);
-    ::c_object_renderer::submit_visibility(6);
+    ::c_object_renderer::submit_visibility(FLAG(_submit_visibility_treat_active_camo_as_opaque) | FLAG(_submit_visibility_ignore_lighting));
 }
 
 inline void c_lightmap_shadows_view::render_submit_visibility()
 {
     ::c_structure_renderer::submit_visibility(0);
-    ::c_object_renderer::submit_visibility(6);
+    ::c_object_renderer::submit_visibility(FLAG(_submit_visibility_treat_active_camo_as_opaque) | FLAG(_submit_visibility_ignore_lighting));
 }
 
 
@@ -1737,7 +1737,7 @@ void c_player_view::create_frame_textures(long player_window_index)
             observer.field_of_view_scale = 1.0f;
             s_dynamic_render_target *target = render_player_view_get_dynamic_target(target_index);
             c_texture_camera_view texture_camera_view;
-            texture_camera_view.set_render_flags((g_render_texture_camera_globals->dynamic_lights ? 0x200 : 0) | 188);
+            texture_camera_view.set_render_flags((g_render_texture_camera_globals->dynamic_lights ? FLAG(c_texture_camera_view::_render_dynamic_lights_bit) : 0) | 188);
             texture_camera_view.set_render_target(target->accumulation_texture, target->albedo_texture, target->normal_texture, -1, (c_rasterizer::e_surface)3);
             texture_camera_view.set_render_target(target->accumulation_surface, target->albedo_surface, target->normal_surface, -1, target->depth_surface);
             texture_camera_view.setup_camera(&observer, -1);
@@ -1893,10 +1893,10 @@ extern "C" void object_renderer_submit_and_render_sky(unsigned int entry_point_t
             }
         }
         else
-            c_object_renderer::render_static_lighting(1);
+            c_object_renderer::render_static_lighting(FLAG(_render_object_mesh_part_lit_bit));
     }
     else
-        c_object_renderer::render_albedo(1);
+        c_object_renderer::render_albedo(FLAG(_render_object_mesh_part_lit_bit));
     c_visible_items::pop_marker();
     c_transparency_renderer::pop_marker();
     render_player_view_object_pop();
@@ -1940,13 +1940,13 @@ void c_player_view::render_first_person()
             if (unit != -1)
                 render_visibility_add_first_person_object_to_items(user, unit, true, true);
         }
-        c_object_renderer::submit_visibility(8);
+        c_object_renderer::submit_visibility(FLAG(_submit_visibility_first_person));
         c_view::begin(&m_first_person_view);
         c_first_person_view *first_person = &m_first_person_view;
         first_person->override_projection(true);
-        c_object_renderer::render_albedo(0x500);
+        c_object_renderer::render_albedo(FLAG(_render_object_mesh_part_first_person_squished_bit) | FLAG(_render_object_mesh_part_cancel_shadows_for_first_person_albedo));
         first_person->override_projection(false);
-        c_object_renderer::render_albedo(0x600);
+        c_object_renderer::render_albedo(FLAG(_render_object_mesh_part_first_person_unsquished_bit) | FLAG(_render_object_mesh_part_cancel_shadows_for_first_person_albedo));
         c_view::end();
         c_visible_items::pop_marker();
         g_render_first_person_active = false;
@@ -2187,7 +2187,9 @@ extern "C" void player_view_submit_distortions(c_player_view *player_view)
         c_player_render_camera_iterator camera_iterator;
         bool special = !c_rasterizer::get_is_tiling_enabled() && camera_iterator.get_window_count() == 1;
         rasterizer_setup_targets_distortion(&bounds, special);
-        rasterizer_occlusion_submit(k_occlusion_query_type_distortion, 6, 0, player_view->player_window_index, player_view_handle_occlusion_callback);
+        rasterizer_occlusion_submit(k_occlusion_query_type_distortion,
+            FLAG(_occlusion_query_rendering_type_conditional_bit) | FLAG(_occlusion_query_dont_cull_geometry), 0, player_view->player_window_index,
+            player_view_handle_occlusion_callback);
         rasterizer_occlusions_get_result(k_occlusion_query_type_distortion, 0, player_view->player_window_index, &occlusion_result, &g_distortion_conditional_rendering_index);
         if (g_distortion_conditional_rendering_index != -1)
             D3DDevice_BeginConditionalRendering(g_rasterizer_device, g_distortion_conditional_rendering_index);
@@ -2282,7 +2284,7 @@ bool c_player_view::render_albedo()
     c_rasterizer::setup_targets_albedo(false);
     if (render_player_view_clear_cooperative_albedo(this))
     {
-        c_rasterizer::clear(1, 0x707070, 1.0f, 0);
+        c_rasterizer::clear(c_rasterizer::_clear_target0, 0x707070, 1.0f, 0);
     }
     c_render_globals::set_skinning_constants_owned(true);
     g_rasterizer_device->m_Pending.m_Mask[0] &= 0xf00000000000007fui64;
@@ -2320,7 +2322,7 @@ bool c_player_view::render_albedo()
     c_rasterizer::set_gprs_allocation((c_rasterizer::e_gpr_allocation)1);
     if (!TEST_BIT(c_render_flags::g_last_window, c_render_flags::_tron_effect_bit))
         render_first_person();
-    c_object_renderer::render_albedo(1);
+    c_object_renderer::render_albedo(FLAG(_render_object_mesh_part_lit_bit));
     c_structure_renderer::render_albedo();
     object_renderer_submit_and_render_sky(0, player_window_index);
     c_rasterizer::disown_vertex_shader_constants(16, 212);
@@ -2431,7 +2433,7 @@ void c_player_view::render_static_lighting()
             set_alpha_blend_mode_cached(11);
             g_use_motion_blur_alpha_blend_mode = true;
         }
-        c_object_renderer::render_static_lighting(1);
+        c_object_renderer::render_static_lighting(FLAG(_render_object_mesh_part_lit_bit));
         structure_renderer_render_static_lighting();
         object_renderer_submit_and_render_sky(1, player_window_index);
         if (g_motion_blur_enabled)
@@ -2530,7 +2532,7 @@ extern "C" void player_view_render_first_person_effects(c_player_view *view, uns
         if (player_index != -1)
             render_visibility_add_first_person_object_to_items(user_index, player_index, true, true);
     }
-    c_object_renderer::submit_visibility(9);
+    c_object_renderer::submit_visibility(FLAG(_submit_visibility_transparents) | FLAG(_submit_visibility_first_person));
 
     if (!render_effects)
     {

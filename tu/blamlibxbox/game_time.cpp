@@ -66,12 +66,12 @@ extern "C" bool game_time_get_paused(void)
         bool paused = game_is_playback() && !game_is_authoritative_playback();
         const bool allowed = campaign && !paused;
         unsigned short flags = game_time_globals->paused_flags;
-        result = flag_test(flags, 1);
-        if (flag_test(flags, 2) || flag_test(flags, 8))
+        result = flag_test(flags, _game_time_pause_debug);
+        if (flag_test(flags, _game_time_pause_debug_menu) || flag_test(flags, _game_time_pause_xbox_guide_ui))
             result = allowed | result;
-        if (flag_test(flags, 3) || flag_test(flags, 4) || flag_test(flags, 5) || flag_test(flags, 6))
+        if (flag_test(flags, _game_time_pause_ui) || flag_test(flags, _game_time_pause_controller0_removal) || flag_test(flags, _game_time_pause_controller1_removal) || flag_test(flags, _game_time_pause_controller2_removal))
             result = allowed | result;
-        if (flag_test(flags, 7))
+        if (flag_test(flags, _game_time_pause_controller3_removal))
             result = allowed | result;
     }
     return result;
@@ -212,7 +212,7 @@ extern "C" void game_time_set_paused(bool paused, long reason)
 extern "C" void game_time_update_paused_flags(void)
 {
     game_time_globals_definition *globals = game_time_globals;
-    if (!globals->initialized || (globals->paused_flags & 1))
+    if (!globals->initialized || (globals->paused_flags & FLAG(_game_time_pause_recursion_lock_internal)))
         return;
     // match: 0x1e6fa0: preserve the original volatile TLS-slot read before setting the pause flags.
     game_globals_storage *game = static_cast<game_globals_storage *volatile &>(game_globals);
@@ -223,7 +223,7 @@ extern "C" void game_time_update_paused_flags(void)
     if (game_time_user_interface_active())
         can_pause = false;
 
-    if (flag_test(globals->paused_flags, 2) && !can_pause)
+    if (flag_test(globals->paused_flags, _game_time_pause_debug_menu) && !can_pause)
         game_time_set_paused(0, _game_time_pause_debug_menu);
 
     const long *pause_reasons = k_game_time_pause_reason_for_controller;
@@ -231,7 +231,7 @@ extern "C" void game_time_update_paused_flags(void)
     do {
         c_controller_interface *controller = &g_controller_globals.controller[controller_index];
         // match: 0x1e6fa0: unsigned-short read keeps the controller flag test an unsigned compare (cmplwi).
-        if (controller_in_use(controller) && !((unsigned short)controller->m_state_flags.m_storage & 1) && can_pause && controller->m_user_index != -1) {
+        if (controller_in_use(controller) && !((unsigned short)controller->m_state_flags.m_storage & FLAG(_attached_bit)) && can_pause && controller->m_user_index != -1) {
             game_time_set_paused(1, pause_reasons[controller_index]);
         } else if (game_time_pause_reason_mask_test(pause_reasons[controller_index])) {
             game_time_set_paused(0, pause_reasons[controller_index]);
@@ -240,9 +240,9 @@ extern "C" void game_time_update_paused_flags(void)
     } while (controller_index != k_no_controller);
 
     if (g_message_globals.m_xbox_guide_active) {
-        if (can_pause && !game_time_pause_reason_test(7))
+        if (can_pause && !game_time_pause_reason_test(_game_time_pause_controller3_removal))
             game_time_set_paused(1, _game_time_pause_controller3_removal);
-    } else if (game_time_pause_reason_test(7)) {
+    } else if (game_time_pause_reason_test(_game_time_pause_controller3_removal)) {
         game_time_set_paused(0, _game_time_pause_controller3_removal);
     }
     game_time_pause_flag_set(0, false);

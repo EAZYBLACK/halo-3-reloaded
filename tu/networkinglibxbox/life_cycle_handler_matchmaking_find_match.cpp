@@ -127,12 +127,12 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_m
 
 void c_life_cycle_state_handler_matchmaking_find_match::update_leaving()
 {
-    if (m_flags.m_storage & 1) {
-        if (m_matchmaking_seeker.get_session_search_stage() == _matchmaking_search_stage_desparation && (m_flags.m_storage & 4) == 0) {
+    if (m_flags.m_storage & FLAG(_matchmaking_find_match_search_started_bit)) {
+        if (m_matchmaking_seeker.get_session_search_stage() == _matchmaking_search_stage_desparation && (m_flags.m_storage & FLAG(_matchmaking_find_match_search_in_desperation_bit)) == 0) {
             m_desperation_start_time = network_time_get();
             m_flags.set(_matchmaking_find_match_search_in_desperation_bit, true);
         }
-        if ((m_flags.m_storage & 4) != 0 && (m_flags.m_storage & 2) == 0) {
+        if ((m_flags.m_storage & FLAG(_matchmaking_find_match_search_in_desperation_bit)) != 0 && (m_flags.m_storage & FLAG(_matchmaking_find_match_joining_remote_session_bit)) == 0) {
             long elapsed_seconds = network_time_since(m_desperation_start_time) / 1000;
             const s_hopper_universal_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration()->get_hopper_configuration();
 
@@ -171,7 +171,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::enter(c_life_cycle_state
 
 static __forceinline void life_cycle_handler_matchmaking_find_match_seeker_search_end(c_matchmaking_seeker *seeker)
 {
-    if (seeker->m_flags.m_storage & 4) {
+    if (seeker->m_flags.m_storage & FLAG(_matchmaking_seeker_online_search_in_progress_bit)) {
         seeker->m_flags.m_storage &= ~FLAG(_matchmaking_seeker_online_search_in_progress_bit);
     }
     session_tracker_globals.session_tracker.release_storage();
@@ -180,7 +180,7 @@ static __forceinline void life_cycle_handler_matchmaking_find_match_seeker_searc
 
 void c_life_cycle_state_handler_matchmaking_find_match::exit(c_life_cycle_state_handler *life_cycle_state_handler)
 {
-    if (m_flags.m_storage & 1) {
+    if (m_flags.m_storage & FLAG(_matchmaking_find_match_search_started_bit)) {
         unsigned long start_time = m_matchmaking_seeker.m_search_start_time;
         c_matchmaking_quality *quality = m_manager->get_matchmaking_quality();
         quality->m_search_time = network_time_since(start_time) / 1000;
@@ -266,7 +266,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_joining()
     c_life_cycle_state_manager *manager = m_manager;
     c_network_session *squad = manager->m_active_squad_session;
     s_network_session_matchmaking_composition composition;
-    if (!(m_flags.m_storage & 1)) {
+    if (!(m_flags.m_storage & FLAG(_matchmaking_find_match_search_started_bit))) {
         network_session_build_matchmaking_composition((c_network_session *)squad, &composition);
         s_matchmaking_seeker_search_start_parameters parameters;
         memset(&parameters, 0, sizeof(parameters));
@@ -275,7 +275,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_joining()
             manager->get_matchmaking_quality());
         m_flags.m_storage |= FLAG(_matchmaking_find_match_search_started_bit);
     }
-    if (m_flags.m_storage & 1) {
+    if (m_flags.m_storage & FLAG(_matchmaking_find_match_search_started_bit)) {
         network_session_build_matchmaking_composition((c_network_session *)squad, &composition);
         if (memcmp(&m_matchmaking_seeker.m_session_properties, &composition.session_properties, sizeof(composition.session_properties)))
             m_matchmaking_seeker.set_session_properties(&composition.session_properties);
@@ -285,8 +285,8 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_joining()
         bool can_join = !life_cycle_handler_matchmaking_find_match_pending_qoses(&m_matchmaking_seeker) ||
             life_cycle_handler_matchmaking_find_match_joinable_count(&m_matchmaking_seeker) >= g_network_configuration.matchmaking_find_match_joinable_session_threshold ||
             network_time_since(search_time) >= g_network_configuration.matchmaking_find_match_join_wait_time_ms;
-        if (stale && !(m_flags.m_storage & 2)) {
-            if (m_matchmaking_seeker.m_flags.m_storage & 4)
+        if (stale && !(m_flags.m_storage & FLAG(_matchmaking_find_match_joining_remote_session_bit))) {
+            if (m_matchmaking_seeker.m_flags.m_storage & FLAG(_matchmaking_seeker_online_search_in_progress_bit))
                 m_matchmaking_seeker.m_flags.m_storage &= ~FLAG(_matchmaking_seeker_online_search_in_progress_bit);
             m_matchmaking_seeker.m_flags.m_storage &= ~FLAG(_matchmaking_seeker_online_search_results_being_tracked_bit);
             session_tracker_globals.session_tracker.clear();

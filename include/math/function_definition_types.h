@@ -5,6 +5,12 @@
 #include "math/periodic_functions.h"
 #include "math/function_definitions.h"
 
+// bits of s_function_definition_internal::m_flags
+enum
+{
+    _function_flag_range_bit = 0
+};
+
 struct s_function_definition_internal {
   unsigned char m_function_type;
   unsigned char m_flags;

@@ -82,6 +82,7 @@
 #include "hs/object_list_inlines.h"
 #include "models/model_material.h"
 #include "effects/effect_deterministic_types.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 
  static __forceinline long hs_flag_list_first(long list, long *iterator) {
     long result = -1;
@@ -312,7 +313,7 @@ void hs_object_create_clone(short object_name_index)
 // 0x2bad20
 void hs_object_destroy_all_type_mask(long type_mask)
 {
-    if (type_mask & 2) {
+    if (type_mask & _object_mask_vehicle) {
         c_data_iterator<player_datum> players;
         players.begin(tls_player_data());
         while (players.next()) {
@@ -378,10 +379,10 @@ extern "C" void hs_object_orient(
             object_set_in_limbo(object_index, false);
             object->object.flags &= ~FLAG(_object_reconnect_to_map_bit);
         }
-        object = (unit_datum *)object_try_and_get_and_verify_type(object_index, 0x1003);
+        object = (unit_datum *)object_try_and_get_and_verify_type(object_index, _object_mask_unit);
         if (object)
         {
-            unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(object_index, 0x1003);
+            unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(object_index, _object_mask_unit);
             long player_index = -1;
             if (unit)
                 player_index = unit->unit.player_index;
@@ -402,7 +403,7 @@ extern "C" void hs_object_orient(
             object->unit.desired_facing_vector = *forward;
             object->unit.desired_aiming_vector = *forward;
             object->unit.desired_looking_vector = *forward;
-            simulation_action_object_update(object_index, 0x10000);
+            simulation_action_object_update(object_index, FLAG(_simulation_unit_update_desired_aiming_vector_bit));
             if (player_index != -1)
             {
                 if (set_position)
@@ -513,7 +514,7 @@ void hs_effect_new_on_ground(long definition_index, long object_index)
         object_get_origin(object_index, &origin);
         collision_result collision;
         s_collision_test_flags flags;
-        flags.collision_flags = _collision_test_environment_flags.collision_flags | 0x20000 | 0x4000;
+        flags.collision_flags = _collision_test_environment_flags.collision_flags | FLAG(_collision_test_try_to_keep_location_valid_bit) | FLAG(_collision_test_ignore_invisible_surfaces_bit);
         flags.object_flags = _collision_test_environment_flags.object_flags;
         if (collision_test_vector(flags, false, &origin, global_down3d, -1, -1, -1, &collision)) {
             real_point3d effect_point;
@@ -610,7 +611,7 @@ extern "C" void hs_object_destroy_folder_internal(int folder_index, s_tag_block 
             continue;
         long bits = 1 << type;
         bool keep = true;
-        long masked = bits & 0x1003;
+        long masked = bits & _object_mask_unit;
         if (masked != 0) {
             long root = hs_library_external_object_get_root_parent(object_index);
             c_data_iterator<player_datum> players;
@@ -626,11 +627,11 @@ extern "C" void hs_object_destroy_folder_internal(int folder_index, s_tag_block 
                     }
                 } while (players.next());
             }
-        } else if ((bits & 4) != 0) {
+        } else if ((bits & _object_mask_weapon) != 0) {
             item_datum *bit2_datum = (item_datum *)object_get(object_index);
             if (bit2_datum->inventory_state != 0 && bit2_datum->inventory_unit_index != -1)
                 keep = false;
-        } else if ((bits & 8) != 0) {
+        } else if ((bits & _object_mask_equipment) != 0) {
             if (((item_datum *)object_get(object_index))->inventory_state != 0)
                 keep = false;
         }
@@ -662,11 +663,11 @@ bool hs_objects_can_see_object(long object_list_index, long target_object_index,
     if (first_index != -1) {
         long iterator = reference_index;
         while (object_index != -1) {
-            if (object_try_and_get_and_verify_type(object_index, 0x1003)) {
+            if (object_try_and_get_and_verify_type(object_index, _object_mask_unit)) {
                 bool can_see = false;
                 if (target_object_index != -1) {
                     real_point3d target_position;
-                    if (object_try_and_get_and_verify_type(target_object_index, 0x1003))
+                    if (object_try_and_get_and_verify_type(target_object_index, _object_mask_unit))
                         unit_get_head_position(target_object_index, &target_position);
                     else
                         target_position = object_get(target_object_index)->bounding_sphere_center;
@@ -715,7 +716,7 @@ bool hs_objects_can_see_flag(long object_list_index, short flag_index, float deg
         long iterator = reference_index;
         scenario *scenario_data = global_scenario;
         while (object_index != -1) {
-            if (object_try_and_get_and_verify_type(object_index, 0x1003)) {
+            if (object_try_and_get_and_verify_type(object_index, _object_mask_unit)) {
                 short flag = flag_index;
                 bool can_see = false;
                 if (flag >= 0 && flag < scenario_data->cutscene_flags.count()) {

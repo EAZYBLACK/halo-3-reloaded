@@ -798,7 +798,7 @@ void effect_detach(long effect_index)
 {
     effect_datum *datum = (effect_datum *)effect_datum_try_and_get(::effect_data, effect_index);
     if (datum) {
-        object_datum *object = (object_datum *)object_try_and_get_and_verify_type(datum->object_index, 0xffffffff);
+        object_datum *object = (object_datum *)object_try_and_get_and_verify_type(datum->object_index, _object_mask_all);
         if (object) {
             object_attachment *attachments = (object_attachment *)((char *)object + object->attachments.offset);
             int count = object->attachments.size / sizeof(object_attachment);
@@ -1698,7 +1698,7 @@ bool effect_update_object(long effect_index)
     effect->flags.set(_effect_pinged_bit, false);
     if (!effect->flags.test(_effect_deleted_bit)) {
         if (effect->object_index != -1) {
-            if (!object_try_and_get_and_verify_type(effect->object_index, 0xffffffff)) {
+            if (!object_try_and_get_and_verify_type(effect->object_index, _object_mask_all)) {
                 effect_destroy(effect_index, false);
                 effect = 0;
             }
@@ -1714,7 +1714,7 @@ bool effect_update_object(long effect_index)
                     parent_index = object_get(parent_index)->parent_object_index;
                 }
                 bool visible = false;
-                if ((object_header_get(root_object_index)->flags & 1) != 0 && !object_is_hidden(object_index))
+                if ((object_header_get(root_object_index)->flags & FLAG(_object_header_active_bit)) != 0 && !object_is_hidden(object_index))
                     visible = true;
                 if (visible) {
                     bool first_deterministic = true;
@@ -2129,7 +2129,7 @@ bool s_screen_effect_datum::update_position()
 {
     bool result = true;
     if (position_type == 1) {
-        result = object_try_and_get_and_verify_type(position.attached_to_object.object_index, 0xffffffff) != 0;
+        result = object_try_and_get_and_verify_type(position.attached_to_object.object_index, _object_mask_all) != 0;
         if (result)
             matrix4x3_transform_point(
                 object_get_node_matrix(position.attached_to_object.object_index, position.attached_to_object.node_index),
@@ -2387,7 +2387,9 @@ extern "C" void effect_update_particle_system(c_particle_system *particle_system
                                 particle->m_flags &= ~FLAG(c_particle_location::_location_ever_pulsed_bit);
                             } while (particle_index != -1);
                         }
-                        particle_system->m_flags = (particle_system->m_flags & 0xFF8D) | 0x70;
+                        particle_system->m_flags = (particle_system->m_flags & 0xFF8D) |
+                            (FLAG(c_particle_system::_system_should_pulse_bit) | FLAG(c_particle_system::_system_should_frame_advance_bit) |
+                            FLAG(c_particle_system::_system_should_render_bit));
                     }
                 }
                 effect_update_particle_locations(effect, (c_particle_system *)particle_system, (const real_matrix4x3 *)matrix);
@@ -2523,7 +2525,7 @@ extern "C" void effect_get_part_to_world(
         effect_get_node_matrix(effect, (short)node_index, &node_matrix);
         matrix4x3_multiply(&node_matrix, part_to_world, part_to_world);
     }
-    if (part_definition->flags & 1) {
+    if (part_definition->flags & FLAG(_effect_part_definition_world_down_bit)) {
         part_to_world->forward = *global_down3d;
         part_to_world->up = *global_forward3d;
     }
@@ -2550,7 +2552,12 @@ extern "C" long light_volume_system_create(unsigned char priority, c_tag_index d
         profile->m_camera_mode = camera_mode;
         profile->m_first_person_user_mask = -1;
         profile->m_lod = 0;
-        profile->m_flags = (profile->m_flags & ~15) | 7;
+        profile->m_flags = (profile->m_flags & ~(FLAG(c_light_volume_system::_light_volume_system_should_live_bit) |
+            FLAG(c_light_volume_system::_light_volume_system_should_frame_advance_bit) |
+            FLAG(c_light_volume_system::_light_volume_system_should_render_bit) |
+            FLAG(c_light_volume_system::_light_volume_system_ever_frame_advanced_bit))) |
+            (FLAG(c_light_volume_system::_light_volume_system_should_live_bit) |
+            FLAG(c_light_volume_system::_light_volume_system_should_frame_advance_bit) | FLAG(c_light_volume_system::_light_volume_system_should_render_bit));
         g_light_volume_system_last_allocation_succeeded[priority] = true;
     } else {
         g_light_volume_system_last_allocation_succeeded[priority] = false;
@@ -2939,7 +2946,7 @@ void event_create_particle_system(const s_effect_message *message)
         else system->m_flags &= ~FLAG(c_particle_system::_system_attached_to_camera_bit);
         if ((bool)(_rotl(message->m_flags, 32 - s_effect_message::_weather_bit) & 1)) system->m_flags |= FLAG(c_particle_system::_system_is_weather_bit);
         else system->m_flags &= ~FLAG(c_particle_system::_system_is_weather_bit);
-        if (message->m_flags & 2) system->m_flags |= FLAG(c_particle_system::_system_die_when_orphaned_bit);
+        if (message->m_flags & FLAG(s_effect_message::_particles_die_when_orphaned_bit)) system->m_flags |= FLAG(c_particle_system::_system_die_when_orphaned_bit);
         s_effect_message::x_last_referenced_particle_system_index = system_index;
     } else s_effect_message::x_last_referenced_particle_system_index = -1;
 
@@ -3080,7 +3087,7 @@ void effects_initialize_for_new_structure_bsp(unsigned long activating_structure
     while (index != -1) {
         effect_datum *effect = datum_get<effect_datum>(::effect_data, index);
         if (effect->object_index != -1) {
-            object_datum *object = (object_datum *)object_try_and_get_and_verify_type(effect->object_index, 0xffffffff);
+            object_datum *object = (object_datum *)object_try_and_get_and_verify_type(effect->object_index, _object_mask_all);
             if (!object) {
                 effect->object_index = -1;
                 location_invalidate(&effect->location);
@@ -3594,7 +3601,7 @@ void effect_update_lighting_samples(const effect_datum *effect)
         s_geometry_sample *sample = &lightprobe->m_geometry_sample;
         const s_effect_lightprobe_slot *slot =
             datum_get<s_effect_lightprobe_slot>(g_effect_lightprobe_slot_data, effect->lightprobe_index);
-        bool object_valid = slot->object_index != -1 && object_try_and_get_and_verify_type(slot->object_index, 0xffffffff);
+        bool object_valid = slot->object_index != -1 && object_try_and_get_and_verify_type(slot->object_index, _object_mask_all);
         bool sampled = lightprobe->flags.test(s_effect_lightprobe::_valid_bit) && !object_valid;
         if (!sampled && object_valid && !definition->flags.test(_effect_force_use_own_lightprobe_bit))
         {
@@ -3657,7 +3664,7 @@ static __forceinline bool effects_get_weather_occlusion_obb(const render_camera 
 }
 static __forceinline unsigned char effects_system_test_render_flag(unsigned short value)
 {
-    unsigned char result = (value >> 2) & 1;
+    unsigned char result = (value >> c_beam_system::_beam_system_should_render_bit) & 1;
     return result;
 }
 // @address 0x189620 ?submit_all@c_contrail_system@@SAXJJ@Z
@@ -4999,7 +5006,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                 location_invalidate(&effect->location);
                 effect->flags.set(_effect_attached_to_camera_bit, effects_creation_flag_test(creation_data, _effect_creation_create_attached_to_camera_bit));
                 effect->flags.set(_effect_weather_bit, effects_creation_flag_test(creation_data, _effect_creation_create_weather_bit));
-                effect->flags.set(_effect_do_not_make_sounds_bit, creation_data->overload_behavior_flags & 1);
+                effect->flags.set(_effect_do_not_make_sounds_bit, creation_data->overload_behavior_flags & FLAG(_effect_overload_behavior_do_not_create_sounds_bit));
                 if (game_is_multiplayer() && object_definition)
                     effect->flags.set(_effect_does_not_spawn_objects_bit, (object_definition->flags >> _object_effects_do_not_spawn_objects_in_multiplayer_bit) & 1);
                 if (effects_creation_flag_test(creation_data, _effect_creation_create_attached_bit)) {
@@ -5313,7 +5320,7 @@ void handle_effect_render_message(s_effect_message *message, long user_param)
             {
                 ::c_particle_location *location = datum_get<c_particle_location>(g_particle_location_data_array, location_index);
                 location->set_matrix(&message->m_add_particle_system_location.m_matrix);
-                location->set_first_person((message->m_flags & 1) != 0);
+                location->set_first_person((message->m_flags & FLAG(s_effect_message::_first_person_bit)) != 0);
             }
         }
         break;
@@ -5388,7 +5395,7 @@ void handle_effect_render_message(s_effect_message *message, long user_param)
                 {
                     c_beam_location *location =
                         datum_get<c_beam_location>(g_beam_location_data, location_index);
-                    location->set_first_person((message->m_flags & 1) != 0);
+                    location->set_first_person((message->m_flags & FLAG(s_effect_message::_first_person_bit)) != 0);
                 }
             }
         }
@@ -5643,7 +5650,7 @@ void event_generate_part(long effect_index, long event_datum_index, unsigned cha
                 if (effects_part_test_flag(part_definition, _effect_part_definition_inherit_parent_variant_bit))
                 {
                     long object_index = effect->object_index;
-                    if (object_try_and_get_and_verify_type(object_index, 0xffffffff))
+                    if (object_try_and_get_and_verify_type(object_index, _object_mask_all))
                     {
                         const object_datum *object = object_get(object_index);
                         signed char variant_index = object->variant_index;

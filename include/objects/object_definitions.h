@@ -57,6 +57,13 @@ enum e_object_definition_flags
     _object_damage_not_blocked_by_obstructions_bit
 };
 
+// bits of _object_definition::secondary_flags
+enum e_object_definition_secondary_flags
+{
+    _object_does_not_affect_projectile_aiming_bit = 0,
+    k_object_definition_secondary_flags_count
+};
+
 struct _object_definition
 {
     short type;

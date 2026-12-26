@@ -544,7 +544,7 @@ e_motor_program biped_leap_move(long biped_index, class c_motor_request *)
         matrix4x3_multiply(&world, &orientation_matrix, &product);
         vector_from_points3d(&product.position, &state->world_destination_matrix.position, &offset);
         float distance = normalize3d(&offset);
-        if ((move_output.flags & 1) == 0)
+        if ((move_output.flags & FLAG(s_character_physics_move_output_datum::_no_contact_with_ground_bit)) == 0)
         {
             if (distance < max_distance &&
                 ((*unit->biped.physics.get_mode_ground()->get_ground_plane()).i * product.up.i +
@@ -691,7 +691,7 @@ bool biped_leap_update(long object_index, s_animation_control_data *animation_co
         motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
         if (settings.interpolation_time > g_leap_interpolation_limit)
             settings.interpolation_time = g_leap_interpolation_limit;
-        result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
+        result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, _motor_resource_mask_state, control.state_is_urgent)) | result;
     }
     return result;
 }
@@ -777,7 +777,7 @@ bool biped_leap_update_turning(long object_index, s_animation_control_data *)
     float sine = (float)sin(turn_angle);
     if (clockwise)
         sine = -sine;
-    bool rotate_about_up = (definition->physics.flags & 8) != 0;
+    bool rotate_about_up = (definition->physics.flags & FLAG(s_character_physics_definition::_climb_any_surface_bit)) != 0;
     float crossing;
     if (rotate_about_up) {
         rotate_vector_about_axis(&forward, &biped->object.up, sine, cosine);

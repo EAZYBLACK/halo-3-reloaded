@@ -60,9 +60,9 @@ struct s_vehicle_vtol_definition {
 };
 static __forceinline bool vehicle_type_vtol_driven_by_ai(long object_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(object_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(object_index, _object_mask_unit);
     if (unit->unit.motion_control_unit_index != -1)
-        unit = (unit_datum *)object_get_and_verify_type(unit->unit.motion_control_unit_index, 8195);
+        unit = (unit_datum *)object_get_and_verify_type(unit->unit.motion_control_unit_index, _object_mask_unit);
     return unit->unit.actor_index != -1;
 }
 static __forceinline float vehicle_type_vtol_desired_acceleration(float velocity, float minimum, float maximum, float distance)
@@ -77,7 +77,7 @@ static __forceinline float vehicle_type_vtol_desired_acceleration(float velocity
 // match: 0x38b8a0: without restrict the *throttle store forces a second datum-table walk reloading vehicle instead of reusing r11
 void c_vehicle_type_vtol::compute_throttle(long vehicle_index, real_vector3d *__restrict throttle)
 {
-    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const s_vehicle_vtol_definition *definition = (const s_vehicle_vtol_definition *)
         TAG_GET('vehi', vehicle_definition, vehicle->object.definition_index)->vtol.address;
     *throttle = vehicle->unit.throttle;
@@ -126,7 +126,7 @@ static const float k_vehicle_type_vtol_turn_max_velocity = FLT_MAX;
 // @address 0x38c948 vehicle_type_vtol_calculate_lift_turn_acceleration
 extern "C" float vehicle_type_vtol_calculate_lift_turn_acceleration(long vehicle_index, const s_havok_vehicle_physics_instance *instance)
 {
-    vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+    vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const s_vehicle_vtol_definition *definition = (const s_vehicle_vtol_definition *)
         TAG_GET('vehi', vehicle_definition, unit->object.definition_index)->vtol.address;
     real_vector3d linear_velocity, angular_velocity;
@@ -166,7 +166,7 @@ extern "C" float vehicle_type_vtol_calculate_lift_turn_acceleration(long vehicle
 
 void c_vehicle_type_vtol::update_rotor_damping(long vehicle_index)
 {
-    vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+    vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const s_vehicle_vtol_definition *definition = (const s_vehicle_vtol_definition *)
         TAG_GET('vehi', vehicle_definition, unit->object.definition_index)->vtol.address;
     if (unit->object.parent_object_index == -1) {
@@ -336,7 +336,7 @@ void c_vehicle_type_vtol::update_lift_vector(long vehicle_index, const s_havok_v
     const real_vector3d *throttle, float desired_acceleration_k, long marker_name, real_vector3d *lift_vector, real_point3d *lift_origin,
     real_euler_angles2d *angles, real_euler_angles2d *render_angles, real_vector2d *velocity, real_vector2d *render_velocity, float *effect_scale)
 {
-    vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+    vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const s_vehicle_vtol_definition *definition = (const s_vehicle_vtol_definition *)
         TAG_GET('vehi', vehicle_definition, unit->object.definition_index)->vtol.address;
     *lift_origin = instance->world_center_of_mass;
@@ -453,7 +453,7 @@ static __forceinline void vehicle_type_vtol_apply_upright_torque(
 // @address 0x38ba38 ?update_physics@c_vehicle_type_vtol@@QAAXJPAUs_havok_vehicle_physics_instance@@@Z
 void c_vehicle_type_vtol::update_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance)
 {
-    vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+    vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const s_vehicle_vtol_definition *definition = (const s_vehicle_vtol_definition *)
         TAG_GET('vehi', vehicle_definition, unit->object.definition_index)->vtol.address;
     real_vector3d torque = *global_zero_vector3d;

@@ -89,13 +89,13 @@ void scenario_interpolators_frame_update(float delta)
     {
         s_scenario_interpolator_state *state = &scenario_interpolators_globals_get()->states[index];
         s_scenario_interpolator *definition = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, index, s_scenario_interpolator);
-        if (state->flags & 1)
+        if (state->flags & FLAG(_scenario_interpolator_state_active_bit))
         {
             float value = 0.0f;
             if (state->end_time > state->start_time)
             {
                 float fraction = SCENARIO_INTERPOLATORS_PIN_LOW((now - state->start_time) / (state->end_time - state->start_time), 0.0f);
-                if (state->flags & 2)
+                if (state->flags & FLAG(_scenario_interpolator_state_smooth_bit))
                     fraction = scenario_interpolator_time_fraction_smooth(fraction);
                 else
                     fraction = SCENARIO_INTERPOLATORS_PIN(fraction, 0.0f, 1.0f);
@@ -113,7 +113,8 @@ void scenario_interpolators_frame_update(float delta)
     {
         s_scenario_interpolator_state *state = &scenario_interpolators_globals_get()->states[index];
         s_scenario_interpolator *definition = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, index, s_scenario_interpolator);
-        if ((state->flags & 1) && definition->runtime_accelerator_interpolator_index >= 0 && definition->runtime_accelerator_interpolator_index < global_scenario->interpolators.count)
+        if ((state->flags & FLAG(_scenario_interpolator_state_active_bit)) && definition->runtime_accelerator_interpolator_index >= 0 &&
+            definition->runtime_accelerator_interpolator_index < global_scenario->interpolators.count)
         {
             s_scenario_interpolator_state *source = &scenario_interpolators_globals_get()->states[definition->runtime_accelerator_interpolator_index];
             s_scenario_interpolator *source_definition =
@@ -271,7 +272,7 @@ float hs_interpolator_evaluate_at_time_fraction(long name_id, float time_fractio
     if (state)
     {
         float fraction = time_fraction_in;
-        if (state->flags & 2)
+        if (state->flags & FLAG(_scenario_interpolator_state_smooth_bit))
             fraction = scenario_interpolator_time_fraction_smooth(fraction);
         else
             fraction = SCENARIO_INTERPOLATORS_PIN(fraction, 0.0f, 1.0f);
@@ -293,7 +294,7 @@ float hs_interpolator_evaluate_at_time(long name_id, float time_in, bool use_fun
         if (state->end_time > state->start_time)
         {
             float fraction = SCENARIO_INTERPOLATORS_PIN_LOW((time_in - state->start_time) / (state->end_time - state->start_time), 0.0f);
-            if (state->flags & 2)
+            if (state->flags & FLAG(_scenario_interpolator_state_smooth_bit))
                 fraction = scenario_interpolator_time_fraction_smooth(fraction);
             else
                 fraction = SCENARIO_INTERPOLATORS_PIN(fraction, 0.0f, 1.0f);
@@ -317,7 +318,7 @@ float hs_interpolator_evaluate_at_time_delta(long name_id, float time_delta, boo
         {
             float now = state->time_current + time_delta;
             float fraction = SCENARIO_INTERPOLATORS_PIN_LOW((now - state->start_time) / (state->end_time - state->start_time), 0.0f);
-            if (state->flags & 2)
+            if (state->flags & FLAG(_scenario_interpolator_state_smooth_bit))
                 fraction = scenario_interpolator_time_fraction_smooth(fraction);
             else
                 fraction = SCENARIO_INTERPOLATORS_PIN(fraction, 0.0f, 1.0f);

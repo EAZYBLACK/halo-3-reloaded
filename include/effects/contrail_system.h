@@ -4,6 +4,7 @@
 #include "memory/data_types.h"
 #include "effects/effect_array_globals.h"
 #include "math/matrix_math_types.h"
+#include "cseries/cseries.h"
 
 enum e_effect_pass
 {
@@ -58,7 +59,7 @@ public:
     static void submit_all(long user_index, long pass);
     __forceinline bool get_should_pulse() const { return (bool)((m_flags >> _contrail_system_should_pulse_bit) & 1); }
     __forceinline bool get_should_frame_advance() const { return (bool)((m_flags >> _contrail_system_should_frame_advance_bit) & 1); }
-    __forceinline bool get_should_live() const { return (m_flags & 1) != 0; }
+    __forceinline bool get_should_live() const { return (m_flags & FLAG(_contrail_system_should_live_bit)) != 0; }
     __forceinline void set_flag(unsigned short mask, bool value) { if (value) m_flags |= mask; else m_flags &= ~mask; }
 };
 typedef char contrail_system_size[(sizeof(c_contrail_system) == 0x30) ? 1 : -1];

@@ -24,7 +24,7 @@
 e_life_cycle_state_transition_type c_life_cycle_state_handler_joining::update_for_state_transition()
 {
     e_life_cycle_state_transition_type transition = _life_cycle_state_transition_unchanged;
-    if ((m_flags & 1) != 0)
+    if ((m_flags & FLAG(_joining_can_exit_bit)) != 0)
     {
         c_life_cycle_state_manager *manager = m_manager;
         if (m_previous_state == _life_cycle_state_post_match)
@@ -118,7 +118,7 @@ void c_life_cycle_state_handler_joining::enter(c_life_cycle_state_handler *from_
 e_life_cycle_state_transition_type c_life_cycle_state_handler_leaving::update_for_state_transition()
 {
     e_life_cycle_state_transition_type transition = _life_cycle_state_transition_unchanged;
-    if ((m_flags & 1) != 0)
+    if ((m_flags & FLAG(_leaving_ready_for_state_transition)) != 0)
     {
         c_life_cycle_state_manager *manager = get_manager();
         if (m_leave_and_disconnect != 0)
@@ -135,7 +135,7 @@ void c_life_cycle_state_handler_joining::update()
 {
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *active_squad_session = manager->m_active_squad_session;
-    if ((m_flags & 1) == 0)
+    if ((m_flags & FLAG(_joining_can_exit_bit)) == 0)
     {
         bool complete = true;
         if (active_squad_session->leaving_session())

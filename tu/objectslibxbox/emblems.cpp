@@ -50,7 +50,7 @@ static __forceinline bool emblems_test(const unsigned char *flags, long bit) {
 // match: 0x37d188: __restrict keeps r9/r10 with flags lbz between ld and std to g_user_interface_emblem_info; without it regs recolor r10/r11 and std hoists above lbz
 bool emblem_set_render_constants_from_user_interface(const s_emblem_info *__restrict info) {
     g_user_interface_emblem_info = *info;
-    bool background = !emblems_test(&info->emblem_info_flags, 0);
+    bool background = !emblems_test(&info->emblem_info_flags, _emblem_info_flag_alternate_foreground_channel_off);
     bool primary = emblems_test(&info->emblem_info_flags, 1);
     bool secondary = emblems_test(&info->emblem_info_flags, 2);
     fRGBA color;

@@ -6,6 +6,14 @@
 #include "math/real_math_types.h"
 #include "ai/ai_point3d.h"
 
+enum e_atom_channel
+{
+    _atom_channel_movement = 0,
+    _atom_channel_action,
+    _atom_channel_dialogue,
+    k_atom_channel_count
+};
+
 // Command-script atoms (ai\cl_engine.cpp): a command script runs up to three atoms at once, one per channel;
 // each channel has the command it was given (cs_command) and its running state (s_atom_control). Every atom's
 // start/update/end callback takes both.

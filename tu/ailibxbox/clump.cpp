@@ -614,7 +614,7 @@ extern "C" short group_state_searching_next_state(c_clump_behavior_state *group,
 {
     short result = -1;
     if (cumulative_state_array[3] == 0.0f)
-        result = group->flags & 1;
+        result = group->flags & FLAG(_group_behavior_combat_started_bit);
     return result;
 }
 
@@ -628,7 +628,7 @@ extern "C" short group_state_attacking_next_state(c_clump_behavior_state *group,
 {
     short result = -1;
     if (cumulative_state_array[3] == 0.0f)
-        result = group->flags & 1;
+        result = group->flags & FLAG(_group_behavior_combat_started_bit);
     else if (cumulative_state_array[6] == 0.0f)
         result = 2;
     return result;
@@ -1362,7 +1362,7 @@ void clump_perception_update(long clump_index)
         else
             count++;
     }
-    iterator.begin(0x182b, 0);
+    iterator.begin(_object_mask_mover | _object_mask_equipment | _object_mask_projectile, 0);
     while (iterator.next())
     {
         object_datum *object = iterator.get_datum();
@@ -1818,7 +1818,7 @@ void clump_update_behavior_state(long clump_index)
             totals[i] = totals[i] / (float)clump->num_members;
         }
     }
-    if (!(clump->behavior_state.flags & 1) && totals[7] > 0.0f && !all_flagged) clump->behavior_state.flags |= FLAG(_group_behavior_combat_started_bit);
+    if (!(clump->behavior_state.flags & FLAG(_group_behavior_combat_started_bit)) && totals[7] > 0.0f && !all_flagged) clump->behavior_state.flags |= FLAG(_group_behavior_combat_started_bit);
     c_clump_behavior_state *group = &clump->behavior_state;
     short state = group_state_update(group, counts, totals);
     if (state != -1 && state != group->current_state) {

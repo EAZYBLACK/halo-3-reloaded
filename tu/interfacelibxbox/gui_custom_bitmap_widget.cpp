@@ -34,6 +34,7 @@
 #include "rasterizer/rasterizer_textures_cache.h"
 #include "interface/gui_custom_bitmap_storage_item.h"
 #include "cseries/cseries.h"
+#include "interface/list_widget_definition.h"
 
 union s_gui_custom_bitmap_widget_load_task
 {
@@ -118,7 +119,7 @@ bool c_gui_custom_bitmap_widget::get_dimensions(long *out_width, long *__restric
 {
     bool result = false;
     s_runtime_core_widget_definition *bounds = get_core_definition();
-    if ((bounds->flags & 8) == 0)
+    if ((bounds->flags & FLAG(s_list_widget_definition::_submenu_list_bit)) == 0)
     {
         int width_value = (int)(bounds->authored_bounds.x1 - bounds->authored_bounds.x0);
         int height_value = (int)(bounds->authored_bounds.y1 - bounds->authored_bounds.y0);

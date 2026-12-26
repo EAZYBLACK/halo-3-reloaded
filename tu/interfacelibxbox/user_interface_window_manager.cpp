@@ -760,7 +760,7 @@ extern "C" void window_manager_update_fade(c_window_manager *state, unsigned lon
                 ? global_game_globals->sound_globals.begin()
                 : 0;
             sound_classes *definition = TAG_GET('sncl', sound_classes, sound_globals->sound_classes_reference.index);
-            if (!(definition->classes[class_index].external_flags & 1))
+            if (!(definition->classes[class_index].external_flags & FLAG(_sound_class_plays_during_pause_bit)))
                 sound_class_set_gain_by_index(class_index, real_gain_to_decibels(gain), k_window_manager_sound_class_fade_time, _sound_class_gain_modifier_ui_fade);
         }
     }
@@ -1061,7 +1061,7 @@ extern "C" void window_manager_add_widgets_to_render_list_recursive(const rectan
 }
 static __forceinline bool window_manager_bink_blocks_rendering()
 {
-    return bink_globals.initialized && (bink_globals.playback_flags & 8) != 0;
+    return bink_globals.initialized && (bink_globals.playback_flags & FLAG(_bink_playback_dont_render_ui_bit)) != 0;
 }
 static __forceinline s_window_manager_screen_render_data *window_manager_screen_get_render_state(c_gui_screen_widget *screen)
 {

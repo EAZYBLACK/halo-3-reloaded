@@ -322,7 +322,7 @@ extern "C" void beam_system_submit(c_beam_system *system, long first_person_user
         for (long location_index = system->m_first_location_index; location_index != -1; )
         {
             c_beam_location *location = c_beam_location::get(location_index);
-            if (first_person == (location->m_flags & 1))
+            if (first_person == (location->m_flags & FLAG(c_beam_location::_first_person_bit)))
             {
                 for (long volume_index = location->m_first_beam_index; volume_index != -1; )
                 {
@@ -391,7 +391,7 @@ extern "C" long beam_location_create(unsigned char priority, unsigned long paren
         location->m_origin = matrix->position;
         location->m_direction = matrix->forward;
         c_beam_system *system = c_beam_system::get(parent_index);
-        c_beam_system_definition *block = TAG_GET('ltvl', c_beam_system_definition, system->m_definition_index);
+        c_beam_system_definition *block = TAG_GET('beam', c_beam_system_definition, system->m_definition_index);
         c_beam *previous = 0;
         for (long definition_index = 0; definition_index < block->m_beams.count; definition_index++)
         {

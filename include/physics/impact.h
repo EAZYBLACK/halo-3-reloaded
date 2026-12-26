@@ -8,6 +8,14 @@
 
 class c_impact {                                 /* 180 bytes */
 public:
+    // bits of c_impact::m_flags
+    enum e_flags
+    {
+        _flag_active_bit = 0,
+        _flag_havok_component_b_is_dominant_bit,
+        k_flag_count
+    };
+
     enum e_type { _type_friction,_type_contact,_type_constraint,_type_water };
     struct s_contact_description;
     bool includes_point(const s_contact_description *contact_description, bool spatial_check);

@@ -257,7 +257,7 @@ static __forceinline unsigned long user_interface_controller_get_ban_flags(e_con
 {
   s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
   unsigned long result = 0;
-  if (controller->flags & 1)
+  if (controller->flags & FLAG(_network_banhammer_controller_valid_bit))
     result = controller->ban_flags | g_network_banhammer_globals.machine_ban_flags;
   return result;
 }
@@ -686,7 +686,7 @@ static __forceinline unsigned long user_interface_controller_cheats(e_controller
 {
   unsigned long result = 0;
   s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[index];
-  if (controller->flags & 1)
+  if (controller->flags & FLAG(_network_banhammer_controller_valid_bit))
     result = g_network_banhammer_globals.controller_data[index].cheat_flags | g_network_banhammer_globals.machine_cheat_flags;
   return result;
 }
@@ -694,7 +694,7 @@ static __forceinline long user_interface_controller_repeated_play(e_controller_i
 {
   long result = 0;
   s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[index];
-  if (controller->flags & 1)
+  if (controller->flags & FLAG(_network_banhammer_controller_valid_bit))
     result = controller->repeated_play_coefficient;
   return result;
 }
@@ -702,7 +702,7 @@ static __forceinline bool user_interface_controller_growth_banned(e_controller_i
 {
   bool result = 0;
   s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[index];
-  if (controller->flags & 1)
+  if (controller->flags & FLAG(_network_banhammer_controller_valid_bit))
     result = (controller->flags >> _network_banhammer_controller_experience_growth_banned_bit) & 1;
   return result;
 }

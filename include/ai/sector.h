@@ -7,6 +7,7 @@
 #include "ai/sector_ref.h"
 #include "math/real_math_globals.h"
 #include "tag_files/tag_groups.h"
+#include "ai/path_types.h"
 
 // Functions defined in tu/ailibxbox/sector.cpp.
 
@@ -41,7 +42,7 @@ static __forceinline pathfinding_sector *pathfinding_get_sector(const pathfindin
 
 static __forceinline void get_sector_normal(const pathfinding_sector *sector, real_vector3d *normal, bool treat_steps_as_floor)
 {
-    if (treat_steps_as_floor && (sector->flags & 0x1000))
+    if (treat_steps_as_floor && (sector->flags & FLAG(_sector_step)))
         *normal = *global_up3d;
     else
         get_sector_flags_normal(sector->flags, normal);

@@ -660,7 +660,7 @@ extern "C" bool rasterizer_dump_display_to_dds(const char *file_name, bool downs
         s_file_reference file;
         union { unsigned long error; unsigned short swapped; } scratch;
         scratch.error = 0;
-        if (file_reference_create_from_path(&file, file_name, false) && ::file_create(&file) && file_open(&file, 2, &scratch.error))
+        if (file_reference_create_from_path(&file, file_name, false) && ::file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &scratch.error))
         {
             c_render_surface *render_surface = rasterizer_xenon_main_get_render_surface((c_rasterizer::e_surface)1);
             D3DTexture *texture = rasterizer_xenon_main_get_d3d_texture(render_surface);
@@ -1117,7 +1117,7 @@ static void rasterizer_tag_shell_surfaces()
         if (!group.surfaces || !group.m_count_specializations)
             continue;
         c_render_surface *view = group.get_specialized_surface((c_rasterizer::e_surface)role);
-        const int views = (group.m_group_desc.specialization_flags & 8) ? 4 : 1;
+        const int views = (group.m_group_desc.specialization_flags & _specialization_HDRformat) ? 4 : 1;
         view -= (view - group.surfaces) % views;
         if (view < group.surfaces || view - group.surfaces + views > group.m_count_specializations)
             continue;

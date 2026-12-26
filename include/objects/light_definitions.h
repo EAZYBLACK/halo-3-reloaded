@@ -10,6 +10,19 @@ struct light_function {
     char spare_before_function[8];
     c_function_definition function;
 };
+// bits of light_definition::flags
+enum
+{
+    _light_definition_shadow_casting_bit = 1,
+    _light_definition_render_first_person_only_bit,
+    _light_definition_render_third_person_only_bit,
+    _light_definition_dont_render_splitscreen_bit,
+    _light_definition_render_in_multiplayer_override_bit = 6,
+    _light_definition_move_to_camera_in_first_person_bit,
+    _light_definition_never_priority_cull_bit,
+    _light_definition_affected_by_can_use_flashlights_bit
+};
+
 struct light_definition {
     unsigned long flags;
     short geometry_type;

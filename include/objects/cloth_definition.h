@@ -15,6 +15,14 @@ struct s_cloth_attachment_edge {
     short vertex_index_b;
     float rest_length;
 };
+// bits of cloth_definition::flags
+enum cloth_flags
+{
+    _cloth_doesnt_use_wind_bit = 0,
+    _cloth_uses_grid_attach_top,
+    k_number_of_cloth_flags
+};
+
 struct cloth_definition {
     long flags;
     long marker_attach_name;

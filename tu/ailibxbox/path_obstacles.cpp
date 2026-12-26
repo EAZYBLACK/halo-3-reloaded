@@ -161,7 +161,7 @@ void obstacle_profile_set_actor(long actor_index, union real_point3d const *dest
         {
             float dot = dot_product3d(&profile->movement_direction, facing_direction);
             profile->facing_direction = *facing_direction;
-            if (actor->flags & 2)
+            if (actor->flags & FLAG(_actor_control_moving_forced_by_aiming_bit))
             {
                 profile->moving_along_facing = dot > 0.95f;
                 profile->broadly_moving_along_facing = dot > 0.8660254f;
@@ -175,11 +175,11 @@ void obstacle_profile_set_actor(long actor_index, union real_point3d const *dest
         profile->in_vehicle = actor->root_vehicle_index != -1;
         if (profile->movement)
         {
-            if (profile->flags & 1)
+            if (profile->flags & FLAG(_obstacle_ignore_bit))
                 profile->ignore_size = profile->movement->ignore_size;
-            if (profile->flags & 4)
+            if (profile->flags & FLAG(_obstacle_smashable_bit))
                 profile->swipable_size = profile->movement->swipable_size;
-            if (profile->flags & 2)
+            if (profile->flags & FLAG(_obstacle_leapable_bit))
             {
                 profile->leapable_size_min = profile->movement->leapable_size_min;
                 profile->leapable_size_max = profile->movement->leapable_size_max;
@@ -196,9 +196,9 @@ bool obstacles_add_disc(obstacles *list, long object_index, short flags, const r
         return false;
     obstacle_disc *entry = &list->discs[count];
     list->disc_count = count + 1;
-    if (flags & 1)
+    if (flags & FLAG(_disc_optional_bit))
         list->disc_optional_count++;
-    if (flags & 8)
+    if (flags & FLAG(_disc_destroyable_bit))
         list->high_threshold_disc_count++;
     entry->flags = flags;
     entry->object_index = object_index;
@@ -476,17 +476,17 @@ inline void get_sector_flags_normal(long flags, real_vector3d *normal)
 void get_sector_flags_normal(long flags, real_vector3d *normal)
 #endif
 {
-    if (flags & 16)
+    if (flags & FLAG(_sector_floor))
         set_real_vector3d(normal, 0.0f, 0.0f, 1.0f);
-    else if (flags & 32)
+    else if (flags & FLAG(_sector_ceiling))
         set_real_vector3d(normal, 0.0f, 0.0f, -1.0f);
-    else if (flags & 64)
+    else if (flags & FLAG(_sector_wall_north))
         set_real_vector3d(normal, 0.0f, 1.0f, 0.0f);
-    else if (flags & 128)
+    else if (flags & FLAG(_sector_wall_south))
         set_real_vector3d(normal, 0.0f, -1.0f, 0.0f);
-    else if (flags & 256)
+    else if (flags & FLAG(_sector_wall_east))
         set_real_vector3d(normal, 1.0f, 0.0f, 0.0f);
-    else if (flags & 512)
+    else if (flags & FLAG(_sector_wall_west))
         set_real_vector3d(normal, -1.0f, 0.0f, 0.0f);
 
 }
@@ -592,11 +592,13 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
             if (actor->combat_status >= 3 || allow_high_threshold_hints)
             {
                 obstacle_flags |= FLAG(_obstacle_smashable_bit);
-                if ((state->movement.flags & 0x8) && (state->movement.hint_type_flags & 0x3))
+                if ((state->movement.flags & FLAG(_obstacle_vaultable_bit)) && (state->movement.hint_type_flags & (FLAG(_movement_hint_vault_step_bit) | FLAG(_movement_hint_vault_crouch_bit))))
                     obstacle_flags |= FLAG(_obstacle_vaultable_bit);
-                if ((state->movement.flags & 0x10) && (state->movement.hint_type_flags & 0xe0))
+                if ((state->movement.flags & FLAG(_obstacle_mountable_bit)) &&
+                    (state->movement.hint_type_flags & (FLAG(_movement_hint_mount_step_bit) | FLAG(_movement_hint_mount_crouch_bit) |
+                    FLAG(_movement_hint_mount_stand_bit))))
                     obstacle_flags |= FLAG(_obstacle_mountable_bit);
-                if ((state->movement.flags & 0x20) && (state->movement.hint_type_flags & 0x1800))
+                if ((state->movement.flags & FLAG(_obstacle_hoistable_bit)) && (state->movement.hint_type_flags & (FLAG(_movement_hint_hoist_crouch_bit) | FLAG(_movement_hint_hoist_stand_bit))))
                     obstacle_flags |= FLAG(_obstacle_hoistable_bit);
             }
         }
@@ -636,7 +638,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
             const pathfinding_sector *sector_data = &(
                 (pathfinding_sector *)pathfinding_data_get(sector.m_bsp_index)->sectors.address)[(short)sector.sector_index];
             real_vector3d normal;
-            if (sector_data->flags & 0x1000)
+            if (sector_data->flags & FLAG(_sector_step))
                 normal = *global_up3d;
             else
                 get_sector_flags_normal(sector_data->flags, &normal);
@@ -717,7 +719,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
             {
                 real_point3d ignore_position;
                 ai_reference_frame_inverse_transform_point(reference_frame, &state->input.attractor_point, &ignore_position);
-                obstacles_add_disc(obstacle_list, state->input.attractor_object_index, 1, &ignore_position, state->input.attractor_obstacle_radius);
+                obstacles_add_disc(obstacle_list, state->input.attractor_object_index, FLAG(_disc_optional_bit), &ignore_position, state->input.attractor_obstacle_radius);
             }
             ::obstacles_recompute(obstacle_list, radius);
             if (state->debug && !state->debug->debug_use_stored_obstacles)
@@ -738,7 +740,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                 for (short disc_index = 0; disc_index < obstacle_list->disc_count; disc_index++)
                 {
                     obstacle_disc *entry = &obstacle_list->discs[disc_index];
-                    if (entry->obstacle_index == path->blocking_obstacle_index && (entry->flags & 0x8))
+                    if (entry->obstacle_index == path->blocking_obstacle_index && (entry->flags & FLAG(_disc_destroyable_bit)))
                         entry->flags |= FLAG(_disc_optional_bit);
                     else
                         entry->flags &= ~FLAG(_disc_optional_bit);
@@ -818,7 +820,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                 {
                     for (short disc_index = 0; disc_index < obstacle_list->disc_count; disc_index++)
                     {
-                        if ((obstacle_list->discs[disc_index].flags & 0x2) && obstacle_on_goal)
+                        if ((obstacle_list->discs[disc_index].flags & FLAG(_disc_contains_goal_bit)) && obstacle_on_goal)
                             *obstacle_on_goal = true;
                     }
                 }

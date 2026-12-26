@@ -2092,7 +2092,7 @@ void game_results_update()
             else if (result_player_data->exists && !g_game_results_player_left)
                 g_game_results_player_left = true;
         }
-        if (game_engine_globals->flags & 1UL)
+        if (game_engine_globals->flags & FLAG(_game_engine_scoring_update_leaders_dirty_bit))
         {
             s_game_engine_score_list scores;
             game_engine_scoring_build_score_list(&scores, 1, false);

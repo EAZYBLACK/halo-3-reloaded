@@ -300,8 +300,8 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
             vector_from_points3d(&m_position, &position, &delta);
             s_collision_test_flags test_flags;
             const s_collision_test_flags *base_flags = &_collision_test_environment_flags;
-            test_flags.collision_flags = base_flags->collision_flags | 0x100004;
-            test_flags.object_flags = base_flags->object_flags | 1;
+            test_flags.collision_flags = base_flags->collision_flags | (FLAG(_collision_test_soft_ceilings_bit) | FLAG(_collision_test_ignore_non_camera_camera_collision_bit));
+            test_flags.object_flags = base_flags->object_flags | FLAG(_collision_test_objects_bit);
             float distance = (float)fabs((double)sqrtf(delta.i * delta.i + (delta.j * delta.j + delta.k * delta.k)));
             if (distance < 0.0001f)
             {

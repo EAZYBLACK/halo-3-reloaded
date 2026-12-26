@@ -92,13 +92,13 @@ long c_simulation_vehicle_entity_definition::update_minimum_required_bits(
  long value;
  object_calculate_update_requirements(entity, update_data, &value);
  value += 3;
- if ((bits & 0x4000) != 0 && value > 21) {
+ if ((bits & FLAG(_simulation_vehicle_update_auto_turret_triggers_bit)) != 0 && value > 21) {
   value = 21;
  }
- if ((bits & 0x8000) != 0 && value > 36) {
+ if ((bits & FLAG(_simulation_vehicle_update_auto_turret_aiming_bit)) != 0 && value > 36) {
   value = 36;
  }
- if ((bits & 0x10000) != 0 && value > 25) {
+ if ((bits & FLAG(_simulation_vehicle_update_emp_timer_bit)) != 0 && value > 25) {
   value = 25;
  }
  return value;
@@ -128,13 +128,6 @@ void c_simulation_vehicle_entity_definition::write_creation_description_to_strin
     simulation_calculate_entity_creation_priority(entity, telemetry_data, &relevance);
     csnzprintf(buffer, buffer_length, "vehicle creation: relevance=%5.3f", relevance);
 }
-
-enum
-{
-    _simulation_vehicle_update_auto_turret_triggers_bit = 14,
-    _simulation_vehicle_update_auto_turret_aiming_bit,
-    _simulation_vehicle_update_emp_timer_bit
-};
 
 // @address 0x44c828 ?entity_update_decode@c_simulation_vehicle_entity_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
 bool c_simulation_vehicle_entity_definition::entity_update_decode(
@@ -199,7 +192,8 @@ bool c_simulation_vehicle_entity_definition::entity_update_encode(bool initial_u
   c_entity_update_encode_helper helper;
   long first_component = 14;
   long component_count = 17 - first_component;
-  unsigned long vehicle_update_mask = update_mask & 0x1c000;
+  unsigned long vehicle_update_mask = update_mask & (FLAG(_simulation_vehicle_update_auto_turret_triggers_bit) |
+      FLAG(_simulation_vehicle_update_auto_turret_aiming_bit) | FLAG(_simulation_vehicle_update_emp_timer_bit));
   if (helper.make_room_for_update(packet, must_leave_space_bits, first_component, component_count, vehicle_update_mask))
   {
    if (helper.write_component_header(14, "auto-trigger-exists"))
@@ -231,10 +225,10 @@ unsigned long c_simulation_vehicle_entity_definition::handle_object_update(
     long vehicle_index, unsigned long update_mask, long state_data_size, void *state_data_raw)
 {
  s_simulation_vehicle_state_data *state = (s_simulation_vehicle_state_data *)state_data_raw;
- vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+ vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
  unsigned long result = c_simulation_object_entity_definition::object_handle_update(
      vehicle_index, update_mask & 0x3fff, (s_simulation_object_state_data *)state_data_raw);
- if ((update_mask & 0x4000) != 0)
+ if ((update_mask & FLAG(_simulation_vehicle_update_auto_turret_triggers_bit)) != 0)
  {
   unsigned short vehicle_flags = object->vehicle.flags;
   bool auto_turret_enabled = (vehicle_flags >> _vehicle_auto_turret_bit) & 1;
@@ -249,7 +243,7 @@ unsigned long c_simulation_vehicle_entity_definition::handle_object_update(
    state->auto_turret_secondary_trigger = auto_secondary_trigger;
   }
  }
- if ((update_mask & 0x8000) != 0)
+ if ((update_mask & FLAG(_simulation_vehicle_update_auto_turret_aiming_bit)) != 0)
  {
   if (fabsf(state->auto_aiming_vector.i - object->vehicle.auto_aiming_vector.i) >= k_real_math_epsilon_storage ||
       fabsf(state->auto_aiming_vector.j - object->vehicle.auto_aiming_vector.j) >= k_real_math_epsilon_storage ||
@@ -259,7 +253,7 @@ unsigned long c_simulation_vehicle_entity_definition::handle_object_update(
    result |= FLAG(_simulation_vehicle_update_auto_turret_aiming_bit);
   }
  }
- if ((update_mask & 0x10000) != 0)
+ if ((update_mask & FLAG(_simulation_vehicle_update_emp_timer_bit)) != 0)
  {
   short emp_timer = object->unit.emp_timer;
   if (state->emp_timer != emp_timer)
@@ -275,12 +269,12 @@ unsigned long c_simulation_vehicle_entity_definition::handle_object_update(
 void c_simulation_vehicle_entity_definition::apply_object_update(long vehicle_index, unsigned long update_mask, long state_data_size, const void *state_data_raw)
 {
  const s_simulation_vehicle_state_data *state = (const s_simulation_vehicle_state_data *)state_data_raw;
- vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+ vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
  unsigned long masked = update_mask & 0x3fff;
  if (masked != 0)
   object_apply_update(vehicle_index, masked, (const s_simulation_object_state_data *)state_data_raw);
  float zero = 0.0f;
- if ((update_mask & 0x4000) != 0)
+ if ((update_mask & FLAG(_simulation_vehicle_update_auto_turret_triggers_bit)) != 0)
  {
   if (state->auto_turret_enabled != 0)
   {
@@ -290,7 +284,7 @@ void c_simulation_vehicle_entity_definition::apply_object_update(long vehicle_in
     c_vehicle_auto_turret *auto_turret = object->vehicle.type_component.get_auto_turret(vehicle_index);
     if (auto_turret != 0)
     {
-     vehicle_datum *object2 = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+     vehicle_datum *object2 = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
      auto_turret->m_damage_owner_valid = false;
      const s_damage_owner *owner = damage_owner_unknown();
      auto_turret->m_damage_owner = *owner;
@@ -319,11 +313,11 @@ void c_simulation_vehicle_entity_definition::apply_object_update(long vehicle_in
   else
    object->vehicle.flags &= ~FLAG(_vehicle_auto_trigger_secondary_bit);
  }
- if ((update_mask & 0x8000) != 0)
+ if ((update_mask & FLAG(_simulation_vehicle_update_auto_turret_aiming_bit)) != 0)
  {
   object->vehicle.auto_aiming_vector = state->auto_aiming_vector;
  }
- if ((update_mask & 0x10000) != 0)
+ if ((update_mask & FLAG(_simulation_vehicle_update_emp_timer_bit)) != 0)
  {
   long emp_timer = state->emp_timer;
   bool clear = (emp_timer > 0 && object->unit.emp_timer == 0);

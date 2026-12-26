@@ -5,6 +5,16 @@
 
 #include "sound/sound_event_callbacks.h"
 
+enum e_looping_sound_flag
+{
+    _looping_sound_use_alternate_bit = 0,
+    _looping_sound_play_to_completion_bit,
+    _looping_sound_dont_play_details_bit,
+    _looping_sound_ignore_inaudible_fade_in_bit,
+    _looping_sound_is_music_bit,
+    k_number_of_looping_sound_flags
+};
+
 struct s_sound_source;
 
 void stop_looping_sounds_by_sound_class(long sound_class);

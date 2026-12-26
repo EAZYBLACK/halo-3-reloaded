@@ -17,7 +17,6 @@ namespace fire {}
 using namespace fire; // extracted bodies also use ::qualified weapon references
 namespace fire {
 #include "weapon_firing.cpp"
-constexpr int _object_mask_weapon=4;
 auto object_get_and_verify_type(long i,int mask) { return object_try_and_get_and_verify_type(i,mask); }
 auto tls_game_time_globals() { return &ticks; }
 long unit_inventory_try_get_weapon(long i,int slot) {

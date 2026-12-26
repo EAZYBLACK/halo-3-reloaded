@@ -136,16 +136,16 @@ long c_simulation_device_entity_definition::update_minimum_required_bits(const s
     object_calculate_update_requirements(entity, update_data, &base);
     long count = base + 4;
 
-    if ((bits & 0x4000) != 0 && count > 32) {
+    if ((bits & FLAG(_simulation_device_update_position_bit)) != 0 && count > 32) {
         count = 32;
     }
-    if ((bits & 0x8000) != 0 && count > 32) {
+    if ((bits & FLAG(_simulation_device_update_position_group_position_bit)) != 0 && count > 32) {
         count = 32;
     }
-    if ((bits & 0x10000) != 0 && count > 32) {
+    if ((bits & FLAG(_simulation_device_update_power_bit)) != 0 && count > 32) {
         count = 32;
     }
-    if ((bits & 0x20000) != 0 && count > 32) {
+    if ((bits & FLAG(_simulation_device_update_power_group_power_bit)) != 0 && count > 32) {
         count = 32;
     }
     return count;
@@ -190,13 +190,6 @@ bool c_simulation_device_entity_definition::entity_state_lossy_compare(void *sta
 // 0x43b0f0
 const float k_one = 1.0f;
 const float k_zero = 0.0f;
-enum
-{
-    _simulation_device_update_position_bit = 14,
-    _simulation_device_update_position_group_position_bit,
-    _simulation_device_update_power_bit,
-    _simulation_device_update_power_group_power_bit
-};
 
 // @address 0x451ed0 ?entity_update_decode@c_simulation_device_entity_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
 bool c_simulation_device_entity_definition::entity_update_decode(
@@ -235,22 +228,22 @@ unsigned long c_simulation_device_entity_definition::handle_object_update(long d
     unsigned long updated_mask = 0;
     unsigned long object_update_mask = update_mask & 0x3fff;
     updated_mask |= c_simulation_object_entity_definition::object_handle_update(device_index, object_update_mask, (s_simulation_object_state_data *)state);
-    if ((update_mask & 0x4000) != 0 && state->position != device->position) {
+    if ((update_mask & FLAG(_simulation_device_update_position_bit)) != 0 && state->position != device->position) {
         state->position = device->position;
         updated_mask |= FLAG(_simulation_device_update_position_bit);
     }
-    if ((update_mask & 0x8000) != 0 && device->position_group_index != -1) {
+    if ((update_mask & FLAG(_simulation_device_update_position_group_position_bit)) != 0 && device->position_group_index != -1) {
         device_group_datum *group = datum_get<device_group_datum>(tls_device_groups_data(), device->position_group_index);
         if (state->position_group_position != group->desired_value) {
             state->position_group_position = group->desired_value;
             updated_mask |= FLAG(_simulation_device_update_position_group_position_bit);
         }
     }
-    if ((update_mask & 0x10000) != 0 && state->power != device->power) {
+    if ((update_mask & FLAG(_simulation_device_update_power_bit)) != 0 && state->power != device->power) {
         state->power = device->power;
         updated_mask |= FLAG(_simulation_device_update_power_bit);
     }
-    if ((update_mask & 0x20000) != 0 && device->power_group_index != -1) {
+    if ((update_mask & FLAG(_simulation_device_update_power_group_power_bit)) != 0 && device->power_group_index != -1) {
         device_group_datum *group = datum_get<device_group_datum>(tls_device_groups_data(), device->power_group_index);
         if (state->power_group_power != group->desired_value) {
             state->power_group_power = group->desired_value;
@@ -461,7 +454,9 @@ bool c_simulation_device_entity_definition::entity_update_encode(bool initial_up
         c_entity_update_encode_helper helper;
         long first_component = 14;
         long component_count = 4;
-        unsigned long device_update_mask = update_mask & 0x3c000;
+        unsigned long device_update_mask = update_mask & (FLAG(_simulation_device_update_position_bit) |
+            FLAG(_simulation_device_update_position_group_position_bit) | FLAG(_simulation_device_update_power_bit) |
+            FLAG(_simulation_device_update_power_group_power_bit));
         if (helper.make_room_for_update(packet, must_leave_space_bits, first_component, component_count, device_update_mask))
         {
             if (helper.write_component_header(14, "position-exists"))

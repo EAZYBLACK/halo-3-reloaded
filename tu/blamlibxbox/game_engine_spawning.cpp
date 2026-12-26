@@ -53,6 +53,7 @@
 #include "memory/datum_index.h"
 #include "memory/datum_storage_access.h"
 #include "physics/character_physics_shape_types.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 
 extern "C" {
 }
@@ -116,7 +117,7 @@ static __forceinline const phys_shape *game_engine_spawning_unit_shape(const bip
 {
   if (definition->physics.pills.count)
     return (const phys_shape *)&((const s_character_physics_pill *)definition->physics.pills.address)->shape;
-  else if (!(definition->physics.flags & 1))
+  else if (!(definition->physics.flags & FLAG(s_character_physics_definition::_centered_at_origin_bit)))
 #ifdef HALO3_64BIT
     return (const phys_shape *)&((const s_character_physics_dead_sphere *)definition->physics.spheres.address)->transform;
 #else
@@ -178,7 +179,7 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
   long initial_count;
   {
   long count = 256;
-  game_engine_find_available_spawn_location_objects(player_index, 64, match_flags, indices, &count);
+  game_engine_find_available_spawn_location_objects(player_index, _object_mask_player_spawn_location, match_flags, indices, &count);
   initial_count = count;
   }
   bool do_second_pass = true;
@@ -188,14 +189,14 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
     long first_count = initial_count;
     long *remaining_indices = &indices[first_count];
     long remaining_count = 256 - first_count;
-    game_engine_find_available_spawn_location_objects(player_index, 64, 2, remaining_indices, &remaining_count);
+    game_engine_find_available_spawn_location_objects(player_index, _object_mask_player_spawn_location, 2, remaining_indices, &remaining_count);
     total = remaining_count + first_count;
   } else {
     total = initial_count;
   }
   if (total == 0) {
     long count = 256;
-    game_engine_find_available_spawn_location_objects(player_index, 64, 0, indices, &count);
+    game_engine_find_available_spawn_location_objects(player_index, _object_mask_player_spawn_location, 0, indices, &count);
     total = count;
   }
   if (total >= 1u) {
@@ -269,7 +270,7 @@ static __forceinline void game_engine_spawning_add_starting_weapon(long unit_ind
 // @address 0x28c6e0 ?game_engine_add_starting_equipment@@YAXJ@Z
 void game_engine_add_starting_equipment(long unit_index)
 {
-  unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 0x2003);
+  unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
   unsigned char maximum_grenade_counts[4];
   unsigned char initial_grenade_counts[4];
   memset(initial_grenade_counts, 0, sizeof(initial_grenade_counts));
@@ -283,7 +284,7 @@ void game_engine_add_starting_equipment(long unit_index)
     maximum_grenade_counts[0] = (unsigned char)runtime->maximum_frag_grenade_count;
     maximum_grenade_counts[1] = (unsigned char)runtime->maximum_plasma_grenade_count;
   }
-  unit_datum *player_unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+  unit_datum *player_unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
   long player_index = -1;
   if (player_unit)
     player_index = player_unit->unit.player_index;
@@ -321,7 +322,7 @@ void game_engine_add_starting_equipment(long unit_index)
       break;
     }
   }
-  simulation_action_object_update(unit_index, 0x4000000);
+  simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_grenade_counts_bit));
 }
 
 bool game_engine_should_spawn_player(long player_index) {
@@ -374,7 +375,7 @@ void game_engine_find_available_spawn_location_objects(
   long found = 0;
   ::player_find_player_character_unit_and_variant_info(player_index, (long *)(player_unit), (long *)(0));
   c_spawning_object_iterator iterator;
-  iterator.begin(64, 0, iterator_match_flags);
+  iterator.begin(_object_mask_player_spawn_location, 0, iterator_match_flags);
   long *output = object_indices;
   if (capacity > 0)
   {
@@ -423,7 +424,7 @@ extern "C" void game_engine_spawning_get_spawn_location_for_biped(long spawn_obj
   real_vector3d forward;
   real_vector3d up;
   multiplayer_get_spawn_object_position_and_facing_vectors(spawn_object_index, out_origin, &forward, &up);
-  if (definition->physics.flags & 1) {
+  if (definition->physics.flags & FLAG(s_character_physics_definition::_centered_at_origin_bit)) {
     float offset = definition->physics.collision_radius;
     out_origin->x += up.i * offset;
     out_origin->y += up.j * offset;

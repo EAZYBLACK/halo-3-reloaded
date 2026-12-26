@@ -253,7 +253,7 @@ static inline void unit_dialogue_ai_notify(long unit_index, unit_speech_item ite
 
 static inline void unit_dialogue_ai_queue_finished(long unit_index, unit_speech_item item)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     if (item.vocalization_record_index != -1) {
         team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team_index);
         if (queue_remove_record(team, item.vocalization_record_index))
@@ -332,7 +332,7 @@ static __forceinline void unit_dialogue_update_speech(long unit_index, s_unit_sp
 // @address 0xe9488
 void unit_dialogue_update(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     s_unit_speech *speech = (s_unit_speech *)object_header_block_get(unit_index, &unit->unit.speech_storage);
     unit_dialogue_update_speech(unit_index, speech);
     float aperture = unit->unit.mouth_aperture;
@@ -389,7 +389,7 @@ bool unit_make_damage_sound(long unit_index, long damage_effect_definition_index
     if (damage_effect_definition_index != -1) {
         const s_damage_effect_definition *definition = (const s_damage_effect_definition *)tag_get('jpt!', damage_effect_definition_index);
         damage_type = definition->damage.category;
-        forced = (definition->damage.flags & 128) != 0;
+        forced = (definition->damage.flags & FLAG(_damage_causes_flaming_death_bit)) != 0;
     }
     if (died) {
         long actor_index = unit->unit.actor_index;

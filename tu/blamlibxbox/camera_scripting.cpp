@@ -108,6 +108,7 @@ typedef char camera_shot_frames_offset[(offsetof(s_scene_shot, frames) == 0x9c) 
 #include "memory/datum_index.h"
 #include "tag_files/tag_groups.h"
 #include "game/game_time_inline.h"
+#include "animations/mixing_board/channels/anim_computation_flags_types.h"
 namespace {
 #include "multithreading/thread_tls.h"
 }
@@ -118,7 +119,7 @@ long scripted_camera_get_first_person_camera_object(void)
   s_scripted_camera_globals *state = g_camera_script_globals;
   if (state->enabled && state->mode == _camera_script_mode_first_person) {
     long object_index = state->relative_object_index;
-    if (object_try_and_get_and_verify_type(object_index, 0x1003))
+    if (object_try_and_get_and_verify_type(object_index, _object_mask_unit))
       result = object_index;
   }
   return result;
@@ -229,7 +230,7 @@ void scripted_camera_set_animation_relative_with_speed_loop_offset(long animatio
                 state->start_tick = (long)((float)camera_scripting_get_game_time() - (float)game_seconds_to_ticks_round(duration) * animation_offset);
                 state->animation_loops = animation_loops;
                 g_camera_script_globals->game_tick_timer = game_seconds_to_ticks_round(duration);
-                if (unit_index != -1 && object_try_and_get_and_verify_type(unit_index, 0x1003)
+                if (unit_index != -1 && object_try_and_get_and_verify_type(unit_index, _object_mask_unit)
                     && unit_is_playing_custom_animation(unit_index))
                     g_camera_script_globals->relative_object_index = unit_index;
                 else
@@ -619,7 +620,7 @@ void scripted_camera_set_animation_relative_with_speed_loop_offset(long bsp_inde
         s_scene_object *object = (s_scene_object *)tag_block_get_element_with_size(
             &track->objects, object_index, sizeof(s_scene_object));
         if (object) {
-            if ((long)object->flags & 8) {
+            if ((long)object->flags & FLAG(_scene_object_flags_effect_object)) {
                 if (name_index != -1 && camera_scripting_object_index(name_index) == -1)
                     ::object_new_by_name(name_index, 0, 0);
             } else {
@@ -688,7 +689,7 @@ bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *ou
             const c_model_animation *animation = graph->get_animation(animation_id);
             long object_index = g_camera_script_globals->relative_object_index;
             float animation_time;
-            if (object_index != -1 && object_try_and_get_and_verify_type(object_index, 0x1003) &&
+            if (object_index != -1 && object_try_and_get_and_verify_type(object_index, _object_mask_unit) &&
                 action_executing(object_index, _action_custom_animation)) {
                 object_datum *object = ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
                 const c_animation_manager *animation_manager = (const c_animation_manager *)((char *)object + object->animation.offset);
@@ -714,9 +715,9 @@ bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *ou
                     real_orientation last_orientation;
                     real_orientation first_orientation;
                     internal_compute_node_orientations_new(animation_state->animation_graph_index, animation_id, 1, last_frame * (1.0f / 30.0f) * 30.0f,
-                        1.0f, NULL, &last_orientation, 1, false, 0.0f, 0.0f);
+                        1.0f, NULL, &last_orientation, FLAG(_anim_compute_subframe_accurate), false, 0.0f, 0.0f);
                     internal_compute_node_orientations_new(
-                        animation_state->animation_graph_index, animation_id, 1, 1.0f, 1.0f, NULL, &first_orientation, 1, false, 0.0f, 0.0f);
+                        animation_state->animation_graph_index, animation_id, 1, 1.0f, 1.0f, NULL, &first_orientation, FLAG(_anim_compute_subframe_accurate), false, 0.0f, 0.0f);
                     float t;
                     if (frame < 1.0f) {
                         t = frame * 0.5f;
@@ -855,12 +856,12 @@ extern "C" void cinematic_scripting_start_animation(long cinematic_index, long s
             const object_datum *object =
                 ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
             long type_mask = 1 << object->object_type;
-            if (((type_mask & 64) != 0 || (type_mask & 0x2000) != 0) && ((long)entry->flags & 8) == 0) {
+            if (((type_mask & _object_mask_scenery) != 0 || (type_mask & _object_mask_effect_scenery) != 0) && ((long)entry->flags & FLAG(_scene_object_flags_effect_object)) == 0) {
                 long relative_object_index = cinematic_object_get(scene->anchor);
                 scenery_animation_start_private(object_index,
                     entry->animation_graph.index,
                     animation_string, 0, relative_object_index, true, false);
-            } else if ((type_mask & 0x1003) != 0 && ((long)entry->flags & 8) == 0) {
+            } else if ((type_mask & _object_mask_unit) != 0 && ((long)entry->flags & FLAG(_scene_object_flags_effect_object)) == 0) {
                 long relative_object_index = cinematic_object_get(scene->anchor);
                 unit_start_user_animation_relative(object_index,
                     entry->animation_graph.index,
@@ -873,8 +874,8 @@ extern "C" void cinematic_scripting_start_animation(long cinematic_index, long s
 static __forceinline long camera_scripting_object_animation_disabled(const s_scene_object *entry)
 {
     long flags = (long)entry->flags;
-    if ((flags & 8) != 0)
-        return flags & 8;
+    if ((flags & FLAG(_scene_object_flags_effect_object)) != 0)
+        return flags & FLAG(_scene_object_flags_effect_object);
     return 0;
 }
 
@@ -898,8 +899,8 @@ extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_ind
     if (!custom_script_result)
         return;
     long entry_flags = (long)entry->flags;
-    if ((entry_flags & 2) == 0) {
-        if ((entry_flags & 1) != 0) {
+    if ((entry_flags & FLAG(_scene_object_flags_comes_from_game)) == 0) {
+        if ((entry_flags & FLAG(_scene_object_flags_not_created_dynamically)) != 0) {
             scripted_camera_set_animation_relative_with_speed_loop_offset(cinematic_index, scene_index, scene_object_index, name_index);
             long object_name_index = camera_scripting_object_index(name_index);
             object_index = object_name_index;
@@ -911,7 +912,7 @@ extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_ind
         }
     }
     if (object_index != -1) {
-        if (((long)entry->flags & 16) != 0) {
+        if (((long)entry->flags & FLAG(_scene_object_flags_no_lightmap_shadow)) != 0) {
             object_datum *object = ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
             object->flags |= FLAG(_object_shadowless_bit);
             object_update_visibility_culling(object_index);
@@ -937,13 +938,13 @@ extern "C" void cinematic_scripting_destroy_object(long cinematic_index, long sc
         if (entry && object_index != -1) {
             long entry_flags = (long)entry->flags;
             object_datum *object = ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
-            if ((entry_flags & 1) == 0 && (entry_flags & 2) == 0) {
+            if ((entry_flags & FLAG(_scene_object_flags_not_created_dynamically)) == 0 && (entry_flags & FLAG(_scene_object_flags_comes_from_game)) == 0) {
                 ::object_set_hidden(object_index, true);
                 object_set_always_active(object_index, false);
                 ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum->flags &= ~FLAG(_object_cinematic_visibility_bit);
             }
             long type_bits = 1 << object->object_type;
-            if ((type_bits & 0x1003) != 0 && (type_bits & 64) == 0 && (type_bits & 0x2000) == 0) {
+            if ((type_bits & _object_mask_unit) != 0 && (type_bits & _object_mask_scenery) == 0 && (type_bits & _object_mask_effect_scenery) == 0) {
                 action_submit(object_index, _action_stop_custom_animation);
                 unit_scripting_limit_lipsync_to_mouth_only(object_index, false);
             }

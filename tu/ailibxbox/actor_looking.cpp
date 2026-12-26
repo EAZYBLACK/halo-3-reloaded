@@ -168,11 +168,11 @@ static __forceinline short actor_looking_player_index_get(long player)
 static __forceinline unsigned long actor_looking_classify(
     actor_datum *actor, unit_datum *object, int type, float &type_score, float &friend_score, float &activity_score)
 {
-    if (type & 0x1003) {
+    if (type & _object_mask_unit) {
         short player_index = -1;
         if (object->object.body_vitality == 0.0f && object->object.shield_vitality == 0.0f) return false;
         unit_datum *occupant = object;
-        if (type & 2) {
+        if (type & _object_mask_vehicle) {
             if (object->unit.motion_control_unit_index == -1) return false;
             occupant = OBJECT_GET(object->unit.motion_control_unit_index, unit_datum, _object_mask_all);
             if (occupant->unit.actor_index != -1) type_score = 0.4f;
@@ -192,7 +192,7 @@ static __forceinline unsigned long actor_looking_classify(
             actor->player_looking_index == player_index)
             activity_score = 1.0f;
         if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)object->unit.team_index)) friend_score = actor_looking_friendly_interest;
-    } else if ((type & 0x20) != 0 || (type & 0x400) != 0) type_score = 0.3f;
+    } else if ((type & _object_mask_projectile) != 0 || (type & _object_mask_crate) != 0) type_score = 0.3f;
 
     return true;
 }
@@ -208,7 +208,7 @@ extern "C" float actor_look_compute_object_interest(long actor_index, const real
     if (actor->root_vehicle_index == -1 || object_index != actor->root_vehicle_index)
     {
     int type = 1 << object_type;
-    if ((type & 0x20) == 0 || (object->object.ai_flags & 2) != 0)
+    if ((type & _object_mask_projectile) == 0 || (object->object.ai_flags & FLAG(_object_ai_perceived_bit)) != 0)
     {
     real_vector3d direction = {
         object->object.relative_position.i - actor->position.body_position.i,
@@ -296,7 +296,7 @@ bool aiming_at_target(long actor_index)
 {
     bool result = false;
     actor_datum *actor = aiming_actor_get(tls_actor_data(), actor_index);
-    if ((actor->flags & 0x800) != 0 && actor->aim_type >= 2 &&
+    if ((actor->flags & FLAG(_actor_control_aiming_succeeded_bit)) != 0 && actor->aim_type >= 2 &&
         (actor->aim_direction.direction_type == _ai_direction_target ||
          actor->aim_direction.direction_type == _ai_direction_prop &&
          actor->aim_direction.object_index == actor->target_prop_index))
@@ -312,7 +312,7 @@ long actor_look_get_object_interest_time(long actor_index, long object_index)
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
     long object_type_bit = 1 << header->object_type;
     float scale = 1.0f;
-    if ((object_type_bit & 0x1003) != 0)
+    if ((object_type_bit & _object_mask_unit) != 0)
     {
         unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
         if (object->unit.actor_index != -1)
@@ -320,9 +320,9 @@ long actor_look_get_object_interest_time(long actor_index, long object_index)
         else if (object->unit.player_index != -1)
             scale = 4.0f;
     }
-    else if ((object_type_bit & 32) != 0)
+    else if ((object_type_bit & _object_mask_projectile) != 0)
         scale = 3.0f;
-    else if ((object_type_bit & 0x400) != 0)
+    else if ((object_type_bit & _object_mask_crate) != 0)
         scale = 1.5f;
     if (actor->combat_status >= 3)
         scale *= 0.5f;
@@ -428,7 +428,7 @@ bool allow_idle_looking(long actor_index, bool aiming)
     {
         result = false;
     }
-    else if ((short)actor->state_mode >= 4 && (actor->flags & 1) != 0)
+    else if ((short)actor->state_mode >= 4 && (actor->flags & FLAG(_actor_control_moving_bit)) != 0)
     {
         result = false;
     }
@@ -454,7 +454,7 @@ bool valid_idle_vector(long actor_index, const real_vector3d *input_facing_vecto
     bool valid = true;
     actor_datum * actor = actor_looking_affect_actor_get(actor_index);
     character_look_properties *look_properties = character_definition_look_properties_get(actor->character_index);
-    if (aiming != 0 && (actor->flags & 0x200) != 0)
+    if (aiming != 0 && (actor->flags & FLAG(_actor_control_free_facing_vector_bit)) != 0)
     {
         valid = true;
     }
@@ -798,7 +798,7 @@ bool find_new_random_vector(long actor_index, const real_vector3d *input_facing_
                 if (use_random)
                 {
                     bool valid;
-                    if ((actor->flags & 1) == 0)
+                    if ((actor->flags & FLAG(_actor_control_moving_bit)) == 0)
                     {
                         valid = true;
                     }
@@ -942,7 +942,7 @@ extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real
         unsigned char idle_valid;
         if (actor->idle_major_timer == 0)
             idle_valid = 0;
-        else if ((actor->flags & 1) == 0 && actor->idle_major_direction.direction_type == 7)
+        else if ((actor->flags & FLAG(_actor_control_moving_bit)) == 0 && actor->idle_major_direction.direction_type == 7)
             idle_valid = 1;
         else
             idle_valid = valid_idle_vector(actor_index, input_facing_vector, 1, &actor->idle_major_direction);

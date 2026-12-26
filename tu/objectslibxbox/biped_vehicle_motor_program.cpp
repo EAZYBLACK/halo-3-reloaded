@@ -111,7 +111,8 @@ e_motor_result biped_vehicle_ejection_submit(long unit_index, const c_motor_requ
     if (request->m_ejection.immediate) {
         biped_vehicle_ejection_finished(unit_index, 0);
         result = _motor_immediate;
-    } else if (motor_task_set_mode_and_state(unit_index, _motor_task_ejection, (e_action)request->m_action, 226, 185, 0.0f, 15, 2, 29, request->force())) {
+    } else if (motor_task_set_mode_and_state(unit_index, _motor_task_ejection, (e_action)request->m_action, 226, 185, 0.0f, _motor_resource_mask_all,
+        FLAG(_allow_default_state), k_animation_playback_once_flags, request->force())) {
         if (request->m_ejection.kill) {
             action->flags |= FLAG(_unit_action_vehicle_ejection_kill_bit);
         } else {
@@ -185,7 +186,7 @@ bool biped_vehicle_update(long object_index, s_animation_control_data *animation
     requested.transition_flags = 0;
     requested.state_flags = 0;
     motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-    return 0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent);
+    return 0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, _motor_resource_mask_state, control.state_is_urgent);
 }
 
 // @address 0x3a02f8 ?biped_vehicle_move@@YA?AW4e_motor_program@@JPAVc_motor_request@@@Z

@@ -83,6 +83,7 @@
 #include "memory/datum_index.h"
 #include "math/random_math_range.h"
 #include "math/integer_math.h"
+#include "physics/collision_surface_types.h"
 
 // @flags /TP /O2 /Oc
 // @address 0x1201f4c g_breakable_surface_event_data
@@ -429,7 +430,7 @@ unsigned char breakable_surface_valid(long structure_bsp_index, long instanced_g
     }
     if (table != 0 && (surface_index >= 0 && surface_index < table->surfaces.count)) {
         collision_surface *set = &((collision_surface *)table->surfaces.address)[surface_index];
-        if ((set->flags & 8) && set->breakable_surface_set_index == breakable_surface_set_index && set->breakable_surface_index == breakable_surface_index)
+        if ((set->flags & FLAG(_collision_surface_breakable_bit)) && set->breakable_surface_set_index == breakable_surface_set_index && set->breakable_surface_index == breakable_surface_index)
             result = true;
     }
     return result;
@@ -1434,7 +1435,7 @@ void breakable_surface_damage(long structure_bsp_index, long instanced_geometry_
             if (edge_index != best_edge) {
                 short nearby_index = edge->surface_indices[!side];
                 collision_surface *nearby = &((collision_surface *)bsp->surfaces.address)[nearby_index];
-                if ((nearby->flags & 8) != 0) {
+                if ((nearby->flags & FLAG(_collision_surface_breakable_bit)) != 0) {
                     long nearby_surface = nearby->breakable_surface_index;
                     const long &record_surface = record->breakable_surface_index;
                     if (nearby_surface != record_surface) {

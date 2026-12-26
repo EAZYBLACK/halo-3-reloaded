@@ -462,11 +462,11 @@ char c_player_profile_interface::get_model_customization_selection(e_player_mode
             s_multiplayer_customized_model_selection *entry = &(
                 (s_multiplayer_customized_model_selection *)selection->permutations.address)[m_appearance.model_area_selections[player_model_choice][area_index]];
             bool allowed = true;
-            if (entry->flags & 1) {
+            if (entry->flags & FLAG(_model_customization_flag_initially_locked)) {
                 if (!get_unlockable_unlocked(entry->unlocked_by_achievement, player_model_choice, area_index, m_appearance.model_area_selections[player_model_choice][area_index]))
                     allowed = false;
             }
-            if (entry->flags & 2) {
+            if (entry->flags & FLAG(_model_customization_flag_initially_hidden)) {
                 if (!get_unlockable_unlocked(entry->unlocked_by_achievement, player_model_choice, area_index, m_appearance.model_area_selections[player_model_choice][area_index]))
                     allowed = false;
             }
@@ -677,16 +677,16 @@ bool c_player_profile_interface::get_unlockable_unlocked(long unlockable_name, l
     bool unlocked;
     switch (unlockable_name) {
     case _string_id_gui__community:
-        unlocked = c_player_profile_ui_controller_test_flag(m_controller_index, 3) || c_player_profile_unlock_all_hidden_unlockables();
+        unlocked = c_player_profile_ui_controller_test_flag(m_controller_index, _bungienet_user_community0_bit) || c_player_profile_unlock_all_hidden_unlockables();
         break;
     case _string_id_gui__community2:
-        unlocked = c_player_profile_ui_controller_test_flag(m_controller_index, 4) || c_player_profile_unlock_all_hidden_unlockables();
+        unlocked = c_player_profile_ui_controller_test_flag(m_controller_index, _bungienet_user_community1_bit) || c_player_profile_unlock_all_hidden_unlockables();
         break;
     case _string_id_gui__community3:
-        unlocked = c_player_profile_ui_controller_test_flag(m_controller_index, 5) || c_player_profile_unlock_all_hidden_unlockables();
+        unlocked = c_player_profile_ui_controller_test_flag(m_controller_index, _bungienet_user_community2_bit) || c_player_profile_unlock_all_hidden_unlockables();
         break;
     case _string_id_gui__bungie:
-        unlocked = c_player_profile_ui_controller_test_flag(m_controller_index, 2) || c_player_profile_unlock_all_hidden_unlockables();
+        unlocked = c_player_profile_ui_controller_test_flag(m_controller_index, _bungienet_user_staff_bit) || c_player_profile_unlock_all_hidden_unlockables();
         break;
     case _string_id_gui__achievements_250:
         unlocked = get_total_achievement_points() >= 250 || c_player_profile_unlock_all_hidden_unlockables();
@@ -808,7 +808,7 @@ void c_player_profile_interface::initialize_to_default_settings()
 
     srand((unsigned int)time(NULL));
     set_controller_look_inverted(false, false);
-    set_controller_vibration_enabled(true, false);
+    set_controller_flight_stick_aircraft_controls(false, false);
     set_controller_auto_center_look(false, false);
     set_button_preset_inline(_button_preset_standard, false);
     set_joystick_preset_inline(_joystick_preset_standard, false);
@@ -923,18 +923,18 @@ void c_player_profile_interface::update(e_controller_index controller_index)
         if (!bit8) {
             m_settings_read_retry_count = 0;
             m_next_settings_read_retry_time_milliseconds = 0;
-            if ((int)(profile_flags & 0x40) != 0) {
+            if ((int)(profile_flags & FLAG(_settings_need_retrieval_bit)) != 0) {
                 ::read_player_profile_interface_from_xenon_profile(controller_index, this);
             }
             else {
                 update_service_tag();
-                if ((int)(m_flags & 0x20) != 0)
+                if ((int)(m_flags & FLAG(_settings_need_written_bit)) != 0)
                     ::write_player_profile_interface_to_xenon_profile(controller_index, this);
             }
         }
     }
     bool in_use = controller->is_signed_in_to_machine() || profile_controller->is_unsigned_in_user();
-    if (in_use && (int)(m_flags & 0x80) != 0)
+    if (in_use && (int)(m_flags & FLAG(_settings_need_propagated_bit)) != 0)
         propagate_settings();
 }
 
@@ -1009,7 +1009,7 @@ void c_player_profile_interface::propagate_settings()
         settings.preferences.control_to_gamepad_button_mapping[6] = 2;
         break;
     }
-    settings.preferences.invert_look = (m_flags & 1) != 0;
+    settings.preferences.invert_look = (m_flags & FLAG(_look_inverted_bit)) != 0;
     settings.preferences.invert_aircraft_control = ((m_flags >> _flight_stick_aircraft_controls_bit) & 1) != 0;
     c_player_profile_set_controller_preferences(controller, &settings);
     user_interface_controller_update_network_properties(controller);

@@ -14,6 +14,16 @@ struct s_screen_effect_scalar_function
 // One screen effect of a tag: how it fades with distance, time and viewing angle, and what it does at full strength.
 struct s_single_screen_effect_definition
 {
+    // bits of s_single_screen_effect_definition::flags
+    enum e_flags
+    {
+        _debug_disable_bit = 0,
+        _allow_effect_outside_radius_bit,
+        _first_person_only_bit,
+        _third_person_only_bit,
+        k_flag_count
+    };
+
     float evaluate_falloff(float distance_world, float angle_radians, float time_seconds) const;
 
     long name;

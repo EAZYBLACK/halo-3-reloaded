@@ -611,7 +611,7 @@ extern "C" void font_package_cache_flush(void)
     s_font_package_cache_entry *channel = g_font_package_cache.entries;
     do {
         if (channel->async_task != -1)
-            font_package_do_work(1, channel);
+            font_package_do_work(FLAG(_font_cache_block_bit), channel);
         channel->package_index = -1;
         --remaining;
         channel->status = _font_package_unavailable;

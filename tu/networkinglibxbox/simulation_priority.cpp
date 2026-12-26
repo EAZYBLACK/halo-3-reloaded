@@ -32,26 +32,10 @@
 
 
 #include "networking/network_configuration.h"
+#include "simulation/simulation_entity_types.h"
 
 extern "C" {
 }
-
-enum
-{
-    _simulation_entity_type_player = 11,
-    _simulation_entity_type_first_object = 14,
-    _simulation_entity_type_equipment = 15,
-    _simulation_entity_type_vehicle = 18,
-    _simulation_entity_type_last_object = 21,
-    k_simulation_entity_type_count = 19,
-};
-
-// 0x446698: the priority of creating the entity for a view (no dev counterpart: simulation_priority.obj is not in
-// the March build); a projectile whose damage owner is one of the view's players gets the maximum, raised a little
-enum
-{
-    _simulation_entity_type_projectile = 19,
-};
 
 static __forceinline const s_simulation_entity_update_configuration *network_configuration_get_entity_update_configuration(long entity_type)
 {
@@ -70,7 +54,7 @@ static __forceinline bool simulation_entity_type_is_object(long entity_type)
 {
     bool result = false;
     long ordinal = entity_type;
-    if (ordinal >= _simulation_entity_type_first_object && ordinal <= _simulation_entity_type_last_object)
+    if (ordinal >= _simulation_entity_type_unit && ordinal <= _simulation_entity_type_device)
         result = true;
     return result;
 }
@@ -101,7 +85,7 @@ void c_simulation_map_variant_entity_definition::write_update_description_to_str
 bool simulation_entity_is_equipment(const s_simulation_entity *entity)
 {
     bool result = false;
-    if (entity->entity_type == _simulation_entity_type_equipment && entity->gamestate_index != -1)
+    if (entity->entity_type == _simulation_entity_type_item && entity->gamestate_index != -1)
     {
         long object_index = simulation_gamestate_entity_get_object_index(entity->gamestate_index);
         if (object_index != -1 && object_header_get(object_index)->object_type == _object_type_equipment)
@@ -121,7 +105,7 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
     long entity_type = entity->entity_type;
     const s_simulation_entity_update_configuration *configuration = network_configuration_get_entity_update_configuration(entity_type);
     if (simulation_entity_is_equipment(entity))
-        configuration = &g_network_configuration.simulation_entities[k_simulation_entity_type_count].update_configuration;
+        configuration = &g_network_configuration.simulation_entities[_simulation_entity_type_projectile].update_configuration;
 
     if (configuration->constant_priority > 0.0f)
         return configuration->constant_priority;
@@ -133,7 +117,7 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
     if (out_relevance)
         *out_relevance = relevance;
 
-    if (entity_type == _simulation_entity_type_first_object)
+    if (entity_type == _simulation_entity_type_unit)
     {
         if (special)
             return configuration->player_priority;
@@ -145,7 +129,7 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
         ::game_engine_is_object_being_edited(simulation_gamestate_entity_get_object_index(entity->gamestate_index), (long *)(0)))
         return configuration->maximum_priority;
 
-    if (entity_type == _simulation_entity_type_player && game_in_progress() && tls_game_globals()->game_finished != 0)
+    if (entity_type == _simulation_entity_type_game_statborg && game_in_progress() && tls_game_globals()->game_finished != 0)
         return configuration->maximum_priority + 0.05f;
 
     long period = simulation_calculate_transmission_period(relevance, configuration->relevance.upper,
@@ -177,7 +161,7 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
             long object_index = simulation_gamestate_entity_get_object_index(entity->gamestate_index);
             if (object_index != -1)
             {
-                unit_datum *vehicle = (unit_datum *)object_get_and_verify_type(object_index, 0x2003);
+                unit_datum *vehicle = (unit_datum *)object_get_and_verify_type(object_index, _object_mask_unit);
                 // A scripted carrier can have attached units but no driver.
                 if (vehicle->unit.motion_control_unit_index != -1
 #if !defined(_XBOX) || defined(__clang__)
@@ -192,6 +176,8 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
     return priority;
 }
 
+// 0x446698: the priority of creating the entity for a view (no dev counterpart: simulation_priority.obj is not in
+// the March build); a projectile whose damage owner is one of the view's players gets the maximum, raised a little
 // @address 0x45d270 simulation_calculate_entity_creation_priority
 float simulation_calculate_entity_creation_priority(const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry_data, float *out_relevance)
 {
@@ -201,7 +187,7 @@ float simulation_calculate_entity_creation_priority(const s_simulation_entity *e
     long entity_type = entity->entity_type;
     const s_simulation_entity_creation_configuration *configuration = &g_network_configuration.simulation_entities[entity_type].creation_configuration;
     if (simulation_entity_is_equipment(entity))
-        configuration = &g_network_configuration.simulation_entities[k_simulation_entity_type_count].creation_configuration;
+        configuration = &g_network_configuration.simulation_entities[_simulation_entity_type_projectile].creation_configuration;
 
     float priority = configuration->constant_priority;
     if (priority <= 0.0f)

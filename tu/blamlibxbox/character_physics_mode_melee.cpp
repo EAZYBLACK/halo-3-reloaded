@@ -104,14 +104,14 @@ void c_character_physics_mode_melee_datum::update(
 {
     real_vector3d velocity = physics_input->melee.target_velocity;
     real_vector3d target_velocity = physics_input->velocity;
-    if (physics_input->flags & 128)
+    if (physics_input->flags & FLAG(s_character_physics_update_input_datum::_ground_plane_relative_slopes_bit))
     {
         subtract_vectors3d(&target_velocity, &physics_input->early_mover_localized_velocity, &target_velocity);
         subtract_vectors3d(&velocity, &physics_input->early_mover_localized_velocity, &velocity);
     }
     update_internal(physics_output, physics_input->melee.physics_radius, physics_input->melee.target_physics_radius, physics_input->melee.has_target, &velocity,
         &physics_input->melee.target_position, &physics_input->aiming, &target_velocity, &physics_input->position);
-    if (physics_input->flags & 128)
+    if (physics_input->flags & FLAG(s_character_physics_update_input_datum::_ground_plane_relative_slopes_bit))
         add_vectors3d(&physics_output->new_velocity, &physics_input->early_mover_localized_velocity, &physics_output->new_velocity);
 }
 
@@ -150,7 +150,8 @@ extern "C" float character_physics_mode_melee_datum_calculate_time_estimate(s_ra
     if (limit != 0.0f && target_distance > limit)
         target_distance = limit;
     unsigned long flags = input->flags;
-    float rate = character_physics_mode_melee_compute_rate(target_distance, input->count, flags & 1, (flags >> c_character_physics_mode_melee_datum::_multiplayer_dash_bit) & 1, 0);
+    float rate = character_physics_mode_melee_compute_rate(target_distance, input->count,
+        flags & FLAG(c_character_physics_mode_melee_datum::_uber_dash_bit), (flags >> c_character_physics_mode_melee_datum::_multiplayer_dash_bit) & 1, 0);
     float offset = rate * 4.0f;
     offset *= 0.5f;
     float three_times = rate * 3.0f;
@@ -221,13 +222,13 @@ extern "C" void character_physics_mode_melee_datum_calculate_target(
     {
         const float tenth = k_melee_prediction_tenth;
         float margin;
-        if (input->flags & 1)
+        if (input->flags & FLAG(c_character_physics_mode_melee_datum::_uber_dash_bit))
             margin = 0.15f;
         else
             margin = tenth;
         float lead = zero;
         bool lead_flag = ((input->flags >> c_character_physics_mode_melee_datum::_multiplayer_dash_bit) & 1) != 0;
-        if (lead_flag && !(input->flags & 1))
+        if (lead_flag && !(input->flags & FLAG(c_character_physics_mode_melee_datum::_uber_dash_bit)))
             lead = tenth;
         lead = target_biped_physics_radius - lead;
         if (lead < zero)
@@ -435,7 +436,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
         if (rate < 0.001f)
         {
             m_time_to_target = 0;
-            m_flags.set_unsafe(phase_flags.get_unsafe() | 192);
+            m_flags.set_unsafe(phase_flags.get_unsafe() | (FLAG(_started_decelerating_bit) | FLAG(_finished_decelerating_bit)));
         }
         else
         {
@@ -470,7 +471,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
                     float relative_minimum = relative_speed * -1.5f;
                     if (relative_minimum < zero)
                         relative_minimum = zero;
-                    m_flags.set_unsafe(phase_flags.get_unsafe() | 64);
+                    m_flags.set_unsafe(phase_flags.get_unsafe() | FLAG(_started_decelerating_bit));
                     m_deceleration_end_speed_per_tick = minimum_speed <= relative_minimum ? minimum_speed : relative_minimum;
                     m_deceleration_per_tick = (length - m_deceleration_end_speed_per_tick) * (1.0f / 3.0f);
                     if (m_deceleration_per_tick <= 0.0001f)

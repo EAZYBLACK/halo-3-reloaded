@@ -1,5 +1,6 @@
 #ifndef NETWORKING_REPLICATION_REPLICATION_ENTITY_MANAGER_H
 #define NETWORKING_REPLICATION_REPLICATION_ENTITY_MANAGER_H
+#include "cseries/cseries.h"
 class c_replication_entity_manager_view;
 struct s_replication_allocation_block;
 class c_simulation_entity_database;
@@ -16,7 +17,7 @@ struct s_replication_entity_data
     unsigned char flags;
     unsigned char seed;
     unsigned short deletion_mask;
-    __forceinline bool allocated() const { return (flags & 1) != 0; }
+    __forceinline bool allocated() const { return (flags & FLAG(_replication_entity_allocated_flag)) != 0; }
 };
 // Full storage and method declarations from replication_entity_manager.cpp.
 class c_replication_entity_manager

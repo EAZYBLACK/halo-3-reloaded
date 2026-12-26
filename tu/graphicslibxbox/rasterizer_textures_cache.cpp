@@ -9,6 +9,7 @@
 #include "rasterizer/rasterizer_textures_cache.h"
 #include "rasterizer/rasterizer_d3d_allocations.h"
 #include "bitmaps/bitmap_data.h"
+#include "cseries/cseries.h"
 // @address 0x475cf8 ?allocate@c_rasterizer_texture_ref@@SA?AV1@JJJJJ_NW4e_bitmap_type@@0PAX@Z
 // @address 0x475d80 ?allocate@c_rasterizer_texture_ref@@SA?AV1@PBUbitmap_data@@@Z
 // @address 0x475ea8 get_texture_level_desc
@@ -49,7 +50,7 @@ c_rasterizer_texture_ref c_rasterizer_texture_ref::allocate(
         (unsigned int)(width > 0 ? width : 1),
         (unsigned int)(height > 0 ? height : 1),
         (unsigned int)(mipmaps > 0 ? mipmaps : 1),
-        0, (_D3DFORMAT)d3d_format, 1, &texture, 0, (unsigned char *)base_address, base_address ? 3 : 0) >= 0)
+        0, (_D3DFORMAT)d3d_format, 1, &texture, 0, (unsigned char *)base_address, base_address ? FLAG(_d3d_resource_alias_source_data_bit) | FLAG(_d3d_resource_source_data_writeable_bit) : 0) >= 0)
     {
         allocated_texture = texture;
     }
@@ -72,7 +73,7 @@ c_rasterizer_texture_ref c_rasterizer_texture_ref::allocate(const bitmap_data *b
     else
         color_srgb = bitmap->curve == 1 || bitmap->curve == 5;
     unsigned long format = c_rasterizer::bitmap_format_to_hardware_format(
-        bitmap->format, (bitmap->more_flags & 8) != 0, color_srgb, alpha_srgb);
+        bitmap->format, (bitmap->more_flags & FLAG(_bitmap_xenon_tiled_bit)) != 0, color_srgb, alpha_srgb);
     void *texture = 0;
     if (format != -1) {
         switch (bitmap->type) {

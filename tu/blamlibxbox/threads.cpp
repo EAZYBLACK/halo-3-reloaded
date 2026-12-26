@@ -31,6 +31,7 @@ __declspec(thread) long g_registered_thread_index;
 enum e_thread_priority { _thread_priority_default = 0 };
 
 #include "multithreading/thread_definitions.h"
+#include "cseries/cseries.h"
 
 // @address 0x3af38 k_thread_default_definitions
 // @rdata 0x8203af38..0x8203b014
@@ -72,7 +73,7 @@ unsigned long g_exception_time;
 static __forceinline bool threads_section_owned_by_current_thread(c_restricted_section *section)
 {
     // match: the exception path originally reads volatile section flags, including the second ownership check.
-    bool owned = ((volatile unsigned long &)section->m_internal_flags & 1) && section->m_owner_thread == get_current_thread_index();
+    bool owned = ((volatile unsigned long &)section->m_internal_flags & FLAG(c_restricted_section::_initialized)) && section->m_owner_thread == get_current_thread_index();
     return owned;
 }
 
@@ -110,7 +111,7 @@ static __forceinline void thread_copy_assert_arguments(_EXCEPTION_POINTERS *exce
 // @address 0x1e5c00 ?handle_crash_of_current_thread@c_restricted_memory@@QAAXXZ
 void c_restricted_memory::handle_crash_of_current_thread()
 {
-    if ((m_internal_flags & 1) != 0) {
+    if ((m_internal_flags & FLAG(_initialized)) != 0) {
         long current_slot;
         if (m_mirror_read_in_progress.peek() != 0)
             current_slot = m_mirror_read_position.peek() % m_mirror_count;
@@ -121,7 +122,7 @@ void c_restricted_memory::handle_crash_of_current_thread()
         if (mirror_count > 0) {
             do {
                 c_restricted_section *section = m_mirrors[mirror_index].restricted_section;
-                if (section != 0 && (section->m_internal_flags & 1) != 0) {
+                if (section != 0 && (section->m_internal_flags & FLAG(c_restricted_section::_initialized)) != 0) {
                     if (threads_section_owned_by_current_thread(section)) {
                         if (mirror_index == current_slot)
                             unlock_mirror_internal(false);

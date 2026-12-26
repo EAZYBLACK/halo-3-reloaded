@@ -816,7 +816,7 @@ void c_gui_screen_game_options::begin_save_as_current_edited_variant(e_controlle
     m_keyboard_task->set_title_text(title_text.get_string());
     m_keyboard_task->set_description_text(description_text.get_string());
     m_keyboard_task->set_maximum_input_characters(16);
-    m_keyboard_task->set_character_flags(0x4001);
+    m_keyboard_task->set_character_flags(FLAG(_virtual_keyboard_default_bit) | FLAG(_virtual_keyboard_highlight_initial_text_bit));
     if (overlapped_task_start_internal(m_keyboard_task,
             "..\\interface\\gui_screens\\game_options\\gui_screen_game_options.cpp" /* __FILE__ */, 0x8b0))
     {

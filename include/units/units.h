@@ -1,6 +1,15 @@
 #ifndef UNITS_UNITS_H
 #define UNITS_UNITS_H
 
+// bits of unit_notify_of_tracking_or_locking::flags
+enum
+{
+    _unit_tracking_silent_bit = 0,
+    _unit_tracking_locking_bit,
+    _unit_tracking_locked_bit,
+    _unit_tracking_launched_bit
+};
+
 union real_point3d;
 union real_vector3d;
 class c_global_material_type;

@@ -185,7 +185,7 @@ static __forceinline bool bink_predicting_movie(const char *path, long index)
 {
     long match = 0;
     if (bink_prediction_active()) {
-        if ((long)(bink_globals.queued_predict_message.flags & 0x1000) != 0)
+        if ((long)(bink_globals.queued_predict_message.flags & FLAG(_bink_playback_from_tag_bit)) != 0)
             match = bink_globals.queued_predict_message.tag_index == index;
         else
             match = bink_globals.queued_predict_message.bink_path.is_equal(path);
@@ -284,7 +284,7 @@ extern "C" bool bink_playback_active(void)
 
 static __forceinline bool bink_playback_playing_unpaused()
 {
-    return bink_globals.initialized && bink_globals.playing && (bink_globals.playback_flags & 0x1000) == 0;
+    return bink_globals.initialized && bink_globals.playing && (bink_globals.playback_flags & FLAG(_bink_playback_from_tag_bit)) == 0;
 }
 
 // @address 0x21f7e0 bink_playback_render
@@ -455,7 +455,7 @@ bool bink_query_analog_controller_buttons(void)
 {
     bool pressed = false;
     int buttons[10] = {10, 11, 12, 13, 14, 15, 0, 1, 6, 7};
-    if (bink_globals.playback_flags & 1024) {
+    if (bink_globals.playback_flags & FLAG(_bink_playback_outro_bit)) {
         if (input_any_controller_button_down(_gamepad_binary_button_a))
             pressed = true;
     } else {
@@ -479,10 +479,13 @@ extern "C" void play_bink_movie(long index)
     if (playing)
         bink_playback_stop();
     playing = bink_globals.initialized && bink_globals.playing;
-    if (!playing && predict_bink_movie_fullpath(path.get_string(), -1, 30)) {
+    if (!playing && predict_bink_movie_fullpath(path.get_string(), -1,
+        FLAG(_bink_playback_button_click_stops_movie_bit) | FLAG(_bink_playback_prevent_events_to_ui_bit) | FLAG(_bink_playback_dont_render_ui_bit) |
+        FLAG(_bink_playback_full_screen_bit))) {
         bink_prediction_update();
         bink_globals.bink_runtime.bink_playback_start = 1;
-        bink_playback_start_internal(30);
+        bink_playback_start_internal(FLAG(_bink_playback_button_click_stops_movie_bit) | FLAG(_bink_playback_prevent_events_to_ui_bit) |
+            FLAG(_bink_playback_dont_render_ui_bit) | FLAG(_bink_playback_full_screen_bit));
     }
 }
 
@@ -493,10 +496,10 @@ extern "C" void play_bink_movie_from_tag(long tag_index)
     if (playing)
         bink_playback_stop();
     playing = bink_globals.initialized && bink_globals.playing;
-    if (!playing && predict_bink_movie_fullpath("", tag_index, 0x1000)) {
+    if (!playing && predict_bink_movie_fullpath("", tag_index, FLAG(_bink_playback_from_tag_bit))) {
         bink_prediction_update();
         bink_globals.bink_runtime.bink_playback_start = 1;
-        bink_playback_start_internal(0x1000);
+        bink_playback_start_internal(FLAG(_bink_playback_from_tag_bit));
     }
 }
 
@@ -511,7 +514,7 @@ extern "C" bool predict_bink_movie_fullpath(const char *fullpath, long tag_index
         c_static_string<256> name(fullpath);
         bink_globals.queued_predict_message.bink_path = name;
         bink_globals.queued_predict_message.tag_index = tag_index;
-        bink_globals.queued_predict_message.mask_load_times = bink_globals.use_large_bink_size && (flags & 128) != 0;
+        bink_globals.queued_predict_message.mask_load_times = bink_globals.use_large_bink_size && (flags & FLAG(_bink_playback_mask_loading_times_bit)) != 0;
         bink_globals.queued_predict_message.state = _bink_prediction_state_queued;
         bink_globals.queued_predict_message.flags = flags;
     }
@@ -773,7 +776,7 @@ extern "C" void bink_playback_start_internal(unsigned int flags)
 {
     if (!bink_globals.initialized || !bink_globals.bink_runtime.bink)
         return;
-    if ((flags & 0x100) != 0)
+    if ((flags & FLAG(_bink_playback_starting_before_a_map_load_bit)) != 0)
         bink_globals.map_load_complete = false;
     else {
         bool ready = true;
@@ -782,7 +785,7 @@ extern "C" void bink_playback_start_internal(unsigned int flags)
         bink_globals.map_load_complete = ready;
     }
     bink_globals.playback_flags = flags;
-    if ((flags & 4) != 0) {
+    if ((flags & FLAG(_bink_playback_prevent_events_to_ui_bit)) != 0) {
         bink_get_memory_available("begin event_manager", false);
         bink_get_memory_available("end event_manager", false);
     }
@@ -797,14 +800,14 @@ extern "C" void bink_playback_start_internal(unsigned int flags)
     else
         bink_globals.bink_start_tick = GetTickCount();
     XMPOverrideBackgroundMusic();
-    if ((flags & 0x400) != 0)
+    if ((flags & FLAG(_bink_playback_outro_bit)) != 0)
         XEnableScreenSaver(0);
     cache_files_copy_in_progress_internal(0);
 }
 // @address 0x220ef8 bink_playback_start
 extern "C" void bink_playback_start(const char *full_pathname, long tag_index, unsigned long flags)
 {
-    if (((flags & 0x4000) == 0 || bink_globals.use_large_bink_size) &&
+    if (((flags & FLAG(_bink_playback_requires_beaver_sized_appetite_bit)) == 0 || bink_globals.use_large_bink_size) &&
         predict_bink_movie_fullpath(full_pathname, tag_index, flags)) {
         bink_prediction_update();
         bink_globals.bink_runtime.bink_playback_start = 1;
@@ -842,10 +845,13 @@ extern "C" void attract_mode_start(void)
         index = 0;
     last_attract_movie = index;
     c_static_string<256> name;
-    if (attract_mode_get_built_in_movie_path(index, &name) && predict_bink_movie_fullpath(name.get_string(), -1, 30)) {
+    if (attract_mode_get_built_in_movie_path(index, &name) && predict_bink_movie_fullpath(name.get_string(), -1,
+        FLAG(_bink_playback_button_click_stops_movie_bit) | FLAG(_bink_playback_prevent_events_to_ui_bit) | FLAG(_bink_playback_dont_render_ui_bit) |
+        FLAG(_bink_playback_full_screen_bit))) {
         bink_prediction_update();
         bink_globals.bink_runtime.bink_playback_start = 1;
-        bink_playback_start_internal(30);
+        bink_playback_start_internal(FLAG(_bink_playback_button_click_stops_movie_bit) | FLAG(_bink_playback_prevent_events_to_ui_bit) |
+            FLAG(_bink_playback_dont_render_ui_bit) | FLAG(_bink_playback_full_screen_bit));
     }
     bool active = bink_globals.initialized && bink_globals.playing;
     if (!active) {
@@ -1048,7 +1054,7 @@ bool prepare_bink_movie_for_playback_async(s_bink_runtime *bink_runtime, const s
             flags = 0x106400;
         globals->bink_resource_tag_index = -1;
         globals->movie_data = 0;
-        if ((long)(predict_message->flags & 0x1000) != 0) {
+        if ((long)(predict_message->flags & FLAG(_bink_playback_from_tag_bit)) != 0) {
             long index = predict_message->tag_index;
             if (index != -1) {
                 s_bink_tag_definition *definition = (s_bink_tag_definition *)tag_get(0, index);
@@ -1090,7 +1096,7 @@ bool prepare_bink_movie_for_playback_async(s_bink_runtime *bink_runtime, const s
                 if (state->video_frame.buffers.frames[i].alpha.Allocate) {
                     bink_playback_texture_header(&textures->alpha, state->video_frame.buffers.y_width, state->video_frame.buffers.y_height);
                     XGOffsetResourceAddress(&textures->alpha, state->video_frame.buffers.frames[i].alpha.Buffer);
-                } else if ((long)(predict_message->flags & 0x100) != 0) {
+                } else if ((long)(predict_message->flags & FLAG(_bink_playback_starting_before_a_map_load_bit)) != 0) {
                     bink_playback_texture_header(&textures->alpha, 16, 16);
                     XGOffsetResourceAddress(&textures->alpha, state->video_frame.buffers.frames[i].alpha.Buffer);
                 }
@@ -1103,7 +1109,7 @@ bool prepare_bink_movie_for_playback_async(s_bink_runtime *bink_runtime, const s
             for (long i = 0; success && i < state->video_frame.buffers.count; i++) {
                 s_bink_frame_planes *planes = &state->video_frame.buffers.frames[i];
                 s_bink_prepare_texture_set *textures = &state->video_frame.texture_sets[i];
-                bool force_allocate = (predict_message->flags & 0x100) != 0;
+                bool force_allocate = (predict_message->flags & FLAG(_bink_playback_starting_before_a_map_load_bit)) != 0;
                 s_allocation_description descriptions[4];
                 bink_playback_initialize_plane_description(&descriptions[0], &textures->y, &planes->y, force_allocate);
                 bink_playback_initialize_plane_description(&descriptions[1], &textures->cr, &planes->cr, force_allocate);
@@ -1121,7 +1127,7 @@ bool prepare_bink_movie_for_playback_async(s_bink_runtime *bink_runtime, const s
                     XGOffsetResourceAddress(&textures->y, state->video_frame.buffers.frames[i].y.Buffer);
                     if (state->video_frame.buffers.frames[i].alpha.Allocate) {
                         XGOffsetResourceAddress(&textures->alpha, state->video_frame.buffers.frames[i].alpha.Buffer);
-                    } else if ((long)(predict_message->flags & 0x100) != 0) {
+                    } else if ((long)(predict_message->flags & FLAG(_bink_playback_starting_before_a_map_load_bit)) != 0) {
                         XGOffsetResourceAddress(&textures->alpha, state->video_frame.buffers.frames[i].alpha.Buffer);
                         XGTEXTURE_DESC description;
                         XGGetTextureDesc(&textures->alpha, 0, &description);
@@ -1244,12 +1250,12 @@ void bink_try_to_decompress_frame(s_bink_runtime *runtime)
         if (video->buffer_base_addresses[next] && video->texture_sets[next].fence_pending)
             D3DDevice_BlockOnFence(video->texture_sets[next].fence);
         bool decompressed = false;
-        if ((globals->playback_flags & 0x200) && frame->force_bink_frame_num >= runtime->bink->current_frame + 1) {
+        if ((globals->playback_flags & FLAG(_bink_playback_lock_to_game_time)) && frame->force_bink_frame_num >= runtime->bink->current_frame + 1) {
             bink_thread_work_function(runtime->bink, frame->force_bink_frame_num - 1, 0);
             decompressed = true;
-        } else if (!(globals->playback_flags & 0x200) || frame->force_bink_frame_num >= runtime->bink->current_frame) {
+        } else if (!(globals->playback_flags & FLAG(_bink_playback_lock_to_game_time)) || frame->force_bink_frame_num >= runtime->bink->current_frame) {
             BinkDoFrame(runtime->bink);
-            if ((globals->playback_flags & 1) || (runtime->bink && runtime->bink->current_frame != runtime->bink->frame_count))
+            if ((globals->playback_flags & FLAG(_bink_playback_loop_bit)) || (runtime->bink && runtime->bink->current_frame != runtime->bink->frame_count))
                 BinkNextFrame(runtime->bink);
             decompressed = true;
         }
@@ -1260,7 +1266,7 @@ void bink_try_to_decompress_frame(s_bink_runtime *runtime)
                 __dcbst(0, data);
                 data += 128;
             }
-            if (!(globals->playback_flags & 0x100)) {
+            if (!(globals->playback_flags & FLAG(_bink_playback_starting_before_a_map_load_bit))) {
                 s_bink_shared_game_state *game_state = bink_game_state;
                 game_state->texture_index_to_render = frame->video_frame.buffers.current_frame;
                 game_state->last_updated_frame = runtime->bink->current_frame;
@@ -1294,7 +1300,7 @@ static __forceinline long bink_playback_vertex_index(c_enum<e_bink_playback_vert
 extern "C" void bink_display_frame(const rectangle2d *rect)
 {
     long frame;
-    if (bink_globals.playback_flags & 0x100)
+    if (bink_globals.playback_flags & FLAG(_bink_playback_starting_before_a_map_load_bit))
         frame = bink_globals.bink_runtime.video_frame.buffers.current_frame;
     else
         frame = bink_game_state->texture_index_to_render;
@@ -1376,7 +1382,7 @@ extern "C" void bink_display_frame(const rectangle2d *rect)
             count--;
         } while (count >= 0);
         c_rasterizer::draw_textured_screen_quad(vertices, false);
-        if ((bink_globals.playback_flags & 0x100) == 0 && (bink_globals.playback_flags & 0x400) == 0)
+        if ((bink_globals.playback_flags & FLAG(_bink_playback_starting_before_a_map_load_bit)) == 0 && (bink_globals.playback_flags & FLAG(_bink_playback_outro_bit)) == 0)
         {
             real_argb_color color;
             color.red = 0.0f;
@@ -1624,7 +1630,7 @@ extern "C" void bink_playback_update(void)
         if (index != -1)
         {
             long frame;
-            if (bink_globals.playback_flags & 0x100)
+            if (bink_globals.playback_flags & FLAG(_bink_playback_starting_before_a_map_load_bit))
                 frame = bink_globals.bink_runtime.video_frame.buffers.current_frame;
             else
                 frame = bink_game_state->texture_index_to_render;

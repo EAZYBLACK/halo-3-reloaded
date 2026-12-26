@@ -2,6 +2,7 @@
 #define PHYSICS_HAVOK_CONTACT_POINT_ITERATOR_INLINES_H
 
 #include "physics/havok_component_datum_access.h"
+#include "objects/object_types.h"
 
 // Include after the complete component and iterator definitions.
 __forceinline c_havok_contact_point_iterator::c_havok_contact_point_iterator(long object_index, bool include_deleted_points)
@@ -27,7 +28,7 @@ __forceinline c_havok_contact_point *c_havok_contact_point_iterator::get_contact
 
 __forceinline c_havok_contact_point *c_havok_contact_point_iterator::get_contact_point_through_reference()
     {
-        object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 0xffffffff);
+        object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_all);
         c_havok_component *component = havok_component_get(object->havok_component_index);
         return component->get_contact_point(get_reference());
     }

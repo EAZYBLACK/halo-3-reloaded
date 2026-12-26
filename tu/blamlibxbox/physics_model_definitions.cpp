@@ -857,7 +857,7 @@ void physics_model_fixup(long physics_model_definition_index, bool vtables_only)
     long mopp_code_offset = 0;
 #ifdef HALO3_64BIT
     phys_bvh_bytecode *mopp_codes_64 = 0;
-    if (physics_model->mopps.s_tag_block::count > 0 && !(physics_model->flags & 1))
+    if (physics_model->mopps.s_tag_block::count > 0 && !(physics_model->flags & FLAG(_physics_model_mopp_codes_dirty_bit)))
         mopp_codes_64 = (phys_bvh_bytecode *)havok_unpack_alloc_64((size_t)physics_model->mopps.s_tag_block::count * sizeof(phys_bvh_bytecode));
 #endif
     for (mopp_index = 0; mopp_index < physics_model->mopps.s_tag_block::count; mopp_index++)
@@ -865,7 +865,7 @@ void physics_model_fixup(long physics_model_definition_index, bool vtables_only)
         c_mopp_bv_tree_shape *mopp = TAG_BLOCK_GET_ELEMENT(&physics_model->mopps, mopp_index, c_mopp_bv_tree_shape);
         phys_bvh_bytecode *mopp_code;
         c_list_shape *list = TAG_BLOCK_GET_ELEMENT(&physics_model->lists, shape_index_from_pointer(mopp->get_compound_shape()), c_list_shape);
-        if (physics_model->flags & 1)
+        if (physics_model->flags & FLAG(_physics_model_mopp_codes_dirty_bit))
             mopp_code = 0;
         else
         {

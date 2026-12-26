@@ -7,6 +7,15 @@
 // the start of each entry. Five 12-byte entries follow the font and justification.
 struct s_caption_entry
 {
+    // bits of s_caption_entry::flags
+    enum e_caption_entry_flags
+    {
+        _caption_valid_bit = 0,
+        _caption_is_dialog_bit,
+        _caption_fading_out_bit,
+        k_number_of_caption_entry_flags
+    };
+
     short flags;
     short vertical_position;
     long sound_definition_index;

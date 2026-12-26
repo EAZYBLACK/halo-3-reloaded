@@ -315,9 +315,9 @@ void c_gui_text_widget::set_text_internal(const wchar_t *string, const s_text_so
             if (get_text_internal()->has_overflowed())
                 overflowed = true;
             if (overflowed)
-                definition.core.flags |= FLAG(s_text_widget_definition::_brackets_added_for_focus_current_frame_bit);
+                definition.core.flags |= FLAG(s_text_widget_definition::_text_clipped_insufficient_buffer_size_bit);
             else
-                definition.core.flags &= ~0x200000;
+                definition.core.flags &= ~FLAG(s_text_widget_definition::_text_clipped_insufficient_buffer_size_bit);
             m_text_source_data = *source_data;
         }
     }
@@ -369,26 +369,27 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
     c_gui_list_item_widget *list_item = gui_widget_get_parent_list_item(this);
     c_gui_widget *list = gui_widget_get_parent_list(this);
     long *definition_flags = (long *)get_core_definition();
-    bool left_justified = (*definition_flags & 8) != 0;
-    bool centered = !left_justified && (*definition_flags & 0x10) != 0;
-    bool render_uppercase = (*definition_flags & 0x40) != 0;
-    bool use_text = (*definition_flags & 0x80) != 0;
-    bool use_string_id = (*definition_flags & 0x100) != 0;
-    bool use_string_list = (*definition_flags & 0x200) != 0;
-    bool use_integer = (*definition_flags & 0x400) != 0;
-    bool use_item_label = (*definition_flags & 0x800) != 0;
-    bool selected = (*definition_flags & 0x1000) != 0 && list_item != 0 && list_item->within_focus_chain() &&
+    bool left_justified = (*definition_flags & FLAG(s_text_widget_definition::_left_justify_text_bit)) != 0;
+    bool centered = !left_justified && (*definition_flags & FLAG(s_text_widget_definition::_right_justify_text_bit)) != 0;
+    bool render_uppercase = (*definition_flags & FLAG(s_text_widget_definition::_uppercase_text_bit)) != 0;
+    bool use_text = (*definition_flags & FLAG(s_text_widget_definition::_attach_string_to_exported_text_bit)) != 0;
+    bool use_string_id = (*definition_flags & FLAG(s_text_widget_definition::_attach_string_to_exported_string_id_bit)) != 0;
+    bool use_string_list = (*definition_flags & FLAG(s_text_widget_definition::_attach_string_to_exported_global_string_id_bit)) != 0;
+    bool use_integer = (*definition_flags & FLAG(s_text_widget_definition::_attach_string_to_exported_integer_bit)) != 0;
+    bool use_item_label = (*definition_flags & FLAG(s_text_widget_definition::_attach_string_to_parent_list_item_label_bit)) != 0;
+    bool selected = (*definition_flags & FLAG(s_text_widget_definition::_use_brackets_to_indicate_focus_bit)) != 0 && list_item != 0 && list_item->within_focus_chain() &&
         list != 0 && list->get_enabled();
     bool found = false;
-    bool was_selected = (*definition_flags & 0x100000) != 0;
-    bool unknown_flag2 = (*definition_flags & 0x40000) == 0;
+    bool was_selected = (*definition_flags & FLAG(s_text_widget_definition::_brackets_added_for_focus_current_frame_bit)) != 0;
+    bool wrap_horizontally = (*definition_flags & FLAG(s_text_widget_definition::_do_not_wrap_horizontally_bit)) == 0;
     long justification = left_justified ? _text_justification_left : (centered == 0) + 1;
-    long drop_shadow_style = (*definition_flags & 0x8000) ? _shadow_drop : (*definition_flags & 0x10000) ? _shadow_none : _shadow_outline;
+    long drop_shadow_style = (*definition_flags & FLAG(s_text_widget_definition::_standard_drop_shadow_bit)) ? _shadow_drop :
+        (*definition_flags & FLAG(s_text_widget_definition::_no_drop_shadow_bit)) ? _shadow_none : _shadow_outline;
     this->get_text_internal()->set_render_uppercase(render_uppercase);
     this->get_text_internal()->set_drop_shadow_style(drop_shadow_style);
     this->get_text_internal()->set_justification(justification);
     this->get_text_internal()->set_font(m_animated_state.font);
-    this->get_text_internal()->set_unknown_flag2(unknown_flag2);
+    this->get_text_internal()->set_wrap_horizontally(wrap_horizontally);
     if (this->m_parent.get_value() == 0)
         return;
     c_gui_widget *parent = this->m_parent.get_value();
@@ -501,9 +502,9 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
         this->set_text_internal(decorated.get_string(), &source_data, force);
     }
     if (selected)
-        *definition_flags |= 0x100000;
+        *definition_flags |= FLAG(s_text_widget_definition::_brackets_added_for_focus_current_frame_bit);
     else
-        *definition_flags &= ~0x100000;
+        *definition_flags &= ~FLAG(s_text_widget_definition::_brackets_added_for_focus_current_frame_bit);
 }
 
 

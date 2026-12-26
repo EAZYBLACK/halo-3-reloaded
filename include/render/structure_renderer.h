@@ -3,6 +3,14 @@
 
 #include "render_methods/render_method_definitions.h"
 
+enum e_render_structure_mesh_part_flags
+{
+    _render_structure_mesh_part_lit_bit = 0,
+    _render_structure_mesh_part_shadow_casting_bit,
+    _render_structure_mesh_part_transparent_bit,
+    k_number_of_render_structure_mesh_part_flags
+};
+
 class c_structure_renderer
 {
 public:

@@ -289,9 +289,9 @@ bool path_state_traverse(path_state *state)
             if (link->adjacent_sector_ref == cheapest_node->parent_node_sector_ref)
                 continue;
             short sector_flags = link->adjacent_pathfinding_sector_flags;
-            if (!(sector_flags & 1))
+            if (!(sector_flags & FLAG(_sector_walkable)))
                 continue;
-            if (cheapest_node->step_sector && (sector_flags & 0x1000))
+            if (cheapest_node->step_sector && (sector_flags & FLAG(_sector_step)))
                 continue;
             if (state->error_info.error_stage > 0)
             {
@@ -308,7 +308,7 @@ bool path_state_traverse(path_state *state)
                 if (failed)
                     continue;
             }
-            if (!state->input.ignore_broken_surfaces && (sector_flags & 2))
+            if (!state->input.ignore_broken_surfaces && (sector_flags & FLAG(_sector_breakable)))
             {
                 c_sector_ref reference = link->adjacent_sector_ref;
                 pathfinding_data *data = pathfinding_data_get(reference.m_bsp_index);
@@ -344,7 +344,7 @@ bool path_state_traverse(path_state *state)
             {
                 pathfinding_data *data = pathfinding_data_get(cheapest_node->sector_ref.m_bsp_index);
                 pathfinding_hint *hint = TAG_BLOCK_GET_ELEMENT(&data->hints, link->index, pathfinding_hint);
-                if (!(hint->fields.flags & 2))
+                if (!(hint->fields.flags & FLAG(_climb_hint_hoist_crouch_bit)))
                 {
                     long start_index = hint->data.data[0] & 0xffff;
                     const real_point3d *start = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, start_index, real_point3d);
@@ -392,7 +392,7 @@ bool path_state_traverse(path_state *state)
                 attractor_distance = 0.0f;
                 cost = distance;
             }
-            if ((state->movement.flags & 4) && !((unsigned short)sector_flags & 0x8000))
+            if ((state->movement.flags & FLAG(_obstacle_smashable_bit)) && !((unsigned short)sector_flags & FLAG(_sector_user)))
                 cost *= width_scale;
             if (hint_cost > 0.0f && link->source_type != NONE)
             {
@@ -472,7 +472,7 @@ bool path_state_traverse(path_state *state)
                 node->cumulative_cost = total_cost;
                 node->total_cost_estimate = total_cost_estimate;
                 node->quantized_cost_estimate = (short)quantized_cost;
-                node->step_sector = (sector_flags & 0x1000) != 0;
+                node->step_sector = (sector_flags & FLAG(_sector_step)) != 0;
                 node->perch_sector = false;
                 node->source = link->source;
                 switch ((short)node->source.type)
@@ -792,8 +792,8 @@ bool path_state_begin(path_state *state)
             node->total_cost_estimate = distance;
             node->quantized_cost_estimate = (short)cost;
             node->depth = 0;
-            node->step_sector = (start_sector->flags & 0x1000) != 0;
-            node->perch_sector = (start_sector->flags & 0x3c0) || (start_sector->flags & 0x20);
+            node->step_sector = (start_sector->flags & FLAG(_sector_step)) != 0;
+            node->perch_sector = (start_sector->flags & k_sector_wall_mask) || (start_sector->flags & FLAG(_sector_ceiling));
             node->source.type = NONE;
             node->source.sector_link_index = -1;
             if (state->destination_valid)
@@ -820,7 +820,7 @@ static __forceinline pathfinding_sector *path_sector_get(const pathfinding_data 
 
 static __forceinline bool path_sector_walkable(short flags)
 {
-    return (flags & 0x10) == 0 && (flags & 0x1000) == 0;
+    return (flags & FLAG(_sector_floor)) == 0 && (flags & FLAG(_sector_step)) == 0;
 }
 
 static __forceinline void path_link_set_segment(path_link *link, const real_point3d *start, const real_point3d *end, short reference_frame)
@@ -925,7 +925,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                         && hint->fields.index4 != NONE && hint->fields.index4 != 0xffff)
                     {
                         long flags = hint->fields.flags;
-                        if ((!(flags & 0x20) || (state->movement.flags & 8) != 0)
+                        if ((!(flags & 0x20) || (state->movement.flags & FLAG(_obstacle_vaultable_bit)) != 0)
                             && (state->input.vehicle || !(flags & 8)))
                         {
                             bool valid = true;
@@ -977,7 +977,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                                 plink->threshold = true;
                                 plink->non_blocking_threshold = true;
                                 plink->base_point.set(&start, destination_reference_frame);
-                                if (!(hint->fields.flags & 2))
+                                if (!(hint->fields.flags & FLAG(_climb_hint_hoist_crouch_bit)))
                                     vector_from_points3d(&start, &end, &plink->link_vector);
                                 else
                                     plink->link_vector = *global_zero_vector3d;
@@ -991,9 +991,9 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                 {
                     if (hint->fields.index0 != NONE && hint->fields.index3 != NONE && hint->fields.index2 != NONE
                         && hint->fields.index1 != NONE && hint->fields.index1 != 0xffff
-                        && (((state->movement.hint_type_flags & 0x400) && (hint->fields.flags & 1))
-                            || ((state->movement.hint_type_flags & 0x800) && (hint->fields.flags & 2))
-                            || ((state->movement.hint_type_flags & 0x1000) && (hint->fields.flags & 4))))
+                        && (((state->movement.hint_type_flags & FLAG(_movement_hint_hoist_step_bit)) && (hint->fields.flags & FLAG(_climb_hint_hoist_step_bit)))
+                            || ((state->movement.hint_type_flags & FLAG(_movement_hint_hoist_crouch_bit)) && (hint->fields.flags & FLAG(_climb_hint_hoist_crouch_bit)))
+                            || ((state->movement.hint_type_flags & FLAG(_movement_hint_hoist_stand_bit)) && (hint->fields.flags & FLAG(_climb_hint_hoist_stand_bit)))))
                     {
                         const real_point3d *point = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->fields.index3, real_point3d);
                         path_link *plink = &path_links[link_count];
@@ -1030,7 +1030,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
     }
 
     if (link_count < 100
-        && ((current_sector->flags & 1) || (current_sector->flags & 0x8000) || (link_count == 0 && node->parent_node_index == NONE)))
+        && ((current_sector->flags & FLAG(_sector_walkable)) || (current_sector->flags & FLAG(_sector_user)) || (link_count == 0 && node->parent_node_index == NONE)))
     {
         long link_index = current_sector->first_link_index;
         if (link_index != NONE)
@@ -1050,9 +1050,10 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                     plink->structure_bsp_index = sector_ref.m_bsp_index;
                     plink->adjacent_sector_ref.set(sector_ref.m_bsp_index, adjacent_sector_index);
                     plink->adjacent_pathfinding_sector_flags = adjacent_sector->flags;
-                    if (state->movement.flags & 4)
+                    if (state->movement.flags & FLAG(_obstacle_smashable_bit))
                     {
-                        bool adjacent_walkable = (plink->adjacent_pathfinding_sector_flags & 0x8000) && (adjacent_sector->flags & 0x10) == 0 && (plink->adjacent_pathfinding_sector_flags & 0x1000) == 0;
+                        bool adjacent_walkable = (plink->adjacent_pathfinding_sector_flags & FLAG(_sector_user)) &&
+                            (adjacent_sector->flags & FLAG(_sector_floor)) == 0 && (plink->adjacent_pathfinding_sector_flags & FLAG(_sector_step)) == 0;
                         if (adjacent_walkable == walkable)
                             plink->adjacent_pathfinding_sector_flags |= FLAG(_sector_walkable);
                         else
@@ -1149,7 +1150,7 @@ short build_raw_path(long actor_index, path_state *state, path_result *path, sho
                 {
                     sector = node->sector_ref;
                     pathfinding_data *data = pathfinding_data_get(sector.m_bsp_index);
-                    if ((TAG_BLOCK_GET_ELEMENT(&data->sectors, (short)sector.sector_index, pathfinding_sector)->flags & 0x10) == 0)
+                    if ((TAG_BLOCK_GET_ELEMENT(&data->sectors, (short)sector.sector_index, pathfinding_sector)->flags & FLAG(_sector_floor)) == 0)
                         raw_steps[node->depth].flags |= FLAG(_path_step_climbing_bit);
                 }
                 if (prev_type == -1)

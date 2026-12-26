@@ -34,7 +34,7 @@
 #include "networking/online/online_gamer_region_types.h"
 
 
-template<typename t_type> inline const t_type &PIN(const t_type &value, const t_type &lower, const t_type &upper)
+template<typename t_type> inline const t_type &pin_value(const t_type &value, const t_type &lower, const t_type &upper)
 {
     const t_type &pinned = value > lower ? value : lower;
     return pinned < upper ? pinned : upper;
@@ -47,14 +47,14 @@ const long logic_matchmaking_desirability_skill_level_bounds[2] = { 1, 50 };
 void network_matchmaking_build_allowed_skill_range(const s_matchmaking_session_properties *session_properties, long desired_skill_range_outside_party_range,
     long *minimum_skill_level_out, long *maximum_skill_level_out)
 {
-    long minimum_allowed_skill_level = PIN(
+    long minimum_allowed_skill_level = pin_value(
         session_properties->maximum_skill_level - multiplayer_game_hopper_compute_skill_match_delta(session_properties->maximum_skill_level),
         logic_matchmaking_desirability_skill_level_bounds[0], logic_matchmaking_desirability_skill_level_bounds[1]);
-    long maximum_allowed_skill_level = PIN(
+    long maximum_allowed_skill_level = pin_value(
         session_properties->minimum_adjusted_skill_level + multiplayer_game_hopper_compute_skill_match_delta(session_properties->minimum_adjusted_skill_level),
         logic_matchmaking_desirability_skill_level_bounds[0], logic_matchmaking_desirability_skill_level_bounds[1]);
-    *maximum_skill_level_out = PIN(session_properties->maximum_skill_level + desired_skill_range_outside_party_range, minimum_allowed_skill_level, maximum_allowed_skill_level);
-    *minimum_skill_level_out = PIN(session_properties->minimum_adjusted_skill_level - desired_skill_range_outside_party_range, minimum_allowed_skill_level, maximum_allowed_skill_level);
+    *maximum_skill_level_out = pin_value(session_properties->maximum_skill_level + desired_skill_range_outside_party_range, minimum_allowed_skill_level, maximum_allowed_skill_level);
+    *minimum_skill_level_out = pin_value(session_properties->minimum_adjusted_skill_level - desired_skill_range_outside_party_range, minimum_allowed_skill_level, maximum_allowed_skill_level);
 }
 
 
@@ -449,9 +449,9 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
             search_party_properties->session_properties.minimum_adjusted_skill_level : gather_party_properties->session_properties.minimum_adjusted_skill_level);
         long low = (gather_party_properties->session_properties.maximum_skill_level > search_party_properties->session_properties.maximum_skill_level ?
             gather_party_properties->session_properties.maximum_skill_level : search_party_properties->session_properties.maximum_skill_level);
-        long allowed_low = PIN(low - multiplayer_game_hopper_compute_skill_match_delta(low),
+        long allowed_low = pin_value(low - multiplayer_game_hopper_compute_skill_match_delta(low),
             logic_matchmaking_desirability_skill_level_bounds[0], logic_matchmaking_desirability_skill_level_bounds[1]);
-        long allowed_high = PIN(high + multiplayer_game_hopper_compute_skill_match_delta(high),
+        long allowed_high = pin_value(high + multiplayer_game_hopper_compute_skill_match_delta(high),
             logic_matchmaking_desirability_skill_level_bounds[0], logic_matchmaking_desirability_skill_level_bounds[1]);
         if (high < allowed_low || low > allowed_high)
             result = _matchmaking_desirability_undesirable;

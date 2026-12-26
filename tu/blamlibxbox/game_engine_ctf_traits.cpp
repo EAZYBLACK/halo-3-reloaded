@@ -22,6 +22,7 @@
 #include "game/game_engine_traits.h"
 
 #include "game/game_engine_ctf_variant_copy.h"
+#include "cseries/cseries.h"
 
 // @address 0x279b70 ?set@c_game_engine_oddball_variant@@QAAXPBUs_game_engine_oddball_variant_definition@@@Z
 void c_game_engine_oddball_variant::set(const s_game_engine_oddball_variant_definition *definition)
@@ -52,15 +53,15 @@ void c_game_engine_oddball_variant::set(const s_game_engine_oddball_variant_defi
     } else {
         m_team_scoring_method = _team_scoring_method_sum;
     }
-    if (!(((unsigned int)(definition->flags & 1) == 0))) {
-        flags_after_first_option = (m_flags.m_storage | 1);
+    if (!(((unsigned int)(definition->flags & FLAG(_auto_ball_pickup_bit)) == 0))) {
+        flags_after_first_option = (m_flags.m_storage | FLAG(_auto_ball_pickup_bit));
     } else {
         flags_after_first_option = (m_flags.m_storage & -2);
     }
     // match: 0x279b70: retain the intermediate flag store; removing volatile shortens the function by 4 bytes.
     static_cast<volatile unsigned long &>(m_flags.m_storage) = flags_after_first_option;
     if (!((((unsigned char)(((unsigned int)definition->flags >> _ball_effect_enabled_bit) & 1)) == 0))) {
-        flags_after_second_option = (m_flags.m_storage | 2);
+        flags_after_second_option = (m_flags.m_storage | FLAG(_ball_effect_enabled_bit));
     } else {
         flags_after_second_option = (m_flags.m_storage & -3);
     }
@@ -137,7 +138,7 @@ void c_game_engine_oddball_variant::set(const s_game_engine_oddball_variant_defi
 void c_game_engine_oddball_variant::encode(c_bitstream *packet) const
 {
     c_game_engine_base_variant::encode(packet);
-    packet->write_bool("oddball-auto-ball-pickup", (this->m_flags.m_storage & 1));
+    packet->write_bool("oddball-auto-ball-pickup", (this->m_flags.m_storage & FLAG(_auto_ball_pickup_bit)));
     packet->write_bool("oddball-ball-effect-enabled", ((unsigned char)(((unsigned int)this->m_flags.m_storage >> _ball_effect_enabled_bit) & 1)));
     packet->write_integer("oddball-score-to-win", (this->m_score_to_win & 0x7ff), 11);
     packet->write_integer("oddball-carrying-points", (this->m_carrying_points & 31), 5);
@@ -181,14 +182,14 @@ void c_game_engine_oddball_variant::decode(c_bitstream *packet)
     c_game_engine_base_variant::decode(packet);
     first_flag_enabled = ((unsigned char)packet->read_bool("oddball-auto-ball-pickup"));
     if (!((((unsigned char)first_flag_enabled) == 0))) {
-        decoded_first_flags = (this->m_flags.m_storage | 1);
+        decoded_first_flags = (this->m_flags.m_storage | FLAG(_auto_ball_pickup_bit));
     } else {
         decoded_first_flags = (this->m_flags.m_storage & -2);
     }
     this->m_flags.m_storage = decoded_first_flags;
     second_flag_enabled = ((unsigned char)packet->read_bool("oddball-ball-effect-enabled"));
     if (!((((unsigned char)second_flag_enabled) == 0))) {
-        decoded_second_flags = (this->m_flags.m_storage | 2);
+        decoded_second_flags = (this->m_flags.m_storage | FLAG(_ball_effect_enabled_bit));
     } else {
         decoded_second_flags = (this->m_flags.m_storage & -3);
     }

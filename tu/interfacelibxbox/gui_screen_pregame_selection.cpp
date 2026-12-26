@@ -527,7 +527,7 @@ void c_gui_screen_pregame_selection::begin_selected_item_text_edit(e_controller_
     m_keyboard_task->set_title_text(title.m_string);
     m_keyboard_task->set_description_text(description.m_string);
     m_keyboard_task->set_maximum_input_characters(maximum_input_characters);
-    m_keyboard_task->set_character_flags(0x4001);
+    m_keyboard_task->set_character_flags(FLAG(_virtual_keyboard_default_bit) | FLAG(_virtual_keyboard_highlight_initial_text_bit));
     m_keyboard_text_length = 0;
     if (overlapped_task_start_internal(m_keyboard_task,
         "..\\interface\\gui_screens\\pregame_lobby\\gui_screen_pregame_selection.cpp" /* __FILE__ */, 0x663)) {

@@ -161,7 +161,7 @@ static __forceinline hs_thread *hs_thread_get(long thread_index)
 static __forceinline void cs_abort_thread_inline(long thread_index)
 {
     hs_thread *thread = hs_thread_get(thread_index);
-    if ((thread->flags & 0x80) == 0)
+    if ((thread->flags & FLAG(_hs_thread_abort_bit)) == 0)
     {
         thread->flags |= FLAG(_hs_thread_abort_bit);
         thread->flags |= FLAG(_hs_thread_terminate_bit);
@@ -777,23 +777,23 @@ void cs_actor_update(long actor_index)
         else
         {
             hs_thread *thread = hs_thread_get(script->thread_index);
-            if (thread->sleep_until != -1 && (thread->flags & 0x80) == 0)
+            if (thread->sleep_until != -1 && (thread->flags & FLAG(_hs_thread_abort_bit)) == 0)
             {
                 if (actor->active != 0)
                 {
                     bool abort = false;
-                    if (actor->combat_status >= 2 && ((thread->ai_flags & 2) != 0 || script->abort_on_alert))
+                    if (actor->combat_status >= 2 && ((thread->ai_flags & FLAG(_hs_thread_ai_abort_on_alert_bit)) != 0 || script->abort_on_alert))
                     {
                         remove = true;
                         abort = true;
                     }
-                    else if (((thread->ai_flags & 1) != 0 || script->abort_on_damage) && (actor->recent_body_damage > 0.0f
+                    else if (((thread->ai_flags & FLAG(_hs_thread_ai_abort_on_damage_bit)) != 0 || script->abort_on_damage) && (actor->recent_body_damage > 0.0f
                         || actor->recent_shield_damage > 0.0f))
                     {
                         remove = true;
                         abort = true;
                     }
-                    else if (((thread->ai_flags & 4) != 0 && ((signed char)thread->ai_data >= 0
+                    else if (((thread->ai_flags & FLAG(_hs_thread_ai_abort_on_combat_status_bit)) != 0 && ((signed char)thread->ai_data >= 0
                         && (signed char)thread->ai_data < 10 && actor->combat_status >= (signed char)thread->ai_data))
                         || (script->abort_on_combat_status && (script->abort_on_combat_status_level >= 0
                             && script->abort_on_combat_status_level < 10 && actor->combat_status >= script->abort_on_combat_status_level)))
@@ -801,7 +801,7 @@ void cs_actor_update(long actor_index)
                         remove = true;
                         abort = true;
                     }
-                    else if (((thread->ai_flags & 8) != 0 || script->abort_on_vehicle_exit) && actor->root_vehicle_index == -1)
+                    else if (((thread->ai_flags & FLAG(_hs_thread_ai_abort_on_vehicle_exit_bit)) != 0 || script->abort_on_vehicle_exit) && actor->root_vehicle_index == -1)
                     {
                         remove = true;
                         abort = true;
@@ -830,7 +830,7 @@ void cs_actor_update(long actor_index)
         {
             actor_perception_set_target_inline(actor_index, -1);
         }
-        if (!first->enable_moving || ::cs_atom_executing(actor_index, actor->first_command_script_index, 7))
+        if (!first->enable_moving || ::cs_atom_executing(actor_index, actor->first_command_script_index, FLAG(_atom_channel_movement) | FLAG(_atom_channel_action) | FLAG(_atom_channel_dialogue)))
             actor->commands_active_list = actor->first_command_script_index;
     }
 }
@@ -847,10 +847,10 @@ void cs_actor_execute_command_script(long actor_index, long cs_index, short *new
     for (short command_index = 0; command_index < command_count; command_index = (short)(command_index + 1))
     {
         cs_command *command = &script->command[command_index];
-        if ((command->flags & 1) != 0)
+        if ((command->flags & FLAG(_cs_command_start_bit)) != 0)
         {
             cs_helper(actor_index, (short)(1 << command_index), cs_command_start, cs_index);
-            command->flags = command->flags & ~1;
+            command->flags = command->flags & ~FLAG(_cs_command_start_bit);
         }
         cs_helper(actor_index, (short)(1 << command_index), cs_command_update, cs_index);
     }
@@ -869,7 +869,7 @@ bool cs_atom_executing(long actor_index, long cs_index, short channel_flags)
         if (atom_count > 0) {
             short atom_index = 0;
             do {
-                if (((1 << atom_index) & channel_flags) != 0 && (command_script->command[atom_index].flags & 1) != 0) {
+                if (((1 << atom_index) & channel_flags) != 0 && (command_script->command[atom_index].flags & FLAG(_cs_command_start_bit)) != 0) {
                     result = true;
                     break;
                 }
@@ -902,7 +902,7 @@ bool cs_blocked(long thread_index)
                 for (short atom_index = 0; atom_index < atom_count; atom_index++)
                 {
                     cs_command *command = &script->command[atom_index];
-                    if (((signed char)command->flags & 2) != 0 &&
+                    if (((signed char)command->flags & FLAG(_cs_command_blocking_bit)) != 0 &&
                         ::cs_atom_executing(iterator.actor_index, script_index, (short)(1 << atom_index)))
                     {
                         result = true;
@@ -1424,7 +1424,7 @@ void cs_apply_persistent_state(long actor_index)
         actor->stationary_crouch = script->crouch;
         actor->moving_crouch = script->crouch;
         actor->walk |= script->walk;
-        if (!cs_atom_executing(actor_index, actor->first_command_script_index, 3))
+        if (!cs_atom_executing(actor_index, actor->first_command_script_index, FLAG(_atom_channel_movement) | FLAG(_atom_channel_action)))
             actor->allow_poses = true;
     }
 }

@@ -20,6 +20,15 @@ enum e_player_interaction
     k_player_interaction_count
 };
 
+// bits of player_interaction::pick_up_flags
+enum
+{
+    _player_pick_up_weapon_primary_add_bit = 0,
+    _player_pick_up_weapon_primary_swap_bit,
+    _player_pick_up_weapon_secondary_add_bit,
+    _player_pick_up_weapon_secondary_swap_bit
+};
+
 struct s_player_interaction
 {
     unsigned short type;

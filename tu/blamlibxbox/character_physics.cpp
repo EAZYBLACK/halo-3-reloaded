@@ -268,7 +268,7 @@ static __forceinline float character_physics_snap_movement(float value) {
 // @address 0xf2810 ?update_animation@c_character_physics_component@@AAAXPAUs_character_physics_update_output_datum@@PBUs_character_physics_update_input_datum@@@Z
 void c_character_physics_component::update_animation(s_character_physics_update_output_datum *physics_output, const s_character_physics_update_input_datum *physics_input)
 {
-    if ((physics_input->flags & 256) != 0)
+    if ((physics_input->flags & FLAG(s_character_physics_update_input_datum::_urgent_transition_to_idle_state_bit)) != 0)
     {
         physics_output->animation_state_urgent = true;
         character_physics_set_animation(physics_output, 1);
@@ -378,7 +378,7 @@ void c_character_physics_component::move(s_character_physics_move_output_datum *
             }
         }
     }
-    if (out->flags & 1) m_flags |= FLAG(_no_contact_with_ground_bit); else m_flags &= ~FLAG(_no_contact_with_ground_bit);
+    if (out->flags & FLAG(s_character_physics_move_output_datum::_no_contact_with_ground_bit)) m_flags |= FLAG(_no_contact_with_ground_bit); else m_flags &= ~FLAG(_no_contact_with_ground_bit);
 }
 
 // @address 0x2c6f50 ?set_mode@c_character_physics_component@@QAAXW4e_mode@1@@Z
@@ -589,7 +589,7 @@ void character_physics_update_input_datum_initialize_ground(s_character_physics_
     physics_input->ground.affected_by_phantom_this_tick = affected_by_phantom_this_tick;
     physics_input->sub_initialized = true;
     physics_input->ground.movement_forward = physics_input->forward;
-    if (physics_input->flags & 4)
+    if (physics_input->flags & FLAG(s_character_physics_update_input_datum::_airborne_bit))
         crouch = k_character_physics_ground_zero;
     bool player_control = character_physics_uses_player_control(physics_input->character_physics_definition) && !disable_player_physics;
     if (player_control)
@@ -623,7 +623,7 @@ void character_physics_update_input_datum_initialize_ground(s_character_physics_
         physics_input->desired_movement_speed.j *= movement.j;
         physics_input->ground.movement_forward = physics_input->desired_facing_vector;
     }
-    else if (!(physics_input->flags & 16) && !(physics_input->flags & 4))
+    else if (!(physics_input->flags & FLAG(s_character_physics_update_input_datum::_slipping_bit)) && !(physics_input->flags & FLAG(s_character_physics_update_input_datum::_airborne_bit)))
         physics_input->acceleration_maximum = k_character_physics_ground_max;
 }
 static __forceinline void character_physics_projection_distance(float distance, real_vector3d *result)

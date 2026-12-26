@@ -40,6 +40,17 @@ public:
 };
 
 struct structure_camera_fx_palette_entry {
+    // bits of structure_camera_fx_palette_entry::flags
+    enum e_flags
+    {
+        _force_exposure_bit = 0,
+        _force_auto_exposure_bit,
+        _override_exposure_bounds_bit,
+        _override_inherent_bloom_bit,
+        _override_bloom_intensity_bit,
+        k_num_flags
+    };
+
     string_id name;
     s_tag_reference camera_fx_tag;
     unsigned char flags;

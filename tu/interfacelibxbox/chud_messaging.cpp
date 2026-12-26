@@ -75,6 +75,7 @@ struct cache_file_tag_instance;
 #include "game/game_time_access.h"
 #include "objects/object_header_access.h"
 #include "text/unicode.h"
+#include "units/unit_seat_flags.h"
 union s_chud_action_scratch
 {
     weapon_interface_state weapon;
@@ -648,8 +649,8 @@ void chud_post_action_response(long user_index)
         {
             unit_definition *parent_definition = chud_post_definition<unit_definition>(unit->object.parent_object_index);
             unit_seat *seat = &parent_definition->seats[unit->unit.parent_seat_index];
-            can_respond = !chud_seat_test(seat, 3) && !chud_seat_test(seat, 2);
-            if (chud_seat_test(seat, 11))
+            can_respond = !chud_seat_test(seat, _unit_seat_is_gunner_bit) && !chud_seat_test(seat, _unit_seat_is_driver_bit);
+            if (chud_seat_test(seat, _unit_seat_boarding_bit))
             {
                 if (chud_unit_get_grenade_count(player->unit_index, chud_unit_get_current_grenade_type(player->unit_index)) > 0
                     && seat->boarding_grenade_marker != 0)
@@ -731,13 +732,13 @@ void chud_post_action_response(long user_index)
                 long primary_string = 0;
                 long secondary_string = 0;
                 long flags = interaction->pick_up_flags;
-                if ((flags & 1) != 0)
+                if ((flags & FLAG(_player_pick_up_weapon_primary_add_bit)) != 0)
                     primary_string = definition->pickup_primary_message;
-                else if ((flags & 2) != 0)
+                else if ((flags & FLAG(_player_pick_up_weapon_primary_swap_bit)) != 0)
                     primary_string = definition->swap_primary_message;
-                if ((flags & 4) != 0)
+                if ((flags & FLAG(_player_pick_up_weapon_secondary_add_bit)) != 0)
                     secondary_string = definition->pickup_secondary_message;
-                else if ((flags & 8) != 0)
+                else if ((flags & FLAG(_player_pick_up_weapon_secondary_swap_bit)) != 0)
                     secondary_string = definition->swap_secondary_message;
                 if (secondary_string != 0)
                 {

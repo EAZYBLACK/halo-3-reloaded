@@ -413,7 +413,7 @@ bool c_facial_animation_channel::update()
         } else if (rate != 0) {
             m_emotions[index].m_transition.m_value = 0;
             *current = m_emotions[index].m_target;
-        } else if (elapsed_short > 0 && (m_state_flags.m_storage & 8) == 0) {
+        } else if (elapsed_short > 0 && (m_state_flags.m_storage & FLAG(k_facial_animation_state_cinematic_bit)) == 0) {
             m_emotions[index].m_target.m_value = 0;
             m_emotions[index].m_transition.m_value = 0xA00;
         }
@@ -426,13 +426,13 @@ bool c_facial_animation_channel::update()
     else
         m_state_flags.m_storage &= ~FLAG(k_facial_animation_state_emotion_weights_nonzero_bit);
     unsigned char flags = m_state_flags.m_storage;
-    if ((flags & 4) != 0) {
+    if ((flags & FLAG(k_facial_animation_state_switching_on_bit)) != 0) {
         float blend = PIN(m_speaking_scale, 0.0f, 1.0f);
         float inverse = 1.0f - blend;
         m_speaking_scale = blend;
         m_speaking_scale = PIN((inverse * 0.3f) + blend, 0.0f, 1.0f);
     } else {
-        if ((flags & 8) != 0)
+        if ((flags & FLAG(k_facial_animation_state_cinematic_bit)) != 0)
             m_speaking_scale = PIN(m_speaking_scale * k_facial_animation_slow_decay, 0.0f, 1.0f);
         else
             m_speaking_scale = PIN(m_speaking_scale * 0.8f, 0.0f, 1.0f);
@@ -442,7 +442,7 @@ bool c_facial_animation_channel::update()
             m_permutation_info_index = -1;
         }
     }
-    if ((flags & 8) != 0) {
+    if ((flags & FLAG(k_facial_animation_state_cinematic_bit)) != 0) {
         float clamped = PIN(m_cinematic_scale, k_facial_animation_minimum_scale, 1.0f);
         float inverse = 1.0f - clamped;
         m_cinematic_scale = clamped;

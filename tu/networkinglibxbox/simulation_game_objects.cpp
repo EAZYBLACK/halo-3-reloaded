@@ -164,7 +164,7 @@ namespace
     static __forceinline bool simulation_object_entity_is_local(c_simulation_entity_database *database, long entity_index)
     {
         const s_replication_entity_data *entity = &database->m_entity_manager->m_entity_data[entity_index & 0x3ff];
-        return (entity->flags & 4) != 0;
+        return (entity->flags & FLAG(_replication_entity_local_flag)) != 0;
     }
 }
 
@@ -292,7 +292,7 @@ bool c_simulation_object_entity_definition::create_game_entity(long gamestate_in
     {
         header = object_header_get(object_index);
         object_data = header->datum;
-        if (!(header->flags & 16))
+        if (!(header->flags & FLAG(_object_header_being_deleted_bit)))
         {
             datum_get<s_simulation_gamestate_entity>(
                 tls_simulation_gamestate_entity_data(), gamestate_index)->object_index = object_index;
@@ -465,7 +465,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
     s_object_datum *object = object_get(object_index);
     unsigned long changed = 0;
     real_point3d position;
-    if (update_mask & 1)
+    if (update_mask & FLAG(_simulation_object_update_dead_bit))
     {
         if (object_state_data->dead != (bool)((object->damage_flags >> _object_dead_bit) & 1))
         {
@@ -477,7 +477,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
     float epsilon = 0.0001f;
     if (object->parent_object_index == -1)
     {
-        if (update_mask & 2)
+        if (update_mask & FLAG(_simulation_object_update_position_bit))
         {
             real_rectangle3d bounds;
             simulation_encoding_get_world_bounds(&bounds);
@@ -491,7 +491,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
                 changed |= FLAG(_simulation_object_update_position_bit);
             }
         }
-        if ((update_mask & 4) &&
+        if ((update_mask & FLAG(_simulation_object_update_forward_and_up_bit)) &&
             (fabsf(object_state_data->forward.i - object->forward.i) >= epsilon || fabsf(object_state_data->forward.j - object->forward.j) >= epsilon ||
                 fabsf(object_state_data->forward.k - object->forward.k) >= epsilon || fabsf(object_state_data->up.i - object->up.i) >= epsilon ||
                 fabsf(object_state_data->up.j - object->up.j) >= epsilon || fabsf(object_state_data->up.k - object->up.k) >= epsilon))
@@ -501,7 +501,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             changed |= FLAG(_simulation_object_update_forward_and_up_bit);
         }
     }
-    if (update_mask & 8)
+    if (update_mask & FLAG(_simulation_object_update_scale_bit))
     {
         float scale = PIN(object->scale, 0.0f, 10.0f);
         if (object_state_data->scale != scale)
@@ -512,7 +512,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
     }
     {
         real_vector3d velocity;
-        if (update_mask & 16)
+        if (update_mask & FLAG(_simulation_object_update_translational_velocity_bit))
         {
             velocity = object->translational_velocity;
             limit3d(&velocity, 350.0f);
@@ -524,7 +524,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
                 changed |= FLAG(_simulation_object_update_translational_velocity_bit);
             }
         }
-        if (update_mask & 32)
+        if (update_mask & FLAG(_simulation_object_update_angular_velocity_bit))
         {
             velocity = object->angular_velocity;
             limit3d(&velocity, 30.0f);
@@ -537,7 +537,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             }
         }
     }
-    if (update_mask & 64)
+    if (update_mask & FLAG(_simulation_object_update_body_vitality_bit))
     {
         float vitality = PIN(object->body_vitality, -1.0f, 1.0f);
         bool unstunned = object->body_stun_ticks == 0;
@@ -548,7 +548,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             changed |= FLAG(_simulation_object_update_body_vitality_bit);
         }
     }
-    if (update_mask & 128)
+    if (update_mask & FLAG(_simulation_object_update_shield_vitality_bit))
     {
         float vitality = PIN(object->shield_vitality, 0.0f, 4.0f);
         bool unstunned = object->shield_stun_ticks == 0;
@@ -564,7 +564,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             changed |= FLAG(_simulation_object_update_shield_vitality_bit);
         }
     }
-    if (update_mask & 256)
+    if (update_mask & FLAG(_simulation_object_update_region_state_bit))
     {
         object_region_information *regions = 0;
         long region_count = 0;
@@ -588,7 +588,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             } while (remaining != 0);
         }
     }
-    if (update_mask & 512)
+    if (update_mask & FLAG(_simulation_object_update_constraints_bit))
     {
         const _object_definition *definition =
             TAG_GET('obje', const _object_definition, object->definition_index);
@@ -611,12 +611,12 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             }
         }
     }
-    if ((update_mask & 1024) && object_state_data->owner_team_index != object->owner_team_index)
+    if ((update_mask & FLAG(_simulation_object_update_owner_team_bit)) && object_state_data->owner_team_index != object->owner_team_index)
     {
         object_state_data->owner_team_index = object->owner_team_index;
         changed |= FLAG(_simulation_object_update_owner_team_bit);
     }
-    if (update_mask & 2048)
+    if (update_mask & FLAG(_simulation_object_update_parent_bit))
     {
         long parent_object_index = object->parent_object_index;
         long parent_entity_index = -1;
@@ -663,7 +663,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             changed |= FLAG(_simulation_object_update_parent_bit);
         }
     }
-    if (update_mask & 4096)
+    if (update_mask & FLAG(_simulation_object_update_multiplayer_properties_bit))
     {
         void *object_data = object_try_and_get_and_verify_type(object_index, (unsigned long)-1);
         if (object_data != 0)
@@ -680,7 +680,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             }
         }
     }
-    if (update_mask & 8192)
+    if (update_mask & FLAG(_simulation_object_update_map_variant_index_bit))
     {
         long map_variant_index = object->map_variant_index;
         if (map_variant_index != object_state_data->map_variant_index)
@@ -801,7 +801,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
     {
         float shield_vitality = object_state_data->shield_vitality;
         s_object_datum *object = object_get(object_index);
-        if (shield_vitality < object->shield_vitality && object_state_data->shield_charging && flags_test(object->damage_flags, 10))
+        if (shield_vitality < object->shield_vitality && object_state_data->shield_charging && flags_test(object->damage_flags, _object_shield_charging_bit))
             shield_vitality = object->shield_vitality;
         simulation_game_objects_object_set_shield_vitality(
             object_index, shield_vitality, !object_state_data->shield_stun_ticks_is_zero, object_state_data->shield_depleted, object_state_data->shield_charging);
@@ -997,69 +997,69 @@ void c_simulation_object_entity_definition::object_calculate_update_requirements
 {
     long minimum_bits = 0x7fffffff;
     unsigned long update_mask = update_data->update_mask;
-    if ((update_mask & 2) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_position_bit)) != 0)
     {
         long bits = 62;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 4) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_forward_and_up_bit)) != 0)
     {
         long bits = 41;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 8) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_scale_bit)) != 0)
     {
         long bits = 22;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 16) != 0 || (update_mask & 32) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_translational_velocity_bit)) != 0 || (update_mask & FLAG(_simulation_object_update_angular_velocity_bit)) != 0)
     {
         long bits = 43;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 64) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_body_vitality_bit)) != 0)
     {
         long bits = 23;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 128) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_shield_vitality_bit)) != 0)
     {
         long bits = 24;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 1) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_dead_bit)) != 0)
     {
         long bits = 15;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 256) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_region_state_bit)) != 0)
     {
         long bits = 18;
         bits += 48;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 512) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_constraints_bit)) != 0)
     {
         long bits = 19;
         bits += 32;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 1024) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_owner_team_bit)) != 0)
     {
         long bits = 19;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 2048) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_parent_bit)) != 0)
     {
         long bits = 112;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 4096) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_multiplayer_properties_bit)) != 0)
     {
         long bits = 26;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
     }
-    if ((update_mask & 8192) != 0)
+    if ((update_mask & FLAG(_simulation_object_update_map_variant_index_bit)) != 0)
     {
         long bits = 30;
         minimum_bits = minimum_bits > bits ? bits : minimum_bits;
@@ -1466,28 +1466,28 @@ bool c_simulation_object_entity_definition::object_setup_placement_data(struct s
     {
         object_placement_data_new(placement_data, object_creation_data->object_definition_index, -1, 0);
         placement_data->flags |= (FLAG(_new_object_disable_automatic_deletion_bit) | FLAG(_new_object_exact_placement_bit));
-        if (*initial_update_mask & 0x2)
+        if (*initial_update_mask & FLAG(_simulation_object_update_position_bit))
         {
             placement_data->position = object_state_data->relative_position;
             *initial_update_mask &= ~FLAG(_simulation_object_update_position_bit);
         }
-        if (*initial_update_mask & 0x4)
+        if (*initial_update_mask & FLAG(_simulation_object_update_forward_and_up_bit))
         {
             placement_data->forward = object_state_data->forward;
             placement_data->up = object_state_data->up;
             *initial_update_mask &= ~FLAG(_simulation_object_update_forward_and_up_bit);
         }
-        if (*initial_update_mask & 0x8)
+        if (*initial_update_mask & FLAG(_simulation_object_update_scale_bit))
         {
             placement_data->scale = object_state_data->scale;
             *initial_update_mask &= ~FLAG(_simulation_object_update_scale_bit);
         }
-        if (*initial_update_mask & 0x10)
+        if (*initial_update_mask & FLAG(_simulation_object_update_translational_velocity_bit))
         {
             placement_data->translational_velocity = object_state_data->translational_velocity;
             *initial_update_mask &= ~FLAG(_simulation_object_update_translational_velocity_bit);
         }
-        if (*initial_update_mask & 0x20)
+        if (*initial_update_mask & FLAG(_simulation_object_update_angular_velocity_bit))
         {
             placement_data->angular_velocity = object_state_data->angular_velocity;
             *initial_update_mask &= ~FLAG(_simulation_object_update_angular_velocity_bit);

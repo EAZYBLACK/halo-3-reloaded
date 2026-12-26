@@ -114,6 +114,14 @@ typedef char hint_jump_data_sector_offset[(offsetof(hint_jump_data, sector_index
 #else
 typedef char hint_jump_data_sector_offset[(offsetof(hint_jump_data, sector_index) == 0xa) ? 1 : -1];
 #endif
+// bits of pathfinding_hint::flags
+enum
+{
+    _climb_hint_hoist_step_bit = 0,
+    _climb_hint_hoist_crouch_bit,
+    _climb_hint_hoist_stand_bit
+};
+
 struct pathfinding_hint             /* 0x14 bytes */
 {
     short type;

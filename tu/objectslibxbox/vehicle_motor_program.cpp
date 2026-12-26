@@ -70,6 +70,7 @@
 
 /* the vehicle-type component embedded in the vehicle datum (0x458) */
 #include "units/vehicle_type_component_internals.h"
+#include "objects/damage_reporting_types.h"
 
 
 /* the block at datum + motor_program_state.offset */
@@ -121,7 +122,7 @@ e_motor_result vehicle_surge_submit(long vehicle_index, const c_motor_request *r
 {
     long result = _motor_failed;
     long action = request->m_action;
-    if (motor_task_allow(vehicle_index, (e_action)action, 15)) {
+    if (motor_task_allow(vehicle_index, (e_action)action, _motor_resource_mask_all)) {
         c_motor_task *task = motor_task_new(vehicle_index, _motor_resource_state, 0, 15, (e_motor_task)request->m_task, (e_action)action);
         if (task) {
             vehicle_datum *datum = (vehicle_datum *)object_get(vehicle_index);
@@ -160,7 +161,7 @@ e_motor_result unit_phase_submit(long unit_index, const c_motor_request *request
 {
     long result = _motor_failed;
     long action = request->m_action;
-    if (motor_task_allow(unit_index, (e_action)action, 15)) {
+    if (motor_task_allow(unit_index, (e_action)action, _motor_resource_mask_all)) {
         c_motor_task *task = motor_task_new(unit_index, _motor_resource_state, 0, 15, (e_motor_task)request->m_task, (e_action)action);
         if (task) {
             vehicle_datum *datum = (vehicle_datum *)object_get(unit_index);
@@ -377,12 +378,12 @@ bool vehicle_program_activate(long vehicle_index)
     vehicle_datum *datum = (vehicle_datum *)object_get(vehicle_index);
     vehicle_definition *definition =
         (vehicle_definition *)tag_get(0, datum->object.definition_index);
-    if (definition->physics.flags & 1)
+    if (definition->physics.flags & FLAG(_havok_vehicle_physics_definition_invalid_bit))
         object_set_at_rest(vehicle_index, true);
     c_motor_request update;
     update.setup_open(_action_none, true, false);
     if (motor_system_submit(vehicle_index, &update) == _motor_failed)
-        motor_task_set_mode_and_state(vehicle_index, _motor_task_default, _action_none, 1, 12, 0.0f, 1, 0, 31, false);
+        motor_task_set_mode_and_state(vehicle_index, _motor_task_default, _action_none, 1, 12, 0.0f, _motor_resource_mask_state, 0, k_animation_playback_looping_flags, false);
     return true;
 }
 
@@ -473,7 +474,7 @@ bool update_suspension(long vehicle_index, bool interpolate)
     c_animation_manager *animation = (c_animation_manager *)((char *)vehicle + vehicle->object.animation.offset);
     vehicle_definition *definition =
         (vehicle_definition *)tag_get(0, vehicle->object.definition_index);
-    if (!(definition->physics.flags & 1)) {
+    if (!(definition->physics.flags & FLAG(_havok_vehicle_physics_definition_invalid_bit))) {
         bool changed = false;
         suspension_animation_iterator iterator;
         float maximum_delta = 0.0f;
@@ -1062,7 +1063,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                             if ((FLAG(passenger->object_type) & _object_mask_biped) && !bit_test(passenger->damage_flags, _object_cannot_take_damage_bit)) {
                                 s_damage_data damage;
                                 damage_data_new(&damage, globals->maximum_distance_damage.index);
-                                damage.damage_reporting_info = 4;
+                                damage.damage_reporting_info = _damage_reporting_type_falling_damage << 2;
                                 damage.flags |= FLAG(_damage_kill_instantly_bit);
                                 damage_compute_damage_owner_from_object_index(passenger_index, &damage.damage_owner);
                                 object_cause_damage(&damage, passenger_index, NONE, NONE, NONE, NULL);
@@ -1113,7 +1114,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                                 regions &= ~FLAG(point->destroyed_runtime_region_index);
                         }
                     }
-                    object_set_model_state_property_per_region(vehicle_index, NONE, 0, regions, false);
+                    object_set_model_state_property_per_region(vehicle_index, NONE, _model_state_property_blurred_bit, regions, false);
                     if (braking) {
                         operation_flag_set(vehicle->vehicle.flags, _vehicle_e_brake_blurred_bit, damaged);
                         operation_flag_set(vehicle->vehicle.flags, _vehicle_blurred_bit, false);
@@ -1147,6 +1148,6 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
     s_animation_state_change_settings settings;
     s_state_changes_requested changes;
     motor_animation_build_state_change_settings_from_control_data(vehicle_index, &control, &changes, &settings);
-    motor_task_execute_state_change_settings(vehicle_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent);
+    motor_task_execute_state_change_settings(vehicle_index, _motor_task_default, _action_none, &settings, _motor_resource_mask_state, control.state_is_urgent);
     return result;
 }

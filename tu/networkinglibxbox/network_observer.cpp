@@ -1677,7 +1677,7 @@ bool network_owner_entry_is_pending(c_network_session_membership *membership, lo
   else {
     for (unsigned long i = 0; i < 4; i++) {
       long item_index = entry->user_player_indices[i];
-      if (item_index != -1 && (membership->m_shared_network_membership.players[item_index].player_data.client.ban_flags & 0x20)) {
+      if (item_index != -1 && (membership->m_shared_network_membership.players[item_index].player_data.client.ban_flags & FLAG(_network_banhammer_bad_client_bit))) {
         result = true;
         break;
       }
@@ -2333,7 +2333,7 @@ long c_network_observer::allocate_observer(e_network_observer_owner owner_type, 
     {
         s_channel_observer *found = &m_channel_observers[result];
         found->owner_flags |= (1 << owner_type);
-        if ((found->flags & 2) != 0)
+        if ((found->flags & FLAG(_observer_owners_connected_bit)) != 0)
             m_owners[owner_type].owner->notify_observer_connection(result, found->owner_connection_identifier, true);
     }
     return result;
@@ -2462,7 +2462,7 @@ void c_network_observer::update_observer_connection_state(long observer_index)
             // match: 0x3f31d8: unreachable hint omits dead branch check
             __assume(0);
         }
-        if ((observer->flags & 2) != 0 &&
+        if ((observer->flags & FLAG(_observer_owners_connected_bit)) != 0 &&
             (!channel->connected() || channel->get_identifier() != observer->owner_connection_identifier))
         {
             for (long owner_index = 0; owner_index < 4; owner_index++)
@@ -2476,7 +2476,7 @@ void c_network_observer::update_observer_connection_state(long observer_index)
             observer->flags &= ~FLAG(_observer_owners_connected_bit);
             observer->owner_connection_identifier = -1;
         }
-        if ((observer->flags & 2) == 0 && observer->state == _observer_state_connected)
+        if ((observer->flags & FLAG(_observer_owners_connected_bit)) == 0 && observer->state == _observer_state_connected)
         {
             observer->last_inactive_timestamp = network_observer_time_get();
             observer->received_bytes_statistics.reset();
@@ -3482,7 +3482,7 @@ void c_network_observer::update_observer_connection_initiation(long observer_ind
         update_observer_connection_state(observer_index);
         update_observer_connection_initiation(observer_index);
     }
-    if (observer->state == _observer_state_waiting && (observer->flags & 1) != 0)
+    if (observer->state == _observer_state_waiting && (observer->flags & FLAG(_observer_initiate_connection_bit)) != 0)
     {
         change_observer_state(observer_index, _observer_state_connect_ready);
         observer->connection_attempts = 0;
@@ -3500,7 +3500,7 @@ void c_network_observer::update_observer_connection_initiation(long observer_ind
         // match: 0x3f3c90: value range assumption guides branch lowering
         __assume(retry_count >= 0);
     }
-    else if ((observer->flags & 4) == 0)
+    else if ((observer->flags & FLAG(_observer_ever_connected_bit)) == 0)
     {
         retry_count = m_configuration->initiation_retry[1].retry_count;
         retry_timeouts = m_configuration->initiation_retry[1].retry_timeouts;
@@ -3521,7 +3521,7 @@ void c_network_observer::update_observer_connection_initiation(long observer_ind
         // match: 0x3f3c90: value range assumption guides branch lowering
         __assume(retry_count >= 0);
     }
-    if (observer->connection_attempts == 0 && (observer->flags & 4) == 0)
+    if (observer->connection_attempts == 0 && (observer->flags & FLAG(_observer_ever_connected_bit)) == 0)
     {
         proceed = true;
     }

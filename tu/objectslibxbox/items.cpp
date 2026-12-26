@@ -46,6 +46,7 @@
 #include <new>
 #include "effects/effect_creation_noalias.h"
 #include "objects/damage.h"
+#include "objects/damage_reporting_types.h"
 // @address 0x21aa88 ?game_engine_multiplayer_weapon_drop_internal@@YAXJJ@Z
 // @address 0x372f88 ?item_adjust_scale@@YAXJJ@Z
 
@@ -86,7 +87,7 @@ bool dangerous_items_near_player(long *dangerous_object_index)
 {
     bool found_item = false;
     c_object_iterator<item_datum> iterator;
-    iterator.begin(12, 1);
+    iterator.begin(_object_mask_item, FLAG(_object_header_active_bit));
     while (iterator.next()) {
         if (iterator.get_datum()->detonation_ticks > 0) {
             *dangerous_object_index = iterator.get_index();
@@ -129,7 +130,7 @@ void item_adjust_gravity(long item_index, real_vector3d *gravity_acceleration)
     item_datum *item = items_gravity_item_get(item_index);
     _item_definition *definition = (_item_definition *)items_tag_definition_get(item->object.definition_index);
     if (item->object.havok_component_index != -1 && definition->grounded_linear_damping != 0.0f) {
-        float threshold = (item->inventory_flags & 4) ? 0.72f : k_damping_slope;
+        float threshold = (item->inventory_flags & FLAG(_item_does_not_accelerate_bit)) ? 0.72f : k_damping_slope;
         float maximum = -3.402823466e+38f;
         real_vector3d normal;
         c_havok_contact_point_iterator iterator(item_index, false);
@@ -237,8 +238,9 @@ static __forceinline bool items_object_flag_test(const item_datum *item, long bi
 void item_maintain_z_up(long item_index)
 {
     item_datum *item = items_object_datum_get(item_index);
-    unit_definition *definition = (unit_definition *)items_tag_definition_get(item->object.definition_index);
-    if (item->object.parent_object_index == -1 && !items_object_flag_test(item, _object_in_limbo_bit) && (definition->flags & 1) && !(fabsf(item->object.up.k - 1.0f) < 0.0001f)) {
+    _item_definition *definition = (_item_definition *)items_tag_definition_get(item->object.definition_index);
+    if (item->object.parent_object_index == -1 && !items_object_flag_test(item, _object_in_limbo_bit) &&
+        (definition->flags & FLAG(_item_always_maintains_z_up_bit)) && !(fabsf(item->object.up.k - 1.0f) < 0.0001f)) {
         item->object.up = *global_up3d;
         real_vector3d left;
         cross_product3d(&item->object.up, &item->object.forward, &left);
@@ -496,7 +498,7 @@ bool item_update(long item_index)
                     real_point3d origin;
                     object_get_origin(item_index, &origin);
                     damage_data_new(&damage_data, definition->detonation_damage_effect.index);
-                    damage_data.damage_reporting_info = 16;
+                    damage_data.damage_reporting_info = _damage_reporting_type_explosion << 2;
                     damage_data.damage_owner = damage_owner;
                     damage_data.scales[0] = 1.0f;
                     object_get_location(item_index, &damage_data.location);
@@ -524,7 +526,7 @@ bool item_update(long item_index)
         float angular_damping = definition->grounded_angular_damping;
         float linear_damping = definition->grounded_linear_damping;
         float threshold = k_damping_slope;
-        if ((item->inventory_flags & 4) != 0) {
+        if ((item->inventory_flags & FLAG(_item_does_not_accelerate_bit)) != 0) {
             angular_damping = MAX(angular_damping, 11.0f);
             linear_damping = MAX(linear_damping, 6.0f);
             threshold = 0.72f;
@@ -610,7 +612,8 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
     if (game_is_campaign())
     {
         long garbage_time = game_seconds_to_ticks_round(30.0f);
-        if ((item->inventory_flags & 2) && items_header_object_type_get(item_index) == 2 && weapon_can_be_fired(item_index) && !(item->inventory_flags & 16))
+        if ((item->inventory_flags & FLAG(_item_belongs_to_player_bit)) && items_header_object_type_get(item_index) == 2 &&
+            weapon_can_be_fired(item_index) && !(item->inventory_flags & FLAG(_item_infinite_supply_bit)))
             garbage_time = game_seconds_to_ticks_round(items_inventory_extended_lifetime);
         object_set_garbage(item_index, true, garbage_time);
     }

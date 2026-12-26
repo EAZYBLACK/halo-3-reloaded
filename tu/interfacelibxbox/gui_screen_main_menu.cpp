@@ -380,7 +380,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
     if (waiting_for_intro) {
         bool playing = bink_globals.initialized && bink_globals.playing;
         if (!playing)
-            g_user_interface_globals.flags.set_bit(3, false);
+            g_user_interface_globals.flags.set_bit(s_user_interface_globals::_defer_storage_device_selector_ui_bit, false);
     }
     if (dirty)
         this->c_main_menu_screen_widget::set_list_elements();

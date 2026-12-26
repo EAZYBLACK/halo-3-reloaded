@@ -7,6 +7,16 @@
 #include "math/real_math_types.h"
 #include "memory/static_arrays.h"
 
+// bits of s_scenario_soft_ceiling::flags
+enum e_scenario_soft_ceiling_flag
+{
+    _scenario_soft_ceiling_ignore_bipeds_bit = 0,
+    _scenario_soft_ceiling_ignore_vehicles_bit,
+    _scenario_soft_ceiling_ignore_camera_bit,
+    _scenario_soft_ceiling_ignore_huge_vehicles_bit,
+    k_scenario_soft_ceiling_flag_count
+};
+
 struct s_scenario_soft_ceiling {
   unsigned short flags;
   short runtime_flags;

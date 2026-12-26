@@ -5,6 +5,7 @@
 #include "multithreading/registered_thread_index.h"
 #include "cache/restricted_memory_layout.h"
 #include "multithreading/synchronization.h"
+#include "cseries/cseries.h"
 
 // The MSVC-ABI ELF target also defines _WIN32.
 extern __declspec(thread)
@@ -38,6 +39,12 @@ extern "C" unsigned long __stdcall GetTickCount();
 class c_restricted_section
 {
 public:
+    // bits of c_restricted_section::m_internal_flags
+    enum e_internal_flags
+    {
+        _initialized = 0
+    };
+
     __forceinline c_restricted_section()
         : m_internal_flags(0), m_protection_scheme(-1), m_external_lock(-1),
           m_address(0), m_size(0), m_owner_thread(-1) {}
@@ -46,13 +53,13 @@ public:
     void initialize(void *base_address, unsigned int size, long critical_section_id)
     {
         m_external_lock = critical_section_id;
-        m_internal_flags |= 1;
+        m_internal_flags |= FLAG(_initialized);
         m_address = base_address;
         m_size = size;
         m_protection_scheme = -1;
         m_owner_thread = -1;
     }
-    bool initialized() const { return (m_internal_flags & 1) != 0; }
+    bool initialized() const { return (m_internal_flags & FLAG(_initialized)) != 0; }
     bool locked_for_current_thread() const
     {
         bool result = initialized() && m_owner_thread == g_registered_thread_index;
@@ -93,6 +100,12 @@ typedef char restricted_section_size[(sizeof(void *) != 4 || sizeof(c_restricted
 class c_restricted_memory
 {
 public:
+    // bits of c_restricted_memory::m_internal_flags
+    enum e_internal_flags
+    {
+        _initialized = 0
+    };
+
     c_restricted_memory();
     ~c_restricted_memory();
     void initialize(long region_index, c_restricted_section *primary_section,
@@ -108,9 +121,9 @@ public:
         m_internal_lock = critical_section_index;
         m_alias_allowed.set(0);
         m_alias_count.set(0);
-        m_internal_flags |= 1;
+        m_internal_flags |= FLAG(_initialized);
     }
-    bool initialized() const { return (m_internal_flags & 1) != 0; }
+    bool initialized() const { return (m_internal_flags & FLAG(_initialized)) != 0; }
     unsigned long get_member_offset(long member_index)
     {
         unsigned long result = 0;

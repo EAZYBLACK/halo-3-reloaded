@@ -62,6 +62,7 @@
 #include "memory/datum_index.h"
 #include "math/random_math_range.h"
 #include "objects/object_header_access.h"
+#include "units/unit_seat_flags.h"
 // @address 0x32f30 k_real_constants_minus_one
 // @address 0x222ec k_real_constant_pool
 // @address 0x8e6738 ?x_current_player_view@c_player_view@@1PAV1@A
@@ -155,7 +156,7 @@ static __forceinline const s_unit_camera *particle_emitter_unit_camera(long inde
             s_unit_datum *parent = (s_unit_datum *)parent_header->datum;
             unit_definition *definition = (unit_definition *)tag_get(0, parent->object.definition_index);
             unit_seat *seat = &definition->seats[unit->unit.parent_seat_index];
-            if (flag_mask_test(seat->flags, 2) || flag_mask_test(seat->flags, 0) || flag_mask_test(seat->flags, 4))
+            if (flag_mask_test(seat->flags, _unit_seat_is_driver_bit) || flag_mask_test(seat->flags, _unit_seat_is_invisible_bit) || flag_mask_test(seat->flags, _unit_seat_has_third_person_camera_bit))
                 result = &seat->camera;
         }
     }
@@ -167,7 +168,7 @@ static __forceinline const s_unit_camera *particle_emitter_unit_camera(long inde
 static __forceinline bool particle_emitter_tight_camera_track(long index)
 {
     bool result = false;
-    s_unit_datum *unit = (s_unit_datum *)object_try_and_get_and_verify_type(index, 0x1003);
+    s_unit_datum *unit = (s_unit_datum *)object_try_and_get_and_verify_type(index, _object_mask_unit);
     if (unit)
         result = (unit->unit.unit_flags_words[BIG_ENDIAN_VIEW_INDEX(0, 2)] & 1) != 0;
     return result;
@@ -315,7 +316,7 @@ const real_point3d *c_particle_emitter::get_position_world(
 {
     const real_point3d *emitter_position = &m_matrix.position;
     long location_index = m_parent_location_index & 0xffff;
-    if ((((c_particle_location *)g_particle_location_data_array->data)[location_index].m_flags & 1) != 0
+    if ((((c_particle_location *)g_particle_location_data_array->data)[location_index].m_flags & FLAG(c_particle_location::_location_first_person_bit)) != 0
         && system_def->m_coordinate_system != 0) {
         *buffer = *emitter_position;
         real_matrix4x3 camera;
@@ -369,7 +370,7 @@ __forceinline void c_particle_definition::evaluate_animation_rate_if_not_constan
 void c_particle_definition::initialize_particle(const c_particle_state_list *particle_states, c_particle *particle, long lightprobe_index) const
 {
     evaluate_animation_rate_if_not_constant_over_time(particle_states, &particle->m_property_values.m_animation_rate);
-    if ((m_appearance_flags & 4) != 0)
+    if ((m_appearance_flags & FLAG(_particle_random_starting_rotation_bit)) != 0)
         particle->m_physical_rotation = particle_random_range(get_local_random_seed_address(), 0.0f, 1.0f);
     particle->m_initial_color.alpha = 0.0f;
     particle->m_initial_color.rgb = global_real_argb_colors[_global_color_white].rgb;
@@ -416,7 +417,7 @@ static __forceinline void particle_emitter_initialize_particle_flags(unsigned sh
 {
     unsigned short old_flags = *flags;
     *gpu_index = -1;
-    *flags = (old_flags & 7) | 0x20;
+    *flags = (old_flags & (FLAG(c_particle::_particle_flag_deleted_bit) | FLAG(c_particle::_particle_flag_colliding_bit) | FLAG(c_particle::_particle_flag_spawned_bit))) | 0x20;
 }
 // match: 0x154138: __restrict issues both position loads before the stores (lwz r10/r9, stw/stw); plain pointers serialize the copy through r11
 static __forceinline void particle_emitter_copy_spawn_position(const real_point3d *__restrict source, real_point3d *__restrict destination)
@@ -652,7 +653,7 @@ static __forceinline bool particle_emitter_frame_test_flag(unsigned short flags,
 
 static __forceinline bool particle_emitter_frame_can_update(const c_particle *particle)
 {
-    return (particle->m_flags & 8) == 0 && particle->m_age <= 1.0f;
+    return (particle->m_flags & FLAG(c_particle::_particle_flag_at_rest_bit)) == 0 && particle->m_age <= 1.0f;
 }
 
 static __forceinline bool particle_emitter_frame_run_physics(const c_particle *particle)
@@ -716,7 +717,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
             float age = particle->m_inverse_lifespan * delta_time + particle->m_age;
             particle->m_age = age;
             if (!(age <= 1.0f))
-                particle->m_flags = particle->m_flags | 8;
+                particle->m_flags = particle->m_flags | FLAG(c_particle::_particle_flag_at_rest_bit);
             if (particle_emitter_frame_can_update(particle)) {
                 particle_states->set_particle((const c_particle *)particle);
                 if (!c_editable_property_base::property_value_is_initialized(&particle->m_property_values.m_self_acceleration) ||
@@ -745,7 +746,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
             }
             else if (particle_emitter_frame_test_flag(pflags, 6) && particle_emitter_frame_test_long_flag(movement_def->m_main_flags, _particle_dies_at_rest_bit))
             {
-                particle->m_flags = pflags | 8;
+                particle->m_flags = pflags | FLAG(c_particle::_particle_flag_at_rest_bit);
             }
             if (!particle_emitter_frame_test_flag(particle->m_flags, c_particle::_particle_flag_at_rest_bit)) {
                 bool use_gpu = true;
@@ -758,7 +759,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
                     vel->j = src->j * 0.001f;
                     vel->k = src->k * 0.001f;
                     particle->m_angular_velocity = 0.0f;
-                    particle->m_flags = particle->m_flags | 8;
+                    particle->m_flags = particle->m_flags | FLAG(c_particle::_particle_flag_at_rest_bit);
                 }
                 particle->m_gpu_address = gpu->queue_particle(type_byte, particle, delta_time, use_gpu);
             }

@@ -26,8 +26,7 @@ struct s_text_widget_definition
         _no_drop_shadow_bit,
         _allow_list_item_to_override_animation_skin,
         _do_not_wrap_horizontally_bit,
-        _clickable_bit,
-        _brackets_added_for_focus_current_frame_bit = 21,
+        _brackets_added_for_focus_current_frame_bit = 20,
         _text_clipped_insufficient_buffer_size_bit
     };
 

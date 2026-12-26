@@ -39,6 +39,7 @@
 #include "networking/online/online_presence_accessors.h"
 #include "networking/messages/network_message_gateway.h"
 #include "cseries/bit_operations.h"
+#include "networking/online/managed_session_status_flags.h"
 struct s_peer_leaving_state { int peer_reestablishment_state, leave_initiated_timestamp, last_leave_attempt_timestamp; };
 struct s_local_state_data_peer_established { long reserved; unsigned long established_timestamp; };
 struct s_joining_message { unsigned __int64 id; };
@@ -273,9 +274,9 @@ void c_network_session::idle_peer_creating()
     unsigned short status_buffer;
     long index = m_managed_session_index;
     unsigned short status = *managed_session_get_status(&status_buffer, index);
-    if (flags_u16_test(status, 2)) {
+    if (flags_u16_test(status, _managed_session_creation_failed_bit)) {
         error = true;
-    } else if (flags_u16_test(status, 1)) {
+    } else if (flags_u16_test(status, _managed_session_creation_succeeded_bit)) {
         s_transport_session_description description;
         transport_address address;
         if (!::managed_session_get_security_information(index, false, &description, 0)) {
@@ -293,7 +294,7 @@ void c_network_session::idle_peer_creating()
                     &((s_local_state_data_peer_creating *)((char *)&m_local_state_data))->join_request);
             }
         }
-    } else if (!flags_u16_test(status, 0)) {
+    } else if (!flags_u16_test(status, _managed_session_creation_in_progress_bit)) {
         error = true;
     }
     if (error) disconnect();
@@ -402,7 +403,7 @@ void c_network_session::change_local_state_host_reestablish(bool handoff_upon_es
     unsigned short status_buffer;
     long index = m_managed_session_index;
     managed_session_get_status(&status_buffer, index);
-    if (flags_u16_test(status_buffer, 3))
+    if (flags_u16_test(status_buffer, _managed_session_host_migration_in_progress_bit))
         managed_session_cancel_new_host(index);
 }
 
@@ -423,8 +424,8 @@ void c_network_session::change_local_state_election()
 {
     unsigned short status;
     managed_session_get_status(&status, m_managed_session_index);
-    if (flags_u16_test(status, 4) != true || m_session_class != _network_session_class_xbox_live) {
-        if (flags_u16_test(status, 3)) {
+    if (flags_u16_test(status, _managed_session_host_migration_session_created_bit) != true || m_session_class != _network_session_class_xbox_live) {
+        if (flags_u16_test(status, _managed_session_host_migration_in_progress_bit)) {
             managed_session_cancel_new_host(m_managed_session_index);
             m_observer->observer_clear_security_flags();
         }
@@ -545,7 +546,7 @@ void c_network_session::idle_host_reestablish()
     managed_session_get_status(status, m_managed_session_index);
     if (state->reestablish_state != _host_reestablish_state_waiting_for_old_migration_to_destroy)
     {
-        if (state->reestablish_state == _host_reestablish_state_creating_host_migration && flags_u16_test(status[0], 4))
+        if (state->reestablish_state == _host_reestablish_state_creating_host_migration && flags_u16_test(status[0], _managed_session_host_migration_session_created_bit))
         {
             check_to_send_host_reestablish();
             unsigned long notmask = ~state->reestablish_optional_peer_mask;
@@ -569,7 +570,7 @@ void c_network_session::idle_host_reestablish()
             }
         }
     }
-    else if (!flags_u16_test(status[0], 4))
+    else if (!flags_u16_test(status[0], _managed_session_host_migration_session_created_bit))
     {
         network_session_state_start_host_migration(m_managed_session_index);
         state->reestablish_state = _host_reestablish_state_creating_host_migration;

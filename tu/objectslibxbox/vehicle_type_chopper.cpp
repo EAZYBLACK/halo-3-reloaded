@@ -141,7 +141,7 @@ bool c_vehicle_type_chopper::compute_function_value(long vehicle_index, long fun
             vehicle_type_chopper_safe_divide(engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
         break;
     case _string_id_global__jump:
-        *magnitude = m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags & 2) != 0 || m_control_e_brake ? 1.0f : 0.0f;
+        *magnitude = m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags & FLAG(_unit_control_jump_bit)) != 0 || m_control_e_brake ? 1.0f : 0.0f;
         break;
     case _string_id_global__front_left_tire_position: case _string_id_global__front_right_tire_position:
     case _string_id_global__back_left_tire_position: case _string_id_global__back_right_tire_position:

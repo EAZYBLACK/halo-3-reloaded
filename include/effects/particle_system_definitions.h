@@ -81,7 +81,7 @@ public:
             result = true;
         return result;
     }
-    __forceinline bool get_freeze_when_offscreen() const { return (m_flags & 1) != 0; }
+    __forceinline bool get_freeze_when_offscreen() const { return (m_flags & FLAG(_particle_system_freeze_when_offscreen_bit)) != 0; }
     __forceinline bool get_lod_always_1() const {
         unsigned char result = (m_flags >> _particle_system_lod_always_1_bit) & 1;
         return result != 0;

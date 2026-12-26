@@ -1032,7 +1032,9 @@ e_geometry_test_vector_outcome c_geometry_sampler::geometry_test_vector(const re
     {
         s_collision_test_flags object_test_flags;
         object_test_flags.collision_flags = test_flags.collision_flags;
-        object_test_flags.object_flags = test_flags.object_flags | 0x2181;
+        object_test_flags.object_flags = test_flags.object_flags |
+            (FLAG(_collision_test_objects_bit) | FLAG(_collision_test_objects_scenery_bit) | FLAG(_collision_test_objects_machines_bit) |
+            FLAG(_collision_test_objects_giants_bit));
         test_flags = object_test_flags;
     }
     collision_result collision;

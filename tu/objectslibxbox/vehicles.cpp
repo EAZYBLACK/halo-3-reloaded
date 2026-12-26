@@ -352,7 +352,7 @@ bool vehicle_about_to_detonate_near_any_player(long * dangerous_object_index)
     }
     if (player_count > 0) {
         c_object_iterator<object_datum> vehicles;
-        vehicles.begin(2, 0);
+        vehicles.begin(_object_mask_vehicle, 0);
         while (vehicles.next()) {
             object_datum *vehicle = vehicles.get_datum();
             for (short i = 0; i < player_count; i++) {
@@ -475,16 +475,16 @@ void vehicle_place(long vehicle_index, s_scenario_vehicle *scenario_vehicle)
     vehicle_datum *vehicle = (vehicle_datum *)vehicles_get(vehicle_index);
     unit_place(vehicle_index, &scenario_vehicle->unit);
     vehicle->vehicle.m_flags.set((e_vehicle_flags)_vehicle_scenario_placed_bit, true);
-    if (scenario_vehicle->unit.flags & 2)
+    if (scenario_vehicle->unit.flags & FLAG(_scenario_unit_closed_bit))
     {
-        if (motor_animation_set_mode_weapons_and_state(vehicle_index, 1, 226, 226, 97, 0.0f, 0, 29, false))
+        if (motor_animation_set_mode_weapons_and_state(vehicle_index, 1, 226, 226, 97, 0.0f, 0, k_animation_playback_once_flags, false))
         {
             c_animation_manager *animation = (c_animation_manager *)((char *)vehicle + vehicle->object.animation.offset);
             animation->set_state_position_to_last_frame();
         }
         else
         {
-            motor_animation_set_mode_weapons_and_state(vehicle_index, 1, 226, 226, 12, 0.0f, 0, 31, false);
+            motor_animation_set_mode_weapons_and_state(vehicle_index, 1, 226, 226, 12, 0.0f, 0, k_animation_playback_looping_flags, false);
         }
         object_compute_node_matrices(vehicle_index);
     }
@@ -625,7 +625,7 @@ bool vehicle_moving_near_any_player(long *dangerous_object_index)
     }
     if (player_count > 0) {
         c_object_iterator<object_datum> vehicles;
-        vehicles.begin(2, 0);
+        vehicles.begin(_object_mask_vehicle, 0);
         if (vehicles.next()) {
             const float max_distance_squared = 100.0f;
             const float min_speed_squared = 1.0f;
@@ -681,7 +681,7 @@ static __forceinline bool vehicles_setup_suspension(c_animation_manager *manager
         new (storage) c_animation_channel_settings;
         c_animation_channel_settings &settings = *(c_animation_channel_settings *)storage;
         long graph_index = vehicles_animation_graph_index(manager);
-        settings.m_playback_flags.set_unsafe(64);
+        settings.m_playback_flags.set_unsafe(FLAG(_animation_playback_force_subframe_interpolation));
         settings.m_graph_index = graph_index;
         settings.m_primary_animation_id = iterator->animation_id;
         result = vehicles_setup_suspension_settings(channel, &settings, graph_index);
@@ -698,7 +698,7 @@ static __forceinline bool vehicles_setup_acceleration(
         c_animation_channel_settings &settings = *(c_animation_channel_settings *)storage;
         long graph_index = vehicles_animation_graph_index(manager);
         settings.m_primary_animation_id = id;
-        settings.m_playback_flags.set_unsafe(0x8040);
+        settings.m_playback_flags.set_unsafe(FLAG(_animation_playback_force_subframe_interpolation) | FLAG(_animation_playback_acceleration_screen_bit));
         settings.m_graph_index = graph_index;
         result = manager->internal_setup_animation_channel(channel, &settings);
     }

@@ -1017,7 +1017,7 @@ bool c_network_session_parameters::initial_update_received() const
 {
     if (m_session->is_host())
         return true;
-    return (m_flags & 1) != 0;
+    return (m_flags & FLAG(_network_session_parameters_initial_update_received_bit)) != 0;
 }
 
 // 0x3f8ac0
@@ -1577,7 +1577,7 @@ template<> void c_network_session_parameter_chunked<s_network_session_parameter_
 template<> void c_network_session_parameter_chunked<s_network_session_parameter_game_variant>::notify_transition_state_to_become_host()
 {
     reset_chunks();
-    if ((m_flags & 1) != 0)
+    if ((m_flags & FLAG(_network_session_parameter_valid_bit)) != 0)
         notify_set_update_required();
     memset(&m_requested_data, 0, sizeof(m_requested_data));
 }

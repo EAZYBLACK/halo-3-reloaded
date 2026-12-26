@@ -24,6 +24,7 @@
 #include "networking/network_time_since_access.h"
 #include "networking/messages/network_message_gateway.h"
 #include "networking/logic/network_broadcast_search_types.h"
+#include "cseries/cseries.h"
 static s_network_broadcast_search_globals g_broadcast_search_globals;
 
 void network_broadcast_search_dispose()
@@ -70,7 +71,7 @@ bool network_banhammer_controller_idle_for_too_long(e_controller_index controlle
 {
     s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
     bool idle_for_too_long = false;
-    if ((controller->flags & 1) != 0 &&
+    if ((controller->flags & FLAG(_network_banhammer_controller_valid_bit)) != 0 &&
         (network_time_since(controller->stick_input_changed_time) >= g_network_configuration.idle_controller_timeout_seconds * 1000 ||
          network_time_since(controller->button_input_changed_time) >= g_network_configuration.idle_controller_timeout_seconds * 1000))
     {

@@ -28,8 +28,9 @@ static clock_data *game_time_globals = &timing;
 
 struct c_character_physics_component {
     enum { _mode_ground = 1, _mode_flying = 2, _mode_dead = 3, _mode_melee = 6 };
+    enum { _slipping_bit, _no_contact_with_ground_bit };
     int m_mode = _mode_ground;
-    unsigned m_flags = 2;
+    unsigned m_flags = 1u << _no_contact_with_ground_bit;
     int get_mode() { return m_mode; }
     bool is_sentinel_mode() { return false; }
     c_character_physics_component *get_mode_ground() { return this; }

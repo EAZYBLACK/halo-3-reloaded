@@ -87,7 +87,7 @@ void c_game_engine_vip_variant::set(const c_game_engine_vip_variant *variant)
     unsigned char enabled;
     ((c_game_engine_base_variant *)settings)->set((const c_game_engine_base_variant *)variant);
     settings->m_miscellaneous_options.m_flags.m_storage |= FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
-    update_flag(&settings->m_variant_flags.m_storage, FLAG(_vip_single_vip_bit), variant->m_variant_flags.m_storage & 1);
+    update_flag(&settings->m_variant_flags.m_storage, FLAG(_vip_single_vip_bit), variant->m_variant_flags.m_storage & FLAG(_vip_single_vip_bit));
     update_flag(&settings->m_variant_flags.m_storage, FLAG(_vip_destination_zones_enabled), _rotl((unsigned short)variant->m_variant_flags.m_storage, 32 - _vip_destination_zones_enabled) & 1);
     update_flag(&settings->m_variant_flags.m_storage, FLAG(_vip_end_round_on_vip_death), _rotl((unsigned short)variant->m_variant_flags.m_storage, 32 - _vip_end_round_on_vip_death) & 1);
     value = (short)variant->get_score_to_win_round();
@@ -149,7 +149,7 @@ void c_game_engine_vip_variant::set(const s_game_engine_vip_variant_definition *
     unsigned short score_limit;
     int zone_order;
     game_engine_base_variant_set(this, &definition->base, _game_engine_type_vip);
-    m_miscellaneous_options.m_flags.m_storage = (m_miscellaneous_options.m_flags.m_storage | 1);
+    m_miscellaneous_options.m_flags.m_storage = (m_miscellaneous_options.m_flags.m_storage | FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit));
     update_flag(&m_variant_flags.m_storage, FLAG(_vip_single_vip_bit), (unsigned char)((unsigned int)definition->flags >> _vip_single_vip_bit & 1));
     update_flag(&m_variant_flags.m_storage, FLAG(_vip_destination_zones_enabled), (unsigned char)((unsigned int)definition->flags >> _vip_destination_zones_enabled & 1));
     update_flag(&m_variant_flags.m_storage, FLAG(_vip_end_round_on_vip_death), (unsigned char)((unsigned int)definition->flags >> _vip_end_round_on_vip_death & 1));
@@ -284,7 +284,7 @@ void c_game_engine_juggernaut_variant::encode(c_bitstream *packet) const
     const c_game_engine_juggernaut_variant *object = this;
 
     c_game_engine_base_variant::encode(packet);
-    packet->write_bool("juggernaut-allied-against-juggernaut", object->m_flags.m_storage & 1);
+    packet->write_bool("juggernaut-allied-against-juggernaut", object->m_flags.m_storage & FLAG(_juggernaut_allied_against_juggernaut_bit));
     packet->write_bool("juggernaut-respawn-on-lone-juggernaut", object->m_flags.m_storage >> _juggernaut_respawn_on_lone_juggernaut_bit & 1);
     packet->write_bool("juggernaut-destination-zones-enabled", object->m_flags.m_storage >> _juggernaut_destination_zones_enabled_bit & 1);
     long score_to_win_round = object->get_score_to_win_round();

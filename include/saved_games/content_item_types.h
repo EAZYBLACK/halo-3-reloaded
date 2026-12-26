@@ -21,6 +21,19 @@ struct _XCONTENT_DATA
 };
 #endif
 struct s_content_item {
+    // bits of s_content_item::flags
+    enum e_content_item_flags
+    {
+        _valid_bit = 0,
+        _corrupt_bit,
+        _open_bit,
+        _busy_bit,
+        _metadata_valid_bit,
+        _autosave_queue_item_bit,
+        _new_item_bit,
+        k_number_of_content_item_flags
+    };
+
     __forceinline s_content_item() : identifier(0), flags(0), game_content_type(_game_content_type_unknown), content_catalogue(0)
     {
         memset(&metadata, 0, sizeof(metadata));
@@ -33,8 +46,8 @@ struct s_content_item {
     s_saved_game_item_metadata metadata;
     _XCONTENT_DATA content_data;
     __forceinline bool is_valid() const;
-    __forceinline bool is_open() const { return flags.test_bit(2); }
-    __forceinline bool is_busy() const { return flags.test_bit(3); }
+    __forceinline bool is_open() const { return flags.test_bit(_open_bit); }
+    __forceinline bool is_busy() const { return flags.test_bit(_busy_bit); }
     __forceinline e_game_content_type get_game_content_type() const { return game_content_type; }
     __forceinline void block_until_finished();
     bool open(bool create, bool no_profile_transfer, long maximum_content_size_bytes, bool synchronous);
@@ -48,9 +61,9 @@ struct s_content_item {
     __forceinline ~s_content_item() { close(true); }
 protected:
     void set_valid(bool valid);
-    __forceinline void set_open(bool open) { flags.set_bit(2, open); }
-    __forceinline void set_corrupt(bool corrupt) { flags.set_bit(1, corrupt); }
-    __forceinline void set_busy(bool busy) { flags.set_bit(3, busy); }
+    __forceinline void set_open(bool open) { flags.set_bit(_open_bit, open); }
+    __forceinline void set_corrupt(bool corrupt) { flags.set_bit(_corrupt_bit, corrupt); }
+    __forceinline void set_busy(bool busy) { flags.set_bit(_busy_bit, busy); }
     __forceinline e_controller_index get_controller_index() const;
     __forceinline c_content_catalogue *get_content_catalogue() const { return content_catalogue; }
     void set_game_content_type(e_game_content_type content_type);

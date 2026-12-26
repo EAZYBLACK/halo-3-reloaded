@@ -51,6 +51,7 @@
 #include "ai/actor_firing_position_selection.h"
 // @flags /TP /O2 /Oc
 #include "ai/behavior_info.h"
+#include "ai/behavior_stimulus_types.h"
 // @address 0x58de70 ?behavior_scarab_cure_isolation_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 // @address 0x58e0a8 ?behavior_scarab_fight_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 // @address 0x58e178 ?behavior_scarab_fight_activate@@YA_NJPAVc_behavior_state@@@Z
@@ -211,7 +212,7 @@ short behavior_scarab_combat_get_desire(long actor_index, const s_behavior_input
     short result = 0;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->target_prop_index != -1) {
-        bool locked = (actor->stimulus_flags & 0x40000) != 0;
+        bool locked = (actor->stimulus_flags & FLAG(_stimulus_enemy_vehicle)) != 0;
         if (locked)
             result = 3;
     }
@@ -329,7 +330,7 @@ short behavior_scarab_search_next(long actor_index, c_behavior_state *data, c_be
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
     if (prop_ref->status >= 3) {
         prop_view *view = prop_view_get(prop_ref);
-        if (view && !(view->flags & 16)) {
+        if (view && !(view->flags & FLAG(_actor_view_abandoned_search_bit))) {
             if (search->start_time + search->search_desired_time < TLS_GAME_TIME_GLOBALS->time) {
                 actor_prop_abandon_search(actor_index, actor->target_prop_index, 1);
                 actor->target_flags &= ~FLAG(_ai_target_disallow_target_change_bit);

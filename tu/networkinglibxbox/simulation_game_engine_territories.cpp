@@ -65,13 +65,13 @@ long c_simulation_territories_engine_globals_definition::update_minimum_required
         }
         index++;
     } while (index < 8);
-    if ((bits & 0x4000) != 0 && value >= 21) {
+    if ((bits & FLAG(_simulation_territories_update_defending_team_index)) != 0 && value >= 21) {
         value = 21;
     }
-    if ((bits & 0x8000) != 0 && value >= 41) {
+    if ((bits & FLAG(_simulation_territories_update_sudden_death_time_left)) != 0 && value >= 41) {
         value = 41;
     }
-    if ((bits & 0x10000) != 0 && value >= 33) {
+    if ((bits & FLAG(_simulation_territories_update_grace_period_time_left)) != 0 && value >= 33) {
         value = 33;
     }
     return value;
@@ -126,7 +126,7 @@ bool c_simulation_territories_engine_globals_definition::entity_update_encode(bo
     const s_territories_engine_state_data *territories_state_data = (const s_territories_engine_state_data *)state_data;
     bool success = false;
 
-    if (global_update_encode(update_mask & 63, update_mask_written, territories_state_data, packet, must_leave_space_bits + 11))
+    if (global_update_encode(update_mask & k_simulation_game_engine_update_mask, update_mask_written, territories_state_data, packet, must_leave_space_bits + 11))
     {
         c_entity_update_encode_helper encode_helper;
         long first_component = 6;

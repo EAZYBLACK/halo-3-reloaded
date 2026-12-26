@@ -430,7 +430,7 @@ Gives a worker the next group in the list and leaves the rest for others.
 
 ### The job that starts a group
 
-**Understood** · [`run_integrate_job`](../../tu/hkdynamics/hkCpuIntegrateJob.cpp#L319)
+**Understood** · [`run_integrate_job`](../../tu/hkdynamics/hkCpuIntegrateJob.cpp#L320)
 
 Decides how to handle one group. No joints or contacts: just move it. A few: solve it in one go. Many: cut the work into pieces that several workers can share.
 

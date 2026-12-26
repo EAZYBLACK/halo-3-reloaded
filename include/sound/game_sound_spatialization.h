@@ -17,6 +17,15 @@ struct s_scenario_acoustics_environment
     float interpolation_time;
 };
 
+// bits of s_scenario_acoustics_ambience::scale_flags
+enum e_structure_background_sound_scale_bit
+{
+    _structure_background_sound_override_scale_bit = 0,
+    _structure_background_sound_use_adjacent_cluster_as_portal_scale_bit,
+    _structure_background_sound_use_adjacent_cluster_as_external_scale_bit,
+    _structure_background_sound_scale_with_weather_intensity_bit
+};
+
 struct s_scenario_acoustics_ambience
 {
     s_tag_reference background_sound;

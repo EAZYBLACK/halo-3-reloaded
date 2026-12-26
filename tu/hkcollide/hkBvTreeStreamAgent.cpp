@@ -48,7 +48,7 @@ void phys_bvh_stream_agent::gather_memory_stats(phys_statistics_collector *colle
 {
     collector->begin_stats_object("BvTreeAgt3", phys_statistics_collector::stat_category_runtime, this);
     const phys_batch_agent_track &track = m_agent_track;
-    if ((track.m_track_sectors.m_capacity_and_flags & (int)0x80000000) == 0)
+    if ((track.m_track_sectors.m_capacity_and_flags & (int)PHYS_ARRAY_DONT_DEALLOCATE_FLAG) == 0)
         collector->add_chunk_stats("SectorPtrs", phys_statistics_collector::stat_category_runtime, track.m_track_sectors.m_data,
             track.m_track_sectors.m_size << 2,
             track.m_track_sectors.m_capacity_and_flags << 2);

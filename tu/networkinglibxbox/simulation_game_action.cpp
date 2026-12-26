@@ -76,6 +76,7 @@
 #include "memory/datum_index.h"
 #include "objects/object_node_matrices_inline.h"
 #include "physics/collision_result_types.h"
+#include "objects/damage_reporting_types.h"
 
 // @rdata 0x8202496c pooled
 static const float k_object_orientation_threshold = 0.0001f;
@@ -353,7 +354,7 @@ static __forceinline void simulation_game_action_set_object_index(long gamestate
 static __forceinline bool simulation_game_action_is_cinematic(long object_index)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, ~0ul);
-    bool result = (object->simulation_flags & 2) != 0;
+    bool result = (object->simulation_flags & FLAG(_object_simulation_multiplayer_cinematic_object_bit)) != 0;
     return result;
 }
 static __forceinline long simulation_game_action_ultimate_parent(long object_index)
@@ -416,7 +417,7 @@ void simulation_action_pickup_ammo(long unit_index, long item_definition_index, 
 {
     if (unit_index != -1 && item_definition_index != -1 && weapon_definition_index != -1)
     {
-        unit_datum * unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        unit_datum * unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         if (unit->unit.player_index != -1)
         {
             const s_simulation_pickup_item_definition *item_definition =
@@ -560,7 +561,7 @@ bool simulation_query_predictive_control(long object_index, long control_type, l
             case 0:
                 if (player_index == -1 && unit->unit.motion_control_unit_index != -1)
                 {
-                    unit_datum *primary = (unit_datum *)object_get_and_verify_type(unit->unit.motion_control_unit_index, 0x1003);
+                    unit_datum *primary = (unit_datum *)object_get_and_verify_type(unit->unit.motion_control_unit_index, _object_mask_unit);
                     player_index = primary->unit.player_index;
                 }
                 break;
@@ -568,7 +569,7 @@ bool simulation_query_predictive_control(long object_index, long control_type, l
                 if (player_index == -1 && unit->unit.weapon_control_unit_index != -1)
                 {
                     unit_datum *secondary = (unit_datum *)object_get_and_verify_type(
-                        unit->unit.weapon_control_unit_index, 0x1003);
+                        unit->unit.weapon_control_unit_index, _object_mask_unit);
                     player_index = secondary->unit.player_index;
                 }
                 break;
@@ -576,7 +577,7 @@ bool simulation_query_predictive_control(long object_index, long control_type, l
         }
         else if (((1 << object->object.identifier.get_type()) & _object_mask_item) && control_type == 1 && object->unit.actor_index != -1)
         {
-            unit_datum *controller = (unit_datum *)object_get_and_verify_type(object->unit.actor_index, 0x1003);
+            unit_datum *controller = (unit_datum *)object_get_and_verify_type(object->unit.actor_index, _object_mask_unit);
             player_index = controller->unit.player_index;
         }
     }
@@ -922,7 +923,7 @@ void simulation_action_object_create_build_entity_types(long object_index, long 
     s_object_header *header = &((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)];
     bool cinematic = simulation_game_action_is_cinematic(object_index);
     bool parent_cinematic = simulation_game_action_is_cinematic(simulation_game_action_ultimate_parent(object_index));
-    if (!(header->flags & 16) && object->gamestate_index == -1 && !cinematic && !parent_cinematic)
+    if (!(header->flags & FLAG(_object_header_being_deleted_bit)) && object->gamestate_index == -1 && !cinematic && !parent_cinematic)
     {
         bool dynamic = (bool)(_rotl(object->recycling_flags, 32 - _object_recycling_candidate) & 1);
         e_simulation_entity_type type = (e_simulation_entity_type)((long)::simulation_entity_type_from_object_creation(
@@ -957,7 +958,7 @@ extern "C" void simulation_action_object_force_update(long object_index)
             long entity =
                 ((s_simulation_gamestate_entity *)g_simulation_gamestate_entity_data->data)[datum_index_to_absolute_index(index)].simulation_entity_index;
             if (entity != -1)
-                simulation_entity_force_update(entity, object_index, 2);
+                simulation_entity_force_update(entity, object_index, FLAG(_simulation_object_update_position_bit));
         }
     }
 }
@@ -967,12 +968,12 @@ void simulation_action_actor_create(long unit_index)
     signed char mode = (signed char)tls_game_globals()->options.game_simulation;
     if (simulation_game_action_not_idle(mode) && simulation_game_action_in_range(mode))
     {
-        unit_datum * unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        unit_datum * unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         simulation_action_object_create(unit_index);
         c_simulation_world *world = simulation_game_action_get_world();
         unit->unit.simulation_actor_index = world->create_actor(-1, unit_index);
         unit_set_actively_controlled(unit_index, true);
-        simulation_action_object_update(unit_index, 16384);
+        simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_control_bit));
     }
 }
 
@@ -980,14 +981,14 @@ void simulation_action_actor_died(long unit_index)
 {
     if (simulation_game_action_is_distributed_inline())
     {
-        unit_datum *object = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        unit_datum *object = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         if (object->unit.simulation_actor_index != -1)
         {
             c_simulation_actor *actor = &simulation_globals_get()->world->m_actors[object->unit.simulation_actor_index];
             actor->destroy();
             object->unit.simulation_actor_index = -1;
             unit_set_actively_controlled(unit_index, false);
-            simulation_action_object_update(unit_index, 0x4000);
+            simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_control_bit));
         }
     }
 }
@@ -1114,7 +1115,7 @@ void simulation_action_projectile_detonate(long projectile_index, unsigned long 
     signed char mode = (signed char)tls_game_globals()->options.game_simulation;
     if (simulation_game_action_in_range(mode) && simulation_game_action_not_idle(mode) && !game_is_playback())
     {
-        object_datum *projectile = (object_datum *)object_get_and_verify_type(projectile_index, 32);
+        object_datum *projectile = (object_datum *)object_get_and_verify_type(projectile_index, _object_mask_projectile);
         if (projectile->gamestate_index != -1 || force_event_generation)
         {
             s_simulation_projectile_effect_event_data event_data;
@@ -1248,7 +1249,7 @@ void simulation_action_pickup_equipment(long unit_index, long equipment_definiti
     if (unit_index != -1 && equipment_definition_index != -1)
     {
         // match: 0x3c1c48: keeps the unit pointer in r31 for the player_index check and references store (removal recolors it to r30)
-        unit_datum * __restrict unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        unit_datum * __restrict unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         if (unit->unit.player_index != -1)
         {
             long references[1];
@@ -1268,7 +1269,7 @@ void simulation_action_unit_exit_vehicle(long unit_index)
     signed char mode = (signed char)tls_game_globals()->options.game_simulation;
     if (simulation_game_action_in_range(mode) && simulation_game_action_not_idle(mode) && !game_is_playback())
     {
-        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         if (unit->object.parent_object_index != -1 && unit->unit.parent_seat_index != -1)
         {
             long references[2];
@@ -1343,7 +1344,7 @@ void simulation_request_object_refresh(long object_index)
 {
     if (simulation_query_object_is_predicted(object_index))
     {
-        object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 32);
+        object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_projectile);
         if (object->simulation_last_position_time != -1)
         {
             if ((float)(game_time_globals->time - object->simulation_last_position_time) * game_time_globals->tick_length >=
@@ -1368,7 +1369,7 @@ void simulation_request_object_refresh(long object_index)
 void simulation_update_object_interpolation(long object_index)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, ~0ul);
-    if (object->simulation_flags & 1)
+    if (object->simulation_flags & FLAG(_object_simulation_requires_interpolation_bit))
     {
         if (object->parent_object_index != -1)
             simulation_disable_object_interpolation(object_index);
@@ -1378,12 +1379,12 @@ void simulation_update_object_interpolation(long object_index)
             s_simulation_object_interpolation_data entry = { 0 };
             s_simulation_object_interpolation_data *data = &entry;
             simulation_object_get_interpolation_data(object_index, &entry);
-            if (data->flags & 1)
+            if (data->flags & FLAG(_simulation_object_interpolation_relative_position_valid_bit))
             {
                 simulation_update_object_interpolated_position(object_index, data);
                 updated = true;
             }
-            if (data->flags & 2)
+            if (data->flags & FLAG(_simulation_object_interpolation_orientation_valid_bit))
             {
                 simulation_update_object_interpolated_orientation(object_index, data);
                 updated = true;
@@ -1393,7 +1394,7 @@ void simulation_update_object_interpolation(long object_index)
             if (!updated || data->flags == 0)
             {
                 unsigned char *flags = &object->simulation_flags;
-                *flags = (unsigned char)(*flags & ~1);
+                *flags = (unsigned char)(*flags & ~FLAG(_object_simulation_requires_interpolation_bit));
             }
         }
     }
@@ -1402,13 +1403,13 @@ void simulation_update_object_interpolation(long object_index)
 void simulation_disable_object_interpolation(long object_index)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, ~0ul);
-    if (object->simulation_flags & 1)
+    if (object->simulation_flags & FLAG(_object_simulation_requires_interpolation_bit))
     {
         s_simulation_object_interpolation_data entry = { 0 };
         s_simulation_object_interpolation_data *data = &entry;
         simulation_object_get_interpolation_data(object_index, &entry);
         unsigned char *flags = &object->simulation_flags;
-        *flags = (unsigned char)(*flags & ~1);
+        *flags = (unsigned char)(*flags & ~FLAG(_object_simulation_requires_interpolation_bit));
         data->flags = 0;
         simulation_object_set_interpolation_data(object_index, &entry);
     }
@@ -1422,7 +1423,7 @@ void simulation_set_object_orientation_for_interpolation(long object_index, cons
     {
         object_datum *object = (object_datum *)object_get_and_verify_type(object_index, ~0ul);
         unsigned char *flags = &object->simulation_flags;
-        *flags = (unsigned char)(*flags | 1);
+        *flags = (unsigned char)(*flags | FLAG(_object_simulation_requires_interpolation_bit));
         data->flags |= FLAG(_simulation_object_interpolation_orientation_valid_bit);
         data->forward = *forward;
         data->up = *up;
@@ -1455,11 +1456,11 @@ bool simulation_get_object_interpolated_position(long object_index, real_point3d
 {
     bool result = false;
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, ~0ul);
-    if (object->parent_object_index == -1 && (object->simulation_flags & 1))
+    if (object->parent_object_index == -1 && (object->simulation_flags & FLAG(_object_simulation_requires_interpolation_bit)))
     {
         s_simulation_object_interpolation_data entry = { 0 };
         s_simulation_object_interpolation_data *data = &entry;
-        if ((bool)simulation_object_get_interpolation_data(object_index, &entry) && (data->flags & 1))
+        if ((bool)simulation_object_get_interpolation_data(object_index, &entry) && (data->flags & FLAG(_simulation_object_interpolation_relative_position_valid_bit)))
         {
             *position_out = data->relative_position;
             result = true;
@@ -1472,11 +1473,11 @@ bool simulation_get_object_interpolated_orientation(long object_index, real_vect
 {
     bool result = false;
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, ~0ul);
-    if (object->parent_object_index == -1 && (object->simulation_flags & 1))
+    if (object->parent_object_index == -1 && (object->simulation_flags & FLAG(_object_simulation_requires_interpolation_bit)))
     {
         s_simulation_object_interpolation_data entry = { 0 };
         s_simulation_object_interpolation_data *data = &entry;
-        if ((bool)simulation_object_get_interpolation_data(object_index, &entry) && (data->flags & 2))
+        if ((bool)simulation_object_get_interpolation_data(object_index, &entry) && (data->flags & FLAG(_simulation_object_interpolation_orientation_valid_bit)))
         {
             *forward_out = data->forward;
             *up_out = data->up;
@@ -1492,7 +1493,7 @@ extern "C" void simulation_object_set_interpolation_data(long object_index,
     if (simulation_game_action_is_distributed_inline() &&
         ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type == 0)
     {
-        biped_datum *object = (biped_datum *)object_get_and_verify_type(object_index, 1);
+        biped_datum *object = (biped_datum *)object_get_and_verify_type(object_index, _object_mask_biped);
         if (object->object.gamestate_index != -1 && object->biped.simulation_interpolation_storage.size > 0)
             *(s_simulation_object_interpolation_data *)((char *)object + object->biped.simulation_interpolation_storage.offset) =
                 *interpolation_data;
@@ -1539,7 +1540,7 @@ void simulation_action_weapon_effect(long weapon_index, const real_point3d *posi
     signed char mode = (signed char)tls_game_globals()->options.game_simulation;
     if (simulation_game_action_in_range(mode) && simulation_game_action_not_idle(mode) && !game_is_playback())
     {
-        item_datum *weapon = (item_datum *)object_get_and_verify_type(weapon_index, 4);
+        item_datum *weapon = (item_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
         if (weapon->object.gamestate_index != -1)
         {
             weapon_definition *definition =
@@ -1583,7 +1584,7 @@ void simulation_action_unit_board_vehicle(long unit_index)
     signed char mode = (signed char)tls_game_globals()->options.game_simulation;
     if (simulation_game_action_in_range(mode) && simulation_game_action_not_idle(mode) && !game_is_playback())
     {
-        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         if (unit->object.parent_object_index != -1 && unit->unit.parent_seat_index != -1)
         {
             long references[2];
@@ -1731,7 +1732,7 @@ void simulation_action_weapon_empty_click(long weapon_index)
     signed char mode = (signed char)tls_game_globals()->options.game_simulation;
     if (simulation_game_action_in_range(mode) && !game_is_playback())
     {
-        item_datum *weapon = (item_datum *)object_get_and_verify_type(weapon_index, 4);
+        item_datum *weapon = (item_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
         long controlling_player_index;
         long unit_index = -1;
         if (weapon->inventory_state != 0)
@@ -1763,15 +1764,15 @@ extern "C" void simulation_request_put_away_weapon(long unit_index, short weapon
 {
     if (simulation_query_local_predictive_control(unit_index, 1))
     {
-        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         long weapon_index = unit_inventory_get_weapon_or_none(unit_index,
-            ((unit_datum *)object_get_and_verify_type(unit_index, 8195))->unit.current_weapon_set.weapon_indices[weapon_set_index]);
+            ((unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit))->unit.current_weapon_set.weapon_indices[weapon_set_index]);
         if (weapon_index != -1)
         {
             s_put_away_weapon_event_data event_data;
             event_data.unit_weapon_set_index = weapon_set_index;
             event_data.unit_inventory_index = unit->unit.current_weapon_set.weapon_indices[weapon_set_index];
-            event_data.weapon_definition_index = ((object_datum *)object_get_and_verify_type(weapon_index, 4))->definition_index;
+            event_data.weapon_definition_index = ((object_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon))->definition_index;
             simulation_event_generate(_simulation_event_type_weapon_put_away, 1, &unit_index, -1, sizeof(event_data), &event_data,
                 g_network_configuration.simulation_events[_simulation_event_type_weapon_put_away].cancel_timer_milliseconds);
         }
@@ -1783,15 +1784,15 @@ extern "C" void simulation_request_drop_weapon(long unit_index, short weapon_set
 {
     if (simulation_query_local_predictive_control(unit_index, 1))
     {
-        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         long weapon_index = unit_inventory_get_weapon_or_none(unit_index,
-            ((unit_datum *)object_get_and_verify_type(unit_index, 8195))->unit.current_weapon_set.weapon_indices[weapon_set_index]);
+            ((unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit))->unit.current_weapon_set.weapon_indices[weapon_set_index]);
         if (weapon_index != -1)
         {
             s_put_away_weapon_event_data event_data;
             event_data.unit_weapon_set_index = weapon_set_index;
             event_data.unit_inventory_index = unit->unit.current_weapon_set.weapon_indices[weapon_set_index];
-            event_data.weapon_definition_index = ((object_datum *)object_get_and_verify_type(weapon_index, 4))->definition_index;
+            event_data.weapon_definition_index = ((object_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon))->definition_index;
             simulation_event_generate(_simulation_event_type_weapon_drop, 1, &unit_index, -1, sizeof(event_data), &event_data,
                 g_network_configuration.simulation_events[_simulation_event_type_weapon_drop].cancel_timer_milliseconds);
         }
@@ -1819,7 +1820,7 @@ static __forceinline void simulation_game_action_quaternions_interpolate_and_nor
 extern "C" void simulation_update_object_interpolated_orientation(long object_index, s_simulation_object_interpolation_data *data)
 {
     s_simulation_object_interpolation_data *interpolation_data = data;
-    object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 8195);
+    object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_unit);
     real_matrix3x3 matrix1;
     real_matrix3x3 matrix2;
     real_quaternion q1;
@@ -1886,7 +1887,7 @@ extern "C" void simulation_request_unit_throw_release(
         data.target_entity_index = -1;
         data.target_gamestate_index = -1;
         data.target_model_index = -1;
-        if ((aim->flags & 4) && aim->object_index != -1 && object_try_and_get_and_verify_type(aim->object_index, ~0ul))
+        if ((aim->flags & FLAG(_aim_assist_targeting_result_lead_vector_valid_bit)) && aim->object_index != -1 && object_try_and_get_and_verify_type(aim->object_index, ~0ul))
         {
             object_datum *object = (object_datum *)headers[datum_index_to_absolute_index(aim->object_index)].datum;
             if (object->gamestate_index != -1)
@@ -1938,7 +1939,7 @@ extern "C" void simulation_request_unit_melee_damage(long unit_index,
         event->surface_index = -1;
         event->global_material_index = -1;
         event->object_material_index = -1;
-        event->damage_reporting_info = 12;
+        event->damage_reporting_info = _damage_reporting_type_melee << 2;
         if (damage_target)
         {
             event_data.impact_point = damage_target->impact_point;
@@ -2013,7 +2014,7 @@ extern "C" void simulation_request_pickup_weapon(long unit_index, long weapon_in
 #if !defined(_XBOX) || defined(__clang__)
         // A rack child has no entity of its own. Reference the rack when replicated.
         if (tls_game_globals()->options.game_mode == 1 && tls_game_globals()->options.game_simulation == 4) {
-            const object_datum *weapon = (object_datum *)object_get_and_verify_type(weapon_index, 4);
+            const object_datum *weapon = (object_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
             if (weapon->gamestate_index == -1 && weapon->parent_object_index != -1)
                 references[1] = weapon->parent_object_index;
         }
@@ -2021,7 +2022,7 @@ extern "C" void simulation_request_pickup_weapon(long unit_index, long weapon_in
         s_simulation_weapon_pickup_event_data event_data;
         event_data.unit_add_weapon_mode = add_weapon_mode;
         memcpy(&event_data.current_weapon_set,
-            &((unit_datum *)object_get_and_verify_type(unit_index, 8195))->unit.current_weapon_set_storage, sizeof(s_unit_weapon_set));
+            &((unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit))->unit.current_weapon_set_storage, sizeof(s_unit_weapon_set));
         simulation_event_generate(_simulation_event_type_weapon_pickup, 2, references, -1, sizeof(event_data), &event_data,
             g_network_configuration.simulation_events[_simulation_event_type_weapon_pickup].cancel_timer_milliseconds);
     }

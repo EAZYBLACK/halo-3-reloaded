@@ -11,6 +11,7 @@
 #include "networking/online/voice_xenon.h"
 #include "networking/online/voice_routing.h"
 #include "networking/online/voice_interface_types.h"
+#include "cseries/cseries.h"
 
 
 
@@ -18,7 +19,7 @@ static __forceinline bool player_valid(long player_index)
 {
     bool result = false;
     if (g_voice_interface_globals.initialized)
-        result = g_voice_interface_globals.player_states[player_index].status_flags.m_storage & 1;
+        result = g_voice_interface_globals.player_states[player_index].status_flags.m_storage & FLAG(_voice_player_in_session);
     return result;
 }
 static __forceinline bool player_hidden(long player_index)
@@ -31,7 +32,7 @@ static __forceinline bool player_hidden(long player_index)
 static __forceinline long player_peer_index(long player_index)
 {
     long result = -1;
-    if (g_voice_interface_globals.initialized && (g_voice_interface_globals.player_states[player_index].status_flags.m_storage & 1))
+    if (g_voice_interface_globals.initialized && (g_voice_interface_globals.player_states[player_index].status_flags.m_storage & FLAG(_voice_player_in_session)))
         result = g_voice_interface_globals.player_states[player_index].user_index;
     return result;
 }

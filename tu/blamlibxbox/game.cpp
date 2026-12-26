@@ -2125,7 +2125,7 @@ static __forceinline s_campaign_metagame_runtime_globals *game_won_metagame_glob
 {
     s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;
     s_campaign_metagame_runtime_globals *result = 0;
-    if (globals && (globals->flags & 2))
+    if (globals && (globals->flags & FLAG(s_campaign_metagame_runtime_globals::_initialized_bit)))
         result = globals;
     return result;
 }

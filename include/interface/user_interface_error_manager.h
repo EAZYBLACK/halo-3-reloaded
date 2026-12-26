@@ -17,6 +17,14 @@ enum e_gui_error_category
 // retains its offset and also reads the unsigned icon byte at +6.
 struct s_gui_alert_description
 {
+    // bits of s_gui_alert_description::flags
+    enum e_gui_alert_description_flags
+    {
+        _gui_alert_description_flag_allow_auto_dismissal = 0,
+        _gui_alert_description_flag_show_spinner,
+        k_gui_alert_description_flag_count
+    };
+
     long error_name;
     unsigned char flags;
     c_enum<e_gui_error_category, unsigned char, 0, k_gui_error_category_count> error_category;

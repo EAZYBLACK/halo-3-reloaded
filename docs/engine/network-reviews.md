@@ -44,9 +44,9 @@ The link owns one socket for connection-less messages and one for game connectio
 
 ### One connection to one machine
 
-**Understood** · [`c_network_channel::update_packet_delivery`](../../tu/networkinglibxbox/network_channel.cpp#L214)
+**Understood** · [`c_network_channel::update_packet_delivery`](../../tu/networkinglibxbox/network_channel.cpp#L216)
 
-A connection goes from closed to connecting, established and connected. Each packet is shared by its clients in a fixed order: connection header, reliable messages, then game state. The receiver reads them in the same order. When a packet is acknowledged or given up on, [`c_network_channel::update_packet_delivery`](../../tu/networkinglibxbox/network_channel.cpp#L214) tells the reliable messages, the game state and the observer. Game state is held back until both sides agree the connection carries it.
+A connection goes from closed to connecting, established and connected. Each packet is shared by its clients in a fixed order: connection header, reliable messages, then game state. The receiver reads them in the same order. When a packet is acknowledged or given up on, [`c_network_channel::update_packet_delivery`](../../tu/networkinglibxbox/network_channel.cpp#L216) tells the reliable messages, the game state and the observer. Game state is held back until both sides agree the connection carries it.
 
 ### Numbering packets and finding losses
 
@@ -74,9 +74,9 @@ Each type has a name, a minimum and maximum size, and functions to write and rea
 
 ### Sending each message to its session
 
-**Understood** · [`c_network_message_handler::handle_election`](../../tu/networkinglibxbox/network_message_handler.cpp#L328)
+**Understood** · [`c_network_message_handler::handle_election`](../../tu/networkinglibxbox/network_message_handler.cpp#L329)
 
-Messages about a session are matched to it by its identifier. Only the host's word counts for its members and settings, and only members may ask for a change ([`c_network_message_handler::handle_parameters_request`](../../tu/networkinglibxbox/network_message_handler.cpp#L291)). Messages of a running game go to the link they came in on. PC additions keep the bots of a match when its host changes.
+Messages about a session are matched to it by its identifier. Only the host's word counts for its members and settings, and only members may ask for a change ([`c_network_message_handler::handle_parameters_request`](../../tu/networkinglibxbox/network_message_handler.cpp#L292)). Messages of a running game go to the link they came in on. PC additions keep the bots of a match when its host changes.
 
 ### Opening and closing a connection
 
@@ -94,7 +94,7 @@ Ping and pong carry an identifier and a time. A local search carries a protocol 
 
 **Understood** · [`network_message_test_encode`](../../tu/networkinglibxbox/network_messages_test.cpp#L11)
 
-Retail sends only a flag and a number. On PC a longer form carries the campaign's script commands to predicted co-op players, handled in [`simulation_campaign_state_receive`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L956).
+Retail sends only a flag and a number. On PC a longer form carries the campaign's script commands to predicted co-op players, handled in [`simulation_campaign_state_receive`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L959).
 
 ### Deciding when and how much to send
 
@@ -214,15 +214,15 @@ Turns a socket address back into the secure address used by membership. System l
 
 ### One session, step by step
 
-**Understood** · [`c_network_session::idle`](../../tu/networkinglibxbox/network_session.cpp#L2537)
+**Understood** · [`c_network_session::idle`](../../tu/networkinglibxbox/network_session.cpp#L2538)
 
-The game keeps three sessions: the squad, the matchmaking group and one used while moving to another squad. Each step runs the work of its present state, then removes machines that no longer answer, sends membership and settings, and handles joins. [`c_network_session::can_accept_join_request`](../../tu/networkinglibxbox/network_session.cpp#L1856) decides who may enter: the caller must reach the host, privacy must allow it, there must be room, and every player must be acceptable. A host that wants to leave first tries to hand the session to somebody else. PC additions make room for a person by removing bots, and can limit groups that look like bot servers.
+The game keeps three sessions: the squad, the matchmaking group and one used while moving to another squad. Each step runs the work of its present state, then removes machines that no longer answer, sends membership and settings, and handles joins. [`c_network_session::can_accept_join_request`](../../tu/networkinglibxbox/network_session.cpp#L1857) decides who may enter: the caller must reach the host, privacy must allow it, there must be room, and every player must be acceptable. A host that wants to leave first tries to hand the session to somebody else. PC additions make room for a person by removing bots, and can limit groups that look like bot servers.
 
 ### Losing and choosing a host
 
-**Understood** · [`c_network_session::idle_election`](../../tu/networkinglibxbox/network_session_state.cpp#L625)
+**Understood** · [`c_network_session::idle_election`](../../tu/networkinglibxbox/network_session_state.cpp#L626)
 
-When the host disappears, members send each other the list of machines they can still reach. Once all have answered or timed out, the machine reached by most becomes host; a tie goes to the lowest address. A planned change is different: [`c_network_session::idle_host_handoff`](../../tu/networkinglibxbox/network_session_state.cpp#L754) waits for measurements, picks the best candidate, collects confirmations and then hands over. Each step has a time limit, and a candidate that does not answer is dropped from the choice.
+When the host disappears, members send each other the list of machines they can still reach. Once all have answered or timed out, the machine reached by most becomes host; a tie goes to the lowest address. A planned change is different: [`c_network_session::idle_host_handoff`](../../tu/networkinglibxbox/network_session_state.cpp#L755) waits for measurements, picks the best candidate, collects confirmations and then hands over. Each step has a time limit, and a candidate that does not answer is dropped from the choice.
 
 ### Picking the best host
 
@@ -238,9 +238,9 @@ The other side of the state file: each function checks the sender, checks that t
 
 ### What this machine tells the lobby
 
-**Understood** · [`network_session_interface_update`](../../tu/networkinglibxbox/network_session_interface.cpp#L2608)
+**Understood** · [`network_session_interface_update`](../../tu/networkinglibxbox/network_session_interface.cpp#L2610)
 
-The layer between the menus and the sessions. It sends this machine's name, connection quality, map loading progress and content to the host at a limited rate, and turns menu choices into setting requests. [`network_session_update_team_indices`](../../tu/networkinglibxbox/network_session_interface.cpp#L2154) gives everyone their own team in free-for-all, and otherwise follows each player's choice and fills the smallest team in use. It also starts loading the chosen map while the lobby is still open. One count there reads an entry before the start of its list when a player has no wish; this can miscount the teams in use.
+The layer between the menus and the sessions. It sends this machine's name, connection quality, map loading progress and content to the host at a limited rate, and turns menu choices into setting requests. [`network_session_update_team_indices`](../../tu/networkinglibxbox/network_session_interface.cpp#L2156) gives everyone their own team in free-for-all, and otherwise follows each player's choice and fills the smallest team in use. It also starts loading the chosen map while the lobby is still open. One count there reads an entry before the start of its list when a player has no wish; this can miscount the teams in use.
 
 ### Keeping the service's copy up to date
 
@@ -306,7 +306,7 @@ At the start this turns the session settings into the options the simulation is 
 
 ### Saving results after a custom game
 
-**Understood** · [`c_life_cycle_state_handler_end_game_write_stats::update`](../../tu/networkinglibxbox/life_cycle_handler_end_game_write_stats.cpp#L203)
+**Understood** · [`c_life_cycle_state_handler_end_game_write_stats::update`](../../tu/networkinglibxbox/life_cycle_handler_end_game_write_stats.cpp#L204)
 
 The service is told the game started and ended, statistics are written when the mode asks for them, and the host sends the full results. The squad returns to the lobby when all machines report they are finished. After 30 seconds the host stops waiting, so one stuck machine cannot hold the lobby. That check reads a mark which only matchmade games set. So the host then leaves the session itself instead of removing the slow machine, on the console too (see [the oddities](network.md#oddities-of-the-original-game)).
 
@@ -380,7 +380,7 @@ The group host gets one chance to pass the group to a better machine, using the 
 
 ### Veto, download and loading
 
-**Understood** · [`c_life_cycle_state_handler_matchmaking_prepare_map::update_veto`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_prepare_map.cpp#L223)
+**Understood** · [`c_life_cycle_state_handler_matchmaking_prepare_map::update_veto`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_prepare_map.cpp#L224)
 
 The host downloads the rules and map layout of the first picked game, checks them against the expected hash, and shares them. Players vote on a veto once, for the first game that loads. It needs more than half of the players, not counting PC bots, and the game that replaces it is final. A failed download or load also moves to the next game. The second time machines fail to load a map, they are removed. The final countdown starts only when every machine has the map, rules and layout.
 
@@ -440,7 +440,7 @@ One set of places for a list of games. A local network search fills it, and the 
 
 ### Finding games on the local network
 
-**Understood** · [`network_broadcast_search_update`](../../tu/networkinglibxbox/network_broadcast_search.cpp#L46)
+**Understood** · [`network_broadcast_search_update`](../../tu/networkinglibxbox/network_broadcast_search.cpp#L47)
 
 Sends one message to the whole local network every two seconds and lists the replies. A game disappears after four seconds without a reply. When the list is full, a higher-priority game can replace another.
 
@@ -502,7 +502,7 @@ Turns buttons, aim, movement, weapon choice, zoom and the aim-assist target into
 
 ### How important an object is to one player
 
-**Understood** · [`simulation_calculate_entity_update_priority`](../../tu/networkinglibxbox/simulation_priority.cpp#L113)
+**Understood** · [`simulation_calculate_entity_update_priority`](../../tu/networkinglibxbox/simulation_priority.cpp#L97)
 
 Priority rises with the time since the object was last sent and with how much it matters to the players on that machine. A player's own body matters fully. Other objects matter less the further away they are, in every direction alike, but a character or vehicle in the middle of a zoomed-in view stays high ([`simulation_calculate_entity_relevance`](../../tu/networkinglibxbox/simulation_game_internal.cpp#L182)). A more relevant object is due more often, and one past its maximum delay goes to the top. New objects, and above all the player's own projectiles, have their own range. PC adds priority for campaign vehicles that carry players. The numbers come from the network configuration.
 
@@ -526,13 +526,13 @@ Creations, updates, removals and promotions become queue items and are applied a
 
 ### Changes that affect the whole game
 
-**Understood** · [`simulation_queue_game_global_event_apply`](../../tu/networkinglibxbox/simulation_queue_global_events.cpp#L92)
+**Understood** · [`simulation_queue_game_global_event_apply`](../../tu/networkinglibxbox/simulation_queue_global_events.cpp#L93)
 
 Winning, losing, saving, returning to a checkpoint, a change of host, players joining or leaving, and Forge's edits all go through the same queue. Nothing is added while a film plays, nor by a machine that only follows a synchronous host. Most Forge edits also require the player to have a body. On PC, clients of a predicted co-op campaign take the game's won and lost events from the host.
 
 ### Linking network objects to game objects
 
-**Understood** · [`simulation_gamestate_entity_get_object_index`](../../tu/networkinglibxbox/simulation_gamestate_entities.cpp#L146)
+**Understood** · [`simulation_gamestate_entity_get_object_index`](../../tu/networkinglibxbox/simulation_gamestate_entities.cpp#L147)
 
 A table of 2,048 places connects a network number to the object in this machine's game. Other code keeps the network number, because the object's own number can differ between machines and can change when an object is made again.
 
@@ -562,7 +562,7 @@ Watches the session's member list and makes the game match it: the host opens a 
 
 ### Using the newest controls for each player
 
-**Understood** · [`c_simulation_player::generate_action`](../../tu/networkinglibxbox/simulation_players.cpp#L52)
+**Understood** · [`c_simulation_player::generate_action`](../../tu/networkinglibxbox/simulation_players.cpp#L53)
 
 Each game step takes the most recent controls received for a player and repeats them if nothing new came, up to a configured time. The host also passes each player's movement to all other machines. Changes to a player's name, look or team are checked before they are applied, and in a free-for-all each player's number is their team.
 
@@ -588,25 +588,25 @@ The host works out the damage and sends its visible result: who caused it, direc
 
 ### Doors, lifts and switches
 
-**Understood** · [`c_simulation_device_entity_definition::apply_device_position_update`](../../tu/networkinglibxbox/simulation_game_device_machines.cpp#L346)
+**Understood** · [`c_simulation_device_entity_definition::apply_device_position_update`](../../tu/networkinglibxbox/simulation_game_device_machines.cpp#L339)
 
 Sends its own position and power, and the present position and power of the groups it belongs to, as fractions with 14 bits each. Touching a control is accepted only from a living player within 2 units of it. On PC, machines that turn all the time move a tenth of the way toward the host's position with each update instead of jumping, unless they are more than half a second of movement apart.
 
 ### Crates and loose objects
 
-**Understood** · [`c_simulation_generic_entity_definition::apply_object_update`](../../tu/networkinglibxbox/simulation_game_generics.cpp#L383)
+**Understood** · [`c_simulation_generic_entity_definition::apply_object_update`](../../tu/networkinglibxbox/simulation_game_generics.cpp#L378)
 
 Sends the object's state and up to eight moving parts. The receiver changes a part only when it is more than half a unit away or turned clearly differently; otherwise its own physics continues. Small differences in where a crate rests on two machines are therefore normal. A second kind marks the object as rubbish that may be cleared away.
 
 ### Equipment
 
-**Understood** · [`c_simulation_item_entity_definition::apply_object_update`](../../tu/networkinglibxbox/simulation_game_items.cpp#L289)
+**Understood** · [`c_simulation_item_entity_definition::apply_object_update`](../../tu/networkinglibxbox/simulation_game_items.cpp#L284)
 
 Adds whether the item lies still, has been deployed, is active, and who placed it. The receiver starts the active time at its own present time, so it can end slightly later than on the host. The person who placed it becomes the owner of any damage it does. An item attached to another object waits until that object exists on the same machine.
 
 ### Vehicles
 
-**Understood** · [`c_simulation_vehicle_entity_definition::apply_object_update`](../../tu/networkinglibxbox/simulation_game_vehicles.cpp#L275)
+**Understood** · [`c_simulation_vehicle_entity_definition::apply_object_update`](../../tu/networkinglibxbox/simulation_game_vehicles.cpp#L269)
 
 Adds automatic turrets (on, firing, aim) and the time left when a power drain has disabled the vehicle. When the disabled time starts, the receiver resets the power of the driver's and gunner's seats to zero, so it has to build up again afterwards.
 
@@ -638,7 +638,7 @@ Adds the defending team, the time until sides change, and for each flag the retu
 
 ### Assault
 
-**Understood** · [`c_simulation_assault_engine_globals_definition::entity_update_encode`](../../tu/networkinglibxbox/simulation_game_engine_assault.cpp#L103)
+**Understood** · [`c_simulation_assault_engine_globals_definition::entity_update_encode`](../../tu/networkinglibxbox/simulation_game_engine_assault.cpp#L104)
 
 Adds the defending team, and for each bomb its arming time, reset time, state (such as taken or armed) and who planted it. Four parts of the format are never used.
 
@@ -706,13 +706,13 @@ For each local speaker, takes all remote players and removes those who are muted
 
 ### Straight to a player or through the repeater
 
-**Understood** · [`c_voice_routing::get_voice_route_by_peer_mask`](../../tu/networkinglibxbox/voice_routing.cpp#L162)
+**Understood** · [`c_voice_routing::get_voice_route_by_peer_mask`](../../tu/networkinglibxbox/voice_routing.cpp#L163)
 
 Voice goes directly to as many machines as the connection allows, own party first. The others, and machines that cannot be reached directly, receive it through the repeater. Two routing modes always use the repeater.
 
 ### Packing voice into game packets
 
-**Understood** · [`c_voice_queue::encode_peer_voice_stream`](../../tu/networkinglibxbox/voice_queue.cpp#L189)
+**Understood** · [`c_voice_queue::encode_peer_voice_stream`](../../tu/networkinglibxbox/voice_queue.cpp#L196)
 
 Sound travels in 10-byte pieces inside normal game packets. Each player has a queue of 16, and a full queue is emptied instead of building up delay. A piece sent to the repeater also says who should receive it. One byte marks team chat.
 

@@ -104,7 +104,7 @@ extern "C" void bitmap_2d_initialize(bitmap_data *bitmap, short width, short hei
     bitmap->depth = 1;
     bitmap->type = 0;
     bitmap->format = format;
-    bitmap->flags = 48 | (!preallocated ? 8 : 0);
+    bitmap->flags = (FLAG(_bitmap_not_tiled_bit) | FLAG(_bitmap_hardware_only_bit)) | (!preallocated ? FLAG(_bitmap_free_on_delete_bit) : 0);
     bitmap->mipmap_count_excluding_highest = 0;
     bitmap->curve = 0;
     bitmap->internal_hardware_format = -1;
@@ -114,7 +114,7 @@ extern "C" void bitmap_2d_initialize(bitmap_data *bitmap, short width, short hei
         bitmap->flags |= FLAG(_bitmap_is_compressed_bit);
     bitmap->more_flags |= FLAG(_bitmap_xenon_pitch_bit);
     bitmap->more_flags |= FLAG(_bitmap_xenon_byte_order_bit);
-    if (!(bitmap->flags & 16))
+    if (!(bitmap->flags & FLAG(_bitmap_not_tiled_bit)))
         bitmap->more_flags |= FLAG(_bitmap_xenon_tiled_bit);
     else
         bitmap->more_flags &= ~FLAG(_bitmap_xenon_tiled_bit);
@@ -133,9 +133,9 @@ static __forceinline void bitmaps_clear_handle(long *handle)
 extern "C" void bitmap_delete(bitmap_data *bitmap)
 {
     if (bitmap) {
-        if (!(bitmap->flags & 0x80))
+        if (!(bitmap->flags & FLAG(_bitmap_hardware_format_is_tracked_externally_bit)))
             bitmaps_clear_handle(&bitmap->internal_hardware_format);
-        if (bitmap->flags & 8) {
+        if (bitmap->flags & FLAG(_bitmap_free_on_delete_bit)) {
             void *buffer = bitmap->base_address;
             if (buffer)
                 RtlFreeHeap(GetProcessHeap(), 0, buffer);

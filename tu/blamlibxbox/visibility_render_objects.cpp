@@ -121,7 +121,8 @@ extern "C" void render_visibility_add_first_person_object_to_items(long user_ind
                             visibility_object->flags |= FLAG(_visibility_object_never_active_camos_bit);
                         else
                             visibility_object->flags &= ~FLAG(_visibility_object_never_active_camos_bit);
-                        visibility_object->flags = (visibility_object->flags & ~0x18) | 0x10;
+                        visibility_object->flags = (visibility_object->flags & ~(FLAG(_visibility_object_has_shield_impact_effect_bit) |
+                            FLAG(_visibility_object_is_first_person_bit))) | FLAG(_visibility_object_is_first_person_bit);
                         if (processed < globals->first_person_model_count - 1)
                             visibility_object->flags |= FLAG(_visibility_object_first_person_draw_squished_bit);
                         else
@@ -362,9 +363,9 @@ extern "C" bool render_object_get_object_render_info(long object_index, float lo
         if (definition->model.index != -1)
         {
             const s_model_definition *model = (const s_model_definition *)tag_get(0, definition->model.index);
-            if (!test_bit(object->flags, 19))
+            if (!test_bit(object->flags, _object_cinematic_lod_bit))
             {
-                if (test_bit(object->damage_flags, 2))
+                if (test_bit(object->damage_flags, _object_dead_bit))
                     lod_distance *= 1.7f;
                 signed char new_lod = (signed char)visibility_render_objects_compute_level_of_detail(object_index, player_window_index, &model->level_of_detail, lod_distance, last_lod);
                 *desired_object_lod = new_lod;

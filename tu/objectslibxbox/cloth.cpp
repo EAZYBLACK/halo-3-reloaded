@@ -839,7 +839,7 @@ bool cloth_setup_attachments(long cloth_datum_index)
     cloth->attachment_count = object_get_markers_by_string_id(
         cloth->object_index, definition->marker_attach_name, markers, k_maximum_attachments_per_cloth);
     long axis = 2;
-    if (definition->flags & 2)
+    if (definition->flags & FLAG(_cloth_uses_grid_attach_top))
         axis = 0;
     for (long i = 0; i < cloth->attachment_count; i++)
     {

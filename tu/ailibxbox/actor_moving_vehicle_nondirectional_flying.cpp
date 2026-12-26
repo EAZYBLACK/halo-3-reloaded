@@ -47,7 +47,7 @@ void stationary_steering_control(long actor_index, long unit_index, real_vector3
     {
         memcpy(&direction, &actor->destination_orders.m_destination_facing, sizeof(direction));
     }
-    else if ((actor->flags & 2) != 0)
+    else if ((actor->flags & FLAG(_actor_control_moving_forced_by_aiming_bit)) != 0)
     {
         memcpy(&direction, &actor->moving_forced_aim_direction, sizeof(direction));
     }
@@ -69,7 +69,7 @@ void stationary_steering_control(long actor_index, long unit_index, real_vector3
 void steering_control(long actor_index, long unit_index, real_vector3d *desired_facing, float urgency, real_vector3d *current_facing, real_vector3d *output_facing)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    object_datum *object = (object_datum *)object_get_and_verify_type(unit_index, 8195);
+    object_datum *object = (object_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, object->definition_index);
     real_vector3d direction = *desired_facing;
     direction.k = 0.0f;
@@ -169,7 +169,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
     real_vector3d *desired_facing_vector, real_vector3d *desired_throttle, short iteration_index)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    object_datum *object = (object_datum *)object_get_and_verify_type(unit_index, 8195);
+    object_datum *object = (object_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, object->definition_index);
     bool facing_destination = true;
     short mode = _nondirectional_flying_movement_mode_none;

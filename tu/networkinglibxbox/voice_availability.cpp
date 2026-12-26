@@ -28,7 +28,7 @@ static __forceinline bool voice_availability_player_is_valid(long player_index, 
 {
     bool result = false;
     if (voice_interface_initialized)
-        result = (g_voice_interface_globals.player_states[player_index].status_flags.m_storage & 1) != 0;
+        result = (g_voice_interface_globals.player_states[player_index].status_flags.m_storage & FLAG(_voice_player_in_session)) != 0;
     return result;
 }
 static __forceinline bool voice_availability_player_has_voice(long player_index, bool voice_interface_initialized)

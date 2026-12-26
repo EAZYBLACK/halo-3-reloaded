@@ -60,7 +60,7 @@ static __forceinline int invalid_game_engine_index(long index) {
 static __forceinline bool game_engine_has_teams() {
     long index = ((s_game_engine_globals *)tls_game_engine_globals())->game_engine_index;
     return !invalid_game_engine_index(index) && game_engines[index] != 0 &&
-        (((s_game_engine_globals *)tls_game_engine_globals())->flags & 8) != 0;
+        (((s_game_engine_globals *)tls_game_engine_globals())->flags & FLAG(_game_engine_variant_has_teams_bit)) != 0;
 }
 static __forceinline void chud_motion_sensor_flags_set(unsigned long &flags, long bit, bool enable)
 {
@@ -70,7 +70,7 @@ static __forceinline void chud_motion_sensor_flags_set(unsigned long &flags, lon
         flags &= ~(1 << bit);
 }
 static __forceinline bool chud_motion_sensor_equipment_is_active_noise_maker(long equipment_index) {
-    object_datum *equipment = (object_datum *)object_get_and_verify_type(equipment_index, 8);
+    object_datum *equipment = (object_datum *)object_get_and_verify_type(equipment_index, _object_mask_equipment);
     equipment_definition *definition = TAG_GET(0, equipment_definition, equipment->definition_index);
     bool result = false;
     if (definition->equipment_types[4].count && ((equipment_datum *)equipment)->last_use_time != -1 &&
@@ -147,7 +147,7 @@ bool c_chud_motion_sensor::slow_moving_boardable_enemy_vehicles_nearby()
         player_datum *player = player_get(player_index);
         if (player->unit_index != -1)
         {
-            object_datum *player_unit = (object_datum *)object_get_and_verify_type(player->unit_index, 8195);
+            object_datum *player_unit = (object_datum *)object_get_and_verify_type(player->unit_index, _object_mask_unit);
             for (long entity_index = 0; entity_index < 20; ++entity_index)
             {
                 s_motion_sensor_tracked_entity *entity = &m_tracked_entities[entity_index];
@@ -217,11 +217,11 @@ c_chud_motion_sensor::e_blip_type c_chud_motion_sensor::object_get_blip_type(lon
                         *)unit)->unit.team_index, (e_game_team)team)) {
                         result = _blip_type_enemy;
                     } else if (((unit_datum *)unit)->unit.weapon_control_unit_index != -1) {
-                        object_datum *gunner = (object_datum *)object_get_and_verify_type(((unit_datum *)unit)->unit.weapon_control_unit_index, 0x1003);
+                        object_datum *gunner = (object_datum *)object_get_and_verify_type(((unit_datum *)unit)->unit.weapon_control_unit_index, _object_mask_unit);
                         result = (unsigned char)::game_team_is_enemy((e_game_team)((unit_datum *)gunner)->unit.team_index, (e_game_team)team) ?
                             _blip_type_enemy : _blip_type_friend;
                     } else if (((unit_datum *)unit)->unit.motion_control_unit_index != -1) {
-                        object_datum *driver = (object_datum *)object_get_and_verify_type(((unit_datum *)unit)->unit.motion_control_unit_index, 0x1003);
+                        object_datum *driver = (object_datum *)object_get_and_verify_type(((unit_datum *)unit)->unit.motion_control_unit_index, _object_mask_unit);
                         result = (unsigned char)::game_team_is_enemy((e_game_team)((unit_datum *)driver)->unit.team_index, (e_game_team)team) ?
                             _blip_type_enemy : _blip_type_friend;
                     } else {
@@ -318,7 +318,7 @@ void c_chud_motion_sensor::update_tracked_entities(bool)
             }
         }
         c_object_iterator<object_datum> object_iterator;
-        object_iterator.begin(6155, 1);
+        object_iterator.begin(_object_mask_mover | _object_mask_equipment, FLAG(_object_header_active_bit));
         while (object_iterator.next())
         {
             long object_index = object_iterator.get_index();
@@ -353,9 +353,9 @@ bool c_chud_motion_sensor::object_should_be_tracked(long object_index, const rea
                 if (game_is_multiplayer()) {
                     switch (blip_type) {
                     case _blip_type_self: result = true; break;
-                    case _blip_type_friend: result = tracking_flag_test(0) || tracking_flag_test(2); break;
-                    case _blip_type_enemy: result = tracking_flag_test(1) || tracking_flag_test(3); break;
-                    case _blip_type_neutral: result = tracking_flag_test(4); break;
+                    case _blip_type_friend: result = tracking_flag_test(_track_moving_friendlies_bit) || tracking_flag_test(_track_stationary_friendlies_bit); break;
+                    case _blip_type_enemy: result = tracking_flag_test(_track_moving_enemies_bit) || tracking_flag_test(_track_stationary_enemies_bit); break;
+                    case _blip_type_neutral: result = tracking_flag_test(_track_moving_neutral_vehicles_bit); break;
                     case _blip_type_custom_onscreen: result = true; break;
                     case _blip_type_custom_offscreen: result = true; break;
                     case _blip_type_ping: result = true; break;
@@ -366,7 +366,7 @@ bool c_chud_motion_sensor::object_should_be_tracked(long object_index, const rea
             }
         }
     }
-    if (object->flags & 1) result = false;
+    if (object->flags & FLAG(_object_hidden_bit)) result = false;
     return result;
 }
 
@@ -510,7 +510,7 @@ namespace {
 
 static __forceinline object_datum *sensor_blip_object_get(long index)
 {
-    return (object_datum *)object_get_and_verify_type(index, 0xffffffff);
+    return (object_datum *)object_get_and_verify_type(index, _object_mask_all);
 }
 static __forceinline float sensor_blip_magnitude_squared3d(const real_vector3d *v)
 {
@@ -524,9 +524,9 @@ __forceinline c_chud_motion_sensor::e_blip_size c_chud_motion_sensor::object_get
     {
         object_datum *object = sensor_blip_object_get(object_index);
         long type_mask = 1 << object->type;
-        if (type_mask & 0x1003)
+        if (type_mask & _object_mask_unit)
             size = (e_blip_size)TAG_GET(0, unit_definition, object->definition_index)->blip_type;
-        else if (type_mask & 0x800)
+        else if (type_mask & _object_mask_creature)
             size = (e_blip_size)TAG_GET(0, _creature_definition, object->definition_index)->blip_type;
     }
     return size;
@@ -535,7 +535,7 @@ __forceinline c_chud_motion_sensor::e_blip_size c_chud_motion_sensor::object_get
 __forceinline bool c_chud_motion_sensor::object_is_moving(long object_index) {
         bool multiplayer = game_is_multiplayer();
         e_blip_type type = multiplayer ? object_get_blip_type(object_index) : _blip_type_none;
-        bool always = multiplayer && ((type == _blip_type_friend && tracking_flag_test(2)) || (type == _blip_type_enemy && tracking_flag_test(3)));
+        bool always = multiplayer && ((type == _blip_type_friend && tracking_flag_test(_track_stationary_friendlies_bit)) || (type == _blip_type_enemy && tracking_flag_test(_track_stationary_enemies_bit)));
         return always ? true : object_velocity_exceeds_threshold(object_index);
 
 }

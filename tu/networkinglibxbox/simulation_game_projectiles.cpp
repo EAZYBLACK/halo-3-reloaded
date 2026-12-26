@@ -123,7 +123,7 @@ struct s_simulation_object_state_data;
 
 static __forceinline void simulation_game_projectiles_projectile_set_action(long object_index, short action)
 {
-    projectile_datum *projectile = ((projectile_datum *)object_get_and_verify_type(object_index, 32));
+    projectile_datum *projectile = ((projectile_datum *)object_get_and_verify_type(object_index, _object_mask_projectile));
     if (action > projectile->projectile.action)
         projectile->projectile.action = (signed char)action;
 }
@@ -149,7 +149,7 @@ static __forceinline void simulation_game_projectiles_object_prepare_state(unsig
 static __forceinline long simulation_game_projectiles_effect_required_bits(const s_simulation_projectile_effect_event_data *payload)
 {
     long bits = 72;
-    if ((payload->projectile_effect_flags & 4) != 0)
+    if ((payload->projectile_effect_flags & FLAG(_simulation_projectile_effect_material_response_bit)) != 0)
     {
         bits += 28;
         if (payload->location_valid)
@@ -368,16 +368,11 @@ void c_simulation_projectile_entity_definition::build_object_creation_data(long 
     data->disable_deceleration = (projectile->projectile.flags.m_storage & (1 << _projectile_disable_deceleration_bit)) != 0;
 }
 
-enum
-{
-    _simulation_projectile_update_at_rest_bit = 14
-};
-
 // 0x435e60
 unsigned long c_simulation_projectile_entity_definition::handle_object_update(long projectile_index, unsigned long update_mask, long state_data_size, void *state_data)
 {
   unsigned long result = ::c_simulation_object_entity_definition::object_handle_update(projectile_index, update_mask & 0x3fff, (s_simulation_object_state_data *)state_data);
-  if ((update_mask & 0x4000) != 0)
+  if ((update_mask & FLAG(_simulation_projectile_update_at_rest_bit)) != 0)
   {
     unsigned char at_rest = (unsigned char)((simulation_game_projectiles_object_datum(projectile_index)->physics_flags >> _object_at_rest_bit) & 1);
     if (at_rest != ((s_projectile_entity_update_state *)state_data)->at_rest_byte)
@@ -409,7 +404,7 @@ void c_simulation_projectile_entity_definition::apply_object_update(long project
   const s_simulation_projectile_state_data *state = (const s_simulation_projectile_state_data *)state_data;
   if (update_mask & 0x3fff)
     object_apply_update(projectile_index, update_mask & 0x3fff, (const s_simulation_object_state_data *)state);
-  if (update_mask & 0x4000)
+  if (update_mask & FLAG(_simulation_projectile_update_at_rest_bit))
     object_set_at_rest(projectile_index, state->at_rest);
 }
 bool c_simulation_projectile_entity_definition::entity_can_be_created(
@@ -534,7 +529,7 @@ long c_simulation_projectile_entity_definition::update_minimum_required_bits(con
     long minimum_bits;
     object_calculate_update_requirements(entity, update_data, &minimum_bits);
     minimum_bits += 1;
-    if ((update_mask & 0x4000) != 0)
+    if ((update_mask & FLAG(_simulation_projectile_update_at_rest_bit)) != 0)
     {
         long projectile_bits = 16;
         minimum_bits = minimum_bits > projectile_bits ? projectile_bits : minimum_bits;
@@ -558,7 +553,7 @@ bool c_simulation_projectile_entity_definition::entity_update_encode(bool initia
     encode_for_network))
   {
     c_entity_update_encode_helper local;
-    if (local.make_room_for_update(bitstream, must_leave_space_bits, 14, 1, update_mask & 0x4000))
+    if (local.make_room_for_update(bitstream, must_leave_space_bits, 14, 1, update_mask & FLAG(_simulation_projectile_update_at_rest_bit)))
     {
       if (local.write_component_header(14, "at-rest-exists"))
         bitstream->write_bool("at-rest", ((const s_projectile_entity_update_state *)state_data)->at_rest);
@@ -591,7 +586,7 @@ long c_simulation_projectile_effect_event_definition::minimum_required_bits(cons
 {
     const s_simulation_projectile_effect_event_data *q = (const s_simulation_projectile_effect_event_data *)event->get_payload_data();
     int result = 72;
-    if ((q->projectile_effect_flags & 4) != 0) {
+    if ((q->projectile_effect_flags & FLAG(_simulation_projectile_effect_material_response_bit)) != 0) {
         unsigned char f = q->location_valid;
         result = 100;
         if (f != 0)
@@ -652,19 +647,23 @@ bool c_simulation_projectile_effect_event_definition::apply_game_event(long refe
         s_location effect_location;
         location_invalidate(&effect_location);
         bool location_valid = false;
-        if ((event_data->projectile_effect_flags & 1) != 0 || (event_data->projectile_effect_flags & 2) != 0 || (event_data->projectile_effect_flags & 4) != 0)
+        if ((event_data->projectile_effect_flags & FLAG(_simulation_projectile_effect_detonation_bit)) != 0 ||
+            (event_data->projectile_effect_flags & FLAG(_simulation_projectile_effect_super_detonation_bit)) != 0 ||
+            (event_data->projectile_effect_flags & FLAG(_simulation_projectile_effect_material_response_bit)) != 0)
         {
             if (event_data->location_valid)
                 simulation_game_projectiles_location_set(&effect_location, 0, event_data->cluster_index, 0);
             if (!event_data->location_valid || simulation_game_projectiles_location_valid(&effect_location))
                 location_valid = true;
         }
-        if (((event_data->projectile_effect_flags & 1) != 0 || (event_data->projectile_effect_flags & 2) != 0) && location_valid)
+        if (((event_data->projectile_effect_flags & FLAG(_simulation_projectile_effect_detonation_bit)) != 0 ||
+            (event_data->projectile_effect_flags & FLAG(_simulation_projectile_effect_super_detonation_bit)) != 0) && location_valid)
             projectile_detonation_effect(event_data->projectile_definition_index, &event_data->position, &event_data->forward, 0, 0, 0,
-                (event_data->projectile_effect_flags & 2) != 0, (event_data->projectile_effect_flags & 16) != 0, &effect_location, 0);
-        if ((event_data->projectile_effect_flags & 8) != 0)
+                (event_data->projectile_effect_flags & FLAG(_simulation_projectile_effect_super_detonation_bit)) != 0,
+                    (event_data->projectile_effect_flags & FLAG(_simulation_projectile_effect_detonation_airborne_bit)) != 0, &effect_location, 0);
+        if ((event_data->projectile_effect_flags & FLAG(_simulation_projectile_effect_detonation_sound_bit)) != 0)
             simulation_game_projectiles_sound_detonation_effect(event_data->projectile_definition_index, &event_data->position, &event_data->forward);
-        if ((event_data->projectile_effect_flags & 4) != 0)
+        if ((event_data->projectile_effect_flags & FLAG(_simulation_projectile_effect_material_response_bit)) != 0)
         {
             c_global_material_type material = simulation_game_projectiles_material_from_index((short)event_data->material_index);
             if ((event_data->material_index == -1 || material.m_index != -1) && location_valid)
@@ -790,7 +789,7 @@ long c_simulation_projectile_entity_definition::create_object(long creation_data
         if (result != -1)
         {
             if (creation->disable_deceleration)
-                ((projectile_datum *)object_get_and_verify_type(result, 32))->projectile.flags.m_storage |= FLAG(_projectile_disable_deceleration_bit);
+                ((projectile_datum *)object_get_and_verify_type(result, _object_mask_projectile))->projectile.flags.m_storage |= FLAG(_projectile_disable_deceleration_bit);
             if (creation->target_entity_index != -1)
             {
                 long target_object_index = creation->target_gamestate_index;
@@ -799,13 +798,13 @@ long c_simulation_projectile_entity_definition::create_object(long creation_data
                     s_projectile_targeting_data targeting_data;
                     targeting_data.object_index = target_object_index;
                     targeting_data.model_target_index = (short)creation->target_entity_model_target_index;
-                    memcpy(&((projectile_datum *)object_get_and_verify_type(result, 32))->projectile.object_index,
+                    memcpy(&((projectile_datum *)object_get_and_verify_type(result, _object_mask_projectile))->projectile.object_index,
     &targeting_data,
     sizeof(targeting_data));
                 }
             }
             if (!creation->tracer)
-                ((projectile_datum *)object_get_and_verify_type(result, 32))->projectile.flags.m_storage &= ~FLAG(_projectile_tracer_bit);
+                ((projectile_datum *)object_get_and_verify_type(result, _object_mask_projectile))->projectile.flags.m_storage &= ~FLAG(_projectile_tracer_bit);
         }
     }
     return result;
@@ -819,7 +818,7 @@ void c_simulation_projectile_effect_event_definition::event_payload_encode(long 
   simulation_write_definition_index("projectile-definition-index", packet, event_data->projectile_definition_index);
   simulation_write_quantized_position(packet, &event_data->position, 12, true, 0);
   packet->write_unit_vector("forward", &event_data->forward);
-  if (event_data->projectile_effect_flags & 4)
+  if (event_data->projectile_effect_flags & FLAG(_simulation_projectile_effect_material_response_bit))
   {
     packet->write_integer("material-index", event_data->material_index + 1, 8);
     packet->write_unit_vector("material-normal", &event_data->material_normal);
@@ -836,7 +835,7 @@ bool c_simulation_projectile_effect_event_definition::event_payload_decode(long 
     event_data->projectile_definition_index = simulation_read_definition_index("projectile-definition-index", packet);
     ::simulation_read_quantized_position(packet, &event_data->position, 12, 0);
     packet->read_unit_vector("forward", &event_data->forward);
-    if ((event_data->projectile_effect_flags & 4) != 0)
+    if ((event_data->projectile_effect_flags & FLAG(_simulation_projectile_effect_material_response_bit)) != 0)
     {
         event_data->material_index = packet->read_integer("material-index", 8) - 1;
         packet->read_unit_vector("material-normal", &event_data->material_normal);
@@ -1131,7 +1130,7 @@ bool c_simulation_projectile_supercombine_request_event_definition::apply_game_e
     if (attached_object_index != -1 && event_data->projectile_definition_index != -1 && tag_try_and_get_unsafe(0x70726f6a, event_data->projectile_definition_index))
     {
         projectile_definition *definition = TAG_GET(0x70726f6a, projectile_definition, event_data->projectile_definition_index);
-        if (simulation_game_projectiles_definition_test(definition->targeting_flags, 3))
+        if (simulation_game_projectiles_definition_test(definition->targeting_flags, _projectile_super_combining_explosion_bit))
         {
             long projectile_index = -1;
             long attached_count = projectile_count_attached_to_object_for_supercombine(
@@ -1141,7 +1140,7 @@ bool c_simulation_projectile_supercombine_request_event_definition::apply_game_e
                 float ratio = (float)attached_count / (float)definition->super_detonation_projectile_count;
                 if (ratio > g_network_configuration.simulation_event_projectile_supercombine_request_fraction)
                 {
-                    projectile_datum *projectile = ((projectile_datum *)object_get_and_verify_type(projectile_index, 32));
+                    projectile_datum *projectile = ((projectile_datum *)object_get_and_verify_type(projectile_index, _object_mask_projectile));
                     simulation_game_projectiles_flags_set(&projectile->projectile.flags.m_storage, _projectile_super_combine_on_detonation_bit, true);
                     simulation_game_projectiles_flags_set(&projectile->projectile.flags.m_storage, _projectile_super_combine_from_networking_bit, true);
                     simulation_game_projectiles_projectile_set_action(projectile_index, 1);

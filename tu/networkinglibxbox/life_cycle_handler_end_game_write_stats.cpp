@@ -52,6 +52,7 @@
 #include "networking/session/network_session_interface_user_externs.h"
 #include "networking/network_configuration.h"
 #include "networking/network_configuration_types.h"
+#include "networking/online/managed_session_status_flags.h"
 // @address 0x3fbbf0 ?update_for_state_transition@c_life_cycle_state_handler_end_game_write_stats@@UAA?AW4e_life_cycle_state_transition_type@@XZ
 // @address 0x3fbc98 ?enter@c_life_cycle_state_handler_end_game_write_stats@@UAAXPAVc_life_cycle_state_handler@@JPAX@Z
 // @address 0x3fbd50 ?exit@c_life_cycle_state_handler_end_game_write_stats@@UAAXPAVc_life_cycle_state_handler@@@Z
@@ -226,10 +227,10 @@ void c_life_cycle_state_handler_end_game_write_stats::update()
             {
                 unsigned short status;
                 managed_session_get_status(&status, index);
-                if (!(life_cycle_handler_end_game_write_stats_status_test(status, 8)))
+                if (!(life_cycle_handler_end_game_write_stats_status_test(status, _managed_session_game_start_in_progress_bit)))
                 {
-                    if (life_cycle_handler_end_game_write_stats_status_test(status, 9)) m_flags.set(_end_game_write_stats_session_start_completed_bit, true);
-                    else if (life_cycle_handler_end_game_write_stats_status_test(status, 10)) m_flags.set(_end_game_write_stats_session_start_completed_bit, true);
+                    if (life_cycle_handler_end_game_write_stats_status_test(status, _managed_session_game_started_bit)) m_flags.set(_end_game_write_stats_session_start_completed_bit, true);
+                    else if (life_cycle_handler_end_game_write_stats_status_test(status, _managed_session_game_start_failed_bit)) m_flags.set(_end_game_write_stats_session_start_completed_bit, true);
                 }
             }
         }
@@ -247,10 +248,10 @@ void c_life_cycle_state_handler_end_game_write_stats::update()
             {
                 unsigned short status;
                 managed_session_get_status(&status, index);
-                if (!(life_cycle_handler_end_game_write_stats_status_test(status, 11)))
+                if (!(life_cycle_handler_end_game_write_stats_status_test(status, _managed_session_game_end_in_progress_bit)))
                 {
-                    if (life_cycle_handler_end_game_write_stats_status_test(status, 12)) m_flags.set(_end_game_write_stats_session_end_completed_bit, true);
-                    else if (life_cycle_handler_end_game_write_stats_status_test(status, 13)) m_flags.set(_end_game_write_stats_session_end_completed_bit, true);
+                    if (life_cycle_handler_end_game_write_stats_status_test(status, _managed_session_game_ended_bit)) m_flags.set(_end_game_write_stats_session_end_completed_bit, true);
+                    else if (life_cycle_handler_end_game_write_stats_status_test(status, _managed_session_game_end_failed_bit)) m_flags.set(_end_game_write_stats_session_end_completed_bit, true);
                 }
             }
         }

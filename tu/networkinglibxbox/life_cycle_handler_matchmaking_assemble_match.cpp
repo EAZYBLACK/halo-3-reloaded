@@ -149,7 +149,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::exit(c_life_cycle_st
         quality->m_gather_time = (long)(network_time_get() - start_time) / 1000;
         if (life_cycle_state_handler->m_state != _life_cycle_state_matchmaking_arbitration) {
             if (life_cycle_state_handler->m_state != _life_cycle_state_matchmaking_start) quality->m_aborted = 1;
-            if (group_session->is_host() && (m_flags & 0x40)) quality->m_assemble_timed_out = 1;
+            if (group_session->is_host() && (m_flags & FLAG(_matchmaking_assemble_match_hit_giveup_timer_bit))) quality->m_assemble_timed_out = 1;
             quality->m_left_assemble = 1;
             quality->submit_to_webstats();
         }
@@ -305,7 +305,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update_progress()
 static __forceinline bool assemble_match_parameters_updated(c_network_session_parameters *parameters)
 {
     bool result = true;
-    result = result && parameters->parameters_transmitted_to_peers(0x40000000) != 0;
+    result = result && parameters->parameters_transmitted_to_peers(FLAG(_network_session_parameter_matchmaking_game_list)) != 0;
     return result;
 }
 

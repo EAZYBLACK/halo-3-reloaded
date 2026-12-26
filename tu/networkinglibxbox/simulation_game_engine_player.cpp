@@ -218,39 +218,39 @@ long c_simulation_game_engine_player_entity_definition::update_minimum_required_
     const unsigned long *flags = &update_data->update_mask;
 
     int result = 0x7fffffff;
-    if (*flags & 0x1)
+    if (*flags & FLAG(_simulation_game_engine_player_update_respawn_timer_and_dead_location_bit))
         result = 45;
-    if ((*flags & 0x2) && result >= 33)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_shield_traits_bit)) && result >= 33)
         result = 33;
-    if ((*flags & 0x4) && result >= 45)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_weapon_traits_bit)) && result >= 45)
         result = 45;
-    if ((*flags & 0x8) && result >= 26)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_movement_traits_bit)) && result >= 26)
         result = 26;
-    if ((*flags & 0x10) && result >= 29)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_appearance_traits_bit)) && result >= 29)
         result = 29;
-    if ((*flags & 0x20) && result >= 23)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_sensor_traits_bit)) && result >= 23)
         result = 23;
-    if ((*flags & 0x40) && result >= 20)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_waypoint_action_bit)) && result >= 20)
         result = 20;
-    if ((*flags & 0x80) && result >= 18)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_blocking_teleporter_bit)) && result >= 18)
         result = 18;
-    if ((*flags & 0x100) && result >= 66)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_network_debug_bit)) && result >= 66)
         result = 66;
-    if ((*flags & 0x200) && result >= 24)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_lives_remaining_bit)) && result >= 24)
         result = 24;
-    if ((*flags & 0x400) && result >= 22)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_last_betrayer_bit)) && result >= 22)
         result = 22;
-    if ((*flags & 0x800) && result >= 27)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_respawn_timer_bit)) && result >= 27)
         result = 27;
-    if ((*flags & 0x1000) && result >= 18)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_vehicle_entrance_ban_bit)) && result >= 18)
         result = 18;
-    if ((*flags & 0x2000) && result >= 18)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_active_in_game_bit)) && result >= 18)
         result = 18;
-    if ((*flags & 0x4000) && result >= 18)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_sitting_out_bit)) && result >= 18)
         result = 18;
-    if ((*flags & 0x8000) && result >= 34)
+    if ((*flags & FLAG(_simulation_game_engine_player_update_desired_respawn_bit)) && result >= 34)
         result = 34;
-    if (((unsigned int)(*flags & 0x10000)) == 0)
+    if (((unsigned int)(*flags & FLAG(_simulation_game_engine_player_update_player_control_aiming_bit))) == 0)
         return result;
     if (result < 36)
         return result;
@@ -626,7 +626,7 @@ bool c_simulation_player_respawn_request_event_definition::apply_game_event(long
         {
             player->dead_camera_target_player_index = simulation_game_engine_player_respawn_request_player_index_from_absolute_player_index(
                 request->dead_camera_target_player_absolute_index);
-            ::simulation_action_game_engine_player_update(request->requesting_player_absolute_index, 0x8000);
+            ::simulation_action_game_engine_player_update(request->requesting_player_absolute_index, FLAG(_simulation_game_engine_player_update_desired_respawn_bit));
             success = true;
         }
     }

@@ -1274,7 +1274,7 @@ bool c_user_interface_text::compute_bounds_internal(c_font_cache_base *font_cach
     if (source && *source)
     {
         user_interface_text_copy(text, source, 1024);
-        if (m_flags & 1) ustrnupr(text, 1024);
+        if (m_flags & FLAG(_interface_text_render_uppercase_bit)) ustrnupr(text, 1024);
     }
     else text[0] = 0;
     text[caret_position_characters] = 0;
@@ -1289,8 +1289,8 @@ bool c_user_interface_text::compute_bounds_internal(c_font_cache_base *font_cach
     draw.m_drop_shadow_style = m_drop_shadow_style;
     draw.m_style = (e_text_style)m_style;
     draw.m_justification = (e_text_justification)m_justification;
-    draw.m_flags.set(c_draw_string::_draw_text_align_bottom_vertically_bit, (m_flags & 2) != 0);
-    draw.m_flags.set(c_draw_string::_draw_text_wrap_horizontally_bit, (m_flags & 4) != 0);
+    draw.m_flags.set(c_draw_string::_draw_text_align_bottom_vertically_bit, (m_flags & FLAG(_align_vertically_bit)) != 0);
+    draw.m_flags.set(c_draw_string::_draw_text_wrap_horizontally_bit, (m_flags & FLAG(_wrap_horizontally_bit)) != 0);
     user_interface_text_set_tabs(&draw, m_tabs, (short)m_tab_count);
     draw.set_bounds(&scaled_bounds);
     return draw.compute_wchar_string_bounds(font_cache, measured_text, out_text_bounds, out_caret_bounds);

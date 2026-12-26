@@ -54,6 +54,7 @@
 #include "animations/animation_definition_storage.h"
 #include "game/game_engine_ctf.h"
 #include "units/unit_seat_flags.h"
+#include "game/game_engine_base_variant.h"
 
 template<typename t_object_type>
 class c_multiplayer_object_iterator : public c_object_iterator_base
@@ -95,7 +96,7 @@ extern "C" float game_engine_get_damage_multiplier(long attacker_player_index, l
             player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), attacker_player_index);
             if (player)
             {
-                if ((mp->social_options_flags & 1) != 0 ||
+                if ((mp->social_options_flags & FLAG(c_game_engine_social_options::_friendly_fire_enabled_bit)) != 0 ||
                     defender_player_index == -1 ||
                     ::game_engine_team_is_enemy((e_game_team)player->configuration.host.team,
                     (e_game_team)datum_get((player_datum *)tls_player_data()->data, defender_player_index)->configuration.host.team))
@@ -119,7 +120,7 @@ void game_engine_spawn_influencers_update(void)
 {
     const s_multiplayer_constants *constants = game_engine_multiplayer_constants_try_and_get();
     c_multiplayer_object_iterator<object_datum> iterator;
-    iterator.begin(64, 0, 0);
+    iterator.begin(_object_mask_scenery, 0, 0);
     while (iterator.next())
     {
         s_data_array *object_data = tls_object_header_data();
@@ -1033,7 +1034,7 @@ extern "C" void game_engine_spawn_influencers_add_vehicle_influence(const player
 {
     long count = 0;
     c_object_iterator<object_datum> iterator;
-    iterator.begin(2, 0);
+    iterator.begin(_object_mask_vehicle, 0);
     while (iterator.next() && count < 16)
     {
         s_dynamic_spawn_influencer influencer;
@@ -1058,7 +1059,7 @@ extern "C" void game_engine_spawn_influence_add_projectile_influence(const playe
 {
     long count = 0;
     c_object_iterator<object_datum> iterator;
-    iterator.begin(32, 0);
+    iterator.begin(_object_mask_projectile, 0);
     while (iterator.next() && count < 32)
     {
         s_dynamic_spawn_influencer influencer;
@@ -1083,7 +1084,7 @@ void game_engine_spawn_influence_add_equipment_influence(const player_datum *pla
 {
     long equipment_count = 0;
     c_object_iterator<equipment_datum> iterator;
-    iterator.begin(8, 0);
+    iterator.begin(_object_mask_equipment, 0);
     while (iterator.next() && equipment_count < 16)
     {
         s_dynamic_spawn_influencer influencer;
@@ -1224,7 +1225,7 @@ void game_engine_spawn_influencers_add_user_placed_influence(long player_index, 
 {
     long count = 0;
     c_multiplayer_object_iterator<unit_datum> objects;
-    objects.begin(64, 0, 8);
+    objects.begin(_object_mask_scenery, 0, FLAG(_multiplayer_object_player_respawn_zone_bit));
     while (objects.next() && count < 16)
     {
         if (game_engine_spawn_influencer_user_object_has_multiplayer_properties(objects.get_index()))

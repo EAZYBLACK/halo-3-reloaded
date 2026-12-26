@@ -994,7 +994,7 @@ extern "C" unsigned char simulation_view_distributed_join_in_progress(c_simulati
         while ((entity_index = simulation_view_next_active_entity(&view->m_distributed_view->m_entity_view, entity_index)) != -1)
         {
             long absolute_index = entity_index & 0x3ff;
-            if (!(manager->m_entity_data[absolute_index].flags & 2))
+            if (!(manager->m_entity_data[absolute_index].flags & FLAG(_replication_entity_marked_for_deletion_flag)))
             {
                 s_simulation_entity *entity = &database->m_entity_data[absolute_index];
                 c_simulation_entity_definition *definition = database->get_entity_definition(entity->entity_type);
@@ -1290,7 +1290,8 @@ __forceinline void c_replication_entity_manager::register_view(long view_index, 
     for (long absolute_index = 0; absolute_index < 1024; ++absolute_index)
     {
         s_replication_entity_data *entity = &m_entity_data[absolute_index];
-        if ((entity->flags & 1) && (entity->flags & 4) && !(entity->flags & 2))
+        if ((entity->flags & FLAG(_replication_entity_allocated_flag)) && (entity->flags & FLAG(_replication_entity_local_flag)) &&
+            !(entity->flags & FLAG(_replication_entity_marked_for_deletion_flag)))
         {
             long entity_index = (entity->seed << 28) | absolute_index;
             m_views[view_index]->create_entity(entity_index);

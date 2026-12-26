@@ -35,11 +35,12 @@
 
 #include "main/levels_globals.h"
 #include "game/game_engine_team_inline.h"
+#include "networking/simulation/simulation_game_engine_globals.h"
 
 
 bool game_engine_has_teams(void)
 {
-    return game_engine_running() && (tls_game_engine_globals()->flags & 8) != 0;
+    return game_engine_running() && (tls_game_engine_globals()->flags & FLAG(_game_engine_variant_has_teams_bit)) != 0;
 }
 
 
@@ -264,10 +265,10 @@ void game_engine_build_initial_teams()
         }
     }
     tls_game_engine_globals()->initial_teams = initial_team_mask;
-    simulation_action_game_engine_globals_update(1);
+    simulation_action_game_engine_globals_update(FLAG(_simulation_game_engine_update_team_mapping_bit));
     char team_lives = game_engine_team_lives_per_round(current_game_variant());
     team_lives_set_all(&tls_game_engine_globals()->shared_team_lives[0], team_lives);
-    simulation_action_game_engine_globals_update(2);
+    simulation_action_game_engine_globals_update(FLAG(_simulation_game_engine_update_team_shared_lives_bit));
 }
 
 
@@ -318,7 +319,7 @@ void game_engine_build_valid_team_mapping(void)
         }
     }
     game_engine_handle_new_team_mapping();
-    simulation_action_game_engine_globals_update(1);
+    simulation_action_game_engine_globals_update(FLAG(_simulation_game_engine_update_team_mapping_bit));
 }
 
 // @address 0x289838 ?game_engine_handle_new_team_mapping@@YAXXZ
@@ -384,7 +385,7 @@ void game_engine_recompute_active_teams(void)
         int team = player->configuration.host.team_index;
         if (team != -1) {
             ever_active_teams |= 1 << team;
-            if (!(player->flags & 2))
+            if (!(player->flags & FLAG(_player_left_game_bit)))
                 active_teams |= 1 << player->configuration.host.team_index;
         }
     }
@@ -392,7 +393,7 @@ void game_engine_recompute_active_teams(void)
         int newly_active_teams = active_teams & ~tls_game_engine_globals()->active_teams;
         tls_game_engine_globals()->active_teams = (unsigned short)active_teams;
         tls_game_engine_globals()->ever_active_teams |= ever_active_teams;
-        simulation_action_game_engine_globals_update(1);
+        simulation_action_game_engine_globals_update(FLAG(_simulation_game_engine_update_team_mapping_bit));
         game_results_notify_active_teams_changed();
         for (int team = 0; team < 8; team++) {
             if (newly_active_teams & (1 << team))

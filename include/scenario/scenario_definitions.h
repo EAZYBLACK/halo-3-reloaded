@@ -95,6 +95,13 @@ typedef char scenario_zone_set_required_mask_offset[(offsetof(s_scenario_zone_se
 typedef char scenario_zone_set_forbidden_mask_offset[(offsetof(s_scenario_zone_set, forbidden_designer_zone_flags) == 0x14) ? 1 : -1];
 typedef char scenario_zone_set_cinematic_mask_offset[(offsetof(s_scenario_zone_set, cinematic_zone_flags) == 0x18) ? 1 : -1];
 
+// bits of s_scenario_zone_set_switch_trigger_volume::flags
+enum e_scenario_zone_set_switch_trigger_volume_flag
+{
+    _scenario_zone_set_switch_trigger_volume_teleport_vehicles = 0,
+    k_scenario_zone_set_switch_trigger_volume_flag_count
+};
+
 // scenario zone_set_switch_trigger_volumes block element.
 struct s_scenario_zone_set_switch_trigger_volume
 {

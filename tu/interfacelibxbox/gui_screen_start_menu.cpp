@@ -356,7 +356,7 @@ static __forceinline bool game_time_get_paused_inline()
 {
     bool result;
     if (tls_game_time_globals()->initialized)
-        result = (tls_game_time_globals()->paused_flags & 4) != 0;
+        result = (tls_game_time_globals()->paused_flags & FLAG(_game_time_pause_debug_menu)) != 0;
     else
         result = false;
     return result;

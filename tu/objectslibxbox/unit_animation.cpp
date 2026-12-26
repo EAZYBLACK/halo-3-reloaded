@@ -106,6 +106,7 @@ struct s_unit_animation_motor_tasks { c_motor_task tasks[4]; };
 #include "tag_files/tag_types.h"
 
 #include "units/unit_animation_types.h"
+#include "motor/state_change_flag_bits_types.h"
 
 enum { k_animation_looping_playback_default_flags = 31 };
 
@@ -179,7 +180,7 @@ static __forceinline void unit_animation_link_component_to_slider(const c_animat
 
 long unit_animation_get_action_name(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(unit, &unit->object.animation);
     c_animation_channel *action = animation->get_mixing_board_animation_channel(0);
     unsigned long result = 0xffffffff;
@@ -193,7 +194,7 @@ long unit_animation_get_action_name(long unit_index)
 // 0xc0c60
 bool unit_animation_weapon_raised(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
     t_short_fixed<13> weapon_slider_value = animation->get_slider_value_from_chain(3, _mixing_board_parent_slider_regular);
     bool weapon_raised = weapon_slider_value == 0;
@@ -203,7 +204,7 @@ bool unit_animation_weapon_raised(long unit_index)
 // 0xdbdc8
 bool unit_animations_find_playback_flag(long unit_index, e_animation_playback_flags playback_flag)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
     bool result = false;
     const c_model_animation *state_animation = unit_animation_get_state_animation(animation);
@@ -218,11 +219,11 @@ bool unit_animations_find_playback_flag(long unit_index, e_animation_playback_fl
 
 void unit_animation_preprocess_root_node_matrix(long unit_index, real_matrix4x3 *matrix)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     long root_index = ((s_unit_animation *)object_header_block_get(object_get(unit_index), &unit->unit.animation_storage))->animation_relative_object_index;
     if (root_index != -1 && object_try_and_get_and_verify_type(root_index, -1) != 0)
     {
-        unit_datum *root_unit = (unit_datum *)object_get_and_verify_type(root_index, 8195);
+        unit_datum *root_unit = (unit_datum *)object_get_and_verify_type(root_index, _object_mask_unit);
         real_matrix4x3 *node_matrix = (real_matrix4x3 *)object_header_block_get(object_get(root_index), &root_unit->object.node_matrices);
         matrix4x3_multiply(node_matrix, matrix, matrix);
     }
@@ -231,7 +232,7 @@ void unit_animation_preprocess_root_node_matrix(long unit_index, real_matrix4x3 
 // 0x10e5f0
 extern "C" bool unit_animation_allows_weapon_ik(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
     bool result = true;
     long action = animation->get_mixing_board_animation_channel(0)->m_impulse_name;
@@ -298,7 +299,7 @@ extern "C" bool unit_animation_allows_weapon_ik(long unit_index)
 void unit_set_emotional_state(long unit_index, long emotion, float weight, float seconds)
 {
     if (unit_index != -1) {
-        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
         unit_animation_set_target_emotion(animation, emotion, weight, seconds);
     }
@@ -354,7 +355,7 @@ static __forceinline short part_find_value(const c_model_animation *part, unsign
 
 static __forceinline void unit_animation_stop_animations(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(unit, &unit->object.animation);
     s_unit_animation *unit_animation = (s_unit_animation *)object_header_block_get(unit, &unit->unit.animation_storage);
 
@@ -381,7 +382,7 @@ static __forceinline bool unit_animation_channel_valid(const c_channel_base *cha
 // @address 0x1319d0 ?unit_animation_locate_auxilary_animations@@YAXJ@Z
 void unit_animation_locate_auxilary_animations(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     s_unit_animation *unit_animation = (s_unit_animation *)object_header_block_get(object_get(unit_index), &unit->unit.animation_storage);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
     unit_animation->flags.set(_unit_animation_has_euler_aiming_screen_bit, false);
@@ -430,13 +431,13 @@ void unit_animation_locate_auxilary_animations(long unit_index)
             unit_animation->flags.set(_unit_animation_has_euler_aiming_screen_bit, true);
         bool auxiliary_valid = false;
         c_channel_base *channel = unit_animation_get_component(animation, 2, 0);
-        animation->setup_auxilary_channel((c_auxilary_channel *)channel, 226, 226, 81, 0x8040);
+        animation->setup_auxilary_channel((c_auxilary_channel *)channel, 226, 226, 81, FLAG(_animation_playback_force_subframe_interpolation) | FLAG(_animation_playback_acceleration_screen_bit));
         if (unit_animation_channel_valid(channel)) auxiliary_valid = true;
         channel = unit_animation_get_component(animation, 2, 1);
-        animation->setup_auxilary_channel((c_auxilary_channel *)channel, 226, 226, 82, 0x8040);
+        animation->setup_auxilary_channel((c_auxilary_channel *)channel, 226, 226, 82, FLAG(_animation_playback_force_subframe_interpolation) | FLAG(_animation_playback_acceleration_screen_bit));
         if (unit_animation_channel_valid(channel)) auxiliary_valid = true;
         channel = unit_animation_get_component(animation, 2, 2);
-        animation->setup_auxilary_channel((c_auxilary_channel *)channel, 226, 226, 83, 0x8040);
+        animation->setup_auxilary_channel((c_auxilary_channel *)channel, 226, 226, 83, FLAG(_animation_playback_force_subframe_interpolation) | FLAG(_animation_playback_acceleration_screen_bit));
         if (unit_animation_channel_valid(channel)) auxiliary_valid = true;
         unit_animation->flags.set(_unit_animation_showing_acceleration_bit, auxiliary_valid);
         unit_animation_locate_constant_overlay(unit_index);
@@ -445,7 +446,7 @@ void unit_animation_locate_auxilary_animations(long unit_index)
 
 void unit_animation_locate_constant_overlay(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
     s_unit_animation *unit_animation = (s_unit_animation *)object_header_block_get(object_get(unit_index), &unit->unit.animation_storage);
     const c_animation_channel *channel = animation->get_mixing_board_animation_channel(2);
@@ -456,10 +457,10 @@ void unit_animation_locate_constant_overlay(long unit_index)
 // 0x361850
 void unit_animation_reset(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     s_unit_animation *unit_animation = (s_unit_animation *)object_header_block_get(unit, &unit->unit.animation_storage);
 
-    motor_task_interrupt(unit_index, 15, 0);
+    motor_task_interrupt(unit_index, _motor_resource_mask_all, 0);
     unit_animation_stop_animations(unit_index);
 
     unit_animation->flags.clear();
@@ -488,7 +489,7 @@ void unit_animation_reset(long unit_index)
 extern "C" void giant_locate_auxilary_animations(long giant_index)
 {
     unit_animation_locate_auxilary_animations(giant_index);
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(giant_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(giant_index, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(giant_index), &unit->object.animation);
     if (animation != 0 && (unsigned char)giant_waiting_to_buckle_or_buckling(giant_index))
     {
@@ -527,7 +528,7 @@ e_unit_animation_key_frame_status unit_animation_get_key_frame_status(long unit_
 // 0x361b20
 e_unit_animation_key_frame_status unit_animation_get_key_frame_status(long unit_index, bool primary)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
     e_unit_animation_key_frame_status status = _unit_animation_key_frame_status_none;
     if (animation->valid())
@@ -552,7 +553,7 @@ static __forceinline const render_model_definition *unit_animation_model_get_ren
 
 bool unit_animation_build_root_matrix_by_seat_and_state(long unit_index, long seat_name, long state_name, bool use_default_weapon_class, long search_flags, real_matrix4x3 *matrix)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
     bool result = false;
     c_animation_id animation_id = animation->find_goal_animation_id(seat_name, use_default_weapon_class ? 1 : 226, 1, state_name, search_flags);
@@ -572,19 +573,19 @@ bool unit_animation_build_root_matrix_by_seat_and_state(long unit_index, long se
 // 0x361e60
 bool unit_animation_test_weapon(long unit_index, long seat_name, long weapon_class_name, long weapon_type_name, bool allow_combat_override)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
-    bool result = animation->find_goal_animation_id(seat_name, weapon_class_name, weapon_type_name, 12, 2).valid();
+    bool result = animation->find_goal_animation_id(seat_name, weapon_class_name, weapon_type_name, 12, FLAG(_allow_default_state)).valid();
     if (!result && allow_combat_override && seat_name != 138)
     {
-        result = animation->find_goal_animation_id(138, weapon_class_name, weapon_type_name, 12, 2).valid();
+        result = animation->find_goal_animation_id(138, weapon_class_name, weapon_type_name, 12, FLAG(_allow_default_state)).valid();
     }
     return result;
 }
 
 bool unit_animation_set_animation_time(long unit_index, float time)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
     bool result = false;
     if (animation->valid())
@@ -602,7 +603,7 @@ unsigned char unit_animation_is_running_damage_overlay(unsigned int overlay_unit
 {
     bool damage_overlay_running = false;
     const c_mixing_board_definition *mixing_board = 0;
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(overlay_unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(overlay_unit_index, _object_mask_unit);
     long unit_animation_offset = unit->unit.animation_storage.offset;
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(unit, &unit->object.animation);
     unsigned long mixing_board_type = animation->m_mixing_board_definition_index;
@@ -620,7 +621,7 @@ unsigned char unit_animation_is_running_damage_overlay(unsigned int overlay_unit
 }
 static __forceinline c_motor_task *unit_animation_motor_task_get(long unit_index, long index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     s_unit_animation_motor_tasks *tasks = (s_unit_animation_motor_tasks *)object_header_block_get(unit, &unit->unit.motor_tasks);
     return &tasks->tasks[index];
 }
@@ -644,7 +645,7 @@ static __forceinline unsigned char unit_animation_interpolation_discouraged(unsi
 // 0x361f60
 bool unit_animation_set_weapon(long unit_index, long weapon_class_name, long weapon_type_name, bool primary_weapon)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     if ((bool)(_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1))
         return true;
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(unit, &unit->object.animation);
@@ -749,9 +750,9 @@ void unit_animation_apply_eye_tracking(long unit_index, const c_static_flags<255
 {
     if (unit_animation_eye_tracking_in_progress(unit_index))
     {
-        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         real_point3d *focus_point = 0;
-        if (unit->unit.control_flags & 0x8000)
+        if (unit->unit.control_flags & FLAG(_unit_control_gaze_bit))
         {
             focus_point = &unit->unit.gaze_position;
         }
@@ -810,7 +811,7 @@ float unit_animation_compute_interpolation_time(
 // 0x362810
 void unit_animation_reset_interpolators(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
     if (animation != 0)
     {
@@ -831,7 +832,7 @@ void unit_animation_raise_weapon(long unit_index, float interpolation_time)
 {
     if (unit_index != -1)
     {
-        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
         animation->get_mixing_board_slider(3)->move_to_target(_slider_target_off, _movement_pattern_light_ease_in, interpolation_time);
     }
@@ -842,7 +843,7 @@ void unit_animation_lower_weapon(long unit_index, float interpolation_time)
 {
     if (unit_index != -1)
     {
-        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
         animation->get_mixing_board_slider(3)->move_to_target(_slider_target_on, _movement_pattern_full_ease_in_and_out, interpolation_time);
     }
@@ -854,7 +855,7 @@ bool unit_animation_allows_gunner_control(long unit_index)
     bool result = true;
     if (unit_index != -1)
     {
-        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+        unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
         long state = animation->get_state_name();
         if (!animation->state_channel_finished())
@@ -930,7 +931,7 @@ static __forceinline void *unit_animation_block_get(unit_datum *unit, const obje
 
 static __forceinline long unit_animation_update_weapon_index(long unit_index, short slot)
 {
-    const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     long result = -1;
     if (slot != -1)
         result = unit->unit.weapon_object_indices[slot];
@@ -938,7 +939,7 @@ static __forceinline long unit_animation_update_weapon_index(long unit_index, sh
 }
 static __forceinline long unit_animation_update_magazine_state(long weapon_index)
 {
-    const weapon_datum *weapon = (const weapon_datum *)object_get_and_verify_type(weapon_index, 4);
+    const weapon_datum *weapon = (const weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
     const weapon_definition *definition =
         (const weapon_definition *)tag_get(0, weapon->definition_index);
     long result = 0;
@@ -954,7 +955,7 @@ static __forceinline long unit_animation_update_magazine_state(long weapon_index
 // @address 0xea4d8 ?unit_animation_update_mixing_board@@YAXJ@Z
 void unit_animation_update_mixing_board(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     unit_datum *object = (unit_datum *)unit;
     s_unit_animation *state = (s_unit_animation *)unit_animation_block_get(unit, &unit->unit.animation_storage);
     unit_definition *definition =
@@ -1036,7 +1037,7 @@ void unit_animation_update_mixing_board(long unit_index)
                     if (weapon_class != _string_id_global__dual)
                     {
                         long weapon_index = unit_animation_update_weapon_index(unit_index,
-                            ((unit_datum *)object_get_and_verify_type(unit_index, 8195))->unit.current_weapon_index);
+                            ((unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit))->unit.current_weapon_index);
                         if (weapon_index != -1)
                         {
                             switch (unit_animation_update_magazine_state(weapon_index))

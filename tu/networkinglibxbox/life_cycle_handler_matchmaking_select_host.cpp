@@ -99,7 +99,7 @@ void c_life_cycle_state_handler_matchmaking_select_host::update()
     c_network_session *group = state_manager->get_group_session();
     if (group->is_host()) {
         update_progress();
-        if (!(flags & 1) && c_life_cycle_state_handler_start_game::check_host(group, true, &require_random_delegation, &attempted_delegation)) {
+        if (!(flags & FLAG(_matchmaking_select_host_done_picking_bit)) && c_life_cycle_state_handler_start_game::check_host(group, true, &require_random_delegation, &attempted_delegation)) {
             if (group->established() && group->is_host() &&
                 group->get_session_membership()->leader_peer_index() != group->get_session_membership()->local_peer_index())
             {
@@ -107,7 +107,7 @@ void c_life_cycle_state_handler_matchmaking_select_host::update()
             }
             flags |= FLAG(_matchmaking_select_host_done_picking_bit);
         }
-        if ((flags & 1) && group->get_session_membership()->all_peers_established())
+        if ((flags & FLAG(_matchmaking_select_host_done_picking_bit)) && group->get_session_membership()->all_peers_established())
             group->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_choosing_game);
     }
 }

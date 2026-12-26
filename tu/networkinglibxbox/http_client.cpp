@@ -130,7 +130,7 @@ long c_static_string<k_maximum_count>::length() const
 static __forceinline short http_client_transport_endpoint_write(transport_endpoint *endpoint, const void *buffer, short length)
 {
     short bytes_written = 0;
-    if (transport_available() && (endpoint->flags & 1) != 0)
+    if (transport_available() && (endpoint->flags & FLAG(_transport_endpoint_connected_bit)) != 0)
     {
         bytes_written = (short)send(endpoint->socket, (const char *)buffer, length, 0);
         if (bytes_written == -1)

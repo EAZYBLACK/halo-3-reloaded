@@ -8,6 +8,7 @@
 #include "memory/static_arrays.h"
 #include "physics/impact.h"
 #include "physics/havok_utilities.h"
+#include "cseries/cseries.h"
 #include <stddef.h>
 #include <new>
 
@@ -119,8 +120,8 @@ public:
         const real_point3d *get_pre_simulation_position() const { return &m_pre_simulation_position; }
         const real_vector3d *get_pre_simulation_linear_velocity() const { return &m_pre_simulation_linear_velocity; }
         const real_vector3d *get_pre_simulation_angular_velocity() const { return &m_pre_simulation_angular_velocity; }
-        bool has_infinite_inertia_tensor() const { return (m_flags & 2) != 0; }
-        bool get_does_not_collide_with_environment() const { return (m_flags & 4) != 0; }
+        bool has_infinite_inertia_tensor() const { return (m_flags & FLAG(_has_infinite_inertia_tensor_bit)) != 0; }
+        bool get_does_not_collide_with_environment() const { return (m_flags & FLAG(_does_not_collide_with_environment_bit)) != 0; }
         bool is_fixed() const { return m_rigid_body->body_is_fixed(); }
         bool is_keyframed() const { return m_rigid_body->body_is_keyframed(); }
         long add_contact_point(unsigned short contact_point_id, bool calculates_ground_plane, long structure_bsp_index, unsigned int environment_shape_key,
@@ -129,7 +130,7 @@ public:
             c_global_material_type global_material_type_a, c_global_material_type global_material_type_b);
         void process_contact_point(phys_contact_process_event *contact_point_process_event, long structure_bsp_index, long havok_component_index_a, long havok_component_index_b,
             long rigid_body_index_a, long rigid_body_index_b);
-        bool plays_impact_effects() const { return (m_flags & 1) != 0; }
+        bool plays_impact_effects() const { return (m_flags & FLAG(_plays_impact_effects_bit)) != 0; }
         void remove_contact_point(unsigned short contact_point_id, long structure_bsp_index, long havok_component_index_b, long rigid_body_index_a,
             long rigid_body_index_b);
         void remove_contact_point(long contact_point_index);
@@ -145,6 +146,13 @@ public:
 
     class c_constraint {                 /* 12 bytes */
     public:
+        // bits of c_havok_component::c_constraint::s_header::flags
+        enum e_flag
+        {
+            _flag_powered_bit = 0,
+            k_flag_count
+        };
+
         struct s_header {                                   /* copied as one word */
             unsigned char flags;
             signed char constraint_type;                    /* e_physics_model_constraint_type */
@@ -175,7 +183,7 @@ public:
         phys_constraint *get_constraint() { return m_constraint; }
         e_physics_model_constraint_type get_constraint_type() const { return (e_physics_model_constraint_type)m_header.constraint_type; }
         long get_constraint_type_index() const { return m_header.constraint_type_index; }
-        bool is_powered() const { return (m_header.flags & 1) != 0; }
+        bool is_powered() const { return (m_header.flags & FLAG(_flag_powered_bit)) != 0; }
         long get_constraint_impact_datum_index() { return m_impact_index; }
         void set_constraint_impact_datum_index(long impact_index) { m_impact_index = impact_index; }
         void get_connected_rigid_bodies(phys_rigid_body **rigid_body_a, phys_rigid_body **rigid_body_b);
@@ -211,7 +219,7 @@ public:
     long get_rigid_body_count() const { return m_rigid_bodies.getSize(); }
     long get_constraint_count() const { return m_constraints.getSize(); }
     long get_bodies_in_phantoms_count() const;
-    const bool records_contact_points() const { return (m_flags & 1) != 0; }
+    const bool records_contact_points() const { return (m_flags & FLAG(_records_contact_points_bit)) != 0; }
     const bool is_physics_model_havok_component() const { return ((m_flags >> _is_physics_model_havok_component_bit) & 1) != 0; }
     // match: 0x119158: the owner's direct body accessor preserves calculate_impulse's vector-register colouring.
     phys_rigid_body *havok_component_get_rigid_body(long index) { return m_rigid_bodies[index].m_rigid_body; }
@@ -348,7 +356,7 @@ public:
     void rigid_body_apply_acceleration(long rigid_body_index, const real_vector3d *acceleration);
     void rigid_body_apply_acceleration_at_point(long rigid_body_index, const real_point3d *point, const real_vector3d *acceleration);
     // match: 0x1011d0: retain the owner inline flag read; the nested reference accessor moves vehicle array address operands.
-    bool get_rigid_body_has_infinite_inertia_tensor(long rigid_body_index) const { return (m_rigid_bodies[rigid_body_index].m_flags & 2) != 0; }
+    bool get_rigid_body_has_infinite_inertia_tensor(long rigid_body_index) const { return (m_rigid_bodies[rigid_body_index].m_flags & FLAG(c_havok_component::c_rigid_body::_has_infinite_inertia_tensor_bit)) != 0; }
     float get_rigid_body_mass(long rigid_body_index);
     s_powered_chain_link_reference find_powered_chain_reference_connecting_nodes(long node_index_a, long node_index_b);
     const short get_object_postion_controlling_rigid_body_index() const;

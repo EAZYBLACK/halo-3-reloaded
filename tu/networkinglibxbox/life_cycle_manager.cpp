@@ -763,7 +763,7 @@ template<> bool c_generic_network_session_parameter<s_replicated_life_cycle_matc
 {
     bool success = false;
     if (this->set_allowed()) {
-        if (memcmp(&m_data, settings, sizeof(m_data)) != 0 || !(m_flags & 1)) {
+        if (memcmp(&m_data, settings, sizeof(m_data)) != 0 || !(m_flags & FLAG(_network_session_parameter_valid_bit))) {
             m_data = *settings;
             m_flags |= FLAG(_network_session_parameter_valid_bit);
             for (int i = 0; i < 16; i++)
@@ -781,7 +781,7 @@ template<> bool c_generic_network_session_parameter<s_replicated_life_cycle_matc
 {
     bool success = false;
     if (this->set_allowed()) {
-        if (memcmp(&m_data, settings, sizeof(m_data)) != 0 || !(m_flags & 1)) {
+        if (memcmp(&m_data, settings, sizeof(m_data)) != 0 || !(m_flags & FLAG(_network_session_parameter_valid_bit))) {
             m_data = *settings;
             m_flags |= FLAG(_network_session_parameter_valid_bit);
             for (int i = 0; i < 16; i++)

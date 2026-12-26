@@ -187,7 +187,7 @@ void c_game_engine_juggernaut_variant::set(const s_game_engine_juggernaut_varian
     m_miscellaneous_options.m_flags.m_storage &= ~FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
     short *reserved = &m_pad1b2;
     *reserved = 0;
-    if (definition->flags & 1)
+    if (definition->flags & FLAG(_juggernaut_allied_against_juggernaut_bit))
         m_flags.m_storage |= FLAG(_juggernaut_allied_against_juggernaut_bit);
     else
         m_flags.m_storage &= ~FLAG(_juggernaut_allied_against_juggernaut_bit);
@@ -272,7 +272,7 @@ void c_game_engine_assault_variant::set(const s_game_engine_assault_variant_defi
     set_game_type(variant_definition->game_type);
     set_respawn(variant_definition->respawn_type);
     set_enemy_bomb_waypoint(variant_definition->enemy_bomb_waypoint);
-    if ((variant_definition->flags & 1) != 0)
+    if ((variant_definition->flags & FLAG(_assault_reset_bomb_on_disarm)) != 0)
         m_assault_flags.m_storage |= FLAG(_assault_reset_bomb_on_disarm);
     else
         m_assault_flags.m_storage &= ~FLAG(_assault_reset_bomb_on_disarm);

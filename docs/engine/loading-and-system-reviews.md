@@ -40,7 +40,7 @@ While you are in the menu or play, the game prepares what probably comes next. T
 
 ### Opening a map file
 
-**Understood** · [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L871)
+**Understood** · [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L872)
 
 A map is checked before it is used. The beginning must be correct, the build must be one of those accepted and the size may not be over the limit for that kind of map: about 150 MB for multiplayer and 500 MB for campaign. After that the definitions are read to a fixed place in memory, and Bungie's signature over them is checked. If anything is wrong the map is not used. The game then also clears its note of which version its stored map copies belong to. On PC the setting for modded maps lifts the size limit and the signature check.
 
@@ -84,7 +84,7 @@ A small helper that turns "this much of that much" into a percentage and passes 
 
 ### The manager
 
-**Understood** · [`cache_file_tag_resource_runtime_manager_idle`](../../tu/blamlibxbox/cache_file_tag_resource_runtime.cpp#L3245)
+**Understood** · [`cache_file_tag_resource_runtime_manager_idle`](../../tu/blamlibxbox/cache_file_tag_resource_runtime.cpp#L3261)
 
 A map has more textures, models and sounds than fit in memory. This keeps track of which parts of the map are active and which data those parts need. When the active part changes, it brings in what is missing and lets go of what is no longer used.
 
@@ -158,7 +158,7 @@ The same for textures. Two small textures can be packed together into one block 
 
 ### Memory in layers
 
-**Understood** · [`_physical_memory_malloc`](../../tu/blamlibxbox/physical_memory_map.cpp#L46)
+**Understood** · [`_physical_memory_malloc`](../../tu/blamlibxbox/physical_memory_map.cpp#L47)
 
 At the start the game takes nearly all memory and then divides it itself. The memory is used in layers: first what is needed always, on top of that what belongs to the game, then what belongs to the map, and so on. A layer can be taken off in one go. So when a map ends, everything that belonged to it is gone and nothing can be forgotten.
 
@@ -206,7 +206,7 @@ The network code needs memory in many small pieces, for messages and events. It 
 
 ### A still picture of the game for drawing
 
-**Understood** · [`c_restricted_memory::mirror_contents`](../../tu/blamlibxbox/restricted_memory.cpp#L113)
+**Understood** · [`c_restricted_memory::mirror_contents`](../../tu/blamlibxbox/restricted_memory.cpp#L114)
 
 Moving the game on and drawing it happen at the same time in two threads. If drawing looked at the live game, half of it could already have moved. So the state is copied at a fixed moment and drawing uses the copy.
 
@@ -258,7 +258,7 @@ Measures how long something takes. It can be paused and started again, and then 
 
 ### Playing films
 
-**Understood** · [`bink_playback_start_internal`](../../tu/blamlibxbox/bink_playback.cpp#L772)
+**Understood** · [`bink_playback_start_internal`](../../tu/blamlibxbox/bink_playback.cpp#L775)
 
 Plays the films of the menu and the story, and draws them over the screen. A film can be opened ahead of time so that it starts at once. It has its own part of the memory. When nobody touches the menu for a while, one of three films is played.
 
@@ -282,7 +282,7 @@ Lets the game look up the colour at one point of a picture. That is slow, so it 
 
 ### Reading the console's picture formats
 
-**Understood** · [`bitmap_2d_xenon_get_real_pixel`](../../tu/blamlibxbox/bitmap_xenon_cache_builder.cpp#L120)
+**Understood** · [`bitmap_2d_xenon_get_real_pixel`](../../tu/blamlibxbox/bitmap_xenon_cache_builder.cpp#L121)
 
 The actual work for that lookup: the console keeps pictures in a shuffled order and packed in several formats, and this finds the point and unpacks it.
 
@@ -354,7 +354,7 @@ Mixes two colours. It can do that straight, or by going round the colour circle,
 
 ### Where the program begins
 
-**Understood** · [`main`](../../tu/blamlibxbox/shell_xenon.cpp#L174)
+**Understood** · [`main`](../../tu/blamlibxbox/shell_xenon.cpp#L175)
 
 The very first function. It takes about 420 MB of memory at once, starts every part of the game in order, runs the main loop until the game ends and then closes the parts again, roughly in the opposite order. It also finds out if the game runs from a disc.
 
@@ -366,7 +366,7 @@ Maps and saves carry the name of the build that made them. This has the list of 
 
 ### The workers and what each one does
 
-**Understood** · [`start_thread`](../../tu/blamlibxbox/threads.cpp#L284)
+**Understood** · [`start_thread`](../../tu/blamlibxbox/threads.cpp#L285)
 
 The game runs on several threads: the main one, one for drawing, one for files, one for sound and some for testing. When one crashes it lets go of what it holds, so that the others can still write a report. Only the first crash is kept, since later ones are often a result of it.
 
@@ -384,7 +384,7 @@ Changes one bit of a shared number in one step, so that two threads can not undo
 
 ### Naming a file
 
-**Understood** · [`file_reference_create_from_path`](../../tu/blamlibxbox/files.cpp#L28)
+**Understood** · [`file_reference_create_from_path`](../../tu/blamlibxbox/files.cpp#L29)
 
 The game does not use plain file names but a reference with a place and a path. These functions build one and read it.
 

@@ -14,6 +14,19 @@ enum
     _jump_height_tower_bit
 };
 
+// bits of special_movement::hint_type_flags, character_movement_properties::movement_hint_flags
+enum
+{
+    _movement_hint_vault_step_bit = 0,
+    _movement_hint_vault_crouch_bit,
+    _movement_hint_mount_step_bit = 5,
+    _movement_hint_mount_crouch_bit,
+    _movement_hint_mount_stand_bit,
+    _movement_hint_hoist_step_bit = 10,
+    _movement_hint_hoist_crouch_bit,
+    _movement_hint_hoist_stand_bit
+};
+
 // What an actor may do to get past obstacles, filled by actor_special_movement_new (actor_moving.cpp) from the
 // character's movement block and style, and read by the obstacle and path code.
 struct special_movement

@@ -226,7 +226,7 @@ void muffins_render_opaque(long muffin_index, long entry_point)
         for (long piece_index = 0; piece_index < muffin->muffin_count; ++piece_index)
         {
             s_muffin *piece = &muffin->muffins[piece_index];
-            if (piece->flags & 2)
+            if (piece->flags & FLAG(s_muffin::_muffin_visible_bit))
             {
                 if (c_render_globals::get_skinning_constants_owned())
                 {
@@ -301,7 +301,7 @@ void muffin_check_for_delete(long muffin_datum_index)
         for (long piece_index = 0; piece_index < muffin->muffin_count; piece_index++)
         {
             s_muffin *piece = &muffin->muffins[piece_index];
-            if (!(piece->flags & 4))
+            if (!(piece->flags & FLAG(s_muffin::_muffin_dead_bit)))
             {
                 delete_muffin = false;
                 break;
@@ -355,7 +355,7 @@ extern "C" void muffin_kill_muffin(s_muffin *piece, s_muffin_datum *muffin,
     const s_muffin_type *piece_definition)
 {
     piece->flags |= FLAG(s_muffin::_muffin_dead_bit);
-    if ((piece->flags & 2) != 0)
+    if ((piece->flags & FLAG(s_muffin::_muffin_visible_bit)) != 0)
     {
         piece->flags &= ~FLAG(s_muffin::_muffin_visible_bit);
         if (piece_definition->death_effect.index != -1)
@@ -363,7 +363,7 @@ extern "C" void muffin_kill_muffin(s_muffin *piece, s_muffin_datum *muffin,
             unsigned int object_index = muffin->object_index;
             char markers_buf[0x78];
             bool found = false;
-            if (object_try_and_get_and_verify_type(object_index, 0xffffffffu) != 0)
+            if (object_try_and_get_and_verify_type(object_index, _object_mask_all) != 0)
             {
                 short marker_count = internal_object_get_markers_by_string_id(object_index, piece->marker_name, (object_marker *)markers_buf, 1, false);
                 if (marker_count != 0)
@@ -376,7 +376,7 @@ extern "C" void muffin_kill_muffin(s_muffin *piece, s_muffin_datum *muffin,
                     0, 0, _effect_not_deterministic);
                 return;
             }
-            if ((piece->flags & 0x10) != 0)
+            if ((piece->flags & FLAG(s_muffin::_muffin_matrices_valid_bit)) != 0)
             {
                 effect_new_from_point_vector(piece_definition->death_effect.index, &piece->fixed_world_to_muffin_matrices[0].position,
                     &piece->fixed_world_to_muffin_matrices[0].rotation.forward, &piece->fixed_world_to_muffin_matrices[0].rotation.forward, _match_all_markers, _effect_not_deterministic, 0, 0);
@@ -396,7 +396,7 @@ void muffins_transfer(long object_widget_index, long old_object_index, long new_
     muffin->object_index = new_object_index;
     for (long piece_index = 0; piece_index < muffin->muffin_count; piece_index++) {
         s_muffin *piece = &muffin->muffins[piece_index];
-        if ((piece->flags & 4) == 0) {
+        if ((piece->flags & FLAG(s_muffin::_muffin_dead_bit)) == 0) {
             s_muffin_type *piece_definition = &definition->pieces[piece->type_index];
             object_marker old_marker;
             object_marker new_marker;
@@ -410,7 +410,7 @@ void muffins_transfer(long object_widget_index, long old_object_index, long new_
                 long new_node_count;
                 real_matrix4x3 *old_node_matrices = object_get_node_matrices(old_object_index, &old_node_count);
                 real_matrix4x3 *new_node_matrices = object_get_node_matrices(new_object_index, &new_node_count);
-                if ((piece_definition->flags & 2) != 0) {
+                if ((piece_definition->flags & FLAG(s_muffin_type::_jump_to_marker_on_transition_bit)) != 0) {
                     piece->fixed_node_to_muffin_matrix = new_marker.node_matrix;
                 } else {
                     real_matrix4x3 old_marker_matrix;
@@ -460,7 +460,7 @@ bool muffin_create(long muffin_datum_index, long object_index)
             } while (piece_mask != 0);
         }
         const s_muffin_type *piece_definition = &definition->pieces[selected_piece];
-        if ((piece_definition->flags & 1) != 0)
+        if ((piece_definition->flags & FLAG(s_muffin_type::_debug_disable_bit)) != 0)
             continue;
         short permutation_index = piece_definition->permutation_index;
         if (permutation_index < 0 || permutation_index >= region->permutations.count)

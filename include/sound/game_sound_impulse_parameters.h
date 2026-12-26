@@ -7,6 +7,12 @@ struct s_sound_tracker;
 struct s_sound_attachment_data;
 struct s_game_sound_deterministic_permutation;
 
+enum e_game_sound_impulse_additional_override_bit
+{
+    _game_sound_impulse_override_playback_bit = 0,
+    k_number_of_game_sound_impulse_additional_override_bits
+};
+
 // Parameters describing a single game sound impulse.
 struct s_game_sound_impulse_internal_parameters
 {

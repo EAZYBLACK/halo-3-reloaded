@@ -23,7 +23,7 @@ Each of these headers makes room for a change in the source files. In the "Kind"
 | rasterizer_dynamic_render_target_types.h<br>[`dispose_global_temporary_buffers`](../../include/rasterizer/rasterizer_dynamic_render_target_types.h#L49) | Added | The extra pictures can be thrown away and made again, for when the size of the window changes. |
 | rasterizer_dynamic_screen_calls.h<br>[`rasterizer_draw_dynamic_screen_triangles`](../../include/rasterizer/dx9/rasterizer_dynamic_screen_calls.h#L10) | Added | Menu shapes with more than four corners can be drawn. |
 | main_time.h<br>[`main_time_wait_for_frame`](../../include/main/main_time.h#L13) | Added | The wait for the next picture can come before the controls are read. |
-| restricted_memory.h<br>[`has_unclaimed_mirror`](../../include/cache/restricted_memory.h#L197) | Added | The game hands the drawing thread a copy of what to draw. The drawing thread can now be woken for it, can take the copy without waiting, and the game can ask whether one is still unused. |
+| restricted_memory.h<br>[`has_unclaimed_mirror`](../../include/cache/restricted_memory.h#L210) | Added | The game hands the drawing thread a copy of what to draw. The drawing thread can now be woken for it, can take the copy without waiting, and the game can ask whether one is still unused. |
 | cache_file_codec_work.h<br>[`cancel_pending_reads`](../../include/cache/cache_file_codec_work.h#L68) | Fix | Reads that are still under way can be called off before their memory is used for something else. |
 | following_camera.h<br>[`get_acceleration_offset`](../../include/camera/following_camera.h#L29) | Added | Lets the pictures between two steps know how far the camera behind a vehicle lags, so that it moves smoothly at high frame rates. |
 | input_abstraction.h<br>[`input_abstraction_button_down_input_frames`](../../include/input/input_abstraction.h#L15) | Added | Tells how long a button has been held, at most 60 counts a second, so a high frame rate does not make it run faster. Forge uses it. |
@@ -93,10 +93,10 @@ In some records the same place was described as a true or false value and as a n
 | effect_datum.h<br>[`first_person_weapon_user_mask`](../../include/effects/effect_datum.h#L63) | Which of the four players see an effect as their own. As a true/false value it only worked for the first: players 2 to 4 in split screen had no muzzle flash. |
 | weapon_datum_types.h<br>[`predicted_delay_timer`](../../include/ai/weapon_datum_types.h#L120) | A number of steps. |
 | actor_type_grunt_types.h<br>[`status`](../../include/ai/actor_type_grunt_types.h#L46) | The stage of an action that several characters do together, from 0 to 3. |
-| path_types.h<br>[`ignore_broken_surfaces`](../../include/ai/path_types.h#L25) | The kind of route a character looks for. |
+| path_types.h<br>[`ignore_broken_surfaces`](../../include/ai/path_types.h#L26) | The kind of route a character looks for. |
 | observer_globals_types.h<br>[`updated_for_frame`](../../include/camera/observer_globals_types.h#L52) | The state of each player's camera. |
-| impact.h<br>[`m_vehicle_friction_point_sound_only`](../../include/physics/impact.h#L25) | What is known about a collision between objects, and for how long it was not used. |
-| unit_types.h<br>[`impulse_vehicle_from_seat_ticks`](../../include/units/unit_types.h#L223) | A number of steps, used when a character gets into or out of a seat. |
+| impact.h<br>[`m_vehicle_friction_point_sound_only`](../../include/physics/impact.h#L33) | What is known about a collision between objects, and for how long it was not used. |
+| unit_types.h<br>[`impulse_vehicle_from_seat_ticks`](../../include/units/unit_types.h#L217) | A number of steps, used when a character gets into or out of a seat. |
 | saved_film_globals.h<br>[`has_saved_film_name`](../../include/saved_games/saved_film_globals.h#L13) | The first letter of a film's name lies in the same place. |
 
 ### Room for longer addresses

@@ -35,7 +35,7 @@ bool c_interpolator_control::update()
 {
     bool result = false;
     if (enabled() && !finished()) {
-        if ((m_flags & 1) != 0) {
+        if ((m_flags & FLAG(c_interpolator_control::k_interpolating_on)) != 0) {
             m_seconds_elapsed += game_tick_length();
             if (m_seconds_elapsed >= m_seconds_total - 0.0001f) {
                 m_seconds_elapsed = m_seconds_total;
@@ -80,7 +80,7 @@ float c_interpolator_control::get_ratio() const
 }
 static __forceinline bool interpolator_interpolating_on(const c_interpolator_control *control)
 {
-    return interpolator_enabled(control) && (control->m_flags & 1) != 0;
+    return interpolator_enabled(control) && (control->m_flags & FLAG(c_interpolator_control::k_interpolating_on)) != 0;
 }
 static __forceinline void interpolator_disable(c_interpolator_control *control)
 {

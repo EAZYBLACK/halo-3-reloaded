@@ -27,6 +27,7 @@
 
 #include "cseries/cseries.h"
 #include "cseries/bit_operations.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 
 // @rdata 0x82024334
 static const float k_turret_target_lost_timeout_seconds = 2.0f;
@@ -158,7 +159,7 @@ void c_vehicle_auto_turret::track_auto_target(long vehicle_index)
                 normalize3d(&aim_vector);
             }
             vehicle->vehicle.auto_aiming_vector = aim_vector;
-            ::simulation_action_object_update(vehicle_index, 0x8000);
+            ::simulation_action_object_update(vehicle_index, FLAG(_simulation_vehicle_update_auto_turret_aiming_bit));
             float dot = dot_product3d(&aim_vector, &vehicle->unit.aiming_vector);
             if (dot < (float)cos(k_turret_track_angle)) {
                 lost = false;
@@ -169,7 +170,7 @@ void c_vehicle_auto_turret::track_auto_target(long vehicle_index)
 
     if (tracking) vehicle->vehicle.flags |= FLAG(_vehicle_auto_trigger_primary_bit); else vehicle->vehicle.flags &= ~FLAG(_vehicle_auto_trigger_primary_bit);
     if (lost) vehicle->vehicle.flags |= FLAG(_vehicle_auto_trigger_secondary_bit); else vehicle->vehicle.flags &= ~FLAG(_vehicle_auto_trigger_secondary_bit);
-    ::simulation_action_object_update(vehicle_index, 0x4000);
+    ::simulation_action_object_update(vehicle_index, FLAG(_simulation_vehicle_update_auto_turret_triggers_bit));
 }
 
 // @address 0xe7798 ?control@c_vehicle_auto_turret@@QAA_NJ@Z

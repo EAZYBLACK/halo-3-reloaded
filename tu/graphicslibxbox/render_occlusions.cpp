@@ -64,7 +64,7 @@ void rasterizer_setup_targets_shadow_generate(long clear_targets, long resolve_w
     bounds.x1 = resolve_width;
     bounds.y1 = resolve_height;
     c_rasterizer::set_viewport(bounds, 0.0f, 1.0f);
-    c_rasterizer::clear(16, -1, 1.0f, 0);
+    c_rasterizer::clear(c_rasterizer::_clear_zbuffer, -1, 1.0f, 0);
     c_rasterizer::set_viewport(g_rasterizer_last_rectangles.viewport, 0.0f, 1.0f);
     c_rasterizer::set_scissor_rect(&g_rasterizer_last_rectangles.scissor);
 }
@@ -89,7 +89,7 @@ void c_occlusion_view::compute_visibility(const real_point3d *main_camera_positi
         cluster_reference = scenario_cluster_reference_from_leaf_index(structure_bsp_index, leaf_index);
     else
         cluster_reference_invalidate(&cluster_reference);
-    collection.compute(_visibility_collection_type_lightmap_shadow, 32, 0, 0, main_camera_position, separation,
+    collection.compute(_visibility_collection_type_lightmap_shadow, FLAG(_visibility_collection_ignore_objects_bit), 0, 0, main_camera_position, separation,
             g_visibility_globals.collection_input->visible_items_marker_index, cluster_reference,
             g_visibility_globals.collection_input->user_index,
             g_visibility_globals.collection_input->player_window_index);
@@ -138,7 +138,7 @@ static __forceinline void render_occlusions()
     unsigned long count = (unsigned short)g_cluster_sorted_order.m_count - first;
     if (count >= 2)
         templated_sort<short>::qsort(&g_cluster_sorted_order.m_order[first], count, cluster_sort_proc, (const void *)g_cluster_sorted_order.m_context);
-    c_structure_renderer::render_cluster_parts(_entry_point_shadow_generate, 2);
+    c_structure_renderer::render_cluster_parts(_entry_point_shadow_generate, FLAG(_render_structure_mesh_part_shadow_casting_bit));
 }
 
 // @address 0x4811b0 ?render@c_occlusion_view@@UAAXPBTreal_point3d@@@Z

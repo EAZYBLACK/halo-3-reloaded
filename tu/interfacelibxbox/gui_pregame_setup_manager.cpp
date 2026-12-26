@@ -825,7 +825,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
     {
         s_level_datum level;
         if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels, ((const c_gui_level_selected_item *)selected_item)->m_map_id, &level)
-            && test_bit(level.flags, 2)
+            && test_bit(level.flags, _level_visible_in_ui)
            
                 && user_interface_squad_set_map(
                     (e_campaign_id)((const c_gui_level_selected_item *)selected_item)->m_campaign_id,

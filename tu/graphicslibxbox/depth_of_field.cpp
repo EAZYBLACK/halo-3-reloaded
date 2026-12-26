@@ -105,7 +105,7 @@ void s_depth_of_field::dispose_from_old_map(void)
 float s_depth_of_field::get_depth_of_field_blur_sigma(const s_observer_depth_of_field *observer_depth_of_field)
 {
     float distance = g_depth_of_field_game_globals->actual_blur;
-    if (observer_depth_of_field != 0 && (observer_depth_of_field->flags & 1) != 0) distance = observer_depth_of_field->blur_amount * 10.124f;
+    if (observer_depth_of_field != 0 && (observer_depth_of_field->flags & FLAG(s_observer_depth_of_field::_active_bit)) != 0) distance = observer_depth_of_field->blur_amount * 10.124f;
     float square = distance * distance;
     if (sqrtf(distance * distance - 2.5f) <= 0.004f) return 0.004f;
     return sqrtf(square - 2.5f);

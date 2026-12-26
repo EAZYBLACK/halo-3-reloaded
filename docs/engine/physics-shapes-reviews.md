@@ -596,7 +596,7 @@ Visits the pieces inside a box and lets the caller switch them off. No use outsi
 
 **Understood** · [`query_bvh_tree`](../../tu/hkinternal/hkMoppMachine.cpp#L103)
 
-Short functions that start each search, and one more search that uses exact boxes and flat borders. The game uses that one to ask which parts of a level are in view. [`phys_bvh_float_aabb_vm_query_planes_opt`](../../tu/blamlibxbox/visibility_collection_structure.cpp#L418) is where it is called.
+Short functions that start each search, and one more search that uses exact boxes and flat borders. The game uses that one to ask which parts of a level are in view. [`phys_bvh_float_aabb_vm_query_planes_opt`](../../tu/blamlibxbox/visibility_collection_structure.cpp#L420) is where it is called.
 
 ## Building solids from points
 

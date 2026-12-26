@@ -795,14 +795,14 @@ bool build_working_portal_stack_traverse_portals(short projection_index, s_worki
                 unsigned long *cluster_bits = (unsigned long *)pvs_bsp->cluster_audio_bit_vector.address;
                 bool portal_above = portal->cluster_indices[1] == cluster_reference.cluster_index;
                 bool other_side_visible = bit_vector_test(cluster_bits, portal->cluster_indices[!portal_above]);
-                if ((((cluster_portal *)bsp->cluster_portals.address)[portal_index].flags & 8) == 0 &&
+                if ((((cluster_portal *)bsp->cluster_portals.address)[portal_index].flags & FLAG(_cluster_portal_no_way_bit)) == 0 &&
                     (!other_side_visible || (other_side_visible && bit_vector_test(cluster_bits, portal->cluster_indices[portal_above]))))
                 {
                     s_transformed_portal *transformed_portal = transformed_portal_cache->transform_portal(portal_reference);
                     if (transformed_portal)
                     {
-                        bool one_way = (transformed_portal->flags & 2) != 0;
-                        bool one_way_reversed = (transformed_portal->flags & 16) != 0;
+                        bool one_way = (transformed_portal->flags & FLAG(_cluster_portal_one_way_bit)) != 0;
+                        bool one_way_reversed = (transformed_portal->flags & FLAG(_cluster_portal_one_way_reversed_bit)) != 0;
                         bool above = transformed_portal->cluster_indices[1] == cluster_reference.cluster_index;
                         if ((transformed_portal->facing == _portal_facing_below && !above && !one_way)
                             || (transformed_portal->facing == _portal_facing_above && above && !one_way_reversed)

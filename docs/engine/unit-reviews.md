@@ -35,13 +35,13 @@ Only `--history` needs the historical Git object. The [fixture runner](../../por
 
 **Verified** · [`weapon_definition_get_first_person_interface_by_character`](../../tu/objectslibxbox/weapon_definitions.cpp#L8)
 
-The first-person weapon caller ([`weapon_definition_get_first_person_interface_by_character`](../../tu/interfacelibxbox/first_person_weapons.cpp#L745)) passes the player's character type. Types 1, 3 and 4 prefer interface 1, while 0, 2 and unknown values use interface 0. The check covers types 0–5, an empty block returning null and fallback to the first interface when the second is absent. A valid interface alone cannot guarantee the animation or model exists.
+The first-person weapon caller ([`weapon_definition_get_first_person_interface_by_character`](../../tu/interfacelibxbox/first_person_weapons.cpp#L747)) passes the player's character type. Types 1, 3 and 4 prefer interface 1, while 0, 2 and unknown values use interface 0. The check covers types 0–5, an empty block returning null and fallback to the first interface when the second is absent. A valid interface alone cannot guarantee the animation or model exists.
 
 ### Physics model construction
 
 **Verified** · [`physics_model_instance_new`](../../tu/blamlibxbox/physics_models.cpp#L13)
 
-The Havok component ([`physics_model_instance_new`](../../tu/blamlibxbox/havok_component.cpp#L2986)) uses this result before building rigid bodies. It follows object → model → physics tag, copies indices and the world transform, and borrows node and region pointers from the object. Flag bit 11 removes 16 bytes before dividing the region size by ten. The permutation pointer advances eight bytes per resulting region. For a 36-byte sample the offset changes from 24 to 16. Both missing-tag paths return false. The test does not exercise Havok or object lifetime.
+The Havok component ([`physics_model_instance_new`](../../tu/blamlibxbox/havok_component.cpp#L2987)) uses this result before building rigid bodies. It follows object → model → physics tag, copies indices and the world transform, and borrows node and region pointers from the object. Flag bit 11 removes 16 bytes before dividing the region size by ten. The permutation pointer advances eight bytes per resulting region. For a 36-byte sample the offset changes from 24 to 16. Both missing-tag paths return false. The test does not exercise Havok or object lifetime.
 
 ### Light bounds
 
@@ -53,7 +53,7 @@ Lights ([`geometry_compute_points_minimum_bounding_sphere`](../../tu/objectslibx
 
 **Verified** · [`scenario_structure_bsp_get_render_geometry`](../../tu/blamlibxbox/scenario_geometry.cpp#L52)
 
-The render path ([`scenario_structure_bsp_get_render_geometry`](../../tu/blamlibxbox/main_render.cpp#L749)) starts with the level section's geometry. [`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/scenario_geometry.cpp#L30) also serves geometry sampling ([`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/geometry_sampling.cpp#L1491)). The check verified selection of baked geometry and fallback to the base mesh when the lightmap tag, per-section data or either lighting bitmap is absent, or when checksum or mesh count differs. It checks selection, not the resulting image.
+The render path ([`scenario_structure_bsp_get_render_geometry`](../../tu/blamlibxbox/main_render.cpp#L749)) starts with the level section's geometry. [`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/scenario_geometry.cpp#L30) also serves geometry sampling ([`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/geometry_sampling.cpp#L1493)). The check verified selection of baked geometry and fallback to the base mesh when the lightmap tag, per-section data or either lighting bitmap is absent, or when checksum or mesh count differs. It checks selection, not the resulting image.
 
 ### Forge property values
 
@@ -93,7 +93,7 @@ The wrapper passes the original audio pointer to [`radfree`](../../tu/binkxenon/
 
 **Verified** · [`XGAddress2DTiledOffset`](../../tu/blamlibxbox/xenon_d3d_library.cpp#L9)
 
-The bitmap builder ([`XGAddress2DTiledOffset`](../../tu/blamlibxbox/bitmap_xenon_cache_builder.cpp#L47)) multiplies the returned block index by bytes per block. The routine rounds the width to a multiple of 32 and combines tile and within-tile coordinates. A 64×32 test with four-byte blocks visited all 2,048 offsets exactly once. The overlapping coordinates of width 33 gave the same offsets as width 64. Other formats and data uploaded to hardware remain outside this check.
+The bitmap builder ([`XGAddress2DTiledOffset`](../../tu/blamlibxbox/bitmap_xenon_cache_builder.cpp#L48)) multiplies the returned block index by bytes per block. The routine rounds the width to a multiple of 32 and combines tile and within-tile coordinates. A 64×32 test with four-byte blocks visited all 2,048 offsets exactly once. The overlapping coordinates of width 33 gave the same offsets as width 64. Other formats and data uploaded to hardware remain outside this check.
 
 ### Primitive submission
 
@@ -105,7 +105,7 @@ Decals ([`draw_indexed_primitive`](../../tu/blamlibxbox/decals.cpp#L1339)) submi
 
 **Verified** · [`rasterizer_stipple_initialize`](../../tu/graphicslibxbox/rasterizer_stipple.cpp#L38)
 
-The object renderer ([`rasterizer_stipple_initialize`](../../tu/graphicslibxbox/render_objects.cpp#L2370)) enters this pass after beginning tiling. A failed shader selection produced no draw. With shader 89 accepted and valid globals, the recorder saw target 8, texture 9, write mask 1 and one full-screen draw using the target dimensions. The function then set the mask to 15 and cleared the sampler. That is a fixed reset, with no test of subsequent graphics state.
+The object renderer ([`rasterizer_stipple_initialize`](../../tu/graphicslibxbox/render_objects.cpp#L2367)) enters this pass after beginning tiling. A failed shader selection produced no draw. With shader 89 accepted and valid globals, the recorder saw target 8, texture 9, write mask 1 and one full-screen draw using the target dimensions. The function then set the mask to 15 and cleared the sampler. That is a fixed reset, with no test of subsequent graphics state.
 
 ## Sessions and multiplayer
 
@@ -121,7 +121,7 @@ Join processing ([`get_session`](../../tu/networkinglibxbox/network_join.cpp#L73
 
 **Verified** · [`c_network_session_parameter_game_variant::set`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L18)
 
-Match preparation ([`game_variant`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_prepare_map.cpp#L380)) requests the downloaded variant. The setter respects write permission, rejects invalid variants, and schedules an update for a changed variant or when reads are disallowed. Clearing a valid variant zeros its storage. The fixture covered denied, invalid, changed, repeated and cleared requests. [`encode_update`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L51) writes the validity flag before the optional variant. [`decode_change_request`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L60) checks decoding, validity and packet errors. The test exercised valid, invalid and cleared input using a simplified variant. The reverse directions live in [`encode_change_request`](../../tu/networkinglibxbox/network_session_parameters.cpp#L3049) and [`decode_update`](../../tu/networkinglibxbox/network_session_parameters.cpp#L3059).
+Match preparation ([`game_variant`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_prepare_map.cpp#L381)) requests the downloaded variant. The setter respects write permission, rejects invalid variants, and schedules an update for a changed variant or when reads are disallowed. Clearing a valid variant zeros its storage. The fixture covered denied, invalid, changed, repeated and cleared requests. [`encode_update`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L51) writes the validity flag before the optional variant. [`decode_change_request`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L60) checks decoding, validity and packet errors. The test exercised valid, invalid and cleared input using a simplified variant. The reverse directions live in [`encode_change_request`](../../tu/networkinglibxbox/network_session_parameters.cpp#L3049) and [`decode_update`](../../tu/networkinglibxbox/network_session_parameters.cpp#L3059).
 
 ### Matchmaking population
 
@@ -137,17 +137,17 @@ The matchmaking seeker ([`online_session_build_search_result_from_results_buffer
 
 ### PC campaign command replay
 
-**Verified** · [`relay_flags`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L232)
+**Verified** · [`relay_flags`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L233)
 
-This PC implementation derives relay flags from evaluator identity. The test used separate synthetic entries and a shared evaluator, checking that aliases share a policy, unknown entries return zero and the first valid policy survives via a plus-one encoding. The mode test checked campaign simulation type 5 and playback exclusion. [`campaign_state_is_host`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L252) selects 5 and the client selects 4.
+This PC implementation derives relay flags from evaluator identity. The test used separate synthetic entries and a shared evaluator, checking that aliases share a policy, unknown entries return zero and the first valid policy survives via a plus-one encoding. The mode test checked campaign simulation type 5 and playback exclusion. [`campaign_state_is_host`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L253) selects 5 and the client selects 4.
 
-HS argument evaluation ([`simulation_campaign_state_record_call`](../../tu/blamlibxbox/hs_runtime.cpp#L1424)) can call [`simulation_campaign_state_record_call`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1059). The host checks argument counts and encodes references, then records the command just before it runs. It does not check whether the command works. A command with a reference that cannot be encoded is not sent. Script update ([`simulation_campaign_state_apply`](../../tu/blamlibxbox/hs_runtime.cpp#L795)) reaches [`simulation_campaign_state_apply`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1443) on the receiving side. An established authority view is required. A missing object on a live command can hold later commands in order for up to [`k_object_wait_msec`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L94) (1,500 ms), subject to [`object_known_missing`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1548), history and ending conditions. That wait, late join and checkpoint replay are source traces only. See [campaign dispatch](campaign.md) and [global writes](script-globals.md).
+HS argument evaluation ([`simulation_campaign_state_record_call`](../../tu/blamlibxbox/hs_runtime.cpp#L1424)) can call [`simulation_campaign_state_record_call`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1062). The host checks argument counts and encodes references, then records the command just before it runs. It does not check whether the command works. A command with a reference that cannot be encoded is not sent. Script update ([`simulation_campaign_state_apply`](../../tu/blamlibxbox/hs_runtime.cpp#L795)) reaches [`simulation_campaign_state_apply`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1446) on the receiving side. An established authority view is required. A missing object on a live command can hold later commands in order for up to [`k_object_wait_msec`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L95) (1,500 ms), subject to [`object_known_missing`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1551), history and ending conditions. That wait, late join and checkpoint replay are source traces only. See [campaign dispatch](campaign.md) and [global writes](script-globals.md).
 
 ### PC networking diagnostics
 
 **Verified** · [`simulation_netstats_input_poll`](../../tu/networkinglibxbox/simulation_netstats.cpp#L591)
 
-The main loop ([`simulation_netstats_input_poll`](../../tu/blamlibxbox/main.cpp#L2911)) records input polls. Player control ([`simulation_netstats_input_submit`](../../tu/blamlibxbox/player_control.cpp#L855)) calls [`simulation_netstats_input_submit`](../../tu/networkinglibxbox/simulation_netstats.cpp#L605) on submission. A second poll replaces the pending timestamp. Polls at 10 and 15 ms followed by submits at 23 and 31 ms produced one 8 ms sample. This measures local poll-to-submit time, not network round-trip time. Simulation ([`simulation_netstats_update`](../../tu/networkinglibxbox/simulation.cpp#L1391)) calls [`simulation_netstats_update`](../../tu/networkinglibxbox/simulation_netstats.cpp#L626), which can close the summary on finish, connection loss or restart. Peer sampling, frame gaps and end-of-game reporting remain outside the timing fixture.
+The main loop ([`simulation_netstats_input_poll`](../../tu/blamlibxbox/main.cpp#L2913)) records input polls. Player control ([`simulation_netstats_input_submit`](../../tu/blamlibxbox/player_control.cpp#L856)) calls [`simulation_netstats_input_submit`](../../tu/networkinglibxbox/simulation_netstats.cpp#L605) on submission. A second poll replaces the pending timestamp. Polls at 10 and 15 ms followed by submits at 23 and 31 ms produced one 8 ms sample. This measures local poll-to-submit time, not network round-trip time. Simulation ([`simulation_netstats_update`](../../tu/networkinglibxbox/simulation.cpp#L1392)) calls [`simulation_netstats_update`](../../tu/networkinglibxbox/simulation_netstats.cpp#L626), which can close the summary on finish, connection loss or restart. Peer sampling, frame gaps and end-of-game reporting remain outside the timing fixture.
 
 ## PC table and empty units
 
@@ -161,7 +161,7 @@ The checked claim is table structure. Script dispatch ([`hs_function_table`](../
 
 **Understood** · [`breakable_surface_crack`](../../tu/blamlibxbox/breakable_surface_crack.cpp#L1)
 
-The file contains comments only. Its note points to [`structure_context_build`](../../tu/blamlibxbox/collisions.cpp#L1561), called in the collision path ([`structure_context_build`](../../tu/blamlibxbox/collisions.cpp#L327)). No standalone function exists here to test. That finding says nothing about visual crack effects elsewhere.
+The file contains comments only. Its note points to [`structure_context_build`](../../tu/blamlibxbox/collisions.cpp#L1551), called in the collision path ([`structure_context_build`](../../tu/blamlibxbox/collisions.cpp#L317)). No standalone function exists here to test. That finding says nothing about visual crack effects elsewhere.
 
 ### Start menu placeholder
 

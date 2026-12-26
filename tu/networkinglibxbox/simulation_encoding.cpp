@@ -172,7 +172,7 @@ bool aim_assist_targeting_decode(c_bitstream *bitstream, s_aim_assist_targeting_
         aim_assist->primary_autoaim_level = bitstream->read_quantized_real("primary-autoaim-level", 0.0f, 1.0f, 4, false);
         aim_assist->secondary_autoaim_level = bitstream->read_quantized_real("secondary-autoaim-level", 0.0f, 1.0f, 4, false);
         aim_assist->flags = bitstream->read_integer("flags", 3);
-        if (aim_assist->flags & 4)
+        if (aim_assist->flags & FLAG(_aim_assist_targeting_result_lead_vector_valid_bit))
             bitstream->read_vector("lead-vector", &aim_assist->target_lead_vector, k_simulation_encoding_lead_vector_minimum_magnitude,
                 k_simulation_encoding_lead_vector_maximum_magnitude, 8);
         aim_assist->object_index = bitstream->read_integer("target-object", 32);

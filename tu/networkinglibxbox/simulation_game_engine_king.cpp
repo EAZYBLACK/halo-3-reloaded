@@ -59,10 +59,10 @@ long c_simulation_king_engine_globals_definition::update_minimum_required_bits(c
     unsigned int bits = update_data->update_mask;
     int count = global_update_minimum_required_bits(update_data) + 2;
 
-    if ((bits & 0x40) != 0 && count >= 24) {
+    if ((bits & FLAG(_simulation_king_update_players_in_hill_bit)) != 0 && count >= 24) {
         count = 24;
     }
-    if ((bits & 0x80) != 0 && count >= 24) {
+    if ((bits & FLAG(_simulation_king_update_hill_timer_bit)) != 0 && count >= 24) {
         count = 24;
     }
     return count;
@@ -111,7 +111,7 @@ bool c_simulation_king_engine_globals_definition::entity_update_encode(bool init
 {
     const s_king_engine_state_data *state = (const s_king_engine_state_data *)state_data;
     bool result = false;
-    unsigned long global_update_mask = update_mask & 63;
+    unsigned long global_update_mask = update_mask & k_simulation_game_engine_update_mask;
     long global_maximum_bits = must_leave_space_bits + 2;
     if (global_update_encode(global_update_mask, update_mask_written,
         (const s_game_engine_state_data *)state, packet, global_maximum_bits))
@@ -150,7 +150,7 @@ bool c_simulation_king_engine_globals_definition::entity_update_decode(bool init
     if (packet->read_bool("second-exists"))
     {
         state->players_in_hill = (unsigned short)packet->read_integer("second", 16);
-        mask = decoded_mask | 64;
+        mask = decoded_mask | FLAG(_simulation_king_update_players_in_hill_bit);
     }
     else
     {

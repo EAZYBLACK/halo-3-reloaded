@@ -839,7 +839,7 @@ void c_screenshot_render_engine::render_screenshot()
                     c_rasterizer::g_color_surfaces[1] = (c_rasterizer::e_surface)14;
                     c_render_surface *render_surface1 = rasterizer_dx9_dynamic_geometry_get_render_surface(14);
                     D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 1, render_surface1->surface);
-                    c_rasterizer::clear(15, 0, 1.0f, 0);
+                    c_rasterizer::clear(c_rasterizer::_clear_target, 0, 1.0f, 0);
                     c_rasterizer::g_HDR_alpha_blend = 0;
                     c_rasterizer::resolve_surface((c_rasterizer::e_surface)13, 0, 0, 0, 0);
                     c_rasterizer::g_HDR_alpha_blend = 0;

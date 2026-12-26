@@ -163,7 +163,7 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
     }
     int kind = mesh->transfer_vector_vertex_type;
     if (mode == _entry_point_static_lighting_prt_quadratic) {
-        if (mesh->flags & 1) {
+        if (mesh->flags & FLAG(_mesh_has_vertex_color_bit)) {
             mode = _entry_point_vertex_color_lighting;
         } else {
             bool fast = false;
@@ -181,7 +181,7 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
     if (::render_method_submit(tag_index, (c_render_method const *)(const c_render_method *)tag, (e_vertex_type)mesh->vertex_type,
             (e_transfer_vector_vertex_types)kind, (e_entry_point)mode, 0))
     {
-        if (tag->get_postprocess_definition()->m_flags & 2) {
+        if (tag->get_postprocess_definition()->m_flags & FLAG(s_render_method_postprocess_definition::_alpha_to_coverage_bit)) {
             rasterizer_set_alpha_test_enabled(1, (intptr_t)part >> 4);
             enabled = true;
         }
@@ -259,7 +259,7 @@ void c_decal::render() const
         return;
     x_currently_submitting_decal = 0;
     if (pass == c_decal_definition::_pass_post_albedo) {
-        if (definition->flags & 1) {
+        if (definition->flags & FLAG(c_decal_definition::_specular_modulate_bit)) {
             D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
             // match: 0x241218: the constant-mode blend setup is inlined here; a call to the shared method stays a call.
             if (c_rasterizer::g_current_separate_alpha_blend_mode != c_rasterizer::_separate_alpha_blend_to_constant) {

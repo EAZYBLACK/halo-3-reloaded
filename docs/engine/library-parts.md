@@ -23,7 +23,7 @@ The game contains pieces that Bungie did not write: a video player, a packer, pi
 
 ## How a video plays
 
-1. The game hands over its memory and its sound system, and names three sound tracks ([`prepare_bink_movie_for_playback_async`](../../tu/blamlibxbox/bink_playback.cpp#L1025)).
+1. The game hands over its memory and its sound system, and names three sound tracks ([`prepare_bink_movie_for_playback_async`](../../tu/blamlibxbox/bink_playback.cpp#L1031)).
 2. Each track is sent to two speakers: front left and right, back left and right, and centre with bass.
 3. Two sets of pictures are kept. One is shown while the next is worked out.
 4. A helper worker keeps the sound filled up while the picture is being worked out ([`call_callbacks`](../../tu/binkxenon/radcb.cpp#L84)).
@@ -33,7 +33,7 @@ The game contains pieces that Bungie did not write: a video player, a packer, pi
 
 1. The game gives the packer a fixed piece of memory to work in, and never lets it take more ([`runtime_data_compress`](../../tu/blamlibxbox/data_compress.cpp#L263)).
 2. The size before packing is written first, then the packed data ([`compress3`](../../tu/zlibxbox/compress.cpp#L39)).
-3. A machine that joins a co-op game can receive a packed state and unpack it ([`game_state_compressor_game_state_decompress_buffer`](../../tu/blamlibxbox/game_state.cpp#L852)).
+3. A machine that joins a co-op game can receive a packed state and unpack it ([`game_state_compressor_game_state_decompress_buffer`](../../tu/blamlibxbox/game_state.cpp#L853)).
 4. When unpacking fails, an error is noted ([`uncompress2`](../../tu/zlibxbox/uncompr.cpp#L10)). The state is unpacked straight into the running game, so there is no old state to go back to.
 
 ## Where to look

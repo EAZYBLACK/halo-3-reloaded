@@ -50,7 +50,6 @@ struct weapons_unit_datum_flat_view {
     s_aim_assist_targeting_result aim_assist_data;
 };
 static_assert(sizeof(weapons_unit_datum_flat_view)==sizeof(unit_datum));
-using e_object_type = unsigned long;
 struct { struct { int game_simulation, game_mode; } options; } simulation, *game_globals = &simulation;
 template<class T,int N> struct c_static_array {
     T data[N];

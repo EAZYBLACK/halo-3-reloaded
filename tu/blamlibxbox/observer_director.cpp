@@ -126,7 +126,7 @@ extern "C" unsigned char can_switch_to_first_person(int target_object_index)
     tr3 = 0;
     if (target_object_index != -1) {
         s_object_header *header = datum_get<s_object_header>(object_header_data, target_object_index);
-        if ((1 << header->object_type & 4099) != 0) {
+        if ((1 << header->object_type & _object_mask_unit) != 0) {
             unit_datum *unit = (unit_datum *)header->object;
             int tr11 = -1;
             signed char tr10;
@@ -197,7 +197,7 @@ extern "C" void observer_director_update_game_changing_cameras(c_observer_direct
 {
     long camera_mode = director->get_camera()->get_type();
     unit_datum *object = (unit_datum *)object_try_and_get_and_verify_type(
-        director->get_camera()->get_target(), 0x1003);
+        director->get_camera()->get_target(), _object_mask_unit);
     if (object && object->unit.player_index != -1 && camera_mode != 7 && camera_mode != 6) {
         player_datum *player = datum_get<player_datum>(player_data, object->unit.player_index);
         long unit_index = observer3_player_unit(player);
@@ -233,9 +233,9 @@ extern "C" long game_director_get_dead_desired_camera_mode(long target_object_in
         {
             s_object_header *header = observer_director_object_header(target_object_index);
             long type_mask = 1 << header->object_type;
-            if (type_mask & 0x1003)
+            if (type_mask & _object_mask_unit)
                 last_active_time = ((unit_datum *)header->object)->unit.time_of_death;
-            if (type_mask & 1)
+            if (type_mask & _object_mask_biped)
             {
                 is_biped = true;
                 flagged = (((biped_datum *)header->object)->biped.flags >> _biped_falling_to_his_death_bit) & 1;
@@ -447,8 +447,8 @@ extern "C" bool fix_flying_camera_position(real_point3d *position)
 {
     bool result = true;
     s_collision_test_flags flags;
-    flags.collision_flags = _collision_test_environment_flags.collision_flags | 0x100004;
-    flags.object_flags = _collision_test_environment_flags.object_flags | 1;
+    flags.collision_flags = _collision_test_environment_flags.collision_flags | (FLAG(_collision_test_soft_ceilings_bit) | FLAG(_collision_test_ignore_non_camera_camera_collision_bit));
+    flags.object_flags = _collision_test_environment_flags.object_flags | FLAG(_collision_test_objects_bit);
     if (scenario_soft_ceilings_pin_camera_position(position, g_camera_globals.flying_camera_bounding_sphere_radius, 10.0f))
     {
         if (scenario_soft_ceilings_pin_camera_position(position, g_camera_globals.flying_camera_bounding_sphere_radius, 10.0f))
@@ -515,7 +515,7 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
                 collision.global_material_type.m_index = -1;
                 s_collision_test_flags flags;
                 flags.collision_flags = _collision_test_for_vehicles_flags.collision_flags;
-                flags.object_flags = _collision_test_for_vehicles_flags.object_flags | 2;
+                flags.object_flags = _collision_test_for_vehicles_flags.object_flags | FLAG(_collision_test_objects_first_type_bit);
                 real_vector3d offset;
                 offset.i = g_observer_globals->observers[m_user_index].result.forward.i * 100.0f;
                 offset.j = g_observer_globals->observers[m_user_index].result.forward.j * 100.0f;
@@ -676,7 +676,7 @@ void c_observer_director::update(float dt)
                 else if (mode == _camera_mode_orbiting)
                 {
                     long dead_unit = player->dead_unit_index;
-                    bool valid = object_try_and_get_and_verify_type(dead_unit, 0x1003) != 0;
+                    bool valid = object_try_and_get_and_verify_type(dead_unit, _object_mask_unit) != 0;
                     bool is_biped = valid && ((1 << observer_director_object_header(dead_unit)->object_type) & _object_mask_biped) != 0;
                     if (valid && is_biped &&
                         ((unsigned char)(((biped_datum *)observer_director_object_header(dead_unit)->object)->biped.flags >> _biped_falling_to_his_death_bit) &
@@ -709,7 +709,7 @@ void c_observer_director::update(float dt)
                 bool survival = false;
                 if (tls_game_globals()->options.game_simulation == 4)
                     survival = true;
-                if (survival && game_is_playback() && (coop_player->flags & 8) == 0 && game_engine_is_sandbox())
+                if (survival && game_is_playback() && (coop_player->flags & FLAG(_player_initial_spawn_bit)) == 0 && game_engine_is_sandbox())
                     check_coop = false;
             }
         }
@@ -718,7 +718,7 @@ void c_observer_director::update(float dt)
     }
     if (camera->get_type() == _camera_mode_flying)
     {
-        m_camera.m_flags |= 4;
+        m_camera.m_flags |= FLAG(c_flying_camera::_has_collision);
         observer_director_check_for_teleport(this);
     }
     c_director::update(dt);

@@ -638,7 +638,7 @@ static __forceinline void online_files_compress_get_base_filename(
     s_work_item_transfer_task *task, c_static_string<17> *base_filename)
 {
     char name[256];
-    file_reference_get_name(task->queued_file, 4, name, sizeof(name));
+    file_reference_get_name(task->queued_file, FLAG(_name_filename_bit), name, sizeof(name));
     base_filename->set(name);
 }
 
@@ -947,7 +947,7 @@ void c_minidump_file_output_secure::open(const char *path)
     bool success = false;
     unsigned long error = 0;
     file_reference_create_from_path(&file, path, false);
-    if (file_create(&file) && file_open(&file, 3, &error))
+    if (file_create(&file) && file_open(&file, FLAG(_permission_read_bit) | FLAG(_permission_write_bit), &error))
     {
         online_files_initialize_buffered_writer(&buffered_writer, &file);
         if (minidump_file_output_secure_write_header_and_directory_entries(this, 1))
@@ -1151,7 +1151,7 @@ e_async_completion c_online_files_enqueuer::async_do_enqueue_for_transfer(s_asyn
     if (file_create(&reference))
     {
         unsigned long error;
-        if (file_open(&reference, 2, &error))
+        if (file_open(&reference, FLAG(_permission_write_bit), &error))
         {
             c_online_files_buffered_writer writer(&reference);
             if (aligned_buffered_file_writer_write(&writer, task->enqueue_transfer.item,
@@ -1208,7 +1208,7 @@ e_async_completion c_online_files_active_transfer_tracker::async_do_enumerate_fi
         {
             c_online_files_extension_string extension;
             char name[256];
-            file_reference_get_name(&reference, 8, name);
+            file_reference_get_name(&reference, FLAG(_name_extension_bit), name);
             extension.set(name);
             if (extension.is_equal("queued"))
             {
@@ -1432,7 +1432,7 @@ bool read_queued_file(s_file_reference *queued_file, s_queued_work_item *work_it
 {
     bool success = false;
     unsigned long error = 0;
-    if (file_open(queued_file, 1, &error))
+    if (file_open(queued_file, FLAG(_permission_read_bit), &error))
     {
         if (file_read(queued_file, sizeof(s_queued_work_item), true, work_item))
             success = true;
@@ -1446,7 +1446,7 @@ bool write_queued_file(s_file_reference *queued_file, const s_queued_work_item *
 {
     bool success = false;
     unsigned long error = 0;
-    if (file_open(queued_file, 3, &error))
+    if (file_open(queued_file, FLAG(_permission_read_bit) | FLAG(_permission_write_bit), &error))
     {
         char buffer[4096];
         c_aligned_buffered_file_writer writer;
@@ -1592,7 +1592,7 @@ bool get_work_item_status_from_queued_file(s_file_reference *queued_file, s_queu
                     out_work_item_status->slot_index = item.slot_index;
                     out_work_item_status->progress_ratio = 0.0f;
                     char name[256];
-                    file_reference_get_name(queued_file, 4, name, sizeof(name));
+                    file_reference_get_name(queued_file, FLAG(_name_filename_bit), name, sizeof(name));
                     base_filename.set(name);
                     base_filename.copy_to(out_base_filename, 17);
                     *out_applies_to_a_signed_in_user = true;
@@ -1814,14 +1814,14 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
             else
             {
                 unsigned long error;
-                if (file_open(task->compress_file.transfer.source_file, 1, &error))
+                if (file_open(task->compress_file.transfer.source_file, FLAG(_permission_read_bit), &error))
                 {
                     task->compress_file.transfer.source_file_open = 1;
                     if (file_get_size(task->compress_file.transfer.source_file, &task->compress_file.uncompressed_size))
                     {
                         if (file_create(task->compress_file.transfer.destination_file))
                         {
-                            if (file_open(task->compress_file.transfer.destination_file, 3, &error))
+                            if (file_open(task->compress_file.transfer.destination_file, FLAG(_permission_read_bit) | FLAG(_permission_write_bit), &error))
                             {
                                 task->compress_file.transfer.destination_file_open = 1;
                                 success = true;
@@ -1988,7 +1988,7 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
             c_static_string<256> new_filename;
             new_filename.m_string[0] = 0;
             char name[256];
-            file_reference_get_name(task->compress_file.transfer.destination_file, 4, name, sizeof(name));
+            file_reference_get_name(task->compress_file.transfer.destination_file, FLAG(_name_filename_bit), name, sizeof(name));
             new_filename.print("%s.compressed", name);
             success = file_rename(task->compress_file.transfer.destination_file, new_filename.m_string) & success;
             progress = 1.0f;
@@ -2209,14 +2209,14 @@ e_async_completion c_online_file_manager::async_do_upload(s_async_task *task)
     else if (upload->task_state == 4)
     {
         unsigned long error;
-        if (!cancelled && file_open(upload->transfer.source_file, 1, &error))
+        if (!cancelled && file_open(upload->transfer.source_file, FLAG(_permission_read_bit), &error))
         {
             c_static_string<256> filename;
             filename.m_string[0] = 0;
             c_http_post_source source;
             char name[256];
             upload->transfer.source_file_open = 1;
-            file_reference_get_name(upload->transfer.source_file, 4, name, 256);
+            file_reference_get_name(upload->transfer.source_file, FLAG(_name_filename_bit), name, 256);
             filename.print(k_custom_map_image_filename_format, name);
             source.set_source_as_file(upload->transfer.source_file);
             source.set_filename(filename.m_string);
@@ -2384,7 +2384,7 @@ e_async_completion c_online_file_manager::async_do_download(s_async_task *task)
                     {
                         unsigned long error;
                         success = false;
-                        if (file_open(download->transfer.destination_file, 3, &error))
+                        if (file_open(download->transfer.destination_file, FLAG(_permission_read_bit) | FLAG(_permission_write_bit), &error))
                         {
                             download->transfer.destination_file_open = true;
                             if (download->start_position == 0 || aligned_buffered_file_writer_set_position(download->writer, download->start_position))
@@ -3076,10 +3076,10 @@ extern "C" int netdebug_process_file_upload(s_netdebug_upload_task *task)
     success = 0;
     reference = &task->file_to_upload;
     error = success;
-    if (file_open(reference, 1, &error))
+    if (file_open(reference, FLAG(_permission_read_bit), &error))
     {
         c_http_post_source source;
-        file_reference_get_name(reference, 12, filename, sizeof(filename));
+        file_reference_get_name(reference, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), filename, sizeof(filename));
         c_static_string<256> path;
         path.print("%s%s%s", g_netdebug_globals.sessionid,
             "#", filename);
@@ -3095,7 +3095,7 @@ extern "C" int netdebug_process_file_upload(s_netdebug_upload_task *task)
     }
     else
     {
-        file_reference_get_name(reference, 12, (char *)failed_filename, 0x100);
+        file_reference_get_name(reference, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), (char *)failed_filename, 0x100);
     }
     return success;
 }
@@ -3160,7 +3160,7 @@ e_async_completion c_online_file_manager::async_do_enumerate_and_or_cleanup_file
         {
             c_online_files_extension_string extension;
             char name[256];
-            file_reference_get_name(&reference, 8, name);
+            file_reference_get_name(&reference, FLAG(_name_extension_bit), name);
             extension.set(name);
             if (extension.is_equal("compressing"))
                 file_delete(&reference);
@@ -3195,13 +3195,13 @@ e_async_completion c_online_file_manager::async_do_enumerate_and_or_cleanup_file
         {
             c_online_files_extension_string extension;
             char extension_name[256];
-            file_reference_get_name(&reference, 8, extension_name);
+            file_reference_get_name(&reference, FLAG(_name_extension_bit), extension_name);
             extension.set(extension_name);
             if (!extension.is_equal("queued"))
             {
                 bool found = false;
                 char name[256];
-                file_reference_get_name(&reference, 4, name);
+                file_reference_get_name(&reference, FLAG(_name_filename_bit), name);
                 c_static_string<256> filename(name);
                 for (long index = 0; index < *enumeration->enumerated_files_count; ++index)
                 {
@@ -3413,7 +3413,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                 {
                     task->decompress_file.expected_size =
                         (unsigned long)task->decompress_file.work_item->description.metadata.size_in_bytes;
-                    if (file_open(task->decompress_file.transfer.source_file, 1, &error))
+                    if (file_open(task->decompress_file.transfer.source_file, FLAG(_permission_read_bit), &error))
                     {
                         task->decompress_file.transfer.source_file_open = 1;
                         if (file_get_size(task->decompress_file.transfer.source_file, &task->decompress_file.source_size))
@@ -3481,7 +3481,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
             else
             {
                 unsigned long error;
-                if (file_create(task->decompress_file.transfer.destination_file) && file_open(task->decompress_file.transfer.destination_file, 2, &error))
+                if (file_create(task->decompress_file.transfer.destination_file) && file_open(task->decompress_file.transfer.destination_file, FLAG(_permission_write_bit), &error))
                 {
                     task->decompress_file.transfer.destination_file_open = 1;
                     task->decompress_file.state = 3;

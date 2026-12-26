@@ -161,7 +161,7 @@ bool object_is_dead_or_dying_biped(long object_index)
     bool result = false;
     if (object_get_type(object_index) == _object_type_biped)
     {
-        biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, 1);
+        biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, _object_mask_biped);
         if ((simulation_game_internal_damage_flag_test(biped) && !motor_system_in_airborne_state(object_index)) ||
             ::unit_is_dying(object_index) || biped->unit.special_death_type != 0)
             result = true;
@@ -374,7 +374,7 @@ void simulation_warp_object(long object_index, const real_point3d *position, con
             {
                 interpolation_data.flags |= FLAG(_simulation_object_interpolation_relative_position_valid_bit);
                 unsigned char *interpolation_flags = &object->object.simulation_flags;
-                *interpolation_flags = (unsigned char)(*interpolation_flags | 1);
+                *interpolation_flags = (unsigned char)(*interpolation_flags | FLAG(_object_simulation_requires_interpolation_bit));
                 interpolation_data.relative_position = object->object.relative_position;
                 simulation_object_set_interpolation_data(object_index, &interpolation_data);
             }
@@ -552,7 +552,7 @@ static __forceinline const phys_shape *simulation_game_internal_character_physic
         return &((const s_character_physics_capsule *)definition->physics.pills.address)[shape_type].shape;
     const s_character_physics_dead_sphere *sphere =
         &((const s_character_physics_dead_sphere *)definition->physics.spheres.address)[shape_type];
-    if (!(definition->physics.flags & 1))
+    if (!(definition->physics.flags & FLAG(s_character_physics_definition::_centered_at_origin_bit)))
         return &sphere->transform;
     return &sphere->shape;
 }
@@ -579,7 +579,7 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
         float small_distance = vehicle ? 0.4f : 0.2f;
         if (object_is_dead_or_dying_biped(object_index))
         {
-            biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, 1);
+            biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, _object_mask_biped);
             small_distance = biped->unit.special_death_type ? 1.5f : 0.8f;
         }
         float large_distance;
@@ -655,7 +655,7 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
     if (!simulation_game_internal_is_predicted() && position && object_get_type(object_index) == _object_type_biped &&
         (result == _position_update_result_warp || result == _position_update_result_warp_preserve_facing))
     {
-        biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, 1);
+        biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, _object_mask_biped);
         bool collides = false;
         const biped_definition *definition =
             (const biped_definition *)global_tag_instances[datum_index_to_absolute_index(biped->object.definition_index)].definition;

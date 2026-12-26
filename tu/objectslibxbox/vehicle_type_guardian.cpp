@@ -19,7 +19,7 @@
 
 __forceinline const s_vehicle_guardian_definition *c_vehicle_type_guardian::get_type_definition(long vehicle_index)
 {
-    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     return (const s_vehicle_guardian_definition *)((const vehicle_definition *)
         global_tag_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(vehicle->object.definition_index)].definition)->guardian.address;
 }
@@ -28,7 +28,7 @@ __forceinline const s_vehicle_guardian_definition *c_vehicle_type_guardian::get_
 void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance)
 {
     const s_vehicle_guardian_definition *definition = get_type_definition(vehicle_index);
-    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const vehicle_definition *vehicle_def = TAG_GET('vehi', const vehicle_definition, vehicle->object.definition_index);
     float throttle_scale = vehicle->unit.seat_power[0];
     float acceleration_fraction = vehicle->unit.seat_power[0];

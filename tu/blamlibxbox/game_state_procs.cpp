@@ -168,7 +168,7 @@ extern "C" void game_state_call_before_save_procs(int game_state_proc_flags)
     } while ((unsigned short)next < 4);
     ::tag_resources_unlock_game(token);
     _InterlockedExchange(&g_game_state_locked.value, 1);
-    if ((game_state_proc_flags & 0x200) == 0) {
+    if ((game_state_proc_flags & FLAG(_defer_writing_signature_bit)) == 0) {
         game_state_security_write_signature((unsigned char)(((unsigned int)game_state_proc_flags >> _use_insecure_signature_bit) & 1), 0);
     }
 }

@@ -420,7 +420,7 @@ template<> void phys_array<phys_world_op::biggest_op>::insert_at(int index, cons
 {
     int array_new_size = m_size + count;
     int move_cnt = m_size - index;
-    int capacity = m_capacity_and_flags & 0x3fffffff;
+    int capacity = m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK;
     if (capacity < array_new_size)
     {
         int array_doubled_capacity = capacity * 2;

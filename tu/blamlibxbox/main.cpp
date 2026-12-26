@@ -170,6 +170,8 @@ struct D3DDevice;
 #include "main/main_internal.h"
 #include "interface/gui_screens/sandbox_menu/gui_screen_sandbox_menu.h"
 #include "game/game_state_procs_types.h"
+#include "game/game_skull_types.h"
+#include "interface/virtual_keyboard_task.h"
 extern "C" {
 
 
@@ -1539,7 +1541,7 @@ extern "C" int write_crash_text_buffer_to_disk()
     crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_crash_folder_name.m_string,
         "crash_user_input.txt");
     file_reference_create_from_path(&reference, crash_report_path.m_path.m_string, false);
-    bool opened = ::file_create(&reference) && file_open(&reference, 2, &error);
+    bool opened = ::file_create(&reference) && file_open(&reference, FLAG(_permission_write_bit), &error);
 
     writer.m_file = &reference;
     writer.m_write_buffer = writer.m_buffer;
@@ -2797,7 +2799,7 @@ static __forceinline bool main_save_map_should_write_state()
     {
         return false;
     }
-    if (tls_game_globals()->game_lost && !game_is_cooperative() && (tls_game_globals()->options.campaign_active_primary_skulls & 1u) != 0)
+    if (tls_game_globals()->game_lost && !game_is_cooperative() && (tls_game_globals()->options.campaign_active_primary_skulls & FLAG(_campaign_skull_primary_iron)) != 0)
         return false;
     long players = 0;
     for (long i = 0; i < 16; ++i) {
@@ -2896,7 +2898,7 @@ static __forceinline void closed_caption_update()
     for (unsigned long index = 0; index < 5; index++)
     {
         s_caption_entry *caption = &g_closed_caption_globals.entries[index];
-        if (caption->flags & 1)
+        if (caption->flags & FLAG(s_caption_entry::_caption_valid_bit))
         {
             unsigned long elapsed = current_time - caption->entry_time_milliseconds;
             if (elapsed >= 5000)
@@ -3905,7 +3907,7 @@ extern "C" void main_halt_and_catch_fire(void)
         else if (enabled && !g_suppress_upload_debug && !g_suppress_keyboard_for_minidump)
         {
             memset(&overlapped, 0, sizeof(overlapped));
-            keyboard_active = online_guide_show_virtual_keyboard_ui(_controller0, 2, L"", L"Help us out!",
+            keyboard_active = online_guide_show_virtual_keyboard_ui(_controller0, FLAG(_virtual_keyboard_latin_full_bit), L"", L"Help us out!",
                                   L"Please enter a description of what you were doing right before this event occurred.  "
                                   L"You can plug a USB keyboard into your Xbox 360 to help enter text, or you can use your controller.",
                                   keyboard_result, sizeof(keyboard_result) / sizeof(keyboard_result[0]),

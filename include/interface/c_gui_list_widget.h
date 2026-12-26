@@ -18,6 +18,8 @@
 #include "tag_files/tag_types.h"
 #include "interface/core_widget_definition.h"
 #include "interface/gui_widget.h"
+#include "cseries/cseries.h"
+#include "interface/list_widget_definition.h"
 
 class c_gui_data;
 class c_gui_bitmap_widget;
@@ -96,11 +98,11 @@ public:
     c_gui_bitmap_widget *get_more_items_preceeding_indicator() { return m_more_items_preceeding_bitmap; }
     c_gui_bitmap_widget *get_more_items_following_indicator() { return m_more_items_following_bitmap; }
     void set_selectable_item_cap_count(long value) { m_selectable_item_cap = value; }
-    bool list_selection_visible_without_focus() const { return (m_definition.flags & 0x40) != 0; }
-    bool list_wraps() const { return (m_definition.flags & 0x20) != 0; }
-    bool scrolls_horizontally() { return (m_definition.flags & 0x10) != 0; }
+    bool list_selection_visible_without_focus() const { return (m_definition.flags & FLAG(s_list_widget_definition::_list_selection_visible_without_focus_bit)) != 0; }
+    bool list_wraps() const { return (m_definition.flags & FLAG(s_list_widget_definition::_list_wraps_bit)) != 0; }
+    bool scrolls_horizontally() { return (m_definition.flags & FLAG(s_list_widget_definition::_horizontal_list_bit)) != 0; }
     bool scrolls_vertically() { return !scrolls_horizontally(); }
-    bool non_interactive() { return (m_definition.flags & 0x80) != 0; }
+    bool non_interactive() { return (m_definition.flags & FLAG(s_list_widget_definition::_non_interactive_bit)) != 0; }
     bool is_submenu() const { return m_is_submenu; }
     void mark_as_submenu(bool is_submenu) { m_is_submenu = is_submenu; }
     bool is_submenu_that_needs_disposal() const { return m_is_submenu_needs_disposal; }

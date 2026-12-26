@@ -156,7 +156,7 @@ public:
     {
         c_simulation_view *view = 0;
         s_simulation_world_view_iterator iterator;
-        iterator_begin(&iterator, 10);
+        iterator_begin(&iterator, FLAG(_simulation_view_type_synchronous_to_remote_authority) | FLAG(_simulation_view_type_distributed_to_remote_authority));
         iterator_next(&iterator, &view);
         return view;
     }

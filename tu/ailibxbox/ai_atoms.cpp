@@ -191,7 +191,8 @@ bool move_direction_start(long actor_index, long object_index, cs_command *comma
     }
     if (actor->unit_index == object_index)
         ai_atoms_actor_path_clear(actor_index);
-    simple_control->simple_control_flags = (simple_control->simple_control_flags & ~12) | (1 << _simple_control_directmovement_bit);
+    simple_control->simple_control_flags = (simple_control->simple_control_flags & ~(FLAG(_simple_control_directmovement_bit) |
+        FLAG(_simple_control_directmovement_update_continuously_bit))) | (1 << _simple_control_directmovement_bit);
     return true;
 }
 
@@ -248,7 +249,7 @@ short move_direction_update(long actor_index, long object_index, cs_command *com
     float distance = dot_product3d(&displacement, &simple_control->directmovement_vector);
     if (distance > command->parameter1)
         result = 0;
-    if (simple_control->simple_control_flags & 8)
+    if (simple_control->simple_control_flags & FLAG(_simple_control_directmovement_update_continuously_bit))
         cs_directmovement_update_facing(actor_index, object_index, simple_control);
     if (!actor->swarm)
     {
@@ -292,7 +293,7 @@ bool move_towards_start(long actor_index, long atom_index, cs_command *command, 
 {
     bool result = false;
     long object_index = command->ref_index;
-    if (object_index != -1 && object_try_and_get_and_verify_type(object_index, 0xffffffff) != 0)
+    if (object_index != -1 && object_try_and_get_and_verify_type(object_index, _object_mask_all) != 0)
     {
         result = true;
         simple_control->object_index = object_index;
@@ -313,7 +314,7 @@ short grenade_update(long actor_index, long object_index, cs_command *command, s
     }
     else if (!motor_animation_busy(object_index))
     {
-        if (::actor_combat_plan_grenade_trajectory(actor_index, script->grenade_throw_trajectory_type, &script->grenade_target, -1, -1, 2))
+        if (::actor_combat_plan_grenade_trajectory(actor_index, script->grenade_throw_trajectory_type, &script->grenade_target, -1, -1, FLAG(_plan_grenade_scripted_bit)))
             script->grenade_throw_started = true;
     }
     return simple_control->pause_timer != 0 ? 2 : 0;
@@ -384,7 +385,7 @@ short vehicle_atom_update(long actor_index, long object_index, cs_command *comma
 {
     short result = 2;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (!(simple_control->simple_control_flags & 0x100) && actor->root_vehicle_index == -1)
+    if (!(simple_control->simple_control_flags & FLAG(_simple_control_executing_behavior)) && actor->root_vehicle_index == -1)
     {
         if (actor->attachment_status == 3 && actor->attached_seat_unit_index != -1 && actor->attached_seat_index_unsigned != 0xffff)
         {
@@ -640,11 +641,11 @@ short behavior_atom_update(long actor_index, long object_index, cs_command *comm
 {
     short result = 2;
     short flags = simple_control->simple_control_flags;
-    if (flags & 0x100)
+    if (flags & FLAG(_simple_control_executing_behavior))
         result = 0;
     else
     {
-        simple_control->simple_control_flags = flags | 0x100;
+        simple_control->simple_control_flags = flags | FLAG(_simple_control_executing_behavior);
         *global_new_behavior = command->atom_modifier;
     }
     return result;
@@ -667,7 +668,7 @@ inline void ai_atoms_formation_setup(long actor_index, short formation, long ai_
 short formation_atom_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
     short result = 2;
-    if (simple_control->simple_control_flags & 0x100)
+    if (simple_control->simple_control_flags & FLAG(_simple_control_executing_behavior))
         result = 0;
     else
     {
@@ -695,7 +696,7 @@ short formation_atom_update(long actor_index, long object_index, cs_command *com
 short deploy_atom_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
     short result = 2;
-    if (simple_control->simple_control_flags & 0x100)
+    if (simple_control->simple_control_flags & FLAG(_simple_control_executing_behavior))
         result = 0;
     else
     {
@@ -987,13 +988,13 @@ short jump_update(long actor_index, long object_index, cs_command *command, s_at
 {
     short result = 2;
     short flags = simple_control->simple_control_flags;
-    if (!(flags & 0x20))
+    if (!(flags & FLAG(_simple_control_jump_bit)))
         result = 0;
     else
     {
         actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
         bool airborne = object_index == actor->unit_index ? actor->in_midair : true;
-        long started = flags & 0x40;
+        long started = flags & FLAG(_simple_control_jump_jumped_bit);
         if (started && airborne)
             simple_control->pause_timer = 0;
         if (simple_control->pause_timer == 0)
@@ -1021,9 +1022,9 @@ short jump_update(long actor_index, long object_index, cs_command *command, s_at
                 actor->order_jump_target_horizontal_vel = simple_control->directmovement_vector.i;
                 actor->order_jump_target_vertical_vel = simple_control->directmovement_vector.j;
                 actor->order_jump_target_pref_index = -1;
-                flags = simple_control->simple_control_flags | 0x40;
+                flags = simple_control->simple_control_flags | FLAG(_simple_control_jump_jumped_bit);
                 simple_control->simple_control_flags = flags;
-                if (!(flags & 0x80))
+                if (!(flags & FLAG(_simple_control_jump_targeted_bit)))
                 {
                     float tick_rate = (float)TLS_GAME_TIME_GLOBALS->tick_rate;
                     float ticks = ai_atoms_jump_delay * tick_rate;
@@ -1075,7 +1076,7 @@ short move_atom_update(long actor_index, long object_index, cs_command *command,
         }
         return result;
     }
-    if ((simple_control->simple_control_flags & 1) == 0)
+    if ((simple_control->simple_control_flags & FLAG(_simple_control_started_path_bit)) == 0)
     {
         result = 2;
         if (actor->pathfinding_timeslice)
@@ -1087,7 +1088,7 @@ short move_atom_update(long actor_index, long object_index, cs_command *command,
                 result = 1;
         }
     }
-    if ((simple_control->simple_control_flags & 1) != 0)
+    if ((simple_control->simple_control_flags & FLAG(_simple_control_started_path_bit)) != 0)
     {
         short mode = datum_get<actor_datum>(actor_data, actor_index)->path_status;
         unsigned char facing = (unsigned char)ai_atoms_move_facing(mode, script);
@@ -1165,8 +1166,9 @@ bool jump_start(long actor_index, long object_index, cs_command *command, s_atom
     bool result = false;
     if (object_index != actor->unit_index || actor->root_vehicle_index == -1)
     {
-        simple_control->simple_control_flags = (simple_control->simple_control_flags & ~0xe0) | 0x20;
-        bool airborne = object_index == actor->unit_index ? (actor->flags & 1) != 0 : ai_atoms_jump_object_airborne(object_index);
+        simple_control->simple_control_flags = (simple_control->simple_control_flags & ~(FLAG(_simple_control_jump_bit) |
+            FLAG(_simple_control_jump_jumped_bit) | FLAG(_simple_control_jump_targeted_bit))) | FLAG(_simple_control_jump_bit);
+        bool airborne = object_index == actor->unit_index ? (actor->flags & FLAG(_actor_control_moving_bit)) != 0 : ai_atoms_jump_object_airborne(object_index);
         simple_control->jump_delay_ticks = airborne
             ? 0
             : (long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * ai_atoms_jump_constant(&ai_atoms_jump_delay_fraction) + 0.5f);
@@ -1273,7 +1275,7 @@ short move_towards_update(long actor_index, long object_index, cs_command *comma
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     long target_index = simple_control->object_index;
     short result = 2;
-    if (object_try_and_get_and_verify_type(target_index, 0xffffffff))
+    if (object_try_and_get_and_verify_type(target_index, _object_mask_all))
     {
         if (!actor->swarm)
         {

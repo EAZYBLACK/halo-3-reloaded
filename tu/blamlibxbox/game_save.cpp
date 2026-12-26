@@ -275,7 +275,7 @@ void game_save_update(void)
                 long unit_index = iterator.get_datum()->unit_index;
                 if (unit_index != NONE)
                 {
-                    object_datum *unit = (object_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+                    object_datum *unit = (object_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
                     if (unit && unit->body_vitality < 1.0f)
                     {
                         unit->body_vitality = 1.0f;

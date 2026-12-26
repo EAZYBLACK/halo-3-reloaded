@@ -54,6 +54,8 @@
 #include "scenario/scenario_light_types.h"
 #include <string.h>
 #include "game/game_engine_runtime_constants.h"
+#include "game/game_engine_base_variant.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 
 
 
@@ -217,10 +219,10 @@ void c_candy_spawner::initialize(long spawned_object_index)
     s_multiplayer_object_properties *properties = candy_object_try_and_get_multiplayer(spawned_object_index);
     object_datum *object = ((object_datum *)object_get_and_verify_type(spawned_object_index, -1));
     flags = 0;
-    set_flag(0, true);
-    set_flag(1, (properties->flags & 64) != 0);
-    set_flag(3, properties->spawn_timer_type.get() == _timer_starts_on_death);
-    set_flag(2, properties->spawn_timer_type.get() == _timer_starts_on_disturbance);
+    set_flag(_initial_spawn_performed_bit, true);
+    set_flag(_unique_spawn_object_bit, (properties->flags & 64) != 0);
+    set_flag(_respawn_timer_starts_on_death_bit, properties->spawn_timer_type.get() == _timer_starts_on_death);
+    set_flag(_respawn_timer_starts_on_disturbance_bit, properties->spawn_timer_type.get() == _timer_starts_on_disturbance);
     map_variant_index = object->map_variant_index;
     m_last_object_spawned_index = spawned_object_index;
     respawn_timer_seconds = 32767;
@@ -315,7 +317,7 @@ bool c_candy_spawner::spawn_object(bool)
                 if (object_type == _object_type_equipment &&
                     game_get_grenade_type_index_from_item_defintion(definition_index) != -1)
                 {
-                    if ((current_game_variant()->variant_flags & 1) == 0)
+                    if ((current_game_variant()->variant_flags & FLAG(c_game_engine_map_override_options::_grenades_on_map_bit)) == 0)
                         definition_index = -1;
                 }
             }
@@ -345,7 +347,7 @@ bool c_candy_spawner::spawn_object(bool)
                 for (long i = 0; i < count; i++)
                 {
                     unit_datum *object =
-                        (unit_datum *)((object_datum *)object_get_and_verify_type(object_indices[i], 8195));
+                        (unit_datum *)((object_datum *)object_get_and_verify_type(object_indices[i], _object_mask_unit));
                     if (object->unit.time_of_death == -1)
                     {
                         clear = false;
@@ -446,7 +448,7 @@ void c_multiplayer_candy_monitor_manager::dispose_from_old_round()
 {
     if (game_simulation::game_is_authoritative())
     {
-        bool reset = (current_game_variant()->flags & 4) != 0;
+        bool reset = (current_game_variant()->flags & FLAG(c_game_engine_miscellaneous_options::_round_reset_map_bit)) != 0;
         if (reset)
         {
             for (long i = 0; i < 512; i++)
@@ -936,7 +938,7 @@ bool game_engine_player_is_nearby(const real_point3d *point, float radius)
     while (iterator.next()) {
         player_datum *player = (player_datum *)iterator.datum;
         if (player->unit_index != -1) {
-            object_datum *unit = ((object_datum *)object_get_and_verify_type(player->unit_index, 8195));
+            object_datum *unit = ((object_datum *)object_get_and_verify_type(player->unit_index, _object_mask_unit));
             float dz = 0.0f, dx = 0.0f, dy = 0.0f;
             real_point3d *position = &unit->bounding_sphere_center;
             dx = point->x - position->x;
@@ -959,7 +961,7 @@ bool game_engine_any_player_nearby_and_looking_at_sphere(const real_point3d *poi
     while (iterator.next()) {
         player_datum *player = (player_datum *)iterator.datum;
         if (player->unit_index != -1) {
-            object_datum *unit = ((object_datum *)object_get_and_verify_type(player->unit_index, 8195));
+            object_datum *unit = ((object_datum *)object_get_and_verify_type(player->unit_index, _object_mask_unit));
             if (distance_squared3d(&unit->bounding_sphere_center, point) < 64.0f &&
                 game_engine_player_is_looking_at_sphere(iterator.iterator.index, point, radius)) {
                 result = true;
@@ -988,7 +990,7 @@ bool game_engine_player_is_looking_at_sphere(long player_index, const real_point
 // @address 0x286908 ?game_engine_vehicle_has_passengers@@YA_NJ@Z
 bool game_engine_vehicle_has_passengers(long vehicle_index)
 {
-    object_datum *vehicle = ((object_datum *)object_get_and_verify_type(vehicle_index, 2));
+    object_datum *vehicle = ((object_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle));
     unit_definition *definition = (unit_definition *)tag_get('vehi', vehicle->definition_index);
     long seat;
     for (seat = 0; seat < definition->seats.count(); ++seat) {
@@ -1125,7 +1127,7 @@ extern "C" void game_engine_sandbox_process_early_mover_attachment(long object_i
         matrix4x3_inverse_transform_vector(&matrix, &forward, &entry.forward);
         matrix4x3_inverse_transform_vector(&matrix, &up, &entry.up);
         entry.spawn_attached_to = parent->object_identifier;
-        unsigned short flags = entry.flags.m_storage | 0x100;
+        unsigned short flags = entry.flags.m_storage | FLAG(_map_variant_spawns_attached);
         entry.position.x = offset.i;
         entry.position.y = offset.j;
         entry.position.z = offset.k;
@@ -1134,13 +1136,13 @@ extern "C" void game_engine_sandbox_process_early_mover_attachment(long object_i
             if ((unsigned char)object->parent_node_index != 0xff)
                 object_detach(object_index);
             object_attach_to_node(attach, object_index, 0);
-            entry.flags.m_storage = flags | 0x200;
+            entry.flags.m_storage = flags | FLAG(_map_variant_hard_attachment);
             unsigned long *f4 = &object->object_flags;
             *f4 |= FLAG(_object_created_with_parent_bit);
-            ::simulation_action_object_update(object_index, 0x800);
+            ::simulation_action_object_update(object_index, FLAG(_simulation_object_update_parent_bit));
         }
         ((s_game_engine_globals *)tls_game_engine_globals())->runtime_map_variant.set_variant_object_datum(object->map_variant_index, &entry, true);
-        simulation_action_game_map_variant_update_internal(object->map_variant_index, 2, false);
+        simulation_action_game_map_variant_update_internal(object->map_variant_index, FLAG(_simulation_map_variant_update_object_indices), false);
     }
 }
 

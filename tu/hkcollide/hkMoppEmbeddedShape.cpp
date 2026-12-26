@@ -313,7 +313,7 @@ unsigned int phys_bvh_embedded_shape::query_aabb(const phys_aabb &aabb, unsigned
     phys_array<unsigned int> hit_keys;
     hit_keys.m_data = hits;
     hit_keys.m_size = 0;
-    hit_keys.m_capacity_and_flags = max_num_keys | (int)0x80000000;
+    hit_keys.m_capacity_and_flags = max_num_keys | (int)PHYS_ARRAY_DONT_DEALLOCATE_FLAG;
     obb_vm.query_aabb(aligned_code, new_aabb, (phys_array<phys_bvh_primitive_info> *)&hit_keys);
     unsigned int bvh_hit_count = obb_vm.get_hit_count();
     return bvh_hit_count;

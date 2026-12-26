@@ -123,9 +123,9 @@ e_collection_shape c_visibility_collection::prepare_collection_for_build(long fl
         scenario_location_from_point(&location, sphere_center);
         this->m_input->cluster_reference = location.cluster_reference;
     }
-    if (this->m_input->collection_type == _visibility_collection_type_camera && (this->m_input->flags & 64))
+    if (this->m_input->collection_type == _visibility_collection_type_camera && (this->m_input->flags & FLAG(_visibility_collection_use_pvs_visibility)))
         this->m_input->collection_shape = _visibility_collection_shape_pvs;
-    else if (projection_count == 0 || (sphere_radius < 3.0f && !(this->m_input->flags & 128)))
+    else if (projection_count == 0 || (sphere_radius < 3.0f && !(this->m_input->flags & FLAG(_visibility_collection_force_frustum_visibility))))
         this->m_input->collection_shape = _visibility_collection_shape_sphere;
     else
         this->m_input->collection_shape = _visibility_collection_shape_projections;
@@ -224,7 +224,7 @@ bool c_visibility_collection::postprocess_filter_isolate_shadowing_object(long o
                  c_visible_items::m_items.root_objects.list_iterator_new(&iterator, c_visible_items::get_root_objects_starting_index());
             root; root = c_visible_items::m_items.root_objects.list_iterator_next(&iterator))
         {
-            if ((root->flags & 8) && root->visibility_object_index_count > 0)
+            if ((root->flags & FLAG(_visible_item_subparts_visible_bit)) && root->visibility_object_index_count > 0)
             {
                 s_visible_object_render_visibility &visibility = c_visible_items::m_items.objects[root->first_visibility_object_index];
                 if (visibility.object_index == object_index)

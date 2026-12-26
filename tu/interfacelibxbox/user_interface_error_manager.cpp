@@ -80,8 +80,8 @@ void c_gui_queued_error::set(s_gui_alert_description *alert_description, const w
     this->m_title_string = alert_description->title_string;
     this->m_message_string = alert_description->message_string;
     this->controller_index = controller_index;
-    this->m_allow_auto_dismissal = (alert_description->flags & 1) != 0;
-    this->uses_spinner = (alert_description->flags & 2) != 0;
+    this->m_allow_auto_dismissal = (alert_description->flags & FLAG(s_gui_alert_description::_gui_alert_description_flag_allow_auto_dismissal)) != 0;
+    this->uses_spinner = (alert_description->flags & FLAG(s_gui_alert_description::_gui_alert_description_flag_show_spinner)) != 0;
     this->custom_title.set(custom_title_text ? custom_title_text : L"");
     this->custom_message.set(custom_message_text ? custom_message_text : L"");
     this->valid = true;

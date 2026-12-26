@@ -371,7 +371,7 @@ extern "C" e_async_completion font_load_callback(s_async_task *in_task)
     if (!file->file_open)
     {
         unsigned long error;
-        if (file_open(&file->file_reference, 1, &error))
+        if (file_open(&file->file_reference, FLAG(_permission_read_bit), &error))
             file->file_open = true;
         else
         {

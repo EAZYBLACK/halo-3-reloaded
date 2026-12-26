@@ -33,7 +33,7 @@ public:
     __forceinline void start_invisible_crouched_uber_melee(long offset)
     {
         m_exit_invisible_crouched_uber_melee_offset = offset;
-        m_flags.set_unsafe(m_flags.get_unsafe() | (1 << 5));
+        m_flags.set_unsafe(m_flags.get_unsafe() | (1 << _invisible_crouched_uber_melee_physics_initialized_bit));
     }
     __forceinline void decrement_invisible_crouched_uber_melee_offset()
     {
@@ -57,9 +57,9 @@ public:
         m_melee_ticks_until_attack = count;
         m_initial_aiming_vector = *position;
         m_initial_velocity = *velocity;
-        set_flag(0, uber_dash);
-        set_flag(1, multiplayer_dash);
-        set_flag(4, invisible_crouched_uber_melee);
+        set_flag(_uber_dash_bit, uber_dash);
+        set_flag(_multiplayer_dash_bit, multiplayer_dash);
+        set_flag(_invisible_crouched_uber_melee_bit, invisible_crouched_uber_melee);
         set_flag(8, true);
     }
     __forceinline void exit_invisible_crouched_uber_melee(long final_offset)

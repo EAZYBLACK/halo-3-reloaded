@@ -7,6 +7,7 @@
 #include "sound/sound_xaudio_xenon.h"
 #include "sound/sound_permutation_chunk.h"
 #include "sound/sound_manager_runtime_types.h"
+#include "cseries/cseries.h"
 
 
 class c_platform_source_packet_controller
@@ -104,10 +105,10 @@ public:
 
     __forceinline bool is_playing() const
     {
-        return (flags & 1) != 0;
+        return (flags & FLAG(_platform_sound_source_suppress_default_output_bit)) != 0;
     }
 
-    __forceinline bool no_more_packets() const { return flags_test_inline(3); }
+    __forceinline bool no_more_packets() const { return flags_test_inline(_platform_sound_source_bypass_global_effects_bit); }
 
     __forceinline void flush()
     {

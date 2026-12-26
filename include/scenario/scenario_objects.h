@@ -93,6 +93,18 @@ struct s_scenario_crate : s_scenario_object_datum
     c_typed_tag_block<s_scenario_object_reference> pathfinding_object_indices;
 };
 
+// bits of s_scenario_machine::flags
+enum
+{
+    _scenario_machine_does_not_operate_automatically_bit = 0,
+    _scenario_machine_one_sided_bit,
+    _scenario_machine_never_appears_locked_bit,
+    _scenario_machine_opened_by_melee_attack_bit,
+    _scenario_machine_one_sided_for_player_bit,
+    _scenario_machine_does_not_close_automatically_bit,
+    _scenario_machine_ignores_player_bit
+};
+
 // device_machines.cpp reads the machine flags at +0x5c and the pathfinding policy at +0x6c.
 struct s_scenario_machine : s_scenario_object_datum
 {

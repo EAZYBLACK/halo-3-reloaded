@@ -470,13 +470,13 @@ extern "C" bool actor_persistent_override_get_movement(long actor_index, real_ve
 {
     actor_datum *a = datum_get<actor_datum>(actor_data, actor_index);
     bool result = false;
-    if (a->flags & 32) {
+    if (a->flags & FLAG(_actor_control_persistent_movement_override_valid_bit)) {
         result = true;
         if (actor_moving_plane_distance(&a->persistent_movement.plane, &a->position.body_position) > a->persistent_movement.persistent_movement_distance)
             result = false;
         else if (a->persistent_movement.persistent_movement_ticks == 0)
             result = false;
-        else if (a->flags & 8)
+        else if (a->flags & FLAG(_actor_control_stuck_bit))
             result = false;
         else {
             *override_direction = a->persistent_movement.plane.normal;
@@ -1238,7 +1238,7 @@ bool c_destination_orders::to_raw(long actor_index, c_path_destination *raw, e_p
         long character_index = actor->character_index;
         character_general_properties *general = character_definition_general_properties_get(character_index);
         character_movement_properties *movement = character_definition_movement_properties_get(character_index);
-        if (general != 0 && (general->flags & 2) == 0 && movement != 0 && (movement->flags & 0x200) != 0)
+        if (general != 0 && (general->flags & FLAG(_character_general_flying_bit)) == 0 && movement != 0 && (movement->flags & FLAG(_character_movement_has_flying_mode)) != 0)
             path_mode = 1;
     }
     switch (m_destination_type)
@@ -1263,15 +1263,15 @@ bool c_destination_orders::to_raw(long actor_index, c_path_destination *raw, e_p
                 if (m_flags.test(_destination_air_bit))
                 {
                     sector.clear();
-                    if ((move_props->flags & 0x200) != 0)
+                    if ((move_props->flags & FLAG(_character_movement_has_flying_mode)) != 0)
                         path_mode = 1;
                 }
                 else if (m_flags.test(_destination_perch_bit))
                 {
-                    if ((move_props->flags & 0x40) != 0 || (move_props->flags & 0x80) != 0)
+                    if ((move_props->flags & FLAG(_character_movement_perch)) != 0 || (move_props->flags & FLAG(_character_movement_climb)) != 0)
                     {
                         result = true;
-                        if ((move_props->flags & 0x200) != 0)
+                        if ((move_props->flags & FLAG(_character_movement_has_flying_mode)) != 0)
                             path_mode = 1;
                     }
                     else
@@ -1572,7 +1572,7 @@ bool actor_special_movement_new(long actor_index, special_movement *special)
     {
         if (movement != 0)
         {
-            if ((movement->flags & 0x20) != 0)
+            if ((movement->flags & FLAG(_character_movement_allow_boosted_jump)) != 0)
                 special->jump_infinite = true;
             else
             {
@@ -1617,7 +1617,7 @@ static __forceinline void actor_move_halt_orders_construct(c_destination_orders 
 bool actor_move_halt(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->vehicle_driver_type == 4 && (actor->flags & 1))
+    if (actor->vehicle_driver_type == 4 && (actor->flags & FLAG(_actor_control_moving_bit)))
     {
         c_destination_orders orders;
         actor_move_halt_orders_construct(&orders);
@@ -1820,7 +1820,7 @@ void actor_movement_update_posing(long actor_index)
     character_idle_properties *idle = character_definition_idle_multi_properties_get(actor_index);
     if (!actor->swarm && idle) {
         long flags = actor->flags;
-        if (flags & 0x80) {
+        if (flags & FLAG(_actor_control_allow_poses_bit)) {
             int mode, state;
             if (::motor_animation_get_mode_and_state(actor->unit_index, (long *)(&mode), (long *)(&state)))
                 in_pose = state == 99;
@@ -1841,7 +1841,7 @@ void actor_movement_update_posing(long actor_index)
         else if (actor->moving_crouch || actor->stationary_crouch)
             posing = false;
         else {
-            bool moving = (flags & 1) || (flags & 0x8000000);
+            bool moving = (flags & FLAG(_actor_control_moving_bit)) || (flags & FLAG(_actor_control_intend_to_move_bit));
             bool can_pose;
             if (actor->combat_status <= 1)
                 can_pose = in_pose || !moving;
@@ -1851,7 +1851,7 @@ void actor_movement_update_posing(long actor_index)
         }
         if (in_pose && !posing) {
             action_interrupt_inline(actor->unit_index, _action_ai_impulse);
-        } else if (!(flags & 0x80) && posing) {
+        } else if (!(flags & FLAG(_actor_control_allow_poses_bit)) && posing) {
             actor->pose_timer = game_seconds_to_ticks_round(
                 _real_random_range(TLS_RANDOM_SEED, NULL, NULL, 0, idle->min_pose_delay_time, idle->max_pose_delay_time));
         }
@@ -1982,9 +1982,9 @@ void actor_move_update(long actor_index)
     short iteration = 0;
     long result = 2;
     actor_look_affect_movement(actor_index);
-    actor->flags = (actor->flags & ~0x600) | (_rotl(1, 9) & 0x600);
+    actor->flags = (actor->flags & ~(FLAG(_actor_control_free_facing_vector_bit) | FLAG(_actor_control_face_exactly_bit))) | (_rotl(1, 9) & 0x600);
     actor->desired_facing_vector = actor->facing_vector;
-    if ((actor->flags & 0x20) != 0)
+    if ((actor->flags & FLAG(_actor_control_persistent_movement_override_valid_bit)) != 0)
     {
         union { real_point3d point; real_vector3d vector; } movement;
         if (actor_persistent_override_get_movement(actor_index, &movement.vector))
@@ -1995,7 +1995,7 @@ void actor_move_update(long actor_index)
     }
     if (actor->override_movement_direction != 0)
     {
-        actor->flags = (actor->flags & ~0x201) | 1;
+        actor->flags = (actor->flags & ~(FLAG(_actor_control_moving_bit) | FLAG(_actor_control_free_facing_vector_bit))) | FLAG(_actor_control_moving_bit);
         actor->moving_towards_vector = actor->override_movement_direction_vector;
     }
     short timer = actor->move_freeze_ticks;
@@ -2016,7 +2016,7 @@ void actor_move_update(long actor_index)
             object_datum *weapon = (object_datum *)(datum_get<s_object_header>(object_header_data, weapon_index)->object);
             character_weapon_properties *properties = character_weapon_properties_get(
                 datum_get<actor_datum>(actor_data, actor_index)->character_index, weapon->definition_index);
-            if (properties != 0 && (properties->flags & 1) != 0 && actor->fire_state == 2)
+            if (properties != 0 && (properties->flags & FLAG(_character_weapon_burst_inhibits_movement_bit)) != 0 && actor->fire_state == 2)
                 actor->flags &= ~FLAG(_actor_control_moving_bit);
         }
     }
@@ -2031,8 +2031,8 @@ void actor_move_update(long actor_index)
         }
     }
     long flags = actor->flags;
-    if ((flags & 1) != 0 || (flags & 0x8000000) != 0)
-        actor->flags = flags | 0x8000000;
+    if ((flags & FLAG(_actor_control_moving_bit)) != 0 || (flags & FLAG(_actor_control_intend_to_move_bit)) != 0)
+        actor->flags = flags | FLAG(_actor_control_intend_to_move_bit);
     actor_player_update_combat_movement(actor_index);
     do
     {
@@ -2099,7 +2099,7 @@ void actor_move_update(long actor_index)
     } while (actor->override_movement_direction == 0 && result == 1 && actor_advance_path(actor_index));
     if (result == 1)
         actor->flags &= ~FLAG(_actor_control_moving_bit);
-    if ((actor->flags & 1) != 0 && result != 2)
+    if ((actor->flags & FLAG(_actor_control_moving_bit)) != 0 && result != 2)
     {
         real_vector3d delta;
         if (magnitude_squared3d(vector_from_points3d(&actor->position.body_position, &actor->stuck_point, &delta)) < 0.0009f)
@@ -2132,15 +2132,15 @@ void actor_move_update(long actor_index)
         actor->stuck_point = actor->position.body_position;
         actor->stuck_ticks = 0;
     }
-    if ((actor->flags & 1) != 0 || result != 0)
+    if ((actor->flags & FLAG(_actor_control_moving_bit)) != 0 || result != 0)
         actor->flags &= ~FLAG(_actor_control_intend_to_move_bit);
-    if ((actor->flags & 1) != 0)
+    if ((actor->flags & FLAG(_actor_control_moving_bit)) != 0)
         actor->flags &= ~FLAG(_actor_control_free_facing_vector_bit);
     character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
     bool crouch = false;
-    if ((movement == 0 || (movement->flags & 0x400) == 0) && actor->passenger == 0)
+    if ((movement == 0 || (movement->flags & FLAG(_character_movement_disallow_crouch)) == 0) && actor->passenger == 0)
     {
-        if (actor_move_update_actor_get(actor_index)->path.valid != 0 && (actor->flags & 1) != 0)
+        if (actor_move_update_actor_get(actor_index)->path.valid != 0 && (actor->flags & FLAG(_actor_control_moving_bit)) != 0)
             crouch = actor->moving_crouch;
         else
             crouch = actor->stationary_crouch;
@@ -2206,7 +2206,7 @@ long actor_get_movement_type(long actor_index)
         actor->not_sleeping_ticks = 0;
     else if (movement != 145)
         return movement;
-    else if ((actor->flags & 1) == 0 &&
+    else if ((actor->flags & FLAG(_actor_control_moving_bit)) == 0 &&
         (game_globals->options.game_mode != 1 || (actor->team_index != 1 && game_team_is_enemy((e_game_team)actor->team_index, _campaign_team_player))))
         movement = 138;
     return movement;
@@ -2995,7 +2995,7 @@ static __forceinline void actor_moving_jump_set_persistent_movement_override(
     persistent->offset = dot_product3d(point, &persistent->direction);
     actor->persistent_movement.persistent_movement_distance = distance;
     actor->persistent_movement.persistent_movement_ticks = ticks;
-    actor->flags = (actor->flags & ~0x8) | 0x20;
+    actor->flags = (actor->flags & ~FLAG(_actor_control_stuck_bit)) | FLAG(_actor_control_persistent_movement_override_valid_bit);
 }
 
 // match: 0x531380: datum_get<actor_datum> for the jumping actor swaps the operands of the datum address add.
@@ -3392,7 +3392,7 @@ bool actor_move_find_evasion_direction(long actor_index, real_vector3d *target_v
     {
         evade_direction = 0;
         direction_count = 2;
-        if ((long)(evading_actor->flags & 1))
+        if ((long)(evading_actor->flags & FLAG(_actor_control_moving_bit)))
         {
             real_vector3d side;
             cross_product3d(up, alignment_vector, &side);

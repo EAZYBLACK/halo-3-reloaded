@@ -155,6 +155,7 @@ typedef char game_state_cache_hash_offset[
 
 #include "saved_games/game_state_header_types.h"
 #include "game/game_state_procs_types.h"
+#include "game/game_skull_types.h"
 // 0x19b970
 
 extern "C" {
@@ -465,7 +466,7 @@ void game_state_save()
     game_state_globals.last_time = game_time_globals->time;
     game_state_globals.pending = game_state_globals.active;
     game_state_globals.index = (game_state_globals.index + 1) % game_state_globals.size;
-    game_state_call_before_save_procs(0x200);
+    game_state_call_before_save_procs(FLAG(_defer_writing_signature_bit));
     if (g_game_state_async_file_state.storage_mode != 1)
     {
         game_state_write_to_file(game_state_globals.index);
@@ -479,7 +480,7 @@ void game_state_save()
         game_state_security_write_signature(0, g_game_state_async_file_state.memory_save_address);
         g_game_state_async_file_state.memory_save_valid = true;
     }
-    game_state_call_after_save_procs(0x200);
+    game_state_call_after_save_procs(FLAG(_defer_writing_signature_bit));
     game_state_globals.active = true;
     memcpy(&game_state_globals.headers[game_state_globals.index], game_state_globals.current_state, sizeof(game_state_globals.headers[0]));
     if (g_game_state_async_file_state.storage_mode == 1)
@@ -505,7 +506,7 @@ void game_state_save()
 void game_state_prepare_for_revert()
 {
     if (!game_is_cooperative()
-        && (tls_game_globals()->options.campaign_active_primary_skulls & 1u) != 0
+        && (tls_game_globals()->options.campaign_active_primary_skulls & FLAG(_campaign_skull_primary_iron)) != 0
         && game_state_should_autosave_checkpoint())
     {
         game_state_delete_campaign_session_autosave(&tls_game_globals()->options);
@@ -572,7 +573,7 @@ no_simulation:
     file_create_parent_directories_if_not_present(reference);
     if (!file_exists(reference))
         file_create(reference);
-    if (file_open(reference, 2, &error))
+    if (file_open(reference, FLAG(_permission_write_bit), &error))
     {
         success = file_write(reference, k_game_state_file_size, buffer);
         file_close(reference);
@@ -1475,7 +1476,7 @@ void game_state_revert(unsigned long flags)
         if (game_state_header_valid(&header)
             && game_state_header_prepare_to_load(&header, true, false, 0)
             && game_state_header_matches(game_state_current_header(), &header)) {
-            unsigned long base = (flags & 1) << 4;
+            unsigned long base = (flags & FLAG(_game_state_revert_by_scripting_bit)) << 4;
             unsigned long load_flags = base | 32;
             bool second = ((flags >> _game_state_revert_keep_playing_cinematic_outros_bit) & 1) != 0;
             if (!second)
@@ -1705,14 +1706,14 @@ void game_state_try_and_load_from_persistent_storage(e_controller_index controll
 #endif
                 && game_state_security_verify_signature_internal((game_state_header *)buffer, false))
             {
-                game_state_call_before_load_procs(0x404);
+                game_state_call_before_load_procs(FLAG(_rebuild_players_bit) | FLAG(_disable_campaign_metagame_bit));
                 memcpy(game_state_globals.game_state_buffer, buffer, k_game_state_file_size);
                 restricted_region_handle_gamestate_load();
 #if !defined(_XBOX) || defined(__clang__)
                 if (solo)
                     game_state_move_solo_save_to_player(&local_player);
 #endif
-                game_state_call_after_load_procs(0x404);
+                game_state_call_after_load_procs(FLAG(_rebuild_players_bit) | FLAG(_disable_campaign_metagame_bit));
                 loaded = true;
             }
 #if !defined(_XBOX) || defined(__clang__)
@@ -1769,7 +1770,7 @@ extern "C" void main_game_change_update()
         bool metagame_blocks_change = false;
         if (g_campaign_metagame_runtime_globals != 0) {
             long flags = g_campaign_metagame_runtime_globals->flags;
-            if ((flags & 2) != 0)
+            if ((flags & FLAG(s_campaign_metagame_runtime_globals::_initialized_bit)) != 0)
                 metagame_blocks_change = ((unsigned long)flags >> s_campaign_metagame_runtime_globals::_postgame_in_progress_bit) & 1;
         }
         if (metagame_blocks_change == 0) {

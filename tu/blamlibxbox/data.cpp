@@ -55,7 +55,7 @@ void datum_delete(s_data_array *data, datum_index index)
     // an unsigned short) its word index takes srawi.
     int absolute_index = index & 0xffff;
     short *datum = (short *)(data->data + data->size * absolute_index);
-    if (flag_test(data->flags, 3))
+    if (flag_test(data->flags, _data_array_verify_data_pattern_bit))
         memset(datum, 0xba, data->size);
     BIT_VECTOR_CLEAR((unsigned int *)data->in_use_bit_vector, absolute_index);
     *datum = 0;
@@ -266,7 +266,7 @@ void data_connect(s_data_array *data, long maximum_count, void *datums)
     {
         short *datum = (short *)(data->data + i * data->size);
         bool in_use = *datum != 0;
-        if (flag_test(data->flags, 3) && !in_use)
+        if (flag_test(data->flags, _data_array_verify_data_pattern_bit) && !in_use)
         {
             memset(datum, 0xba, data->size);
             *datum = 0;
@@ -295,7 +295,7 @@ void data_delete_all(s_data_array *data)
     data->next_identifier |= 0x8000;
     data->isolated_next_identifier = (short)~data->next_identifier;
     data->isolated_next_identifier |= 0x8000U;
-    if (flag_test(data->flags, 3))
+    if (flag_test(data->flags, _data_array_verify_data_pattern_bit))
         memset(data->data, 0xba, data->size * data->maximum_count);
     for (long index = 0; index < data->maximum_count; ++index)
         *(short *)(data->data + index * data->size) = 0;

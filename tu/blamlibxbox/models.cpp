@@ -167,7 +167,7 @@ void model_select_initial_permutation(long model_index, long variant_index, char
             for (long permutation_index = 0; permutation_index < region->permutations.count; ++permutation_index) {
                 s_model_permutation *permutation = (s_model_permutation *)tag_block_get_element_with_size(
                     &region->permutations, permutation_index, sizeof(s_model_permutation));
-                if ((permutation->flags & 1) == 0) {
+                if ((permutation->flags & FLAG(_model_permutation_cannot_be_chosen_randomly_bit)) == 0) {
                     models_initialize_permutation_possibility(permutation_index, &possibilities[possibility_count]);
                     ++possibility_count;
                 }

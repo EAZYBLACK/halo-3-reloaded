@@ -95,20 +95,20 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
     float minimum_alignment = 0.5f;
     short hint_type = -1;
     short type = -1;
-    if (flag_test((unsigned long)*obstacle_flags, 3L))
+    if (flag_test((unsigned long)*obstacle_flags, (long)_obstacle_vaultable_bit))
         type = 3;
-    else if (flag_test((unsigned long)*obstacle_flags, 5L))
+    else if (flag_test((unsigned long)*obstacle_flags, (long)_obstacle_hoistable_bit))
         type = 5;
     switch (type) {
     case 3:
-        if (movement->movement_hint_flags & 0x3) {
+        if (movement->movement_hint_flags & (FLAG(_movement_hint_vault_step_bit) | FLAG(_movement_hint_vault_crouch_bit))) {
             minimum_alignment = 0.95f;
             hint_type = 3;
             can_jump = true;
         }
         break;
     case 5:
-        if (movement->movement_hint_flags & 0x1800) {
+        if (movement->movement_hint_flags & (FLAG(_movement_hint_hoist_crouch_bit) | FLAG(_movement_hint_hoist_stand_bit))) {
             minimum_alignment = 0.8660254f;
             hint_type = 5;
         }
@@ -207,7 +207,7 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                             *desired_facing_vector = direction;
                             *desired_throttle = *global_zero_vector3d;
                             actor->flags &= ~FLAG(_actor_control_moving_bit);
-                            actor->flags = (actor->flags & ~0x600) | 0x400;
+                            actor->flags = (actor->flags & ~(FLAG(_actor_control_free_facing_vector_bit) | FLAG(_actor_control_face_exactly_bit))) | FLAG(_actor_control_face_exactly_bit);
                         }
                         handled = true;
                     } else {

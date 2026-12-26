@@ -186,11 +186,11 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                     if (matchmaking_row)
                         experience_bitmap_0->m_definition.flags |= FLAG(s_bitmap_widget_definition::_render_as_au2_playlist_rating);
                     else
-                        experience_bitmap_0->m_definition.flags &= ~0x400;
+                        experience_bitmap_0->m_definition.flags &= ~FLAG(s_bitmap_widget_definition::_render_as_au2_playlist_rating);
                     if (matchmaking_row)
-                        experience_bitmap_1->m_definition.flags |= 0x400;
+                        experience_bitmap_1->m_definition.flags |= FLAG(s_bitmap_widget_definition::_render_as_au2_playlist_rating);
                     else
-                        experience_bitmap_1->m_definition.flags &= ~0x400;
+                        experience_bitmap_1->m_definition.flags &= ~FLAG(s_bitmap_widget_definition::_render_as_au2_playlist_rating);
                 }
 
                 player_bitmap_2->set_visible(player_present);
@@ -201,11 +201,11 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                     if (matchmaking_row)
                         player_bitmap_2->m_definition.flags |= FLAG(s_bitmap_widget_definition::_render_as_au2_rank_tray);
                     else
-                        player_bitmap_2->m_definition.flags &= ~0x800;
+                        player_bitmap_2->m_definition.flags &= ~FLAG(s_bitmap_widget_definition::_render_as_au2_rank_tray);
                     if (matchmaking_row)
-                        player_bitmap_3->m_definition.flags |= 0x800;
+                        player_bitmap_3->m_definition.flags |= FLAG(s_bitmap_widget_definition::_render_as_au2_rank_tray);
                     else
-                        player_bitmap_3->m_definition.flags &= ~0x800;
+                        player_bitmap_3->m_definition.flags &= ~FLAG(s_bitmap_widget_definition::_render_as_au2_rank_tray);
                 }
 
                 if (voice == 2)

@@ -172,7 +172,7 @@ void structure_bsp_compute_cluster_active_pvs(s_cluster_reference cluster_refere
                             unsigned long mask = 1 << (portal_index & 31);
                             if (!(visited.words[bsp_word_offset + word] & mask)) {
                                 cluster_portal *portal = &((cluster_portal *)bsp->cluster_portals.address)[portal_index];
-                                if ((portal->flags & 4) && structure_bsp_definitions_portal_active(bsp_index, portal_index)) {
+                                if ((portal->flags & FLAG(_cluster_portal_door_bit)) && structure_bsp_definitions_portal_active(bsp_index, portal_index)) {
                                     s_cluster_reference front, back;
                                     front.bsp_index = (signed char)bsp_index;
                                     front.cluster_index = (unsigned char)portal->cluster_indices[0];

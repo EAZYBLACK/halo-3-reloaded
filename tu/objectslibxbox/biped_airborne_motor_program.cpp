@@ -114,7 +114,7 @@ bool biped_airborne_activate(long biped_index)
     biped = biped_airborne_object_get(biped_index);
     c_motor_task *task = (c_motor_task *)biped_airborne_block_get(biped_index, &biped->unit.motor_tasks);
     if (biped_airborne_task_valid(task) && (task->action == _action_hard_ping || task->action == _action_ai_impulse))
-        motor_task_interrupt(biped_index, 1, 0);
+        motor_task_interrupt(biped_index, _motor_resource_mask_state, 0);
     return true;
 }
 
@@ -237,7 +237,7 @@ bool biped_airborne_update(long biped_index, s_animation_control_data *animation
             settings.interpolation_time = 0.13333334f;
         if (control.state_desired == 988)
             settings.state.m_playback_ratio = motor->current_arc_position;
-        result = (0 != motor_task_execute_state_change_settings(biped_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
+        result = (0 != motor_task_execute_state_change_settings(biped_index, _motor_task_default, _action_none, &settings, _motor_resource_mask_state, control.state_is_urgent)) | result;
     }
     return result;
 }
@@ -358,7 +358,7 @@ void biped_airborne_update_moving(long biped_index, s_animation_control_data *an
         animation_control_data->state_desired = 77;
     else
         animation_control_data->state_desired = 31;
-    if ((physics_output->flags & 4) != 0 && unit->biped.physics.m_mode == 6)
+    if ((physics_output->flags & FLAG(s_character_physics_update_output_datum::_mode_failed_bit)) != 0 && unit->biped.physics.m_mode == 6)
     {
         bool enter = true;
         s_action_state *action_state = (s_action_state *)((char *)unit + unit->unit.action_offset);

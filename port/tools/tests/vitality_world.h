@@ -37,6 +37,7 @@ struct character_vitality_properties {
 };
 character_vitality_properties *character_definition_vitality_properties_get(long) { assert(false); return nullptr; }
 struct c_game_variant { unsigned variant_flags, social_options_flags; };
+struct c_game_engine_social_options { enum { _friendly_fire_enabled_bit }; };
 struct game_options {
     int game_mode, game_simulation, campaign_difficulty, determinism_version;
     unsigned campaign_active_primary_skulls;

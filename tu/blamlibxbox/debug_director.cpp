@@ -118,7 +118,7 @@ void c_debug_director::update(float dt)
             {
                 collision_result collision;
                 test_flags.collision_flags = _collision_test_for_vehicles_flags.collision_flags;
-                test_flags.object_flags = _collision_test_for_vehicles_flags.object_flags | 2;
+                test_flags.object_flags = _collision_test_for_vehicles_flags.object_flags | FLAG(_collision_test_objects_first_type_bit);
                 direction.i = g_observer_globals->observers[m_user_index].result.forward.i * 100.0f;
                 direction.j = g_observer_globals->observers[m_user_index].result.forward.j * 100.0f;
                 direction.k = g_observer_globals->observers[m_user_index].result.forward.k * 100.0f;

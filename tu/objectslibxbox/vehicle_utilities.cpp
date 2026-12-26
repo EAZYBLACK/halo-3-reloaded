@@ -70,7 +70,7 @@ extern "C" unsigned char vehicle_update_boost(long vehicle_index, unsigned char 
     unsigned char result;
     unsigned char bit;
     unsigned char rising;
-    if (force_boost_control || (object->unit.control_flags & 0x800))
+    if (force_boost_control || (object->unit.control_flags & FLAG(_unit_control_boost_bit)))
         active = 1;
     else
         active = 0;
@@ -80,7 +80,7 @@ extern "C" unsigned char vehicle_update_boost(long vehicle_index, unsigned char 
     if (bit != 0 && (active || object->unit.boost_time > 0.0f)) {
         rising = object->unit.boost_time > object->unit.boost_dead_time;
         if (rising != 0) {
-            ((volatile unsigned short &)object->vehicle.flags) = ((volatile unsigned short &)object->vehicle.flags) | 16;
+            ((volatile unsigned short &)object->vehicle.flags) = ((volatile unsigned short &)object->vehicle.flags) | FLAG(_vehicle_control_boost_bit);
         } else {
             ((volatile unsigned short &)object->vehicle.flags) = ((volatile unsigned short &)object->vehicle.flags) & ~FLAG(_vehicle_control_boost_bit);
         }
@@ -124,7 +124,7 @@ float vehicle_update_control_classic(long vehicle_index, const real_vector3d *fo
     else
         stopped = false;
     float steering_angle = 0.0f;
-    vehicle->vehicle.m_flags.set(_vehicle_control_jump_bit, (vehicle->unit.control_flags & 2) != 0);
+    vehicle->vehicle.m_flags.set(_vehicle_control_jump_bit, (vehicle->unit.control_flags & FLAG(_unit_control_jump_bit)) != 0);
 
     real_vector3d left;
     cross_product3d(up, forward, &left);
@@ -167,7 +167,7 @@ float vehicle_update_control_classic(long vehicle_index, const real_vector3d *fo
 
 void vehicle_try_to_join_local_physics(long vehicle_index, const s_havok_vehicle_physics_instance *instance)
 {
-    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     long local_physics_object_index = object_local_physics_object_get(vehicle_index);
     if (local_physics_object_index != -1 && !vehicle->object.m_physics_flags.test(_object_accepted_local_physics_bit))
     {
@@ -252,7 +252,7 @@ void vehicle_degrade_variable(float *variable)
 
 void vehicle_scale_gravity_for_friction_point_vehicle(long vehicle_index, const real_vector3d *normal, real_vector3d *gravity_acceleration, float scale)
 {
-    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     vehicle_definition *definition = (vehicle_definition *)tag_get('vehi', vehicle->object.definition_index);
     if (definition->physics.friction_points.count > 0 && scale > 0.0f)
     {
@@ -334,9 +334,9 @@ float c_vehicle_stop_counter::calculate_fraction(long vehicle_index)
 
 void c_vehicle_braking_counter::update(long vehicle_index)
 {
-    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
+    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     bool braking = false;
-    if ((vehicle->unit.control_flags & 2) != 0)
+    if ((vehicle->unit.control_flags & FLAG(_unit_control_jump_bit)) != 0)
     {
         braking = true;
     }
@@ -365,8 +365,8 @@ void c_vehicle_braking_counter::update(long vehicle_index)
 
 bool c_vehicle_braking_counter::is_braking(long vehicle_index)
 {
-    vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
-    return m_braking_ticks != 0 && (game_tick_length() * (float)m_braking_ticks < 0.5f || (object->unit.control_flags & 2) != 0);
+    vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
+    return m_braking_ticks != 0 && (game_tick_length() * (float)m_braking_ticks < 0.5f || (object->unit.control_flags & FLAG(_unit_control_jump_bit)) != 0);
 }
 
 // 0x366c70
@@ -441,7 +441,7 @@ extern "C" bool vehicle_is_type(long object_index, long element_value)
 void vehicle_calculate_turning_torque(const s_havok_vehicle_physics_instance *instance, const real_vector3d *angular_velocity,
     real_vector3d *torque, bool oversized_turning_style, float torque_scale, float hover, float steering)
 {
-    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(instance->vehicle_index, 2);
+    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(instance->vehicle_index, _object_mask_vehicle);
     float dt = game_tick_length();
     if (hover > 0.0f) {
         float angular_speed;

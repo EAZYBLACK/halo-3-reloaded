@@ -411,7 +411,7 @@ extern "C" void predicted_resources_add_resources_from_bitmap(c_tag_resource_col
     if (bitmap_tag_index == 0xffffffff)
         return;
     const bitmap_group *definition = (const bitmap_group *)tag_get('bitm', bitmap_tag_index);
-    if ((definition->flags & 0x10) == 0)
+    if ((definition->flags & FLAG(bitmap_group::_using_interop_resource_bit)) == 0)
         return;
     for (long section_index = 0; section_index < definition->bitmaps.count; section_index++)
         predicted_resources_add_resources_from_specific_bitmap(resource_collector, bitmap_tag_index, section_index);
@@ -426,10 +426,10 @@ extern "C" void predicted_resources_add_resources_from_specific_bitmap(c_tag_res
         return;
     if (bitmap_data_index >= definition->bitmaps.count)
         return;
-    if ((definition->flags & 0x10) == 0)
+    if ((definition->flags & FLAG(bitmap_group::_using_interop_resource_bit)) == 0)
         return;
     const bitmap_data *element = &((const bitmap_data *)definition->bitmaps.address)[bitmap_data_index];
-    if ((element->more_flags & 0x40) != 0)
+    if ((element->more_flags & FLAG(_bitmap_use_interleaved_texture_bit)) != 0)
         resource_collector->add_resource((const s_tag_resource *)
             &((const s_bitmap_hardware_resource *)definition->interleaved_hardware_textures.address)[element->interleaved_interop_index]);
     else
@@ -770,7 +770,7 @@ extern "C" void cinematic_predict_shot(s_cinematic_scene *scene, long shot_index
         s_scene_object *entry = &((s_scene_object *)scene->objects.address)[index];
         if ((entry->shot_active_flags & (1 << shot_index)) == 0)
             continue;
-        if ((entry->flags & 2) == 0 && (entry->flags & 1) == 0) {
+        if ((entry->flags & FLAG(_scene_object_flags_comes_from_game)) == 0 && (entry->flags & FLAG(_scene_object_flags_not_created_dynamically)) == 0) {
             predicted_resources_add_all_resources_from_object_definition(visitor, entry->tag_type.index);
             continue;
         }
@@ -1183,7 +1183,7 @@ __forceinline void main_render_first_person_get_render_info(long user_index, s_f
     for (long weapon_index = 0; weapon_index < 2; weapon_index++) {
         const fpw_weapon *weapon = &weapons->weapons[weapon_index];
         info->weapon_render_models[weapon_index] = -1;
-        if ((weapon->flags & 2) && weapon->attachment[2] != -1)
+        if ((weapon->flags & FLAG(_weapon_visible_bit)) && weapon->attachment[2] != -1)
             info->weapon_render_models[weapon_index] = weapon->attachment[4];
     }
     info->player_character_type = weapons->object_indices[1];
@@ -1505,7 +1505,7 @@ static __forceinline bool main_render_page_is_idle(c_tag_resource_cache_controll
 {
     s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(
         controller->m_resource_page_table->m_page_table->m_resource_page_data, handle);
-    return page->m_state <= 1 && (page->m_flags & 2) == 0;
+    return page->m_state <= 1 && (page->m_flags & FLAG(_tag_resource_page_failed_to_read_bit)) == 0;
 }
 static __forceinline bool main_render_async_available(c_tag_resource_page_table *table)
 {
@@ -1514,7 +1514,7 @@ static __forceinline bool main_render_async_available(c_tag_resource_page_table 
 static __forceinline bool main_render_datum_has_state(const c_tag_resource_control_datum &datum) { return datum.m_resource_datum->m_state != _tag_resource_control_state_unready; }
 static __forceinline bool main_render_control_active(s_tag_resource_control_datum *data)
 {
-    return (data->m_flags & 2) != 0 || (data->m_flags & 4) != 0;
+    return (data->m_flags & FLAG(_tag_resource_control_necessary_bit)) != 0 || (data->m_flags & FLAG(_tag_resource_control_deferred_bit)) != 0;
 }
 static __forceinline bool main_render_page_has_io(s_tag_resource_page_datum *page)
 {
@@ -1544,7 +1544,7 @@ extern "C" void tag_resource_cache_controller_demand_resource(c_tag_resource_cac
     s_tag_resource_control_datum *data = main_render_resource_get(resources, handle);
     c_tag_resource_control_datum datum(controller->m_optional_caching_enabled, handle, &controller->m_control_datum_info, data,
         (c_resource_buffer_handler *)controller->m_resource_datum_handler);
-    if ((data->m_flags & 0x20) == 0)
+    if ((data->m_flags & FLAG(_tag_resource_control_should_have_page_data_bit)) == 0)
         return;
     if (main_render_control_active(data)
         && (!main_render_datum_has_state(datum) || main_render_page_is_idle(controller, data->page_handle))

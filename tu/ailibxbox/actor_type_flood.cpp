@@ -47,9 +47,9 @@ short behavior_flood_eject_parasite_get_desire(long actor_index, const s_behavio
         object_datum *datum = header->datum;
         if (header->object_type == 0)
         {
-            if (datum->inhibited_flags & 1)
+            if (datum->inhibited_flags & FLAG(_object_melee_attack_inhibited_bit))
             {
-                if (datum->inhibited_flags & 2)
+                if (datum->inhibited_flags & FLAG(_object_ranged_attack_inhibited_bit))
                     result = 3;
             }
         }
@@ -90,7 +90,7 @@ extern "C" void actor_flood_eject_parasite(long actor_index)
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     long best_index = -1;
     object_datum *object = object_header_get(actor->unit_index)->datum;
-    long effect = TAG_GET('obje', biped_definition, object->definition_index)->death_spawn_character.index;
+    long effect = TAG_GET('bipd', biped_definition, object->definition_index)->death_spawn_character.index;
     if (effect != -1)
     {
         character_general_properties *properties = character_definition_general_properties_get(effect);
@@ -100,7 +100,7 @@ extern "C" void actor_flood_eject_parasite(long actor_index)
             origin = marker.matrix.position;
         else
             origin = actor->position.head_position;
-        if (properties && (properties->flags & 1))
+        if (properties && (properties->flags & FLAG(_character_general_swarm_bit)))
         {
             float best_distance_squared = 25.0f;
             clump_actor_cursor cursor;

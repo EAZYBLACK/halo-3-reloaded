@@ -5,6 +5,15 @@
 #include "interface/gui_widget_types.h"
 
 struct s_core_widget_definition {
+    // bits of s_core_widget_definition::flags; every kind of widget adds its own after these
+    enum
+    {
+        _day_of_infamy_bit = 0,
+        _override_flags_field_bit,
+        _enable_animation_debugging_bit,
+        k_number_of_core_widget_definition_flags
+    };
+
     long flags;
     long widget_identifier;
     short scaled_anchoring;

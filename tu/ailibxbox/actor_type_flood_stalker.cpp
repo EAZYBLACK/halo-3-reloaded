@@ -44,6 +44,7 @@ struct s_behavior_arguments;
 #include "ai/firing_position_ref_inline.h"
 #include "ai/pathfinding_data.h"
 #include "ai/path_state.h"
+#include "ai/actor_types.h"
 // The stalker behaviors' data after the layer header.
 
 class c_stalker_stalk_group_data : public c_behavior_state {
@@ -96,7 +97,7 @@ static __forceinline e_pureform stalker_pureform_current_form(long actor_index)
 {
     e_pureform form = _pureform_none;
     actor_datum *actor = (actor_datum *)stalker_pureform_datum_get(tls_actor_data(), actor_index, sizeof(actor_datum));
-    if ((0x700000 & (1 << actor->type)) != 0)
+    if (((FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged)) & (1 << actor->type)) != 0)
         form = character_get_form(actor->character_index);
     return form;
 }
@@ -254,7 +255,7 @@ bool pathfind_to_tank(long actor_index, bool * ready)
     else if (actor_type_flood_stalker_path_check_executing(actor_index) && a->sector_ref.valid())
     {
         pathfinding_sector *s = pathfinding_sector_get(a->sector_ref);
-        if (s && (s->flags & 16))
+        if (s && (s->flags & FLAG(_sector_floor)))
         {
             actor_path *p = &a->path;
             bool all = true;
@@ -264,7 +265,7 @@ bool pathfind_to_tank(long actor_index, bool * ready)
                 if (p->steps[i].sector_ref.valid())
                 {
                     pathfinding_sector *sector_data = pathfinding_sector_get(p->steps[i].sector_ref);
-                    all &= sector_data && (sector_data->flags & 16);
+                    all &= sector_data && (sector_data->flags & FLAG(_sector_floor));
                     if (!all)
                         break;
                 }
@@ -586,7 +587,7 @@ bool behavior_charge_recover_activate(long actor_index, c_behavior_state *data)
     object_header_datum *header = object_header_get(ref->object_index);
     long object_index = ref->object_index;
     long object_type_bit = 1 << header->object_type;
-    if ((object_type_bit & 0x1003) != 0)
+    if ((object_type_bit & _object_mask_unit) != 0)
     {
         unit_datum *unit = (unit_datum *)header->datum;
         recover->hint_vector = unit->unit.aiming_vector_as_point;

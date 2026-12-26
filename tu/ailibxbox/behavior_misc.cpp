@@ -79,7 +79,7 @@ short behavior_blind_panic_get_desire(long actor_index, const s_behavior_input *
 void behavior_blind_panic_deactivate(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    unit_datum *unit = OBJECT_GET(actor->unit_index, unit_datum, 0xffffffff);
+    unit_datum *unit = OBJECT_GET(actor->unit_index, unit_datum, _object_mask_all);
 
     unit->unit.unit_flags &= ~FLAG(_unit_running_blindly_bit);
 }
@@ -104,7 +104,7 @@ short behavior_blind_panic_next(long actor_index, c_behavior_state *data, c_beha
             long child_index = unit->object.first_child_object_index;
             while (child_index != -1)
             {
-                unit_datum *child = OBJECT_GET(child_index, unit_datum, 0xffffffff);
+                unit_datum *child = OBJECT_GET(child_index, unit_datum, _object_mask_all);
                 if (child->object.object_type == 5)
                 {
                     has_equipment = true;
@@ -142,7 +142,7 @@ bool smash_obstacle_test_direction(long object_index, const real_point3d *local_
     {
         pathfinding_data *data = pathfinding_data_get(collision.sector_ref.m_bsp_index);
         sector_link *link = behavior_misc_link_get(data, collision.link_index);
-        if (link->flags & 0x100)
+        if (link->flags & FLAG(_sector_link_ledge))
         {
             collision.collision = false;
             collision.t = 1.5f;
@@ -156,7 +156,7 @@ bool smash_obstacle_test_direction(long object_index, const real_point3d *local_
 
 static __forceinline long behavior_misc_unit_get_motor_program(long unit_index)
 {
-    unit_datum *unit = OBJECT_GET(unit_index, unit_datum, 0xffffffff);
+    unit_datum *unit = OBJECT_GET(unit_index, unit_datum, _object_mask_all);
     return *(long *)((char *)unit + unit->unit.motor_state_offset);
 }
 
@@ -211,12 +211,6 @@ bool behavior_plan_grenade_throw(long actor_index, const c_ai_point3d *grenade_t
     }
     return success;
 }
-
-enum
-{
-    _plan_grenade_aim_at_prop_bit = 0,
-    _plan_grenade_scripted_bit
-};
 
 // @address 0x589fb8 ?behavior_try_to_throw_grenade@@YA_NJ@Z
 bool behavior_try_to_throw_grenade(long actor_index)
@@ -341,10 +335,10 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *new_data)
     actor_path *path = &actor->path;
     if (path->ignorable_object_index == -1 || (_rotl((unsigned short)path->ignorable_object_flags, 32 - _obstacle_smashable_bit) & 1) == 0)
         return -1;
-    if (motor_animation_busy(actor->unit_index) || (actor->flags & 1) == 0)
+    if (motor_animation_busy(actor->unit_index) || (actor->flags & FLAG(_actor_control_moving_bit)) == 0)
         return -1;
 
-    unit_datum *obstacle = OBJECT_GET(path->ignorable_object_index, unit_datum, 0xffffffff);
+    unit_datum *obstacle = OBJECT_GET(path->ignorable_object_index, unit_datum, _object_mask_all);
 
     real_vector3d direction = actor->moving_towards_vector;
     direction.k = 0.0f;
@@ -357,7 +351,7 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *new_data)
     if (normalize3d(&facing) <= 0.0f)
         return -1;
 
-    unit_datum *unit = OBJECT_GET(actor->unit_index, unit_datum, 0x2003);
+    unit_datum *unit = OBJECT_GET(actor->unit_index, unit_datum, _object_mask_unit);
     character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
     float hint_radius = movement->pathfinding_radius;
 

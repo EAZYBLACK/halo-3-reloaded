@@ -39,7 +39,7 @@ void reset(int rate=30) {
     def.stationary_impact_effect=def.object_impact_effect=def.detonation_timer_started=def.flyby_sound={NONE};
     def.detonation_sound=def.airborne_detonation_effect=def.ground_detonation_effect=def.super_detonation_effect={NONE};
     p.definition_index=10;
-    p.object_type=scene.headers[round_id].object_type=3;
+    p.object_type=scene.headers[round_id].object_type=_object_type_projectile;
     mapping={};
     p.damage_owner={shooter,7,1};
     p.location={9};

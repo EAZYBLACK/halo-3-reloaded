@@ -49,6 +49,10 @@
 #include "game/game_engine_teleporter_types.h"
 #include "interface/chud/chud_user_data_types.h"
 #include "camera/director_globals_types.h"
+#include "game/director_perspective_types.h"
+#include "networking/simulation/simulation_game_engine_globals.h"
+#include "objects/object_iterator.h"
+#include "simulation/game_interface/simulation_game_engine_player_types.h"
 typedef char game_engine_simulation_sound_permutation_size_check[(sizeof(s_multiplayer_event_sound_response_definition) == 0xc8) ? 1 : -1];
 typedef char multiplayer_event_response_size_check[(sizeof(s_multiplayer_event_response_definition) == 0x104) ? 1 : -1];
 typedef char multiplayer_event_response_sound_offset_check[(offsetof(s_multiplayer_event_response_definition, sounds) == 0x34) ? 1 : -1];
@@ -178,7 +182,7 @@ static __forceinline c_game_statborg *game_engine_simulation_get_statborg(void)
 }
 static __forceinline bool game_engine_simulation_has_teams(void)
 {
-    return active_engine_for_gamestate() && (tls_game_engine_globals()->flags & 8) != 0;
+    return active_engine_for_gamestate() && (tls_game_engine_globals()->flags & FLAG(_game_engine_variant_has_teams_bit)) != 0;
 }
 
 static __forceinline bool game_engine_simulation_queued_event_test(unsigned char flags, long bit)
@@ -239,7 +243,7 @@ void game_engine_promote_to_simulation_authority(void)
         if (!tls_game_globals()->game_finished) {
             long maximum_rounds = game_results_get_maximum_rounds_completed();
             tls_game_engine_globals()->round_index = GAME_ENGINE_MIN(GAME_ENGINE_MAX(maximum_rounds, tls_game_engine_globals()->round_index), 31);
-            simulation_action_game_engine_globals_update(16);
+            simulation_action_game_engine_globals_update(FLAG(_simulation_game_engine_update_current_round_bit));
         }
         active_engine_for_gamestate()->recover_state_before_promotion();
         tls_game_engine_globals()->flags |= FLAG(_game_engine_globals_are_valid);
@@ -247,7 +251,9 @@ void game_engine_promote_to_simulation_authority(void)
 
     c_area_set<c_teleporter_area, 32> *slot_table = (c_area_set<c_teleporter_area, 32> *)tls_game_engine_globals()->teleporter_globals;
     memset(slot_table, 0, sizeof(*slot_table));
-    slot_table->initialize(0x440, 112, _multiplayer_team_designator_neutral);
+    slot_table->initialize(_object_mask_scenery | _object_mask_crate,
+        FLAG(_multiplayer_object_teleporter_receiver_bit) | FLAG(_multiplayer_object_teleporter_sender_bit) |
+        FLAG(_multiplayer_object_teleporter_2way_bit), _multiplayer_team_designator_neutral);
     active_engine_for_gamestate()->promote_to_simulation_authority();
 
     long engine_state = tls_game_engine_globals()->current_state;
@@ -280,7 +286,7 @@ void game_engine_promote_to_simulation_authority(void)
             }
             if (game_engine_limited_lives_active() && players.m_player_iterator.m_datum->remaining_lives < 0) {
                 players.m_player_iterator.m_datum->remaining_lives = game_engine_get_current_variant()->lives_per_round;
-                ::simulation_action_game_engine_player_update((short)player_index, 0x200);
+                ::simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_lives_remaining_bit));
             }
         }
     }
@@ -318,7 +324,7 @@ extern "C" void game_engine_handle_event(const s_game_engine_event_data *event_d
     s_game_engine_globals *globals = (s_game_engine_globals *)tls_game_engine_globals();
     s_game_engine_queued_event *queued = &globals->game_engine_event_queue[event_data->event_identifier];
     bool duplicate = false;
-    if (game_engine_simulation_queued_event_test(queued->flags.m_storage, 0))
+    if (game_engine_simulation_queued_event_test(queued->flags.m_storage, _game_engine_queued_event_valid_bit))
         duplicate = true;
     if (duplicate)
         return;
@@ -328,8 +334,8 @@ extern "C" void game_engine_handle_event(const s_game_engine_event_data *event_d
     if (event_data->event == 12 || event_data->event == 25)
         persistent = true;
     game_engine_simulation_queued_event_clear(&queued->flags.m_storage);
-    game_engine_simulation_queued_event_set(&queued->flags.m_storage, 0, true);
-    game_engine_simulation_queued_event_set(&queued->flags.m_storage, 2, persistent);
+    game_engine_simulation_queued_event_set(&queued->flags.m_storage, _game_engine_queued_event_valid_bit, true);
+    game_engine_simulation_queued_event_set(&queued->flags.m_storage, _game_engine_queued_event_long_delay_bit, persistent);
     queued->received_game_time = time;
     queued->event_data = *event_data;
 }
@@ -357,9 +363,9 @@ void game_engine_events_update(void)
     long count = 0;
     for (long i = 0; i < 64; ++i) {
         s_game_engine_queued_event *event = &((s_game_engine_globals *)tls_game_engine_globals())->game_engine_event_queue[i];
-        if (game_engine_simulation_queued_event_test(event->flags.m_storage, 0)
-            && !game_engine_simulation_queued_event_test(event->flags.m_storage, 1)) {
-            unsigned long wait = game_engine_simulation_queued_event_test(event->flags.m_storage, 2) ? alternate_delay : delay;
+        if (game_engine_simulation_queued_event_test(event->flags.m_storage, _game_engine_queued_event_valid_bit)
+            && !game_engine_simulation_queued_event_test(event->flags.m_storage, _game_engine_queued_event_played_bit)) {
+            unsigned long wait = game_engine_simulation_queued_event_test(event->flags.m_storage, _game_engine_queued_event_long_delay_bit) ? alternate_delay : delay;
             if ((unsigned long)(now - event->received_game_time) >= wait) {
                 memcpy(&pending[count], event, sizeof(s_game_engine_queued_event));
                 ++count;
@@ -370,8 +376,8 @@ void game_engine_events_update(void)
     for (long i = 0; i < count; ++i) {
         s_game_engine_queued_event *event = &((s_game_engine_globals *)tls_game_engine_globals())->game_engine_event_queue[pending[i].event_data.event_identifier];
         game_engine_event_play(&event->event_data);
-        game_engine_simulation_queued_event_set(&event->flags.m_storage, 1, true);
-        game_engine_simulation_queued_event_set(&event->flags.m_storage, 0, false);
+        game_engine_simulation_queued_event_set(&event->flags.m_storage, _game_engine_queued_event_played_bit, true);
+        game_engine_simulation_queued_event_set(&event->flags.m_storage, _game_engine_queued_event_valid_bit, false);
     }
 }
 
@@ -587,7 +593,7 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
                 }
             }
         }
-        if (play_sounds && ((1 << tls_director_globals()->director_info[perspective].perspective) & 3u) != 0
+        if (play_sounds && ((1 << tls_director_globals()->director_info[perspective].perspective) & (FLAG(_director_perspective_first_person) | FLAG(_director_perspective_third_person))) != 0
 #if !defined(_XBOX) || defined(__clang__)
             && !campaign_bot_user(perspective)
 #endif

@@ -135,7 +135,7 @@ bool obstacles_test_pill(const obstacles *list, short ignore_disc_index, const r
         {
             // match: 0xd97f8: pointer __restrict qualifier prevents alias reload
             const obstacle_disc *__restrict disc = sector_geometry_obstacles_get_disc(list, disc_index);
-            if ((!ignore_optional || (disc->flags & 1) == 0) &&
+            if ((!ignore_optional || (disc->flags & FLAG(_disc_optional_bit)) == 0) &&
                 sector_geometry_disc_test_ray(&disc->center, disc->radius + radius, point, vector, &distance, &distance_squared))
             {
                 bool closer = false;
@@ -164,12 +164,12 @@ bool pathfinding_test_vector(const real_point3d *point, c_sector_ref sector_ref,
     if (sector_ref.valid())
     {
         pathfinding_sector *start_sector = pathfinding_get_sector(sector_ref);
-        flags = start_sector->flags & 0x3f0;
+        flags = start_sector->flags & k_sector_direction_mask;
         if (sector_ref2.valid())
         {
             pathfinding_sector *end_sector = pathfinding_get_sector(sector_ref2);
-            flags |= end_sector->flags & 0x3f0;
-            if (end_sector->flags & 0x1000)
+            flags |= end_sector->flags & k_sector_direction_mask;
+            if (end_sector->flags & FLAG(_sector_step))
                 flags |= FLAG(_sector_floor);
         }
     }
@@ -450,7 +450,7 @@ bool pathfinding_test_ray2d(const real_point3d *start, c_sector_ref start_sector
         {
             if (orientation_mask & 0x10)
                 orientation_mask |= FLAG(_sector_step);
-            else if (sector->flags & 0x1000)
+            else if (sector->flags & FLAG(_sector_step))
                 orientation_mask |= FLAG(_sector_floor);
             real_vector2d projected_vector;
             project_vector3d(direction3d, projection, sign, &projected_vector);
@@ -475,7 +475,7 @@ bool pathfinding_test_ray2d(const real_point3d *start, c_sector_ref start_sector
                 previous_sector = current_sector;
                 current_sector = next_sector;
                 sector = &((pathfinding_sector *)current_data->sectors.address)[current_sector.sector_index];
-                if (!(sector->flags & 0x10) && !result->step_collision)
+                if (!(sector->flags & FLAG(_sector_floor)) && !result->step_collision)
                 {
                     result->step_collision = true;
                     result->step_t = previous_t;
@@ -577,7 +577,7 @@ bool pathfinding_test_ray2d(const real_point3d *start, c_sector_ref start_sector
                             {
                                 success = true;
                             }
-                            else if ((error_info && (link->flags & 0x20) && path_error_info_contains_link(error_info, current_link_index)) ||
+                            else if ((error_info && (link->flags & FLAG(_sector_link_threshold)) && path_error_info_contains_link(error_info, current_link_index)) ||
                                 ((unsigned short)link->hint_index != 0xffff && !ai_link_hint_traversable(current_data, current_link_index)))
                             {
                                 success = true;
@@ -632,7 +632,7 @@ extern "C" inline void pathfinding_test_ray2d_helper(pathfinding_data *pf_data, 
     const real_point2d *p1, const real_point2d *p2, path_collision_result *result)
 {
     *next_pf_data = pf_data;
-    if (slink->flags & 0x1000)
+    if (slink->flags & FLAG(_sector_link_seam))
     {
         next_sector_ref->clear();
         if (slink->hint_index != NONE)
@@ -668,8 +668,8 @@ extern "C" inline void pathfinding_test_ray2d_helper(pathfinding_data *pf_data, 
     {
         pathfinding_sector *sector = &((pathfinding_sector *)pf_data->sectors.address)[(short)next_sector_ref->sector_index];
         short sector_flags = sector->flags;
-        result->collision = (!(sector_flags & 1) && !(sector_flags & 0x8000))
-            || ((sector_flags & 2) && sector_broken(next_sector_ref->m_bsp_index, pf_data, sector))
+        result->collision = (!(sector_flags & FLAG(_sector_walkable)) && !(sector_flags & FLAG(_sector_user)))
+            || ((sector_flags & FLAG(_sector_breakable)) && sector_broken(next_sector_ref->m_bsp_index, pf_data, sector))
             || !(sector_flags & orientation_mask);
     }
     result->sector_ref = current_sector_ref;
@@ -720,14 +720,14 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_d
             pathfinding_sector *start_sector = pathfinding_get_sector(sector_ref);
             real_vector3d normal;
             get_sector_normal(start_sector, &normal, true);
-            unsigned long flags = start_sector->flags & 0x3f0;
+            unsigned long flags = start_sector->flags & k_sector_direction_mask;
             real_point3d end;
             point_from_line3d(point, vector, max_distance, &end);
             if (end_sector_ref.valid())
             {
                 pathfinding_sector *end_sector = pathfinding_get_sector(end_sector_ref);
-                flags |= end_sector->flags & 0x3f0;
-                if (end_sector->flags & 0x1000)
+                flags |= end_sector->flags & k_sector_direction_mask;
+                if (end_sector->flags & FLAG(_sector_step))
                     flags |= FLAG(_sector_floor);
             }
             path_collision_result first;

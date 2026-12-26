@@ -101,7 +101,7 @@ unsigned long _sound_cache_sound_request(long tag_index, s_sound_permutation_chu
             result |= FLAG(_sound_cache_entry_added_reference_bit);
         }
     }
-    if ((result & 2) == 0 && (result & 8) == 0 && sound->cache_block_index != -1)
+    if ((result & FLAG(_sound_cache_entry_available_bit)) == 0 && (result & FLAG(_sound_cache_entry_failed_to_start_io_bit)) == 0 && sound->cache_block_index != -1)
         result |= FLAG(_sound_cache_entry_loading_bit);
     if (pending)
         result |= FLAG(_sound_cache_entry_failed_to_start_io_bit);
