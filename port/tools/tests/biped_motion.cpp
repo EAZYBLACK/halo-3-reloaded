@@ -99,7 +99,7 @@ static void havok_component_force_activate(c_havok_component *c, int) { ++c->act
 static short havok_velocity_position_controlling_rigid_body_index(c_havok_component *) { return 0; }
 static bool havok_velocity_rigid_body_is_fixed(c_havok_component *, long) { return false; }
 static bool havok_velocity_rigid_body_is_keyframed(c_havok_component *, long) { return false; }
-struct header { int object_type; };
+struct header { int type; };
 static header *object_header_get(long) { static header h = {0}; return &h; }
 static biped_datum *biped_ground_unit_get(long) { return &actor; }
 static biped_datum *biped_airborne_object_get(long) { return &actor; }

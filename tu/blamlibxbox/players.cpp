@@ -802,7 +802,7 @@ void player_copy_object_appearance(long player_index, long object_index)
 {
     player_datum *player = player_get(player_index);
     object_datum *object = object_get(object_index);
-    if (TEST_BIT(_object_mask_unit, object->object_type))
+    if (TEST_BIT(_object_mask_unit, object->type))
         ((unit_datum *)object)->unit.team_index = (e_game_team)player->configuration.host.team_index;
     long team = game_is_multiplayer() ? (game_engine_has_teams() ? player->configuration.host.team_index : NONE) : 0;
     real_rgb_color colors[4];
@@ -1136,7 +1136,7 @@ bool player_interaction_exists(long player_index, unsigned long object_type_mask
 {
   long object_index = interaction->object_index;
   return object_try_and_get_unsafe_and_verify_type(object_index, (unsigned long)-1)
-      ? (((unsigned long)1 << ((s_object_header *)object_header_data->data)[(unsigned short)object_index].object_type) & object_type_mask) != 0
+      ? (((unsigned long)1 << ((s_object_header *)object_header_data->data)[(unsigned short)object_index].type) & object_type_mask) != 0
       : false;
 }
 
@@ -1159,7 +1159,7 @@ void players_build_persistent_player_options(game_options *options)
             player_options->valid = true;
             player_options->player_left_game = TEST_BIT(player->flags, _player_left_game_bit);
             player_options->player_identifier = player->player_identifier;
-            player_options->machine_identifier = player->machine;
+            player_options->machine_identifier = player->machine_identifier;
             player_options->user_index = player->machine_user_index;
             player_options->controller_index = player->machine_controller_index;
             player_options->configuration_data = player->configuration;
@@ -1184,7 +1184,7 @@ void players_store_campaign_armamements_weapon(long weapon_index, s_campaign_arm
             *)&definition->barrel_count, 0, sizeof(weapon_barrel_definition));
         if (barrel->projectile_index != NONE) {
             projectile_definition *projectile = (projectile_definition *)tag_get('proj', barrel->projectile_index);
-            damage_reporting_type = projectile->reporting_type;
+            damage_reporting_type = projectile->damage_reporting_type;
         } else if (barrel->damage_effect_index != NONE) {
             damage_reporting_type = barrel->damage_effect_reporting_type;
         }
@@ -1216,7 +1216,7 @@ long players_build_weapon_from_campaign_armaments_data(const s_campaign_armament
                     weapon_barrel_definition *barrel = (weapon_barrel_definition *)definition->barrels;
                     if (barrel->projectile_index != NONE) {
                         projectile_definition *projectile = (projectile_definition *)tag_get('proj', barrel->projectile_index);
-                        if (type == projectile->reporting_type) {
+                        if (type == projectile->damage_reporting_type) {
                             definition_index = candidate;
                             break;
                         }
@@ -1312,7 +1312,7 @@ extern "C" bool player_is_on_local_machine(unsigned short player_index)
     bool result = false;
     s_machine_identifier machine;
     if (players_get_machine_identifier(&machine))
-        result = memcmp(&((player_datum *)player_data->data)[player_index].machine, &machine, sizeof(machine)) == 0;
+        result = memcmp(&((player_datum *)player_data->data)[player_index].machine_identifier, &machine, sizeof(machine)) == 0;
     return result;
 }
 
@@ -1396,7 +1396,7 @@ static __forceinline bool motor_system_in_contact_with_ground(long object_index)
 {
     bool result = false;
     object_datum *object = object_get(object_index);
-    if (object->object_type == _object_type_biped)
+    if (object->type == _object_type_biped)
         result = !TEST_BIT(((biped_datum *)object)->biped.physics.m_flags, c_character_physics_component::_no_contact_with_ground_bit);
     return result;
 }
@@ -1437,12 +1437,12 @@ bool players_any_are_in_the_air(long *dangerous_object_index)
                 return true;
             }
             if (unit->parent_object_index == NONE) {
-                if (unit->object_type == _object_type_biped) {
+                if (unit->type == _object_type_biped) {
                     if (motor_system_in_airborne_state(player->unit_index) || !motor_system_in_contact_with_ground(player->unit_index)) {
                         *dangerous_object_index = player->unit_index;
                         return true;
                     }
-                } else if (unit->object_type == _object_type_vehicle && ((vehicle_datum *)unit)->vehicle.airborne_ticks) {
+                } else if (unit->type == _object_type_vehicle && ((vehicle_datum *)unit)->vehicle.airborne_ticks) {
                     *dangerous_object_index = player->unit_index;
                     return true;
                 }
@@ -1543,7 +1543,7 @@ extern "C" bool player_is_film_recorder(long player_index)
 {
     s_machine_identifier machine;
     memcpy(&machine, players_local_machine_identifier(), sizeof(machine));
-    return memcmp(&player_get(player_index)->machine, &machine, sizeof(machine)) == 0;
+    return memcmp(&player_get(player_index)->machine_identifier, &machine, sizeof(machine)) == 0;
 }
 
 // whether an object's player belongs to this machine.
@@ -1879,7 +1879,7 @@ static __forceinline short players_game_engine_index_get(void)
     short game_engine_index = _game_engine_type_none;
     const c_game_variant *variant = current_game_variant();
     if (variant)
-        game_engine_index = (short)variant->game_engine_index;
+        game_engine_index = (short)variant->m_game_engine_index;
     return game_engine_index;
 }
 static __forceinline long players_sandbox_editor_object_get(long player_index)
@@ -2008,7 +2008,7 @@ void players_store_persistent_campaign_data_on_game_won(s_campaign_armaments *ar
                 }
             } else {
                 primary_weapon_index = unit_inventory_get_weapon_or_none(unit_index, unit->unit.current_weapon_index);
-                secondary_weapon_index = unit_inventory_get_weapon_or_none(unit_index, unit->unit.desired_weapon_index);
+                secondary_weapon_index = unit_inventory_get_weapon_or_none(unit_index, unit->unit.secondary_weapon_index);
                 backpack_weapon_index = ::unit_get_current_backpack_weapon(unit_index);
             }
             if (primary_weapon_index != NONE)
@@ -2251,7 +2251,7 @@ void players_update_activation(void)
                 bool queue_event = false;
                 if (game_is_distributed()) {
                     if (!game_is_playback()) {
-                        active = simulation_get_machine_active_in_game(&p->machine);
+                        active = simulation_get_machine_active_in_game(&p->machine_identifier);
                         queue_event = true;
                     }
                 } else active = true;
@@ -3152,7 +3152,7 @@ extern "C" void player_died(long player_index)
 extern "C" void players_handle_deleted_object(long object_index)
 {
     object_datum *object = object_get(object_index);
-    if (((1 << object->object_type) & _object_mask_unit) != 0) {
+    if (((1 << object->type) & _object_mask_unit) != 0) {
         c_player_data_iterator<player_datum> player_iterator;
         player_iterator.begin(player_data);
         while (player_iterator.next()) {
@@ -3834,7 +3834,7 @@ extern "C" void players_remap_local_machine(s_machine_identifier *local_machine_
             {
                 player_datum *player = players_remap_try_player(player_absolute_index);
                 if (player && player->machine_index == globals->local_machine_index)
-                    player->machine = globals->local_machine_identifier;
+                    player->machine_identifier = globals->local_machine_identifier;
             }
         }
     }
@@ -4023,7 +4023,7 @@ void player_reset(long player_index, bool initial_creation, bool join_in_progres
     player->left_game_time = NONE;
     player->player_identifier = options->player_identifier;
     player->machine_index = (short)machine_index;
-    player->machine = options->machine_identifier;
+    player->machine_identifier = options->machine_identifier;
     player->machine_user_index = options->user_index;
     player->machine_controller_index = options->controller_index;
     player->unit_index = NONE;
@@ -4157,7 +4157,7 @@ void players_detach_from_map()
             game_player_options options;
             memset(&options, 0, sizeof(options));
             options.valid = true;
-            options.machine_identifier = player->machine;
+            options.machine_identifier = player->machine_identifier;
             options.user_index = player->machine_user_index;
             options.controller_index = player->machine_controller_index;
             options.player_identifier = player->player_identifier;
@@ -4342,7 +4342,7 @@ void player_examine_nearby_objects(long player_index)
             {
                 long object_index = object_indices[index];
                 object_datum *object = object_get(object_index);
-                long object_type = object->object_type;
+                long object_type = object->type;
                 switch (object_type)
                 {
                 case _object_type_weapon:
@@ -4869,7 +4869,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
         }
         if (interrupted)
             player->sprint_timer = 0;
-        if (unit->object.object_type != _object_type_biped || !motor_system_in_airborne_state(unit_index)) {
+        if (unit->object.type != _object_type_biped || !motor_system_in_airborne_state(unit_index)) {
             if (sprinting)
                 player->sprint_timer++;
             else
@@ -6815,7 +6815,7 @@ void player_find_action_context(long player_index, s_player_action_context *out_
             for (long index = 0; index < object_count; index++)
             {
                 object_datum *object = object_get(object_indices[index]);
-                long object_type = object->object_type;
+                long object_type = object->type;
                 bool consider_children = false;
                 unsigned long ignore_child_mask = 0xa20;
                 if ((1 << object_type) & ignore_child_mask)
@@ -6854,7 +6854,7 @@ void player_find_action_context(long player_index, s_player_action_context *out_
                     {
                         object_datum *child = object_get(child_index);
                         bool add_child;
-                        if ((1 << child->object_type) & ignore_child_mask)
+                        if ((1 << child->type) & ignore_child_mask)
                             add_child = false;
                         else if (((1 << object_type) & (_object_mask_weapon | _object_mask_machine | _object_mask_control)) != 0)
                             add_child = point_in_sphere(
@@ -7026,7 +7026,7 @@ bool throw_equipment_submit(long unit_index, const action_request *request)
     long weapon_index = players_equipment_weapon_get(unit_index);
     bool result = false;
     bool allowed = false;
-    if (unit->object.object_type == _object_type_biped) {
+    if (unit->object.type == _object_type_biped) {
         bool weapon_blocks = false;
         if (weapon_index != NONE) {
             weapon_datum *weapon = (weapon_datum *)object_get(weapon_index);

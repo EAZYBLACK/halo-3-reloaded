@@ -13,8 +13,8 @@ public:
     // March 827dd710: compare the subgraph, then the animation within it.
     bool operator!=(const c_animation_id &rsa) const { return m_subgraph != rsa.m_subgraph || m_index != rsa.m_index; }
 
-    union { short m_subgraph; short graph_index; };
-    union { short m_index; short animation_index; };
+    short m_subgraph;
+    short m_index;
 };
 
 typedef char animation_id_size_must_be_4[(sizeof(c_animation_id) == 4) ? 1 : -1];

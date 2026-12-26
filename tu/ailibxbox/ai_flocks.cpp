@@ -465,7 +465,7 @@ bool flock_volume_test_point(long flock_index, real_point3d *position, float rad
     vector_from_points3d(&matrix.position, position, &offset);
     result = true;
     for (short axis = 0; axis < 3; ++axis) {
-      float distance = dot_product3d(&matrix.rotation.basis[axis], &offset);
+      float distance = dot_product3d(&matrix.matrix3x3.basis[axis], &offset);
       if (distance < -radius || distance > extents->n[axis] + radius) {
         result = false;
         break;
@@ -1022,26 +1022,26 @@ void boundary_force_bounding_volume(s_flock_instance *flock_instance, real_point
     long axis_count = ground_based ? 2 : 3;
     const real_point3d *extents = &((scenario_trigger_volume *)scenario->trigger_volumes.address)[flock_instance->bounding_volume_index].extents;
     for (short axis = 0; axis < axis_count; ++axis) {
-      float distance = dot_product3d(&offset, &matrix.rotation.basis[axis]);
+      float distance = dot_product3d(&offset, &matrix.matrix3x3.basis[axis]);
       if (distance <= range) {
         float amount = range - distance;
         amount = PIN(amount, 0.0f, range);
         float weight = amount / range * ai_flocks_boundary_force_scale;
-        ai_flocks_vector_from_line3d(normal_ref, &matrix.rotation.basis[axis], weight, normal_ref);
+        ai_flocks_vector_from_line3d(normal_ref, &matrix.matrix3x3.basis[axis], weight, normal_ref);
         if (weight > maximum)
           maximum = weight;
         if (clamp && distance < 0.0f) {
-          point_from_line3d(position, &matrix.rotation.basis[axis], -distance, position);
+          point_from_line3d(position, &matrix.matrix3x3.basis[axis], -distance, position);
           *modified_position = true;
         }
       }
       if (distance >= extents->n[axis] - range) {
         float weight = (1.0f - PIN(extents->n[axis] - distance, 0.0f, range) / range) * ai_flocks_boundary_force_scale;
-        ai_flocks_vector_from_line3d(normal_ref, &matrix.rotation.basis[axis], -weight, normal_ref);
+        ai_flocks_vector_from_line3d(normal_ref, &matrix.matrix3x3.basis[axis], -weight, normal_ref);
         if (weight > maximum)
           maximum = weight;
         if (clamp && distance > extents->n[axis]) {
-          point_from_line3d(position, &matrix.rotation.basis[axis], extents->n[axis] - distance, position);
+          point_from_line3d(position, &matrix.matrix3x3.basis[axis], extents->n[axis] - distance, position);
           *modified_position = true;
         }
       }

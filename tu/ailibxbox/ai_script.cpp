@@ -221,7 +221,7 @@ static __forceinline character_grenade_properties *script_grenade_properties(lon
     actor_datum *actor = datum_get<actor_datum>(actor_data, index);
     if (actor->unit_index != NONE) {
         short type = script_grenade_type(actor->unit_index);
-        if (type != NONE) result = character_grenade_properties_get(actor->character_index, type);
+        if (type != NONE) result = character_grenade_properties_get(actor->character_definition_index, type);
     }
     return result;
 }
@@ -378,7 +378,7 @@ __forceinline short ai_play_line_on_object_for_team(long object_index, long line
     s_machine_identifier machine;
     user_interface_build_local_machine_and_players(&machine, &count, players);
     for (long i = 0; i < count; i++) {
-        if (players[i].configuration_data.host.team == team_index) {
+        if (players[i].configuration_data.host.team_index == team_index) {
             found = true;
             break;
         }
@@ -985,7 +985,7 @@ static __forceinline vehicle_datum *ai_script_erase_object_try_get(long index)
         if (absolute_index < data->count) {
             object_header_datum *header = (object_header_datum *)(data->data + data->size * absolute_index);
             long identifier = header->identifier;
-            if (identifier != 0 && identifier == (index >> 16) && ((1UL << header->object_type) & _object_mask_vehicle)) result = (vehicle_datum *)header->datum;
+            if (identifier != 0 && identifier == (index >> 16) && ((1UL << header->type) & _object_mask_vehicle)) result = (vehicle_datum *)header->datum;
         }
     }
     return result;
@@ -1790,7 +1790,7 @@ static __forceinline unit_datum *ai_script_object_try_get_unit_or_vehicle(long o
     s_data_array *headers = (s_data_array *)object_header_data;
     if (object_index != NONE && (unsigned short)object_index < headers->count) {
         s_object_header *header = (s_object_header *)(headers->data + headers->size * (unsigned short)object_index);
-        if (header->identifier != 0 && header->identifier == (object_index >> 16) && ((1u << header->object_type) & _object_mask_unit) != 0)
+        if (header->identifier != 0 && header->identifier == (object_index >> 16) && ((1u << header->type) & _object_mask_unit) != 0)
             return (unit_datum *)header->datum;
     }
     return 0;
@@ -2062,8 +2062,8 @@ extern "C" bool ai_vehicle_reserve(long vehicle_index, bool reserve)
 
 static __forceinline void ai_play_line_direction_to_object(c_ai_direction *direction, long object_index)
 {
-    direction->direction_type = _ai_direction_object;
-    direction->object_index = object_index;
+    direction->m_type = _ai_direction_object;
+    direction->m_object_index = object_index;
 }
 static __forceinline void ai_play_line_prop_iterator_new(actor_prop_ref_iterator *iterator, long actor_index)
 {
@@ -2307,7 +2307,7 @@ void ai_scripting_braindead_by_unit(long object_list_index, bool braindead)
                 while (child_index != NONE) {
                     s_object_header *header = datum_get<s_object_header>(object_header_data, child_index);
                     unit_datum *child = (unit_datum *)header->datum;
-                    if (((1 << child->object.object_type) & _object_mask_unit) != 0 && child->unit.actor_index != NONE)
+                    if (((1 << child->object.type) & _object_mask_unit) != 0 && child->unit.actor_index != NONE)
                         ai_script_set_actor_braindead(
                             datum_get<actor_datum>(actor_data, child->unit.actor_index), child->unit.actor_index, braindead);
                     child_index = child->object.next_object_index;

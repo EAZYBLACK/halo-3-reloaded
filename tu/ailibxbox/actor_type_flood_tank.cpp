@@ -40,7 +40,7 @@ static __forceinline e_pureform actor_type_flood_tank_get_current_form(long acto
     e_pureform form = (e_pureform)NONE;
     actor_datum *actor = actor_get(actor_index);
     if ((FLAG(actor->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged))) != 0)
-        form = character_get_form(actor->character_index);
+        form = character_get_form(actor->character_definition_index);
     return form;
 }
 
@@ -117,7 +117,7 @@ bool tank_morph_perform(long actor_index, c_behavior_state *data)
 short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = actor_get(actor_index);
-    character_morph_properties *morph = character_definition_morph_properties_get(actor->character_index);
+    character_morph_properties *morph = character_definition_morph_properties_get(actor->character_definition_index);
 
     if (actor_executing_layer(actor_index, _perimeter_behavior) == NONE && morph != 0)
     {
@@ -179,7 +179,7 @@ short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_st
 short pureform_tank_distance_damage_morph_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = actor_get(actor_index);
-    character_morph_properties *morph = character_definition_morph_properties_get(actor->character_index);
+    character_morph_properties *morph = character_definition_morph_properties_get(actor->character_definition_index);
 
     if (morph == 0 || actor->target_prop_index == NONE)
         return -1;

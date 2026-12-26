@@ -60,7 +60,7 @@ bool biped_vehicle_ejection_finished(long unit_index, c_motor_task *task)
         object_wake(unit_index);
     }
     s_object_header *header = object_header_get(unit_index);
-    if ((1 << header->object_type) & _object_mask_biped)
+    if ((1 << header->type) & _object_mask_biped)
         ((biped_datum *)header->datum)->biped.flags |= FLAG(_biped_ejected_from_seat_bit);
     return true;
 }
@@ -171,7 +171,7 @@ bool biped_vehicle_update(long object_index, s_animation_control_data *animation
         s_object_header *parent_header = &headers[datum_index_to_absolute_index(parent_object_index)];
         control.mode_desired = _string_id_global__current;
         control.state_desired = _string_id_global__idle;
-        if (((1 << parent_header->object_type) & _object_mask_unit) != 0)
+        if (((1 << parent_header->type) & _object_mask_unit) != 0)
         {
             unit_datum *parent = (unit_datum *)headers[datum_index_to_absolute_index(parent_object_index)].datum;
             unit_definition *definition = (unit_definition *)tag_get('unit', parent->object.definition_index);

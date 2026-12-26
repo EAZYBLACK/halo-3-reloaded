@@ -38,7 +38,6 @@ union real_point3d {
     struct { float u, v, w; };
     real_point2d xy;
     float n[3];
-    float coordinates[3];
 };
 
 
@@ -148,7 +147,7 @@ typedef char real_math_size_real_plane2d[(sizeof(real_plane2d) == 12) ? 1 : -1];
 typedef char real_math_size_real_plane3d[(sizeof(real_plane3d) == 16) ? 1 : -1];
 typedef char real_math_size_real_orientation[(sizeof(real_orientation) == 32) ? 1 : -1];
 typedef char real_math_point3d_xy_offset[(offsetof(real_point3d, xy) == 0) ? 1 : -1];
-typedef char real_math_point3d_coordinates_offset[(offsetof(real_point3d, coordinates) == 0) ? 1 : -1];
+typedef char real_math_point3d_n_offset[(offsetof(real_point3d, n) == 0) ? 1 : -1];
 typedef char real_math_vector3d_words_offset[(offsetof(real_vector3d, words) == 0) ? 1 : -1];
 typedef char real_math_plane2d_j_offset[(offsetof(real_plane2d, j) == 4) ? 1 : -1];
 typedef char real_math_plane3d_k_offset[(offsetof(real_plane3d, k) == 8) ? 1 : -1];

@@ -192,8 +192,8 @@ static bool peer_has_known_bot(const c_network_session_membership *membership, l
         const s_network_session_player *player = membership->get_player_from_peer(peer_index, user);
         if (player && port_is_virtual_bot_xuid(player->player_data.client.xuid))
             return true;
-        if (player && player->player_data.client.name[0] != 0 &&
-            port_bot_is_known(reinterpret_cast<const unsigned short *>(player->player_data.client.name)))
+        if (player && player->player_data.client.desired_name[0] != 0 &&
+            port_bot_is_known(reinterpret_cast<const unsigned short *>(player->player_data.client.desired_name)))
             return true;
     }
     return false;
@@ -236,15 +236,15 @@ static void learn_bots_from_membership(const c_network_session_membership *membe
             continue;
         for (long user = 0; user < 4; user++) {
             const s_network_session_player *player = membership->get_player_from_peer(p, user);
-            if (player && player->player_data.client.name[0] != 0 &&
-                port_bot_learn(reinterpret_cast<const unsigned short *>(player->player_data.client.name)))
+            if (player && player->player_data.client.desired_name[0] != 0 &&
+                port_bot_learn(reinterpret_cast<const unsigned short *>(player->player_data.client.desired_name)))
             {
                 char line[160];
                 char name[16];
                 int ni = 0;
-                for (; ni < 15 && player->player_data.client.name[ni] != 0; ni++)
-                    name[ni] = (player->player_data.client.name[ni] >= 32 && player->player_data.client.name[ni] < 127)
-                        ? (char)player->player_data.client.name[ni] : '?';
+                for (; ni < 15 && player->player_data.client.desired_name[ni] != 0; ni++)
+                    name[ni] = (player->player_data.client.desired_name[ni] >= 32 && player->player_data.client.desired_name[ni] < 127)
+                        ? (char)player->player_data.client.desired_name[ni] : '?';
                 name[ni] = 0;
                 csnzprintf(line, sizeof(line), "net-bots: learned \"%s\" (%ld consoles on %lu.%lu.%lu.%lu, ports %u-%u)\n",
                     name, same, ip[p] >> 24, (ip[p] >> 16) & 0xff, (ip[p] >> 8) & 0xff, ip[p] & 0xff, (unsigned)low,
@@ -2775,7 +2775,7 @@ __forceinline void c_network_session::idle()
                                 const s_network_session_player *pl = m_session_membership.get_player_from_peer(p, ui);
                                 if (!pl)
                                     continue;
-                                const wchar_t *gt = pl->player_data.client.name;
+                                const wchar_t *gt = pl->player_data.client.desired_name;
                                 int gi = 0;
                                 for (; gi < 15 && gt[gi] != 0; gi++)
                                     player_name[p][gi] = (gt[gi] >= 32 && gt[gi] < 127) ? (char)gt[gi] : '?';

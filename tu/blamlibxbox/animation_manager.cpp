@@ -1784,7 +1784,7 @@ bool c_animation_manager::update_animation_channel_on_graph_change(c_animation_c
   anim_channel->get_channel_settings(&settings);
   settings.m_graph_index = m_graph_tag_index;
   settings.m_primary_animation_id = locate_new_animation_id_on_graph_change(settings.m_primary_animation_id, settings.m_impulse_name,
-      (e_animation_graph_location)(signed char)settings.m_graph_location.m_value, weapon_class_name, weapon_type_name);
+      (e_animation_graph_location)(signed char)settings.m_graph_location.m_storage, weapon_class_name, weapon_type_name);
   for (long blend_index = 0; blend_index < 2; ++blend_index)
   {
    short &animation_index = settings.m_blended_animation_id[blend_index].m_index;
@@ -1792,7 +1792,7 @@ bool c_animation_manager::update_animation_channel_on_graph_change(c_animation_c
    {
     animation_manager_assign_blend_id(&settings, blend_index,
         locate_new_animation_id_on_graph_change(settings.m_blended_animation_id[blend_index], settings.m_impulse_name,
-            (e_animation_graph_location)(signed char)settings.m_graph_location.m_value, weapon_class_name, weapon_type_name));
+            (e_animation_graph_location)(signed char)settings.m_graph_location.m_storage, weapon_class_name, weapon_type_name));
     if ((unsigned short)animation_index >= 0x8000)
      settings.m_blended_animation_weight[blend_index] = 0.0f;
    }

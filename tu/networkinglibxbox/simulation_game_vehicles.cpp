@@ -61,7 +61,7 @@ bool c_simulation_vehicle_entity_definition::object_required_to_join_game(long v
  long root_object_index = object_get_root_object(vehicle_index);
  vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(root_object_index, ~0UL);
  bool result = false;
- if (object->object.identifier.get_source() != _object_source_dynamic) result = true;
+ if (object->object.object_identifier.get_source() != _object_source_dynamic) result = true;
  else if (!(bool)((object->object.damage_flags >> _object_dead_bit) & 1)) result = true;
  if (object->object.map_variant_index != -1) result = true;
  return result;
@@ -326,7 +326,7 @@ void c_simulation_vehicle_entity_definition::apply_object_update(long vehicle_in
   {
    long count = 0;
    const s_vehicle_type_definition *definition = (const s_vehicle_type_definition *)
-       global_tag_instances[datum_index_to_absolute_index(object->object.definition)].definition;
+       global_tag_instances[datum_index_to_absolute_index(object->object.definition_index)].definition;
    if (definition->count > 0)
    {
     float *zero_ptr = object->unit.seat_power;

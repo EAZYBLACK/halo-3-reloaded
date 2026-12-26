@@ -344,7 +344,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
             scale_vector3d(&ray, 2000.0f, &ray);
             if (collision_test_vector(_collision_test_for_vehicles_flags, false, &position, &ray, -1, -1, -1, &collision) && valid_world_real_point3d(&collision.point))
             {
-                result->timer = MAX(k_flying_camera_one, collision.fraction * 50.0f);
+                result->timer = MAX(k_flying_camera_one, collision.t * 50.0f);
                 position.x = collision.point.x - ray.i * 0.0005f;
                 position.y = collision.point.y - ray.j * 0.0005f;
                 position.z = collision.point.z - ray.k * 0.0005f;

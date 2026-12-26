@@ -186,10 +186,10 @@ bool render_object_is_first_person(long user_index, long object_index)
         if (g_director_globals->director_info[user_index].perspective == _director_perspective_first_person) {
             s_object_header *headers = (s_object_header *)object_header_data->data;
             long resolved_object_index = index;
-            if (headers[datum_index_to_absolute_index(index)].object_type == _object_type_weapon)
+            if (headers[datum_index_to_absolute_index(index)].type == _object_type_weapon)
                 resolved_object_index = headers[datum_index_to_absolute_index(index)].datum->parent_object_index;
             index = resolved_object_index;
-            if (index != -1 && headers[datum_index_to_absolute_index(index)].object_type == _object_type_biped) {
+            if (index != -1 && headers[datum_index_to_absolute_index(index)].type == _object_type_biped) {
                 if (index == player_mapping_globals->output_user_unit_mapping[user_index])
                     is_first_person = true;
             }
@@ -1159,7 +1159,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, float l
         result->cinematic_sh_light_index = -1;
     if (result)
         apply_chocolate_mountain_lighting(
-            ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type,
+            ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type,
             result->lightprobe_sample.light_probe_r,
             result->lightprobe_sample.light_probe_g,
             result->lightprobe_sample.light_probe_b,
@@ -1218,7 +1218,7 @@ extern "C" void visibility_render_objects_compute_lod_transparency(long object_i
     s_object_header *header = &((s_object_header
         *)object_header_data->data)[datum_index_to_absolute_index(object_index)];
     object_datum *object = header->datum;
-    long object_type = header->object_type;
+    long object_type = header->type;
     if (render_objects_static_lighting_fade_flag_test(object->flags, _object_cinematic_lod_bit)) {
         desired_transparency[2] = 255;
         desired_transparency[1] = 255;
@@ -1767,7 +1767,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
     {
         s_object_header *sample_header = render_objects_static_lighting_sample_header(object_index);
         const half_rgb_lightprobe_with_dominant_light *probe;
-        short object_type = sample_header->object_type;
+        short object_type = sample_header->type;
         if (object_type == _object_type_scenery)
         {
             if (!(header->flags & FLAG(_object_header_being_deleted_bit)))
@@ -1900,7 +1900,7 @@ extern "C" void object_refresh_lighting(long render_state_index, long object_ind
     object_datum *object = object_get(object_index);
     float radius = object->bounding_sphere_radius;
     bool is_sky = false;
-    if (((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type)
+    if (((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type)
         & _object_mask_scenery)
         && (((_scenery_datum *)object)->flags & FLAG(_scenery_sky_visibility_bit)))
         is_sky = true;

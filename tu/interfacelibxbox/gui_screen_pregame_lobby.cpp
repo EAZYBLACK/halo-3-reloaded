@@ -248,7 +248,7 @@ void c_gui_screen_pregame_lobby::post_initialize()
             message = new (memory) c_load_screen_message(_string_id_gui__carnage_report,
                 k_any_controller,
                 _console_window,
-                this->name);
+                this->m_name);
         if (message)
             ::user_interface_messaging_post(message);
         g_lobby_location_manager.set_show_postgame_stats_upon_lobby_entrance(false);
@@ -711,7 +711,7 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
             if (value == _string_id_gui__network_mode) {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_pregame_selection_screen_message), 0, 0);
                 if (memory) {
-                    long screen_name = this->name;
+                    long screen_name = this->m_name;
                     e_controller_index controller_index = message->get_controller();
                     e_window_index window = get_render_window();
                     c_load_pregame_selection_screen_message *selection_message =
@@ -732,7 +732,7 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
                             _string_id_gui__pregame_switch_lobby,
                                 k_any_controller,
                                 get_render_window(),
-                                (screen_name = this->name));
+                                (screen_name = this->m_name));
                         if (load_message) {
                             load_message->set_parent_screen_index(this->m_screen_index);
                             // TU2 (12070) 0x50c3b8: no focus target on the alternate title (Mythic) from the campaign lobby.
@@ -784,7 +784,7 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
                             _string_id_gui__player_select,
                                 controller_index,
                                 get_render_window(),
-                                (screen_name = this->name),
+                                (screen_name = this->m_name),
                                 source_player,
                                 target_player,
                                 true);
@@ -867,7 +867,7 @@ bool c_gui_screen_pregame_lobby::handle_back_out(e_controller_index controller_i
         void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
         if (memory) {
             dialog = new (memory) c_load_dialog_screen_message((e_controller_index)controller_index,
-                (e_window_index)get_render_window(), this->name, dialog_name, this->name);
+                (e_window_index)get_render_window(), this->m_name, dialog_name, this->m_name);
         }
         if (dialog) {
             dialog->m_parent_screen_index = this->m_screen_index;
@@ -1497,7 +1497,7 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
             if (!in_countdown && user_interface_networking_get_final_game_results() != 0) {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_screen_message), 0, 0);
                 if (memory != 0) {
-                    long name = this->name;
+                    long name = this->m_name;
                     c_load_screen_message *load = new (memory, s_user_interface_networking_placement()) c_load_screen_message(
                         _string_id_gui__carnage_report, k_any_controller, this->get_render_window(), name);
                     if (load != 0)

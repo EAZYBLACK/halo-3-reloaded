@@ -714,7 +714,7 @@ bool online_guide_can_join(void)
 extern "C" void service_record_identity_from_player_configuration(s_service_record_identity *identity, const s_player_configuration *player_configuration)
 {
     memset(identity, 0, sizeof(*identity));
-    const wchar_t *source = player_configuration->client.name;
+    const wchar_t *source = player_configuration->client.desired_name;
     for (long index = 0; index <= 15; index++, source++)
     {
         if (!(identity->name[index] = *source))

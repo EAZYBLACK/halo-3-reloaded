@@ -224,7 +224,7 @@ static __forceinline short game_engine_sandbox_variant_type(void)
   short type = _game_engine_type_none;
   c_game_variant *variant = game_engine_sandbox_variant_get();
   if (variant)
-    type = (short)variant->game_engine_index;
+    type = (short)variant->m_game_engine_index;
   return type;
 }
 
@@ -353,7 +353,7 @@ static __forceinline short sandbox_current_game_engine_index()
   if (game_globals->options.game_mode != _game_mode_campaign) {
     c_game_variant *variant = game_engine_sandbox_variant_get();
     if (variant)
-      result = (short)variant->game_engine_index;
+      result = (short)variant->m_game_engine_index;
   }
   return result;
 }
@@ -1039,7 +1039,7 @@ void game_engine_sandbox_recalculate_budget_for_newly_placed_object(int definiti
 extern "C" void game_engine_sandbox_change_gametype(int player_index, int selected_gametype)
 {
   if (!game_engine_sandbox_game_simulation_is_4(game_globals)) {
-    ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.game_engine_subtype = selected_gametype;
+    ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_game_engine_subtype = selected_gametype;
     simulation_action_game_engine_globals_update(FLAG(_simulation_sandbox_gametype_changed));
     game_engine_end_round_with_winner(-1, false, _game_engine_round_end_editor_change_mode);
     return;
@@ -1289,7 +1289,7 @@ extern "C" void map_variant_reset_objects(c_map_variant *map_variant)
     unsigned short game_engine_flags = properties->game_engine_flags.get_unsafe();
     if ((game_engine_flags & k_all_scenario_game_engine_types) == 0)
       continue;
-    if (game_engine_flags != k_all_scenario_game_engine_types && (map_variant->game_engine_subtype == k_scenario_game_engine_type_count || !((1 << map_variant->game_engine_subtype) & game_engine_flags))) {
+    if (game_engine_flags != k_all_scenario_game_engine_types && (map_variant->m_game_engine_subtype == k_scenario_game_engine_type_count || !((1 << map_variant->m_game_engine_subtype) & game_engine_flags))) {
       if (game_engine_sandbox_variant_flag_test(variant_object->flags, _map_variant_object_suspended))
         continue;
       long object_index = variant_object->object_index;
@@ -1370,7 +1370,7 @@ void c_sandbox_engine::build_simulation_update(unsigned long *update_mask, long 
     }
   }
   if (*update_mask & FLAG(_simulation_sandbox_gametype_changed)) {
-    long round_value = ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.game_engine_subtype;
+    long round_value = ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_game_engine_subtype;
     if (data->game_engine_subtype != round_value) {
       changed |= FLAG(_simulation_sandbox_gametype_changed);
       data->game_engine_subtype = round_value;
@@ -1414,7 +1414,7 @@ bool c_sandbox_engine::apply_simulation_update(unsigned long update_mask, long s
   if (update_mask & FLAG(_simulation_sandbox_variant_object_count_updated))
     ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_number_of_variant_objects = (short)data->number_of_variant_objects;
   if (update_mask & FLAG(_simulation_sandbox_gametype_changed))
-    ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.game_engine_subtype = data->game_engine_subtype;
+    ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_game_engine_subtype = data->game_engine_subtype;
   return result;
 }
 
@@ -2285,7 +2285,7 @@ static void sandbox_repeat_placement(long player_index, long aimed_object)
     return;
   const s_variant_quota &quota = map.quotas[quota_index];
   if (quota.price_per_item < 0 || quota.placed_on_map >= quota.maximum_allowed ||
-      (quota.placed_on_map >= quota.maximum_count && map.m_spent_budget + quota.price_per_item > map.maximum_budget))
+      (quota.placed_on_map >= quota.maximum_count && map.m_spent_budget + quota.price_per_item > map.m_maximum_budget))
     return;
   g_keyboard_duplicate.source = map.m_variant_objects[variant_index].object_index;
   if (g_keyboard_duplicate.source == NONE)
@@ -2450,7 +2450,7 @@ void c_sandbox_engine::player_update(long player_index) const
         child_index = ((object_datum *)headers[datum_index_to_absolute_index(child_index)].datum)->parent_object_index;
       } while (child_index != -1);
       if (root_index != object_index) {
-        if (headers[datum_index_to_absolute_index(root_index)].object_type == _object_type_vehicle)
+        if (headers[datum_index_to_absolute_index(root_index)].type == _object_type_vehicle)
           action_submit(object_index, _action_vehicle_exit_immediate);
         else
           object_detach(object_index);

@@ -518,7 +518,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                 if (unit->object.parent_object_index == NONE && unit->unit.aim_assist_data.object_index != NONE)
                 {
                     unit_datum *target = (unit_datum *)object_try_and_get_and_verify_type(unit->unit.aim_assist_data.object_index, ~0UL);
-                    if (unit->unit.aim_assist_data.primary_autoaim_level >= 1.0f && target && ((1 << target->object.object_type) & _object_mask_biped)
+                    if (unit->unit.aim_assist_data.primary_autoaim_level >= 1.0f && target && ((1 << target->object.type) & _object_mask_biped)
                         && unit_unsuspecting(unit->unit.aim_assist_data.object_index, &unit->object.relative_position,
                             &unit->unit.aiming_vector)
                         && player_training_target_distance_squared(&unit->object.bounding_sphere_center, &target->object.bounding_sphere_center) < 4.0f)
@@ -1021,7 +1021,7 @@ void player_training_notify_kill(long killing_player_index, long dead_object_ind
 {
     long input_user_index = player_mapping_get_input_user(killing_player_index);
     unit_datum *object = ((unit_datum *)object_get_and_verify_type(dead_object_index, -1));
-    if (input_user_index != -1 && ((1 << object->object.object_type) & _object_mask_unit) != 0) {
+    if (input_user_index != -1 && ((1 << object->object.type) & _object_mask_unit) != 0) {
         player_datum *player = player_get(killing_player_index);
         unit_datum *unit = object;
         if ((unsigned char)::game_team_is_enemy((e_game_team)player->configuration.host.team_index, (e_game_team)unit->unit.team_index) != 0) {

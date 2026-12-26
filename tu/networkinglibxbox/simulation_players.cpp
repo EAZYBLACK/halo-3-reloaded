@@ -267,7 +267,7 @@ bool simulation_player_update_apply_left_game(const simulation_player_update *pl
     }
     bool result = false;
     if (datum != 0) {
-        if (memcmp(datum->player_identifier.data, &player_update->player_identifier, sizeof(datum->player_identifier.data)) == 0 && !(datum->flags & FLAG(_player_left_game_bit))) {
+        if (memcmp(datum->player_identifier.identifier, &player_update->player_identifier, sizeof(datum->player_identifier.identifier)) == 0 && !(datum->flags & FLAG(_player_left_game_bit))) {
             long identifier = -1;
             if (index != -1)
                 identifier = (*(unsigned short *)(array->data + array->size * index) << 16) | index;
@@ -319,7 +319,7 @@ bool simulation_player_update_apply_remove(const simulation_player_update *playe
     }
     bool result = false;
     if (datum != 0) {
-        if (memcmp(datum->player_identifier.data, &player_update->player_identifier, sizeof(datum->player_identifier.data)) == 0 && (datum->flags & FLAG(_player_left_game_bit))) {
+        if (memcmp(datum->player_identifier.identifier, &player_update->player_identifier, sizeof(datum->player_identifier.identifier)) == 0 && (datum->flags & FLAG(_player_left_game_bit))) {
             long player_index = -1;
             if (index != -1)
                 player_index = (*(unsigned short *)(array->data + array->size * index) << 16) | index;
@@ -436,7 +436,7 @@ bool simulation_player_update_apply_configuration(const simulation_player_update
     }
     bool result = false;
     if (datum != 0) {
-        if (memcmp(datum->player_identifier.data, &player_update->player_identifier, sizeof(datum->player_identifier.data)) == 0) {
+        if (memcmp(datum->player_identifier.identifier, &player_update->player_identifier, sizeof(datum->player_identifier.identifier)) == 0) {
             long identifier = -1;
             if (index != -1)
                 identifier = (*(unsigned short *)(array->data + array->size * index) << 16) | index;

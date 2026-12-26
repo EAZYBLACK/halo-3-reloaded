@@ -168,7 +168,7 @@ long simulation_gamestate_entity_get_object_index_type_safe(long gamestate_index
     long result = -1;
     if (gamestate_index != -1) {
         long object_index = simulation_gamestate_entity_get_object_index(gamestate_index);
-        if (object_index != -1 && ((1 << object_header_get(object_index)->object_type) & object_type_mask))
+        if (object_index != -1 && ((1 << object_header_get(object_index)->type) & object_type_mask))
             result = object_index;
     }
     return result;

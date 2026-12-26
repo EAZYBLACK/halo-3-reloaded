@@ -549,9 +549,9 @@ void c_life_cycle_state_handler::get_matchmaking_progress_for_squad_search(s_lif
             progress_out->type = _life_cycle_matchmaking_progress_searching_for_match;
             progress_out->search_preference = *search_preference;
             progress_out->searching_for_match = matchmaking_progress->searching;
-            progress_out->replicated_search_criteria = *search_criteria;
-            progress_out->replicated_search_criteria.searching_skill_range_min = matchmaking_progress->searching.searching_skill_min;
-            progress_out->replicated_search_criteria.searching_skill_range_max = matchmaking_progress->searching.searching_skill_max;
+            progress_out->search_criteria = *search_criteria;
+            progress_out->search_criteria.searching_skill_range_min = matchmaking_progress->searching.searching_skill_min;
+            progress_out->search_criteria.searching_skill_range_max = matchmaking_progress->searching.searching_skill_max;
             const c_network_session_membership *membership = squad_session->get_session_membership();
             const s_network_session_matchmaking_hopper_list *hopper_list = squad_parameters->m_parameters.matchmaking_hopper_list.get();
             const s_network_session_matchmaking_hopper *hopper = squad_parameters->m_parameters.matchmaking_hopper.get();
@@ -592,7 +592,7 @@ void c_life_cycle_state_handler::get_matchmaking_progress_for_setting_up_match(s
             const s_replicated_life_cycle_matchmaking_progress_search_criteria *search_criteria =
                 squad_parameters->m_parameters.matchmaking_progress_search_criteria.get();
             progress_out->type = _life_cycle_matchmaking_progress_setting_up_match;
-            progress_out->replicated_search_criteria = *search_criteria;
+            progress_out->search_criteria = *search_criteria;
             progress_out->search_preference = *search_preference;
             const c_network_session_membership *group_membership = group_session->get_session_membership();
             const c_network_session_membership *squad_membership = squad_session->get_session_membership();

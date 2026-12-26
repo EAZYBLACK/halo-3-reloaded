@@ -84,7 +84,7 @@ static __forceinline e_pureform flood_ranged_current_form(long actor_index)
     e_pureform form = _pureform_none;
     actor_datum *actor = flood_ranged_pureform_actor_get(actor_index);
     if ((((1 << actor->type) & ((1 << _actor_pureform_stealth) | (1 << _actor_pureform_tank) | (1 << _actor_pureform_ranged))) != 0))
-        form = character_get_form(actor->character_index);
+        form = character_get_form(actor->character_definition_index);
     return form;
 }
 
@@ -149,7 +149,7 @@ bool ranged_morph_perform(long actor_index, c_behavior_state *data)
 short pureform_ranged_proximity_morph_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = flood_ranged_actor_get(actor_index);
-    long character = actor->character_index;
+    long character = actor->character_definition_index;
     character_morph_properties *properties = character_definition_morph_properties_get(character);
     if (properties && !motor_animation_busy(actor->unit_index) && actor->target_prop_index != -1)
     {
@@ -180,7 +180,7 @@ struct s_behavior_arguments;
 short ranged_turtle_get_desire(long actor_index, s_behavior_input const *input, s_behavior_arguments const *arguments)
 {
     actor_datum *actor = flood_ranged_actor_get(actor_index);
-    character_morph_properties *properties = character_definition_morph_properties_get(actor->character_index);
+    character_morph_properties *properties = character_definition_morph_properties_get(actor->character_definition_index);
     float damage_threshold = 0.2f;
     float turtle_radius = 1.0f;
     short desire = _desire_none;
@@ -211,7 +211,7 @@ short ranged_turtle_get_desire(long actor_index, s_behavior_input const *input, 
 short ranged_turtle_next(long actor_index, c_behavior_state *, c_behavior_state *)
 {
     actor_datum *actor=flood_ranged_actor_get(actor_index);
-    character_morph_properties *properties=character_definition_morph_properties_get(actor->character_index);
+    character_morph_properties *properties=character_definition_morph_properties_get(actor->character_definition_index);
     short next=-2;
     if(!flood_ranged_stimulus_test(actor_index, _stimulus_turtle)) next=-1;
     else if(properties && actor->target_prop_index!=-1) {
@@ -296,7 +296,7 @@ bool pureform_ranged_uncover_perform(long actor_index, c_behavior_state *data)
 bool ranged_turtle_activate(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = flood_ranged_actor_get(actor_index);
-    character_morph_properties *properties = character_definition_morph_properties_get(actor->character_index);
+    character_morph_properties *properties = character_definition_morph_properties_get(actor->character_definition_index);
     if (!flood_ranged_stimulus_test(actor_index, _stimulus_turtle)) {
         float radius = 5.0f;
         float minimum = 5.0f;

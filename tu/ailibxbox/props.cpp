@@ -308,7 +308,7 @@ long prop_get_target_object_index(long prop_ref_index)
   long object_index = datum_get<prop_datum>(tls_ai_prop_data(), prop_ref_index)->object_index;
   s_object_header *header = object_header_get(object_index);
   unit_datum *unit = (unit_datum *)header->datum;
-  if (unit->object.object_type == _object_type_biped && (1 << header->object_type & _object_mask_unit) != 0 &&
+  if (unit->object.type == _object_type_biped && (1 << header->type & _object_mask_unit) != 0 &&
       unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != -1) {
     vehicle_definition *vehicle = TAG_GET('vehi', vehicle_definition, object_get(unit->object.parent_object_index)->definition_index);
     unit_seat *seat = &((unit_seat *)vehicle->seats.address)[unit->unit.parent_seat_index];
@@ -1216,7 +1216,7 @@ static __forceinline unit_datum *props_audibility_object_get(long object_index)
 short prop_get_audibility(long actor_index, long object_index, actor_position_data *sense_position, real_point3d *body_position, s_location *body_location, short line_of_sight)
 {
     short audibility = _actor_perception_none;
-    long unit_index = ((1 << props_audibility_object_header_get(object_index)->object_type) & _object_mask_unit) ? object_index : -1;
+    long unit_index = ((1 << props_audibility_object_header_get(object_index)->type) & _object_mask_unit) ? object_index : -1;
     if (actor_is_deaf(actor_index))
     {
         audibility = _actor_perception_none;
@@ -1722,7 +1722,7 @@ void actor_stimulus_acknowledged_danger_zone(long actor_index, long prop_ref_ind
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     prop_ref_datum *prop_ref = props_prop_ref_get(prop_ref_index);
     long object_index = prop_ref->object_index;
-    e_object_type object_type = (e_object_type)object_header_get(object_index)->object_type;
+    e_object_type object_type = (e_object_type)object_header_get(object_index)->type;
     object_datum *object = object_get(object_index);
     if (object_type == _object_type_projectile || object_type == _object_type_equipment)
     {

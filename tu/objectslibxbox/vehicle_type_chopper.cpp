@@ -323,7 +323,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
                 rotation.v.j = 0.0f;
                 rotation.v.k = sin_half_angle;
                 rotation.w = cos_half_angle;
-                matrix3x3_rotation_from_quaternion(&instance->friction_points[point_index].rotation_matrix.rotation, &rotation);
+                matrix3x3_rotation_from_quaternion(&instance->friction_points[point_index].rotation_matrix.matrix3x3, &rotation);
                 instance->friction_points[point_index].rotation_matrix.position.x = 0.0f;
                 instance->friction_points[point_index].rotation_matrix.position.y = 0.0f;
                 instance->friction_points[point_index].rotation_matrix.position.z = 0.0f;
@@ -336,7 +336,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
                 rotation.v.j = 0.0f;
                 rotation.v.k = -sin_half_angle;
                 rotation.w = cos_half_angle;
-                matrix3x3_rotation_from_quaternion(&instance->friction_points[point_index].rotation_matrix.rotation, &rotation);
+                matrix3x3_rotation_from_quaternion(&instance->friction_points[point_index].rotation_matrix.matrix3x3, &rotation);
                 instance->friction_points[point_index].rotation_matrix.position.x = 0.0f;
                 instance->friction_points[point_index].rotation_matrix.position.y = 0.0f;
                 instance->friction_points[point_index].rotation_matrix.position.z = 0.0f;
@@ -345,7 +345,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
                     &instance->friction_points[point_index].rotation_matrix);
             }
             else {
-                instance->friction_points[point_index].rotation_matrix.rotation = instance->world_matrix.rotation;
+                instance->friction_points[point_index].rotation_matrix.matrix3x3 = instance->world_matrix.matrix3x3;
             }
         }
     for (long wheel_index = 0; wheel_index < instance->physics->anti_gravity_points.count; wheel_index++)
@@ -376,7 +376,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
                         subtract_vectors3d(&rigid_velocity, &early_offset, &rigid_velocity);
                 }
                 real_vector2d heading = { vehicle->unit.desired_aiming_vector.i, vehicle->unit.desired_aiming_vector.j };
-                real_vector2d forward = { instance->world_matrix.rotation.forward.i, instance->world_matrix.rotation.forward.j };
+                real_vector2d forward = { instance->world_matrix.matrix3x3.forward.i, instance->world_matrix.matrix3x3.forward.j };
                 if (vehicle_type_chopper_normalize2d(&heading) != 0.0f && vehicle_type_chopper_normalize2d(&forward) != 0.0f) {
                                 float first_angle = (float)atan2((double)heading.j, (double)heading.i);
                                 float second_angle = (float)atan2((double)forward.j, (double)forward.i);
@@ -399,14 +399,14 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
                 if (object_get_early_mover_local_space_velocity(vehicle_index, &center_of_mass, &early_offset, &early_axis, true, false)) {
                     subtract_vectors3d(&linear_velocity, &early_axis, &linear_velocity);
                 }
-                forward_speed = dot_product3d(&marker.matrix.rotation.up, &linear_velocity);
+                forward_speed = dot_product3d(&marker.matrix.matrix3x3.up, &linear_velocity);
                 real_quaternion relative_rotation;
                 relative_rotation.v.i = 0.0f;
                 relative_rotation.v.j = 0.0f;
                 relative_rotation.v.k = sin_half_angle;
                 relative_rotation.w = cos_half_angle;
                 real_matrix4x3 relative_matrix;
-                matrix3x3_rotation_from_quaternion(&relative_matrix.rotation, &relative_rotation);
+                matrix3x3_rotation_from_quaternion(&relative_matrix.matrix3x3, &relative_rotation);
                 relative_matrix.position.x = 0.0f;
                 relative_matrix.position.y = 0.0f;
                 relative_matrix.position.z = 0.0f;
@@ -418,8 +418,8 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
                 if (object_get_early_mover_local_space_velocity(vehicle_index, &marker.matrix.position, &early_offset, &early_axis, true, false)) {
                     subtract_vectors3d(&point_velocity, &early_offset, &point_velocity);
                 }
-                lateral_speed = -dot_product3d(&rigid_velocity, &relative_matrix.rotation.left);
-                float point_lateral_speed = dot_product3d(&point_velocity, &instance->world_matrix.rotation.left);
+                lateral_speed = -dot_product3d(&rigid_velocity, &relative_matrix.matrix3x3.left);
+                float point_lateral_speed = dot_product3d(&point_velocity, &instance->world_matrix.matrix3x3.left);
                 float clamped_lateral = point_lateral_speed <= -20.0f ? -20.0f : (point_lateral_speed >= 20.0f ? 20.0f : point_lateral_speed);
                 float acceleration_scale;
                 float acceleration = chopper_calculate_acceleration_magnitude(clamped_lateral, chopper_definition->magic_turning_acceleration,
@@ -430,10 +430,10 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
                 float push_scale = chopper_definition->magic_turning_scale * instance->mass * acceleration;
                 real_vector3d push;
                 real_vector3d twist;
-                scale_vector3d(&marker.matrix.rotation.left, push_scale, &push);
+                scale_vector3d(&marker.matrix.matrix3x3.left, push_scale, &push);
                 cross_product3d(&to_marker, &push, &twist);
-                const float &twist_scale = dot_product3d(&instance->world_matrix.rotation.up, &twist);
-                scale_vector3d(&instance->world_matrix.rotation.up, twist_scale, &twist);
+                const float &twist_scale = dot_product3d(&instance->world_matrix.matrix3x3.up, &twist);
+                scale_vector3d(&instance->world_matrix.matrix3x3.up, twist_scale, &twist);
                 add_vectors3d(&force, &push, &force);
                 add_vectors3d(&torque, &twist, &torque);
             }
@@ -469,7 +469,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
             }
         }
     }
-    instance->antigravity_disabled = instance->world_matrix.rotation.up.k < 0.0f;
+    instance->antigravity_disabled = instance->world_matrix.matrix3x3.up.k < 0.0f;
     float stop_fraction = m_stop_counter.calculate_fraction(vehicle_index);
     havok_vehicle_physics_update(vehicle_index, instance, stop_fraction, true, &force, &torque, 0);
     engine.torque_from_wheels = instance->wheel_total_frictional_torque;

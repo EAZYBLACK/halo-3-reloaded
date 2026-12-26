@@ -254,7 +254,7 @@ void object_broadphase_update_object(long object_index)
     {
         object_datum *object = object_broadphase_aabb_datum(object_index);
         havok_memory_allocator_lock();
-        if ((unsigned char)((object->object_flags >> _object_connected_to_map_bit) & 1) && (unsigned char)((object->object_flags >> _object_uses_collidable_list_bit) & 1))
+        if ((unsigned char)((object->flags >> _object_connected_to_map_bit) & 1) && (unsigned char)((object->flags >> _object_uses_collidable_list_bit) & 1))
         {
             phys_aabb aabb;
             object_calculate_broadphase_aabb(object_index, &aabb);

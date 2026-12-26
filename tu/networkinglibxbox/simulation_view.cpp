@@ -768,7 +768,7 @@ static __forceinline unsigned long simulation_view_crc_new()
 
 static __forceinline bool simulation_view_get_compressed_game_state(c_simulation_view *view)
 {
-    if (game_state_globals.catchup_state == _synchronous_catchup_in_progress)
+    if (game_state_globals.game_state_compressor.m_status == _game_state_compressor_contains_compressed_gamestate)
         return true;
     if (game_is_playback())
         return saved_film_manager_load_pending_gamestate_to_compressor();
@@ -779,7 +779,7 @@ static __forceinline bool simulation_view_get_compressed_game_state(c_simulation
     bool is_dedicated = world_type != _simulation_world_type_synchronous_game_client && world_type != _simulation_world_type_synchronous_playback_client && world_type != _simulation_world_type_distributed_client;
     if (is_dedicated)
         world->m_gamestate_flushed = true;
-    return game_state_compressor_game_state_get_compressed(&game_state_globals.compressed, _game_state_proc_state_loading, _game_state_compression_level_fast,
+    return game_state_compressor_game_state_get_compressed(&game_state_globals.game_state_compressor, _game_state_proc_state_loading, _game_state_compression_level_fast,
         &buffer, &buffer_size);
 }
 
@@ -788,7 +788,7 @@ static __forceinline bool simulation_view_get_compressed_game_state(c_simulation
 bool c_simulation_view::handle_synchronous_gamestate(const s_network_message_synchronous_gamestate *message, const void *gamestate_data)
 {
     bool success = false;
-    if (game_state_globals.simulation_started)
+    if (game_state_globals.game_state_compressor.m_locked)
     {
         switch (message->message_type)
         {
@@ -817,9 +817,9 @@ bool c_simulation_view::handle_synchronous_gamestate(const s_network_message_syn
                 {
                     if (offset + size >= 0x400000)
                         size = 0x400000 - offset;
-                    memcpy((char *)game_state_globals.compressed_buffer + offset, gamestate_data, size);
+                    memcpy((char *)game_state_globals.game_state_compressor.m_compressed_game_state_buffer + offset, gamestate_data, size);
                 }
-                game_state_globals.catchup_state = _synchronous_catchup_intiate;
+                game_state_globals.game_state_compressor.m_status = _game_state_compressor_pending_gamestate_decompress;
                 success = true;
                 m_synchronous_catchup_buffer_offset = message->chunk_size + message->chunk_offset;
             }
@@ -828,9 +828,9 @@ bool c_simulation_view::handle_synchronous_gamestate(const s_network_message_syn
             {
                 if (m_synchronous_catchup_buffer_offset != -1)
                 {
-                    game_state_globals.compressed_size = m_synchronous_catchup_buffer_offset;
-                    if (crc_checksum_buffer(0xFFFFFFFF, game_state_globals.compressed_buffer,
-                        game_state_globals.compressed_size) == message->compressed_checksum)
+                    game_state_globals.game_state_compressor.m_compressed_game_state_size = m_synchronous_catchup_buffer_offset;
+                    if (crc_checksum_buffer(0xFFFFFFFF, game_state_globals.game_state_compressor.m_compressed_game_state_buffer,
+                        game_state_globals.game_state_compressor.m_compressed_game_state_size) == message->compressed_checksum)
                     {
                         if (!main_globals.gamestate_decompression_pending)
                             main_globals.gamestate_decompression_pending = true;
@@ -854,7 +854,7 @@ bool c_simulation_view::synchronous_catchup_initiate(void)
     bool success = true;
     bool result = false;
     m_synchronous_catchup_attempt_count++;
-    if (game_state_globals.simulation_started)
+    if (game_state_globals.game_state_compressor.m_locked)
         success = simulation_view_get_compressed_game_state(this);
     if (success) {
         c_simulation_world *world = m_world;
@@ -870,9 +870,9 @@ bool c_simulation_view::synchronous_catchup_initiate(void)
         m_synchronous_catchup_finish_time = -1;
         memset(&m_checksum_message, 0, sizeof(m_checksum_message));
         m_checksum_message.message_type = _synchronous_gamestate_message_checksums;
-        m_checksum_message.compressed_checksum = crc_checksum_buffer(simulation_view_crc_new(), game_state_globals.compressed_buffer,
-            game_state_globals.compressed_size);
-        const void *game_state_buffer = game_state_globals.game_state_buffer;
+        m_checksum_message.compressed_checksum = crc_checksum_buffer(simulation_view_crc_new(), game_state_globals.game_state_compressor.m_compressed_game_state_buffer,
+            game_state_globals.game_state_compressor.m_compressed_game_state_size);
+        const void *game_state_buffer = game_state_globals.base_address;
         m_checksum_message.decompressed_checksum = simulation_view_crc_new();
         m_checksum_message.decompressed_checksum = crc_checksum_buffer(m_checksum_message.decompressed_checksum, game_state_buffer, 0x7e0000);
         result = true;
@@ -884,9 +884,9 @@ bool c_simulation_view::synchronous_catchup_initiate(void)
 // @address 0x7ce554 k_synchronous_client_catchup_maximum_item_size
 long k_synchronous_client_catchup_maximum_item_size = 2560;
 long k_synchronous_client_catchup_gamestate_block_size = k_synchronous_client_catchup_maximum_item_size;
-static __forceinline s_game_state_compressed_buffer *simulation_view_game_state_get_compressor()
+static __forceinline c_game_state_compressor *simulation_view_game_state_get_compressor()
 {
-    return &game_state_globals.compressed;
+    return &game_state_globals.game_state_compressor;
 }
 static __forceinline long simulation_view_channel_get_message_space_available(const c_network_channel *channel)
 {
@@ -896,14 +896,14 @@ static __forceinline long simulation_view_channel_get_message_space_available(co
     return available;
 }
 static __forceinline const char *simulation_view_game_state_get_buffer(
-    const s_game_state_compressed_buffer *compressor, long offset, long requested_size, long *size)
+    const c_game_state_compressor *compressor, long offset, long requested_size, long *size)
 {
     const char *buffer = NULL;
     *size = requested_size;
-    if (offset >= 0 && offset < compressor->compressed_game_state_size) {
-        if (offset + requested_size >= compressor->compressed_game_state_size)
-            *size = compressor->compressed_game_state_size - offset;
-        buffer = (const char *)compressor->compressed_game_state_buffer + offset;
+    if (offset >= 0 && offset < compressor->m_compressed_game_state_size) {
+        if (offset + requested_size >= compressor->m_compressed_game_state_size)
+            *size = compressor->m_compressed_game_state_size - offset;
+        buffer = (const char *)compressor->m_compressed_game_state_buffer + offset;
     } else {
         *size = 0;
     }
@@ -912,9 +912,9 @@ static __forceinline const char *simulation_view_game_state_get_buffer(
 // @address 0x3f1148 simulation_view_synchronous_catchup_send_data
 extern "C" void simulation_view_synchronous_catchup_send_data(c_simulation_view *view)
 {
-    s_game_state_compressed_buffer *compressor = simulation_view_game_state_get_compressor();
+    c_game_state_compressor *compressor = simulation_view_game_state_get_compressor();
     if (view->established()) {
-        if (!compressor->locked) {
+        if (!compressor->m_locked) {
             view->kill_view(_simulation_view_reason_synchronous_catchup_fail);
         } else {
             bool complete = false;

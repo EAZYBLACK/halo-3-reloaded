@@ -6,9 +6,9 @@
 static __forceinline real_point3d *project_point3d(const real_point3d *p3d, short projection, bool sign, real_point3d *p3d_out)
 {
     set_real_point3d(p3d_out,
-        p3d->coordinates[global_projection3d_mappings[projection][sign][0]],
-        p3d->coordinates[global_projection3d_mappings[projection][sign][1]],
-        p3d->coordinates[global_projection3d_mappings[projection][sign][2]]);
+        p3d->n[global_projection3d_mappings[projection][sign][0]],
+        p3d->n[global_projection3d_mappings[projection][sign][1]],
+        p3d->n[global_projection3d_mappings[projection][sign][2]]);
     return p3d_out;
 }
 

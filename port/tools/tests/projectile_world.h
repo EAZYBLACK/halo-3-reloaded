@@ -115,8 +115,8 @@ struct s_projectile_material_response_definition {
     struct { float lower, upper; } possible_response_angle, possible_response_velocity;
 } default_projectile_material_response;
 struct projectile_definition {
-    unsigned long targeting_flags, damage_reporting_type;
-    unsigned char reporting_type;
+    unsigned long targeting_flags;
+    unsigned char damage_reporting_type;
     short detonation_timer_mode, super_detonation_projectile_count;
     long impact_noise, detonation_noise;
     float boarding_detonation_time,super_detonation_time;
@@ -136,21 +136,21 @@ struct s_model_damage_info { c_global_material_type runtime_global_shield_materi
 struct s_projectile_targeting_data { long object_index,model_target_index; };
 struct object_datum {
     long havok_component_index;
-    long definition_index, parent, parent_node_index, object_type, gamestate_index;
+    long definition_index, parent_object_index, parent_node_index, type, gamestate_index;
     long first_child_object_index, next_object_index, node_matrices_offset, local_physics_space_object_index;
     float shield_vitality, body_vitality;
     s_damage_owner damage_owner;
     real_point3d relative_position,bounding_sphere_center;
     real_vector3d angular_velocity,translational_velocity,forward,up;
     s_location location;
-    union { bits m_object_flags; unsigned long object_flags; };
+    union { bits m_object_flags; unsigned long flags; };
     union { bits m_physics_flags; unsigned long physics_flags; };
     bits flag_bits;
     unsigned long damage_flags, simulation_flags;
     struct { long player_index,team_index; } unit;
     struct { long on_ground_ticks; } vehicle;
     float bounding_sphere_radius;
-    long melee_damage_unique_identifier,component_index,recycling_flags;
+    long melee_damage_unique_identifier,recycling_flags;
     real_matrix4x3 nodes[3];
 };
 struct s_projectile_object_datum : object_datum {
@@ -168,7 +168,7 @@ struct s_projectile_object_datum : object_datum {
     float guided_angular_velocity, last_thrust_speed,rotation_sine,rotation_cosine;
 };
 using unit_datum=s_projectile_object_datum;
-struct s_object_header { s_projectile_object_datum *datum; long object_type; };
+struct s_object_header { s_projectile_object_datum *datum; long type; };
 struct object_placement_data { long creator_object_index,creator_player_index; real_point3d position; };
 struct s_water_physics_test_sphere_result { c_global_material_type material_type; };
 struct s_collision_test_flags { unsigned long object_flags,collision_flags; };
@@ -176,7 +176,7 @@ constexpr s_collision_test_flags _collision_test_for_projectiles_flags{1,0}, _co
 struct collision_result {
     long type, object_index, node_index, material_index, region_index, flags, structure_bsp_index;
     long instanced_geometry_instance_index,breakable_surface_set_index,breakable_surface_index,surface_index,bsp_reference;
-    float fraction;
+    float t;
     real_point3d point;
     real_plane3d plane;
     s_location location;
@@ -288,7 +288,7 @@ void object_set_position_direct(long i,const real_point3d *pos,const real_vector
 }
 void object_set_velocities(long i,const real_vector3d *v,const real_vector3d *) { scene.objects[i].translational_velocity=*v; }
 void object_set_at_rest(long i,bool rest) { scene.objects[i].flags.set(_projectile_at_rest_on_early_mover_object_bit,rest); }
-void object_detach(long i) { scene.objects[i].parent=NONE; }
+void object_detach(long i) { scene.objects[i].parent_object_index=NONE; }
 void object_delete(long i) { assert(i==round_id); ++scene.deletes; }
 void object_set_hidden(long i,bool hidden) { assert(i==round_id && hidden); ++scene.hides; }
 void projectile_get_target_point(long,real_point3d *q) { *q=scene.objects[p.object_index].relative_position; }
@@ -314,7 +314,7 @@ bool collision_test_vector(s_collision_test_flags flags,bool,const real_point3d 
         point_from_line3d(from,delta,t,&q);
         if (std::fabs(q.y-s.y)>s.radius || std::fabs(q.z-s.z)>s.radius) continue;
         nearest=t;
-        hit->fraction=t;
+        hit->t=t;
         hit->point=q;
         hit->plane.n=s.normal;
         hit->type=s.object==NONE ? 1 : 4;
@@ -359,7 +359,7 @@ void *datum_try_and_get(long,long i) { return i==7 ? &player_data : nullptr; }
 void simulation_event_generate(...) { ++scene.requests; }
 void object_attach_to_node(long parent,long i,short node) {
     auto &child=scene.objects[i];
-    child.parent=parent;
+    child.parent_object_index=parent;
     child.parent_node_index=node;
     child.next_object_index=scene.objects[parent].first_child_object_index;
     scene.objects[parent].first_child_object_index=i;

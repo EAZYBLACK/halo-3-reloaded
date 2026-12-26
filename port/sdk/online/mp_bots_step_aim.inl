@@ -170,7 +170,7 @@ void s_bot_now::aim()
         //   - Precision weapons (BR/Carbine/Magnum) aim high-chest while shielded, shifting cleanly to head on pop.
         //   - Non-headshot weapons (AR/SMG/PR/Shotgun/Laser) stay center-mass for maximum hit rate.
         bool enemy_in_veh = (best_enemy_unit->object.parent_object_index != NONE);
-        float enemy_crouch = enemy_in_veh ? 0.0f : clampf(best_enemy_unit->unit.crouch_amount, 0.0f, 1.0f);
+        float enemy_crouch = enemy_in_veh ? 0.0f : clampf(best_enemy_unit->unit.crouch, 0.0f, 1.0f);
         float chest_z = 0.42f - 0.14f * enemy_crouch;
         float head_z = 0.60f - 0.17f * enemy_crouch;
         bool shields_down = (foe_shield <= 0.10f);

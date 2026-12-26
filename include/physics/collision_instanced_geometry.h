@@ -19,7 +19,7 @@ public:
         m_structure_context = context;
         m_hit = false;
         m_collision = result;
-        m_early_out_hit_frac = result->fraction;
+        m_early_out_hit_frac = result->t;
     }
     virtual ~c_instanced_geometry_ray_hit_collector() {}
 

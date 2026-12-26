@@ -257,13 +257,13 @@ extern "C" void actor_get_destination(unsigned short actor_index, real_point3d *
 static __forceinline void actor_moving_point_set(c_ai_point3d *point, const real_vector3d *vector)
 {
     memcpy(&point->m_point, vector, sizeof(point->m_point));
-    point->location[0] = -1;
-    point->location[1] = -1;
+    point->m_reference_frame = -1;
+    point->m_bsp_index = -1;
 }
 
 static __forceinline void actor_moving_direction_clear(c_ai_direction *direction)
 {
-    direction->direction_type = -1;
+    direction->m_type = -1;
     actor_moving_point_set(&direction->m_ai_point, global_forward3d);
 }
 
@@ -749,8 +749,8 @@ extern "C" float path_state_unit_distance(path_state *table, const c_ai_point3d 
         {
             path_node *entry = &table->node_list[current];
             const c_ai_point3d *attached = current == 0 ? &table->input.start_point : &entry->entry_point;
-            if ((unsigned short)attached->attachment_index == 0xffff ||
-                !ai_reference_frame_transform_point(attached->attachment_index, &attached->m_point, &point))
+            if ((unsigned short)attached->m_reference_frame == 0xffff ||
+                !ai_reference_frame_transform_point(attached->m_reference_frame, &attached->m_point, &point))
                 point = attached->m_point;
             real_vector3d vector;
             vector.i = point.x - origin.x;
@@ -810,7 +810,7 @@ extern "C" bool actor_path_find_jump(long actor_index, float *distance_sq_out, r
     tr31 = &tr29->path;
     if (tr31->valid != 0) {
         unsigned short tr28;
-        tr28 = (unsigned short)tr29->pathfinding_point.location[0];
+        tr28 = (unsigned short)tr29->pathfinding_point.m_reference_frame;
         short tr30;
         tr30 = 0;
         int tr9;
@@ -1003,7 +1003,7 @@ float actor_get_max_jump_speed(long actor_index, bool *infinite_jump)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     object_datum *unit = object_get(actor->unit_index);
-    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
+    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_definition_index);
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x531138: the float loads through the constant-pool base register the function already holds
     float max_speed = k_real_constant_pool_zero[4058];
@@ -1016,7 +1016,7 @@ float actor_get_max_jump_speed(long actor_index, bool *infinite_jump)
         max_speed = ai_hint_get_jump_velocity((movement->jump_height < 6 ? movement->jump_height : 6) - 1, k_real_constant_pool_zero[0]);
         if (infinite_jump)
             *infinite_jump = movement->jump_height >= 7;
-    } else if (unit->identifier.get_type() == _object_type_biped) {
+    } else if (unit->object_identifier.get_type() == _object_type_biped) {
         biped_definition *definition = TAG_GET('bipd', biped_definition, unit->definition_index);
         max_speed = definition->jump_velocity;
     }
@@ -1115,7 +1115,7 @@ bool c_destination_orders::equals(long actor_index, c_destination_orders *orders
             }
             else
             {
-                if (actor->path.endpoint.m_point.location[0] != prop->pathfinding_point.location[0])
+                if (actor->path.endpoint.m_point.m_reference_frame != prop->pathfinding_point.m_reference_frame)
                 {
                     result = false;
                     break;
@@ -1171,7 +1171,7 @@ extern "C" bool actor_move_try_evasion_vector(
         if (actor_sector_ref->valid())
         {
             ::ai_reference_frame_inverse_transform_vector(
-                moving_actor->pathfinding_point.location[0], evasion_vector, &transformed_vector);
+                moving_actor->pathfinding_point.m_reference_frame, evasion_vector, &transformed_vector);
             current_sector = *actor_sector_ref;
             none_sector = g_sector_none;
             if ((((unsigned char)pathfinding_test_vector(
@@ -1223,8 +1223,8 @@ static __forceinline void actor_moving_path_input_set_start(path_input *input, c
 }
 static __forceinline void actor_moving_path_input_set_air_point(c_ai_point3d *point, const real_point3d *position)
 {
-    point->location[0] = -1;
-    point->location[1] = -1;
+    point->m_reference_frame = -1;
+    point->m_bsp_index = -1;
     point->m_point = *position;
 }
 
@@ -1237,7 +1237,7 @@ bool c_destination_orders::to_raw(long actor_index, c_path_destination *raw, e_p
     long path_mode = actor->flying != 0;
     if (mover_get_motor_program(actor->unit_index) == _motor_program_biped_perch)
     {
-        long character_index = actor->character_index;
+        long character_index = actor->character_definition_index;
         character_general_properties *general = character_definition_general_properties_get(character_index);
         character_movement_properties *movement = character_definition_movement_properties_get(character_index);
         if (general != 0 && (general->flags & FLAG(_character_general_flying_bit)) == 0 && movement != 0 && (movement->flags & FLAG(_character_movement_has_flying_mode)) != 0)
@@ -1258,7 +1258,7 @@ bool c_destination_orders::to_raw(long actor_index, c_path_destination *raw, e_p
             (firing_position_definition *)firing_position_ref_get_definition(m_firing_position);
         if (firing != 0)
         {
-            character_movement_properties *move_props = character_definition_movement_properties_get(actor->character_index);
+            character_movement_properties *move_props = character_definition_movement_properties_get(actor->character_definition_index);
             c_sector_ref sector = firing->sector_ref;
             if (move_props != 0)
             {
@@ -1296,8 +1296,8 @@ bool c_destination_orders::to_raw(long actor_index, c_path_destination *raw, e_p
         if (path_mode == 1)
         {
             local_point.m_point = prop->center_of_mass;
-            local_point.location[0] = -1;
-            local_point.location[1] = -1;
+            local_point.m_reference_frame = -1;
+            local_point.m_bsp_index = -1;
         }
         else
             local_point = prop->pathfinding_point;
@@ -1333,13 +1333,13 @@ bool c_destination_orders::to_raw(long actor_index, c_path_destination *raw, e_p
 void actor_path_input_new(long actor_index, path_input *__restrict input)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
+    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_definition_index);
     long unit_index = actor->unit_index;
     float radius = movement->pathfinding_radius;
     if (actor->driver || actor_is_giant(actor))
     {
         unit_index = actor_is_giant(actor) ? actor->unit_index : actor->root_vehicle_index;
-        const object_datum *object = (const object_datum *)((*object_header_get(unit_index)).object);
+        const object_datum *object = (const object_datum *)((*object_header_get(unit_index)).datum);
         const character_vehicle_properties *vehicle = character_vehicle_properties_get(actor_index, object->definition_index);
         if (vehicle && vehicle->ai_pathfinding_radius > 0.0f)
             radius = vehicle->ai_pathfinding_radius;
@@ -1424,7 +1424,7 @@ extern "C" void actor_throttle_vehicle_speed(long actor_index)
     if (driving && actor_path_find_jump(actor_index, &distance_squared, &direction))
     {
         real_vector3d facing = actor->facing_vector;
-        object_datum *vehicle = (object_datum *)(datum_get<s_object_header>(object_header_data, actor->root_vehicle_index)->object);
+        object_datum *vehicle = (object_datum *)(datum_get<s_object_header>(object_header_data, actor->root_vehicle_index)->datum);
         character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, vehicle->definition_index);
         facing.k = 0.0f;
         normalize3d(&facing);
@@ -1536,7 +1536,7 @@ float rays_nearest_distance(real_point2d *point, real_vector2d *vector, real_poi
 bool actor_special_movement_new(long actor_index, special_movement *special)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    character_definition *character = TAG_GET('char', character_definition, actor->character_index);
+    character_definition *character = TAG_GET('char', character_definition, actor->character_definition_index);
     long style_tag = character->style_reference.index;
     if (style_tag != -1)
     {
@@ -1562,7 +1562,7 @@ bool actor_special_movement_new(long actor_index, special_movement *special)
         }
     }
     special->flags |= 0x301;
-    character_movement_properties *movement = (character_movement_properties *)character_definition_movement_properties_get(actor->character_index);
+    character_movement_properties *movement = (character_movement_properties *)character_definition_movement_properties_get(actor->character_definition_index);
     special->jump_infinite = false;
     special->jump_height_flags = 0;
     special->hint_type_flags = 0;
@@ -1597,7 +1597,7 @@ bool actor_special_movement_new(long actor_index, special_movement *special)
     }
     else
     {
-        const object_datum *object = (const object_datum *)((*object_header_get(actor->root_vehicle_index)).object);
+        const object_datum *object = (const object_datum *)((*object_header_get(actor->root_vehicle_index)).datum);
         character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, object->definition_index);
         if (properties != 0)
             special->ignore_size = properties->object_ignore_size;
@@ -1625,8 +1625,8 @@ bool actor_move_halt(long actor_index)
         actor_move_halt_orders_construct(&orders);
         c_ai_point3d point;
         point.m_point = actor->position.body_position;
-        point.location[0] = -1;
-        point.location[1] = -1;
+        point.m_reference_frame = -1;
+        point.m_bsp_index = -1;
         orders.to_air_point(&point);
         orders.m_flags.set(_destination_keep_moving_bit, true);
         return actor_move(actor_index, &orders, 0);
@@ -1649,8 +1649,8 @@ bool actor_moving_jump(long actor_index, real_point3d *target_point, bool force_
 {
     c_ai_point3d point;
     point.m_point = *target_point;
-    point.location[0] = -1;
-    point.location[1] = -1;
+    point.m_reference_frame = -1;
+    point.m_bsp_index = -1;
     return actor_moving_jump(actor_index, 0, false, 0, &point, g_sector_none, force_any_velocity);
 }
 
@@ -2015,9 +2015,9 @@ void actor_move_update(long actor_index)
         long weapon_index = actor_get_weapon(actor_index);
         if (weapon_index != -1)
         {
-            object_datum *weapon = (object_datum *)(datum_get<s_object_header>(object_header_data, weapon_index)->object);
+            object_datum *weapon = (object_datum *)(datum_get<s_object_header>(object_header_data, weapon_index)->datum);
             character_weapon_properties *properties = character_weapon_properties_get(
-                datum_get<actor_datum>(actor_data, actor_index)->character_index, weapon->definition_index);
+                datum_get<actor_datum>(actor_data, actor_index)->character_definition_index, weapon->definition_index);
             if (properties != 0 && (properties->flags & FLAG(_character_weapon_burst_inhibits_movement_bit)) != 0 && actor->fire_state == _actor_fire_state_bursting)
                 actor->flags &= ~FLAG(_actor_control_moving_bit);
         }
@@ -2064,8 +2064,8 @@ void actor_move_update(long actor_index)
                     actor_index, unit_index, &actor->moving_towards_vector, &actor->desired_facing_vector, &actor->output_throttle, iteration);
             else
             {
-                unit_datum *unit = (unit_datum *)(datum_get<s_object_header>(object_header_data, unit_index)->object);
-                signed char object_type = unit->object.object_type;
+                unit_datum *unit = (unit_datum *)(datum_get<s_object_header>(object_header_data, unit_index)->datum);
+                signed char object_type = unit->object.type;
                 if (object_type == _object_type_biped)
                 {
                     long motor_mode = *(long *)((char *)unit + unit->unit.motor_state_offset);
@@ -2138,7 +2138,7 @@ void actor_move_update(long actor_index)
         actor->flags &= ~FLAG(_actor_control_intend_to_move_bit);
     if ((actor->flags & FLAG(_actor_control_moving_bit)) != 0)
         actor->flags &= ~FLAG(_actor_control_free_facing_vector_bit);
-    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
+    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_definition_index);
     bool crouch = false;
     if ((movement == 0 || (movement->flags & FLAG(_character_movement_disallow_crouch)) == 0) && actor->passenger == 0)
     {
@@ -2219,7 +2219,7 @@ long actor_get_movement_type(long actor_index)
 bool steering_control2d(long actor_index, long unit_index, const real_vector3d *current_facing_vector, float yaw_angle, float angle_bonus, float urgency,
     float last_yaw_angle, float *yaw_out, real_vector3d *facing_vector_out)
 {
-    const object_datum *object = (const object_datum *)((*object_header_get(unit_index)).object);
+    const object_datum *object = (const object_datum *)((*object_header_get(unit_index)).datum);
     const character_vehicle_properties *properties = (const character_vehicle_properties *)character_vehicle_properties_get(
         actor_index, object->definition_index);
     bool result = false;
@@ -2264,7 +2264,7 @@ bool steering_control2d(long actor_index, long unit_index, const real_vector3d *
 static __forceinline void actor_moving_direction_set_vector(c_ai_direction *direction, const real_vector3d *vector)
 {
     memset(direction, 0, sizeof(*direction));
-    direction->direction_type = _ai_direction_vector;
+    direction->m_type = _ai_direction_vector;
     memcpy(&direction->m_ai_point.m_point, vector, sizeof(direction->m_ai_point.m_point));
 }
 
@@ -2286,7 +2286,7 @@ bool c_destination_orders::corner(long actor_index, const c_ai_point3d *anchor_p
     {
         m_destination_action.m_ai_action = _ai_action_none;
         c_path_destination destination;
-        if (to_raw(actor_index, &destination, 0) && anchor_point->location[0] == destination.m_point.location[0])
+        if (to_raw(actor_index, &destination, 0) && anchor_point->m_reference_frame == destination.m_point.m_reference_frame)
         {
             c_ai_point3d entry;
             c_sector_ref entry_sector;
@@ -2312,7 +2312,7 @@ bool c_destination_orders::posture(long actor_index, const c_ai_point3d *anchor_
         m_destination_action.m_ai_action = _ai_action_none;
         c_path_destination destination;
         real_matrix4x3 matrix;
-        if (to_raw(actor_index, &destination, 0) && anchor_point->location[0] == destination.m_point.location[0])
+        if (to_raw(actor_index, &destination, 0) && anchor_point->m_reference_frame == destination.m_point.m_reference_frame)
         {
             bool entry = false;
             if (actor_index == -1 ||
@@ -2323,7 +2323,7 @@ bool c_destination_orders::posture(long actor_index, const c_ai_point3d *anchor_
             {
                 c_ai_direction direction;
                 memset(&direction, 0, sizeof(direction));
-                direction.direction_type = _ai_direction_vector;
+                direction.m_type = _ai_direction_vector;
                 memcpy(&direction.m_ai_point.m_point, anchor_alignment, sizeof(direction.m_ai_point.m_point));
                 actor_moving_action_setup_posture(&m_destination_action, anchor_point, &direction, posture_name);
                 m_flags.set(_destination_action_valid_bit, true);
@@ -2385,7 +2385,7 @@ static __forceinline actor_datum *actor_moving_deceleration_actor_get_absolute(l
 }
 static __forceinline unit_datum *actor_moving_deceleration_object_get(long index)
 {
-    return (unit_datum *)(*object_header_get(index)).object;
+    return (unit_datum *)(*object_header_get(index)).datum;
 }
 static __forceinline void actor_moving_deceleration_body_position(long index, real_point3d *position)
 {
@@ -2418,8 +2418,8 @@ float deceleration_obstacle_attenuation(long actor_index, long unit_index, float
         float obstacle_radius = obstacle->object.bounding_sphere_radius;
         long other_actor_index = -1;
         bool compatible = true;
-        long object_type = object->object.identifier.get_type();
-        long obstacle_type = obstacle->object.identifier.get_type();
+        long object_type = object->object.object_identifier.get_type();
+        long obstacle_type = obstacle->object.object_identifier.get_type();
         if (((1 << object_type) & _object_mask_biped) && ((1 << obstacle_type) & _object_mask_biped))
         {
             const biped_definition *definition = TAG_GET('bipd', const biped_definition, obstacle->object.definition_index);
@@ -2517,7 +2517,7 @@ float deceleration_obstacle_attenuation(long actor_index, long unit_index, float
 
 static __forceinline object_datum *actor_moving_vehicle_object_get(long object_index)
 {
-    return (object_datum *)((*object_header_get(object_index)).object);
+    return (object_datum *)((*object_header_get(object_index)).datum);
 }
 
 // @address 0xcb1a0 ?actor_moving_vehicle_desired_speed@@YAMJJPBTreal_point2d@@PBTreal_vector2d@@111M_N@Z
@@ -2548,7 +2548,7 @@ float actor_moving_vehicle_desired_speed(long actor_index, long unit_index, cons
         if (!(alignment > 0.0f))
             alignment = 0.0f;
         direction_attenuation = (1.0f - direction_factor) * alignment + direction_factor;
-        if (object->object_type == _object_type_vehicle)
+        if (object->type == _object_type_vehicle)
         {
             velocity = object->translational_velocity.xy;
             normalize2d(&velocity);
@@ -2627,7 +2627,7 @@ extern "C" int actor_aim_jump(long actor_index, long object_index, unsigned char
         long prop_ref_index = actor->jump_target_pref_index;
         if (prop_ref_index != -1 && flag)
         {
-            if (TEST_BIT(1 << (*object_header_get(object_index)).object_type, _object_type_biped))
+            if (TEST_BIT(1 << (*object_header_get(object_index)).type, _object_type_biped))
             {
                 character_charge_properties *charge = character_definition_charge_multi_properties_get(actor_index);
                 if (charge != 0)
@@ -2665,7 +2665,7 @@ extern "C" int actor_aim_jump(long actor_index, long object_index, unsigned char
                         {
                             float radius = TAG_GET('bipd', const biped_definition, object_get(object_index)->definition_index)->physics.collision_radius;
                             if (collision_test_vector(k_movement_collision_flags, false, &prop->center_of_mass, &launch, -1, -1, -1, &collision))
-                                distance = sqrtf(magnitude_squared3d(&launch)) * collision.fraction;
+                                distance = sqrtf(magnitude_squared3d(&launch)) * collision.t;
                             float t = distance - radius;
                             point_from_line3d(&prop->body_position, &dir, t, &target);
                         }
@@ -2895,7 +2895,7 @@ bool actor_path_refresh(long actor_index, bool new_destination, path_state *cach
         bool set_flag = false;
         if (result && !actor->berserk && actor_executing_layer(actor_index, _melee_charge_behavior) == -1)
         {
-            character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
+            character_movement_properties *movement = character_definition_movement_properties_get(actor->character_definition_index);
             if (movement != 0)
             {
                 float max_distance = movement->walk_distance;
@@ -3010,7 +3010,7 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
     c_sector_ref sector_ref, bool force_any_velocity)
 {
     actor_datum *actor = actor_moving_jump_actor_get(actor_index);
-    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
+    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_definition_index);
     bool limited = false;
     bool success = false;
     float minimum_speed = 0.0f;
@@ -3193,7 +3193,7 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
                 {
                     csmemset(&guardian_request, 0, sizeof(guardian_request));
                     float gravity_scale = 1.0f;
-                    character_guardian_properties *guardian = actor_moving_jump_guardian_properties_get(actor->character_index);
+                    character_guardian_properties *guardian = actor_moving_jump_guardian_properties_get(actor->character_definition_index);
                     if (guardian)
                         gravity_scale = guardian->phase_time;
                     guardian_request.type = _action_phase;
@@ -3255,9 +3255,9 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
     if (success)
     {
         s_object_header *header = datum_get<s_object_header>(object_header_data, actor->unit_index);
-        if (TEST_BIT(1 << ((s_object_header *)header)->object_type, _object_type_biped))
+        if (TEST_BIT(1 << ((s_object_header *)header)->type, _object_type_biped))
         {
-            biped_datum *unit = (biped_datum *)header->object;
+            biped_datum *unit = (biped_datum *)header->datum;
             unit->biped.airborne_intentional_ticks = (unsigned char)((long)(actor_moving_jump_game_seconds_to_ticks_real(2.0f) + actor_moving_jump_half) > 0xffff
                     ? 0xffff
                     : actor_moving_jump_round_ticks(actor_moving_jump_game_seconds_to_ticks_real(2.0f)));
@@ -3274,7 +3274,7 @@ static __forceinline s_object_header *actor_moving_destination_vehicle_object_he
 static __forceinline object_datum *actor_moving_destination_vehicle_object_get(long object_index)
 {
     s_object_header *header = actor_moving_destination_vehicle_object_header_get(object_index);
-    return (object_datum *)header->object;
+    return (object_datum *)header->datum;
 }
 
 // @address 0xc9bc8 actor_moving_vehicle_test_destination
@@ -3379,11 +3379,11 @@ bool actor_move_find_evasion_direction(long actor_index, real_vector3d *target_v
     short best_direction = -1;
     bool best_blocked = false;
     float radius = 0.2f;
-    character_movement_properties *movement = character_definition_movement_properties_get(evading_actor->character_index);
+    character_movement_properties *movement = character_definition_movement_properties_get(evading_actor->character_definition_index);
     if (movement)
         radius = movement->pathfinding_radius;
     short evade_direction = *evade_direction_reference;
-    object = (object_datum *)((*object_header_get(evading_actor->unit_index)).object);
+    object = (object_datum *)((*object_header_get(evading_actor->unit_index)).datum);
     const real_vector3d *up = &object->up;
     if (evade_direction == _actor_evade_random_all)
     {
@@ -3465,7 +3465,7 @@ bool actor_move_find_evasion_direction(long actor_index, real_vector3d *target_v
 
 static __forceinline const real_matrix4x3 *actor_moving_climbing_object_get_node_matrix(long object_index, short node_index)
 {
-    object_datum *object = (object_datum *)((*object_header_get(object_index)).object);
+    object_datum *object = (object_datum *)((*object_header_get(object_index)).datum);
     return &((const real_matrix4x3 *)((char *)object + object->node_matrices.offset))[node_index];
 }
 
@@ -3507,7 +3507,7 @@ e_movement_result actor_move_calculate_climbing_movement(
         }
         if (TEST_BIT(actor->flags, _actor_control_moving_bit))
         {
-            character_movement_properties *movement_properties = character_definition_movement_properties_get(actor->character_index);
+            character_movement_properties *movement_properties = character_definition_movement_properties_get(actor->character_definition_index);
             if (movement_properties && !motor_animation_busy(actor->unit_index) && actor_moving_step_vector_path_executing(actor_index))
             {
                 bool handled = false;
@@ -3524,7 +3524,7 @@ e_movement_result actor_move_calculate_climbing_movement(
                 }
                 if (!handled && step->type == NONE)
                 {
-                    character_general_properties *general_properties = character_definition_general_properties_get(actor->character_index);
+                    character_general_properties *general_properties = character_definition_general_properties_get(actor->character_definition_index);
                     if (TEST_BIT(movement_properties->flags, _character_movement_has_flying_mode) || general_properties && TEST_BIT(general_properties->flags, _character_general_flying_bit))
                         action_submit(actor->unit_index, _action_takeoff);
                     else
@@ -3596,7 +3596,7 @@ float actor_moving_vehicle_round_turn(long actor_index, long unit_index, short t
     real_vector2d *next_step_direction, obstacles *obstacle_list)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    object_datum *vehicle = (object_datum *)((*object_header_get(unit_index)).object);
+    object_datum *vehicle = (object_datum *)((*object_header_get(unit_index)).datum);
     character_vehicle_properties *vehicle_properties = character_vehicle_properties_get(actor_index, vehicle->definition_index);
     float result = 0.0f;
     bool valid = false;

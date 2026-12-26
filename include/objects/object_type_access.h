@@ -6,7 +6,7 @@
 
 static __forceinline long object_get_type(long object_index)
 {
-    return ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index)].object_type;
+    return ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index)].type;
 }
 
 #endif

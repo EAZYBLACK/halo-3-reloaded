@@ -158,8 +158,8 @@ bool user_interface_session_get_player_profile_summary(e_controller_index contro
           {
             // match: 0x211560: lets the five player_data loads issue before the stores to out; without it each lwz waits on the previous stw
             s_player_profile_summary *__restrict o = out;
-            o->global_rank = player_data->host.global_rank;
-            o->global_grade = player_data->host.global_grade;
+            o->global_rank = player_data->host.rank;
+            o->global_grade = player_data->host.grade;
             o->highest_skill = player_data->client.global_statistics.highest_skill_attained;
             o->games_completed = player_data->client.displayed_statistics.matchmade_unranked_games_completed + player_data->client.displayed_statistics.matchmade_ranked_games_completed;
             o->experience_base = player_data->client.global_statistics.experience_base;
@@ -1409,10 +1409,10 @@ static __forceinline void user_interface_session_map_description(c_map_variant *
 {
   char description[128];
   user_interface_session_description_to_utf8(text, description);
-  memset(variant->metadata.description, 0, sizeof(variant->metadata.description));
-  strncpy(variant->metadata.description, description, 128);
-  variant->metadata.description[127] = 0;
-  variant->built_in = false;
+  memset(variant->m_metadata.description, 0, sizeof(variant->m_metadata.description));
+  strncpy(variant->m_metadata.description, description, 128);
+  variant->m_metadata.description[127] = 0;
+  variant->m_built_in = false;
 }
 extern "C"
 {
@@ -1506,14 +1506,14 @@ extern "C" void user_interface_session_string_verify_update()
             c_map_variant variant;
             source->save_to(&variant);
             if (name_valid)
-              game_engine_set_map_info_name(&variant.metadata, task_slot.name.m_string);
+              game_engine_set_map_info_name(&variant.m_metadata, task_slot.name.m_string);
             else
             {
               user_interface_session_post_verification_error(_string_id_gui_alert__network_string_failed_map_variant_name);
               error_posted = true;
               if (user_interface_session_global_string(_string_id_gui__map_variant_name_invalid, &text))
               {
-                game_engine_set_map_info_name(&variant.metadata, text.m_string);
+                game_engine_set_map_info_name(&variant.m_metadata, text.m_string);
                 name_valid = true;
               }
             }
@@ -1649,17 +1649,17 @@ extern "C" unsigned char user_interface_squad_set_multiplayer_map_internal(const
       if (user_interface_session_global_string(_string_id_gui__map_variant_name_verifying, &name) &&
           user_interface_session_global_string(_string_id_gui__map_variant_description_verifying, &description))
       {
-        g_ui_session_globals.tasks[1].name.set(source->metadata.display_name);
-        ::utf8_string_to_wchar_string((utf8 const *)source->metadata.description,
+        g_ui_session_globals.tasks[1].name.set(source->m_metadata.display_name);
+        ::utf8_string_to_wchar_string((utf8 const *)source->m_metadata.description,
         g_ui_session_globals.tasks[1].description.m_string,
         128,
         (long *)(0));
-        game_engine_set_map_info_name(&variant.metadata, name.m_string);
+        game_engine_set_map_info_name(&variant.m_metadata, name.m_string);
         wchar_string_to_utf8_string(description.m_string, utf8_description, 128, 0);
-        memset(variant.metadata.description, 0, sizeof(variant.metadata.description));
-        strncpy(variant.metadata.description, utf8_description, 128);
-        variant.metadata.description[127] = 0;
-        variant.built_in = false;
+        memset(variant.m_metadata.description, 0, sizeof(variant.m_metadata.description));
+        strncpy(variant.m_metadata.description, utf8_description, 128);
+        variant.m_metadata.description[127] = 0;
+        variant.m_built_in = false;
         g_ui_session_globals.tasks[1].state = 1;
         ready = true;
       }

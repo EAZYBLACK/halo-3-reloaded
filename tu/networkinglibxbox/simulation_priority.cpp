@@ -89,7 +89,7 @@ bool simulation_entity_is_equipment(const s_simulation_entity *entity)
     if (entity->entity_type == _simulation_entity_type_item && entity->gamestate_index != -1)
     {
         long object_index = simulation_gamestate_entity_get_object_index(entity->gamestate_index);
-        if (object_index != -1 && object_header_get(object_index)->object_type == _object_type_equipment)
+        if (object_index != -1 && object_header_get(object_index)->type == _object_type_equipment)
             result = true;
     }
     return result;
@@ -213,7 +213,7 @@ float simulation_calculate_entity_creation_priority(const s_simulation_entity *e
     if (entity_type == _simulation_entity_type_projectile && entity->gamestate_index != -1)
     {
         long object_index = simulation_gamestate_entity_get_object_index(entity->gamestate_index);
-        if (object_index != -1 && object_header_get(object_index)->object_type == _object_type_projectile)
+        if (object_index != -1 && object_header_get(object_index)->type == _object_type_projectile)
         {
             long owner_player_index = ((object_datum *)object_get_and_verify_type(object_index, FLAG(_object_type_projectile)))->damage_owner.damage_owner_player_index;
             if (owner_player_index != -1)

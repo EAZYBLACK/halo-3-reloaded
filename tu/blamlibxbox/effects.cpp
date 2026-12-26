@@ -1857,7 +1857,7 @@ void effect_get_node_matrix(const effect_datum *effect, short node_designator, r
         unsigned char position_only = (definition->flags >> _effect_locations_hybrid_world_local_bit) & 1;
         if (position_only) {
             node_matrix->scale = 1.0f;
-            node_matrix->rotation = global_identity4x3->rotation;
+            node_matrix->matrix3x3 = global_identity4x3->matrix3x3;
             node_matrix->position = object_get_node_matrix(effect->object_index, effects_real_node_index(node_designator))->position;
         } else {
             memcpy(node_matrix, object_get_node_matrix(effect->object_index, effects_real_node_index(node_designator)), sizeof(real_matrix4x3));
@@ -3235,9 +3235,9 @@ static __forceinline real_point3d *effects_transform_point(const real_matrix4x3 
     x *= matrix->scale;
     y *= matrix->scale;
     z *= matrix->scale;
-    result->x = x * matrix->rotation.forward.i + y * matrix->rotation.left.i + z * matrix->rotation.up.i + matrix->position.x;
-    result->y = x * matrix->rotation.forward.j + y * matrix->rotation.left.j + z * matrix->rotation.up.j + matrix->position.y;
-    result->z = x * matrix->rotation.forward.k + y * matrix->rotation.left.k + z * matrix->rotation.up.k + matrix->position.z;
+    result->x = x * matrix->matrix3x3.forward.i + y * matrix->matrix3x3.left.i + z * matrix->matrix3x3.up.i + matrix->position.x;
+    result->y = x * matrix->matrix3x3.forward.j + y * matrix->matrix3x3.left.j + z * matrix->matrix3x3.up.j + matrix->position.y;
+    result->z = x * matrix->matrix3x3.forward.k + y * matrix->matrix3x3.left.k + z * matrix->matrix3x3.up.k + matrix->position.z;
     return result;
 }
 
@@ -4333,7 +4333,7 @@ extern "C" void effect_build_locations(long effect_index, long object_index, boo
         marker_list.node_index = (short)(effect_vector_node_index == -1 ? 0 : effect_vector_node_index);
         if (definition->flags.test(_effect_locations_hybrid_world_local_bit)) {
             marker_list.node_matrix.scale = 1.0f;
-            marker_list.node_matrix.rotation = global_identity4x3->rotation;
+            marker_list.node_matrix.matrix3x3 = global_identity4x3->matrix3x3;
             marker_list.node_matrix.position = object_get_node_matrix(object_index, marker_list.node_index)->position;
         } else {
             memcpy(&marker_list.node_matrix, object_get_node_matrix(object_index, marker_list.node_index), sizeof(real_matrix4x3));
@@ -5715,7 +5715,7 @@ void event_generate_part(long effect_index, long event_datum_index, unsigned cha
                 if (object_index != -1)
                 {
                     const s_object_header *header = object_header_get(object_index);
-                    if (!((1 << header->object_type) & (1 << _object_type_crate)) || ((const crate_datum *)header->datum)->self_destruction_timer == -1)
+                    if (!((1 << header->type) & (1 << _object_type_crate)) || ((const crate_datum *)header->datum)->self_destruction_timer == -1)
                         object_set_garbage(object_index, true, 0);
                     simulation_action_object_create(object_index);
                 }

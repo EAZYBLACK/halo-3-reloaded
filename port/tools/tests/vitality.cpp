@@ -89,7 +89,7 @@ void reset(int rate = 30) {
     for (int i = 0; i < 2; ++i) {
         auto &o = objects[i];
         o = {};
-        o.parent = o.first_child_object_index = o.component_index = NONE;
+        o.parent_object_index = o.first_child_object_index = o.havok_component_index = NONE;
         o.unit = {i,NONE,i,NONE,NONE,0,NONE,{NONE,NONE},0};
         o.damage_sections = {sizeof(o.state),offsetof(s_damage_object_datum,state)};
         o.damage_owner = unknown;
@@ -215,7 +215,7 @@ void precision() {
     assert(dead() && seen.kills == 1);
     reset();
     aim_at_head();
-    defence.m_headshot_immunity_setting.m_value = 1;
+    defence.m_headshot_immunity_setting.m_storage = 1;
     fire(41);
     assert(!dead() && near(victim.body_vitality,0.99f));
     reset();
@@ -264,7 +264,7 @@ void vehicle_body() {
     // Isolate shield and hull. Event bit 8 keeps passenger damage transfer out of this case.
     for (bool protected_vehicle : {false,true}) {
         reset();
-        victim.object_type = headers[0].object_type = 1;
+        victim.type = headers[0].type = 1;
         victim.unit.player_index = NONE;
         game.options.multiplayer_variant.variant_flags = protected_vehicle ? 2 : 0;
         shot.flags |= FLAG(8);
@@ -605,10 +605,10 @@ void seated_target() {
     auto setup = [] {
         reset();
         shot.damage_owner = unknown;
-        victim.parent = 1;
+        victim.parent_object_index = 1;
         victim.unit.parent_seat_index = 0;
         auto &vehicle = objects[1];
-        vehicle.object_type = headers[1].object_type = 1;
+        vehicle.type = headers[1].type = 1;
         vehicle.unit.player_index = NONE;
         vehicle.definition_index = 1;
         unit_def.seats = {1,&seat};

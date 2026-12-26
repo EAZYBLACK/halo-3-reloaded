@@ -309,16 +309,16 @@ extern "C" void object_early_mover_move(long early_mover_object_index, long earl
         real_matrix4x3 inverse;
         matrix4x3_inverse(&m->last_frame_transform, &inverse);
         matrix4x3_multiply(&m->frame_transform, &inverse, &m->step_transform);
-        normalize3d(&m->step_transform.rotation.forward);
-        normalize3d(&m->step_transform.rotation.left);
-        normalize3d(&m->step_transform.rotation.up);
-        float dot = object_early_movers_3_dot_product3d(&m->step_transform.rotation.up, &m->step_transform.rotation.forward);
+        normalize3d(&m->step_transform.matrix3x3.forward);
+        normalize3d(&m->step_transform.matrix3x3.left);
+        normalize3d(&m->step_transform.matrix3x3.up);
+        float dot = object_early_movers_3_dot_product3d(&m->step_transform.matrix3x3.up, &m->step_transform.matrix3x3.forward);
         real_vector3d scaled;
-        object_early_movers_3_scale_vector3d(&m->step_transform.rotation.forward, dot, &scaled);
-        subtract_vectors3d(&m->step_transform.rotation.up, &scaled, &m->step_transform.rotation.up);
-        normalize3d(&m->step_transform.rotation.up);
-        object_early_movers_3_cross_product3d(&m->step_transform.rotation.up, &m->step_transform.rotation.forward, &m->step_transform.rotation.left);
-        normalize3d(&m->step_transform.rotation.left);
+        object_early_movers_3_scale_vector3d(&m->step_transform.matrix3x3.forward, dot, &scaled);
+        subtract_vectors3d(&m->step_transform.matrix3x3.up, &scaled, &m->step_transform.matrix3x3.up);
+        normalize3d(&m->step_transform.matrix3x3.up);
+        object_early_movers_3_cross_product3d(&m->step_transform.matrix3x3.up, &m->step_transform.matrix3x3.forward, &m->step_transform.matrix3x3.left);
+        normalize3d(&m->step_transform.matrix3x3.left);
     }
 }
 // @address 0x3450f0 object_get_early_mover_local_space_acceleration
@@ -479,7 +479,7 @@ static __forceinline real_matrix4x3 *early_mover_node_matrix(long object_index, 
 }
 static __forceinline void early_mover_rotation_from_quaternion(real_matrix4x3 *matrix, const real_quaternion *quaternion)
 {
-    matrix3x3_rotation_from_quaternion(&matrix->rotation, quaternion);
+    matrix3x3_rotation_from_quaternion(&matrix->matrix3x3, quaternion);
     matrix->position.x = 0.0f;
     matrix->position.y = 0.0f;
     matrix->position.z = 0.0f;
@@ -690,7 +690,7 @@ void object_early_mover_notify_local_objects(long early_mover_object_index)
                 notify_flag_or(&object->physics_flags, _object_in_local_physics_bit);
                 object->local_physics_space_object_index = early_mover_object_index;
                 object_wake(object_index);
-                if ((1 << header->object_type) & _object_mask_projectile) {
+                if ((1 << header->type) & _object_mask_projectile) {
                     object_set_requires_motion(object_index);
                     header->flags |= FLAG(_object_header_post_update_bit);
                 }
@@ -747,8 +747,8 @@ void object_early_mover_delete(long early_mover_object_index)
                 object_datum *local_object = object_get(local_object_index);
                 if (object_early_mover_local_physics_object_get(local_object_index) == early_mover_object_index) {
                     do {
-                        if (!((1 << header->object_type) & _object_mask_item)) {
-                            if (!((1 << header->object_type) & _object_mask_biped))
+                        if (!((1 << header->type) & _object_mask_item)) {
+                            if (!((1 << header->type) & _object_mask_biped))
                                 break;
                             object_early_mover_biped_notify_deleted(local_object_index);
                         }
@@ -838,7 +838,7 @@ bool object_move_in_early_mover_local_space(long moving_object_index, real_vecto
                                 add_vectors3d(local_space_velocity, &mover->frame_linear_velocity, local_space_velocity);
                                 s_object_early_movers_globals::s_meta *raw = (s_object_early_movers_globals::s_meta *)mover;
                                 if (raw->bsp_reference_count
-                                    && ((1 << ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(moving_object_index)].object_type) & _object_mask_projectile)) {
+                                    && ((1 << ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(moving_object_index)].type) & _object_mask_projectile)) {
                                     projectile_datum *collision_object = (projectile_datum *)object_get(moving_object_index);
                                     collision_model_instance instance;
                                     if (::collision_model_instance_new(&instance, owner_index)) {
@@ -862,7 +862,7 @@ bool object_move_in_early_mover_local_space(long moving_object_index, real_vecto
                                         }
                                     }
                                 }
-                                object_set_position_direct(moving_object_index, &moved.position, &moved.rotation.forward, &moved.rotation.up, 0, false);
+                                object_set_position_direct(moving_object_index, &moved.position, &moved.matrix3x3.forward, &moved.matrix3x3.up, 0, false);
                                 *unswept_velocity = object->object.translational_velocity;
                             } else {
                                 real_point3d position;

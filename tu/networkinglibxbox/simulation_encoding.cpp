@@ -473,7 +473,7 @@ struct s_network_game_definitions_client_configuration;
 void simulation_player_update_encode(c_bitstream *packet, const simulation_player_update *player_update)
 {
     packet->write_integer("player-index", player_update->player_index, 4);
-    packet->write_raw_data("player-identifier", player_update->player_identifier.data, 64);
+    packet->write_raw_data("player-identifier", player_update->player_identifier.identifier, 64);
     packet->write_integer("update-type", player_update->update_type, 3);
     if (player_update->update_type == _simulation_player_update_type_added)
     {
@@ -481,7 +481,7 @@ void simulation_player_update_encode(c_bitstream *packet, const simulation_playe
         packet->write_bool("player-joined-in-progress", player_update->player_joined_in_progress);
         if (!player_update->player_left_game)
         {
-            packet->write_raw_data("machine-identifier", player_update->machine_identifier.data, 48);
+            packet->write_raw_data("machine-identifier", player_update->machine_identifier.identifier, 48);
             packet->write_integer("user-index", player_update->user_index, 2);
             packet->write_integer("controller-index", player_update->controller_index, 2);
         }
@@ -497,7 +497,7 @@ void simulation_player_update_encode(c_bitstream *packet, const simulation_playe
     if (player_update->update_type == _simulation_player_update_type_swap)
     {
         packet->write_integer("swap-player-index", player_update->swap_player_index, 4);
-        packet->write_raw_data("swap-player-identifier", player_update->swap_player_identifier.data, 64);
+        packet->write_raw_data("swap-player-identifier", player_update->swap_player_identifier.identifier, 64);
     }
 }
 
@@ -506,7 +506,7 @@ bool simulation_player_update_decode(c_bitstream *packet, simulation_player_upda
 {
     bool result = true;
     player_update->player_index = packet->read_integer("player-index", 4);
-    packet->read_raw_data("player-identifier", (void *)(player_update->player_identifier.data), 64);
+    packet->read_raw_data("player-identifier", (void *)(player_update->player_identifier.identifier), 64);
     player_update->update_type = packet->read_integer("update-type", 3);
     if (player_update->player_index >= 0 && player_update->player_index < 16 &&
         player_update->update_type >= 0 && player_update->update_type < k_simulation_player_update_type_count)
@@ -517,7 +517,7 @@ bool simulation_player_update_decode(c_bitstream *packet, simulation_player_upda
             player_update->player_joined_in_progress = packet->read_bool("player-joined-in-progress");
             if (!player_update->player_left_game)
             {
-                unsigned char *buffer = player_update->machine_identifier.data;
+                unsigned char *buffer = player_update->machine_identifier.identifier;
                 unsigned __int64 value = bitstream_read_accumulator_from_memory(packet, 48) << 16;
                 unsigned long bytes = 6;
                 do {
@@ -549,7 +549,7 @@ bool simulation_player_update_decode(c_bitstream *packet, simulation_player_upda
         if (player_update->update_type == _simulation_player_update_type_swap)
         {
             player_update->swap_player_index = packet->read_integer("swap-player-index", 4);
-            packet->read_raw_data("swap-player-identifier", (void *)(player_update->swap_player_identifier.data), 64);
+            packet->read_raw_data("swap-player-identifier", (void *)(player_update->swap_player_identifier.identifier), 64);
             result = result && player_update->swap_player_index >= 0 && player_update->swap_player_index < 16;
             result = result && player_update->swap_player_index != player_update->player_index;
         }
@@ -753,7 +753,7 @@ static __forceinline void simulation_encoding_machine_update_encode(c_bitstream 
     {
         if (machine_update->machine_valid_mask & (1 << machine_index))
         {
-            const unsigned char *identifier = machine_update->machine_identifiers[machine_index].data;
+            const unsigned char *identifier = machine_update->machine_identifiers[machine_index].identifier;
             unsigned __int64 value = 0;
             for (unsigned long byte_index = 6; byte_index != 0; --byte_index)
                 value = (value << 8) | *identifier++;

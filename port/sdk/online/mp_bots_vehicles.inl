@@ -614,7 +614,7 @@ static void veh_scan(long now_tick)
         limit = 2048;
     for (long i = 0; i < limit && g_vehicles_live.count < BOT_MAX_VEHICLES; i++) {
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
-        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->object_type != _object_type_vehicle)
+        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_vehicle)
             continue;
         const unit_datum *u = (const unit_datum *)hdr->datum;
         if (u->object.parent_object_index != NONE)
@@ -784,7 +784,7 @@ static void veh_scan(long now_tick)
     if (g_vehicles_live.count > 0) {
         for (long i = 0; i < limit; i++) {
             const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
-            if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->object_type != _object_type_projectile)
+            if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_projectile)
                 continue;
             const object_datum *po = (const object_datum *)hdr->datum;
             if (po->parent_object_index == NONE)
@@ -1395,10 +1395,10 @@ static bool veh_should_wait_for_crew(const s_bot_vehicle &v, const s_veh_ctx &c,
                            hu->object.translational_velocity.j * hu->object.translational_velocity.j);
         float vel_dot = (hspd > 0.4f)
             ? ((hu->object.translational_velocity.i * tx + hu->object.translational_velocity.j * ty) / hspd) : 0.0f;
-        float fl = sqrtf(hu->unit.facing_vector.i * hu->unit.facing_vector.i +
-                         hu->unit.facing_vector.j * hu->unit.facing_vector.j);
+        float fl = sqrtf(hu->unit.desired_facing_vector.i * hu->unit.desired_facing_vector.i +
+                         hu->unit.desired_facing_vector.j * hu->unit.desired_facing_vector.j);
         float face_dot = (fl > 0.2f)
-            ? ((hu->unit.facing_vector.i * tx + hu->unit.facing_vector.j * ty) / fl) : 0.0f;
+            ? ((hu->unit.desired_facing_vector.i * tx + hu->unit.desired_facing_vector.j * ty) / fl) : 0.0f;
         if (vel_dot > 0.35f || (d2 < 8.5f && face_dot > 0.55f)) {
             human_approaching = true;
             break;

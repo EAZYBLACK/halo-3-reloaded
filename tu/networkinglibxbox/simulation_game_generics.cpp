@@ -85,7 +85,7 @@ bool c_simulation_generic_entity_definition::object_required_to_join_game(long g
  long root_object_index=object_get_root_object(generic_index);
  object_datum *object=(object_datum *)object_get_and_verify_type(root_object_index,~0);
  bool result=false;
- if(object->identifier.get_source()!=_object_source_dynamic || object->map_variant_index!=-1) result=true;
+ if(object->object_identifier.get_source()!=_object_source_dynamic || object->map_variant_index!=-1) result=true;
  return result;
 }
 
@@ -398,9 +398,9 @@ void c_simulation_generic_entity_definition::apply_object_update(long generic_in
                     component->get_rigid_body_transform(rigid_body_index, &current);
                     bool position_changed = distance_squared3d(&current.position, &desired->position) > 0.5f * 0.5f;
                     bool orientation_changed =
-                        dot_product3d(&current.rotation.forward, &desired->rotation.forward) < k_simulation_generic_orientation_threshold ||
-                        dot_product3d(&current.rotation.up, &desired->rotation.up) < k_simulation_generic_orientation_threshold ||
-                        dot_product3d(&current.rotation.left, &desired->rotation.left) < k_simulation_generic_orientation_threshold;
+                        dot_product3d(&current.matrix3x3.forward, &desired->matrix3x3.forward) < k_simulation_generic_orientation_threshold ||
+                        dot_product3d(&current.matrix3x3.up, &desired->matrix3x3.up) < k_simulation_generic_orientation_threshold ||
+                        dot_product3d(&current.matrix3x3.left, &desired->matrix3x3.left) < k_simulation_generic_orientation_threshold;
                     if (position_changed || orientation_changed)
                     {
                         component->set_rigid_body_transform(rigid_body_index, desired);

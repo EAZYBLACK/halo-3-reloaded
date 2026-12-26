@@ -85,8 +85,8 @@ void c_vehicle_type_vtol::compute_throttle(long vehicle_index, real_vector3d *__
     if (vehicle_type_vtol_driven_by_ai(vehicle_index)) {
         vertical_throttle = vehicle->unit.throttle.k;
     } else {
-        float angle = arctangent(vehicle->unit.facing_vector.k,
-            square_root(vehicle->unit.facing_vector.i * vehicle->unit.facing_vector.i + vehicle->unit.facing_vector.j * vehicle->unit.facing_vector.j));
+        float angle = arctangent(vehicle->unit.desired_facing_vector.k,
+            square_root(vehicle->unit.desired_facing_vector.i * vehicle->unit.desired_facing_vector.i + vehicle->unit.desired_facing_vector.j * vehicle->unit.desired_facing_vector.j));
         if (angle > definition->lift_dead_zone_up) {
             if (definition->full_lift_angle_up - definition->lift_dead_zone_up > 0.001f)
                 vertical_throttle = (angle - definition->lift_dead_zone_up) / (definition->full_lift_angle_up - definition->lift_dead_zone_up);
@@ -133,7 +133,7 @@ extern "C" float vehicle_type_vtol_calculate_lift_turn_acceleration(long vehicle
     object_get_localized_velocities(vehicle_index, &linear_velocity, &angular_velocity, 0, 0);
 
     real_matrix3x3 basis0;
-    basis0.forward = unit->unit.facing_vector;
+    basis0.forward = unit->unit.desired_facing_vector;
     basis0.forward.k = 0.0f;
     normalize3d_with_default(&basis0.forward, global_forward3d);
     basis0.up = *global_up3d;
@@ -375,9 +375,9 @@ void c_vehicle_type_vtol::update_lift_vector(long vehicle_index, const s_havok_v
     real_vector3d local_direction = *lift_vector;
     local_direction.k -= 0.3f;
     real_matrix3x3 inverse;
-    inverse.up = instance->world_matrix.rotation.forward;
-    scale_vector3d(&instance->world_matrix.rotation.up, -1.0f, &inverse.forward);
-    inverse.left = instance->world_matrix.rotation.left;
+    inverse.up = instance->world_matrix.matrix3x3.forward;
+    scale_vector3d(&instance->world_matrix.matrix3x3.up, -1.0f, &inverse.forward);
+    inverse.left = instance->world_matrix.matrix3x3.left;
     normalize3d_with_default(&local_direction, global_down3d);
     matrix3x3_inverse_transform_vector(&inverse, &local_direction, &local_direction);
     real_euler_angles2d desired;
@@ -421,7 +421,7 @@ void c_vehicle_type_vtol::update_lift_vector(long vehicle_index, const s_havok_v
     real_vector3d direction = *lift_vector;
     vehicle_type_vtol_normalize3d_with_default(&direction, global_down3d);
     real_point3d offset_position;
-    point_from_line3d(&marker.matrix.position, &instance->world_matrix.rotation.up, -definition->lift_arm_pivot_length, &offset_position);
+    point_from_line3d(&marker.matrix.position, &instance->world_matrix.matrix3x3.up, -definition->lift_arm_pivot_length, &offset_position);
     point_from_line3d(&offset_position, &direction, -definition->lift_arm_pivot_length, lift_origin);
 }
 
@@ -521,9 +521,9 @@ void c_vehicle_type_vtol::update_physics(long vehicle_index, s_havok_vehicle_phy
         }
     }
 
-    float angle = fabsf(angle_between_vectors3d(global_up3d, &instance->world_matrix.rotation.up));
+    float angle = fabsf(angle_between_vectors3d(global_up3d, &instance->world_matrix.matrix3x3.up));
     real_vector3d upright_axis;
-    cross_product3d(&instance->world_matrix.rotation.up, global_up3d, &upright_axis);
+    cross_product3d(&instance->world_matrix.matrix3x3.up, global_up3d, &upright_axis);
     if (normalize3d(&upright_axis) != 0.0f) {
         vehicle_type_vtol_apply_upright_torque(definition, unit, instance, angle, &upright_axis, &torque);
     }

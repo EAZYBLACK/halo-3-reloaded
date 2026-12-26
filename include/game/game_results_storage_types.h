@@ -35,7 +35,7 @@ struct s_game_results_event {
                 } kill;
                 struct
                 {
-                    union { real_point3d position; real_point3d score_position; };
+                    real_point3d position;
                     long weapon_index;
                     long type;
                     char carry_type_padding[8];
@@ -68,7 +68,7 @@ public:
     c_game_variant game_variant;
     unsigned short map_name[32];
     long map_id;
-    union { char scenario_path[260]; char map_path[260]; };
+    char scenario_path[260];
     bool started;
     long start_time;
     bool finished;

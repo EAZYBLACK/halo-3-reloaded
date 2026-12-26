@@ -141,7 +141,7 @@ void game_engine_player_nearby_item(long player_index, long item_index)
 {
     if (game_engine_get()) {
         item_datum *item = (item_datum *)datum_get<s_object_header>(tls_object_header_data(), item_index)->datum;
-        if ((1 << item->object.object_type) & _object_mask_weapon) {
+        if ((1 << item->object.type) & _object_mask_weapon) {
             weapon_definition *definition = (weapon_definition *)global_tag_instances[datum_index_to_absolute_index(item->object.definition_index)].definition;
             if (definition->multiplayer_weapon_type != _weapon_multiplayer_type_none) {
                 c_game_engine *engine = (c_game_engine *)current_game_engine();
@@ -308,7 +308,7 @@ extern "C" void game_engine_player_prepare_to_change_team(long player_index, lon
         player_datum *player = notification_prepare_player_get(player_index);
         long respawn_ticks = player->respawn_timer > 2 * game_tick_rate()
             ? player->respawn_timer : 2 * game_tick_rate();
-        if (team_index != player->configuration.host.team && player->unit_index != -1)
+        if (team_index != player->configuration.host.team_index && player->unit_index != -1)
         {
             object_kill_instantly(player->unit_index, 0, 1, 1, 0, 0);
             if (player->unit_index != -1)
@@ -339,8 +339,8 @@ static __forceinline long notifications_inherit_respawn_ticks(long player_index,
     {
         player_datum *other = (player_datum *)iterator.m_player_iterator.m_datum;
         if (other->respawn_timer > 0 &&
-            !current_game_engine()->team_is_enemy((e_game_team)other->configuration.host.team,
-            (e_game_team)player->configuration.host.team))
+            !current_game_engine()->team_is_enemy((e_game_team)other->configuration.host.team_index,
+            (e_game_team)player->configuration.host.team_index))
         {
             if (other->respawn_timer >= earliest_ticks && other->respawn_timer < result)
                 result = other->respawn_timer;
@@ -427,7 +427,7 @@ void game_engine_player_changed_teams(long player_index, e_game_team old_team_in
             event.event_quantity = 0;
             event.territory_index = -1;
             event.cause_player_index = player_index;
-            event.cause_team_index = notification_prepare_player_get(player_index)->configuration.host.team;
+            event.cause_team_index = notification_prepare_player_get(player_index)->configuration.host.team_index;
             event.effect_team_index = new_team_index;
             game_engine_send_event((s_game_engine_event_data *)&event);
         }
@@ -445,7 +445,7 @@ void game_engine_player_rejoined(long player_index)
         {
             player_datum *player = notification_prepare_player_get(player_index);
             game_engine_recompute_active_teams();
-            game_engine_adjust_team_score_for_composition((e_game_team)player->configuration.host.team);
+            game_engine_adjust_team_score_for_composition((e_game_team)player->configuration.host.team_index);
         }
         game_engine_get()->player_rejoined(player_index);
         game_engine_assemble_player_traits(player_index);
@@ -465,7 +465,7 @@ void game_engine_player_rejoined(long player_index)
             event.event_quantity = 0;
             event.territory_index = -1;
             event.cause_player_index = player_index;
-            event.cause_team_index = notification_prepare_player_get(player_index)->configuration.host.team;
+            event.cause_team_index = notification_prepare_player_get(player_index)->configuration.host.team_index;
             game_engine_send_event((s_game_engine_event_data *)&event);
         }
         game_results_notify_player_indices_changed();
@@ -498,7 +498,7 @@ void game_engine_handle_deleted_object(long object_index)
     c_game_engine *engine;
     c_area_set<c_teleporter_area, 32> *table;
 
-    if (((1 << ((item_datum *)object)->object.object_type) & _object_mask_weapon) != 0)
+    if (((1 << ((item_datum *)object)->object.type) & _object_mask_weapon) != 0)
     {
         if ((unsigned char)((object->weapon_flags.get_unsafe() >> _weapon_multiplayer_tracking_bit) & 1) != 0)
         {
@@ -605,7 +605,7 @@ void item_update_player_inventory(long item_index)
         weapon->item.inventory_flags |= FLAG(_item_belongs_to_player_bit);
     else
         weapon->item.inventory_flags &= ~FLAG(_item_belongs_to_player_bit);
-    if ((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(item_index)].object_type) & _object_mask_weapon) {
+    if ((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(item_index)].type) & _object_mask_weapon) {
         if ((unsigned char)((weapon->weapon_flags.get_unsafe() >> _weapon_multiplayer_tracking_bit) & 1) && game_engine_get()) {
             s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get_internal(item_index);
             if (tracker->owner_unit_index != -1)
@@ -646,13 +646,13 @@ void game_engine_player_left(long player_index)
         {
             player_datum *player = notification_prepare_player_get(player_index);
             game_engine_recompute_active_teams();
-            game_engine_adjust_team_score_for_composition((e_game_team)player->configuration.host.team);
+            game_engine_adjust_team_score_for_composition((e_game_team)player->configuration.host.team_index);
         }
         game_engine_get()->player_left(player_index);
         s_game_engine_event_data event;
         notifications_event_initialize(_game_engine_event_type_general, _game_engine_general_event_player_quit, &event);
         event.cause_player_index = player_index;
-        event.cause_team_index = notification_prepare_player_get(player_index)->configuration.host.team;
+        event.cause_team_index = notification_prepare_player_get(player_index)->configuration.host.team_index;
         game_engine_handle_event(&event, false);
         game_results_notify_player_indices_changed();
         ::simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_active_in_game_bit));
@@ -710,7 +710,7 @@ void game_engine_player_added(long player_index)
         {
             player_datum *player = notification_prepare_player_get(player_index);
             game_engine_recompute_active_teams();
-            game_engine_adjust_team_score_for_composition((e_game_team)player->configuration.host.team);
+            game_engine_adjust_team_score_for_composition((e_game_team)player->configuration.host.team_index);
         }
         game_engine_assemble_player_traits(player_index);
         game_engine_get()->player_added(player_index);
@@ -758,7 +758,7 @@ static __forceinline unit_datum *notifications_kill_object_get(long index)
 static __forceinline void notifications_kill_event_effect(long player_index, s_game_engine_event_data *event)
 {
     event->effect_player_index = player_index;
-    event->effect_team_index = (e_game_team)notifications_kill_player_get(player_index)->configuration.host.team;
+    event->effect_team_index = (e_game_team)notifications_kill_player_get(player_index)->configuration.host.team_index;
 }
 
 
@@ -826,8 +826,8 @@ static __forceinline void notifications_kill_apply_penalties(long killer, long v
 {
     if (killer != -1)
     {
-        bool enemy = game_engine_team_is_enemy((e_game_team)notifications_kill_player_get(killer)->configuration.host.team,
-            (e_game_team)victim_player->configuration.host.team);
+        bool enemy = game_engine_team_is_enemy((e_game_team)notifications_kill_player_get(killer)->configuration.host.team_index,
+            (e_game_team)victim_player->configuration.host.team_index);
         if (killer == victim)
         {
             const c_game_variant *variant = (const c_game_variant *)notifications_current_game_variant();
@@ -873,7 +873,7 @@ extern "C" void game_engine_player_killed(long killing_player_index,
         victim_player->remaining_lives = (short)MAX(victim_player->remaining_lives - 1, 0);
         if (victim_player->remaining_lives == 0 && game_engine_has_teams())
         {
-            if (notifications_kill_use_shared_life((e_game_team)victim_player->configuration.host.team))
+            if (notifications_kill_use_shared_life((e_game_team)victim_player->configuration.host.team_index))
                 ++victim_player->remaining_lives;
         }
         simulation_action_game_engine_player_update(victim_absolute_index, FLAG(_simulation_game_engine_player_update_lives_remaining_bit));
@@ -928,7 +928,7 @@ extern "C" void game_engine_player_killed(long killing_player_index,
                 kill_flags.set(_game_engine_special_kill_leader_killed_bit, true);
             if (game_engine_has_teams())
             {
-                e_game_team team = (e_game_team)victim_player->configuration.host.team;
+                e_game_team team = (e_game_team)victim_player->configuration.host.team_index;
                 if (::game_engine_is_team_active(team) && game_engine_teams_get_number_of_players_alive(team) == 1)
                     kill_flags.set(_game_engine_special_kill_team_elimination_bit, true);
             }
@@ -989,7 +989,7 @@ extern "C" void game_engine_player_killed(long killing_player_index,
         else if (vehicle == 10) ::game_engine_award_medal(_game_results_medal_collision_kill_10, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         if (team_streak >= 4 && game_engine_has_teams())
         {
-            e_game_team team = (e_game_team)victim_player->configuration.host.team;
+            e_game_team team = (e_game_team)victim_player->configuration.host.team_index;
             if (::game_engine_is_team_active(team) && game_engine_teams_get_number_of_players_alive(team) <= 1)
                 ::game_engine_award_medal(_game_results_medal_extermination, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         }
@@ -1013,14 +1013,14 @@ extern "C" void game_engine_player_killed(long killing_player_index,
         {
             s_object_header *headers = ((s_object_header *)tls_object_header_data()->data);
             s_object_header *unit_header = &headers[datum_index_to_absolute_index(victim_player->unit_index)];
-            if (unit_header->object_type == _object_type_biped)
+            if (unit_header->type == _object_type_biped)
             {
                 unit_datum *unit = (unit_datum *)unit_header->datum;
                 long weapon_index = notifications_kill_inventory_weapon(unit, unit->unit.current_weapon_index);
                 if (weapon_index != -1)
                 {
                     s_object_header *weapon_header = &headers[datum_index_to_absolute_index(weapon_index)];
-                    if (weapon_header->object_type == _object_type_weapon)
+                    if (weapon_header->type == _object_type_weapon)
                     {
                         weapon_definition *definition =
                             (weapon_definition *)global_tag_instances[datum_index_to_absolute_index(weapon_header->datum->definition_index)]
@@ -1063,13 +1063,13 @@ extern "C" void game_engine_player_killed(long killing_player_index,
                     {
                         long driver_index = unit_seat_get_occupant(root, driver_seat);
                         s_object_header *headers = ((s_object_header *)tls_object_header_data()->data);
-                        if (driver_index != -1 && ((1 << headers[datum_index_to_absolute_index(driver_index)].object_type) & _object_mask_unit))
+                        if (driver_index != -1 && ((1 << headers[datum_index_to_absolute_index(driver_index)].type) & _object_mask_unit))
                         {
                             unit_datum *driver = (unit_datum *)headers[datum_index_to_absolute_index(driver_index)].datum;
                             long player_index = driver->unit.player_index;
                             if (player_index != -1 && (unsigned long)(datum_index_to_absolute_index(player_index)) <= 15 &&
-                                !game_engine_team_is_enemy((e_game_team)killer_player->configuration.host.team,
-                                    (e_game_team)notifications_kill_player_get(datum_index_to_absolute_index(player_index))->configuration.host.team))
+                                !game_engine_team_is_enemy((e_game_team)killer_player->configuration.host.team_index,
+                                    (e_game_team)notifications_kill_player_get(datum_index_to_absolute_index(player_index))->configuration.host.team_index))
                             {
                                 ::game_engine_award_medal(_game_results_medal_driver_assist_gunner,
                                     datum_index_to_absolute_index(player_index),
@@ -1082,7 +1082,7 @@ extern "C" void game_engine_player_killed(long killing_player_index,
                                     notifications_event_initialize(_game_engine_event_type_general, _game_engine_general_event_driver_assist_gunner, &event);
                                     notifications_event_set_cause(driver->unit.player_index, &event);
                                     event.effect_player_index = killing_player_index;
-                                    event.effect_team_index = (e_game_team)notifications_kill_player_get(killing_player_index)->configuration.host.team;
+                                    event.effect_team_index = (e_game_team)notifications_kill_player_get(killing_player_index)->configuration.host.team_index;
                                     game_engine_send_event(&event);
                                 }
                             }

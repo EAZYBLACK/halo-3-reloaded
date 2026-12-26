@@ -1080,17 +1080,17 @@ void c_online_file_manager::start_decompressing_file(const s_queued_work_item_st
     task.decompress_file.transfer.source_file = &m_state_data.compression.transfer_file;
     task.decompress_file.transfer.destination_file = &m_state_data.compression.decompressed_file;
     task.decompress_file.transfer.controller_index = -1;
-    task.decompress_file.bytes_decompressed = 0;
-    task.decompress_file.source_handle = -1;
-    task.decompress_file.destination_handle = -1;
-    task.decompress_file.decompressor = -1;
-    task.decompress_file.buffer = m_compression_scratch_buffer;
-    task.decompress_file.buffer_size = m_compression_scratch_buffer_size;
-    task.decompress_file.work_item = &m_state_data.compression.work_item;
+    task.decompress_file.uncompressed_size = 0;
+    task.decompress_file.current_chunk_source_size = -1;
+    task.decompress_file.current_chunk_source_start_offset = -1;
+    task.decompress_file.current_chunk_destination_start_offset = -1;
+    task.decompress_file.decompression_scratch_buffer = (char *)m_compression_scratch_buffer;
+    task.decompress_file.decompression_scratch_buffer_size = m_compression_scratch_buffer_size;
+    task.decompress_file.transfer_work_item = &m_state_data.compression.work_item;
     task.decompress_file.zlib_memory = &m_state_data.compression.zlib_memory;
-    task.decompress_file.stream = &m_state_data.compression.stream;
-    task.decompress_file.bytes_written = 0;
-    task.decompress_file.bytes_read = 0;
+    task.decompress_file.zlib_stream = &m_state_data.compression.stream;
+    task.decompress_file.compressed_size = 0;
+    task.decompress_file.task_state = s_work_item_transfer_decompress_task::_task_state_starting;
     m_current_async_task_id = ::async_task_add_ex(_async_priority_background_user_task, &task, _async_category_online_files, async_do_decompression, &m_current_async_task_signal, true);
     m_state = _transfer_state_decompressing;
 }
@@ -3401,7 +3401,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
     long cancelled_value = *task->decompress_file.transfer.cancelled;
     __lwsync();
     bool cancelled = cancelled_value != 0;
-    if (task->decompress_file.state == 0)
+    if (task->decompress_file.task_state == s_work_item_transfer_decompress_task::_task_state_starting)
     {
         if (!cancelled)
         {
@@ -3410,43 +3410,43 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
             c_critical_section_scope lock(k_crit_section_online_files, 1000, &lock_acquired);
             if (lock_acquired)
             {
-                if (read_queued_file(task->decompress_file.transfer.queued_file, task->decompress_file.work_item))
+                if (read_queued_file(task->decompress_file.transfer.queued_file, task->decompress_file.transfer_work_item))
                 {
-                    task->decompress_file.expected_size =
-                        (unsigned long)task->decompress_file.work_item->description.metadata.size_in_bytes;
+                    task->decompress_file.uncompressed_size =
+                        (unsigned long)task->decompress_file.transfer_work_item->description.metadata.size_in_bytes;
                     if (file_open(task->decompress_file.transfer.source_file, FLAG(_permission_read_bit), &error))
                     {
                         task->decompress_file.transfer.source_file_open = 1;
-                        if (file_get_size(task->decompress_file.transfer.source_file, &task->decompress_file.source_size))
+                        if (file_get_size(task->decompress_file.transfer.source_file, &task->decompress_file.compressed_size))
                         {
                             task->decompress_file.transfer.controller_index = ::get_controller_index_from_xuid(
-                                task->decompress_file.work_item->description.task_owner);
+                                task->decompress_file.transfer_work_item->description.task_owner);
                             long controller_index = task->decompress_file.transfer.controller_index;
                             if (task->decompress_file.transfer.controller_index >= 0 && task->decompress_file.transfer.controller_index < k_number_of_controllers)
                             {
-                                s_queued_work_item *item = task->decompress_file.work_item;
+                                s_queued_work_item *item = task->decompress_file.transfer_work_item;
                                 e_saved_game_file_type file_type = (e_saved_game_file_type)item->description.metadata.file_type;
                                 const char *filename = saved_game_files_get_saved_game_file_name(file_type);
                                 bool created = false;
                                 e_game_content_type content_type = saved_game_file_type_to_game_content_type(file_type);
                                 if ((unsigned long)content_type <= _game_content_saved_screen_shot)
                                 {
-                                    const wchar_t *display_name = task->decompress_file.work_item->description.metadata.display_name;
+                                    const wchar_t *display_name = task->decompress_file.transfer_work_item->description.metadata.display_name;
                                     c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
                                     bool exists = catalogue->find_content_item_index_from_name_and_type(display_name,
                                         (e_game_content_type)content_type) != -1;
-                                    item = task->decompress_file.work_item;
+                                    item = task->decompress_file.transfer_work_item;
                                     if (!online_files_decompression_keep_name(item->description.overwrite_if_needed != 0, exists))
                                         saved_game_files_uniquify_name(
                                             task->decompress_file.transfer.controller_index, item->description.metadata.file_type,
                                                 item->description.metadata.display_name, 16);
                                     created = saved_game_files_create_saved_game_file_reference(task->decompress_file.transfer.controller_index, content_type,
-                                        task->decompress_file.work_item->description.metadata.display_name, filename,
+                                        task->decompress_file.transfer_work_item->description.metadata.display_name, filename,
                                         task->decompress_file.transfer.destination_file, &task->decompress_file.transfer.content_item_index);
                                 }
                                 if (created && task->decompress_file.transfer.content_item_index != -1)
                                 {
-                                    task->decompress_file.state = 1;
+                                    task->decompress_file.task_state = s_work_item_transfer_decompress_task::_task_state_preparing_for_write;
                                     success = true;
                                 }
                             }
@@ -3458,7 +3458,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                 success = true;
         }
     }
-    else if (task->decompress_file.state == 1)
+    else if (task->decompress_file.task_state == s_work_item_transfer_decompress_task::_task_state_preparing_for_write)
     {
         if (!cancelled)
         {
@@ -3468,12 +3468,12 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
             else if (task->decompress_file.transfer.content_item_index != -1 &&
                 content_catalogue_content_item_mount(catalogue, task->decompress_file.transfer.content_item_index, false))
             {
-                task->decompress_file.state = 2;
+                task->decompress_file.task_state = s_work_item_transfer_decompress_task::_task_state_opening_content_item;
                 success = true;
             }
         }
     }
-    else if (task->decompress_file.state == 2)
+    else if (task->decompress_file.task_state == s_work_item_transfer_decompress_task::_task_state_opening_content_item)
     {
         if (!cancelled)
         {
@@ -3485,23 +3485,23 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                 if (file_create(task->decompress_file.transfer.destination_file) && file_open(task->decompress_file.transfer.destination_file, FLAG(_permission_write_bit), &error))
                 {
                     task->decompress_file.transfer.destination_file_open = 1;
-                    task->decompress_file.state = 3;
+                    task->decompress_file.task_state = s_work_item_transfer_decompress_task::_task_state_next_chunk;
                     success = true;
                 }
             }
         }
     }
-    else if (task->decompress_file.state == 3)
+    else if (task->decompress_file.task_state == s_work_item_transfer_decompress_task::_task_state_next_chunk)
     {
         if (!cancelled)
         {
             s_blf_header header;
-            if (task->decompress_file.source_size - task->decompress_file.transfer.source_file->position >= sizeof(header) &&
+            if (task->decompress_file.compressed_size - task->decompress_file.transfer.source_file->position >= sizeof(header) &&
                 file_read(task->decompress_file.transfer.source_file, sizeof(header), true, &header))
             {
                 if (header.chunk_type == '_eof' && header.version_major == 1)
                 {
-                    task->decompress_file.state = 5;
+                    task->decompress_file.task_state = s_work_item_transfer_decompress_task::_task_state_end_of_file;
                     success = true;
                 }
                 else if (header.chunk_type == 'chdr' && header.version_major == 9)
@@ -3512,12 +3512,12 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                     if ((unsigned long)header.chunk_size >= 264 &&
                         file_read(task->decompress_file.transfer.source_file, 252, true, &content_header.build_major))
                     {
-                        const wchar_t *display_name = task->decompress_file.work_item->description.metadata.display_name;
+                        const wchar_t *display_name = task->decompress_file.transfer_work_item->description.metadata.display_name;
                         c_content_catalogue *catalogue = &content_catalogues().user_catalogues[task->decompress_file.transfer.controller_index];
                         if (wcsncmp(content_header.metadata.display_name, display_name, 16))
                         {
                             online_files_decompression_copy_name(content_header.metadata.display_name,
-                                task->decompress_file.work_item->description.metadata.display_name, 16);
+                                task->decompress_file.transfer_work_item->description.metadata.display_name, 16);
                             unsigned __int64 id;
                             XNetRandom((unsigned char *)&id, sizeof(id));
                             content_header.metadata.unique_id = id;
@@ -3545,7 +3545,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                             while (remaining > 0)
                             {
                                 long count = (unsigned long)remaining < sizeof(buffer) ? remaining : sizeof(buffer);
-                                if (task->decompress_file.source_size - task->decompress_file.transfer.source_file->position < (unsigned long)count ||
+                                if (task->decompress_file.compressed_size - task->decompress_file.transfer.source_file->position < (unsigned long)count ||
                                     !file_read(task->decompress_file.transfer.source_file, count, true,
                                         buffer) || !file_write(task->decompress_file.transfer.destination_file, count,
                                         buffer))
@@ -3559,16 +3559,16 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                     }
                     else
                     {
-                        task->decompress_file.output_position = task->decompress_file.transfer.destination_file->position;
-                        task->decompress_file.chunk_position = task->decompress_file.transfer.source_file->position +
+                        task->decompress_file.current_chunk_destination_start_offset = task->decompress_file.transfer.destination_file->position;
+                        task->decompress_file.current_chunk_source_start_offset = task->decompress_file.transfer.source_file->position +
                             sizeof(s_blf_chunk_compressed_data) - sizeof(header);
-                        task->decompress_file.chunk_size = header.chunk_size - sizeof(s_blf_chunk_compressed_data);
-                        if (file_set_position(task->decompress_file.transfer.source_file, task->decompress_file.chunk_position, true) &&
+                        task->decompress_file.current_chunk_source_size = header.chunk_size - sizeof(s_blf_chunk_compressed_data);
+                        if (file_set_position(task->decompress_file.transfer.source_file, task->decompress_file.current_chunk_source_start_offset, true) &&
                             agnostic_stream_start(false, task->decompress_file.zlib_memory,
-                                (char *)task->decompress_file.buffer, task->decompress_file.buffer_size,
-                                task->decompress_file.stream, _zlib_compression_level_default))
+                                task->decompress_file.decompression_scratch_buffer, task->decompress_file.decompression_scratch_buffer_size,
+                                task->decompress_file.zlib_stream, _zlib_compression_level_default))
                         {
-                            task->decompress_file.state = 4;
+                            task->decompress_file.task_state = s_work_item_transfer_decompress_task::_task_state_decompressing_chunk;
                             success = true;
                         }
                     }
@@ -3578,10 +3578,10 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
         if (success)
             progress = online_files_decompression_min(
                 online_files_decompression_max(
-                    (float)task->decompress_file.transfer.destination_file->position / (float)task->decompress_file.expected_size, 0.0f),
+                    (float)task->decompress_file.transfer.destination_file->position / (float)task->decompress_file.uncompressed_size, 0.0f),
                 1.0f);
     }
-    else if (task->decompress_file.state == 4)
+    else if (task->decompress_file.task_state == s_work_item_transfer_decompress_task::_task_state_decompressing_chunk)
     {
         bool stream_finished = false;
         if (!cancelled)
@@ -3593,14 +3593,14 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                 long bytes_consumed = 0;
                 long bytes_written = 0;
                 unsigned long position = task->decompress_file.transfer.source_file->position;
-                long remaining = task->decompress_file.chunk_position + task->decompress_file.chunk_size - position;
+                long remaining = task->decompress_file.current_chunk_source_start_offset + task->decompress_file.current_chunk_source_size - position;
                 long count = (unsigned long)remaining > sizeof(input) ? sizeof(input) : remaining;
                 success = true;
                 if (count > 0 && !file_read(task->decompress_file.transfer.source_file, count, false, input))
                     success = false;
                 if (success &&
                     !agnostic_stream_write(false, task->decompress_file.zlib_memory,
-                        task->decompress_file.stream, input, count, &bytes_consumed, output, sizeof(output),
+                        task->decompress_file.zlib_stream, input, count, &bytes_consumed, output, sizeof(output),
                         &bytes_written, remaining == count, &stream_finished))
                     success = false;
                 if (success && bytes_consumed < count && !file_set_position(task->decompress_file.transfer.source_file,
@@ -3613,17 +3613,17 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
         if (success)
             progress = online_files_decompression_min(
                 online_files_decompression_max(
-                    (float)task->decompress_file.transfer.destination_file->position / (float)task->decompress_file.expected_size, 0.0f),
+                    (float)task->decompress_file.transfer.destination_file->position / (float)task->decompress_file.uncompressed_size, 0.0f),
                 1.0f);
         if (!success || stream_finished)
         {
             online_files_decompression_stream_end(
-                task->decompress_file.stream, task->decompress_file.zlib_memory);
+                task->decompress_file.zlib_stream, task->decompress_file.zlib_memory);
             if (success)
-                task->decompress_file.state = 3;
+                task->decompress_file.task_state = s_work_item_transfer_decompress_task::_task_state_next_chunk;
         }
     }
-    else if (task->decompress_file.state == 5)
+    else if (task->decompress_file.task_state == s_work_item_transfer_decompress_task::_task_state_end_of_file)
     {
         s_blf_chunk_end_of_file end_of_file;
         end_of_file.header.setup('_eof', sizeof(end_of_file), 1, 1);
@@ -3667,7 +3667,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
     online_files_compress_set_truth(task->decompress_file.transfer.success, success && finished);
     if (success && finished)
     {
-        s_saved_game_item_metadata *metadata = &task->decompress_file.work_item->description.metadata;
+        s_saved_game_item_metadata *metadata = &task->decompress_file.transfer_work_item->description.metadata;
         long string_id;
         switch (s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type))
         {

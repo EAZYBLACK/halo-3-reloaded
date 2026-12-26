@@ -76,7 +76,7 @@ long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *p
         do {
             object_datum *datum = iterator.get_datum();
             found = -1;
-            if (datum->identifier.find_scenario_object_from_scenario(global_scenario, &found) != 0) {
+            if (datum->object_identifier.find_scenario_object_from_scenario(global_scenario, &found) != 0) {
                 short index = (short)found;
                 if (index < total) {
                     c_pathfinding_object *object = &pathfinding_objects[index];
@@ -109,7 +109,7 @@ long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *p
             }
             object_datum *datum = iterator.get_datum();
             found = -1;
-            if (datum->identifier.find_scenario_object_from_scenario(global_scenario, &found) != 0) {
+            if (datum->object_identifier.find_scenario_object_from_scenario(global_scenario, &found) != 0) {
                 short index = (short)(base + found);
                 if (index < limit) {
                     c_pathfinding_object *object = &pathfinding_objects[index];
@@ -142,7 +142,7 @@ long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *p
             }
             object_datum *datum = iterator.get_datum();
             found = -1;
-            if (datum->identifier.find_scenario_object_from_scenario(global_scenario, &found) != 0) {
+            if (datum->object_identifier.find_scenario_object_from_scenario(global_scenario, &found) != 0) {
                 short index = (short)(base + found);
                 if (index < limit) {
                     c_pathfinding_object *object = &pathfinding_objects[index];
@@ -195,10 +195,10 @@ short pathfinding_object_get_object_ref_index(long runtime_object_index, short s
 {
     short result = -1;
     object_datum *object = object_get(runtime_object_index);
-    s_scenario_object_datum *scenario_object = sector_environment_objects_find_scenario_object(&object->identifier, 0);
+    s_scenario_object_datum *scenario_object = sector_environment_objects_find_scenario_object(&object->object_identifier, 0);
     if (scenario_object) {
         c_typed_tag_block<s_scenario_object_reference> *block = 0;
-        switch (object->identifier.get_type()) {
+        switch (object->object_identifier.get_type()) {
         case _object_type_scenery:
             block = &((s_scenario_scenery *)scenario_object)->pathfinding_object_indices;
             break;

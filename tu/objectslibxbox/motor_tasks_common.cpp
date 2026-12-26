@@ -235,7 +235,7 @@ e_motor_result unit_enter_submit(long unit_index, const c_motor_request *request
     {
         result = immediate ? _motor_immediate : _motor_persistent;
         s_object_header *header = object_header_get(unit_index);
-        if (header->object_type == _object_type_biped)
+        if (header->type == _object_type_biped)
         {
             biped_datum *biped = (biped_datum *)header->datum;
             c_motor_program_state *state = (c_motor_program_state *)((char *)biped + biped->unit.motor_state.offset);
@@ -291,7 +291,7 @@ e_motor_result unit_exit_submit(long unit_index, const c_motor_request *request)
         {
             motor_task_interrupt(unit_index, _motor_resource_mask_state, 0);
             motor_animation_exit_seat_immediate(unit_index, 0, 0, false, 0, (long *)&program);
-            if (object_header_get(unit_index)->object_type == _object_type_biped)
+            if (object_header_get(unit_index)->type == _object_type_biped)
             {
                 c_motor_program_state *state = (c_motor_program_state *)((char *)unit + unit->unit.motor_state.offset);
                 state->set_program(unit_index, _motor_program_biped_airborne);
@@ -522,7 +522,7 @@ e_motor_result weapon_draw_submit(long unit_index, const c_motor_request *reques
             if (weapon_index != -1)
             {
                 object_datum *weapon = OBJECT_GET(weapon_index, object_datum, _object_mask_weapon);
-                weapon_definition *definition = ((weapon_definition *)tag_get(0, weapon->definition));
+                weapon_definition *definition = ((weapon_definition *)tag_get(0, weapon->definition_index));
                 long weapon_class = definition->weapon_class_name;
                 long weapon_type = definition->weapon_name;
                 if (motor_animation_test_mode(unit_index, mode, weapon_class, weapon_type))
@@ -852,7 +852,7 @@ e_motor_result unit_die_submit(long unit_index, const c_motor_request *request)
 {
     s_object_header *header = object_header_get(unit_index);
     unit_datum *object = (unit_datum *)header->datum;
-    long object_type = header->object_type;
+    long object_type = header->type;
     c_motor_program_state *state = (c_motor_program_state *)((char *)object + object->unit.motor_state.offset);
     bool was_seated = false;
     if (object->unit.parent_seat_index != -1)
@@ -908,7 +908,7 @@ e_motor_result melee_task_submit(long mover_index, const c_motor_request *reques
         {
             s_object_header *header = object_header_get(mover_index);
             unit_datum *object = (unit_datum *)header->datum;
-            if (object->object.parent_object_index == -1 && ((1L << header->object_type) & _object_mask_unit))
+            if (object->object.parent_object_index == -1 && ((1L << header->type) & _object_mask_unit))
             {
                 if (request->m_melee.alignment_valid)
                     unit_align_facing2d(mover_index, &request->m_melee.alignment_vector);
@@ -1025,7 +1025,7 @@ bool unit_exit_finished(long unit_index, c_motor_task *motor_task)
         unit_perform_detach_and_damage(unit_index, parent_object);
     if (result != -1)
         state->set_program(unit_index, (e_motor_program)result);
-    else if (object_header_get(unit_index)->object_type == _object_type_biped)
+    else if (object_header_get(unit_index)->type == _object_type_biped)
     {
         if ((immediate & 0xff) != 0)
             state->set_program(unit_index, _motor_program_biped_ground);

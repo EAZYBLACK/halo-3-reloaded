@@ -796,7 +796,7 @@ void c_object_renderer::render_albedo(long mesh_part_flags)
 static __forceinline void render_objects_first_person_matrix_from_point_and_quaternion(
     real_matrix4x3 *matrix, const real_point3d *point, const real_quaternion *quaternion)
 {
-    matrix3x3_rotation_from_quaternion(&matrix->rotation, quaternion);
+    matrix3x3_rotation_from_quaternion(&matrix->matrix3x3, quaternion);
     matrix->scale = 1.0f;
     matrix->position = *point;
 }
@@ -1235,17 +1235,17 @@ bool c_object_renderer::add_transparent_mesh_part(
     real_point3d transformed;
     real_matrix4x3 matrix;
     matrix.scale = length;
-    matrix.rotation.forward.i = m[0] * normal;
-    matrix.rotation.forward.j = m[4] * normal;
-    matrix.rotation.forward.k = m[8] * normal;
-    matrix.rotation.left.i = m[1] * normal;
-    matrix.rotation.left.j = m[5] * normal;
-    matrix.rotation.left.k = m[9] * normal;
-    matrix.rotation.up.i = m[2] * normal;
+    matrix.matrix3x3.forward.i = m[0] * normal;
+    matrix.matrix3x3.forward.j = m[4] * normal;
+    matrix.matrix3x3.forward.k = m[8] * normal;
+    matrix.matrix3x3.left.i = m[1] * normal;
+    matrix.matrix3x3.left.j = m[5] * normal;
+    matrix.matrix3x3.left.k = m[9] * normal;
+    matrix.matrix3x3.up.i = m[2] * normal;
     matrix.position.x = m[3];
-    matrix.rotation.up.j = m[6] * normal;
+    matrix.matrix3x3.up.j = m[6] * normal;
     matrix.position.y = m[7];
-    matrix.rotation.up.k = m[10] * normal;
+    matrix.matrix3x3.up.k = m[10] * normal;
     matrix.position.z = m[11];
     matrix4x3_transform_point(&matrix, origin, &transformed);
     float sort_value = (float)region_index * 0.1f;
@@ -1553,7 +1553,7 @@ void c_object_renderer::submit_object_attachments(long user_index, long object_i
                 {
                     lens_flares_create_internal(attachment->type.index, _lens_flare_attachment_type_object, object_index,
                         (unsigned short)(marker_index + attachment_index * 16),
-                        &markers[marker_index].matrix.position, &markers[marker_index].matrix.rotation.forward, &color, 0.0f,
+                        &markers[marker_index].matrix.position, &markers[marker_index].matrix.matrix3x3.forward, &color, 0.0f,
                             intensity, markers[marker_index].matrix.scale, first_person, user_index);
                 }
             }
@@ -1654,7 +1654,7 @@ void c_object_renderer::submit_object_mesh_parts(s_object_render_context *render
         const geometry_material *materials = (geometry_material *)render_model->materials.address;
         bool is_sky = (render_mask_flags & FLAG(_render_object_mesh_part_is_sky_bit)) != 0;
         object_datum *object = object_get(visibility_object->object_index);
-        if (object_generates_heat[object->object_type])
+        if (object_generates_heat[object->type])
             render_mask_flags |= FLAG(_render_object_mesh_part_generates_heat_bit);
         void *lighting;
         if (submit_for_shield_impact)

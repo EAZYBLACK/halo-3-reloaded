@@ -597,7 +597,7 @@ __forceinline void s_leaf::set_velocity(const real_vector3d *velocity)
 __forceinline void c_short_quaternion::set_real_matrix4x3(const real_matrix4x3 *matrix)
 {
     real_quaternion quaternion;
-    matrix3x3_rotation_to_quaternion(&matrix->rotation, &quaternion);
+    matrix3x3_rotation_to_quaternion(&matrix->matrix3x3, &quaternion);
     set_real_quaternion(&quaternion);
 }
 

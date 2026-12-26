@@ -37,11 +37,7 @@ struct s_life_cycle_matchmaking_progress
         struct
         {
             long search_preference;
-            union
-            {
-                s_replicated_life_cycle_matchmaking_progress_search_criteria search_criteria;
-                s_replicated_life_cycle_matchmaking_progress_search_criteria replicated_search_criteria;
-            };
+            s_replicated_life_cycle_matchmaking_progress_search_criteria search_criteria;
             union
             {
                 struct

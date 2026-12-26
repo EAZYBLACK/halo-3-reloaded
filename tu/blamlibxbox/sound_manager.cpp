@@ -1467,10 +1467,10 @@ void reset_platform_sound_mix()
 {
     s_game_globals *game_globals = global_game_globals;
     s_sound_globals_definition *sounds = game_globals->sound_globals.count() ? game_globals->sound_globals.begin() : 0;
-    if (sounds->sound_mix.index != -1)
+    if (sounds->sound_mix_reference.index != -1)
     {
         const s_sound_mix_configuration_definition *definition = 
-                TAG_GET('snmx', const s_sound_mix_configuration_definition, sounds->sound_mix.index);
+                TAG_GET('snmx', const s_sound_mix_configuration_definition, sounds->sound_mix_reference.index);
         const s_sound_global_mix_configuration *global_mix = &definition->global_mix;
         unsigned long speaker_config;
         XAudioGetSpeakerConfig(&speaker_config);

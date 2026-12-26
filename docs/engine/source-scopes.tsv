@@ -19,16 +19,16 @@ tu/ailibxbox/actor_moving_vehicle_nondirectional_flying.cpp	161	actor_move_calcu
 tu/ailibxbox/actor_moving_vehicle_nondirectional_ground.cpp	74	actor_move_calculate_nondirectional_ground_movement	Free ground steering
 tu/ailibxbox/actor_perception.cpp	202	actor_perception_find_target_data	Target perception data
 tu/ailibxbox/actor_stimulus.cpp	150	actor_stimulus_allegiance_update	Allegiance stimuli
-tu/ailibxbox/actor_type_bugger.cpp	84	behavior_bugger_group_uncover_next	Drone group cover choices
+tu/ailibxbox/actor_type_bugger.cpp	79	behavior_bugger_group_uncover_next	Drone group cover choices
 tu/ailibxbox/actor_type_elite.cpp	8	charge_when_cornered_impulse	Cornered Elite charge impulse
-tu/ailibxbox/actor_type_flood.cpp	89	actor_flood_eject_parasite	Flood parasite ejection
+tu/ailibxbox/actor_type_flood.cpp	85	actor_flood_eject_parasite	Flood parasite ejection
 tu/ailibxbox/actor_type_flood_ranged.cpp	180	ranged_turtle_get_desire	Ranged form defensive behaviour
-tu/ailibxbox/actor_type_flood_stalker.cpp	398	behavior_stealth_stalk_activate	Stealth stalking
+tu/ailibxbox/actor_type_flood_stalker.cpp	386	behavior_stealth_stalk_activate	Stealth stalking
 tu/ailibxbox/actor_type_flood_tank.cpp	47	tank_morph_get_desire	Tank form transformation
 tu/ailibxbox/actor_type_grunt.cpp	167	behavior_scared_by_leader_activate	Grunt fear response
-tu/ailibxbox/actor_type_guardian.cpp	250	behavior_surge_get_desire	Guardian surge preference
+tu/ailibxbox/actor_type_guardian.cpp	249	behavior_surge_get_desire	Guardian surge preference
 tu/ailibxbox/actor_type_pureform.cpp	198	pureform_default_form_get_impulse	Pure form selection
-tu/ailibxbox/actor_type_scarab.cpp	202	behavior_scarab_fight_activate	Scarab combat activation
+tu/ailibxbox/actor_type_scarab.cpp	186	behavior_scarab_fight_activate	Scarab combat activation
 tu/ailibxbox/actor_type_sentinel.cpp	73	sentinel_enforcer_weapon_control_get_impulse	Sentinel weapon control
 tu/ailibxbox/actor_types.cpp	57	actor_is_leader	AI leadership check
 tu/ailibxbox/actors.cpp	799	actor_select_character_voice	Actor voice selection
@@ -48,8 +48,8 @@ tu/ailibxbox/ai_scenario_definitions.cpp	30	ai_scenario_find_cluster_index	Scena
 tu/ailibxbox/ai_script.cpp	784	ai_scripting_get_turret_ai	Turret AI selection
 tu/ailibxbox/ai_sector_structures.cpp	19	c_sector_ref::valid	Sector reference validity
 tu/ailibxbox/ai_vehicles.cpp	347	actor_handle_vehicle_detach	Detaching actors from vehicles
-tu/ailibxbox/behavior.cpp	2437	behavior_kamikaze_deactivate	Kamikaze behaviour exit
-tu/ailibxbox/behavior_misc.cpp	279	behavior_blind_panic_activate	Panic behaviour
+tu/ailibxbox/behavior.cpp	2170	behavior_kamikaze_deactivate	Kamikaze behaviour exit
+tu/ailibxbox/behavior_misc.cpp	266	behavior_blind_panic_activate	Panic behaviour
 tu/ailibxbox/character_definitions.cpp	402	actor_emotion_update	Actor emotion update
 tu/ailibxbox/cl_engine.cpp	840	cs_actor_execute_command_script	Running actor command scripts
 tu/ailibxbox/clump.cpp	702	clump_update_player_distance	Group distance to player
@@ -893,7 +893,7 @@ tu/networkinglibxbox/network_session_parameters.cpp	1002	c_network_session_param
 tu/networkinglibxbox/network_session_parameters_base.cpp	29	c_network_session_parameter_base::change_request_allowed	Change request permissions
 tu/networkinglibxbox/network_session_parameters_chunked.cpp	9	network_session_parameters_chunked_update_encode	Chunked session parameters
 tu/networkinglibxbox/network_session_parameters_film.cpp	14	saved_film_decode_function	Film parameter decoding
-tu/networkinglibxbox/network_session_parameters_game.cpp	381	privacy_mode_encode_function	Privacy settings
+tu/networkinglibxbox/network_session_parameters_game.cpp	371	privacy_mode_encode_function	Privacy settings
 tu/networkinglibxbox/network_session_parameters_map_variant.cpp	55	c_network_session_parameter_map_variant::encode_update	Map variant updates
 tu/networkinglibxbox/network_session_parameters_matchmaking.cpp	526	matchmaking_messaging_encode_function	Matchmaking messages
 tu/networkinglibxbox/network_session_parameters_session.cpp	164	session_size_encode_function	Session size
@@ -960,7 +960,7 @@ tu/networkinglibxbox/simulation_game_items.cpp	169	simulation_item_entity_defini
 tu/networkinglibxbox/simulation_game_objects.cpp	221	simulation_object_get_predictive_entity_internal	Predictive entity lookup
 tu/networkinglibxbox/simulation_game_projectiles.cpp	207	c_simulation_projectile_impact_effect_event_definition::payload_size	Projectile impact event size
 tu/networkinglibxbox/simulation_game_statborg.cpp	308	c_simulation_game_statborg_entity_definition::update_flag_count	Match statistics replication fields
-tu/networkinglibxbox/simulation_game_units.cpp	2436	c_simulation_unit_entity_definition::create_object	Creating replicated units
+tu/networkinglibxbox/simulation_game_units.cpp	2440	c_simulation_unit_entity_definition::create_object	Creating replicated units
 tu/networkinglibxbox/simulation_game_vehicles.cpp	356	c_simulation_vehicle_entity_definition::update_flag_count	Vehicle replication fields
 tu/networkinglibxbox/simulation_game_weapons.cpp	380	c_simulation_weapon_entity_definition::create_object	Creating replicated weapons
 tu/networkinglibxbox/simulation_gamestate_entities.cpp	110	simulation_gamestate_entities_build_clear_flags	Game state entity flags

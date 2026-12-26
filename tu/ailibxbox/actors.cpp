@@ -393,7 +393,7 @@ bool actor_has_ranged_weapon(long actor_index)
   long weapon_index = actor_get_weapon(actor_index);
   bool result = false;
   if (weapon_index != -1)
-    result = !(TAG_GET('weap', const weapon_definition, object_get(weapon_index)->definition)->flags & FLAG(_weapon_melee_only_bit));
+    result = !(TAG_GET('weap', const weapon_definition, object_get(weapon_index)->definition_index)->flags & FLAG(_weapon_melee_only_bit));
   if (result && player->unit_index != -1 && (object_get(player->unit_index)->inhibited_flags & FLAG(_object_ranged_attack_inhibited_bit)))
     result = false;
   return result;
@@ -433,19 +433,19 @@ float actor_destination_tolerance(long actor_index)
     object_datum *object = (object_datum *)object_get(actor->unit_index);
     if (actor->root_vehicle_index != -1) {
       object_datum *held = (object_datum *)object_get(actor->root_vehicle_index);
-      character_vehicle_properties *entry = character_vehicle_properties_get(actor_index, held->definition);
+      character_vehicle_properties *entry = character_vehicle_properties_get(actor_index, held->definition_index);
       if (entry)
         value = entry->ai_destination_radius;
       if (value <= k_real_zero)
         return k_held_default_value;
     } else {
       character_vehicle_properties *entry;
-      if (actor->flying && (entry = character_vehicle_properties_get(actor_index, object->definition)) != 0) {
+      if (actor->flying && (entry = character_vehicle_properties_get(actor_index, object->definition_index)) != 0) {
         value = entry->ai_destination_radius;
         if (value <= k_real_zero)
           return k_default_value;
       } else {
-        character_movement_properties *fallback = character_definition_movement_properties_get(actor->character_index);
+        character_movement_properties *fallback = character_definition_movement_properties_get(actor->character_definition_index);
         if (fallback)
           value = fallback->destination_radius;
         if (value <= k_real_zero)
@@ -489,7 +489,7 @@ short actor_get_rank(long actor_index)
 {
   short result = 0;
   character_general_properties *definition
-    = character_definition_general_properties_get(datum_get<actor_datum>(actor_data, actor_index)->character_index);
+    = character_definition_general_properties_get(datum_get<actor_datum>(actor_data, actor_index)->character_definition_index);
   if (definition)
     result = definition->rank;
   return result;
@@ -511,7 +511,7 @@ void actor_estimate_position(long object_index, short estimate_mode, const real_
     const real_vector3d *desired_facing_vector, const real_vector3d *desired_gun_offset, real_point3d *estimated_position)
 {
   object_datum *object = object_get(object_index);
-  if ((1 << object->object_type) & _object_mask_unit)
+  if ((1 << object->type) & _object_mask_unit)
     unit_estimate_position(object_index, estimate_mode, body_position, normal, desired_facing_vector, desired_gun_offset, estimated_position);
   else
     *estimated_position = object->bounding_sphere_center;
@@ -743,7 +743,7 @@ long actor_select_character_variant(long character_definition_index)
       actors_actor_iterator_new(&iterator, false);
       actor_datum *actor;
       while ((actor = actor_iterator_next(&iterator)) != 0) {
-        if (actor->character_index == character_definition_index && actor->unit_index != -1) {
+        if (actor->character_definition_index == character_definition_index && actor->unit_index != -1) {
           object_datum *unit = object_get(actor->unit_index);
           if (unit->variant_index >= 0 && unit->variant_index < 64)
             counts[unit->variant_index]++;
@@ -1093,7 +1093,7 @@ void actor_handle_deleted_actor(long actor_index, long deleted_actor_index)
 float actor_get_maximum_damage_velocity(long actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-  character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
+  character_movement_properties *movement = character_definition_movement_properties_get(actor->character_definition_index);
   if (movement->jump_height == 7)
     return 100000.0f;
   float height = 2.0f * actors_ai_hint_get_max_jump_down_height((short)((movement->jump_height < 6 ? movement->jump_height : 6) - 1));
@@ -1224,7 +1224,7 @@ bool actor_has_followers(long actor_index)
             if (iterator.actor_index != actor_index) {
                 actor_datum *follower = datum_get<actor_datum>(actor_data, iterator.actor_index);
                 short rank = 0;
-                character_general_properties *properties = character_definition_general_properties_get(follower->character_index);
+                character_general_properties *properties = character_definition_general_properties_get(follower->character_definition_index);
                 if (properties) rank = properties->rank;
                 long unit_index = follower->unit_index;
                 if (unit_index != -1) {
@@ -1790,7 +1790,7 @@ bool actor_vehicle_charge_allowed(long actor_index)
         attitude = style->attitude;
       switch (attitude) {
       case _style_attitude_normal: {
-        long vehicle_definition = object_get(actor->root_vehicle_index)->definition;
+        long vehicle_definition = object_get(actor->root_vehicle_index)->definition_index;
         character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, vehicle_definition);
         short maximum_count = 0x7fff;
         short count = 0;
@@ -1802,7 +1802,7 @@ bool actor_vehicle_charge_allowed(long actor_index)
         while ((other = task_actor_iterator_next(&iterator)) != 0) {
           if (other->root_vehicle_index != -1
             && (actor_executing(iterator.actor_index, _vehicle_charge_behavior) || actor_executing(iterator.actor_index, _vehicle_cover_behavior))
-            && object_get(other->root_vehicle_index)->definition == vehicle_definition)
+            && object_get(other->root_vehicle_index)->definition_index == vehicle_definition)
             count++;
         }
         if (count >= maximum_count)
@@ -2182,7 +2182,7 @@ void actor_input_sample_position(long actor_index, long object_index, actor_posi
   object_datum *object = actors3_input_object_get(object_index);
   object_get_origin(object_index, &position->body_position);
   position->body_facing = object->forward;
-  if ((1 << object->object_type) & _object_mask_unit)
+  if ((1 << object->type) & _object_mask_unit)
     unit_get_head_position(object_index, &position->head_position);
   else
     position->head_position = position->body_position;
@@ -2248,11 +2248,11 @@ void actor_input_update(long actor_index)
   if (actor->swarm) {
     swarm_input_update(actor->swarm_index);
   } else {
-    character_general_properties *general_properties = character_definition_general_properties_get(actor->character_index);
+    character_general_properties *general_properties = character_definition_general_properties_get(actor->character_definition_index);
     biped_datum *unit = actors_input_unit_get(actor->unit_index);
     long parent_index = unit->object.parent_object_index;
     biped_datum *parent = parent_index == -1 ? 0 : actors_input_unit_get(parent_index);
-    short unit_type = unit->object.object_type;
+    short unit_type = unit->object.type;
     actor_input_sample_position(actor_index, actor->unit_index, &actor->position);
     real_point3d body_position;
     unit_get_body_position(actor->unit_index, &body_position);
@@ -2270,9 +2270,9 @@ void actor_input_update(long actor_index)
     actor->vehicle_driver_type = _actor_vehicle_driver_none;
     actor->gunning_unit_index = -1;
     actor->carrying_player = false;
-    if (parent && parent->object.object_type == _object_type_vehicle)
+    if (parent && parent->object.type == _object_type_vehicle)
       vehicle_index = parent_index;
-    else if (unit->object.object_type == _object_type_vehicle)
+    else if (unit->object.type == _object_type_vehicle)
       vehicle_index = actor->unit_index;
     if (vehicle_index != -1) {
       long root_vehicle_index = ai_get_root_vehicle(vehicle_index);
@@ -2280,7 +2280,7 @@ void actor_input_update(long actor_index)
       e_vehicle_type vehicle_type = vehicle_get_type(root_vehicle_index);
       actor->root_vehicle_index = root_vehicle_index;
       if (vehicle->unit.motion_control_unit_index == actor->unit_index || vehicle->unit.actor_index == actor_index) {
-        vehicle_definition *definition = actors_input_definition_get(vehicle->object.definition);
+        vehicle_definition *definition = actors_input_definition_get(vehicle->object.definition_index);
         if (vehicle_type != _vehicle_type_turret) {
           actor->driver = true;
           actor->vehicle_driver_type = _actor_vehicle_driver_unknown;
@@ -2309,7 +2309,7 @@ void actor_input_update(long actor_index)
     }
     if (old_vehicle_index != actor->root_vehicle_index)
       actor_update_goal_status(actor_index);
-    if (unit->object.parent_object_index != -1 && ((1 << object_header_get(unit->object.parent_object_index)->object_type) & _object_mask_unit)) {
+    if (unit->object.parent_object_index != -1 && ((1 << object_header_get(unit->object.parent_object_index)->type) & _object_mask_unit)) {
       biped_datum *parent_unit = actors_input_unit_get(unit->object.parent_object_index);
       if (parent_unit->unit.weapon_control_unit_index == actor->unit_index) {
         long gunned_unit_index = -1;
@@ -2317,7 +2317,7 @@ void actor_input_update(long actor_index)
         if (weapon_index != -1) {
           object_datum *weapon = object_get(weapon_index);
           character_weapon_properties *properties = character_weapon_properties_get(
-              datum_get<actor_datum>(actor_data, actor_index)->character_index, weapon->definition_index);
+              datum_get<actor_datum>(actor_data, actor_index)->character_definition_index, weapon->definition_index);
           if (properties) {
             actor->gunner = true;
             actor->gunning_unit_index = gunned_unit_index;
@@ -2325,13 +2325,13 @@ void actor_input_update(long actor_index)
         }
       }
       if (!actor->gunner && !actor->driver && unit->unit.parent_seat_index != -1) {
-        unit_definition *definition = TAG_GET('unit', unit_definition, parent_unit->object.definition);
+        unit_definition *definition = TAG_GET('unit', unit_definition, parent_unit->object.definition_index);
         actor->boarding = (definition->seats[unit->unit.parent_seat_index].flags & (1UL << _unit_seat_boarding_bit)) != 0;
       }
     }
     if (unit->object.parent_object_index != -1)
       actor->passenger = !actor->driver;
-    character_movement_properties *movement_properties = character_definition_movement_properties_get(actor->character_index);
+    character_movement_properties *movement_properties = character_definition_movement_properties_get(actor->character_definition_index);
     actor->movement_disallowed = actor->passenger;
     if (movement_properties && (movement_properties->flags & (1UL << _character_movement_disallow_all_movement)))
       actor->movement_disallowed = true;
@@ -2340,7 +2340,7 @@ void actor_input_update(long actor_index)
       actor->pathfinding_location_valid = false;
     }
     bool airborne = false;
-    if (unit->object.object_type == _object_type_biped && actor->root_vehicle_index == -1 && motor_system_in_airborne_state(actor->unit_index))
+    if (unit->object.type == _object_type_biped && actor->root_vehicle_index == -1 && motor_system_in_airborne_state(actor->unit_index))
       airborne = true;
     if (actor->in_midair && !airborne)
       actors_input_set_gravity_scale(actor->unit_index, 1.0f);
@@ -2358,8 +2358,8 @@ void actor_input_update(long actor_index)
     if (actor->gunner) {
       biped_datum *gunned_unit = actors_input_unit_get(actor->gunning_unit_index);
       bool use_facing_vector = false;
-      if (object_header_get(actor->gunning_unit_index)->object_type == _object_type_vehicle) {
-        vehicle_definition *definition = actors_input_definition_get(gunned_unit->object.definition);
+      if (object_header_get(actor->gunning_unit_index)->type == _object_type_vehicle) {
+        vehicle_definition *definition = actors_input_definition_get(gunned_unit->object.definition_index);
         use_facing_vector = (definition->flags & (1UL << _vehicle_ai_weapon_cannot_rotate_bit)) != 0;
       }
       if (use_facing_vector)
@@ -2667,8 +2667,8 @@ void actor_delete(long actor_index, bool died)
     long unit_index = actor->unit_index;
     if (unit_index != -1) {
       object_datum *object = object_get(unit_index);
-      if (object->object_type == _object_type_biped)
-        ((biped_datum *)object)->biped.character_definition_index = actor->character_index;
+      if (object->type == _object_type_biped)
+        ((biped_datum *)object)->biped.character_definition_index = actor->character_definition_index;
     }
     actor_datum *unit_actor = actors8_actor_from_offset(actor_offset);
     long controlled_index = unit_actor->unit_index;
@@ -2692,8 +2692,8 @@ static __forceinline void actors_set_attention_to_object(actor_datum *actor, lon
   if (actor->glance_priority <= 2) {
     short &attention_ticks = actor->glance_timer;
     attention_ticks = (short)game_seconds_to_ticks_round(2.0f);
-    actor->glance_direction.direction_type = _ai_direction_object;
-    actor->glance_direction.object_index = object_index;
+    actor->glance_direction.m_type = _ai_direction_object;
+    actor->glance_direction.m_object_index = object_index;
     actor->glance_priority = _glance_priority_face;
   }
 }
@@ -2723,7 +2723,7 @@ static __forceinline bool actors_weapon_ammo_reduced()
 extern "C" void actor_customize_weapon(long character_definition_index, long weapon_index)
 {
     object_datum *weapon = object_get(weapon_index);
-    character_weapon_properties *properties = character_weapon_properties_get(character_definition_index, weapon->definition);
+    character_weapon_properties *properties = character_weapon_properties_get(character_definition_index, weapon->definition_index);
     if (properties) {
         if (properties->weapon_loaded_lower_bound > 0.0f || properties->weapon_loaded_upper_bound > 0.0f) {
             float amount = _real_random_range(TLS_RANDOM_SEED, properties->weapon_loaded_lower_bound, properties->weapon_loaded_upper_bound);
@@ -2904,7 +2904,7 @@ void actor_died(long actor_index)
         long unit_index = actors_actor_unit_index(actor).value;
         biped_datum *unit = OBJECT_GET(unit_index, biped_datum, NONE);
         character_grenade_properties *grenade_properties = character_grenade_properties_get(
-            actor->character_index, actors_unit_get_current_grenade_type(unit_index));
+            actor->character_definition_index, actors_unit_get_current_grenade_type(unit_index));
         long weapon_indices[2];
         weapon_indices[0] = actors_actor_slot_weapon(actor, false);
         weapon_indices[1] = actors_actor_slot_weapon(actor, true);
@@ -2940,7 +2940,7 @@ void actor_died(long actor_index)
                 }
             }
         }
-        if ((1 << unit->object.object_type) & _object_mask_biped)
+        if ((1 << unit->object.type) & _object_mask_biped)
             unit->biped.death_squad_index = (short)actor->squad_index;
     }
     if (actor->clump_index != -1)
@@ -3332,9 +3332,9 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
         do
         {
           object_datum *obj = object_get(child);
-          if (obj->object_type == _object_type_projectile)
+          if (obj->type == _object_type_projectile)
           {
-            projectile_definition *def = TAG_GET('proj', projectile_definition, obj->definition);
+            projectile_definition *def = TAG_GET('proj', projectile_definition, obj->definition_index);
             if (actors_input_test_flag(def->targeting_flags, _projectile_super_combining_explosion_bit))
             {
               if (first == 0)
@@ -3486,12 +3486,12 @@ extern "C" long actor_spawn_death_character(
         squad_index = parent_actor->squad_index;
         disposable = parent_actor->disposable;
     }
-    else if ((1L << object->object_type) & _object_mask_biped)
+    else if ((1L << object->type) & _object_mask_biped)
         squad_index = ((biped_datum *)object)->biped.death_squad_index;
     real_vector3d linear_velocity;
     real_point3d center;
     real_vector3d angular_velocity;
-    if ((1L << object->object_type) & _object_mask_biped)
+    if ((1L << object->type) & _object_mask_biped)
     {
         object_get_center_of_mass(unit_index, &center);
         inherit_velocity = object_get_early_mover_local_space_velocity(unit_index, &center, &linear_velocity, &angular_velocity, true, false);
@@ -3599,7 +3599,7 @@ static __forceinline e_pureform actors_new_get_current_form(long actor_index)
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     e_pureform form = _pureform_none;
     if ((1 << actor->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged)))
-        form = character_get_form(actor->character_index);
+        form = character_get_form(actor->character_definition_index);
     return form;
 }
 
@@ -3614,7 +3614,7 @@ long actor_new(long character_definition_index)
         {
             actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
             character_general_properties *properties = character_definition_general_properties_get(character_definition_index);
-            actor->character_index = character_definition_index;
+            actor->character_definition_index = character_definition_index;
             actor->swarm = (properties->flags & FLAG(_character_general_swarm_bit)) != 0;
             actor->type = (short)properties->type;
             actor->unit_index = -1;
@@ -3765,7 +3765,7 @@ long actor_new(long character_definition_index)
             actor->preferred_ai_index = -1;
             actor->preferred_target_team_index = -1;
             actor->target_prop_index = -1;
-            actor->target_marker_name = 0;
+            actor->target_marker = 0;
             actor->since_any_target_visible_timer = -1;
             actor->retreat_target_prop_index = -1;
             actor->target_occluding_object_index = -1;
@@ -3785,8 +3785,8 @@ long actor_new(long character_definition_index)
             actor->armored = false;
             actor->protecting = 0;
             actor->last_valid_pathfinding_point.m_point = *global_origin3d;
-            actor->last_valid_pathfinding_point.location[0] = -1;
-            actor->last_valid_pathfinding_point.location[1] = -1;
+            actor->last_valid_pathfinding_point.m_reference_frame = -1;
+            actor->last_valid_pathfinding_point.m_bsp_index = -1;
             actor->last_valid_sector.clear();
             actor->chorus_vocalization_index = -1;
             actor->chorus_vocalization_delay_ticks = 0;
@@ -4093,7 +4093,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                 }
                 unit_index = object_new(&placement);
                 if (unit_index != -1) {
-                    attachment = starting_location->position.attachment_index;
+                    attachment = starting_location->position.m_reference_frame;
                     if (attachment >= 0 && attachment < global_scenario->ai_reference_frames.count) {
                         s_ai_reference_frame_definition *attached = TAG_BLOCK_GET_ELEMENT(
                             &global_scenario->ai_reference_frames, attachment, s_ai_reference_frame_definition);
@@ -4191,8 +4191,8 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                 long child_index = object_get(unit_index)->first_child_object_index;
                 while (child_index != -1) {
                     object_datum *child = object_get(child_index);
-                    if ((1L << child->object_type) & _object_mask_unit) {
-                        unit_definition *definition = TAG_GET('unit', unit_definition, child->definition);
+                    if ((1L << child->type) & _object_mask_unit) {
+                        unit_definition *definition = TAG_GET('unit', unit_definition, child->definition_index);
                         if (definition->automatic_spawn_character.index != -1) actor_create(child_index, definition->automatic_spawn_character.index,
                             squad_index, initially_asleep);
                     }
@@ -4210,7 +4210,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                 switch (movement_mode) {
                 case _actor_starting_movement_climb:
                     actors_place_motor(unit_index, _motor_program_biped_climb);
-                    if (object_header_get(unit_index)->object_type == _object_type_biped) {
+                    if (object_header_get(unit_index)->type == _object_type_biped) {
                         biped_datum *unit = (biped_datum *)object_get(unit_index);
                         real_point3d position;
                         real_vector3d forward, up;
@@ -4221,7 +4221,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                     }
                     break;
                 case _actor_starting_movement_flying:
-                    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
+                    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_definition_index);
                     if (movement && (movement->flags & (1 << _character_movement_has_flying_mode))) {
                         actors_place_motor(unit_index, _motor_program_biped_flying);
                         if (force_airborne) {
@@ -4241,7 +4241,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                         [DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->unit_index)].datum)->unit.current_weapon_index);
                 if (weapon != -1) {
                     weapon_definition *definition =
-                        TAG_GET('weap', weapon_definition, object_get(weapon)->definition);
+                        TAG_GET('weap', weapon_definition, object_get(weapon)->definition_index);
                     if (definition->deployed_vehicle != -1) actor->carrying_turret = true;
                 }
             }

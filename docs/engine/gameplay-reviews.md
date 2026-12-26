@@ -158,7 +158,7 @@ An empty squad iterator still returned success. With two squads the test observe
 
 ### AI choice between competing behaviours
 
-**Verified** · [`behavior_decide_internal`](../../tu/ailibxbox/behavior.cpp#L1898)
+**Verified** · [`behavior_decide_internal`](../../tu/ailibxbox/behavior.cpp#L1631)
 
 With equal desires the first candidate won. A stronger candidate displaced it and an accepted impulse scored 3. The test also compares the ordered child IDs built from the source definitions. Individual gameplay desire callbacks are simulated. [Test](../../port/tools/tests/behavior_decisions.py) and [trace](behaviors.md).
 
@@ -244,7 +244,7 @@ The main pass requires the AI gate and excludes predicted simulation type 4. Squ
 
 **Understood** · [`cs_actor_update`](../../tu/ailibxbox/cl_engine.cpp#L759)
 
-The actor update clears controls, then removes finished or cancelled command scripts and picks the current one. Invitations and action selection come next. The script's orders are carried out later, by the behaviors chosen there ([`cs_actor_execute_command_script`](../../tu/ailibxbox/behavior.cpp#L1018)). Inactive actors can reach a second path for the same upkeep. Seeing that upkeep run alone cannot establish that the full decision pass ran. [Trace](behaviors.md).
+The actor update clears controls, then removes finished or cancelled command scripts and picks the current one. Invitations and action selection come next. The script's orders are carried out later, by the behaviors chosen there ([`cs_actor_execute_command_script`](../../tu/ailibxbox/behavior.cpp#L751)). Inactive actors can reach a second path for the same upkeep. Seeing that upkeep run alone cannot establish that the full decision pass ran. [Trace](behaviors.md).
 
 ### Why a placement count can exceed the number spawned
 
@@ -376,7 +376,7 @@ The actor observation remains a source trace starting at [`simulation_action_act
 
 ### Meaning of the controller update fields
 
-**Understood** · [`simulation_game_units_set_predicted_controller`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2531)
+**Understood** · [`simulation_game_units_set_predicted_controller`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2535)
 
 Component 14 carries slot, squad and starting location under generic packet field names. The receiver stores the slot in the player identifier field. A later local binding step still needs a free slot. [Trace](actor-controls.md).
 

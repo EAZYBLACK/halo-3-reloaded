@@ -22,7 +22,7 @@ bool xenon_minidump_get_game_state_region(s_xenon_minidump_memory_region *region
     {
         lock = ::_internal_halt_render_thread_and_lock_resources("..\\cseries\\xenon_minidump.cpp", 260);
         region->size = 0xfe0000;
-        region->base_address = game_state_globals.base_address;
+        region->base_address = (size_t)game_state_globals.base_address;
     }
     __finally
     {

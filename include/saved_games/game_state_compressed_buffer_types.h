@@ -3,7 +3,7 @@
 
 struct s_game_state_compression_buffer;
 
-// values of s_game_state_compressed_buffer::status
+// values of c_game_state_compressor::status
 enum e_game_state_compressor_status
 {
     _game_state_compressor_idle = 0,
@@ -20,28 +20,28 @@ enum e_game_state_compressor_status
     k_game_state_compressor_status_count
 };
 
-struct s_game_state_compressed_buffer
+struct c_game_state_compressor
 {
     __forceinline void initialize()
     {
-        scratch_buffer = 0;
-        scratch_buffer_size = 0;
-        compressed_game_state_buffer = 0;
-        compressed_game_state_buffer_size = 0;
-        compressed_game_state_size = 0;
-        status = _game_state_compressor_idle;
+        m_scratch_buffer = 0;
+        m_scratch_buffer_size = 0;
+        m_compressed_game_state_buffer = 0;
+        m_compressed_game_state_buffer_size = 0;
+        m_compressed_game_state_size = 0;
+        m_status = _game_state_compressor_idle;
     }
 
-    unsigned char locked;
-    unsigned char lock_pending;
-    void *scratch_buffer;
-    long scratch_buffer_size;
-    s_game_state_compression_buffer *compressed_game_state_buffer;
-    long compressed_game_state_buffer_size;
-    long compressed_game_state_size;
-    long status;
+    bool m_locked;
+    bool m_lock_pending;
+    void *m_scratch_buffer;
+    long m_scratch_buffer_size;
+    s_game_state_compression_buffer *m_compressed_game_state_buffer;
+    long m_compressed_game_state_buffer_size;
+    long m_compressed_game_state_size;
+    long m_status;
 };
 
-typedef char game_state_compressed_buffer_size[(sizeof(void *) != 4 || sizeof(s_game_state_compressed_buffer) == 0x1c) ? 1 : -1];
+typedef char game_state_compressed_buffer_size[(sizeof(void *) != 4 || sizeof(c_game_state_compressor) == 0x1c) ? 1 : -1];
 
 #endif

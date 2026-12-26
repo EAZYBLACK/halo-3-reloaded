@@ -209,7 +209,7 @@ long clump_get_clump_prop(long clump_index, long object_index)
     long actor_index = -1;
     bool creature = false;
     long result = -1;
-    if ((1 << object_header_get(object_index)->object_type) & _object_mask_creature)
+    if ((1 << object_header_get(object_index)->type) & _object_mask_creature)
     {
         actor_index = ai_creature_get_actor(object_index);
         creature = true;
@@ -797,7 +797,7 @@ static __forceinline s_object_header *clump_state_datum_try_and_get(s_data_array
 static __forceinline unit_datum *clump_state_object_try_and_get_and_verify_type(long index,unsigned long mask) {
  unit_datum *result=0;
  s_object_header *h=clump_state_datum_try_and_get((s_data_array *)object_header_data,index);
- if(h && ((1<<h->object_type)&mask)) result=(unit_datum *)h->datum;
+ if(h && ((1<<h->type)&mask)) result=(unit_datum *)h->datum;
  return result;
 }
 // @address 0x5705f0 ?clump_refresh_props@@YAXJ@Z
@@ -1138,13 +1138,13 @@ float clump_consider_object(long object_index,long clump_index,long existing_pro
      }
      break;
     case _object_type_projectile: {
-     projectile_definition *definition=(projectile_definition *)tag_get('proj', object->definition);
-     if(definition->danger_radius>0.0f && (object->parent==-1 || ((projectile_datum
+     projectile_definition *definition=(projectile_definition *)tag_get('proj', object->definition_index);
+     if(definition->danger_radius>0.0f && (object->parent_object_index==-1 || ((projectile_datum
          *)object)->projectile.flags.test(_projectile_counting_down_bit))) {weight=3.0f;type=_prop_type_danger_zone;}
      break;
     }
     case _object_type_equipment: {
-     equipment_definition *definition=(equipment_definition *)tag_get('eqip', object->definition);
+     equipment_definition *definition=(equipment_definition *)tag_get('eqip', object->definition_index);
      if(definition->ai_danger_radius>0.0f) {weight=3.0f;type=_prop_type_danger_zone;}
      break;
     }
@@ -1253,7 +1253,7 @@ static __forceinline creature_datum *clump_perception_swarm_iterator_next(swarm_
     creature_datum *creature = 0;
     if (iterator->next_creature_index != -1)
     {
-        creature = (creature_datum *)datum_get<s_object_header>(object_header_data, iterator->next_creature_index)->object;
+        creature = (creature_datum *)datum_get<s_object_header>(object_header_data, iterator->next_creature_index)->datum;
         iterator->creature_index = iterator->next_creature_index;
         swarm_creature_state *link;
         if (creature->creature.ai_state_type == _ai_creature_state_swarm && (link = (swarm_creature_state *)((char *)creature +
@@ -1561,7 +1561,7 @@ static __forceinline void *clump_stale_object_try_and_get(long object_index) {
         if (absolute_index<data->count) {
             object_header_datum *header=(object_header_datum *)(data->data+data->size*absolute_index);
             long identifier=header->identifier;
-            if (identifier!=0 && identifier==(object_index>>16) && (1<<header->object_type)!=0)
+            if (identifier!=0 && identifier==(object_index>>16) && (1<<header->type)!=0)
                 result=header->datum;
         }
     }
@@ -1924,7 +1924,7 @@ void cull_dead_clumps()
                             object_datum *unit =
                                 (object_datum *)datum_get<s_object_header>(object_header_data, passengers.m_passenger_unit_index)
                                     ->datum;
-                            if (unit->object_type == _object_type_biped) { remove = false; break; }
+                            if (unit->type == _object_type_biped) { remove = false; break; }
                         }
                         if (remove) object_delete(vehicle);
                     }

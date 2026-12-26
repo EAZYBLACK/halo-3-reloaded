@@ -344,12 +344,12 @@ extern "C" void cinematic_start(void)
         XNotifyDelayUI(0x7fffffff);
     }
     user_interface_update_toast_position();
-    g_camera_script_globals->camera_track.cinematic_tag_index = -1;
-    g_camera_script_globals->camera_track.cinematic_time = 0;
+    g_camera_script_globals->internal_cinematic.cinematic_scene_tag_index = -1;
+    g_camera_script_globals->internal_cinematic.total_cinematic_ticks = 0;
     g_camera_script_globals->mode = _camera_script_mode_cinematic;
     g_camera_script_globals->first_update = true;
-    g_camera_script_globals->camera_track.cinematic_transition = false;
-    g_camera_script_globals->camera_track.render_main_camera_to_texture = false;
+    g_camera_script_globals->internal_cinematic.texture_camera_enabled = false;
+    g_camera_script_globals->internal_cinematic.render_main_camera_to_texture_camera = false;
 }
 extern "C" void cinematic_stop(void)
 {
@@ -630,7 +630,7 @@ long cinematic_object_get_unit(const char *object_name)
         }
         if (strcmp(object_name, cinematic_new_globals->object[index].object_name) == 0) {
             long object_index = cinematic_new_globals->object[index].object_index;
-            if (object_index != -1 && ((1 << object_get(object_index)->object_type) & _object_mask_unit) != 0) {
+            if (object_index != -1 && ((1 << object_get(object_index)->type) & _object_mask_unit) != 0) {
                 result = object_index;
             }
         }
@@ -649,7 +649,7 @@ long cinematic_object_get_scenery(const char *object_name)
         if (strcmp(object_name, cinematic_new_globals->object[index].object_name) == 0) {
             long object_index = cinematic_new_globals->object[index].object_index;
             if (object_index != -1) {
-                long t = object_get(object_index)->object_type;
+                long t = object_get(object_index)->type;
                 if (((1 << t) & (1 << _object_type_scenery)) || ((1 << t) & (1 << _object_type_effect_scenery))) {
                     result = object_index;
                 }
@@ -1487,7 +1487,7 @@ extern "C" void cinematic_update(void)
             s_scene_shot *shot = &((s_scene_shot *)definition->shots.address)[shot_index];
             long frame;
             if (g_camera_script_globals->mode == _camera_script_mode_cinematic) {
-                frame = g_camera_script_globals->camera_track.cinematic_shot_index;
+                frame = g_camera_script_globals->internal_cinematic.frame_index;
             } else {
                 frame = start_frame;
             }
@@ -1672,7 +1672,7 @@ void cinematic_create_and_attach_players_weapon(long owner_object_index, long pa
         }
         if (weapons.count() == 0) {
             const object_header_datum *header = object_header_get(owner_object_index);
-            if (header->object_type == _object_type_biped) {
+            if (header->type == _object_type_biped) {
                 const unit_definition *definition =
                     (const unit_definition *)
                         tag_get('unit', ((unit_datum *)header->datum)->object.definition_index);

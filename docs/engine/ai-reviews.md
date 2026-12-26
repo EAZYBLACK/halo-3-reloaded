@@ -34,7 +34,7 @@ Offers a sound to the maker's own group or to every group in range, 30 or 40 uni
 
 **Understood** · [`stimulus_register`](../../tu/ailibxbox/actor_stimulus.cpp#L179)
 
-Holds five events per actor, replacing lower priorities when full. Damage, deaths, surprises and incoming danger register here and list entries test them in [`test_child_entry`](../../tu/ailibxbox/behavior.cpp#L7583). [`actor_stimuli_update`](../../tu/ailibxbox/actor_stimulus.cpp#L215) ages them at the end of the actor's tick, so a reaction that was not chosen in time is lost.
+Holds five events per actor, replacing lower priorities when full. Damage, deaths, surprises and incoming danger register here and list entries test them in [`test_child_entry`](../../tu/ailibxbox/behavior.cpp#L7315). [`actor_stimuli_update`](../../tu/ailibxbox/actor_stimulus.cpp#L215) ages them at the end of the actor's tick, so a reaction that was not chosen in time is lost.
 
 ### Danger, and where character settings come from
 
@@ -58,9 +58,9 @@ Holds the table of actor types and which type leads which. The leader test compa
 
 ### Grenade planning, blind panic and kicking obstacles
 
-**Understood** · [`behavior_plan_grenade_throw`](../../tu/ailibxbox/behavior_misc.cpp#L166)
+**Understood** · [`behavior_plan_grenade_throw`](../../tu/ailibxbox/behavior_misc.cpp#L153)
 
-Finds an arc for a requested throw and rejects one that would catch friends. [`behavior_try_to_throw_grenade`](../../tu/ailibxbox/behavior_misc.cpp#L218) finishes the throw later, from [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1539). [`behavior_blind_panic_activate`](../../tu/ailibxbox/behavior_misc.cpp#L279) tests eight directions, five units each, and prefers a clear one close to the way it already faces.
+Finds an arc for a requested throw and rejects one that would catch friends. [`behavior_try_to_throw_grenade`](../../tu/ailibxbox/behavior_misc.cpp#L205) finishes the throw later, from [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1539). [`behavior_blind_panic_activate`](../../tu/ailibxbox/behavior_misc.cpp#L266) tests eight directions, five units each, and prefers a clear one close to the way it already faces.
 
 ### Acts that several actors agree on
 
@@ -350,15 +350,15 @@ Contains a full scene in which a Grunt is frightened by an Elite. The test retur
 
 ### Drones that rush out together
 
-**Understood** · [`behavior_bugger_group_uncover_get_desire`](../../tu/ailibxbox/actor_type_bugger.cpp#L37)
+**Understood** · [`behavior_bugger_group_uncover_get_desire`](../../tu/ailibxbox/actor_type_bugger.cpp#L32)
 
 Starts when more than 60% of a group's drones have just lost the target, using a timer shared by the group. No list contains slot 140. Perching and flying about are in `behavior.cpp`.
 
 ### Combat forms that burst or rage
 
-**Understood** · [`behavior_flood_eject_parasite_get_desire`](../../tu/ailibxbox/actor_type_flood.cpp#L39)
+**Understood** · [`behavior_flood_eject_parasite_get_desire`](../../tu/ailibxbox/actor_type_flood.cpp#L35)
 
-A form with both attacking limbs gone bursts, and [`actor_flood_eject_parasite`](../../tu/ailibxbox/actor_type_flood.cpp#L89) adds the parasite to a swarm within five units or makes a new one. [`combatform_berserk_control_get_impulse`](../../tu/ailibxbox/actor_type_flood.cpp#L158) controls rage and walking.
+A form with both attacking limbs gone bursts, and [`actor_flood_eject_parasite`](../../tu/ailibxbox/actor_type_flood.cpp#L85) adds the parasite to a swarm within five units or makes a new one. [`combatform_berserk_control_get_impulse`](../../tu/ailibxbox/actor_type_flood.cpp#L154) controls rage and walking.
 
 ### Pure forms changing shape
 
@@ -368,7 +368,7 @@ Requests the change as an action on the body, using the character that the setti
 
 ### The stalker form
 
-**Understood** · [`behavior_stealth_stalk_perform`](../../tu/ailibxbox/actor_type_flood_stalker.cpp#L642)
+**Understood** · [`behavior_stealth_stalk_perform`](../../tu/ailibxbox/actor_type_flood_stalker.cpp#L630)
 
 Creeps at 3 to 10 units. After three seconds without a way forward it plans to become a tank, or the ranged form if the target is far away, if the style allows. Heavy damage from a player plans a change by distance. The style test uses slot 166, which has no behavior.
 
@@ -386,9 +386,9 @@ Curls up for 5 to 9 seconds when hurt and makes others of its form within five u
 
 ### The Guardian's dash
 
-**Understood** · [`behavior_surge_perform`](../../tu/ailibxbox/actor_type_guardian.cpp#L200)
+**Understood** · [`behavior_surge_perform`](../../tu/ailibxbox/actor_type_guardian.cpp#L199)
 
-Dashes to a place at least 5 units from itself and 3 from the target. Closeness, isolation or an oncoming vehicle can start it. [`guardian_check_surge_timer`](../../tu/ailibxbox/actor_type_guardian.cpp#L42) limits the first and the last, but not isolation. It replaces the normal dive.
+Dashes to a place at least 5 units from itself and 3 from the target. Closeness, isolation or an oncoming vehicle can start it. [`guardian_check_surge_timer`](../../tu/ailibxbox/actor_type_guardian.cpp#L41) limits the first and the last, but not isolation. It replaces the normal dive.
 
 ### Which weapon an Enforcer uses
 
@@ -398,7 +398,7 @@ Chooses by distance, by whether the target is a vehicle and by how many enemies 
 
 ### The Scarab's own fight
 
-**Understood** · [`behavior_scarab_fight_perform`](../../tu/ailibxbox/actor_type_scarab.cpp#L504)
+**Understood** · [`behavior_scarab_fight_perform`](../../tu/ailibxbox/actor_type_scarab.cpp#L488)
 
 Keeps 14 to 30 units from the target and fires at the last seen place for up to 7 seconds. It then searches for 40 seconds and pauses for 15 by default. Combat starts only after it has seen an enemy in a vehicle.
 

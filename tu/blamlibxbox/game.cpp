@@ -1181,7 +1181,7 @@ extern "C" void game_options_encode(c_bitstream *bitstream, const game_options *
     bitstream->write_integer("dump-machine-index", options->dump_machine_index + 1, 5);
     bitstream->write_bool("dump-object-log", options->dump_object_log);
     bitstream->write_bool("dump-random-seeds", options->dump_random_seeds);
-    bitstream->write_bool("survival-enabled", options->survival_enabled);
+    bitstream->write_bool("survival-enabled", options->playtest_mode);
     bitstream->write_integer("game-playback", options->game_playback, 2);
     bitstream->write_bool("record-saved-film", options->record_saved_film);
     bitstream->write_integer("playback-start", options->playback_start_tick, 32);
@@ -1330,16 +1330,16 @@ void game_options_setup_default_players(long player_count, game_options *options
         player->user_index = (short)player_index;
         player->controller_index = controller_index;
         memset(&player->player_identifier, 0, sizeof(s_player_identifier));
-        player->player_identifier.data[0] = (unsigned char)player_index;
-        player->player_identifier.data[1] = 255;
-        player->player_identifier.data[2] = 255;
-        player->player_identifier.data[3] = 255;
-        ustrnzcpy_inline(player->configuration_data.client.name, game_empty_player_name(), 16);
+        player->player_identifier.identifier[0] = (unsigned char)player_index;
+        player->player_identifier.identifier[1] = 255;
+        player->player_identifier.identifier[2] = 255;
+        player->player_identifier.identifier[3] = 255;
+        ustrnzcpy_inline(player->configuration_data.client.desired_name, game_empty_player_name(), 16);
         player_appearance_initialize(&player->configuration_data.client.appearance);
         if (options->game_mode == _game_mode_multiplayer)
-            player->configuration_data.host.team = player_index;
+            player->configuration_data.host.team_index = player_index;
         else
-            player->configuration_data.host.team = _campaign_team_player;
+            player->configuration_data.host.team_index = _campaign_team_player;
     }
 }
 
@@ -1498,7 +1498,7 @@ static __forceinline long game_scripted_ultimate_parent(long index)
     while (index != -1)
     {
         result = index;
-        index = game_scripted_object_get(index)->parent;
+        index = game_scripted_object_get(index)->parent_object_index;
     }
     return result;
 }
@@ -2374,7 +2374,7 @@ extern "C" unsigned long game_options_decode(c_bitstream *bitstream, game_option
     options->dump_machine_index = (signed char)(bitstream->read_integer("dump-machine-index", 5) - 1);
     options->dump_object_log = bitstream->read_bool("dump-object-log");
     options->dump_random_seeds = bitstream->read_bool("dump-random-seeds");
-    options->survival_enabled = bitstream->read_bool("survival-enabled");
+    options->playtest_mode = bitstream->read_bool("survival-enabled");
     options->game_playback = (short)bitstream->read_integer("game-playback", 2);
     options->record_saved_film = bitstream->read_bool("record-saved-film");
     options->playback_start_tick = bitstream->read_integer("playback-start", 32);

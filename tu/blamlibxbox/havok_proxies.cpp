@@ -156,7 +156,7 @@ bool is_player_controlled_object(long object_index)
 {
     bool result = false;
     s_object_header *header = object_header_get(object_index);
-    if (((1 << header->object_type) & _object_mask_unit) != 0) {
+    if (((1 << header->type) & _object_mask_unit) != 0) {
         unit_datum *unit = (unit_datum *)header->datum;
         if (unit->unit.player_index != -1) {
             result = true;
@@ -283,7 +283,7 @@ static __forceinline void havok_proxies_rotation_from_columns(real_matrix3x3 *ma
 static __forceinline void havok_proxies_matrix_from_transform(real_matrix4x3 *matrix, const phys_transform *transform)
 {
     matrix->scale = 1.0f;
-    havok_proxies_rotation_from_columns(&matrix->rotation, &transform->m_rotation.m_column0);
+    havok_proxies_rotation_from_columns(&matrix->matrix3x3, &transform->m_rotation.m_column0);
     const float *position = (const float *)&transform->m_translation;
     set_real_point3d(&matrix->position, position[0], position[1], position[2]);
 }
@@ -518,7 +518,7 @@ void havok_proxies_update()
                 float cosine = (float)cos(angular_speed * delta_time);
                 float sine = (float)sin(angular_speed * delta_time);
                 matrix4x3_rotation_from_axis_and_angle(&rotation, &angular_velocity, sine, cosine);
-                matrix3x3_multiply(&rotation.rotation, &matrix.rotation, &matrix.rotation);
+                matrix3x3_multiply(&rotation.matrix3x3, &matrix.matrix3x3, &matrix.matrix3x3);
             }
             point_from_line3d(&matrix.position, &linear_velocity, delta_time, &matrix.position);
             havok_proxies_transform_from_matrix(&transform, &matrix);

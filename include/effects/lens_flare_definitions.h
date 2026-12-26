@@ -66,7 +66,7 @@ struct s_lens_flare_definition
 {
     float falloff_angle;
     float cutoff_angle;
-    union { float occlusion_offset_radius; float direction_offset; };
+    float occlusion_offset_radius;
     union { float occlusion_offset_direction; struct { short orientation; short occlusion_inner_radius_scale_enum; }; };
     float near_fade_begin_distance;
     float near_fade_end_distance;

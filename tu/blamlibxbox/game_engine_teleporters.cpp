@@ -264,7 +264,7 @@ static __forceinline s_multiplayer_object_properties *teleporter_try_multiplayer
             s_object_header *header = (s_object_header *)((char *)data->data + data->size * absolute_index);
             int identifier = header->identifier;
             if (identifier != 0 && identifier == (object_index >> 16)
-                && (1 << header->object_type) != 0) {
+                && (1 << header->type) != 0) {
                 unit_datum *object = (unit_datum *)header->datum;
                 if (object && object->object.multiplayer_data_offset != -1)
                     result = (s_multiplayer_object_properties *)((char *)object + object->object.multiplayer_data_offset);
@@ -417,7 +417,7 @@ extern "C" void teleporter_area_update_players(c_teleporter_area *area)
             if (player->unit_index == -1)
                 continue;
             unit_datum *unit = teleporter_get_object_datum(player->unit_index);
-            if (!unit || unit->object.parent != -1)
+            if (!unit || unit->object.parent_object_index != -1)
                 continue;
             long player_index = iterator.iterator.index;
             if (player_in_multiplayer_object_boundary(player_index, (const s_multiplayer_object_boundary_geometry_data *)area))
@@ -516,7 +516,7 @@ void c_teleporter_area::update_vehicles()
             if (!multiplayer)
                 continue;
             unit_datum *object = teleporter_get_object_datum(object_index);
-            if (object->object.parent != -1)
+            if (object->object.parent_object_index != -1)
                 continue;
             long driver_index = object->unit.motion_control_unit_index;
             if (driver_index == -1)
@@ -665,9 +665,9 @@ bool teleporter_can_pass_object(c_teleporter_area *teleporter, long teleported_o
     unit_datum *object = teleporter_get_object_datum(teleported_object_index);
     s_multiplayer_object_properties *multiplayer = teleporter_try_and_get_multiplayer(teleported_object_index);
     bool result = false;
-    if ((1 << object->object.identifier.m_type) & _object_mask_unit)
+    if ((1 << object->object.object_identifier.m_type) & _object_mask_unit)
     {
-        if ((1 << object->object.identifier.m_type) & _object_mask_vehicle)
+        if ((1 << object->object.object_identifier.m_type) & _object_mask_vehicle)
         {
             if (multiplayer)
             {
@@ -740,19 +740,19 @@ extern "C" bool teleporter_is_blocked_for_object(c_teleporter_area *sender, c_te
         real_point3d destination;
         real_point3d origin;
         long doffset = (teleported_object_index << 4) & 0xffff0;
-        long object_type = ((s_object_header *)((char *)object_header_data->data + doffset))->object_type;
+        long object_type = ((s_object_header *)((char *)object_header_data->data + doffset))->type;
         teleporter_get_teleport_destination_position(sender, receiver, teleported_object_index, &destination);
         long type_bit = 1 << object_type;
         if ((type_bit & _object_mask_biped) != 0)
         {
             unit_datum *object = (unit_datum *)((s_object_header *)((char *)object_header_data->data + doffset))->datum;
-            ok = game_engine_biped_can_spawn_at_location_unobstructed(object->object.definition, &destination, false);
+            ok = game_engine_biped_can_spawn_at_location_unobstructed(object->object.definition_index, &destination, false);
         }
         else if ((type_bit & _object_mask_vehicle) != 0)
         {
             bool vehicle_ok = false;
             unit_datum *object = (unit_datum *)((s_object_header *)((char *)object_header_data->data + doffset))->datum;
-            if (object->object.definition != -1)
+            if (object->object.definition_index != -1)
             {
                 scenario_location_from_point(&location, &destination);
                 vehicle_ok = true;
@@ -786,7 +786,7 @@ void teleporter_flag_object_as_having_teleported_recursive(long parent_object_in
         multiplayer->flags.set(_object_standing_in_teleporter_bit, true);
         multiplayer->flags.set(_object_standing_in_teleporter_teleported_bit, true);
     }
-    if ((1 << object->object.identifier.m_type) & _object_mask_unit)
+    if ((1 << object->object.object_identifier.m_type) & _object_mask_unit)
     {
         unit_datum *unit = teleporter_get_object_datum(parent_object_index);
         if (unit->unit.player_index != -1)
@@ -796,7 +796,7 @@ void teleporter_flag_object_as_having_teleported_recursive(long parent_object_in
             player->flags |= 1 << _player_standing_in_teleporter_teleported_bit;
         }
     }
-    if (object->object.parent == -1 && object->object.next_object_index != -1)
+    if (object->object.parent_object_index == -1 && object->object.next_object_index != -1)
         teleporter_flag_object_as_having_teleported_recursive(object->object.next_object_index != -1);
     if (object->object.first_child_object_index != -1)
         teleporter_flag_object_as_having_teleported_recursive(object->object.first_child_object_index);
@@ -928,7 +928,7 @@ static __forceinline void *teleporter_slot_datum_try_and_get(s_data_array *data,
 static __forceinline char *teleporter_slot_object_try_and_get(int handle, unsigned int type_mask)
 {
     s_object_header *header = (s_object_header *)teleporter_slot_datum_try_and_get(object_header_data, handle);
-    if (!header || !((1 << header->object_type) & type_mask))
+    if (!header || !((1 << header->type) & type_mask))
         return 0;
     return (char *)header->datum;
 }
@@ -1096,7 +1096,7 @@ extern "C" unsigned char teleporter_teleport_object(c_teleporter_area *sender, c
         object_set_position_direct(teleported_object_index, &position, &forward, &up, 0, false);
         object_set_velocities(teleported_object_index, &linear_velocity, &angular_velocity);
 
-        if ((1 << object->object.identifier.m_type) & _object_mask_unit)
+        if ((1 << object->object.object_identifier.m_type) & _object_mask_unit)
         {
             unit_datum *player_object = teleporter_get_object_datum(teleported_object_index);
             long player_index = player_object->unit.player_index;
@@ -1110,7 +1110,7 @@ extern "C" unsigned char teleporter_teleport_object(c_teleporter_area *sender, c
                 player_increment_control_context(player_index);
                 simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_player_control_aiming_bit));
             }
-            else if (player_object->object.identifier.m_type == _object_type_vehicle && player_object->object.parent == -1 && player_object->unit.motion_control_unit_index != -1)
+            else if (player_object->object.object_identifier.m_type == _object_type_vehicle && player_object->object.parent_object_index == -1 && player_object->unit.motion_control_unit_index != -1)
             {
                 long driver_player_index = teleporter_get_object_datum(player_object->unit.motion_control_unit_index)->unit.player_index;
                 if (driver_player_index != -1)

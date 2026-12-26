@@ -632,9 +632,9 @@ static __forceinline void simulation_unit_promote_detach(long object_index)
     unit->unit.predicted_seat_index = -1;
     unit->unit.predicted_player_index = -1;
     unit->unit.predicted_simulation_actor_index = -1;
-    unit->unit.simulation_actor_squad_index = -1;
+    unit->unit.predicted_simulation_actor_squad_index = -1;
     unit->unit.predicted_simulation_actor_fire_team_index = -1;
-    unit->unit.simulation_actor_starting_location_index = -1;
+    unit->unit.predicted_simulation_actor_starting_location_index = -1;
 }
 
 // @address 0x4467b0 ?promote_object_to_authority@c_simulation_unit_entity_definition@@UAA_NJ@Z
@@ -645,14 +645,14 @@ bool c_simulation_unit_entity_definition::promote_object_to_authority(long unit_
     {
         long actor_index = -1;
         long character_index = -1;
-        long squad_index = unit->unit.simulation_actor_squad_index;
+        long squad_index = unit->unit.predicted_simulation_actor_squad_index;
         ::squad_get_actor_character_definition_index((short)squad_index, (short)unit->unit.predicted_simulation_actor_fire_team_index,
-            (short)unit->unit.simulation_actor_starting_location_index, (long *)(&character_index));
+            (short)unit->unit.predicted_simulation_actor_starting_location_index, (long *)(&character_index));
         if (character_index != -1)
             actor_index = ::actor_create(unit_index, character_index, squad_index, false);
         if (actor_index != -1)
-            ::squad_set_actor_starting_location(actor_index, (short)unit->unit.simulation_actor_squad_index,
-                (short)unit->unit.predicted_simulation_actor_fire_team_index, (short)unit->unit.simulation_actor_starting_location_index);
+            ::squad_set_actor_starting_location(actor_index, (short)unit->unit.predicted_simulation_actor_squad_index,
+                (short)unit->unit.predicted_simulation_actor_fire_team_index, (short)unit->unit.predicted_simulation_actor_starting_location_index);
     }
     if (action_executing(unit_index, _action_melee_player))
     {
@@ -1364,7 +1364,7 @@ bool c_simulation_unit_throw_initiate_event_definition::apply_game_event(long re
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (!unit->object.m_damage_flags.test(_object_dead_bit)) {
             long current_weapon_index = simulation_game_units_unit_get_weapon(unit, unit->unit.current_weapon_index);
-            long desired_weapon_index = simulation_game_units_unit_get_weapon(unit, unit->unit.desired_weapon_index);
+            long desired_weapon_index = simulation_game_units_unit_get_weapon(unit, unit->unit.secondary_weapon_index);
             if (current_weapon_index != -1)
                 simulation_weapon_prepare_for_interruption(current_weapon_index, 1, false);
             if (desired_weapon_index != -1)
@@ -1557,7 +1557,7 @@ bool c_simulation_unit_melee_initiate_event_definition::apply_game_event(long re
                 memset(&request, 0, sizeof(request));
                 unit_datum *target_unit = (unit_datum *)object_get(unit_index);
                 long current_weapon_index = simulation_game_units_unit_get_weapon(target_unit, target_unit->unit.current_weapon_index);
-                long desired_weapon_index = simulation_game_units_unit_get_weapon(target_unit, target_unit->unit.desired_weapon_index);
+                long desired_weapon_index = simulation_game_units_unit_get_weapon(target_unit, target_unit->unit.secondary_weapon_index);
                 if (current_weapon_index != -1)
                     simulation_weapon_prepare_for_interruption(current_weapon_index, 1, false);
                 if (desired_weapon_index != -1)
@@ -2182,8 +2182,8 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
         bool maximum_changed = false;
         bool active_camouflage_changed = false;
         bool regrowth_rate_changed = false;
-        float maximum = PIN(object->unit.active_camo_maximum, 0.0f, 1.0f);
-        float active_camouflage = PIN(object->unit.active_camo_regrowth, 0.0f, 1.0f);
+        float maximum = PIN(object->unit.active_camouflage_maximum, 0.0f, 1.0f);
+        float active_camouflage = PIN(object->unit.active_camouflage, 0.0f, 1.0f);
         float regrowth_rate = PIN(object->unit.active_camouflage_regrowth, 0.0f, 1.0f);
         if (state->active_camouflage_active != object->unit.m_unit_flags.test(_unit_active_camouflaged_bit))
         {
@@ -2590,10 +2590,10 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
         if (vehicle_object_index != -1)
         {
             object_datum *parent = (object_datum *)object_get(vehicle_object_index);
-            if (((1 << parent->object_type) & _object_mask_unit) != 0)
+            if (((1 << parent->type) & _object_mask_unit) != 0)
             {
                 const unit_definition *definition =
-                    (const unit_definition *)tag_get('unit', parent->definition);
+                    (const unit_definition *)tag_get('unit', parent->definition_index);
                 if (!(seat_index >= 0 && seat_index < definition->seats.count()))
                 {
                     vehicle_object_index = -1;
@@ -2612,7 +2612,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
         }
         unit_datum *object = (unit_datum *)object_get(unit_index);
         object->unit.predicted_vehicle_index = vehicle_object_index;
-        object->unit.predicted_vehicle_seat_index = seat_index;
+        object->unit.predicted_seat_index = seat_index;
         unit_update_predicted_vehicle(unit_index);
 #if !defined(_XBOX) || defined(__clang__)
         // An animated exit can still be attached. In that case the motion
@@ -2654,8 +2654,8 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
     if (TEST_BIT(update_mask, _simulation_unit_update_active_camouflage_bit))
     {
         unit_datum *object = (unit_datum *)object_get(unit_index);
-        object->unit.active_camo_maximum = state->active_camouflage_maximum;
-        object->unit.active_camo_regrowth = state->active_camouflage;
+        object->unit.active_camouflage_maximum = state->active_camouflage_maximum;
+        object->unit.active_camouflage = state->active_camouflage;
         if (state->active_camouflage_active)
             unit_active_camouflage_enable(unit_index, 4.0f, false);
         else

@@ -344,7 +344,7 @@ bool c_vehicle_type_alien_fighter::compute_reference_and_trick_rotation(
   float t = compute_trick_t(vehicle_index);
   bool running = t > 0.0f ? true : false;
 
-  reference_rotation->forward = object->unit.facing_vector;
+  reference_rotation->forward = object->unit.desired_facing_vector;
   const real_vector3d *up = global_up3d;
   reference_rotation->up = *up;
   real_vector3d projection;
@@ -387,7 +387,7 @@ bool c_vehicle_type_alien_fighter::compute_reference_and_trick_rotation(
     alien_fighter_cross_product3d(&trick_rotation->up, &trick_rotation->forward, &trick_rotation->left);
   }
   else {
-    *trick_rotation = instance->world_matrix.rotation;
+    *trick_rotation = instance->world_matrix.matrix3x3;
   }
   return running;
 }
@@ -597,7 +597,7 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
   if (running_trick)
     desired_rotation = trick_rotation;
   else {
-    desired_rotation.forward = object->unit.facing_vector;
+    desired_rotation.forward = object->unit.desired_facing_vector;
     point_from_line3d(global_up3d, &desired_rotation.forward,
       -desired_rotation.forward.k, &desired_rotation.up);
     if (normalize3d(&desired_rotation.up) == 0.0f)
@@ -645,7 +645,7 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
   }
   real_vector3d magic_torque;
   {
-  real_matrix3x3 inertia_rotation = instance->world_matrix.rotation;
+  real_matrix3x3 inertia_rotation = instance->world_matrix.matrix3x3;
   real_matrix3x3 inertia;
   matrix3x3_multiply(&inertia_rotation, &instance->inertia_tensor, &inertia);
   matrix3x3_multiply(&inertia, matrix3x3_transpose(&inertia_rotation, &inertia_rotation), &inertia);

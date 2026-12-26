@@ -409,7 +409,7 @@ void c_particle_controller::update_particles_collider(
                     delta.j = delta_time * particle->m_velocity.j;
                     delta.k = delta_time * particle->m_velocity.k;
                     if (collision_test_vector(test_flags, false, &particle->m_position, &delta, -1, -1, -1, &collision)) {
-                        if (collision.fraction < 1.0f) {
+                        if (collision.t < 1.0f) {
                             state_list.set_particle(particle);
                             for (unsigned long parameter_index = 0; parameter_index < 2; ++parameter_index) {
                                 if (!((unsigned long)m_runtime_data[0] & (1 << parameter_index)))

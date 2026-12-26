@@ -94,7 +94,7 @@ short behavior_blind_panic_next(long actor_index, c_behavior_state *data, c_beha
             while (child_index != -1)
             {
                 unit_datum *child = OBJECT_GET(child_index, unit_datum, _object_mask_all);
-                if (child->object.object_type == _object_type_projectile)
+                if (child->object.type == _object_type_projectile)
                 {
                     has_equipment = true;
                     break;
@@ -256,7 +256,7 @@ static __forceinline c_character_physics_component::e_mode behavior_misc_actor_g
     if (unit_index != -1)
     {
         const s_object_header *header = object_header_get(unit_index);
-        if (header->object_type == _object_type_biped)
+        if (header->type == _object_type_biped)
             mode = ((biped_datum *)header->datum)->biped.physics.get_mode();
     }
     return mode;
@@ -282,7 +282,7 @@ bool behavior_blind_panic_activate(long actor_index, c_behavior_state *data)
                 {
                     bool found = false;
                     real_vector3d original;
-                    ai_reference_frame_inverse_transform_vector(actor->pathfinding_point.location[0], &actor->facing_vector, &original);
+                    ai_reference_frame_inverse_transform_vector(actor->pathfinding_point.m_reference_frame, &actor->facing_vector, &original);
                     float best_score = 0.0f;
                     const float distance_scale = 0.2f;
                     real_vector3d best;
@@ -304,7 +304,7 @@ bool behavior_blind_panic_activate(long actor_index, c_behavior_state *data)
                         }
                     }
                     if (found)
-                        ai_reference_frame_inverse_transform_vector(actor->pathfinding_point.location[0], &best, &panic->direction);
+                        ai_reference_frame_inverse_transform_vector(actor->pathfinding_point.m_reference_frame, &best, &panic->direction);
                 }
             }
             unit_start_running_blindly(actor->unit_index);
@@ -341,7 +341,7 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *new_data)
         return -1;
 
     unit_datum *unit = OBJECT_GET(actor->unit_index, unit_datum, _object_mask_unit);
-    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
+    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_definition_index);
     float hint_radius = movement->pathfinding_radius;
 
     real_vector3d offset;
@@ -362,7 +362,7 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *new_data)
     if (fabs(lateral) >= (hint_radius + obstacle->object.bounding_sphere_radius) * 0.6f)
         return -1;
 
-    if (unit->object.object_type == _object_type_biped)
+    if (unit->object.type == _object_type_biped)
         distance -= ((biped_definition *)tag_get('bipd', unit->object.definition_index))->physics.collision_radius;
     distance -= obstacle->object.bounding_sphere_radius;
     if (dot_product3d(&direction, &facing) <= 0.95f)

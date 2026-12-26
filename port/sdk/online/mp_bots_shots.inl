@@ -209,7 +209,7 @@ static void bot_shot_context(s_bot_shot &shot, s_data_array *players, player_dat
     real_point3d eye = { pos.x, pos.y, pos.z + 0.6f };
     const real_vector3d my_vel = unit->object.translational_velocity;
     rec.state |= (unsigned char)((unit->unit.current_zoom_level >= 0 ? 8 : 0) | (riding ? 16 : 0) |
-        (unit->unit.crouch_amount > 0.5f && !riding ? 64 : 0));
+        (unit->unit.crouch > 0.5f && !riding ? 64 : 0));
     rec.firer_speed = (unsigned char)clampf(sqrtf(my_vel.i * my_vel.i + my_vel.j * my_vel.j + my_vel.k * my_vel.k) * 20.0f,
         0.0f, 255.0f);
 

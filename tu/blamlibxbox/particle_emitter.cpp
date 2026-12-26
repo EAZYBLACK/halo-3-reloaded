@@ -151,7 +151,7 @@ static __forceinline const s_unit_camera *particle_emitter_unit_camera(long inde
     if (unit->object.parent_object_index != -1)
     {
         s_object_header *parent_header = &((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(unit->object.parent_object_index)];
-        if ((1 << parent_header->object_type) & _object_mask_unit)
+        if ((1 << parent_header->type) & _object_mask_unit)
         {
             s_unit_datum *parent = (s_unit_datum *)parent_header->datum;
             unit_definition *definition = (unit_definition *)tag_get(0, parent->object.definition_index);
@@ -499,11 +499,11 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *particle_st
         real_point3d interpolated_point;
         real_math_interpolate_points(&previous_position, &m_matrix.position, particle_t, &interpolated_point);
 
-        matrix3x3_transform_vector(&emitter->m_matrix.rotation, &particle->m_position_vector, &particle->m_position_vector);
+        matrix3x3_transform_vector(&emitter->m_matrix.matrix3x3, &particle->m_position_vector, &particle->m_position_vector);
         particle->m_position.x = interpolated_point.x + particle->m_position.x;
         particle->m_position.y = interpolated_point.y + particle->m_position.y;
         particle->m_position.z = interpolated_point.z + particle->m_position.z;
-        matrix3x3_transform_vector(&emitter->m_matrix.rotation, &particle->m_velocity, &particle->m_velocity);
+        matrix3x3_transform_vector(&emitter->m_matrix.matrix3x3, &particle->m_velocity, &particle->m_velocity);
 
         if (emitter_def->get_emission_shape() == c_particle_emitter_definition::_emission_shape_debris)
         {

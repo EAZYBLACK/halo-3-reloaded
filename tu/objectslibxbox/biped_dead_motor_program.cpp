@@ -693,14 +693,14 @@ void biped_keyframe_ragdoll_motors_to_nodes(long object_index)
             {
                 real_matrix4x3 target_matrix = *global_identity4x3;
                 phys_mat3 result_frame;
-                target_matrix.rotation = basis.rotation;
+                target_matrix.matrix3x3 = basis.rotation;
                 matrix4x3_inverse(&target_matrix, &target_matrix);
                 c = &component->m_constraints[index];
                 if ((c->m_header.flags & FLAG(c_havok_component::c_constraint::_flag_powered_bit)) == 0)
                     continue;
                 phys_constraint_data *data = c->m_constraint->get_chain_data();
                 phys_mat3 *from_frame = (phys_mat3 *)&basis;
-                ::phys_mat3_from_matrix3x3((phys_rotation *)from_frame, &target_matrix.rotation);
+                ::phys_mat3_from_matrix3x3((phys_rotation *)from_frame, &target_matrix.matrix3x3);
                 phys_mat3 source_frame(((phys_ragdoll_data *)data)->m_data_atoms.m_transform_atom.m_transform_b.get_rotation());
                 result_frame.set_mul(*from_frame, source_frame);
                 ((phys_ragdoll_data *)data)->set_ragdoll_target(result_frame);
@@ -746,7 +746,7 @@ void biped_relaxation_pose_set(long biped_index, e_biped_relaxation_pose pose)
             biped_dead_animation_id id =
                 TAG_GET('jmad', const c_model_animation_graph, animation->m_graph_tag_index)
                     ->find_animation(_string_id_global__relaxation_poses);
-            if (id.animation_index >= 0) {
+            if (id.m_index >= 0) {
                 if (first)
                     const_cast<long &>(relaxation->relaxation_full_muscle_power_time) = game_time_get();
                 biped->biped.flags |= FLAG(_biped_setting_relaxation_pose_bit);
@@ -1272,7 +1272,7 @@ static __forceinline bool biped_dead_animation_resurrection_requested(long objec
 {
     bool requested = false;
     biped_datum *biped = OBJECT_GET(object_index, biped_datum, _object_mask_biped);
-    if (biped->object.identifier_type == _object_type_biped)
+    if (biped->object.type == _object_type_biped)
         requested = biped_dead_animation_resurrection_pending(biped);
     return requested;
 }
@@ -1661,7 +1661,7 @@ e_motor_result biped_dead_resurrect_submit(long biped_index, const c_motor_reque
     unit_datum *biped = OBJECT_GET(biped_index, unit_datum, _object_mask_biped);
     c_biped_dead_state *holder = (c_biped_dead_state *)((byte *)biped + biped->unit.motor_state_offset);
     e_motor_result result = _motor_failed;
-    if (!biped_dead_in_airborne_state(biped_index) && !(bool)((biped->object.object_flags >> _object_in_limbo_bit) & 1))
+    if (!biped_dead_in_airborne_state(biped_index) && !(bool)((biped->object.flags >> _object_in_limbo_bit) & 1))
     {
         result = _motor_immediate;
         c_flags_no_init<e_unit_animation_flags, unsigned short, 9> *animation_flags =
@@ -1755,8 +1755,8 @@ e_motor_result biped_dead_resurrect_submit(long biped_index, const c_motor_reque
                 biped_dead_resurrect_matrix_from_point_and_vectors(&new_matrix, &original_matrix.position, &forward, &up);
                 matrix4x3_transform_point(&original_matrix, &original_orientations[0].translation, &position);
                 matrix4x3_inverse_transform_point(&new_matrix, &position, &position);
-                matrix3x3_rotation_to_quaternion(&original_matrix.rotation, &original_rotation);
-                matrix3x3_rotation_to_quaternion(&new_matrix.rotation, &new_rotation);
+                matrix3x3_rotation_to_quaternion(&original_matrix.matrix3x3, &original_rotation);
+                matrix3x3_rotation_to_quaternion(&new_matrix.matrix3x3, &new_rotation);
                 new_rotation.w *= -1.0f;
                 quaternions_multiply(&original_rotation, &original_orientations[0].rotation, &rotation);
                 quaternions_multiply(&new_rotation, &rotation, &rotation);

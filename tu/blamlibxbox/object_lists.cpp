@@ -283,7 +283,7 @@ void ai_scripting_ignore(long object_list_index, unsigned char ignore)
                         header = candidate;
                 }
             }
-            if (header && ((1U << header->object_type) & _object_mask_unit) != 0) {
+            if (header && ((1U << header->type) & _object_mask_unit) != 0) {
                 unit_datum *object = (unit_datum *)header->datum;
                 if (object) {
                     if (ignore)

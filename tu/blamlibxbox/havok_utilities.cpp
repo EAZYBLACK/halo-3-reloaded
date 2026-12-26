@@ -430,7 +430,7 @@ void havok_object_halt_keyframed_rigid_bodies(long object_index)
 // @address 0x113120 ?phys_transform_from_matrix4x3@@YAXPAVphys_transform@@PBUreal_matrix4x3@@@Z
 void phys_transform_from_matrix4x3(phys_transform *transform, const real_matrix4x3 *matrix)
 {
-    ::phys_mat3_from_matrix3x3((phys_mat3 *)(phys_rotation *)transform, (real_matrix3x3 const *)&matrix->rotation);
+    ::phys_mat3_from_matrix3x3((phys_mat3 *)(phys_rotation *)transform, (real_matrix3x3 const *)&matrix->matrix3x3);
     phys_simd_vec_union translation;
     translation.r[0] = matrix->position.x;
     translation.r[1] = matrix->position.y;
@@ -479,7 +479,7 @@ bool c_havok_component::fix_rigid_body_position_along_vector(long, e_havok_group
     havok_utilities_cast_vector_zero(&direction, vector, zero);
     g_havok_world->add_volume((phys_volume *)phantom);
     c_penetration_collector collector;
-    const real_matrix3x3 *rotation = &origin_transform->rotation;
+    const real_matrix3x3 *rotation = &origin_transform->matrix3x3;
     const float step = 0.33333334f;
     for (long i = 0; i < 3; ++i) {
         phys_transform transform;
@@ -505,7 +505,7 @@ bool c_havok_component::fix_rigid_body_position_along_vector(long, e_havok_group
         {
             result_transform->scale = real_constant_pool_one();
             found = true;
-            real_matrix3x3 *out_rotation = &result_transform->rotation;
+            real_matrix3x3 *out_rotation = &result_transform->matrix3x3;
             havok_utilities_cast_copy_index(&out_rotation->forward, &transform.m_rotation.m_column0, final_iteration_index, i);
             havok_utilities_cast_copy(&out_rotation->left, &transform.m_rotation.m_column1);
             havok_utilities_cast_copy(&out_rotation->up, &transform.m_rotation.m_column2);
@@ -597,7 +597,7 @@ bool calculate_localized_physics_space_linear_velocity(long localized_physics_ha
             matrix4x3_inverse(&node_matrix, &inverse);
             matrix4x3_multiply(last_support_havok_component_matrix, &inverse, &relative);
             matrix4x3_inverse(&relative, &relative);
-            *rotation = relative.rotation;
+            *rotation = relative.matrix3x3;
             model->get_rigid_body_linear_velocity_at_point(node_index, &velocity, world_position);
             space_acceleration->i = velocity.i - last_localized_physics_velocity->i;
             space_acceleration->j = velocity.j - last_localized_physics_velocity->j;
@@ -994,7 +994,7 @@ static __forceinline void havok_utilities_rotation_from_matrix3x3(phys_rotation 
 }
 static __forceinline void havok_utilities_transform_from_matrix4x3(phys_transform *transform, const real_matrix4x3 *matrix)
 {
-    havok_utilities_rotation_from_matrix3x3((phys_rotation *)transform, &matrix->rotation);
+    havok_utilities_rotation_from_matrix3x3((phys_rotation *)transform, &matrix->matrix3x3);
     phys_simd_vec_union translation;
     translation.r[0] = matrix->position.x;
     translation.r[1] = matrix->position.y;
@@ -1350,7 +1350,7 @@ extern "C" int havok_object_havok_group_estimate(long object_index, long rigid_b
     int group = _havok_group_crates;
     s_object_header *header = (s_object_header *)&((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)];
     object_datum *object = header->datum;
-    long type_mask = 1 << header->object_type;
+    long type_mask = 1 << header->type;
     if (type_mask & (_object_mask_terminal | _object_mask_crate)) {
         if (rigid_body_size != _rigid_body_size_default) {
             bool large = false;
@@ -1622,7 +1622,7 @@ extern "C" void calculate_havok_shape_properties(const phys_shape *shape, const 
             if (component_index != -1) {
                 const c_havok_component *component = havok_component_get(component_index);
                 const s_object_header *header = &((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(component->m_object_index)];
-                long object_type = header->object_type;
+                long object_type = header->type;
                 if (object_type == _object_type_biped) {
                     const object_datum *datum = (const object_datum *)header->datum;
                     bool damaged = (datum->damage_flags & (1UL << _object_dead_bit)) != 0;

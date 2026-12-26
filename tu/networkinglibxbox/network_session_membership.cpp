@@ -198,8 +198,8 @@ void c_network_session_membership::remove_peer(long peer_index)
         }
         s_online_managed_session *managed_session = online_session_get(get_session()->managed_session_index());
         remove_from_player_list(managed_session->desired_online_session_state.players, 16, xuids, xuid_count);
-        operation_flag_set(managed_session->secondary_flags, _online_managed_session_players_remove_bit, true);
-        operation_flag_set(managed_session->secondary_flags, _online_managed_session_modify_session_bit, true);
+        operation_flag_set(managed_session->pending_operation_flags, _online_managed_session_players_remove_bit, true);
+        operation_flag_set(managed_session->pending_operation_flags, _online_managed_session_modify_session_bit, true);
         session_flag_set(managed_session->flags, _online_managed_session_pending_retry_bit, false);
         managed_session->time_of_last_failure = 0;
     }
@@ -468,7 +468,7 @@ long c_network_session_membership::get_player_from_identifier(const s_player_ide
         m_shared_network_membership.update_number != -1) {
         player_index = (this)->get_first_player();
         while (player_index != -1) {
-            if (memcmp(player_identifier->data, m_shared_network_membership.players[player_index].player_identifier.data, sizeof(player_identifier->data)) == 0)
+            if (memcmp(player_identifier->identifier, m_shared_network_membership.players[player_index].player_identifier.identifier, sizeof(player_identifier->identifier)) == 0)
                 break;
             player_index = (this)->get_next_player(player_index);
         }
@@ -738,7 +738,7 @@ bool c_network_session_membership::add_player_to_player_add_queue(const s_player
 
     if (index != -1) {
         s_player_add_queue_entry *entry = &m_player_add_queue[index];
-        memcpy(entry->player_identifier.data, player_identifier->data, sizeof(entry->player_identifier.data));
+        memcpy(entry->player_identifier.identifier, player_identifier->identifier, sizeof(entry->player_identifier.identifier));
         entry->peer_index = peer_index;
         entry->peer_user_index = peer_user_index;
         entry->player_update_number = player_update_number;
@@ -800,7 +800,7 @@ long c_network_session_membership::find_player_in_player_add_queue(const s_playe
     int count = m_add_queue_first_free_slot;
     if (index != count) {
         do {
-            if (memcmp(player_identifier->data, m_player_add_queue[index].player_identifier.data, sizeof(player_identifier->data)) == 0) {
+            if (memcmp(player_identifier->identifier, m_player_add_queue[index].player_identifier.identifier, sizeof(player_identifier->identifier)) == 0) {
                 result = index;
                 break;
             }
@@ -1139,7 +1139,7 @@ void c_network_session_membership::build_membership_update(const s_network_sessi
         player_update->player_index = player_index;
         player_update->player_update_type = _network_player_update_type_set;
         bool location_updated = previous_player == 0 || (peer_mask & changed_peer_mask) != 0 ||
-            memcmp(&player->player_identifier.data, &previous_player->player_identifier.data, sizeof(player->player_identifier.data)) != 0 ||
+            memcmp(&player->player_identifier.identifier, &previous_player->player_identifier.identifier, sizeof(player->player_identifier.identifier)) != 0 ||
             player->peer_index != previous_player->peer_index ||
             player->peer_user_index != previous_player->peer_user_index ||
             player->player_sequence_number != previous_player->player_sequence_number ||
@@ -1293,7 +1293,7 @@ bool c_network_session_membership::handle_membership_update(const s_network_mess
                 continue;
             long player_index_value = player->player_index;
             if (player->player_location_updated)
-                add_player_internal(player_index_value, (const s_player_identifier *)player->player_identifier.data,
+                add_player_internal(player_index_value, (const s_player_identifier *)player->player_identifier.identifier,
                     (short)player->peer_index, (short)player->peer_user_index, player->player_sequence_number, player->player_occupies_a_public_slot);
             if (player->player_properties_updated) {
                 set_player_properties(player_index_value, player->player_update_number, (e_controller_index)player->controller_index,

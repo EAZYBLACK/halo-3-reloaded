@@ -1399,11 +1399,11 @@ void matrix4x3_inverse_kinematics_adjust_matrices_new(real_matrix4x3 *desired_ha
         vector_from_points3d(&root_matrix.position, &joint_position, &root_forward);
         matrix4x3_from_point_and_nonaxial_vectors(&root_matrix, &shoulder_matrix->position, &root_forward, &shoulder_matrix->up);
 
-        shoulder_matrix->rotation = root_matrix.rotation;
+        shoulder_matrix->matrix3x3 = root_matrix.matrix3x3;
         shoulder_matrix->position = root_matrix.position;
-        elbow_matrix->rotation = joint_matrix.rotation;
+        elbow_matrix->matrix3x3 = joint_matrix.matrix3x3;
         elbow_matrix->position = joint_matrix.position;
-        hand_matrix->rotation = desired_hand_matrix->rotation;
+        hand_matrix->matrix3x3 = desired_hand_matrix->matrix3x3;
         hand_matrix->position = end_position;
     }
 }
@@ -1695,10 +1695,10 @@ __forceinline float c_particle_emitter::calc_matrix(
     {
         real_matrix3x3 rotation;
         matrix3x3_from_angles(&rotation, yaw, pitch, 0.0f);
-        matrix3x3_multiply(&m_matrix.rotation, &rotation, &m_matrix.rotation);
+        matrix3x3_multiply(&m_matrix.matrix3x3, &rotation, &m_matrix.matrix3x3);
     }
     real_vector3d offset;
-    matrix3x3_transform_vector(&m_matrix.rotation, &m_property_values.translational_offset, &offset);
+    matrix3x3_transform_vector(&m_matrix.matrix3x3, &m_property_values.translational_offset, &offset);
     m_matrix.position.x += offset.i;
     m_matrix.position.y += offset.j;
     m_matrix.position.z += offset.k;

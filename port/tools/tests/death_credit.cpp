@@ -131,7 +131,7 @@ void driver_assist() {
         reset();
         units[1].object.parent_object_index=8;
         units[8].object.parent_object_index=9;
-        objects[9].object_type=1;
+        objects[9].type=1;
         units[9].unit.motion_control_unit_index=driver;
         if (prior) hit(2,50);
         finish(1); expect(1,(prior || driver==2) ? 1<<2 : 0);

@@ -432,7 +432,7 @@ bool c_gui_list_widget::invoke_submenu(const s_list_widget_block *submenu_defini
         }
         if (data) {
             c_gui_widget *item = (c_gui_widget *)((c_gui_widget *)submenu)->get_deepest_widget_that_can_receive_focus();
-            if (item && item->type == _gui_list_item && item->m_parent.get_value() == (c_gui_widget *)submenu) {
+            if (item && item->m_type == _gui_list_item && item->m_parent.get_value() == (c_gui_widget *)submenu) {
                 screen->transfer_focus_without_animations((c_gui_widget *)item, true, false);
                 submenu->post_initialize();
                 this->start_animation_at_time(_load_submenu_focused, (unsigned long)-1, false);
@@ -470,7 +470,7 @@ void c_gui_list_widget::get_child_list_item_widget_bounds(real_rectangle2d *max_
     for (c_gui_widget *list_item = this->m_children.get_value(); list_item;
         list_item = list_item->m_next.get_value())
     {
-        if (list_item->type == _gui_list_item) {
+        if (list_item->m_type == _gui_list_item) {
             for (c_gui_widget *child = list_item->m_children.get_value(); child;
                 child = child->m_next.get_value())
             {
@@ -497,11 +497,11 @@ void c_gui_list_widget::get_child_list_item_text_bounds(c_font_cache_base *font_
     for (c_gui_widget *list_item = this->m_children.get_value(); list_item;
         list_item = list_item->m_next.get_value())
     {
-        if (list_item->type == _gui_list_item) {
+        if (list_item->m_type == _gui_list_item) {
             for (c_gui_widget *child = list_item->m_children.get_value(); child;
                 child = child->m_next.get_value())
             {
-                if (child->type == _gui_text) {
+                if (child->m_type == _gui_text) {
                     c_gui_widget *text_widget = child;
                     rectangle2d text_bounds;
                     if (((c_gui_text_widget *)text_widget)->get_text_bounds(font_cache, &text_bounds)) {
@@ -563,7 +563,7 @@ void c_gui_group_widget::add_definition_fields(const s_group_widget_definition *
     c_gui_group_widget *self = this;
     real_rectangle2d parent_bounds;
     ((c_gui_widget *)((c_gui_widget *)self)->m_parent.get_value())->get_authored_bounds(&parent_bounds);
-    c_gui_widget::add_definition_fields((e_gui_widget_type)((c_gui_widget *)self)->type, (const s_core_widget_definition *)definition,
+    c_gui_widget::add_definition_fields((e_gui_widget_type)((c_gui_widget *)self)->m_type, (const s_core_widget_definition *)definition,
         (s_runtime_core_widget_definition *)&self->m_definition, &parent_bounds, was_templated);
     if (definition->list_blocks.count > 0 && definition->list_blocks.address != 0) {
         self->m_definition.list_blocks = definition->list_blocks;

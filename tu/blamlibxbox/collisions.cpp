@@ -432,7 +432,7 @@ static __forceinline bool object_excluded_by_visibility(const s_object_header *h
 static __forceinline bool collisions_object_is_boarding(long index)
 {
     bool result = false;
-    if ((1 << object_header_get(index)->object_type) & _object_mask_unit) {
+    if ((1 << object_header_get(index)->type) & _object_mask_unit) {
         const object_datum *unit = object_get(index);
         if (unit->parent_object_index != -1 && ((const unit_datum *)unit)->unit.parent_seat_index != -1) {
             const object_datum *parent = object_get(unit->parent_object_index);
@@ -456,7 +456,7 @@ extern "C" bool test_object(long object_index, const s_object_header *object_hea
             parent_c |= parent == third_ignore_object_index;
         }
         if ((!parent_a && !parent_b && !parent_c) || collisions_object_is_boarding(object_index)) {
-            long type = object_header->object_type;
+            long type = object_header->type;
             if (flags.object_flags & (1UL << (type + 1))) {
                 if (!(collision_flag_test(flags.collision_flags, _collision_test_ignore_cinematic_objects_bit) && collision_flag_test(object->flags, _object_cinematic_collision_bit)) &&
                     !(collision_flag_test(flags.collision_flags, _collision_test_ignore_nonpathfindable_objects_bit) && !collision_flag_test(object->flags, _object_static_pathfinding_bit)) &&
@@ -508,7 +508,7 @@ bool instanced_geometry_test_vector_internal(const structure_context *context, l
         if (collision_bsp_test_vector(bsp_flags, bsp, 0,
             (short)breakable_surface_get_surface_set_count(context->structure_bsp_index, instance_index),
             ::breakable_surface_get_first_set(context->structure_bsp_index, instance_index),
-            &local_point, &local_vector, result->fraction, &bsp_result)) {
+            &local_point, &local_vector, result->t, &bsp_result)) {
             result->type = _collision_result_instanced_geometry;
             result->bsp = bsp;
             const c_global_material_type *material = (short)bsp_result.material_index != -1
@@ -529,7 +529,7 @@ bool instanced_geometry_test_vector_internal(const structure_context *context, l
 
 inline void build_collision_result_from_bsp_result(collision_result *collision, const collision_bsp_test_vector_result *result,
     const real_matrix4x3 *transform) {
-    collision->fraction = result->t;
+    collision->t = result->t;
     if (transform) {
         matrix4x3_transform_plane(transform, result->plane, &collision->plane);
         if ((int)result->plane_designator & 0x8000)
@@ -553,7 +553,7 @@ unsigned short collision_compute_object_cull_flags(long object_index)
 {
     s_object_header *header = object_header_get(object_index);
     object_datum *detail = (object_datum *)header->datum;
-    int kind = detail->object_type;
+    int kind = detail->type;
     unsigned short flags = 0;
     bool excluded;
     if ((header->flags & FLAG(_object_header_being_deleted_bit)) != 0 || (detail->flags & FLAG(_object_hidden_bit)) != 0) excluded = true; else excluded = false;
@@ -1111,7 +1111,7 @@ void object_get_features_in_sphere(long object_index, s_collision_test_flags fla
             float combined_radius = object->attached_bounds_radius + radius;
             bool in_sphere = (magnitude_squared3d(&vec) <= combined_radius * combined_radius);
             if (in_sphere) {
-                switch (object->object_type) {
+                switch (object->type) {
                 case _object_type_biped:
                 case _object_type_vehicle:
                 case _object_type_terminal:
@@ -1502,7 +1502,7 @@ static __forceinline void collisions_structure_bsp_bounds_get(long structure_bsp
 static __forceinline void collisions_initialize_vector_result(collision_result *collision)
 {
     collision->type = _collision_result_none;
-    collision->fraction = 1.0f;
+    collision->t = 1.0f;
     collision->bsp = 0;
     location_invalidate(&collision->start_location);
     location_invalidate(&collision->location);
@@ -1541,7 +1541,7 @@ extern "C" bool instanced_geometry_test_vector(long structure_bsp_index, long in
         (const real_point3d *)query_point, (const real_vector3d *)query_vector, result))
         success = true;
 #endif
-    point_from_line3d(point, vector, result->fraction, &result->point);
+    point_from_line3d(point, vector, result->t, &result->point);
     scenario_location_from_point(&result->location, &result->point);
     return success;
 }
@@ -2002,7 +2002,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
             short set_count = (short)global_structure_bsp_get(structure_bsp_index)->breakable_surface_sets.count;
             if (collision_bsp_test_vector(bsp_flags, bsp, materials, set_count, sets,
                 point, vector, k_real_max, bsp_result)) {
-                if (collision_flag_test(flags.collision_flags, _collision_test_structure_bit) && collision->fraction > bsp_results[structure_bsp_index].t) {
+                if (collision_flag_test(flags.collision_flags, _collision_test_structure_bit) && collision->t > bsp_results[structure_bsp_index].t) {
                     collision->type = _collision_result_structure;
                     collision->bsp = bsp;
                     const c_global_material_type *material = (short)bsp_results[structure_bsp_index].material_index != -1
@@ -2092,7 +2092,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
     if (flags.object_flags & FLAG(_collision_test_objects_bit))
         hit |= object_broadphase_ray_cast(*(unsigned __int64 *)&flags, bsp_flags, point, vector,
             first_ignore_object_index, second_ignore_object_index, third_ignore_object_index, collision);
-    point_from_line3d(point, vector, collision->fraction, &collision->point);
+    point_from_line3d(point, vector, collision->t, &collision->point);
 
     bool compute_location;
     if (hit) {
@@ -2127,11 +2127,11 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
                     float dot = dot_product3d(vector, &collision->plane.normal);
                     float step = dot != 0.0f ? 0.00024414062f / (float)fabs(dot) : 0.03125f;
                     do {
-                        collision->fraction = collision->fraction - step > 0.0f
-                            ? collision->fraction - step : 0.0f;
-                        point_from_line3d(point, vector, collision->fraction, &collision->point);
+                        collision->t = collision->t - step > 0.0f
+                            ? collision->t - step : 0.0f;
+                        point_from_line3d(point, vector, collision->t, &collision->point);
                         scenario_location_from_point(&collision->location, &collision->point);
-                    } while (collision->fraction > 0.0f
+                    } while (collision->t > 0.0f
                         && ((unsigned char)collision->location.cluster_reference.bsp_index == 255 ||
                         (bsp && bsp3d_test_point((const bsp3d *)bsp, 0, matrix4x3_inverse_transform_point(matrix,
                             &collision->point, &local_point)) == -1)));
@@ -2154,7 +2154,7 @@ static bool projectile_player_contact(const s_collision_test_flags &flags, const
     if (flags.object_flags != (_collision_test_for_projectiles_flags.object_flags |
             _collision_test_objects_all_types_flags.object_flags | hit_registration::continuing_round) ||
         flags.collision_flags != _collision_test_for_projectiles_flags.collision_flags ||
-        header->object_type != _object_type_biped || object->parent_object_index != NONE ||
+        header->type != _object_type_biped || object->parent_object_index != NONE ||
         object->m_damage_flags.test(_object_dead_bit) ||
         ((const unit_datum *)object)->unit.player_index == NONE)
         return false;
@@ -2177,7 +2177,7 @@ static bool projectile_model_query(const s_collision_test_flags &flags, const s_
 {
     const bool recovered = projectile_player_contact(flags, header, object, instance, model_flags, point, vector, hit);
     const bool contact = recovered || collision_model_test_vector(instance, model_flags, point, vector, hit);
-    if (header->object_type == _object_type_biped && ignore_index != -1 && hit_evidence::port_hit_active(ignore_index))
+    if (header->type == _object_type_biped && ignore_index != -1 && hit_evidence::port_hit_active(ignore_index))
     {
         const unit_datum *unit = (const unit_datum *)object;
         const auto &p = object->relative_position;
@@ -2187,7 +2187,7 @@ static bool projectile_model_query(const s_collision_test_flags &flags, const s_
             contact, recovered, contact ? (int)hit->node_index : -1, contact ? (int)hit->region_index : -1,
             (int)object->parent_object_index, limit, contact ? hit->bsp_result.t : -1.0f,
             {point->x, point->y, point->z}, {vector->i, vector->j, vector->k}, {p.x, p.y, p.z}, {v.i, v.j, v.k},
-            object->attached_bounds_radius, unit->unit.crouch_amount, object->shield_vitality, object->body_vitality};
+            object->attached_bounds_radius, unit->unit.crouch, object->shield_vitality, object->body_vitality};
         hit_evidence::port_hit_candidate(ignore_index, &test);
     }
     return contact;
@@ -2212,11 +2212,11 @@ bool object_test_vector_internal(long object_index, bool early_rejection_success
             && collision_model_instance_new(&instance, object_index)
 #if !defined(_XBOX) || defined(__clang__)
             && projectile_model_query(flags, header, object, &instance, bsp_flags, point, vector,
-                &model_result, third_ignore_object_index, collision->fraction)
+                &model_result, third_ignore_object_index, collision->t)
 #else
             && collision_model_test_vector(&instance, bsp_flags, point, vector, &model_result)
 #endif
-            && !(collision->fraction <= model_result.bsp_result.t))
+            && !(collision->t <= model_result.bsp_result.t))
         {
             collision->type = _collision_result_object;
             collision->bsp = collisions_model_bsp_get(&instance, model_result.bsp_reference);
@@ -2271,7 +2271,7 @@ bool object_test_vector(long object_index, s_collision_test_flags flags, const r
             build_bsp_flags_from_collision_flags(flags.collision_flags), point, vector,
             first_ignore_object_index, second_ignore_object_index, -1, collision))
         success = true;
-    point_from_line3d(point, vector, collision->fraction, &collision->point);
+    point_from_line3d(point, vector, collision->t, &collision->point);
     scenario_location_from_point(&collision->location, &collision->point);
     return success;
 }

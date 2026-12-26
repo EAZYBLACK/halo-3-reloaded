@@ -1497,10 +1497,10 @@ extern "C" long select_instance_entry_point(long entry_point_in, long structure_
         {
             const s_structure_lighting_cluster *cluster_ref =
                 &((const s_structure_lighting_cluster *)bsp_lightmap_data->instances.address)[instance_part->structure_instance_index];
-            short primary = cluster_ref->primary;
+            short primary = cluster_ref->bucket_index;
             if (primary != -1)
             {
-                long sample_index = ((const s_lighting_cluster *)bsp_lightmap_data->bsp_pervertex_blocks.address)[primary].sample_index;
+                long sample_index = ((const s_lighting_cluster *)bsp_lightmap_data->bsp_pervertex_blocks.address)[primary].vertex_buffer_index;
                 if (sample_index != -1)
                 {
                     const c_rasterizer_vertex_buffer *samples = render_geometry_get_vertex_buffer(&bsp_lightmap_data->imported_geometry, sample_index);
@@ -1518,7 +1518,7 @@ extern "C" long select_instance_entry_point(long entry_point_in, long structure_
             }
             else
             {
-                short secondary = cluster_ref->secondary;
+                short secondary = cluster_ref->lightprobe_index;
                 if (secondary != -1 && secondary >= 0 && secondary < bsp_lightmap_data->single_probes.count)
                 {
                     s_lighting_data lighting;

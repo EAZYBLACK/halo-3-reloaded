@@ -138,7 +138,7 @@ static __forceinline s_object_header *juggernaut_object_get_header(long handle)
 static __forceinline object_datum *juggernaut_object_try_and_get_and_verify_type(long handle, unsigned long type_mask)
 {
     s_object_header *header = (s_object_header *)datum_try_and_get_inline(tls_object_header_data(), handle);
-    if (!header || !((1 << header->object_type) & type_mask))
+    if (!header || !((1 << header->type) & type_mask))
         return 0;
     return header->datum;
 }
@@ -828,9 +828,9 @@ void c_juggernaut_engine::player_killed_player(
                     s_game_engine_event_data event_data;
                     juggernaut_initialize_event(&event_data, _game_engine_event_type_juggernaut, _game_engine_juggernaut_event_player_kill_juggernaut);
                     event_data.cause_player_index = killing_player_index;
-                    event_data.cause_team_index = ((player_datum *)tls_player_data()->data)[killer_absolute_index].configuration.host.team;
+                    event_data.cause_team_index = ((player_datum *)tls_player_data()->data)[killer_absolute_index].configuration.host.team_index;
                     event_data.effect_player_index = dead_player_index;
-                    event_data.effect_team_index = datum_get_typed<player_datum>(tls_player_data(), dead_player_index)->configuration.host.team;
+                    event_data.effect_team_index = datum_get_typed<player_datum>(tls_player_data(), dead_player_index)->configuration.host.team_index;
                     game_engine_send_event(&event_data);
                 }
                 if (juggernaut_variant->get_next_juggernaut() == _juggernaut_next_juggernaut_kill)

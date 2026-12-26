@@ -56,7 +56,7 @@ static void bot_posts_refresh(void)
                 continue;
             if ((g_active_structure_bsp_mask & (1ul << bsp)) == 0)
                 continue;
-            if (position.position.attachment_index != -1)
+            if (position.position.m_reference_frame != -1)
                 continue;
             s_bot_post &post = g_posts[g_post_count++];
             ai_point_get_position(&position.position, &post.point);
@@ -236,7 +236,7 @@ static void bot_items_update(long now)
         item.definition_index = object->definition_index;
         item.pos = object->relative_position;
         item.grenade_type = -1;
-        if (object->object_type == _object_type_weapon) {
+        if (object->type == _object_type_weapon) {
             const weapon_datum *weapon = (const weapon_datum *)object;
             const weapon_definition *wd = (const weapon_definition *)tag_get('weap', object->definition_index);
             if (!wd || weapon_is_support_weapon_or_must_be_readied(item.object_index))
@@ -245,7 +245,7 @@ static void bot_items_update(long now)
             item.ammo = bot_weapon_fullness(weapon);
             if (item.ammo <= 0.02f)
                 continue;
-        } else if (object->object_type == _object_type_equipment) {
+        } else if (object->type == _object_type_equipment) {
             long grenade = game_get_grenade_type_index_from_item_defintion(object->definition_index);
             if (grenade != NONE) {
                 item.kind = _bot_item_grenade;

@@ -69,7 +69,7 @@ static __forceinline void update_placeable_object(c_gui_widget *child, long inde
         {
             s_variant_quota *entry = &g->runtime_map_variant.quotas[budget];
             if (entry->placed_on_map >= entry->maximum_allowed ||
-                (variant->m_spent_budget + entry->price_per_item > variant->maximum_budget &&
+                (variant->m_spent_budget + entry->price_per_item > variant->m_maximum_budget &&
                     entry->maximum_count <= entry->placed_on_map))
                 child->set_enabled(false);
         }

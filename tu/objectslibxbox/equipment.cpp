@@ -685,7 +685,7 @@ bool equipment_update(long equipment_index)
                     if (object_index != -1 && object_index != equipment_index)
                     {
                         s_object_header *header = object_header_get(object_index);
-                        if (header->object_type == _object_type_biped)
+                        if (header->type == _object_type_biped)
                         {
                             object_datum *biped = (object_datum *)header->datum;
                             biped->shield_stun_ticks = 0;

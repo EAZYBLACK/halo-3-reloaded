@@ -19,7 +19,7 @@ bool hs_match_unit_seat_internal(long unit_index, long seat_index, long hs_unit_
 {
     bool result = false;
     object_datum *unit = (object_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
-    long unit_definition_index = unit->definition;
+    long unit_definition_index = unit->definition_index;
     if (hs_unit_seat_designator == NONE)
     {
         result = true;

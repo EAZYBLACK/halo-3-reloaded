@@ -204,7 +204,7 @@ float projectile_definition_get_velocity_multiplier(long tag_index)
 collision_result &collision_result::operator=(const collision_result &other)
 {
     type = other.type;
-    fraction = other.fraction;
+    t = other.t;
     point = other.point;
     start_location = other.start_location;
     location = other.location;
@@ -251,7 +251,7 @@ long projectile_count_attached_to_object_for_supercombine_recursive(long object_
                     *first_attached_projectile_index_out = child_index;
             }
         }
-        if (child->first_child_object_index != -1 && !((1 << child->object_type) & _object_mask_biped))
+        if (child->first_child_object_index != -1 && !((1 << child->type) & _object_mask_biped))
             count += projectile_count_attached_to_object_for_supercombine_recursive(child_index, projectile_definition_index, first_attached_projectile_index_out);
         child_index = child->next_object_index;
     }
@@ -264,8 +264,8 @@ extern "C" long projectile_count_attached_to_object_for_supercombine(long object
     long result = 0;
     s_projectile_object_datum *datum = projectile_object_get_datum(object_index);
     long projectile_index = -1;
-    while (datum->parent != -1 && !((1 << datum->object_type) & _object_mask_biped)) {
-        object_index = datum->parent;
+    while (datum->parent_object_index != -1 && !((1 << datum->type) & _object_mask_biped)) {
+        object_index = datum->parent_object_index;
         datum = projectile_object_get_datum(object_index);
     }
     result = projectile_count_attached_to_object_for_supercombine_recursive(object_index, projectile_definition_index, &projectile_index);
@@ -481,7 +481,7 @@ void projectile_calculate_maximum_damage_distance(long projectile_index)
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     const projectile_definition *definition =
         (const projectile_definition *)tag_get(0, projectile->definition_index);
-    if ((unsigned char)((projectile->object_flags >> _object_wholly_under_media_bit) & 1) != 0)
+    if ((unsigned char)((projectile->object_datum::flags >> _object_wholly_under_media_bit) & 1) != 0)
         projectile->maximum_damage_distance = definition->water_maximum_damage_distance;
     else
         projectile->maximum_damage_distance = definition->air_maximum_damage_distance;
@@ -491,15 +491,15 @@ void projectile_calculate_maximum_damage_distance(long projectile_index)
 const real_vector3d *projectile_hit_normal_get(long projectile_index, real_vector3d *hit_normal)
 {
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
-    if (projectile->parent == -1) {
+    if (projectile->parent_object_index == -1) {
         *hit_normal = projectile->hit_normal;
     } else {
         real_matrix4x3 world_matrix;
         real_matrix4x3 *node_matrix;
         if (projectile->parent_node_index == -1) {
-            node_matrix = object_get_world_matrix(projectile->parent, &world_matrix);
+            node_matrix = object_get_world_matrix(projectile->parent_object_index, &world_matrix);
         } else {
-            s_projectile_object_datum *parent = projectile_object_get_datum(projectile->parent);
+            s_projectile_object_datum *parent = projectile_object_get_datum(projectile->parent_object_index);
             node_matrix = (real_matrix4x3 *)((char *)parent + parent->node_matrices_offset + projectile->parent_node_index * sizeof(real_matrix4x3));
         }
         float normal_i = projectile->hit_normal.i;
@@ -536,7 +536,7 @@ void projectile_adjust_for_angular_velocity_change(long object_index)
 
 static __forceinline long projectile_supercombine_object_type(long index)
 {
-  return object_header_get(index)->object_type;
+  return object_header_get(index)->type;
 }
 static __forceinline bool projectile_supercombine_flags_test(unsigned long flags, long bit)
 {
@@ -566,11 +566,11 @@ static __forceinline void projectile_supercombine_set_action(long index, short a
 static __forceinline void projectile_supercombine_request(long index)
 {
   s_projectile_object_datum *projectile = projectile_object_get_datum(index);
-  s_projectile_object_datum *parent = projectile_object_get_datum(projectile->parent);
+  s_projectile_object_datum *parent = projectile_object_get_datum(projectile->parent_object_index);
   if (parent->gamestate_index != -1) {
     s_projectile_supercombine_payload payload;
     payload.definition = projectile->definition_index;
-    simulation_event_generate(_simulation_event_type_projectile_supercombine_request, 1, &projectile->parent, -1, sizeof(payload), &payload,
+    simulation_event_generate(_simulation_event_type_projectile_supercombine_request, 1, &projectile->parent_object_index, -1, sizeof(payload), &payload,
         g_network_configuration.simulation_events[_simulation_event_type_projectile_supercombine_request].cancel_timer_milliseconds);
   }
 }
@@ -581,9 +581,9 @@ void projectile_check_for_supercombine(long projectile_index)
   const projectile_definition *definition = (const projectile_definition *)tag_get(0, projectile->definition_index);
   if (projectile_supercombine_flags_test(definition->targeting_flags, _projectile_super_combining_explosion_bit) &&
       !projectile_supercombine_flags_test((unsigned long)projectile->flags, _projectile_super_combine_check_complete_bit)) {
-    if (projectile->parent != -1) {
+    if (projectile->parent_object_index != -1) {
       long biped_index = -1;
-      long count = projectile_count_attached_to_object_for_supercombine(projectile->parent, projectile->definition_index, 0, &biped_index);
+      long count = projectile_count_attached_to_object_for_supercombine(projectile->parent_object_index, projectile->definition_index, 0, &biped_index);
       if (biped_index != -1 && projectile_supercombine_object_type(biped_index) == _object_type_biped &&
           definition->super_detonation_projectile_count != 0 && count > definition->super_detonation_projectile_count) {
         const unit_datum *biped = (const unit_datum *)projectile_object_get_datum(biped_index);
@@ -761,7 +761,7 @@ void projectile_accelerate(long projectile_index, const real_vector3d *accelerat
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     const projectile_definition *definition =
         (const projectile_definition *)tag_get(0, projectile->definition_index);
-    if (projectile->parent == -1) {
+    if (projectile->parent_object_index == -1) {
         add_vectors3d(&projectile->translational_velocity, acceleration, &projectile->translational_velocity);
         real_vector3d random_direction;
         projectiles_random_direction(&random_direction);
@@ -812,7 +812,7 @@ static __forceinline float projectiles_power(float base, float exponent)
 static __forceinline long projectiles_ultimate_parent(long object_index)
 {
     long parent = -1;
-    for (; object_index != -1; object_index = projectile_object_get_datum(object_index)->parent)
+    for (; object_index != -1; object_index = projectile_object_get_datum(object_index)->parent_object_index)
         parent = object_index;
     return parent;
 }
@@ -834,7 +834,7 @@ void projectile_attach(long projectile_index, long parent_index, short parent_no
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     const projectile_definition *definition =
         (const projectile_definition *)tag_get(0, projectile->definition_index);
-    if (projectile->parent != -1)
+    if (projectile->parent_object_index != -1)
         object_detach(projectile_index);
     if (parent_index != -1 && projectile_supercombine_flags_test(definition->targeting_flags, _projectile_super_combining_explosion_bit)) {
         short attached_count = 0;
@@ -897,7 +897,7 @@ void projectile_brute_grenade_update(long projectile_index)
         (const projectile_definition *)tag_get(0, projectile->definition_index);
     if (definition->brute_grenade.count != 0) {
         const s_projectile_brute_grenade_definition *brute = (const s_projectile_brute_grenade_definition *)definition->brute_grenade.address;
-        if (projectile->parent == -1 && !projectile_flag_test(projectile->physics_flags, _object_at_rest_bit)) {
+        if (projectile->parent_object_index == -1 && !projectile_flag_test(projectile->physics_flags, _object_at_rest_bit)) {
             real_vector3d direction = projectile->translational_velocity;
             float speed = normalize3d(&direction);
             if (speed != 0.0f) {
@@ -957,7 +957,7 @@ void projectile_brute_grenade_update(long projectile_index)
                     rotate_vector_about_axis(&rotation->up, &rotation_axis, sine, cosine);
                     rotate_vector_about_axis(&rotation->forward, &rotation_axis, sine, cosine);
                     matrix3x3_normalize((real_matrix3x3 *)&rotation->forward);
-                    if (projectile->parent == -1) {
+                    if (projectile->parent_object_index == -1) {
                         object_set_position_direct(
                             projectile_index, 0, &rotation->forward, &rotation->up, (const s_location *)&projectile->location, false);
                     } else {
@@ -982,7 +982,7 @@ void projectile_orient_brute_grenade(long projectile_index, const real_point3d *
     long structure_bsp_index, long instanced_geometry_instance_index, long object_index, unsigned long bsp_reference)
 {
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
-    if (!projectile_flag_test((unsigned long)projectile->flags, _projectile_brute_grenade_oriented_bit) && projectile->parent == -1) {
+    if (!projectile_flag_test((unsigned long)projectile->flags, _projectile_brute_grenade_oriented_bit) && projectile->parent_object_index == -1) {
         const projectile_definition *definition =
             (const projectile_definition *)tag_get(0, projectile->definition_index);
         const s_projectile_brute_grenade_definition *brute = (const s_projectile_brute_grenade_definition *)definition->brute_grenade.address;
@@ -1551,7 +1551,7 @@ bool projectile_new(long projectile_index, object_placement_data *placement_data
     if (parent_index != -1) {
         do {
             owner_object_index = parent_index;
-            parent_index = projectile_object_get_datum(parent_index)->parent;
+            parent_index = projectile_object_get_datum(parent_index)->parent_object_index;
         } while (parent_index != -1);
     }
     tail->ignore_object_index = owner_object_index;
@@ -1593,9 +1593,9 @@ bool projectile_new(long projectile_index, object_placement_data *placement_data
     s_water_physics_test_sphere_result water_result;
     water_result.material_type.m_index = -1;
     if (water_physics_test_sphere(true, &datum->bounding_sphere_center, 0.0f, &water_result))
-        datum->object_flags |= FLAG(_object_wholly_under_media_bit);
+        datum->object_datum::flags |= FLAG(_object_wholly_under_media_bit);
     else
-        datum->object_flags &= ~FLAG(_object_wholly_under_media_bit);
+        datum->object_datum::flags &= ~FLAG(_object_wholly_under_media_bit);
     projectile_adjust_for_angular_velocity_change(projectile_index);
     projectile_calculate_maximum_damage_distance(projectile_index);
     datum->flag_bits.set(_object_deleted_when_deactivated_bit, true);
@@ -1609,7 +1609,7 @@ static __forceinline long projectile_ultimate_parent_get(long object_index)
     long result = -1;
     while (object_index != -1) {
         result = object_index;
-        object_index = projectile_object_get_datum(object_index)->parent;
+        object_index = projectile_object_get_datum(object_index)->parent_object_index;
     }
     return result;
 }
@@ -1647,9 +1647,9 @@ static __forceinline bool find_dangerous_projectile(const c_static_stack<real_po
             !projectile_flag_test(projectile->flags, _projectile_will_super_explode_bit)) {
             const projectile_definition *definition =
                 (const projectile_definition *)tag_get(0, projectile->definition_index);
-            if (projectile->parent != -1) {
+            if (projectile->parent_object_index != -1) {
                 for (long i = 0; i < unit_indices.count(); i++) {
-                    if (projectile->parent == unit_indices[i]) {
+                    if (projectile->parent_object_index == unit_indices[i]) {
                         return true;
                     }
                 }
@@ -1722,8 +1722,8 @@ extern "C" unsigned char projectile_collision_test_line(long projectile_index, c
 #if !defined(_XBOX) || defined(__clang__)
     const bool evidence_step = hit_evidence::port_hit_active(projectile_index);
     s_collision_test_flags shot_flags = _collision_test_for_projectiles_flags;
-    if (game_globals->options.game_mode == _game_mode_multiplayer && projectile->parent == NONE &&
-        hit_registration::can_check_entry(definition->reporting_type, projectile->odometer,
+    if (game_globals->options.game_mode == _game_mode_multiplayer && projectile->parent_object_index == NONE &&
+        hit_registration::can_check_entry(definition->damage_reporting_type, projectile->odometer,
             projectile->flags.test(_projectile_collided_once_anywhere_bit), projectile->damage_owner.damage_owner_player_index != NONE,
             definition->collision_radius, definition->air_gravity_scale))
         shot_flags.object_flags |= hit_registration::continuing_round;
@@ -1737,7 +1737,7 @@ extern "C" unsigned char projectile_collision_test_line(long projectile_index, c
         real_point3d points0[4];
         real_point3d points1[4];
         projectile_collision_build_fat_test_points(&projectile->relative_position, new_position, definition->collision_radius, 4, points0, points1);
-        float closest_fraction = collided ? collision->fraction : k_projectiles_fat_test_maximum_fraction;
+        float closest_fraction = collided ? collision->t : k_projectiles_fat_test_maximum_fraction;
         bool found = false;
         collision_result closest;
         closest.global_material_type.m_index = -1;
@@ -1747,11 +1747,11 @@ extern "C" unsigned char projectile_collision_test_line(long projectile_index, c
             test.global_material_type.m_index = -1;
                 if (collision_test_vector_from_points(_collision_test_for_projectiles_fat_flags, true, &points0[index], &points1[index],
                     projectile->ignore_object_index, projectile->secondary_ignore_object_index, projectile_index, &test)
-                && test.fraction < closest_fraction)
+                && test.t < closest_fraction)
             {
                 collision_result &(collision_result::*copy)(const collision_result &) = &collision_result::operator=;
                 (closest.*copy)(test);
-                closest_fraction = test.fraction;
+                closest_fraction = test.t;
                 found = true;
             }
         }
@@ -1760,7 +1760,7 @@ extern "C" unsigned char projectile_collision_test_line(long projectile_index, c
             *collision = closest;
             real_vector3d direction;
             vector_from_points3d(&projectile->relative_position, new_position, &direction);
-            point_from_line3d(&projectile->relative_position, &direction, collision->fraction, &collision->point);
+            point_from_line3d(&projectile->relative_position, &direction, collision->t, &collision->point);
             result = true;
         }
         else if (collided)
@@ -1800,10 +1800,10 @@ extern "C" unsigned char projectile_collision_test_line(long projectile_index, c
     if (port_diag_enabled()) {
         PD_ADD(PM_PROJECTILE_STEPS, 1);
         if (result) PD_ADD(PM_PROJECTILE_CONTACTS, 1);
-        PD_EVENT(PD_PROJECTILE, definition->reporting_type, result ? (int)collision->type : 0,
+        PD_EVENT(PD_PROJECTILE, definition->damage_reporting_type, result ? (int)collision->type : 0,
                  (shot_flags.object_flags & hit_registration::continuing_round) != 0, projectile->shot_id);
     }
-    const bool trace_step = hit_registration::tracing(definition->reporting_type) && game_globals->options.game_mode == _game_mode_multiplayer;
+    const bool trace_step = hit_registration::tracing(definition->damage_reporting_type) && game_globals->options.game_mode == _game_mode_multiplayer;
     if (trace_step || evidence_step)
     {
         const bool object_hit = result && collision->type == _collision_result_object;
@@ -1811,18 +1811,18 @@ extern "C" unsigned char projectile_collision_test_line(long projectile_index, c
             object_try_and_get_and_verify_type(collision->object_index, _object_mask_biped) != 0;
         if (evidence_step)
             hit_evidence::record(3, game_time_globals->time, projectile->shot_id, projectile_index, hit_evidence::step{
-                definition->reporting_type, (shot_flags.object_flags & hit_registration::continuing_round) != 0,
+                definition->damage_reporting_type, (shot_flags.object_flags & hit_registration::continuing_round) != 0,
                 result ? (int)collision->type : _collision_result_none, object_hit ? (int)collision->object_index : -1,
                 object_hit ? (int)collision->node_index : -1, biped, object_hit ? (int)collision->region_index : -1,
-                result ? collision->fraction : 1.0f, {projectile->relative_position.x, projectile->relative_position.y, projectile->relative_position.z},
+                result ? collision->t : 1.0f, {projectile->relative_position.x, projectile->relative_position.y, projectile->relative_position.z},
                 {new_position->x, new_position->y, new_position->z}});
         if (trace_step)
             HITREG_TRACE("step tick=%ld projectile=%ld shot=%d kind=%d start=%.7f,%.7f,%.7f end=%.7f,%.7f,%.7f "
             "continuing=%d type=%ld fraction=%.8f target=%ld node=%d biped=%d\n",
-            game_time_globals->time, projectile_index, (int)projectile->shot_id, (int)definition->reporting_type,
+            game_time_globals->time, projectile_index, (int)projectile->shot_id, (int)definition->damage_reporting_type,
             projectile->relative_position.x, projectile->relative_position.y, projectile->relative_position.z, new_position->x, new_position->y, new_position->z,
             (int)((shot_flags.object_flags & hit_registration::continuing_round) != 0),
-            result ? collision->type : 0L, result ? collision->fraction : 1.0f,
+            result ? collision->type : 0L, result ? collision->t : 1.0f,
             object_hit ? collision->object_index : -1L, object_hit ? (int)collision->node_index : -1, (int)biped);
     }
 #endif
@@ -1905,7 +1905,7 @@ static __forceinline long projectile_object_get_ultimate_parent(long object_inde
     long ultimate_parent_index;
     do {
         ultimate_parent_index = object_index;
-        object_index = projectile_object_get_datum(object_index)->parent;
+        object_index = projectile_object_get_datum(object_index)->parent_object_index;
     } while (object_index != -1);
     return ultimate_parent_index;
 }
@@ -1947,7 +1947,7 @@ void projectile_apply_detonation_damage(long projectile_index, const real_point3
             damage.shot_id = projectile->shot_id;
             if (collision_object_index != -1)
                 damage.area_of_effect_spike_object = projectile_object_get_ultimate_parent(collision_object_index);
-            if (projectile->parent != -1) {
+            if (projectile->parent_object_index != -1) {
                 real_vector3d hit_normal;
                 const real_vector3d *normal = projectile_hit_normal_get(projectile_index, &hit_normal);
                 origin.x += normal->i * 0.00024414062f;
@@ -1957,9 +1957,9 @@ void projectile_apply_detonation_damage(long projectile_index, const real_point3
             damage.epicenter = origin;
             damage.origin = origin;
 #ifdef ITEMS_HIT_REGISTRATION_TRACE_H
-            if (hit_registration::tracing(definition->reporting_type) && game_globals->options.game_mode == _game_mode_multiplayer)
+            if (hit_registration::tracing(definition->damage_reporting_type) && game_globals->options.game_mode == _game_mode_multiplayer)
                 HITREG_TRACE("blast tick=%ld projectile=%ld shot=%d kind=%d\n",
-                    game_time_globals->time, projectile_index, (int)projectile->shot_id, (int)definition->reporting_type);
+                    game_time_globals->time, projectile_index, (int)projectile->shot_id, (int)definition->damage_reporting_type);
 #endif
             area_of_effect_cause_damage(&damage, collision_object_index, -1);
         }
@@ -1978,13 +1978,13 @@ static __forceinline long projectiles_collision_ultimate_parent(long object_inde
     long parent_index = -1;
     while (object_index != -1) {
         parent_index = object_index;
-        object_index = projectile_object_get_datum(object_index)->parent;
+        object_index = projectile_object_get_datum(object_index)->parent_object_index;
     }
     return parent_index;
 }
 static __forceinline long projectiles_collision_type(long object_index)
 {
-    return ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type;
+    return ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type;
 }
 static inline bool projectiles_collision_distributed()
 {
@@ -2138,10 +2138,10 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                         projectile->simulation_collision_object_node_index = (short)collision->node_index;
                         projectile->simulation_collision_object_position = *point;
                     }
-                    else if (object->parent != -1 && projectiles_collision_type(object->parent) == _object_type_biped &&
-                        projectile_object_get_datum(object->parent)->gamestate_index != -1)
+                    else if (object->parent_object_index != -1 && projectiles_collision_type(object->parent_object_index) == _object_type_biped &&
+                        projectile_object_get_datum(object->parent_object_index)->gamestate_index != -1)
                     {
-                        projectile->simulation_collision_object_index = object->parent;
+                        projectile->simulation_collision_object_index = object->parent_object_index;
                         projectile->simulation_collision_object_node_index = object->parent_node_index;
                         projectile->simulation_collision_object_position = *point;
                     } else {
@@ -2172,7 +2172,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
 #if !defined(_XBOX) || defined(__clang__)
                     const long trace_target = collision->object_index;
                     const bool evidence_damage = hit_evidence::port_hit_active(projectile_index);
-                    const bool log_damage = hit_registration::tracing(definition->reporting_type) && game_globals->options.game_mode == _game_mode_multiplayer;
+                    const bool log_damage = hit_registration::tracing(definition->damage_reporting_type) && game_globals->options.game_mode == _game_mode_multiplayer;
                     const object_datum *before = (evidence_damage || log_damage) ?
                         (const object_datum *)object_try_and_get_and_verify_type(trace_target, _object_mask_biped) : 0;
                     const bool trace_damage = before != 0;
@@ -2275,7 +2275,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
     short response_type = potential ? response->possible_response : response->default_response;
     if (collision->type == _collision_result_object && projectiles_collision_game_get()->options.game_mode == _game_mode_multiplayer && projectile_flag_test(definition->targeting_flags, _projectile_force_overpenetration_on_units_for_great_justice_bit)) {
         long object_index = collision->object_index;
-        long parent_index = projectile_object_get_datum(object_index)->parent;
+        long parent_index = projectile_object_get_datum(object_index)->parent_object_index;
         if ((parent_index != -1 && projectiles_collision_type(parent_index) != -1 &&
                 (FLAG(projectiles_collision_type(parent_index)) & _object_mask_biped)) ||
             (FLAG(projectiles_collision_type(object_index)) & _object_mask_biped))
@@ -2478,7 +2478,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
     case _projectile_response_fizzle: projectiles_collision_set_action(projectile_index, _projectile_action_disappear); break;
     case _projectile_response_detonate: projectiles_collision_set_action(projectile_index, _projectile_action_detonate); break;
     case _projectile_response_attach:
-        if (collision->type != _collision_result_object || projectile->parent != collision->object_index) {
+        if (collision->type != _collision_result_object || projectile->parent_object_index != collision->object_index) {
             if (definition->brute_grenade.count != 0)
                 projectile_orient_brute_grenade(projectile_index, point, &collision->plane, collision->structure_bsp_index, collision->instanced_geometry_instance_index,
                     collision->object_index, collision->bsp_reference);
@@ -2546,8 +2546,8 @@ void projectile_detonate(long projectile_index, long collision_object_index, boo
             && projectile_flag_test(definition->targeting_flags, _projectile_super_combining_explosion_bit)
             && !projectile->flags.test(_projectile_already_super_exploded_bit)
             && projectile->flags.test(_projectile_super_combine_on_detonation_bit)
-            && projectile->parent != -1) {
-            s_projectile_object_datum *parent = projectile_object_get_datum(projectile->parent);
+            && projectile->parent_object_index != -1) {
+            s_projectile_object_datum *parent = projectile_object_get_datum(projectile->parent_object_index);
             long count = 0;
             long detonation_count = 0;
             for (long child_index = parent->first_child_object_index; child_index != -1;) {
@@ -2590,12 +2590,12 @@ void projectile_detonate(long projectile_index, long collision_object_index, boo
                 child_index = child->next_object_index;
             }
             scale_point3d(&center, 1.0f / (float)detonation_count, &center);
-            damage_object_index = projectile->parent;
+            damage_object_index = projectile->parent_object_index;
             object_detach(projectile_index);
             {
                 real_point3d old_center = projectile->relative_position;
                 object_set_position_direct(projectile_index, &center, 0, 0, 0, false);
-                object_force_inside_bsp(projectile_index, &old_center, projectile->parent);
+                object_force_inside_bsp(projectile_index, &old_center, projectile->parent_object_index);
             }
             super_detonation = true;
         }
@@ -2624,7 +2624,7 @@ void projectile_detonate(long projectile_index, long collision_object_index, boo
                 damage_effect_index = definition->super_attached_detonation_damage.index;
             else
                 damage_effect_index = definition->attached_detonation_damage.index;
-            long target_index = super_detonation ? damage_object_index : projectile->parent;
+            long target_index = super_detonation ? damage_object_index : projectile->parent_object_index;
             if (target_index != -1 && damage_effect_index != -1) {
                 s_damage_data damage;
                 projectile_damage_data_new(damage_data_new, &damage, damage_effect_index);
@@ -2644,9 +2644,9 @@ void projectile_detonate(long projectile_index, long collision_object_index, boo
         float proximity = definition->material_effect_radius;
         unsigned long event_flags = 0;
         long effect_index = -1;
-        if (projectile->parent != -1) {
+        if (projectile->parent_object_index != -1) {
             air_detonation = (bool)((~definition->targeting_flags >> _projectile_use_ground_detonation_when_attached_bit) & 1);
-        } else if (projectile->parent == -1 && !projectile_flag_test(projectile->physics_flags, _object_at_rest_bit)) {
+        } else if (projectile->parent_object_index == -1 && !projectile_flag_test(projectile->physics_flags, _object_at_rest_bit)) {
             material = k_global_material_type_invalid;
             if (proximity != 0.0f) {
                 for (unsigned long index = 0; index < 1; index++) {
@@ -2876,7 +2876,7 @@ void projectile_translate(long projectile_index, real_vector3d *unswept_velocity
     while (time_remaining > 0.0f &&
         (projectile->action == _projectile_action_none || (projectile->action == _projectile_action_detonate && projectile->arming_time_delta != 0.0f && projectile->arming_time < 1.0f)) &&
         !projectile->flags.test(_projectile_attached_bit) && !projectile_flag_test(projectile->physics_flags, _object_at_rest_bit) &&
-        !projectile->flags.test(_projectile_at_rest_on_early_mover_object_bit) && projectile->parent == -1) {
+        !projectile->flags.test(_projectile_at_rest_on_early_mover_object_bit) && projectile->parent_object_index == -1) {
         float speed = projectiles_translate_magnitude3d(&projectile->translational_velocity);
         real_vector3d velocity;
         velocity.i = 0.0f;
@@ -2893,7 +2893,7 @@ void projectile_translate(long projectile_index, real_vector3d *unswept_velocity
             angular_scale = projectiles_pin(angular_scale, 0.0f, 1.0f);
             float angular_velocity = definition->guided_angular_velocity_at_rest +
                 (projectile->guided_angular_velocity - definition->guided_angular_velocity_at_rest) * angular_scale;
-            if ((1 << target->object_type) & _object_mask_unit) {
+            if ((1 << target->type) & _object_mask_unit) {
                 short flags = 12;
                 // match: 0x355000: zero-bit rotate preserves 32-bit GPR value
                 if (!projectile_flag_test(_rotl(_rotl(_rotl(definition->targeting_flags, 0), 0), 0), 12))
@@ -2988,10 +2988,10 @@ void projectile_translate(long projectile_index, real_vector3d *unswept_velocity
         if (collision_count != 10 && projectile->action != _projectile_action_disappear &&
             projectiles_translate_test_collision(projectile_index, &new_position, &collision, tested_collision))
         {
-                time_remaining *= 1.0f - collision.fraction;
+                time_remaining *= 1.0f - collision.t;
                 real_vector3d relative_velocity;
                 subtract_vectors3d(&velocity, &projectile->translational_velocity, &relative_velocity);
-                point_from_line3d(&projectile->translational_velocity, &relative_velocity, collision.fraction, &velocity);
+                point_from_line3d(&projectile->translational_velocity, &relative_velocity, collision.t, &velocity);
                 projectiles_old_flags_set(&projectile->flags, _projectile_collided_once_anywhere_bit, true);
                 if (collision.plane.normal.k > projectiles_translate_minimum_ground_normal)
                     projectiles_old_flags_set(&projectile->flags, _projectile_collided_once_on_floor_bit, true);
@@ -3055,7 +3055,7 @@ void projectile_translate(long projectile_index, real_vector3d *unswept_velocity
                 point_from_line3d(&up, &forward, -dot_product3d(&forward, &up), &up);
                 normalize3d(&up);
             }
-            if (projectile->parent == -1) {
+            if (projectile->parent_object_index == -1) {
                 object_set_position_direct(projectile_index, &new_position, &forward, &up, &collision.location, false);
                 object_set_velocities(projectile_index, &velocity, 0);
             }
@@ -3089,7 +3089,7 @@ void projectile_translate(long projectile_index, real_vector3d *unswept_velocity
         if (hit_evidence::port_hit_active(projectile_index) && !projectile->flags.test(_projectile_do_not_delete_bit))
             hit_evidence::record(5, game_time_globals->time, projectile->shot_id, projectile_index,
                 hit_evidence::finish{(int)projectiles_translate_is_predicted(projectile_index)});
-        if (hit_registration::tracing(definition->reporting_type) && game_globals->options.game_mode == _game_mode_multiplayer &&
+        if (hit_registration::tracing(definition->damage_reporting_type) && game_globals->options.game_mode == _game_mode_multiplayer &&
             !projectile->flags.test(_projectile_do_not_delete_bit))
             HITREG_TRACE("end tick=%ld projectile=%ld shot=%d predicted=%d\n", game_time_globals->time,
                 projectile_index, (int)projectile->shot_id, (int)projectiles_translate_is_predicted(projectile_index));
@@ -3153,7 +3153,7 @@ void projectile_initial_update(long projectile_index, bool initial_conical_proje
                             0.0f, distribution->spread, distribution->distribution_exponent, &forward);
                         projectiles_initial_normalize3d(perpendicular3d(&forward, &up));
                         memcpy(&projectile->flags, &original.flags, sizeof(original) - sizeof(object_datum));
-                        if (projectile->parent != -1)
+                        if (projectile->parent_object_index != -1)
                             object_detach(projectile_index);
                         object_set_position_direct(projectile_index, &original.relative_position, &forward, &up,
                             (const s_location *)&original.location, false);

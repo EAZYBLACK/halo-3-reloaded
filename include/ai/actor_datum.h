@@ -695,7 +695,7 @@ struct actor_datum {
         long inactive_erase_time;
         short highest_prop_status_timer;
         short highest_prop_state_timer;
-        union { long character_index; long character_definition_index; };
+        long character_definition_index;
         long character_equipment_definition_index;                         // (actor_new selects equipment)
         long first_prop_ref_index;
         float min_trackable_weight;
@@ -803,8 +803,8 @@ struct actor_datum {
     union { short target_flags; unsigned short targeting_flags; };
     short preferred_target_team_index;                     // ai_scripting_prefer_target_team
     long preferred_ai_index;                   // an ai_index set by script (hs_function 0x2c5da0); perception matches prop owners against it
-    union { long target_prop_index; long combat_target_prop_index; };
-    union { long target_marker_name; long targeting_marker; };
+    long target_prop_index;
+    long target_marker;
     union { unsigned long retreat_target_prop_index_unsigned; long retreat_target_prop_index; };
     long target_occluding_object_index;
     long since_any_target_visible_timer;                              // ticks: perception counts it up, reset on a new target
@@ -929,7 +929,7 @@ struct actor_datum {
         union { c_ai_point3d fire_target_point; long fire_target_prop_index; };
         bool disregard_visibility;
         bool use_secondary_trigger;
-        union { bool lower_weapon; bool lower_weapon_alternate; };
+        bool lower_weapon;
         bool raise_weapon;
         unsigned char swarm_action;
         unsigned char swarm_target_type;
@@ -981,10 +981,8 @@ struct actor_datum {
             bool flying_turn_servo_to_target;
             bool flying_turn_finished;
             short flying_turn_movement_mode;
-            union {                               // ground speed override / flying steering history
-                float turn_angle_value;
-                float flying_turn_last_yaw_angle;
-            };
+            // ground speed override / flying steering history
+            float flying_turn_last_yaw_angle;
             float flying_turn_current_yaw_angle;
             float flying_turn_last_pitch_angle;
             float flying_turn_current_pitch_angle;
@@ -1171,7 +1169,7 @@ typedef char actor_datum_off_output_aiming[((int)&((actor_datum *)0)->output_aim
 typedef char actor_datum_off_output_looking[((int)&((actor_datum *)0)->output_looking_vector == 0xa68) ? 1 : -1];
 typedef char actor_datum_offset_unit_index[(((int)&((actor_datum *)0)->unit_index) == 0x14) ? 1 : -1];
 typedef char actor_datum_offset_squad_index[(((int)&((actor_datum *)0)->squad_index) == 0x30) ? 1 : -1];
-typedef char actor_datum_offset_character_index[(((int)&((actor_datum *)0)->character_index) == 0x5c) ? 1 : -1];
+typedef char actor_datum_offset_character_index[(((int)&((actor_datum *)0)->character_definition_index) == 0x5c) ? 1 : -1];
 typedef char actor_datum_offset_behavior_state_data[(((int)&((actor_datum *)0)->behavior_state_data) == 0x74) ? 1 : -1];
 typedef char actor_datum_offset_behavior_mode[(((int)&((actor_datum *)0)->state_mode) == 0x300) ? 1 : -1];
 typedef char actor_datum_offset_behavior_stimulus[(((int)&((actor_datum *)0)->behavior_stimulus) == 0x308) ? 1 : -1];

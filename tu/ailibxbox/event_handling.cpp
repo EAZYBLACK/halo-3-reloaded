@@ -72,8 +72,8 @@ static __forceinline void event_handling_stimulus_environmental_noise(long index
  if (datum_get<actor_datum>(actor_data, index)->glance_priority <= _glance_priority_look) {
   datum_get<actor_datum>(actor_data, index)->glance_timer = (short)game_seconds_to_ticks_round(4.0f);
   actor_datum *actor = datum_get<actor_datum>(actor_data, index);
-  actor->glance_direction.direction_type = _ai_direction_object;
-  actor->glance_direction.object_index = object;
+  actor->glance_direction.m_type = _ai_direction_object;
+  actor->glance_direction.m_object_index = object;
   datum_get<actor_datum>(actor_data, index)->glance_priority = _glance_priority_look;
  }
 }
@@ -279,12 +279,12 @@ void handle_sound(long actor_source_index, long object_source_index, short recip
  if (actor_source_index != -1) {
   actor = datum_get<actor_datum>(actor_data, actor_source_index);
   team = actor->team_index;
- } else if (object->object.object_type == _object_type_biped) {
+ } else if (object->object.type == _object_type_biped) {
   unit_datum *unit = object;
   if (unit->unit.player_index != -1)
-   team = datum_get<player_datum>(player_data, unit->unit.player_index)->configuration.host.team;
+   team = datum_get<player_datum>(player_data, unit->unit.player_index)->configuration.host.team_index;
  }
- if (sound->type == _sound_type_shooting && object->object.object_type == _object_type_biped) {
+ if (sound->type == _sound_type_shooting && object->object.type == _object_type_biped) {
   unit_datum *unit = object;
   if (unit->unit.player_index != -1) {
    ai_player_state *state = ai_player_state_get(unit->unit.player_index);
@@ -315,7 +315,7 @@ void handle_sound(long actor_source_index, long object_source_index, short recip
  if (sound->type == _sound_type_weapon_detonation) {
   flocks_handle_weapon_detonation(&origin);
  } else if (sound->type == _sound_type_shooting) {
-  if (((1 << object->object.object_type) & _object_mask_unit) && object->unit.player_index != -1)
+  if (((1 << object->object.type) & _object_mask_unit) && object->unit.player_index != -1)
    ai_globals->last_player_shooting_time = game_time_get();
  }
 }

@@ -441,7 +441,7 @@ static bool parse_xml_party_leader(void *context, wchar_t *buffer, long buffer_l
             if (leader_player_index != -1) {
                 const s_player_configuration *leader = user_interface_squad_get_player_data(leader_player_index);
                 if (leader != 0) {
-                    ustrnzcpy(buffer, leader->host.player_name, buffer_length);
+                    ustrnzcpy(buffer, leader->host.name, buffer_length);
                     success = true;
                 }
             }
@@ -464,7 +464,7 @@ void c_gui_screen_matchmaking_searching::update_status()
     const s_life_cycle_matchmaking_progress *progress = &m_current_progress;
     if (progress != 0) {
         progress_type = progress->type;
-        if (progress_type == _life_cycle_matchmaking_progress_searching_for_match || progress_type == _life_cycle_matchmaking_progress_assembling_match || progress_type == _life_cycle_matchmaking_progress_setting_up_match) criteria = &progress->replicated_search_criteria;
+        if (progress_type == _life_cycle_matchmaking_progress_searching_for_match || progress_type == _life_cycle_matchmaking_progress_assembling_match || progress_type == _life_cycle_matchmaking_progress_setting_up_match) criteria = &progress->search_criteria;
     }
     mode = progress->type;
     if (mode == _life_cycle_matchmaking_progress_searching_for_match) {

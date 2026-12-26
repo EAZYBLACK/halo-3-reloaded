@@ -427,9 +427,9 @@ static __forceinline real_point3d *havok_shapes_matrix4x3_transform_point(const 
     float x = point->x * matrix->scale;
     float y = point->y * matrix->scale;
     float z = point->z * matrix->scale;
-    result->x = x * matrix->matrix[0][0] + y * matrix->matrix[1][0] + z * matrix->matrix[2][0] + matrix->position.x;
-    result->y = x * matrix->matrix[0][1] + y * matrix->matrix[1][1] + z * matrix->matrix[2][1] + matrix->position.y;
-    result->z = x * matrix->matrix[0][2] + y * matrix->matrix[1][2] + z * matrix->matrix[2][2] + matrix->position.z;
+    result->x = x * matrix->m[0][0] + y * matrix->m[1][0] + z * matrix->m[2][0] + matrix->position.x;
+    result->y = x * matrix->m[0][1] + y * matrix->m[1][1] + z * matrix->m[2][1] + matrix->position.y;
+    result->z = x * matrix->m[0][2] + y * matrix->m[1][2] + z * matrix->m[2][2] + matrix->position.z;
     return result;
 }
 }

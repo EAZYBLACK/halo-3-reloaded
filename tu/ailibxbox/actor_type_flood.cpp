@@ -42,7 +42,7 @@ short behavior_flood_eject_parasite_get_desire(long actor_index, const s_behavio
         volatile actor_datum &volatile_actor = *actor;
         s_object_header *header = object_header_get(volatile_actor.unit_index);
         object_datum *datum = header->datum;
-        if (header->object_type == _object_type_biped)
+        if (header->type == _object_type_biped)
         {
             if (datum->inhibited_flags & FLAG(_object_melee_attack_inhibited_bit))
             {

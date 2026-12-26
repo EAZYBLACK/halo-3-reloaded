@@ -52,9 +52,9 @@ struct object_datum {
     struct { e_object_type type; long parent_object_index; int definition_index;
              long first_child_object_index, next_object_index; } object;
     real_vector3d translational_velocity;
-    long parent;
-    e_object_type object_type;
-    int collision_damage_scale;
+    long parent_object_index;
+    e_object_type type;
+    int collision_damage_armor_scale;
     struct { c_vehicle_type_component type_component; } vehicle;
     struct { long motion_control_unit_index, actor_index, player_index, team_index, special_death_type, weapon_control_unit_index;
              unsigned unit_flags;
@@ -69,7 +69,7 @@ using s_damage_object_datum = object_datum;
 using unit_datum = object_datum;
 using biped_datum = object_datum;
 using vehicle_datum = object_datum;
-struct s_object_header { e_object_type object_type; object_datum *datum; } headers[3];
+struct s_object_header { e_object_type type; object_datum *datum; } headers[3];
 struct header_table { s_object_header *data; } table{headers}, *object_header_data = &table;
 auto object_header_get(long i) { return &headers[i]; }
 long datum_index_to_absolute_index(long i) { return i; }
@@ -79,7 +79,7 @@ float real_constant_pool_one() { return 1; }
 constexpr float k_real_one_thousandth_storage = 0.001f;
 auto object_get(long i) { assert(i >= 0 && i < 3); return &objects[i]; }
 auto havok_collision_damage_get_object_datum(long i) { return object_get(i); }
-auto havok_collision_damage_get_object_type(long i) { return headers[i].object_type; }
+auto havok_collision_damage_get_object_type(long i) { return headers[i].type; }
 void object_get_origin(long id, real_point3d *p) { *p = {float(id),0,0}; }
 bool predicted, distributed;
 namespace game_simulation {
@@ -367,7 +367,7 @@ void boost() {
     assert(hit(2) && near(captured.scale,0.6f));
     objects[1].unit.boost_dead_time = 0.5f;
     assert(!hit(2));
-    objects[0].collision_damage_scale = 40;
+    objects[0].collision_damage_armor_scale = 40;
     assert(!hit(4) && hit(8) && near(captured.scale,0.6f));
     s_collision_damage_definition car{};
     assert(havok_collision_damage_collision_damage_definition_get(1,&car));

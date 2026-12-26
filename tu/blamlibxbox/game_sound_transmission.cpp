@@ -123,20 +123,20 @@ extern "C" void compute_structure_obstruction(
                 collision_result reverse_collision;
                 if (collision_test_vector(flags, false, &transmission_source->position, &reverse_vector, -1, -1, -1, &reverse_collision))
                 {
-                    obstruction = 1.0f - reverse_collision.fraction - collision.fraction;
+                    obstruction = 1.0f - reverse_collision.t - collision.t;
                     obstruction = PIN(obstruction, 0.0f, 1.0f);
                     if (obstruction > 0.0f)
                     {
                         transmission_source->use_interior_end_points = true;
-                        point_from_line3d(&listener->position, &vector, collision.fraction, &transmission_source->obstruction_point);
-                        transmission_source->obstruction_fraction = collision.fraction;
-                        point_from_line3d(&transmission_source->position, &reverse_vector, reverse_collision.fraction, &transmission_source->reverse_obstruction_point);
-                        transmission_source->reverse_obstruction_fraction = reverse_collision.fraction;
+                        point_from_line3d(&listener->position, &vector, collision.t, &transmission_source->obstruction_point);
+                        transmission_source->obstruction_fraction = collision.t;
+                        point_from_line3d(&transmission_source->position, &reverse_vector, reverse_collision.t, &transmission_source->reverse_obstruction_point);
+                        transmission_source->reverse_obstruction_fraction = reverse_collision.t;
                     }
                 }
                 else
                 {
-                    obstruction = 1.0f - collision.fraction;
+                    obstruction = 1.0f - collision.t;
                 }
             }
         }

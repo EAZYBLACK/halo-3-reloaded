@@ -35,14 +35,14 @@ These notes were made by reading the source, not by comparing the two versions w
 | actor_firing_position.cpp<br>[`pre_evaluator_leader_dist`](../../tu/ailibxbox/actor_firing_position.cpp#L499) | A number written out. |
 | actor_moving.cpp<br>[`actor_get_max_jump_speed`](../../tu/ailibxbox/actor_moving.cpp#L1002) | Numbers written out instead of read from the console's shared list. |
 | actor_perception.cpp<br>[`actor_compute_prop_salience`](../../tu/ailibxbox/actor_perception.cpp#L404) | Numbers written out. |
-| actor_type_scarab.cpp<br>[`behavior_scarab_cure_isolation_perform`](../../tu/ailibxbox/actor_type_scarab.cpp#L130) | Numbers written out. |
+| actor_type_scarab.cpp<br>[`behavior_scarab_cure_isolation_perform`](../../tu/ailibxbox/actor_type_scarab.cpp#L114) | Numbers written out. |
 | ai_atoms.cpp<br>[`action_atom_start`](../../tu/ailibxbox/ai_atoms.cpp#L1327) | Small functions that shared one piece of code on the console have bodies of their own. |
 | ai_dialogue.cpp<br>[`global_dialogue_priorities`](../../tu/ailibxbox/ai_dialogue.cpp#L1583) | A table of the importance of spoken lines, which the console keeps in its finished program, is written out. |
 | ai_hint_definitions.cpp<br>[`object_name_traversable`](../../tu/ailibxbox/ai_hint_definitions.cpp#L88) | A number written out. |
 | ai_player.cpp<br>[`ai_player_state_needs_vehicle`](../../tu/ailibxbox/ai_player.cpp#L119) | A number written out. |
 | ai_script.cpp<br>[`ai_magically_see`](../../tu/ailibxbox/ai_script.cpp#L1138) | Numbers written out. |
 | ai_vehicles.cpp<br>[`ai_unit_get_seat_preference`](../../tu/ailibxbox/ai_vehicles.cpp#L651) | Numbers written out. |
-| behavior.cpp<br>[`k_behavior_posture_type_names`](../../tu/ailibxbox/behavior.cpp#L1551) | The tables of gestures and of each character's own choices are written out, as are many numbers that the console reads from a shared list. |
+| behavior.cpp<br>[`k_behavior_posture_type_names`](../../tu/ailibxbox/behavior.cpp#L1284) | The tables of gestures and of each character's own choices are written out, as are many numbers that the console reads from a shared list. |
 | cl_engine.cpp<br>[`g_atom_definitions`](../../tu/ailibxbox/cl_engine.cpp#L76) | The table of script commands is written out. |
 | objectives.cpp<br>[`task_update_behaviors`](../../tu/ailibxbox/objectives.cpp#L321) | Numbers written out. |
 | path_obstacles.cpp<br>[`get_sector_flags_normal`](../../tu/ailibxbox/path_obstacles.cpp#L475) | A function gets a body of its own, because other files call it. |
@@ -99,7 +99,7 @@ These notes were made by reading the source, not by comparing the two versions w
 | simulation_game_device_machines.cpp<br>[`gear_predicted_position`](../../tu/networkinglibxbox/simulation_game_device_machines.cpp#L307) | Different | In an online game, a wheel or rotor that keeps turning follows the host smoothly. The console sets it to the host's position at every update, which makes it stutter. |
 | simulation_game_internal.cpp<br>[`simulation_apply_position_update`](../../tu/networkinglibxbox/simulation_game_internal.cpp#L434) | Measured | Records how far an object is moved when the host's position arrives. In a predicted campaign this is also used to look for objects that lag behind. |
 | simulation_game_statborg.cpp<br>[`m_update_overflowed_mask`](../../tu/networkinglibxbox/simulation_game_statborg.cpp#L199) | Fix | A score update is only started when there is room for a whole player in the packet. The mark that the scores are final waits until every score has been sent. |
-| simulation_game_units.cpp<br>[`c_simulation_unit_entity_definition::apply_object_update`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2563) | Added | In a predicted campaign, a computer character who leaves a vehicle also gets its position from the same update. |
+| simulation_game_units.cpp<br>[`c_simulation_unit_entity_definition::apply_object_update`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2567) | Added | In a predicted campaign, a computer character who leaves a vehicle also gets its position from the same update. |
 | simulation_game_weapons.cpp<br>[`c_simulation_weapon_fire_event_definition::apply_game_event`](../../tu/networkinglibxbox/simulation_game_weapons.cpp#L1390) | Fix | In multiplayer, when the host fires a Battle Rifle or Carbine itself, the spread of that shot is only added once and not twice. Weapons in a rack can be picked up in a predicted campaign. Precise shots can be recorded for hit tests. |
 | simulation_netstats.cpp<br>[`simulation_netstats_update`](../../tu/networkinglibxbox/simulation_netstats.cpp#L626) | Measured | The whole file is new. Every 10 seconds it writes to the log how an online game is going: stutters, corrections and connections. It only reads the game. |
 | simulation_priority.cpp<br>[`campaign_carrier_priority`](../../tu/networkinglibxbox/simulation_priority.cpp#L47) | Added | In a predicted campaign, a vehicle with someone or something in it is sent first, because its passengers wait for it. |

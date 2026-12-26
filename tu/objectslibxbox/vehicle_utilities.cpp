@@ -128,8 +128,8 @@ float vehicle_update_control_classic(long vehicle_index, const real_vector3d *fo
 
     real_vector3d left;
     cross_product3d(up, forward, &left);
-    float forward_dot = dot_product3d(&vehicle->unit.facing_vector, forward);
-    steering_angle = arctangent(dot_product3d(&vehicle->unit.facing_vector, &left), forward_dot);
+    float forward_dot = dot_product3d(&vehicle->unit.desired_facing_vector, forward);
+    steering_angle = arctangent(dot_product3d(&vehicle->unit.desired_facing_vector, &left), forward_dot);
 
     if (speed_definition)
     {
@@ -408,7 +408,7 @@ void vehicle_compute_relative_throttle(long vehicle_index, real_vector3d *relati
     real_vector2d forward2d;
     real_vector2d rotation;
 
-    set_real_vector2d(&facing2d, vehicle->unit.facing_vector.i, vehicle->unit.facing_vector.j);
+    set_real_vector2d(&facing2d, vehicle->unit.desired_facing_vector.i, vehicle->unit.desired_facing_vector.j);
     normalize2d(&facing2d);
     set_real_vector2d(&forward2d, vehicle->object.forward.i, vehicle->object.forward.j);
     normalize2d(&forward2d);
@@ -425,7 +425,7 @@ extern "C" bool vehicle_is_type(long object_index, long element_value)
     if (object_index != -1)
     {
         s_object_header *header = object_header_get(object_index);
-        if ((1 << header->object_type) & _object_mask_vehicle)
+        if ((1 << header->type) & _object_mask_vehicle)
         {
             vehicle_datum *object = (vehicle_datum *)header->datum;
             vehicle_definition *definition = (vehicle_definition *)tag_get('vehi', object->object.definition_index);

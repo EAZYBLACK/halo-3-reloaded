@@ -297,7 +297,7 @@ void s_bot_now::unstick()
                 if (bot_ray_world(k_bot_world_solid_flags, { my_pos.x, my_pos.y, my_pos.z + 0.68f }, probe, me->unit_index, thing_hit)) {
                     const object_datum *thing = thing_hit.type == _collision_result_object && thing_hit.object_index != NONE ?
                         (const object_datum *)object_try_and_get_unsafe_and_verify_type(thing_hit.object_index, _object_mask_all) : 0;
-                    thing_type = thing ? (int)thing->object_type : -1;
+                    thing_type = thing ? (int)thing->type : -1;
                 }
                 int speed = (int)(sqrtf(moved_vec.i * moved_vec.i + moved_vec.j * moved_vec.j) * 3000.0f);
                 char line[448];

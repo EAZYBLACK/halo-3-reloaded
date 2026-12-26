@@ -782,7 +782,7 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long referenc
         if (unit_index != -1)
         {
             s_object_header *header = object_header_get(unit_index);
-            if ((1 << header->object_type) & _object_mask_unit)
+            if ((1 << header->type) & _object_mask_unit)
             {
                 unit_datum *object = (unit_datum *)header->datum;
                 s_simulation_weapon_reload_event_data const *data = (s_simulation_weapon_reload_event_data const *)payload;
@@ -869,7 +869,7 @@ bool c_simulation_weapon_drop_event_definition::apply_game_event(long reference_
         if (object_index != -1)
         {
             s_object_header *header = object_header_get(object_index);
-            if ((1 << header->object_type) & _object_mask_unit)
+            if ((1 << header->type) & _object_mask_unit)
             {
                 unit_datum *object = (unit_datum *)header->datum;
                 s_simulation_weapon_drop_event_data const *data = (s_simulation_weapon_drop_event_data const *)payload;
@@ -906,7 +906,7 @@ bool c_simulation_weapon_put_away_event_definition::apply_game_event(long refere
         if (object_index != -1)
         {
             s_object_header *header = object_header_get(object_index);
-            if ((1 << header->object_type) & _object_mask_unit)
+            if ((1 << header->type) & _object_mask_unit)
             {
                 unit_datum *object = (unit_datum *)header->datum;
                 s_simulation_weapon_put_away_event_data const *data = (s_simulation_weapon_put_away_event_data const *)payload;
@@ -1003,8 +1003,8 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long referenc
     // on the host, then apply all ordinary weapon, mode and distance checks below.
     if (unit_index != NONE && tls_game_globals()->options.game_mode == _game_mode_campaign &&
         tls_game_globals()->options.game_simulation == _game_simulation_distributed_server &&
-        (weapon_index == NONE || object_header_get(weapon_index)->object_type != _object_type_weapon) &&
-        (FLAG(object_header_get(unit_index)->object_type) & _object_mask_unit)) {
+        (weapon_index == NONE || object_header_get(weapon_index)->type != _object_type_weapon) &&
+        (FLAG(object_header_get(unit_index)->type) & _object_mask_unit)) {
         const unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         if (unit->unit.player_index == NONE || player_get(unit->unit.player_index)->unit_index != unit_index)
             return false;
@@ -1025,7 +1025,7 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long referenc
 #endif
     if (unit_index != NONE && weapon_index != NONE)
     {
-        if ((FLAG(object_header_get(unit_index)->object_type) & _object_mask_unit) && (FLAG(object_header_get(weapon_index)->object_type) & FLAG(_object_type_weapon)))
+        if ((FLAG(object_header_get(unit_index)->type) & _object_mask_unit) && (FLAG(object_header_get(weapon_index)->type) & FLAG(_object_type_weapon)))
         {
             unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
             item_datum *weapon = (item_datum *)object_get_and_verify_type(weapon_index, FLAG(_object_type_weapon));
@@ -1174,7 +1174,7 @@ bool c_simulation_weapon_empty_click_event_definition::apply_game_event(long ref
         if (unit_index != -1)
         {
             s_object_header *header = object_header_get(unit_index);
-            if ((1 << header->object_type) & _object_mask_unit)
+            if ((1 << header->type) & _object_mask_unit)
             {
                 s_simulation_weapon_empty_click_event_data const *data = (s_simulation_weapon_empty_click_event_data const *)payload;
                 if (data->unit_inventory_index >= 0 && data->unit_inventory_index < 4)
@@ -1398,7 +1398,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
     if (object_index != -1)
     {
         s_object_header *headers = (s_object_header *)tls_object_header_data()->data;
-        long object_type = object_header_get(object_index)->object_type;
+        long object_type = object_header_get(object_index)->type;
         long gunner_unit_index = -1;
         long weapon_index = -1;
         if (object_type == _object_type_weapon)

@@ -11,38 +11,38 @@ python -B port/tools/tests/test_behavior_index.py
 python -B port/tools/tests/behavior_decisions.py
 ```
 
-[`global_behavior_info`](../../tu/ailibxbox/behavior.cpp#L17275) has 197 positions. The [index](../../port/tools/behavior_index.py) checks the constructor ID against every populated slot across the AI source files. It records the supplied selection and execution callbacks, source line and state size. Joint constructors pass through shared wrappers before reaching the supplied callbacks, as in [Joint_primitive_behavior](../../include/ai/joint_behavior.h#L73). An empty cell means the field does not apply. A literal `0` is an explicit null argument.
+[`global_behavior_info`](../../tu/ailibxbox/behavior.cpp#L17005) has 197 positions. The [index](../../port/tools/behavior_index.py) checks the constructor ID against every populated slot across the AI source files. It records the supplied selection and execution callbacks, source line and state size. Joint constructors pass through shared wrappers before reaching the supplied callbacks, as in [Joint_primitive_behavior](../../include/ai/joint_behavior.h#L73). An empty cell means the field does not apply. A literal `0` is an explicit null argument.
 
 | Header | Count | Role |
 | --- | ---: | --- |
 | No header | 28 | Separators retained so subsequent IDs stay aligned |
 | Impulse | 71 | Calls `get_impulse` to nominate a behavior |
-| Group | 23 ordinary, 1 joint | Runs `decide`. For example [`obey_behavior`](../../tu/ailibxbox/behavior.cpp#L16565) has a callback and zero default children. |
+| Group | 23 ordinary, 1 joint | Runs `decide`. For example [`obey_behavior`](../../tu/ailibxbox/behavior.cpp#L16295) has a callback and zero default children. |
 | Primitive | 66 ordinary, 8 joint | Supplies optional `perform` and `control` callbacks |
 
-[`behaviors_initialize`](../../tu/ailibxbox/ai.cpp#L1492) builds one list per group and actor type in [`behaviors_initialize`](../../tu/ailibxbox/behavior.cpp#L1864). The source has 166 default entries across 24 groups. Expanding them across 25 actor types with [`global_custom_behavior_list`](../../tu/ailibxbox/behavior.cpp#L1855) produces 4,200 ordered entries, including repeated IDs and one disabled entry. The overrides here come from the PC/Clang branch. These counts describe storage, not distinct choices in play.
+[`behaviors_initialize`](../../tu/ailibxbox/ai.cpp#L1492) builds one list per group and actor type in [`behaviors_initialize`](../../tu/ailibxbox/behavior.cpp#L1597). The source has 166 default entries across 24 groups. Expanding them across 25 actor types with [`global_custom_behavior_list`](../../tu/ailibxbox/behavior.cpp#L1588) produces 4,200 ordered entries, including repeated IDs and one disabled entry. The overrides here come from the PC/Clang branch. These counts describe storage, not distinct choices in play.
 
-[`construct_child_list_internal`](../../tu/ailibxbox/behavior.cpp#L6713) consumes the next pending override in order. Operation 0 inserts immediately, 2 replaces and consumes a matching default, 3 inserts after the last copied default and 4 waits for the end. An inserted child does not change the last copied default. That lets several overrides follow the same anchor.
+[`construct_child_list_internal`](../../tu/ailibxbox/behavior.cpp#L6445) consumes the next pending override in order. Operation 0 inserts immediately, 2 replaces and consumes a matching default, 3 inserts after the last copied default and 4 waits for the end. An inserted child does not change the last copied default. That lets several overrides follow the same anchor.
 
-- Type 1 inserts formation 192 after obey 4 in [`jackal_root`](../../tu/ailibxbox/behavior.cpp#L1696). Types 20–22 insert eight entries after stunned 194, then four after 8, from [`pureform_root`](../../tu/ailibxbox/behavior.cpp#L1741).
-- Type 9 replaces guard 5 in [`behavior_presearch_children`](../../tu/ailibxbox/behavior.cpp#L16008) with an unsigned `NONE` in [`combatform_presearch`](../../tu/ailibxbox/behavior.cpp#L1717). It retains the sixth position. The signed conversion in [`test_child_entry`](../../tu/ailibxbox/behavior.cpp#L7583) rejects it before dereferencing the header.
-- In [`behavior_root_children`](../../tu/ailibxbox/behavior.cpp#L16497), blind panic 12 occurs twice, with different stimulus indices. Deduplication changes which conditions can trigger it.
+- Type 1 inserts formation 192 after obey 4 in [`jackal_root`](../../tu/ailibxbox/behavior.cpp#L1429). Types 20–22 insert eight entries after stunned 194, then four after 8, from [`pureform_root`](../../tu/ailibxbox/behavior.cpp#L1474).
+- Type 9 replaces guard 5 in [`behavior_presearch_children`](../../tu/ailibxbox/behavior.cpp#L15738) with an unsigned `NONE` in [`combatform_presearch`](../../tu/ailibxbox/behavior.cpp#L1450). It retains the sixth position. The signed conversion in [`test_child_entry`](../../tu/ailibxbox/behavior.cpp#L7315) rejects it before dereferencing the header.
+- In [`behavior_root_children`](../../tu/ailibxbox/behavior.cpp#L16227), blind panic 12 occurs twice, with different stimulus indices. Deduplication changes which conditions can trigger it.
 
 ## Follow one tick
 
 1. [`actors_update`](../../tu/ailibxbox/actors.cpp#L3364) resets and distributes perception timeslices, normally ten or five when throttled. It continues with other passes over actors. A positive behavior mode reaches [`actor_general_update`](../../tu/ailibxbox/actors.cpp#L3193), which sets `general_update`, and a successful general update leads to [`actor_input_update`](../../tu/ailibxbox/actors.cpp#L2245). The budget alone does not cap the number of actors that can receive control.
-2. [`actor_update`](../../tu/ailibxbox/actors.cpp#L3887) checks `general_update`. It updates perception, targeting and related state before clearing control, tidying command scripts with [`cs_actor_update`](../../tu/ailibxbox/cl_engine.cpp#L759) and handling invitations, then calling [`action_selection`](../../tu/ailibxbox/behavior.cpp#L10971). Nonpositive modes or inactive actors also have a separate command-script update path in [`actors_update`](../../tu/ailibxbox/actors.cpp#L3364).
-3. [`generate_style_vector`](../../tu/ailibxbox/behavior.cpp#L8024) checks a command-script style override first. Otherwise it starts with the squad style or all entries and intersects with vehicle or character style where applicable. [`behavior_build_condition_flags`](../../tu/ailibxbox/behavior.cpp#L937) encodes combat status, vehicle role, and both true and false states of searching, suppressed combat, berserking, broken and cover. The header must include the required bits, pass style and lack the current selection stamp.
-4. Selection starts at layer zero. An out-of-range leaf falls back to root 1 or swarm root 142. Groups decide, `-1` backs out and `-2` continues the existing child. For a new child [`behavior_find_layer`](../../tu/ailibxbox/behavior.cpp#L8700) resolves a layer up to 7, then [`behavior_change`](../../tu/ailibxbox/behavior.cpp#L1031) can install it. A primitive finishes selection when its perform callback succeeds or is absent. Failure marks it for this selection and backs up.
+2. [`actor_update`](../../tu/ailibxbox/actors.cpp#L3887) checks `general_update`. It updates perception, targeting and related state before clearing control, tidying command scripts with [`cs_actor_update`](../../tu/ailibxbox/cl_engine.cpp#L759) and handling invitations, then calling [`action_selection`](../../tu/ailibxbox/behavior.cpp#L10703). Nonpositive modes or inactive actors also have a separate command-script update path in [`actors_update`](../../tu/ailibxbox/actors.cpp#L3364).
+3. [`generate_style_vector`](../../tu/ailibxbox/behavior.cpp#L7756) checks a command-script style override first. Otherwise it starts with the squad style or all entries and intersects with vehicle or character style where applicable. [`behavior_build_condition_flags`](../../tu/ailibxbox/behavior.cpp#L670) encodes combat status, vehicle role, and both true and false states of searching, suppressed combat, berserking, broken and cover. The header must include the required bits, pass style and lack the current selection stamp.
+4. Selection starts at layer zero. An out-of-range leaf falls back to root 1 or swarm root 142. Groups decide, `-1` backs out and `-2` continues the existing child. For a new child [`behavior_find_layer`](../../tu/ailibxbox/behavior.cpp#L8432) resolves a layer up to 7, then [`behavior_change`](../../tu/ailibxbox/behavior.cpp#L764) can install it. A primitive finishes selection when its perform callback succeeds or is absent. Failure marks it for this selection and backs up.
 5. The actor clears output and [`behavior_control`](../../tu/ailibxbox/actors.cpp#L3877) calls the selected primitive's optional control function. Swarms branch separately. Other actors apply persistent script state, destination, firing position, movement, look and combat updates before [`actor_unit_control`](../../tu/ailibxbox/actors.cpp#L2419). A selected behavior alone does not prove the unit received that input.
 
 ## Which candidate wins?
 
-The root uses [`behavior_decide_prioritized`](../../tu/ailibxbox/behavior.cpp#L1945). It checks [`behavior_update_running_child`](../../tu/ailibxbox/behavior.cpp#L7530) first. A result of −3 skips the scan and returns no selection. Otherwise a running child restricts the scan to the preceding entries. A positive score can fill an empty result, while displacement of an existing result needs a score above one.
+The root uses [`behavior_decide_prioritized`](../../tu/ailibxbox/behavior.cpp#L1678). It checks [`behavior_update_running_child`](../../tu/ailibxbox/behavior.cpp#L7262) first. A result of −3 skips the scan and returns no selection. Otherwise a running child restricts the scan to the preceding entries. A positive score can fill an empty result, while displacement of an existing result needs a score above one.
 
-[`behavior_decide_internal`](../../tu/ailibxbox/behavior.cpp#L1898) stops at the running child, skips noninterrupting candidates while one runs, retains the earlier candidate on ties and stops on the first improvement above one. Only the winning setup callback runs. This makes list order observable even when a later entry could produce a higher score.
+[`behavior_decide_internal`](../../tu/ailibxbox/behavior.cpp#L1631) stops at the running child, skips noninterrupting candidates while one runs, retains the earlier candidate on ties and stops on the first improvement above one. Only the winning setup callback runs. This makes list order observable even when a later entry could produce a higher score.
 
-[`test_child_entry`](../../tu/ailibxbox/behavior.cpp#L7583) applies four entry tests after the header filters.
+[`test_child_entry`](../../tu/ailibxbox/behavior.cpp#L7315) applies four entry tests after the header filters.
 
 | Type | Requirement |
 | --- | --- |
@@ -51,7 +51,7 @@ The root uses [`behavior_decide_prioritized`](../../tu/ailibxbox/behavior.cpp#L1
 | 2 | Current game time equals the state start tick |
 | 3 | The actor has the specified stimulus bit |
 
-An accepted impulse must return an in-range ID that passes another stamp, condition and style check. Its score is 3. Other candidates call their desire callback if present. For any passing test with an index in 0–13, the time is written at [`behavior_check_timer`](../../tu/ailibxbox/behavior.cpp#L7637), even if that candidate does not win.
+An accepted impulse must return an in-range ID that passes another stamp, condition and style check. Its score is 3. Other candidates call their desire callback if present. For any passing test with an index in 0–13, the time is written at [`behavior_check_timer`](../../tu/ailibxbox/behavior.cpp#L7369), even if that candidate does not win.
 
 ## Evidence limits
 

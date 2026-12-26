@@ -130,7 +130,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::get_progress(s_life_cyc
                 const c_map_variant *map_variant = parameters->m_parameters.map_variant.get();
                 const s_network_session_parameter_map *lobby = parameters->m_parameters.map.get();
                 progress_out->lobby_type = lobby->map_id;
-                progress_out->game_engine_index = game_variant->game_engine_index;
+                progress_out->game_engine_index = game_variant->m_game_engine_index;
                 prepare_map_ustrnzcpy((wchar *)progress_out->game_variant_name, (const wchar *)game_variant->get_name(), 32);
                 prepare_map_ustrnzcpy((wchar *)progress_out->map_variant_name, (const wchar *)map_variant->m_metadata.display_name, 32);
             }

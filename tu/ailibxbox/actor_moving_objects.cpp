@@ -91,7 +91,7 @@ static __forceinline void actor_moving_objects_clear_obstacle(actor_datum *actor
 bool actor_moving_handle_object_hint(long actor_index, long object_index, const short *obstacle_flags, real_vector3d *desired_facing_vector, real_vector3d *desired_throttle)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
+    character_movement_properties *movement = character_definition_movement_properties_get(actor->character_definition_index);
     bool handled = false;
     bool can_jump = false;
     float minimum_alignment = 0.5f;

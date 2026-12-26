@@ -141,7 +141,7 @@ bool c_render_globals::m_weather_occlusion_available;
 
 void combine_projection_and_view_matrix(const real_matrix4x3 *world_to_view, const float (* const projection_matrix)[4], float * const result)
 {
-    const float *view_elements = &world_to_view->rotation.m[0][0];
+    const float *view_elements = &world_to_view->matrix3x3.n[0][0];
     const float *projection_elements = &projection_matrix[0][0];
     float scale = 1.0f;
     int output_index = 0;

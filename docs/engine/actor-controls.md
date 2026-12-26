@@ -12,7 +12,7 @@ When an AI unit moves on one machine and stalls on another, distinguish the unit
 
 ## Which unit owns the channel?
 
-For component 14 of a unit update, follow the producer [`handle_object_update`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2043), [write_component_header](../../tu/networkinglibxbox/simulation_game_units.cpp#L1661), [read_integer](../../tu/networkinglibxbox/simulation_game_units.cpp#L1773) and [`simulation_game_units_set_predicted_controller`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2531).
+For component 14 of a unit update, follow the producer [`handle_object_update`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2047), [write_component_header](../../tu/networkinglibxbox/simulation_game_units.cpp#L1665), [read_integer](../../tu/networkinglibxbox/simulation_game_units.cpp#L1777) and [`simulation_game_units_set_predicted_controller`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2535).
 
 | Field in the update | Packet label | Bits when present | Destination on the receiving unit |
 | --- | --- | ---: | --- |
@@ -22,7 +22,7 @@ For component 14 of a unit update, follow the producer [`handle_object_update`](
 | `controlling_simulation_actor_fire_team_index` | controlling-actor-fire-team-index | 5 | `predicted_simulation_actor_fire_team_index` |
 | `controlling_simulation_actor_starting_location_index` | controlling-actor-starting-location-index | 5 | `predicted_simulation_actor_starting_location_index` |
 
-Each value has a presence bit. The producer guards against simultaneous player and actor indices and the decoder also checks exclusivity. The change comparison at [`controlling_player_absolute_index`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2069) checks every field but the fire team. A new fire team alone cannot trigger that block, although the block copies all five when it runs.
+Each value has a presence bit. The producer guards against simultaneous player and actor indices and the decoder also checks exclusivity. The change comparison at [`controlling_player_absolute_index`](../../tu/networkinglibxbox/simulation_game_units.cpp#L2073) checks every field but the fire team. A new fire team alone cannot trigger that block, although the block copies all five when it runs.
 
 [`unit_update_predicted_controller`](../../tu/objectslibxbox/units.cpp#L2652) compares the stored simulation actor slot with `predicted_simulation_actor_index`. If they differ it requests deletion of the old controller, then [`units_simulation_request_actor_create`](../../tu/objectslibxbox/units.cpp#L2639) requires no player and a free target slot. A pending identifier and a locally bound slot are distinct observations.
 

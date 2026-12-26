@@ -694,7 +694,7 @@ extern "C" bool point_ref_get_position_and_orientation(long point_ref, real_poin
             TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((point_ref >> 16) & 0xffff)->point_data, point_ref & 0xffff, cs_point);
         ::ai_point_get_position(&point->position, position);
         vector3d_from_euler_angles2d(forward, &point->facing);
-        ai_reference_frame_transform_vector(point->position.location[0], forward, forward);
+        ai_reference_frame_transform_vector(point->position.m_reference_frame, forward, forward);
         generate_up_vector3d(forward, up);
         result = true;
     }
@@ -1026,7 +1026,7 @@ float actor_can_fill_role(long actor_index, long thread_index, short priority, c
         }
       }
       if (!found) {
-        character_voice_properties *voice = cl_engine_character_voice_properties_get(actor->character_index);
+        character_voice_properties *voice = cl_engine_character_voice_properties_get(actor->character_definition_index);
         if (voice && voice->voices.count() > 0) {
           for (short line_index = 0; line_index < role_line->variants.count(); line_index++) {
             const mission_dialogue_variant *entry = &role_line->variants.begin()[line_index];
@@ -1064,7 +1064,7 @@ float actor_can_fill_role(long actor_index, long thread_index, short priority, c
     result = dialogue_player_weighting(actor->unit_index) + 0.1f;
     short value = 0;
     character_general_properties *general = cl_engine_character_general_properties_get(datum_get<actor_datum>(tls_actor_data(),
-        actor_index)->character_index);
+        actor_index)->character_definition_index);
     if (general)
       value = general->rank;
     if (value > 0 && designated)
@@ -1233,7 +1233,7 @@ bool cs_cast(long thread_index, long ai_index, bool mandatory, short priority, l
                             s_unit_speech *unit_dialogue = (s_unit_speech *)((char *)unit + unit->unit.speech_storage_offset);
                             short variant = set->voice_index[role_index];
                             if (unit_dialogue->designator != set->variants[role_index] && set->variants[role_index] != 0 && variant != -1) {
-                                character_voice_properties *voice = cl_engine_character_voice_properties_get(actor->character_index);
+                                character_voice_properties *voice = cl_engine_character_voice_properties_get(actor->character_definition_index);
                                 if (variant >= 0 && variant < voice->voices.count()) {
                                     s_character_voice *element = &voice->voices.begin()[variant];
                                     cl_engine_unit_dialogue_set(actor->unit_index, element->dialogue_reference.index, set->variants[role_index]);

@@ -490,8 +490,8 @@ void game_results_notify_player_indices_changed()
             if (player) {
                 for (long old_player_index = 0; old_player_index < 16; ++old_player_index) {
                     if (game_results->players[old_player_index].exists &&
-                        memcmp(player->player_identifier.data,
-                game_results->players[old_player_index].identifier, sizeof(player->player_identifier.data)) == 0)
+                        memcmp(player->player_identifier.identifier,
+                game_results->players[old_player_index].identifier, sizeof(player->player_identifier.identifier)) == 0)
                     {
                         if (new_player_indices[old_player_index] == NONE) {
                             new_player_indices[old_player_index] = player_index;
@@ -510,7 +510,7 @@ void game_results_notify_player_indices_changed()
             if (player) {
                 if (old_player_index == NONE) {
                     game_results->players[player_index].exists = true;
-                    memcpy(game_results->players[player_index].identifier, player->player_identifier.data, sizeof(player->player_identifier.data));
+                    memcpy(game_results->players[player_index].identifier, player->player_identifier.identifier, sizeof(player->player_identifier.identifier));
                     game_results->players[player_index].configuration = player->configuration;
                     game_results->players[player_index].standing = NONE;
                     game_results->players[player_index].machine_index = NONE;
@@ -778,7 +778,7 @@ void game_results_notify_machine_left_gracefully(const s_machine_identifier *ide
         return;
     for (unsigned long i = 0; i < 16; i++) {
         s_entry *entry = &g_current_game_results.entries[i];
-        if (entry->valid != 0 && memcmp(entry->key, identifier->data, sizeof(identifier->data)) == 0) {
+        if (entry->valid != 0 && memcmp(entry->key, identifier->identifier, sizeof(identifier->identifier)) == 0) {
             entry->excluded = 1;
             return;
         }
@@ -790,7 +790,7 @@ long c_game_results::get_machine_index(const s_machine_identifier *machine_ident
     long result = -1;
     for (unsigned long i = 0; i < 16 && result == -1; i++) {
         const s_entry *entry = &this->entries[i];
-        if (entry->valid != 0 && memcmp(entry->key, machine_identifier->data, sizeof(machine_identifier->data)) == 0)
+        if (entry->valid != 0 && memcmp(entry->key, machine_identifier->identifier, sizeof(machine_identifier->identifier)) == 0)
             result = i;
     }
     return result;
@@ -937,8 +937,8 @@ extern "C" void game_results_respond_to_single_achievement_update(long game_resu
             if (index >= 0 && (unsigned long)index < 16) {
                 game_player_options *options_player = &tls_game_globals()->options.players[index];
                 if (options_player->valid && options_player->controller_index >= 0 && options_player->controller_index < k_number_of_controllers) {
-                    if (memcmp(options_player->machine_identifier.data,
-                        &g_transport_security_globals.local_unique_identifier, sizeof(options_player->machine_identifier.data)) == 0)
+                    if (memcmp(options_player->machine_identifier.identifier,
+                        &g_transport_security_globals.local_unique_identifier, sizeof(options_player->machine_identifier.identifier)) == 0)
                         game_grant_achievement_to_local_player((e_controller_index)options_player->controller_index, achievement, false);
                 }
             }
@@ -1193,7 +1193,7 @@ extern "C" void game_grant_achievement_to_player(short player_index, e_achieveme
         return;
     unsigned short player = (unsigned short)player_index;
     player_datum *players = &((player_datum *)player_data->data)[player];
-    long index = game_options_get_game_options_player_index_from_player_identifier(players->player_identifier.data, players->machine_identifier.data);
+    long index = game_options_get_game_options_player_index_from_player_identifier(players->player_identifier.identifier, players->machine_identifier.identifier);
     if ((unsigned long)index > 15)
         return;
     if (!game_conditions_allow_achievement(index, achievement))
@@ -1522,9 +1522,9 @@ void game_results_initialize_for_new_map()
                 // match: 0x254eb8: aligned identifier copy requires four halfword loads.
                 memcpy(player->identifier, (const unsigned short *)&options_player->player_identifier, sizeof(player->identifier));
                 memcpy(&player->configuration, &options_player->configuration_data, sizeof(player->configuration));
-                player->machine_index = (signed char)game_results->get_machine_index((const s_machine_identifier *)options_player->machine_identifier.data);
+                player->machine_index = (signed char)game_results->get_machine_index((const s_machine_identifier *)options_player->machine_identifier.identifier);
                 if (player->machine_index == NONE)
-                    player->machine_index = (signed char)game_results->add_machine((const s_machine_identifier *)options_player->machine_identifier.data);
+                    player->machine_index = (signed char)game_results->add_machine((const s_machine_identifier *)options_player->machine_identifier.identifier);
             }
         }
         game_results->teams_enabled = game_results->game_variant.has_teams();
@@ -2118,7 +2118,7 @@ void game_results_update()
             s_entry *entry = &results->entries[machine_index];
             if (entry->valid)
             {
-                if (memcmp(local_machine_identifier->data, entry->identifier.data, sizeof(entry->identifier.data)) == 0)
+                if (memcmp(local_machine_identifier->identifier, entry->identifier.identifier, sizeof(entry->identifier.identifier)) == 0)
                 {
                     entry->host = true;
                     entry->joined = true;

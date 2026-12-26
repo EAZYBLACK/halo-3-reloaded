@@ -80,7 +80,7 @@ enum e_deceleration_obstacle_results;
 long actor_ground_path_step_movement(long actor_index, const real_vector3d *movement_vector, float distance)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    character_movement_properties *props = character_definition_movement_properties_get(actor->character_index);
+    character_movement_properties *props = character_definition_movement_properties_get(actor->character_definition_index);
     float default_speed = 0.2f;
     float limit;
     long result;
@@ -118,7 +118,7 @@ long actor_ground_path_step_movement(long actor_index, const real_vector3d *move
         if (!advanced && !indices_equal && (unsigned short)leg->type == 0xffff) {
             s_object_header *header = object_header_get(actor->unit_index);
             unit_datum *object = (unit_datum *)header->datum;
-            short field_offset = object->unit.motor_offset;
+            short field_offset = object->unit.motor_state_offset;
             if (*(long *)((char *)object + field_offset) == 0) {
                 real_vector3d path_vector;
                 real_vector3d actor_vector;
@@ -211,7 +211,7 @@ float actor_ground_throttle_control(long actor_index, bool variable_up, const re
     obstacles obstacle_list;
 
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    character_movement_properties *movement = (character_movement_properties *)character_definition_movement_properties_get(actor->character_index);
+    character_movement_properties *movement = (character_movement_properties *)character_definition_movement_properties_get(actor->character_definition_index);
     float attenuation = 1.0f;
     if (!variable_up)
     {
@@ -254,7 +254,7 @@ float actor_ground_throttle_control(long actor_index, bool variable_up, const re
             }
         }
         stop_distance = k_actor_ground_half;
-        long tag = actor->character_index;
+        long tag = actor->character_definition_index;
         float *params = 0;
         while (tag != -1) {
             character_definition *definition = TAG_GET('char', character_definition, tag);
@@ -405,7 +405,7 @@ e_movement_result actor_move_calculate_ground_movement(
 {
     actor_datum *actor = actor_ground_calc_actor_get(actor_index);
     character_movement_properties *movement_props =
-        (character_movement_properties *)character_definition_movement_properties_get(actor->character_index);
+        (character_movement_properties *)character_definition_movement_properties_get(actor->character_definition_index);
     actor_path *movement = &actor->path;
     e_movement_result result;
     bool on_final_step = false;
@@ -491,7 +491,7 @@ e_movement_result actor_move_calculate_ground_movement(
             handled = true;
         }
         if (!handled && current_step->type == -1 && motor_program == _motor_program_biped_perch) {
-            character_general_properties *general_props = character_definition_general_properties_get(actor->character_index);
+            character_general_properties *general_props = character_definition_general_properties_get(actor->character_definition_index);
             if (!TEST_BIT(movement_props->flags, _character_movement_has_flying_mode) && (general_props == 0 || !TEST_BIT(general_props->flags, _character_general_flying_bit))) {
                 actor_exit_posture(actor_index);
             } else {
@@ -579,7 +579,7 @@ e_movement_result actor_move_calculate_ground_movement(
             actor->flags &= ~(1 << _actor_control_free_facing_vector_bit);
         } else {
             s_object_header *header = object_header_get(actor->unit_index);
-            if (header->object_type == _object_type_biped && ((biped_datum *)header->datum)->biped.physics.m_mode == c_character_physics_component::_mode_posture) {
+            if (header->type == _object_type_biped && ((biped_datum *)header->datum)->biped.physics.m_mode == c_character_physics_component::_mode_posture) {
                 actor->flags &= ~(1 << _actor_control_moving_bit);
                 actor->flags &= ~(1 << _actor_control_free_facing_vector_bit);
                 result = _movement_failed;

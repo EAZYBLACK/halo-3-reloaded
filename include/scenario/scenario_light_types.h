@@ -37,7 +37,7 @@ struct scenario_object_palette_entry
 {
     s_tag_reference reference;
     // Sandbox menus use the palette entry string identifier at +0x10.
-    union { long display_name; long category; };
+    long display_name;
     long maximum_instances_allowed;
     float price_per_instance;
     char spare_after_price[20];

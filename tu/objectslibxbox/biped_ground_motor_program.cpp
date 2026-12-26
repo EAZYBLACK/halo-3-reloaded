@@ -116,7 +116,7 @@ static __forceinline biped_datum *biped_ground_unit_get(long object_index)
 
 static __forceinline c_biped_ground_state *biped_ground_state_get(biped_datum *unit)
 {
-    return (c_biped_ground_state *)((char *)unit + unit->unit.motor_offset);
+    return (c_biped_ground_state *)((char *)unit + unit->unit.motor_state_offset);
 }
 
 // @address 0x398048 ?biped_ground_default_event@@YA_NJPAVc_motor_task@@W4e_motor_event@@@Z
@@ -127,7 +127,7 @@ bool biped_ground_default_event(long biped_index, c_motor_task *motor_task, e_mo
     c_biped_ground_state *state = biped_ground_state_get(unit);
     if (event_type == _motor_event_started_animation && state->snap_facing)
     {
-        biped_set_forward_vector(biped_index, &unit->unit.facing_vector);
+        biped_set_forward_vector(biped_index, &unit->unit.desired_facing_vector);
         result = true;
     }
     return result;
@@ -192,7 +192,7 @@ static __forceinline void *biped_ground_block_get(long index, const short *offse
 static __forceinline long biped_ground_motor_program_get(long index)
 {
     biped_datum *object = biped_ground_unit_get(index);
-    c_biped_ground_state *state = (c_biped_ground_state *)biped_ground_block_get(index, &object->unit.motor_offset);
+    c_biped_ground_state *state = (c_biped_ground_state *)biped_ground_block_get(index, &object->unit.motor_state_offset);
     return state->motor.m_program_type;
 }
 
@@ -203,7 +203,7 @@ e_motor_result biped_ground_takeoff_submit(long unit_index, const c_motor_reques
     if (motor_request->m_takeoff.immediate)
     {
         biped_datum *biped = biped_ground_unit_get(unit_index);
-        c_motor_program_state *state = (c_motor_program_state *)biped_ground_block_get(unit_index, &biped->unit.motor_offset);
+        c_motor_program_state *state = (c_motor_program_state *)biped_ground_block_get(unit_index, &biped->unit.motor_state_offset);
         if (state->set_program(unit_index, _motor_program_biped_flying))
             result = _motor_immediate;
     }
@@ -390,7 +390,7 @@ bool transient_posture_task_update(long biped_index, c_motor_task *task)
     if (biped_ground_motor_program_get(biped_index) == _motor_program_biped_ground)
     {
         biped_datum *biped = biped_ground_unit_get(biped_index);
-        c_biped_ground_state *state = (c_biped_ground_state *)biped_ground_block_get(biped_index, &biped->unit.motor_offset);
+        c_biped_ground_state *state = (c_biped_ground_state *)biped_ground_block_get(biped_index, &biped->unit.motor_state_offset);
         if (state->flags & 1)
         {
             s_action_state *manager = (s_action_state *)biped_ground_block_get(biped_index, &biped->unit.action_offset);
@@ -478,7 +478,7 @@ bool hoist_task_update(long biped_index, c_motor_task *task)
     if (biped_ground_motor_program_get(biped_index) == _motor_program_biped_ground)
     {
         biped_datum *biped = biped_ground_unit_get(biped_index);
-        c_biped_ground_state *state = (c_biped_ground_state *)biped_ground_block_get(biped_index, &biped->unit.motor_offset);
+        c_biped_ground_state *state = (c_biped_ground_state *)biped_ground_block_get(biped_index, &biped->unit.motor_state_offset);
         if (state->flags & 1)
         {
             real_vector3d velocity = state->sentinel_offset;
@@ -969,7 +969,7 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
                     if (normalize2d(&biped->object.forward.xy) == 0.0f)
                         biped->object.forward = *global_forward3d;
                 }
-                real_vector3d facing_vector = biped->unit.facing_vector;
+                real_vector3d facing_vector = biped->unit.desired_facing_vector;
                 facing_vector.k = 0.0f;
                 if (normalize2d(&facing_vector.xy) == 0.0f)
                     facing_vector = biped->object.forward;
@@ -1040,7 +1040,7 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
                     if (biped->unit.player_index == -1)
                     {
                         float minimum_throttle = MAX(definition->pivot_throttle_scale, 0.1f);
-                        float throttle_alignment = dot_product2d(&biped->unit.facing_vector.xy, &new_facing_vector.xy);
+                        float throttle_alignment = dot_product2d(&biped->unit.desired_facing_vector.xy, &new_facing_vector.xy);
                         float maximum_throttle = PIN(throttle_alignment + 0.1f, minimum_throttle, k_biped_ground_maximum_throttle);
                         float throttle_magnitude = square_root(magnitude_squared3d(&biped->unit.animation_throttle));
                         if (maximum_throttle < throttle_magnitude)
@@ -1097,7 +1097,7 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
                                 (biped->unit.throttle.i * biped->unit.throttle.i +
                                 biped->unit.throttle.j * biped->unit.throttle.j)) > 0.001f)
                         {
-                            biped_set_forward_vector(biped_index, &biped_ground_unit_get(biped_index)->unit.facing_vector);
+                            biped_set_forward_vector(biped_index, &biped_ground_unit_get(biped_index)->unit.desired_facing_vector);
                         }
                         else
                         {
@@ -1109,7 +1109,7 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
                     {
                         real_vector2d desired_facing;
                         real_vector2d current_facing;
-                        biped_ground_set_real_vector2d(&desired_facing, biped->unit.facing_vector.i, biped->unit.facing_vector.j);
+                        biped_ground_set_real_vector2d(&desired_facing, biped->unit.desired_facing_vector.i, biped->unit.desired_facing_vector.j);
                         biped_ground_set_real_vector2d(&current_facing, biped->object.forward.i, biped->object.forward.j);
                         normalize2d(&desired_facing);
                         normalize2d(&current_facing);
@@ -1143,7 +1143,7 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
 bool biped_ground_activate(long biped_index)
 {
     biped_datum *biped = biped_ground_unit_get(biped_index);
-    c_biped_ground_state *state = (c_biped_ground_state *)biped_ground_block_get(biped_index, &biped->unit.motor_offset);
+    c_biped_ground_state *state = (c_biped_ground_state *)biped_ground_block_get(biped_index, &biped->unit.motor_state_offset);
     state->flags = 0;
     state->motor.generic_flags = 0;
     state->slipping_ticks = 0;
@@ -1238,7 +1238,7 @@ static const float k_biped_ground_landing_absorbtion = 0.5f;
 void biped_landing_animation(long biped_index, s_animation_control_data *animation_control_data)
 {
     biped_datum *biped = biped_ground_unit_get(biped_index);
-    c_biped_ground_state *motor_state = (c_biped_ground_state *)biped_ground_block_get(biped_index, &biped->unit.motor_offset);
+    c_biped_ground_state *motor_state = (c_biped_ground_state *)biped_ground_block_get(biped_index, &biped->unit.motor_state_offset);
     biped->biped.landing_recovery_offset = 0.0f;
     e_effect_type effect_type = (unsigned short)motor_state->landing == _biped_landing_hard ? _material_effect_biped_jump_land_hard : _material_effect_biped_jump_land;
 

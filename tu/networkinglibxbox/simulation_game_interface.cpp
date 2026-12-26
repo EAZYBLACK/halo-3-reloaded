@@ -272,7 +272,7 @@ void simulation_game_build_predicted_weapon(long unit_index, const s_aim_assist_
             unit_datum *parent =
                 (unit_datum *)object_get_and_verify_type(
                     parent_index, (unsigned long)-1);
-            if (((1 << parent->object.object_type) & _object_mask_unit) != 0 && parent->unit.weapon_control_unit_index == unit_index)
+            if (((1 << parent->object.type) & _object_mask_unit) != 0 && parent->unit.weapon_control_unit_index == unit_index)
             {
                 weapon_indices[0] = unit_inventory_get_weapon_or_none(parent_index, parent->unit.current_weapon_index);
                 weapon_indices[1] = unit_inventory_get_weapon_or_none(parent_index, parent->unit.secondary_weapon_index);
@@ -354,7 +354,7 @@ extern "C" void get_ultimate_parent_weapon_control_weapon_indicies(unsigned int 
   }
   do {
     candidate_datum = (unit_datum *)object_headers[datum_index_to_absolute_index(current_object_index)].datum;
-    if (((int)((1 << ((int)candidate_datum->object.object_type) & _object_mask_unit)) != 0) &&
+    if (((int)((1 << ((int)candidate_datum->object.type) & _object_mask_unit)) != 0) &&
        ((unsigned int)candidate_datum->unit.weapon_control_unit_index != 0xffffffff)) {
       unsigned __int64 link = (unsigned int)candidate_datum->unit.weapon_control_unit_index;
       current_object_index = -1;
@@ -597,7 +597,7 @@ bool simulation_game_build_player_prediction(long player_index, struct s_player_
         flags = unit->unit.control_context_identifier;
         if (unit->object.parent_object_index != -1) {
             unit_datum *parent = u_networkinglibxbox_simulation_game_interface_object_get_and_verify_type(unit->object.parent_object_index, ~0UL);
-            if (((1 << parent->object.object_type) & _object_mask_unit)
+            if (((1 << parent->object.type) & _object_mask_unit)
                 && player->unit_index == parent->unit.motion_control_unit_index) object_index = unit->object.parent_object_index;
         } else {
             if (!game_engine_is_player_in_edit_mode(player_index, &edit_object_index, 0) || edit_object_index == -1 ||
@@ -646,7 +646,7 @@ void simulation_game_process_player_prediction(long player_index, const s_player
             bool valid = false;
             if (game_engine_is_player_in_edit_mode(player_index, 0, 0))
                 valid = true;
-            else if ((1 << object->object.object_type) & _object_mask_unit)
+            else if ((1 << object->object.type) & _object_mask_unit)
             {
                 if (object->unit.player_index == player_index && !(bool)((object->object.damage_flags >> _object_dead_bit) & 1))
                     valid = true;
@@ -657,7 +657,7 @@ void simulation_game_process_player_prediction(long player_index, const s_player
                         valid = true;
                 }
             }
-            if (((1 << object->object.object_type) & _object_mask_unit) && action_executing(object_index, _action_melee_player) &&
+            if (((1 << object->object.type) & _object_mask_unit) && action_executing(object_index, _action_melee_player) &&
                 !u_networkinglibxbox_simulation_game_interface_unit_control_get(object)->morph_propagate)
                 valid = false;
             long player_unit = u_networkinglibxbox_simulation_game_interface_player_get(player_index)->unit_index;

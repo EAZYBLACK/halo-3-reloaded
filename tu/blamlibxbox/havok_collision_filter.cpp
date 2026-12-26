@@ -448,7 +448,7 @@ inline bool group_filter_is_phantom_shape_a_versus_phantom_b_collision(const phy
   if(b_index!=-1) {
    int type=((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(
        ((c_havok_component *)g_havok_component_data->data
-           + datum_index_to_absolute_index(b_index))->get_object_index())].object_type;
+           + datum_index_to_absolute_index(b_index))->get_object_index())].type;
    if(((1<<type)&_object_mask_physically_simulated)==0) {
     long a_index=::havok_entity_get_havok_component_index(phys_get_world_object(collidable_a));
     if(a_index!=-1) {

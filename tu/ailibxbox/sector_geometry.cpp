@@ -364,8 +364,8 @@ extern "C" c_sector_ref sector_from_point(
                 }
                 else if (ai_reference_frame_inverse_transform_point(reference_frame, &collision->point, &position_ref->m_point))
                 {
-                    position_ref->location[0] = reference_frame;
-                    position_ref->location[1] = (short)collision->structure_bsp_index;
+                    position_ref->m_reference_frame = reference_frame;
+                    position_ref->m_bsp_index = (short)collision->structure_bsp_index;
                 }
                 else
                 {
@@ -385,8 +385,8 @@ extern "C" c_sector_ref sector_from_point(
 static __forceinline real_point2d *project_point2d(const real_point3d *point, short projection, bool sign, real_point2d *result)
 {
     set_real_point2d(result,
-        point->coordinates[global_projection3d_mappings[projection][sign][0]],
-        point->coordinates[global_projection3d_mappings[projection][sign][1]]);
+        point->n[global_projection3d_mappings[projection][sign][0]],
+        point->n[global_projection3d_mappings[projection][sign][1]]);
     return result;
 }
 

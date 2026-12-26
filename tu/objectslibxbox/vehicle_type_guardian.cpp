@@ -50,13 +50,13 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
             float maximum_angular_velocity = 6.36f * k_pi;
             float maximum_angular_acceleration = 2.0f * k_pi;
             real_matrix3x3 rotation;
-            rotation.forward = vehicle->unit.facing_vector;
+            rotation.forward = vehicle->unit.desired_facing_vector;
             rotation.forward.k = 0.0f;
             normalize3d_with_default(&rotation.forward, global_forward3d);
             rotation.up = *global_up3d;
             cross_product3d(&rotation.up, &rotation.forward, &rotation.left);
             real_matrix3x3 inverse_rotation, relative_rotation;
-            matrix3x3_transpose(&instance->world_matrix.rotation, &inverse_rotation);
+            matrix3x3_transpose(&instance->world_matrix.matrix3x3, &inverse_rotation);
             matrix3x3_multiply(&rotation, &inverse_rotation, &relative_rotation);
             real_quaternion quaternion;
             matrix3x3_rotation_to_quaternion(&relative_rotation, &quaternion);

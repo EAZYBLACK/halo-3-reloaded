@@ -124,7 +124,7 @@ extern "C" void render_object_get_object_values(long object_index, s_render_obje
     _object_definition *definition = TAG_GET('obje', _object_definition, object->definition_index);
     if (info->render_info == 0)
         return;
-    if (((1 << header->object_type) & _object_mask_unit) != 0)
+    if (((1 << header->type) & _object_mask_unit) != 0)
     {
         info->render_info->active_camo_amount = (unsigned char)(
             PIN(((unit_datum *)object)->unit.active_camouflage, k_visibility_zero, k_visibility_one) * 255.0f);
@@ -321,7 +321,7 @@ extern "C" bool visibility_render_objects_get_model_info(long object_index, floa
         long absolute_object_index = datum_index_to_absolute_index(object_index);
         short instance_index = -1;
         object_header_datum *header = object_header_get(object_index);
-        if (header->object_type == _object_type_scenery)
+        if (header->type == _object_type_scenery)
             instance_index = (short)((_scenery_datum *)header->datum)->lightmap_object_index;
         info->lightmap_object_index = instance_index;
         real_matrix4x3 *node_matrices;

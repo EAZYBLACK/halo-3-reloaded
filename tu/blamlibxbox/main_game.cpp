@@ -429,9 +429,9 @@ void main_menu_build_game_options(game_options *options)
             *player = options->players[0];
             player->user_index = (short)player_index;
             player->controller_index = player_index;
-            player->player_identifier.data[0] = (unsigned char)player_index;
+            player->player_identifier.identifier[0] = (unsigned char)player_index;
             if (options->game_mode == _game_mode_multiplayer)
-                player->configuration_data.host.team = player_index;
+                player->configuration_data.host.team_index = player_index;
         }
     }
 }

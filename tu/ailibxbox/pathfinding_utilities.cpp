@@ -49,7 +49,7 @@ static __forceinline object_datum *pathfinding_object_get(long object_index, uns
 }
 static __forceinline e_object_type pathfinding_object_get_type(long object_index)
 {
-    return (e_object_type)object_header_get(object_index)->object_type;
+    return (e_object_type)object_header_get(object_index)->type;
 }
 static __forceinline c_character_physics_component::e_mode biped_get_movement_type(long biped_index)
 {

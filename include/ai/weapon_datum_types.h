@@ -173,7 +173,7 @@ struct weapon_datum
     unsigned char barrel_spin;
     signed char tracked_model_target_index;
     // PC port: predicted_delay_timer holds multi-tick counts (>1); bool triggers Clang !range !{0, 2} truncation on even ticks.
-    union { unsigned char predicted; unsigned char predicted_delay_timer; };
+    unsigned char predicted_delay_timer;
     union { unsigned short state_value; short state; };
     short state_timer;
     short weapon_disabled_by_reload_timer;
@@ -210,7 +210,7 @@ typedef char weapon_age_offset[(offsetof(weapon_datum, age) == 0x190) ? 1 : -1];
 typedef char weapon_overcharged_offset[(offsetof(weapon_datum, overcharged) == 0x198) ? 1 : -1];
 typedef char weapon_magazine_original_time_offset[(offsetof(weapon_magazine, original_time) == 4) ? 1 : -1];
 typedef char weapon_tracked_model_target_offset[(offsetof(weapon_datum, tracked_model_target_index) == 0x17e) ? 1 : -1];
-typedef char weapon_predicted_offset[(offsetof(weapon_datum, predicted) == 0x17f) ? 1 : -1];
+typedef char weapon_predicted_delay_timer_offset[(offsetof(weapon_datum, predicted_delay_timer) == 0x17f) ? 1 : -1];
 typedef char weapon_magazines_offset[(offsetof(weapon_datum, magazines) == 0x234) ? 1 : -1];
 
 typedef char weapon_barrel_size[(sizeof(weapon_barrel) == 0x34) ? 1 : -1];

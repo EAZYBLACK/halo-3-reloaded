@@ -70,17 +70,17 @@ const s_model_skinning_matrix *g_last_skinning_matrix_address;
 
 void real_matrix4x3_to_s_model_skinning_matrix(s_model_skinning_matrix *skinning_matrix, const real_matrix4x3 *matrix)
 {
-    skinning_matrix->rows[0][0] = matrix->scale * matrix->rotation.forward.i;
-    skinning_matrix->rows[0][1] = matrix->scale * matrix->rotation.left.i;
-    skinning_matrix->rows[0][2] = matrix->scale * matrix->rotation.up.i;
+    skinning_matrix->rows[0][0] = matrix->scale * matrix->matrix3x3.forward.i;
+    skinning_matrix->rows[0][1] = matrix->scale * matrix->matrix3x3.left.i;
+    skinning_matrix->rows[0][2] = matrix->scale * matrix->matrix3x3.up.i;
     skinning_matrix->rows[0][3] = matrix->position.x;
-    skinning_matrix->rows[1][0] = matrix->scale * matrix->rotation.forward.j;
-    skinning_matrix->rows[1][1] = matrix->scale * matrix->rotation.left.j;
-    skinning_matrix->rows[1][2] = matrix->scale * matrix->rotation.up.j;
+    skinning_matrix->rows[1][0] = matrix->scale * matrix->matrix3x3.forward.j;
+    skinning_matrix->rows[1][1] = matrix->scale * matrix->matrix3x3.left.j;
+    skinning_matrix->rows[1][2] = matrix->scale * matrix->matrix3x3.up.j;
     skinning_matrix->rows[1][3] = matrix->position.y;
-    skinning_matrix->rows[2][0] = matrix->scale * matrix->rotation.forward.k;
-    skinning_matrix->rows[2][1] = matrix->scale * matrix->rotation.left.k;
-    skinning_matrix->rows[2][2] = matrix->scale * matrix->rotation.up.k;
+    skinning_matrix->rows[2][0] = matrix->scale * matrix->matrix3x3.forward.k;
+    skinning_matrix->rows[2][1] = matrix->scale * matrix->matrix3x3.left.k;
+    skinning_matrix->rows[2][2] = matrix->scale * matrix->matrix3x3.up.k;
     skinning_matrix->rows[2][3] = matrix->position.z;
 }
 
@@ -249,7 +249,7 @@ void c_decal::render() const
 {
     const c_decal_definition *definition = render_mesh_decal_get_definition(this);
     const c_decal_system *system = render_mesh_decal_get_parent_system(this);
-    long pass = definition->pass;
+    long pass = definition->m_pass;
     BOOL enabled = TRUE;
     c_rasterizer::get_device()->SetVertexShaderConstantB(2, &enabled, 1);
     x_currently_submitting_decal = this;

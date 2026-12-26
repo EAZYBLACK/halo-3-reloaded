@@ -39,7 +39,7 @@ static __forceinline void *object_try_and_get_and_verify_type_inline(datum_index
         if (absolute_index < data->count) {
             s_object_header *header = (s_object_header *)(data->data + data->size * absolute_index);
             short identifier = header->identifier;
-            if (identifier != 0 && identifier == (object_index >> 16) && ((1 << header->object_type) & type_mask) != 0)
+            if (identifier != 0 && identifier == (object_index >> 16) && ((1 << header->type) & type_mask) != 0)
                 result = header->datum;
         }
     }

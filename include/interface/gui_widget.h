@@ -230,10 +230,7 @@ protected:
         FLAG(_responds_to_controller2_bit) | FLAG(_responds_to_controller3_bit))); }
 
 public:
-    union {
-        e_gui_widget_type m_type;                   // (after 4B vfptr + 4B 8-byte alignment pad)
-        e_gui_widget_type type;
-    };
+    e_gui_widget_type m_type;                   // (after 4B vfptr + 4B 8-byte alignment pad)
     bool m_visible;
     bool m_enabled;
     bool m_needs_disposal;
@@ -242,10 +239,7 @@ public:
     c_robust_pointer<c_gui_widget> m_children;
     c_robust_pointer<c_gui_widget> m_next;
     c_robust_pointer<c_gui_widget> m_previous;
-    union {
-        long m_name;
-        long name;
-    };
+    long m_name;
     unsigned __int64 m_flags;
     s_animation_transform m_animated_state;
     unsigned long m_last_animated_milliseconds;

@@ -196,7 +196,7 @@ void c_online_rich_presence_manager::set_presence_state_to_game()
             long engine = -1;
             const c_game_variant *variant = user_interface_game_settings_get_game_variant();
             if (variant) {
-                switch (variant->game_engine_index) {
+                switch (variant->m_game_engine_index) {
                 case _game_engine_type_none: engine = -1; break;
                 case _game_engine_type_ctf: engine = _context_value_presence_setting_multiplayer_game_engine_ctf; break;
                 case _game_engine_type_slayer: engine = _context_value_presence_setting_multiplayer_game_engine_slayer; break;

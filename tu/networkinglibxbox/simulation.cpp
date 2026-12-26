@@ -1228,7 +1228,7 @@ extern "C" void saved_film_history_update_before_simulation_update(bool disable_
     if (!saved_film_history_globals.history_buffer)
       saved_film_history_globals.history_buffer = saved_film_history_buffer_acquire();
 #if !defined(_XBOX) || defined(__clang__)
-    if (!saved_film_history_globals.history_buffer || !game_state_globals.game_state_buffer)
+    if (!saved_film_history_globals.history_buffer || !game_state_globals.base_address)
       return;
 #endif
     if (saved_film_history_globals.history_buffer->ready_to_write()) {
@@ -1256,7 +1256,7 @@ extern "C" void saved_film_history_update_before_simulation_update(bool disable_
 #endif
       game_state_call_before_save_procs(FLAG(_use_insecure_signature_bit));
       long bytes_written = 0;
-      char *buffer = game_state_globals.game_state_buffer;
+      char *buffer = game_state_globals.base_address;
       entry->game_state_checksum = fast_checksum_buffer(
           fast_checksum_buffer(fast_checksum_buffer(fast_checksum_buffer(-1, buffer, 4), buffer + 0x1f8000, 4), buffer + 0x3f0000, 4),
           buffer + 0x7dfffc, 4);

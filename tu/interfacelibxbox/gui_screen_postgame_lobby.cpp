@@ -293,7 +293,7 @@ static bool parse_xml_party_leader(void *context, wchar_t *buffer, long buffer_l
   if (index != -1) {
    const s_player_configuration *entry = ::user_interface_squad_get_player_data(index);
    if (entry != 0) {
-    ustrnzcpy(buffer, entry->host.player_name, buffer_length);
+    ustrnzcpy(buffer, entry->host.name, buffer_length);
     success = true;
    }
   }
@@ -438,7 +438,7 @@ bool c_gui_screen_postgame_lobby::handle_list_item_chosen(
     if (local_id != 0 && selected_id != 0) {
      c_load_player_select_screen_message *load = (c_load_player_select_screen_message *)user_interface_malloc_tracked(sizeof(c_load_player_select_screen_message), 0, 0);
      if (load) {
-      long layer = this->name;
+      long layer = this->m_name;
       long controller = message->get_controller();
       c_load_player_select_screen_message *posted = new (load) c_load_player_select_screen_message(
           _string_id_gui__player_select, (e_controller_index)controller, this->get_render_window(), layer, local_id, selected_id, true);
@@ -471,7 +471,7 @@ bool c_gui_screen_postgame_lobby::handle_controller_input_message(const c_contro
      c_load_dialog_screen_message *dialog;
      void *memory = ::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
      if (memory) {
-      long name = this->name;
+      long name = this->m_name;
       long controller = message->get_controller();
       dialog = new (memory) c_load_dialog_screen_message((e_controller_index)controller, this->get_render_window(), name,
        _string_id_gui_dialog__post_game_leave_voted_to_party_up, name);
@@ -488,7 +488,7 @@ bool c_gui_screen_postgame_lobby::handle_controller_input_message(const c_contro
     c_load_dialog_screen_message *dialog;
     void *memory = ::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
     if (memory) {
-     long name = this->name;
+     long name = this->m_name;
      long controller = message->get_controller();
      dialog = new (memory) c_load_dialog_screen_message((e_controller_index)controller, this->get_render_window(), name,
       _string_id_gui_dialog__leave_postgame_lobby, name);
@@ -506,7 +506,7 @@ bool c_gui_screen_postgame_lobby::handle_controller_input_message(const c_contro
     c_load_screen_message *load;
     void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
     if (memory) {
-     long name = this->name;
+     long name = this->m_name;
      load = new (memory) c_load_screen_message(_string_id_gui__carnage_report, k_any_controller, this->get_render_window(), name);
     } else
      load = 0;

@@ -7,7 +7,7 @@
 
 static __forceinline void matrix4x3_rotation_from_quaternion(real_matrix4x3 *matrix, const real_quaternion *quaternion)
 {
-    matrix3x3_rotation_from_quaternion(&matrix->rotation, quaternion);
+    matrix3x3_rotation_from_quaternion(&matrix->matrix3x3, quaternion);
     set_real_point3d(&matrix->position, 0.0f, 0.0f, 0.0f);
     matrix->scale = 1.0f;
 }

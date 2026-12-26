@@ -412,8 +412,8 @@ static __forceinline unsigned __int64 online_user_make_identifier(unsigned long 
 #else
     unsigned long id_word0;
     unsigned short id_half2;
-    memcpy(&id_word0, identifier.bytes, sizeof(id_word0));
-    memcpy(&id_half2, identifier.bytes + 4, sizeof(id_half2));
+    memcpy(&id_word0, identifier.identifier, sizeof(id_word0));
+    memcpy(&id_half2, identifier.identifier + 4, sizeof(id_half2));
     a += id_word0;
     b += id_half2;
 #endif

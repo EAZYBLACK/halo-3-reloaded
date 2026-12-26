@@ -265,7 +265,7 @@ extern "C" float biped_get_player_specific_scale(long biped_index)
 {
     float speed_scale = 1.0f;
     unit_datum *unit = (unit_datum *)object_get(biped_index);
-    c_motor_program_state *unit_flags = (c_motor_program_state *)((char *)unit + unit->unit.motor_offset);
+    c_motor_program_state *unit_flags = (c_motor_program_state *)((char *)unit + unit->unit.motor_state_offset);
     if (unit->unit.player_index != -1) {
         float ramp = 0.0f;
         s_game_globals_player_control *globals = (s_game_globals_player_control *)global_game_globals->player_control.address;
@@ -296,12 +296,12 @@ float biped_calculate_crouch_delta(long biped_index)
     }
     float crouch_delta = crouch_game_tick_length() * crouch_velocity;
     if ((unsigned char)crouch_physics_flag_test(&biped->unit.unit_flags, _unit_crouching_bit) != 0) {
-        crouch_delta = crouch_delta < 1.0f - biped->unit.crouch_amount ? crouch_delta : 1.0f - biped->unit.crouch_amount;
+        crouch_delta = crouch_delta < 1.0f - biped->unit.crouch ? crouch_delta : 1.0f - biped->unit.crouch;
     } else {
-        crouch_delta = -(crouch_delta < biped->unit.crouch_amount ? crouch_delta : biped->unit.crouch_amount);
+        crouch_delta = -(crouch_delta < biped->unit.crouch ? crouch_delta : biped->unit.crouch);
     }
     if ((unsigned char)crouch_biped_is_running_invisible_crouched_uber_melee(biped_index) != 0) {
-        crouch_delta = 1.0f - biped->unit.crouch_amount > 1.0f ? 1.0f : 1.0f - biped->unit.crouch_amount;
+        crouch_delta = 1.0f - biped->unit.crouch > 1.0f ? 1.0f : 1.0f - biped->unit.crouch;
     }
     return crouch_delta;
 }
@@ -586,8 +586,8 @@ bool motor_system_biped_move(long biped_index, bool airborne, bool recovering_fr
             velocity.k = velocity.k - velocity_delta;
             object_set_velocities(biped_index, &velocity, 0);
         }
-        biped->unit.crouch_amount = PIN(biped->unit.crouch_amount + crouch_delta, 0.0f, 1.0f);
-        long mover_offset = biped->unit.motor_offset;
+        biped->unit.crouch = PIN(biped->unit.crouch + crouch_delta, 0.0f, 1.0f);
+        long mover_offset = biped->unit.motor_state_offset;
         c_motor_program_state *mover = (c_motor_program_state *)((char *)biped + mover_offset);
         mover->generic_flags &= ~FLAG(_motor_generic_crouch_velocity_active_bit);
         if (havok_component_is_active(havok_entry) || !motor_system_biped_input_test_flag(biped->object.physics_flags, _object_connected_to_physics_bit)) {
@@ -728,7 +728,7 @@ void biped_falling_damage(long biped_index)
 {
     s_game_globals_falling_damage *options = (s_game_globals_falling_damage *)global_game_globals->falling_damage.address;
     biped_datum *biped = ((biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped));
-    c_motor_program_state *mover = (c_motor_program_state *)((char *)biped + biped->unit.motor_offset);
+    c_motor_program_state *mover = (c_motor_program_state *)((char *)biped + biped->unit.motor_state_offset);
     biped_definition *definition = (biped_definition *)((biped_definition *)tag_get(0, biped->object.definition_index));
     bool skip_damage = motor_system_biped_input_test_flag(biped->unit.unit_flags, _unit_no_falling_damage_bit)
         || motor_system_biped_input_test_flag(definition->flags, _biped_immune_to_falling_damage_bit)
@@ -768,7 +768,7 @@ void biped_falling_damage(long biped_index)
                 object_cause_damage(&damage, biped_index, -1, -1, -1, 0);
             }
             if (game_globals->options.game_mode != _game_mode_multiplayer
-                && motor_system_biped_input_test_flag(biped->object.object_flags, _object_outside_of_map_bit)
+                && motor_system_biped_input_test_flag(biped->object.flags, _object_outside_of_map_bit)
                 && biped->unit.player_index == -1
                 && !simulation_query_object_is_predicted(biped_index))
                 object_delete(biped_index);
@@ -1156,16 +1156,16 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
         motor_system_biped_initialize_flag_test(&biped->biped.flags, _biped_magic_deceleration_bit),
         gravity,
         acceleration_scale,
-        &biped->object.forward, &biped->object.up, &biped->unit.facing_vector, &aiming, &linear_velocity, shape);
+        &biped->object.forward, &biped->object.up, &biped->unit.desired_facing_vector, &aiming, &linear_velocity, shape);
     switch (animation_owner->biped.physics.get_mode()) {
     case c_character_physics_component::_mode_ground:
         character_physics_update_input_datum_initialize_ground(physics_input, component, c_stunned_data, animation_manager->get_mode_name() == _string_id_global__patrol,
-            motor_system_biped_initialize_flag_test(&biped->biped.flags, _biped_effected_by_phantom_this_tick_bit), stun_fraction, biped->unit.crouch_amount);
+            motor_system_biped_initialize_flag_test(&biped->biped.flags, _biped_effected_by_phantom_this_tick_bit), stun_fraction, biped->unit.crouch);
         if (definition->physics.ground.ground_adhesion_velocity_scale > 0.0f)
             physics_input->ground.adhesion_velocity_scale = definition->physics.ground.ground_adhesion_velocity_scale;
         break;
     case c_character_physics_component::_mode_flying:
-        character_physics_update_input_datum_initialize_flying(biped_index, physics_input, component, bank, biped->unit.crouch_amount);
+        character_physics_update_input_datum_initialize_flying(biped_index, physics_input, component, bank, biped->unit.crouch);
         break;
     case c_character_physics_component::_mode_dead:
         motor_system_biped_update_input_initialize_dead(physics_input, animation_owner->biped.physics.get_mode_dead(), true, relaxed);
@@ -1182,7 +1182,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
         bool movement = false;
         if (target_index != -1) {
             s_object_header *target_header = object_header_get(target_index);
-            if (((1 << target_header->object_type) & _object_mask_biped) != 0 && !motor_system_biped_input_test_flag(target_header->datum->damage_flags, _object_dead_bit)) {
+            if (((1 << target_header->type) & _object_mask_biped) != 0 && !motor_system_biped_input_test_flag(target_header->datum->damage_flags, _object_dead_bit)) {
                 s_biped_melee_target_parameters parameters;
                 biped_calculate_melee_target_parameters(biped_index, target_index, &biped->unit.aiming_vector, &parameters);
                 target_position_words[0] = motor_system_biped_update_input_word<16>(parameters.target_position_words[0]);
@@ -1238,7 +1238,7 @@ bool motor_system_biped_physics_preupdate_moving(long biped_index, s_character_p
     biped_datum *biped = ((biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped));
     const unsigned short *unit_animation_flags = (const unsigned short *)((const char *)biped + biped->unit.animation_storage.offset);
     c_animation_manager *animation = (c_animation_manager *)((char *)biped + biped->object.animation.offset);
-    c_motor_program_state *motor = (c_motor_program_state *)((char *)biped + biped->unit.motor_offset);
+    c_motor_program_state *motor = (c_motor_program_state *)((char *)biped + biped->unit.motor_state_offset);
     bool result = false;
     biped_initialize_character_physics_update_input(biped_index, physics_input, paralyze, biped_airborne, bank, relaxed, climb_anything);
     motor->generic_flags &= ~FLAG(_motor_generic_temporary_sprinting_bit);
@@ -1314,7 +1314,7 @@ bool biped_can_melee_target_unit(long biped_index, long target_unit_index)
     bool result = true;
     if (biped->unit.player_index != -1) {
         s_object_header *target_header = object_header_get(target_unit_index);
-        if (((1 << target_header->object_type) & _object_mask_biped) != 0) {
+        if (((1 << target_header->type) & _object_mask_biped) != 0) {
             const biped_definition *definition =
                 TAG_GET('bipd', const biped_definition, target_header->datum->definition_index);
             real_point3d point;
@@ -1401,8 +1401,8 @@ void biped_update_desired_facing(long biped_index, bool variable_up, short *faci
     {
         if ((biped->unit.control_flags & FLAG(_unit_control_lock_facing_to_aiming_bit)) != 0)
         {
-            biped_move_calculate_controlled_by_aiming(biped_index, &movement, &aiming, &facing, variable_up, &biped->unit.facing_vector, &facing_direction);
-            biped_build_axes_from_desired_facing(&biped->unit.facing_vector, &biped->object.forward, variable_up ? &biped->object.up : 0, axes);
+            biped_move_calculate_controlled_by_aiming(biped_index, &movement, &aiming, &facing, variable_up, &biped->unit.desired_facing_vector, &facing_direction);
+            biped_build_axes_from_desired_facing(&biped->unit.desired_facing_vector, &biped->object.forward, variable_up ? &biped->object.up : 0, axes);
             float forward_amount = dot_product3d(&movement, &axes[0]);
             float left_amount = dot_product3d(&movement, &axes[1]);
             desired_facing->i = forward_amount;
@@ -1497,7 +1497,7 @@ void biped_update_pathfinding_cache(long biped_index, s_character_physics_move_o
     if (!found && contact->m_contact_point_object_index != -1) {
         object_datum *other =
             (object_datum *)((biped_datum *)object_get_and_verify_type(contact->m_contact_point_object_index, _object_mask_biped));
-        if (motor_system_biped_input_test_flag(other->object_flags, _object_static_pathfinding_bit)) {
+        if (motor_system_biped_input_test_flag(other->flags, _object_static_pathfinding_bit)) {
             biped->biped.pathfinding_instanced_geometry_index = -1;
             biped->biped.pathfinding_object_index = contact->m_contact_point_object_index;
             biped->biped.pathfinding_structure_index = contact->m_structure_bsp_index;

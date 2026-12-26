@@ -179,7 +179,7 @@ void c_vehicle_type_human_tank::update_control(long vehicle_index)
     vehicle_update_boost(vehicle_index, 0);
     vehicle->vehicle.m_flags.set(_vehicle_control_jump_bit, (vehicle->unit.control_flags & (1 << _unit_control_jump_bit)) != 0);
     real_vector2d direction;
-    human_tank_control_set(&direction, vehicle->unit.facing_vector.i, vehicle->unit.facing_vector.j);
+    human_tank_control_set(&direction, vehicle->unit.desired_facing_vector.i, vehicle->unit.desired_facing_vector.j);
     human_tank_control_normalize(&direction);
     real_vector2d motion;
     human_tank_control_set(&motion, throttle.i * direction.i - throttle.j * direction.j,
@@ -193,7 +193,7 @@ void c_vehicle_type_human_tank::update_control(long vehicle_index)
     float angle_limit = PIN(definition->forward_arc, 0.0f, k_pi);
     float turn_limit = reverse ? k_pi - angle_limit : angle_limit;
     real_vector2d blend_direction;
-    human_tank_control_set(&blend_direction, vehicle->unit.facing_vector.i, vehicle->unit.facing_vector.j);
+    human_tank_control_set(&blend_direction, vehicle->unit.desired_facing_vector.i, vehicle->unit.desired_facing_vector.j);
     if (human_tank_control_normalize(&blend_direction) == 0.0f)
         blend_direction = *global_forward2d;
     float complement = 1.0f - dot_product2d(&forward, &blend_direction);

@@ -8,7 +8,7 @@
 void restricted_region_handle_gamestate_load();
 void _optional_cache_free(long index, void *pointer);
 
-struct s_game_state_compressed_buffer;
+struct c_game_state_compressor;
 
 class c_screenshots_loader_optional_cache_callback : public c_optional_cache_user_callback
 {
@@ -23,8 +23,8 @@ extern c_screenshots_loader_optional_cache_callback g_screenshots_optional_cache
 struct c_fallback_optional_cache_backend;
 extern c_fallback_optional_cache_backend g_fallback_optional_cache;
 
-extern "C" unsigned char game_state_compressor_lock(s_game_state_compressed_buffer *buffer);
-extern "C" void game_state_compressor_unlock(s_game_state_compressed_buffer *buffer);
+extern "C" unsigned char game_state_compressor_lock(c_game_state_compressor *buffer);
+extern "C" void game_state_compressor_unlock(c_game_state_compressor *buffer);
 extern "C" void game_state_call_after_save_procs(long game_state_proc_flags);
 extern "C" void game_state_call_before_save_procs(int game_state_proc_flags);
 extern "C" void optional_cache_terminate_allocations(void);

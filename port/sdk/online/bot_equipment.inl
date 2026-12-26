@@ -42,7 +42,7 @@ static s_bot_equip_info bot_classify_equipment(long def_index)
     info.valid = true;
     info.radius = (ed->ai_danger_radius > 0.2f && ed->ai_danger_radius < 30.0f) ? ed->ai_danger_radius : 3.0f;
     info.throw_dist = (ed->ai_min_deployment_distance > 0.2f && ed->ai_min_deployment_distance < 30.0f) ? ed->ai_min_deployment_distance : 0.0f;
-    info.offensive_throw = ((ed->ai_flags & 4) != 0);
+    info.offensive_throw = ((ed->flags & 4) != 0);
 
     // 1. Direct multiplayer powerups (auto-picked up on touch).
     if (ed->equipment_types[1].count > 0 && ed->equipment_types[1].address) {
@@ -99,7 +99,7 @@ static s_bot_equip_info bot_classify_equipment(long def_index)
             info.radius = inner_ed->ai_danger_radius;
         if (inner_ed->ai_min_deployment_distance > 0.2f && inner_ed->ai_min_deployment_distance < 30.0f)
             info.throw_dist = inner_ed->ai_min_deployment_distance;
-        if ((inner_ed->ai_flags & 4) != 0)
+        if ((inner_ed->flags & 4) != 0)
             info.offensive_throw = true;
     }
 

@@ -908,7 +908,7 @@ The network form of three settings: places in the lobby (up to 16 machines and 1
 
 ### Map, countdown and who is playing
 
-**Understood** · [`c_network_session_parameter_countdown_timer::set_internal`](../../tu/networkinglibxbox/network_session_parameters_game.cpp#L137)
+**Understood** · [`c_network_session_parameter_countdown_timer::set_internal`](../../tu/networkinglibxbox/network_session_parameters_game.cpp#L127)
 
 The network form of most lobby settings, with their limits. When a player or a change in the party alters a running countdown, the setting also records which, and who the player was, so every machine can show why the start was delayed. The list of players at the start is refused if a player or machine appears twice, or if a player's machine is missing. Several simple settings share one reader, so the label in the code can name another setting.
 

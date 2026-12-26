@@ -272,7 +272,7 @@ static void bots_publish_names(void)
         s_player_configuration configuration;
         if (!network_session_interface_get_local_user_properties(user, 0, &configuration, 0))
             continue;
-        if (wcsncmp(configuration.client.name, record->get_display_name(), 16) != 0)
+        if (wcsncmp(configuration.client.desired_name, record->get_display_name(), 16) != 0)
             user_interface_controller_update_network_properties((e_controller_index)controller);
     }
 }
@@ -452,7 +452,7 @@ static unit_datum *bot_unit(long unit_index)
     object_datum *object = bot_object(unit_index);
     if (!object)
         return 0;
-    if (((1ul << object->object_type) & _object_mask_unit) == 0)
+    if (((1ul << object->type) & _object_mask_unit) == 0)
         return 0;
     return (unit_datum *)object;
 }
@@ -509,7 +509,7 @@ static bool bot_unit_after(const unit_datum *unit, long my_unit, bool *firing)
     const long target = bot_ai_target(unit, &fires);
     bool after = target != NONE && bot_root(target) == bot_root(my_unit);
     *firing = after && fires;
-    if (unit->object.object_type != _object_type_vehicle)
+    if (unit->object.type != _object_type_vehicle)
         return after;
     for (long child = unit->object.first_child_object_index; child != NONE;) {
         const object_datum *object = bot_object(child);

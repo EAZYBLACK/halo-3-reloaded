@@ -63,7 +63,9 @@ def run(build, tmp):
                     "-Wl,/opt:ref,/threads:1", "-o", exe], cwd=tmp, check=True)
     subprocess.run([exe], cwd=tmp, timeout=5, check=True)
 
+    events = (ROOT / "include/multithreading/synchronization_types.h").read_text(encoding="utf-8")
     cleanup = [
+        next(e[0] for e in re.finditer(r"enum(?: \w+)?\s*\{[^}]*\};", events) if "k_event_sound_render_deferred_start" in e[0]),
         *definitions("cache_files_windows.cpp", """
             cache_files_windows_file_handle_valid cached_map_file_get
             cached_map_file_close cache_files_windows_dispose_files

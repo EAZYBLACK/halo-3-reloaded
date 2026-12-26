@@ -70,7 +70,7 @@ struct s_task
     short inhibitions;
     short difficulty_inhibitions;
     short movement_type;
-    union { short follow_mode; short follow_type; };
+    short follow_type;
     short follow_squad_index;
     float follow_radius;
     char entry_script_name[32];

@@ -201,7 +201,7 @@ void c_vehicle_type_alien_scout::create_effects(long vehicle_index)
       scale_vector3d(&random_direction, 1.0f, &velocity);
       if (collision_test_vector(_collision_test_environment_flags, false, &marker->matrix.position, &velocity, vehicle_index, -1, -1, &collision))
       {
-        float scale = PIN((0.0f - marker->matrix.forward.k) * (1.0f - collision.fraction) * vehicle->unit.seat_power[0], 0.0f, 1.0f);
+        float scale = PIN((0.0f - marker->matrix.forward.k) * (1.0f - collision.t) * vehicle->unit.seat_power[0], 0.0f, 1.0f);
         if (scale > 0.0f)
         {
           effect_vector_field field;

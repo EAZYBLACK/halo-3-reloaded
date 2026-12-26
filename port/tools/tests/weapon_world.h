@@ -88,7 +88,7 @@ struct weapon_definition {
     float active_camo_ding, active_camo_regrowth_rate;
 };
 struct object_datum {
-    long definition_index, parent_object_index, damage_flags, physics_flags, havok_component_index, flags, object_type;
+    long definition_index, parent_object_index, damage_flags, physics_flags, havok_component_index, flags, type;
     long gamestate_index;
     float shield_vitality, maximum_shield_vitality;
     struct { long offset, size; } animation, node_matrices;
@@ -139,7 +139,7 @@ struct unit_datum {
         s_aim_assist_targeting_result aim_assist_data;
     } unit;
 };
-struct s_object_header { void *datum; unsigned long object_type; };
+struct s_object_header { void *datum; unsigned long type; };
 struct s_damage_owner { long index; };
 struct World {
     weapon_datum weapon, other;
@@ -178,7 +178,7 @@ auto weapon_get(long i) {
     assert(p);
     return static_cast<weapon_datum *>(p);
 }
-long object_get_type(long i) { return object_header_get(i)->object_type; }
+long object_get_type(long i) { return object_header_get(i)->type; }
 void *object_try_and_get_and_verify_type(long i, unsigned long mask) {
     return bit_test(mask,object_get_type(i)) ? object_header_get(i)->datum : nullptr;
 }

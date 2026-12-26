@@ -84,7 +84,7 @@ character_charge_properties *character_definition_charge_multi_properties_get(lo
 {
   character_charge_properties *result = 0;
   short variant = _style_attitude_normal;
-  long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
+  long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_definition_index;
   style_definition *representation = (style_definition *)actor_get_task_style(actor_index);
   if (representation) {
     variant = representation->attitude;
@@ -152,7 +152,7 @@ character_vehicle_properties *character_vehicle_properties_get(long actor_index,
 {
     character_vehicle_properties *result = 0;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    int tag_index = actor->character_index;
+    int tag_index = actor->character_definition_index;
     while (tag_index != -1) {
         character_definition *definition = TAG_GET('char', character_definition, tag_index);
         result = character_find_entry(definition, unit_definition_index);
@@ -168,7 +168,7 @@ character_vehicle_properties *character_vehicle_properties_get(long actor_index,
 character_idle_properties *character_definition_idle_multi_properties_get(long actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-  long definition_index = actor->character_index;
+  long definition_index = actor->character_definition_index;
   character_idle_properties *result = 0;
   short variant = _style_attitude_normal;
   style_definition *style = (style_definition *)actor_get_task_style(actor_index);
@@ -195,7 +195,7 @@ character_grenade_properties *actor_grenade_properties_get(long actor_index)
   if (player->unit_index != -1) {
     short weapon_index = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.current_grenade_index;
     if (weapon_index != -1)
-      result = character_grenade_properties_get(player->character_index, weapon_index);
+      result = character_grenade_properties_get(player->character_definition_index, weapon_index);
   }
   return result;
 }
@@ -221,7 +221,7 @@ character_engage_properties *character_definition_engage_multi_properties_get(lo
 {
   character_engage_properties *result = 0;
   short variant = _style_attitude_normal;
-  long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
+  long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_definition_index;
   style_definition *representation = (style_definition *)actor_get_task_style(actor_index);
   if (representation) {
     variant = representation->attitude;
@@ -264,7 +264,7 @@ character_firing_pattern_properties *actor_firing_pattern_properties_get(long ac
     actor_datum *player = datum_get<actor_datum>(tls_actor_data(), actor_index);
     object_datum *object = object_get(weapon);
     character_firing_pattern_properties *found = 0;
-    long base = player->character_index;
+    long base = player->character_definition_index;
     long target = object->definition_index;
     if (base != -1) {
       do {
@@ -285,7 +285,7 @@ character_firing_pattern_properties *actor_firing_pattern_properties_get(long ac
 character_evasion_properties *character_definition_evasion_multi_properties_get(long actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-  long definition_index = actor->character_index;
+  long definition_index = actor->character_definition_index;
   character_evasion_properties *result = 0;
   short variant = _style_attitude_normal;
   style_definition *style = (style_definition *)actor_get_task_style(actor_index);
@@ -309,7 +309,7 @@ character_cover_properties *character_definition_cover_multi_properties_get(long
 {
   character_cover_properties *result = 0;
   short variant = _style_attitude_normal;
-  long tag_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
+  long tag_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_definition_index;
   style_definition *variant_def = (style_definition *)actor_get_task_style(actor_index);
   if (variant_def)
     variant = variant_def->attitude;
@@ -331,7 +331,7 @@ character_retreat_properties *character_definition_retreat_multi_properties_get(
 {
   character_retreat_properties *result = 0;
   short variant = _style_attitude_normal;
-  long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
+  long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_definition_index;
   style_definition *representation = (style_definition *)actor_get_task_style(actor_index);
   if (representation) {
     variant = representation->attitude;
@@ -355,7 +355,7 @@ character_presearch_properties *character_definition_presearch_multi_properties_
 {
   character_presearch_properties *result = 0;
   short variant = _style_attitude_normal;
-  long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
+  long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_definition_index;
   style_definition *representation = (style_definition *)actor_get_task_style(actor_index);
   if (representation) {
     variant = representation->attitude;
@@ -379,7 +379,7 @@ character_search_properties *character_definition_search_multi_properties_get(lo
 {
   character_search_properties *result = 0;
   short index = 0;
-  long tag_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
+  long tag_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_definition_index;
   style_definition *variant = (style_definition *)actor_get_task_style(actor_index);
   if (variant)
     index = variant->attitude;
@@ -410,7 +410,7 @@ extern "C" void actor_emotion_update(unsigned short actor_index)
     if (level >= _prop_class_damaging_enemy) {
       float first = 0.25f;
       float second = 0.25f;
-      character_vitality_properties *vitality = character_definition_vitality_properties_get(actor->character_index);
+      character_vitality_properties *vitality = character_definition_vitality_properties_get(actor->character_definition_index);
       if (vitality != 0) {
         if (vitality->extended_body_damage_threshold > 0.0f)
           first = vitality->extended_body_damage_threshold;
@@ -487,7 +487,7 @@ character_swarm_properties *character_definition_swarm_multi_properties_get(long
 {
   character_swarm_properties *result = 0;
   short variant = _style_attitude_normal;
-  long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
+  long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_definition_index;
   style_definition *representation = (style_definition *)actor_get_task_style(actor_index);
   if (representation) {
     variant = representation->attitude;
@@ -510,7 +510,7 @@ character_swarm_properties *character_definition_swarm_multi_properties_get(long
 character_ready_properties *character_definition_ready_multi_properties_get(long actor_index)
 {
   character_ready_properties *result = 0;
-  long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
+  long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_definition_index;
   short entry_index = 0;
   style_definition *selector = (style_definition *)actor_get_task_style(actor_index);
   if (selector)
@@ -532,7 +532,7 @@ character_ready_properties *character_definition_ready_multi_properties_get(long
 character_combatform_properties *character_definition_combatform_multi_properties_get(long actor_index)
 {
   character_combatform_properties *result = 0;
-  long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
+  long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_definition_index;
   short entry_index = 0;
   style_definition *selector = (style_definition *)actor_get_task_style(actor_index);
   if (selector)
@@ -567,7 +567,7 @@ character_charge_difficulty_limits *actor_charge_difficulty_limits_get(long acto
 // @address 0xbfc00 actor_perception_properties_get
 character_perception_properties *actor_perception_properties_get(int actor_index)
 {
-  int definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
+  int definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_definition_index;
   int mode = actor_get_perception_mode(actor_index);
   character_perception_properties *result = 0;
   if (definition_index != -1) {
@@ -593,7 +593,7 @@ character_weapon_properties *actor_weapon_properties_get(long actor_index)
     if (weapon_index != -1) {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         object_datum *weapon = object_get(weapon_index);
-        result = character_weapon_properties_get(actor->character_index, weapon->definition_index);
+        result = character_weapon_properties_get(actor->character_definition_index, weapon->definition_index);
     }
     return result;
 }

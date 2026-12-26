@@ -212,7 +212,7 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
         actor_find_pathfinding_location(actor_index);
         const real_point3d *point = &actor->pathfinding_point.m_point;
         real_vector3d local_right_vector;
-        ai_reference_frame_inverse_transform_vector(actor->pathfinding_point.location[0], left_vector, &local_right_vector);
+        ai_reference_frame_inverse_transform_vector(actor->pathfinding_point.m_reference_frame, left_vector, &local_right_vector);
         const real_vector3d *local_right = &local_right_vector;
         BLAM_ASSUME_VALID_REAL(local_right_vector.j);
         real_point2d local_center;

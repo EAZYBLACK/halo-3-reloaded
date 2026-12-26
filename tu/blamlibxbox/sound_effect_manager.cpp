@@ -214,7 +214,7 @@ bool sound_effect_track_and_update_internal(long sound_effect_index)
 {
     bool result = false;
     s_sound_effect_datum *sound_effect = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), sound_effect_index);
-    switch (sound_effect->source_type.m_value)
+    switch (sound_effect->source_type.m_storage)
     {
     case _sound_effect_source_impulse:
         if (!(sound_effect->flags & FLAG(_sound_effect_stop_tracking_bit)) && !(sound_effect->flags & FLAG(_sound_effect_source_stopped_bit)))

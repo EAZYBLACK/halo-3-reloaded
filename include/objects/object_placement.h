@@ -42,11 +42,7 @@ struct object_marker {
     short padding;
     real_matrix4x3 node_matrix;
     real_matrix4x3 matrix;
-    union {
-        float radius;
-        long marker_name;
-        long region;
-    };
+    float radius;
 };
 typedef object_marker s_object_marker;
 

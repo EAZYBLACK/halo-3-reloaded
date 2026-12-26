@@ -334,14 +334,14 @@ static void make_virtual_bot_address(unsigned char bot_slot, s_transport_secure_
 
 static void make_virtual_bot_player_id(unsigned char bot_slot, unsigned char persona_index, s_player_identifier *out)
 {
-    out->data[0] = k_bot_pid_magic[0];
-    out->data[1] = k_bot_pid_magic[1];
-    out->data[2] = k_bot_pid_magic[2];
-    out->data[3] = k_bot_pid_magic[3];
-    out->data[4] = persona_index;
-    out->data[5] = 0;
-    out->data[6] = bot_slot;
-    out->data[7] = g_bot_generation;
+    out->identifier[0] = k_bot_pid_magic[0];
+    out->identifier[1] = k_bot_pid_magic[1];
+    out->identifier[2] = k_bot_pid_magic[2];
+    out->identifier[3] = k_bot_pid_magic[3];
+    out->identifier[4] = persona_index;
+    out->identifier[5] = 0;
+    out->identifier[6] = bot_slot;
+    out->identifier[7] = g_bot_generation;
 }
 
 static int pick_unused_persona(const c_network_session_membership *membership)
@@ -354,7 +354,7 @@ static int pick_unused_persona(const c_network_session_membership *membership)
         bool used = false;
         for (long p = membership->get_first_player(); p != -1; p = membership->get_next_player(p)) {
             const s_network_session_player *pl = membership->get_player(p);
-            if (pl && wchar_eq_ci(pl->player_data.client.name, candidate)) {
+            if (pl && wchar_eq_ci(pl->player_data.client.desired_name, candidate)) {
                 used = true;
                 break;
             }
@@ -696,8 +696,8 @@ static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 fo
     }
 
     // Override bot-specific identity & safe capability flags.
-    memset(cfg.name, 0, sizeof(cfg.name));
-    format_bot_gamertag(cfg.name, persona.name);
+    memset(cfg.desired_name, 0, sizeof(cfg.desired_name));
+    format_bot_gamertag(cfg.desired_name, persona.name);
     cfg.xuid = xuid;
     cfg.is_silver_or_gold_live = host_player ? host_player->player_data.client.is_silver_or_gold_live : is_online;
     cfg.is_online_enabled = host_player ? host_player->player_data.client.is_online_enabled : is_online;
@@ -740,14 +740,14 @@ static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 fo
 
     // Set peer name to bot gamertag as well.
     s_network_session_peer *bot_peer = membership->get_peer(free_peer);
-    memcpy(bot_peer->properties.peer_name, cfg.name, sizeof(bot_peer->properties.peer_name));
+    memcpy(bot_peer->properties.peer_name, cfg.desired_name, sizeof(bot_peer->properties.peer_name));
 
     membership->set_player_properties(player_index, 1, (e_controller_index)0, &cfg, 0);
 
     // Also set host.name & host.team_index directly so lobby UI and scoreboard show the bot's name immediately.
     s_network_session_player *player = membership->get_player(player_index);
     if (player) {
-        memcpy(player->player_data.host.name, cfg.name, sizeof(player->player_data.host.name));
+        memcpy(player->player_data.host.name, cfg.desired_name, sizeof(player->player_data.host.name));
     }
 
     sync_virtual_bot_peer_properties(session);
@@ -2799,13 +2799,13 @@ static unsigned long bot_map_terrain_hash(unsigned long *out_count = 0)
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum)
             continue;
-        if (hdr->object_type != _object_type_scenery && hdr->object_type != _object_type_crate &&
-            hdr->object_type != _object_type_machine && hdr->object_type != _object_type_control)
+        if (hdr->type != _object_type_scenery && hdr->type != _object_type_crate &&
+            hdr->type != _object_type_machine && hdr->type != _object_type_control)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
         if (obj->parent_object_index != NONE || obj->bounding_sphere_radius < 0.6f ||
-            !(obj->object_flags & (1ul << _object_uses_collidable_list_bit)) ||
-            (obj->object_flags & ((1ul << _object_hidden_bit) | (1ul << _object_in_limbo_bit))))
+            !(obj->flags & (1ul << _object_uses_collidable_list_bit)) ||
+            (obj->flags & ((1ul << _object_hidden_bit) | (1ul << _object_in_limbo_bit))))
             continue;
         // (Not a game type's own marker - a flag stand, a hill, a bomb plate, a territory, a spawn point: those come
         // and go with the game type, and the ground is the same.)
@@ -2824,7 +2824,7 @@ static unsigned long bot_map_terrain_hash(unsigned long *out_count = 0)
         count++;
         if (getenv("HALO3_BOT_TERRAIN_LOG")) {
             char line[160];
-            csnzprintf(line, sizeof(line), "botsim TO type=%d def=%ld x=%ld y=%ld z=%ld r=%ld\n", (int)hdr->object_type,
+            csnzprintf(line, sizeof(line), "botsim TO type=%d def=%ld x=%ld y=%ld z=%ld r=%ld\n", (int)hdr->type,
                 key[0], key[1], key[2], key[3], (long)(obj->bounding_sphere_radius * 100.0f));
             port_write_error(line);
         }
@@ -3866,7 +3866,7 @@ static void nav_seed_probe(void)
             const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
             if (!hdr || hdr->identifier == 0 || !hdr->datum)
                 continue;
-            if (hdr->object_type == _object_type_weapon || hdr->object_type == _object_type_equipment) {
+            if (hdr->type == _object_type_weapon || hdr->type == _object_type_equipment) {
                 const object_datum *obj = (const object_datum *)hdr->datum;
                 if (obj->parent_object_index == NONE)
                     nav_try_add_point(obj->relative_position, 1, 2.0f, true);
@@ -5150,7 +5150,7 @@ static int resolve_bot_skill_tier(long player_abs_index, const s_player_identifi
 {
     // Baked-in per-bot skill from its persona (0=Casual, 1=Solid, 2=Competitive, 3=Ace).
     // (In an all-bot simulation this machine's own player is played by a bot too, and has none.)
-    int persona_idx = port_is_virtual_bot_player_id(&pid) ? (int)pid.data[4] : -1;
+    int persona_idx = port_is_virtual_bot_player_id(&pid) ? (int)pid.identifier[4] : -1;
     int tier = (persona_idx >= 0 && persona_idx < k_bot_persona_count)
         ? (int)k_bot_personas[persona_idx].skill_tier
         : (int)((player_abs_index + 1) & 3);
@@ -5301,7 +5301,7 @@ static long g_obj_tick = -1;
 // 0.25 (a roamer) .. 0.9 (a position player): each bot's own taste, the same all match.
 static float bot_style_positional(const player_datum *pl, int abs)
 {
-    long seed = port_is_virtual_bot_player_id(&pl->player_identifier) ? (long)pl->player_identifier.data[4] : (long)abs;
+    long seed = port_is_virtual_bot_player_id(&pl->player_identifier) ? (long)pl->player_identifier.identifier[4] : (long)abs;
     // (Its patience, for a bot that has its character: mp_bots_character.inl.)
     if (g_char[abs & 15].set && !bot_ab_off(abs, k_bot_ab_character)) {
         s_bot_temper t;
@@ -6801,7 +6801,7 @@ static bool find_weapon_worth_taking(int self_abs, int side, const real_point3d 
     if (limit > 2048) limit = 2048;
     for (long i = 0; i < limit; i++) {
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
-        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->object_type != _object_type_weapon)
+        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_weapon)
             continue;
         const weapon_datum *w = (const weapon_datum *)hdr->datum;
         if (w->item.object.parent_object_index != NONE || !bot_weapon_has_shots(w))
@@ -6879,7 +6879,7 @@ static bool find_nearby_weapon_pickup(const real_point3d &my_pos, float max_dist
     if (limit > 2048) limit = 2048;
     for (long i = 0; i < limit; i++) {
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
-        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->object_type != _object_type_weapon)
+        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_weapon)
             continue;
         const weapon_datum *w = (const weapon_datum *)hdr->datum;
         if (w->item.object.parent_object_index != NONE)
@@ -7159,12 +7159,12 @@ static void sim_log_strangers(long now_tick)
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum)
             continue;
-        if (hdr->object_type != _object_type_biped && hdr->object_type != _object_type_vehicle &&
-            hdr->object_type != _object_type_creature)
+        if (hdr->type != _object_type_biped && hdr->type != _object_type_vehicle &&
+            hdr->type != _object_type_creature)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
         long team = -9, owner = -9;
-        if (hdr->object_type != _object_type_creature) {
+        if (hdr->type != _object_type_creature) {
             const unit_datum *u = (const unit_datum *)hdr->datum;
             team = (long)u->unit.team_index;
             owner = u->unit.player_index;
@@ -7173,7 +7173,7 @@ static void sim_log_strangers(long now_tick)
         }
         char line[200];
         csnzprintf(line, sizeof(line), "botsim O t=%ld type=%d def=%ld team=%ld x=%ld y=%ld z=%ld r=%ld parent=%ld\n",
-            now_tick, (int)hdr->object_type, obj->definition_index & 0xFFFF, team, (long)(obj->relative_position.x * 100.0f),
+            now_tick, (int)hdr->type, obj->definition_index & 0xFFFF, team, (long)(obj->relative_position.x * 100.0f),
             (long)(obj->relative_position.y * 100.0f), (long)(obj->relative_position.z * 100.0f), (long)(obj->bounding_sphere_radius * 100.0f),
             obj->parent_object_index == NONE ? -1L : (obj->parent_object_index & 0xFFFF));
         port_write_error(line);
@@ -7197,7 +7197,7 @@ static void update_hazards(long now_tick)
     if (limit > 2048) limit = 2048;
     for (long i = 0; i < limit && g_hazard_count_live < BOT_MAX_HAZARDS; i++) {
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
-        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->object_type != _object_type_projectile)
+        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_projectile)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
         const real_vector3d &v = obj->translational_velocity;
@@ -7578,7 +7578,7 @@ static bool session_player_gamertag(const c_network_session *session, unsigned _
         if (!pl || membership->get_player_xuid(p) != xuid)
             continue;
         const wchar_t *name = pl->player_data.host.name[0] != 0 ? pl->player_data.host.name
-                                                                   : pl->player_data.client.name;
+                                                                   : pl->player_data.client.desired_name;
         unsigned int n = 0;
         for (int i = 0; i < 16 && name[i] != 0; i++) {
             const unsigned int c = (unsigned int)(unsigned short)name[i];
@@ -8844,7 +8844,7 @@ static void rec_tick(const player_action *actions, unsigned long valid_mask, boo
         real_point3d feet = { my_pos.x, my_pos.y, my_pos.z + 0.3f };
         real_vector3d under = { 0.0f, 0.0f, -0.6f };
         self.state = (unsigned char)((!in_vehicle && bot_ray_solid(feet, under, me->unit_index, 0) ? 1 : 0) |
-            (in_vehicle ? 2 : 0) | (my_unit->unit.crouch_amount > 0.5f && !in_vehicle ? 4 : 0) |
+            (in_vehicle ? 2 : 0) | (my_unit->unit.crouch > 0.5f && !in_vehicle ? 4 : 0) |
             (my_unit->unit.current_zoom_level >= 0 ? 8 : 0) | (weapon2_index != NONE && weapon2_index != weapon_index ? 16 : 0) |
             (my_unit->unit.equipment_object_index != NONE ? 32 : 0));
         self.yaw = wrap_yaw(atan2f(my_unit->unit.aiming_vector.j, my_unit->unit.aiming_vector.i));
@@ -8926,7 +8926,7 @@ static void rec_tick(const player_action *actions, unsigned long valid_mask, boo
                 o.abs = (unsigned char)abs_index;
                 o.state = (unsigned char)((is_enemy_player(me, pl, team_game) ? 1 : 0) |
                     (bot_has_los(my_eye, eye, me->unit_index, pl->unit_index) ? 2 : 0) | (riding ? 4 : 0) |
-                    (unit->unit.crouch_amount > 0.5f && !riding ? 8 : 0) | (unit->unit.primary_trigger > 0.1f ? 16 : 0) |
+                    (unit->unit.crouch > 0.5f && !riding ? 8 : 0) | (unit->unit.primary_trigger > 0.1f ? 16 : 0) |
                     (unit->unit.current_zoom_level >= 0 ? 32 : 0) | (port_is_virtual_bot_player_id(&pl->player_identifier) ? 64 : 0));
                 if (authority && (o.state & 64) && now_tick % 150 == (abs_index % 16) * 3) {
                     const auto &brain = g_brains[abs_index];

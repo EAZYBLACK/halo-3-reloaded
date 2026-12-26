@@ -864,7 +864,7 @@ extern "C" void lens_flare_render_internal(int user_index, int lens_flare_index,
                         {
                             real_vector3d direction = definition->orientation == 0 ? parameters.flare_to_eye : flare->direction;
                             point_from_line3d(&vertices[index].position, &direction,
-                                definition->direction_offset, &vertices[index].position);
+                                definition->occlusion_offset_radius, &vertices[index].position);
                         }
                     }
                     c_rasterizer::draw_worldspace_polygon(vertices, 4);

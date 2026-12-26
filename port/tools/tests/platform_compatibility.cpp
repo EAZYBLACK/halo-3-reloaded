@@ -33,7 +33,7 @@ bool security_calculate_hash(const char *data, unsigned long size, bool salted, 
 void c_game_variant::recreate_variant_vtable_for_game_engine_index(e_game_engine_type engine)
 {
     m_game_engine_index = engine;
-    memset(variant_storage, 0x53, sizeof(void *));
+    memset(m_variant_storage, 0x53, sizeof(void *));
 }
 
 extern "C" void game_engine_base_variant_set_metadata(void *v, const s_saved_game_item_metadata *metadata)
@@ -55,7 +55,7 @@ void c_game_engine_base_variant::decode(c_bitstream *packet) { m_checksum = pack
 void c_game_variant::set_game_engine_index(e_game_engine_type engine)
 {
     m_game_engine_index = engine;
-    new (variant_storage) c_game_engine_base_variant();
+    new (m_variant_storage) c_game_engine_base_variant();
 }
 
 static bool check_packet(int engine, int prefix)
@@ -91,7 +91,7 @@ static bool check_rules(int engine, int span)
 {
     c_game_variant source, decoded;
     source.m_game_engine_index = engine;
-    memset(source.variant_storage, 0x35, sizeof(source.variant_storage));
+    memset(source.m_variant_storage, 0x35, sizeof(source.m_variant_storage));
     source.file_type = game_engine_index_to_saved_game_file_type((e_game_engine_type)engine);
     source.game_engine_type = engine;
     source.m_checksum = 0x12345678;
@@ -104,11 +104,11 @@ static bool check_rules(int engine, int span)
     CHECK(disk.engine_type == engine && !disk.reserved_vtable_slot && disk.engine_data[252] == 1);
     if (engine == _game_engine_type_slayer)
         CHECK(disk.engine_data[428] == 25 && !disk.engine_data[429]);
-    CHECK(!memcmp(disk.engine_data, source.variant_storage + 8, span - 4));
+    CHECK(!memcmp(disk.engine_data, source.m_variant_storage + 8, span - 4));
     for (int i = span - 4; i < 604; ++i)
         CHECK(!disk.engine_data[i]);
     game_variant_copy_from_unsafe(&decoded, &source);
-    CHECK(source.is_equal_to(&decoded) && decoded.variant_storage[0] == 0x53);
+    CHECK(source.is_equal_to(&decoded) && decoded.m_variant_storage[0] == 0x53);
     game_variant_copy_from_unsafe(&decoded, &decoded);
     CHECK(source.is_equal_to(&decoded));
     c_game_variant *copies[] = { &source, &decoded };
@@ -133,12 +133,12 @@ static bool check_rules(int engine, int span)
     if (!engine)
         return !game_variant_decode_blf(payload, sizeof(disk), false, &decoded);
     CHECK(game_variant_decode_blf(payload, sizeof(disk), false, &decoded));
-    CHECK(decoded.m_checksum == 0x12345678 && decoded.flags == 1 && decoded.variant_storage[0] == 0x53);
+    CHECK(decoded.m_checksum == 0x12345678 && decoded.flags == 1 && decoded.m_variant_storage[0] == 0x53);
     c_game_variant legacy;
     game_variant_copy_from_unsafe(&legacy, &decoded);
-    memset(legacy.variant_storage, 0x61, 8);
+    memset(legacy.m_variant_storage, 0x61, 8);
     CHECK(game_variant_decode_blf((const char *)&legacy, sizeof(legacy), false, &decoded));
-    CHECK(legacy.is_equal_to(&decoded) && decoded.variant_storage[0] == 0x53);
+    CHECK(legacy.is_equal_to(&decoded) && decoded.m_variant_storage[0] == 0x53);
 
     // Swapping must preserve built-in presets. An actual metadata edit below
     // should convert the preset to a custom variant.

@@ -442,14 +442,14 @@ long voice_get_player_peer_mask(long player_index) {
                 if (session_type == _network_session_type_group) {
                     long target_peer = -1;
                     if ((unsigned int)initialized != 0 && (g_voice_interface_globals.player_states[player_index].status_flags.m_storage & FLAG(_voice_player_in_session)) != 0)
-                        target_peer = g_voice_interface_globals.player_states[player_index].user_index;
+                        target_peer = g_voice_interface_globals.player_states[player_index].session_peer_index;
                     if (membership->is_peer_valid(target_peer)) {
                         const s_network_session_peer *target = membership->get_peer(target_peer);
                         for (long bit = 0; bit < 16; bit++) {
                             if (voice_xenon_player_is_valid(bit)) {
                                 long current_peer = -1;
                                 if ((unsigned int)initialized != 0 && (g_voice_interface_globals.player_states[bit].status_flags.m_storage & FLAG(_voice_player_in_session)) != 0)
-                                    current_peer = g_voice_interface_globals.player_states[bit].user_index;
+                                    current_peer = g_voice_interface_globals.player_states[bit].session_peer_index;
                                 if (membership->is_peer_valid(current_peer) && target->party_nonce == membership->get_peer(current_peer)->party_nonce)
                                     peer_mask |= 1 << bit;
                             }

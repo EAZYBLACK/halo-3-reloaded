@@ -205,7 +205,7 @@ void leap_animation_update(long biped_index, s_animation_control_data *animation
         unit->unit.desired_looking_vector = unit->unit.looking_vector;
         unit->unit.aiming_vector = direction;
         unit->unit.desired_aiming_vector = unit->unit.aiming_vector;
-        unit->unit.facing_vector = unit->object.forward;
+        unit->unit.desired_facing_vector = unit->object.forward;
         float overlay = state->flight_path_travel_ratio - biped_leap_animation_half;
         overlay *= biped_leap_animation_two;
         overlay = (float)fabs(overlay);
@@ -430,13 +430,13 @@ e_motor_result biped_leap_submit(long biped_index, const c_motor_request *motor_
             if (dot_product3d(&arrival_axes.up, &target_matrix.up) < -0.25f)
             {
                 real_vector3d_build_axes_from_vectors(&direction, &target_matrix.up, &arrival_axes.forward, &arrival_axes.left, &arrival_axes.up);
-                target_matrix.rotation = arrival_axes;
+                target_matrix.matrix3x3 = arrival_axes;
                 project_world_matrix_to_up_vector(&motor_request->m_leap.destination_normal, &target_matrix, &target_matrix);
             }
             leap_state->world_starting_matrix = world_matrix;
             leap_state->world_destination_matrix = target_matrix;
-            matrix3x3_rotation_to_quaternion(&target_matrix.rotation, &leap_state->world_space_destination_quaternion);
-            matrix3x3_rotation_to_quaternion(&world_matrix.rotation, &leap_state->world_space_starting_quaternion);
+            matrix3x3_rotation_to_quaternion(&target_matrix.matrix3x3, &leap_state->world_space_destination_quaternion);
+            matrix3x3_rotation_to_quaternion(&world_matrix.matrix3x3, &leap_state->world_space_starting_quaternion);
             matrix3x3_rotation_to_quaternion(&departure_axes, &leap_state->world_space_flight_start_quaternion);
             matrix3x3_rotation_to_quaternion(&arrival_axes, &leap_state->world_space_flight_end_quaternion);
             real_quaternion midpoint;
@@ -498,7 +498,7 @@ void handle_leap_motor_program_exit(long biped_index, const real_vector3d *new_u
     unit->unit.desired_looking_vector = unit->object.forward;
     unit->unit.aiming_vector = unit->object.forward;
     unit->unit.desired_aiming_vector = unit->object.forward;
-    unit->unit.facing_vector = unit->object.forward;
+    unit->unit.desired_facing_vector = unit->object.forward;
     biped_datum *current = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
     c_animation_manager *animation = (c_animation_manager *)((char *)current + current->object.animation.offset);
     animation->m_animation_node_interpolator.m_seconds_elapsed = 0.0f;
@@ -767,7 +767,7 @@ bool biped_leap_update_turning(long object_index, s_animation_control_data *)
 {
     biped_datum *biped = biped_leap_orientation_get(object_index);
     biped_definition *definition = (biped_definition *)global_tag_instances[datum_index_to_absolute_index(biped->object.definition_index)].definition;
-    real_vector3d desired = biped->unit.facing_vector;
+    real_vector3d desired = biped->unit.desired_facing_vector;
     desired.k = 0.0f;
     float magnitude = sqrtf(desired.j * desired.j + desired.i * desired.i);
     biped_leap_orientation_normalize2d_with_default(&desired, magnitude, &biped->object.forward, 0.0f);

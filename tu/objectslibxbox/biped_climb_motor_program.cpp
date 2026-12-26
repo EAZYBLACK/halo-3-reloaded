@@ -60,7 +60,7 @@ typedef char biped_climb_motor_state_snap_offset[((unsigned long)&((c_biped_clim
 
 static __forceinline c_biped_climb_state *biped_climb_motor_state_get(biped_datum *biped)
 {
-    return (c_biped_climb_state *)((char *)biped + biped->unit.motor_offset);
+    return (c_biped_climb_state *)((char *)biped + biped->unit.motor_state_offset);
 }
 
 // @address 0x3a2020 ?biped_climb_default_event@@YA_NJPAVc_motor_task@@W4e_motor_event@@@Z
@@ -166,7 +166,7 @@ bool biped_climb_update_turning(long biped_index, s_animation_control_data *anim
         if (action != c_character_physics_component::_mode_melee && action != c_character_physics_component::_mode_climbing)
         {
             real_vector3d axis_tmp;
-            biped_climb_cross_product3d(&unit->object.up, &unit->unit.facing_vector, &axis_tmp);
+            biped_climb_cross_product3d(&unit->object.up, &unit->unit.desired_facing_vector, &axis_tmp);
             real_vector3d axis;
             biped_climb_cross_product3d(&axis_tmp, &unit->object.up, &axis);
             if (normalize3d(&axis) == 0.0f)
@@ -372,7 +372,7 @@ extern "C" e_motor_result climbing_ping_task_submit(long biped_index, const c_mo
             matrix4x3_inverse(&matrix, &inverse_matrix);
             matrix4x3_multiply(&inverse_matrix, &original_matrix, &matrix);
             real_quaternion rotation;
-            matrix3x3_rotation_to_quaternion(&matrix.rotation, &rotation);
+            matrix3x3_rotation_to_quaternion(&matrix.matrix3x3, &rotation);
             orientation->translation = matrix.position;
             orientation->rotation = rotation;
             object_compute_node_matrices(biped_index);

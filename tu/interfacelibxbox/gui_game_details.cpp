@@ -613,7 +613,7 @@ bool c_gui_game_details::try_and_get_render_data_emblem_info(c_gui_widget *bitma
 extern "C" bool parse_player_name(c_gui_screen_widget *screen, wchar_t *buffer, long buffer_length)
 {
   ustrnzcpy(buffer, static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.players[
-      static_cast<c_gui_game_details *>(screen)->m_selected_player_index].configuration_data.host.player_name, buffer_length);
+      static_cast<c_gui_game_details *>(screen)->m_selected_player_index].configuration_data.host.name, buffer_length);
   return true;
 }
 
@@ -673,7 +673,7 @@ static __forceinline bool gui_game_details_global_string_get(long string_id, c_s
 // @address 0x4b20a0 parse_party_leader
 extern "C" bool parse_party_leader(c_gui_screen_widget *screen, wchar_t *buffer, long buffer_length)
 {
-  ustrnzcpy(buffer, static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.players[0].configuration_data.host.player_name, buffer_length);
+  ustrnzcpy(buffer, static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.players[0].configuration_data.host.name, buffer_length);
   return true;
 }
 
@@ -940,7 +940,7 @@ extern "C" bool parse_xml_lobby_delaying_player(void *, wchar_t *buffer, long bu
     if (index != -1) {
       const s_player_configuration *entry = ::user_interface_squad_get_player_data(index);
       if (entry) {
-        ustrnzcpy(buffer, entry->host.player_name, buffer_length);
+        ustrnzcpy(buffer, entry->host.name, buffer_length);
         success = true;
       }
     }

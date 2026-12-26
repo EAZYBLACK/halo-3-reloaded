@@ -134,11 +134,7 @@ public:
     __forceinline bool operator==(t_enum v) const { return static_cast<t_enum>(m_storage) == v; }
     __forceinline bool operator!=(t_enum v) const { return static_cast<t_enum>(m_storage) != v; }
 
-    union {
-        t_storage m_storage;
-        t_storage m_value;
-        t_storage value;
-    };
+    t_storage m_storage;
 };
 
 template<typename t_enum, typename t_storage, long k_minimum, long k_maximum_plus_one>
@@ -157,11 +153,7 @@ public:
     __forceinline bool in_range() const { return m_storage >= k_minimum && m_storage < k_maximum_plus_one; }
     __forceinline void set_raw_value(t_storage raw) { m_storage = raw; }
 
-    union {
-        t_storage m_storage;
-        t_storage m_value;
-        t_storage value;
-    };
+    t_storage m_storage;
 };
 
 typedef char cseries_wrapped_size_flags32[(sizeof(c_flags_no_init<long, unsigned long, 32>) == 4) ? 1 : -1];

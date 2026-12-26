@@ -897,7 +897,7 @@ static __forceinline bool player_control_object_is_biped(long object_index)
 {
     s_object_header *header = object_header_get(object_index);
     long type_mask = 1;
-    return ((1 << header->object_type) & type_mask) != 0;
+    return ((1 << header->type) & type_mask) != 0;
 }
 
 static __forceinline bool player_control_unit_is_dual_wielding(unit_datum *unit)
@@ -1341,9 +1341,9 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         if (unit_index != -1)
         {
             s_object_header *header = object_header_get(unit_index);
-            if ((1 << header->object_type) & _object_mask_biped)
+            if ((1 << header->type) & _object_mask_biped)
             {
-                unit_datum *unit = (unit_datum *)header->object;
+                unit_datum *unit = (unit_datum *)header->datum;
                 long physics_object = object_accepted_local_physics_object_get(object_get_ultimate_parent_unchecked_inline(unit_index));
                 real_matrix4x3 transform;
                 if (physics_object != -1 && player_control_object_get_early_mover_transform(

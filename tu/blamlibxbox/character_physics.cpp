@@ -360,9 +360,9 @@ void c_character_physics_component::move(s_character_physics_move_output_datum *
     long object_index = out->localized_physics_in_use_object_index != -1 ? out->localized_physics_in_use_object_index : physics_input->accepted_early_mover_object_index;
     if (physics_input->early_mover_object_index != -1 && object_index == physics_input->early_mover_object_index) {
         object_datum *object = OBJECT_GET(physics_input->early_mover_object_index, object_datum, NONE);
-        if (object->component_index != -1) {
+        if (object->havok_component_index != -1) {
             c_havok_component *component = &(
-                (c_havok_component *)g_havok_component_data->data)[datum_index_to_absolute_index(object->component_index)];
+                (c_havok_component *)g_havok_component_data->data)[datum_index_to_absolute_index(object->havok_component_index)];
             _object_definition *definition = (_object_definition *)tag_get(NONE, object->definition_index);
             s_model_definition *model = (s_model_definition *)tag_get(NONE, definition->model.index);
             s_physics_model_definition *physics = (s_physics_model_definition *)tag_get(NONE, model->physics_model_index);

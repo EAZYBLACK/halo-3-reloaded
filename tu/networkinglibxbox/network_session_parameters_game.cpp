@@ -166,7 +166,7 @@ void countdown_timer_encode_function(c_bitstream *bitstream, const void *update_
     bitstream->write_integer("countdown-timer", countdown->countdown_timer, 6);
     bitstream->write_integer("delayed-reason", countdown->countdown_delayed_reason, 2);
     bitstream->write_integer("countdown-delayed-timer", countdown->countdown_delayed_timer + 1, 6);
-    bitstream->write_raw_data("responsible-identifier", countdown->countdown_delayed_culprit.data, 64);
+    bitstream->write_raw_data("responsible-identifier", countdown->countdown_delayed_culprit.identifier, 64);
 }
 
 bool countdown_timer_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size)
@@ -177,7 +177,7 @@ bool countdown_timer_decode_function(c_bitstream *bitstream, void *update_messag
     countdown->countdown_timer = bitstream->read_integer("countdown-timer", 6);
     countdown->countdown_delayed_reason = (e_network_game_countdown_delayed_reason)bitstream->read_integer("delayed-reason", 2);
     countdown->countdown_delayed_timer = bitstream->read_integer("countdown-delayed-timer", 6) - 1;
-    bitstream->read_raw_data("responsible-identifier", countdown->countdown_delayed_culprit.data, 64);
+    bitstream->read_raw_data("responsible-identifier", countdown->countdown_delayed_culprit.identifier, 64);
     success = success && !bitstream->error_occurred();
     success = success && countdown->countdown_timer >= 0;
     success = success && countdown->countdown_delayed_reason >= 0 && countdown->countdown_delayed_reason < k_network_game_countdown_delayed_reason_count;
@@ -237,7 +237,7 @@ void initial_participants_encode_function(c_bitstream *bitstream, const void *up
         bitstream->write_integer("machine-valid-mask", message->initial_machines.machine_valid_mask, 16);
         for (long machine_index = 0; machine_index < 16; ++machine_index) {
             if (message->initial_machines.machine_valid_mask & (1 << machine_index))
-                bitstream->write_raw_data("machine-identifier", message->initial_machines.machine_identifiers[machine_index].data, 48);
+                bitstream->write_raw_data("machine-identifier", message->initial_machines.machine_identifiers[machine_index].identifier, 48);
         }
         for (long player_index = 0; player_index < 16; ++player_index) {
             const game_player_options *player = &message->initial_players[player_index];
@@ -245,11 +245,11 @@ void initial_participants_encode_function(c_bitstream *bitstream, const void *up
             if (player->valid) {
                 bitstream->write_bool("player-left-game", player->player_left_game);
                 if (!player->player_left_game) {
-                    bitstream->write_raw_data("player-machine-identifier", player->machine_identifier.data, 48);
+                    bitstream->write_raw_data("player-machine-identifier", player->machine_identifier.identifier, 48);
                     bitstream->write_integer("player-user-index", player->user_index, 2);
                     bitstream->write_integer("player-controller-index", player->controller_index, 2);
                 }
-                bitstream->write_raw_data("player-identifier", player->player_identifier.data, 64);
+                bitstream->write_raw_data("player-identifier", player->player_identifier.identifier, 64);
                 player_configuration_client_encode(bitstream,
                     (const s_network_game_definitions_client_configuration *)&player->configuration_data.client,
                     _player_configuration_encoding_type_full);
@@ -548,7 +548,7 @@ extern "C" void game_options_encode_function(void *unused, c_bitstream *stream, 
 
 static __forceinline void read_machine_identifier(c_bitstream *stream, s_machine_identifier *identifier)
 {
-    unsigned char *destination = identifier->data;
+    unsigned char *destination = identifier->identifier;
     unsigned __int64 value = bitstream_read_accumulator_from_memory(stream, 48) << 16;
     unsigned long remaining = 6;
     do {
@@ -588,7 +588,7 @@ bool initial_participants_decode_function(c_bitstream *bitstream, void *update_m
                     message->initial_players[player_index].user_index = (short)bitstream->read_integer("player-user-index", 2);
                     message->initial_players[player_index].controller_index = bitstream->read_integer("player-controller-index", 2);
                 }
-                bitstream->read_raw_data("player-identifier", message->initial_players[player_index].player_identifier.data, 64);
+                bitstream->read_raw_data("player-identifier", message->initial_players[player_index].player_identifier.identifier, 64);
                 bool client_decoded = player_configuration_client_decode(bitstream,
                     (s_player_configuration_from_client *)&message->initial_players[player_index].configuration_data.client,
                     _player_configuration_encoding_type_full);

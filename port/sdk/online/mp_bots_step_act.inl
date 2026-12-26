@@ -445,7 +445,7 @@ void s_bot_now::act()
                     csnzprintf(line, sizeof(line), "botsim EQ def=%ld kind=%d pwr=%d off=%d r=%d td=%d aif=%d tm=%x\n",
                         eq_obj->definition_index & 0xFFFF, eq_info.kind, eq_info.is_powerup ? 1 : 0,
                         eq_info.offensive_throw ? 1 : 0, (int)(eq_info.radius * 100.0f),
-                        (int)(eq_info.throw_dist * 100.0f), ed_log ? (int)ed_log->ai_flags : -1, tmask);
+                        (int)(eq_info.throw_dist * 100.0f), ed_log ? (int)ed_log->flags : -1, tmask);
                     bot_tele_out(line);
                 }
             }

@@ -175,7 +175,7 @@ bool actor_should_lower_weapon(long actor_index)
   result = true;
  else if (actor->force_weapon_up || actor->shoot_at_target || actor->raise_weapon)
   result = false;
- else if (actor->lower_weapon_alternate)
+ else if (actor->lower_weapon)
   result = true;
  else
   result = actor->combat_status < _actor_combat_status_certain;
@@ -340,7 +340,7 @@ void actor_handle_projectile_impact(long projectile_index, long hit_object_index
  s_object_header *object_headers = (s_object_header *)((s_object_header *)object_header_data->data);
  projectile_datum *projectile = (projectile_datum *)object_headers[DATUM_INDEX_TO_ABSOLUTE_INDEX(projectile_index)].datum;
  object_datum *owner = (object_datum *)object_try_and_get_and_verify_type(projectile->projectile.ignore_object_index, -1);
- if (owner && owner->object_type == _object_type_biped)
+ if (owner && owner->type == _object_type_biped)
  {
   if (((unit_datum *)owner)->unit.actor_index != -1)
   {
@@ -741,7 +741,7 @@ void actor_combat_find_nearby_target(real_point3d *target_point, float miss_dist
     if ((unsigned char)collision_test_line(k_perception_early_out_collision_flags, target_point, &origin, -1, -1, (collision_result *)&result))
         origin = *target_point;
     if ((unsigned char)collision_test_line(k_perception_collision_flags, &origin, &target, -1, -1, (collision_result *)&result)) {
-        float hit_distance = result.fraction * miss_distance - 0.1f;
+        float hit_distance = result.t * miss_distance - 0.1f;
         if (hit_distance < 0.0f)
             hit_distance = 0.0f;
         point_from_line3d(&origin, &direction, hit_distance, &target);
@@ -762,17 +762,17 @@ extern "C" bool actor_aim_equipment(long actor_index, long equipment_index, real
     bool result = false;
     if (equipment_index != -1) {
         s_object_header *header = datum_get<s_object_header>(object_header_data, equipment_index);
-        if (((1 << header->object_type) & _object_mask_equipment) != 0) {
+        if (((1 << header->type) & _object_mask_equipment) != 0) {
             actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
             bool valid = false;
             real_point3d target_point;
             if (((long)actor->flags & (1 << _actor_control_equipment_target_valid_bit)) != 0) {
                 ai_point_get_position(&actor->equipment_target, &target_point);
                 valid = true;
-            } else if (actor->combat_target_prop_index != -1) {
+            } else if (actor->target_prop_index != -1) {
                 const equipment_definition *definition = (const equipment_definition *)tag_get(NONE, header->datum->definition_index);
-                if ((definition->ai_flags & FLAG(_equipment_dangerous_to_ai_bit)) != 0) {
-                    actor_combat_prop_get_position(actor->combat_target_prop_index, &target_point);
+                if ((definition->flags & FLAG(_equipment_dangerous_to_ai_bit)) != 0) {
+                    actor_combat_prop_get_position(actor->target_prop_index, &target_point);
                     valid = true;
                 }
             }
@@ -1001,7 +1001,7 @@ void actor_get_weapon_vector(long actor_index, real_vector3d *weapon_vector)
  {
   unit_index = actor->gunning_unit_index;
   object_header_datum *header = actor_combat_weapon_header(actor->gunning_unit_index);
-  if (header->object_type == _object_type_vehicle)
+  if (header->type == _object_type_vehicle)
   {
    vehicle_definition *definition =
        (vehicle_definition *)tag_get(NONE, header->datum->definition_index);
@@ -1215,7 +1215,7 @@ bool actor_target_get_target_point(long actor_index, long prop_ref_index, real_p
  {
   s_object_header *header = datum_get<s_object_header>(object_header_data, target_object);
   target = header->datum;
-  object_type = header->object_type;
+  object_type = header->type;
  }
  if (target_position_ref)
  {
@@ -1224,7 +1224,7 @@ bool actor_target_get_target_point(long actor_index, long prop_ref_index, real_p
   else
   {
    prop_find_pathfinding_location(actor_index, prop_ref_index);
-   frame_index = info->pathfinding_point.location[0];
+   frame_index = info->pathfinding_point.m_reference_frame;
   }
  }
  character_weapon_properties *weapon_properties = actor_weapon_properties_get(actor_index);
@@ -1247,7 +1247,7 @@ bool actor_target_get_target_point(long actor_index, long prop_ref_index, real_p
     {
      bool blocked = false;
      object_datum *mover_object = datum_get<s_object_header>(object_header_data, target_object)->datum;
-     long mover_type = *(long *)((char *)mover_object + ((unit_datum *)mover_object)->unit.motor_offset);
+     long mover_type = *(long *)((char *)mover_object + ((unit_datum *)mover_object)->unit.motor_state_offset);
      if (mover_type == _motor_program_biped_climb || mover_type == _motor_program_biped_leap)
       blocked = true;
      if (blocked)
@@ -1267,14 +1267,14 @@ bool actor_target_get_target_point(long actor_index, long prop_ref_index, real_p
    } while (0);
   }
  }
- if (!result && prop_ref_index == actor->combat_target_prop_index)
+ if (!result && prop_ref_index == actor->target_prop_index)
  {
   if (((_rotl(actor->targeting_flags, 32 - _ai_target_region_chosen_this_tick_bit)) & 1) == 0)
   {
    actor_target_choose_target_marker(actor_index, target_object);
    actor->targeting_flags |= FLAG(_ai_target_region_chosen_this_tick_bit);
   }
-  if (actor->targeting_marker != _string_id_empty_string && internal_object_get_markers_by_string_id(target_object, actor->targeting_marker, &marker, 1, false) != 0)
+  if (actor->target_marker != _string_id_empty_string && internal_object_get_markers_by_string_id(target_object, actor->target_marker, &marker, 1, false) != 0)
   {
    result = true;
    aim_point = marker.matrix.position;
@@ -1294,8 +1294,8 @@ bool actor_target_get_target_point(long actor_index, long prop_ref_index, real_p
    bool frame_result = false;
    if (ai_reference_frame_inverse_transform_point(frame_index, &aim_point, &target_position_ref->m_point))
    {
-    target_position_ref->location[0] = frame_index;
-    target_position_ref->location[1] = scenario_structure_index_from_point(&aim_point);
+    target_position_ref->m_reference_frame = frame_index;
+    target_position_ref->m_bsp_index = scenario_structure_index_from_point(&aim_point);
     frame_result = true;
    }
    return frame_result;
@@ -1320,7 +1320,7 @@ bool actor_target_choose_target_marker(long actor_index, long object_index)
  character_weapon_properties *weapon = (character_weapon_properties *)actor_weapon_properties_get(actor_index);
  long chosen_marker = -1;
  float best_score = 0.0f;
- if (object->object_type != _object_type_biped)
+ if (object->type != _object_type_biped)
  {
   real_point3d origin;
   object_get_origin(object_index, &origin);
@@ -1355,7 +1355,7 @@ bool actor_target_choose_target_marker(long actor_index, long object_index)
           if (angle < target->cone_angle)
           {
            float favor = 1.0f - angle * 0.31830987f;
-           if (marker_name == actor->targeting_marker)
+           if (marker_name == actor->target_marker)
             favor += 0.3f;
            float score = (target->targeting_relevance + 1.0f) * favor;
            if (score > best_score)
@@ -1375,12 +1375,12 @@ bool actor_target_choose_target_marker(long actor_index, long object_index)
  }
  if (chosen_marker != -1)
  {
-  actor->targeting_marker = chosen_marker;
+  actor->target_marker = chosen_marker;
   result = true;
  }
  else
  {
-  actor->targeting_marker = result;
+  actor->target_marker = result;
  }
  return result;
 }
@@ -1617,7 +1617,7 @@ void actor_combat_update(long actor_index)
    }
    else
    {
-    long prop_index = actor->fire_target_type == _actor_fire_target_prop ? actor->fire_target_prop_index : actor->combat_target_prop_index;
+    long prop_index = actor->fire_target_type == _actor_fire_target_prop ? actor->fire_target_prop_index : actor->target_prop_index;
     if (prop_index != -1)
      new_type = _actor_fire_target_prop;
    }
@@ -1631,7 +1631,7 @@ void actor_combat_update(long actor_index)
    if (actor->fire_target_type == _actor_fire_target_prop)
     target_changed = actor->fire_target_prop_index != actor->current_fire_target_prop_index;
    else
-    target_changed = actor->combat_target_prop_index != actor->current_fire_target_prop_index;
+    target_changed = actor->target_prop_index != actor->current_fire_target_prop_index;
   }
   else if (new_type == _actor_fire_target_manual_point)
   {
@@ -1645,7 +1645,7 @@ void actor_combat_update(long actor_index)
    if (actor->fire_target_type == _actor_fire_target_prop)
     actor->current_fire_target_prop_index = actor->fire_target_prop_index;
    else
-    actor->current_fire_target_prop_index = actor->combat_target_prop_index;
+    actor->current_fire_target_prop_index = actor->target_prop_index;
   }
   else if (new_type == _actor_fire_target_manual_point)
   {
@@ -1717,8 +1717,8 @@ void actor_combat_update(long actor_index)
   character_weapon_properties *properties = (character_weapon_properties *)weapon_properties;
   if (unit)
   {
-   if ((!actor->passenger && TEST_BIT(properties->flags, _weapon_properties_crouch_to_shoot) && unit->unit.crouch_amount < k_actor_combat_update_one) ||
-    (actor_combat_update_header_get(unit_index)->object_type == _object_type_giant && giant_waiting_to_buckle_or_buckling(unit_index)))
+   if ((!actor->passenger && TEST_BIT(properties->flags, _weapon_properties_crouch_to_shoot) && unit->unit.crouch < k_actor_combat_update_one) ||
+    (actor_combat_update_header_get(unit_index)->type == _object_type_giant && giant_waiting_to_buckle_or_buckling(unit_index)))
     { should_fire = false; goto fire_decided; }
   }
 
@@ -1879,7 +1879,7 @@ void actor_combat_update(long actor_index)
    }
    else if (looker->look_type == _look_type_default)
    {
-    if (looker->look_direction.direction_type == _ai_direction_target || (looker->look_direction.direction_type == _ai_direction_prop && looker->look_direction.object_index == looker->combat_target_prop_index))
+    if (looker->look_direction.m_type == _ai_direction_target || (looker->look_direction.m_type == _ai_direction_prop && looker->look_direction.m_object_index == looker->target_prop_index))
      looking = true;
    }
    if (!looking)
@@ -1939,14 +1939,14 @@ fire_decided:
   const prop_ref_datum *target_ref = (const prop_ref_datum *)(target_refs + target_ref_offset);
   long target_index = actor_combat_prop_get(target_ref->prop_index)->object_index;
   s_object_header *target_header = actor_combat_update_header_get(target_index);
-  if ((1 << target_header->object_type) & _object_mask_unit)
+  if ((1 << target_header->type) & _object_mask_unit)
   {
    unit_datum *target = (unit_datum *)target_header->datum;
    long vehicle_index = target->object.parent_object_index;
    if (vehicle_index != -1 && (unsigned short)target->unit.parent_seat_index != 0xffff)
    {
     s_object_header *vehicle_header = actor_combat_update_header_get(vehicle_index);
-    if ((1 << vehicle_header->object_type) & _object_mask_vehicle)
+    if ((1 << vehicle_header->type) & _object_mask_vehicle)
     {
      long target_root = actor_combat_update_ultimate_parent(target_index);
      long actor_root = actor_combat_update_ultimate_parent(actor->unit_index);
@@ -2105,7 +2105,7 @@ fire_decided:
     prop_ref_datum *prop_ref = actor_combat_prop_ref_get(prop_ref_index);
     unit_datum *target = actor_combat_update_object_get(prop_ref->object_index);
     prop_state *state = prop_state_get((const prop_ref_datum *)prop_ref);
-    if (target->object.parent_object_index != -1 && ((1 << actor_combat_update_header_get(target->object.parent_object_index)->object_type) & _object_mask_unit))
+    if (target->object.parent_object_index != -1 && ((1 << actor_combat_update_header_get(target->object.parent_object_index)->type) & _object_mask_unit))
      ignore_object_index = target->object.parent_object_index;
     const character_firing_pattern *firing_pattern = &pattern;
     float tracking = firing_pattern->target_track_fraction;

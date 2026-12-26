@@ -410,7 +410,7 @@ static __forceinline void game_engine_ctf_insert_score_event(long player_index, 
         event.carry.type = _game_results_event_carry_type_flag;
         event.carry.weapon_index = identifier;
         event.carry.time = seconds - g_current_game_results.start_time;
-        if (game_results_get_player_position(player_index, &event.carry.score_position))
+        if (game_results_get_player_position(player_index, &event.carry.position))
             game_results_insert_event(&event);
     }
 }
@@ -1421,7 +1421,7 @@ bool c_ctf_engine::verify_state() const
 static __forceinline s_ctf_object_datum *ctf_object_try_and_get_and_verify_type(long object_index, unsigned long type_mask)
 {
     s_object_header *header = (s_object_header *)datum_try_and_get_inline(tls_object_header_data(), object_index);
-    if (!header || !((1 << header->object_type) & type_mask))
+    if (!header || !((1 << header->type) & type_mask))
         return 0;
     return (s_ctf_object_datum *)header->datum;
 }

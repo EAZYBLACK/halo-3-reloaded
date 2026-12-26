@@ -256,11 +256,11 @@ static __forceinline void c_gui_model_widget_set_biped_change_colors(long object
 {
     real_rgb_color colors[4];
     network_get_player_colors(team_index, false, (const c_enum<e_player_color_index, char, -1, 32> *)&appearance->change_color_index[_object_change_color_primary], colors);
-    if (object_header_get(object_index)->object_type == _object_type_biped)
+    if (object_header_get(object_index)->type == _object_type_biped)
         object_set_base_change_color_by_index(object_index, _object_change_color_primary, &colors[0]);
-    if (object_header_get(object_index)->object_type == _object_type_biped)
+    if (object_header_get(object_index)->type == _object_type_biped)
         object_set_base_change_color_by_index(object_index, _object_change_color_secondary, &colors[1]);
-    if (object_header_get(object_index)->object_type == _object_type_biped)
+    if (object_header_get(object_index)->type == _object_type_biped)
         object_set_base_change_color_by_index(object_index, _object_change_color_tertiary, &colors[2]);
 }
 

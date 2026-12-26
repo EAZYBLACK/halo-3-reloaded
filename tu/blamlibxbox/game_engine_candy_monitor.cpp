@@ -180,7 +180,7 @@ void game_engine_register_object(long object_index)
     if (candy_monitor_current_engine())
     {
         s_object_header *header = object_header_get(object_index);
-        if ((1 << header->object_type) & _object_mask_multiplayer_candy_monitored)
+        if ((1 << header->type) & _object_mask_multiplayer_candy_monitored)
         {
             object_datum *datum = header->datum;
             if ((unsigned short)datum->multiplayer_data_offset != 0xffff &&
@@ -363,7 +363,7 @@ bool c_candy_spawner::spawn_object(bool)
                     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
                     object_set_at_rest(object_index, false);
                     s_object_header *header = object_header_get(object_index);
-                    if (((1 << header->object_type) & _object_mask_weapon) != 0)
+                    if (((1 << header->type) & _object_mask_weapon) != 0)
                         item_multiplayer_at_rest_state_initialize(object_index);
                     s_multiplayer_object_properties *multiplayer =
                         (s_multiplayer_object_properties *)((char *)object + (short)object->multiplayer_data_offset);
@@ -769,7 +769,7 @@ long scenario_object_get_abandonment_time_seconds(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     long scenario_index = (short)object->scenario_datum_index;
-    e_object_type object_type = (e_object_type)object->object_type;
+    e_object_type object_type = (e_object_type)object->type;
     long scenario_time = game_engine_candy_monitor_scenario_abandonment_time(object_type, scenario_index);
     long definition_time = game_engine_candy_monitor_definition_abandonment_time(object->definition_index);
     if (scenario_time > 0)
@@ -788,7 +788,7 @@ extern "C" bool game_engine_object_is_item_in_inventory(long object_index)
     if (object_index != -1)
     {
         object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, 0));
-        if ((1 << object->object_type) & _object_mask_item)
+        if ((1 << object->type) & _object_mask_item)
         {
             if (((item_datum *)object)->inventory_state != _item_inventory_state_free)
                 result = true;
@@ -818,7 +818,7 @@ bool game_engine_object_has_been_disturbed(long object_index)
                 real_point3d initial;
                 real_point3d origin;
                 object_get_origin(object_index, &origin);
-                e_object_type object_type = (e_object_type)header->object_type;
+                e_object_type object_type = (e_object_type)header->type;
                 // match: 0x2862a8: restrict preserves the scenario-index and scenario-pointer load schedule.
                 scenario *__restrict scenario_data;
                 scenario_data = global_scenario;
@@ -876,7 +876,7 @@ bool game_engine_object_has_been_abandoned(long object_index)
                 nearby_result = 1;
             else
                 nearby_result = game_engine_players_nearby_and_looking_at_sphere(&datum->bounding_sphere_center, datum->bounding_sphere_radius, 8.0f);
-            unsigned char object_type = object_header_get(object_index)->object_type;
+            unsigned char object_type = object_header_get(object_index)->type;
             unsigned int vehicle_check;
             switch (object_type)
             {
@@ -1003,7 +1003,7 @@ extern "C" bool game_engine_object_is_useless_weapon(long object_index)
 {
     bool result = false;
     s_object_header *header = object_header_get(object_index);
-    if (((1 << header->object_type) & _object_mask_weapon) != 0 && (unsigned char)weapon_can_be_fired(object_index) == 0 &&
+    if (((1 << header->type) & _object_mask_weapon) != 0 && (unsigned char)weapon_can_be_fired(object_index) == 0 &&
         (unsigned char)game_engine_object_is_item_in_inventory(object_index) == 0)
         result = true;
     return result;
@@ -1022,7 +1022,7 @@ static __forceinline bool game_engine_candy_monitor_object_in_use(long object_in
         }
         else
         {
-            switch ((e_object_type)header->object_type)
+            switch ((e_object_type)header->type)
             {
             case _object_type_vehicle:
                 in_use = ::game_engine_vehicle_has_passengers(object_index);
@@ -1137,7 +1137,7 @@ extern "C" void game_engine_sandbox_process_early_mover_attachment(long object_i
                 object_detach(object_index);
             object_attach_to_node(attach, object_index, 0);
             entry.flags.m_storage = flags | FLAG(_map_variant_hard_attachment);
-            unsigned long *f4 = &object->object_flags;
+            unsigned long *f4 = &object->flags;
             *f4 |= FLAG(_object_created_with_parent_bit);
             ::simulation_action_object_update(object_index, FLAG(_simulation_object_update_parent_bit));
         }
@@ -1150,7 +1150,7 @@ extern "C" void game_engine_sandbox_process_early_mover_attachment(long object_i
 void c_multiplayer_candy_monitor_manager::monitor_object(short map_variant_index, long object_index)
 {
     s_object_header *header = object_header_get(object_index);
-    if ((1 << header->object_type) & _object_mask_multiplayer_candy_monitored) {
+    if ((1 << header->type) & _object_mask_multiplayer_candy_monitored) {
         object_datum *object = header->datum;
         const s_multiplayer_object_properties *properties = (const s_multiplayer_object_properties *)((char *)object + (short)object->multiplayer_data_offset);
         unsigned char delete_object = (unsigned char)(_rotl(properties->flags.m_storage, 32 - _not_initially_placed_bit) & 1);

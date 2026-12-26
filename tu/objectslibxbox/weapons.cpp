@@ -1280,7 +1280,7 @@ bool weapon_update(long weapon_index)
                              pad11 = weapon_index, pad12 = weapon_index, pad13 = weapon_index, pad14 = weapon_index, pad15 = weapon_index,
                              pad16 = weapon_index, pad17 = weapon_index;
                         object_datum *target = (object_datum *)object_try_and_get_and_verify_type(weapon->tracked_object_index, _object_mask_all);
-                        if (target && ((1 << target->object_type) & _object_mask_unit) != 0)
+                        if (target && ((1 << target->type) & _object_mask_unit) != 0)
                             unit_notify_of_tracking_or_locking(weapon->tracked_object_index, -1, FLAG(_unit_tracking_locking_bit));
                     }
                 } else {
@@ -1329,7 +1329,7 @@ bool weapon_update(long weapon_index)
                 if (weapon->tracked_object_index != -1) {
                     object_datum *target = (object_datum *)object_try_and_get_and_verify_type(weapon->tracked_object_index, _object_mask_all);
                     if (target) {
-                        if (((1 << target->object_type) & _object_mask_unit) != 0)
+                        if (((1 << target->type) & _object_mask_unit) != 0)
                             unit_notify_of_tracking_or_locking(weapon->tracked_object_index, -1, FLAG(_unit_tracking_locked_bit));
                         if (bit_test(target->damage_flags, _object_dead_bit))
                             WEAPONS_UPDATE_TRIGGER_SET_STATE_H(weapon_index, trigger_index, 0, 0);
@@ -1519,7 +1519,7 @@ bool weapon_is_dual_wielded(long weapon_index)
   long parent_index = parent_object_index;
   if (parent_index != -1) {
     weapon_datum *parent = weapon_get(parent_index);
-    if ((1 << parent->item.object.object_type) & _object_mask_unit) {
+    if ((1 << parent->item.object.type) & _object_mask_unit) {
       bool has_seats = false;
       if ((unsigned char)((unit_datum *)parent)->unit.current_weapon_indices[_unit_weapon_set_primary] != 0xff
           && (unsigned char)((unit_datum *)parent)->unit.current_weapon_indices[_unit_weapon_set_secondary] != 0xff)
@@ -1702,7 +1702,7 @@ bool weapons_aim_assist_targeting_is_valid_for_plasma_pistol_lock(const s_aim_as
             bool alive = object->item.object.shield_vitality > k_real_zero_storage && object->item.object.maximum_shield_vitality > k_real_zero_storage;
             _object_definition *definition =
                 TAG_GET('obje', _object_definition, object->definition_index);
-            if ((1 << object->item.object.object_type) & _object_mask_biped) {
+            if ((1 << object->item.object.type) & _object_mask_biped) {
                 long flags = ((biped_definition *)definition)->autoaim_flags;
                 if ((flags & FLAG(_model_target_lock_on_plasma_bit)) && alive || (flags & FLAG(_model_target_headshot_bit)))
                     result = true;
@@ -2100,7 +2100,7 @@ long weapon_get_projectile_owner_unit_index(long weapon_index)
             unit_definition *definition = TAG_GET('unit', unit_definition, owner->object.definition_index);
             if (bit_test(definition->flags, _unit_turret_receives_parent_gunner_bit) &&
                 owner->object.parent_object_index != -1 &&
-                (1 << object_headers[datum_index_to_absolute_index(owner->object.parent_object_index)].object_type & _object_mask_unit) != 0) {
+                (1 << object_headers[datum_index_to_absolute_index(owner->object.parent_object_index)].type & _object_mask_unit) != 0) {
                 unit_datum *parent = (unit_datum *)object_headers[datum_index_to_absolute_index(owner->object.parent_object_index)].datum;
                 result = owner->object.parent_object_index;
                 if (parent->unit.weapon_control_unit_index != -1)
@@ -3861,7 +3861,7 @@ static __forceinline bool weapons_reload_is_local(s_object_header *entries, weap
 {
     bool result = false;
     if (weapons_reload_is_distributed(tls_game_globals()->options.game_simulation)) {
-        long type_mask = 1L << object->item.object.object_type;
+        long type_mask = 1L << object->item.object.type;
         long player_index = -1;
         if (type_mask & _object_mask_unit) {
             unit_datum *unit = (unit_datum *)object;
@@ -4328,7 +4328,7 @@ bool weapon_barrel_can_fire(long weapon_index, short barrel_index, bool fire_dur
         {
             do {
                 if (definition->m_flags.test(_weapon_cannot_fire_while_boosting_bit) && owner_index != -1 &&
-                    ((1 << object_header_get(owner_index)->object_type) & _object_mask_vehicle))
+                    ((1 << object_header_get(owner_index)->type) & _object_mask_vehicle))
                 {
                     if (weapons_can_fire_unit_is_boosting(owner_index)) break;
                 }
@@ -5004,7 +5004,7 @@ void weapon_barrel_create_projectiles(
         {
             ::projectile_definition *projectile_definition = (::projectile_definition *)weapon_definition_get(
                 barrel_definition->projectile_index);
-            unsigned char reporting_info = weapons_create_reporting_info(projectile_definition->reporting_type, 0);
+            unsigned char reporting_info = weapons_create_reporting_info(projectile_definition->damage_reporting_type, 0);
             shot_id = game_engine_notify_shot_fired(owner->unit.player_index, reporting_info);
         }
     }
@@ -5185,7 +5185,7 @@ void weapon_barrel_create_projectiles(
                     if (bit_test(barrel_definition->flags, _weapon_barrel_fires_locked_projectiles_bit) && targeting.object_index != NONE)
                     {
                         s_object_header *target_header = object_header_get(targeting.object_index);
-                        e_object_type type = (e_object_type)target_header->object_type;
+                        e_object_type type = (e_object_type)target_header->type;
                         bool remove_tracking = false;
                         if (type == _object_type_biped)
                         {
@@ -5399,7 +5399,7 @@ void weapon_barrel_create_projectiles(
                               while (parent_index != NONE)
                               {
                                 s_object_header *parent_header = object_header_get(parent_index);
-                                const unsigned long &type = parent_header->object_type;
+                                const unsigned long &type = parent_header->type;
                                 long type_mask = 1 << type;
                                 if (!(type_mask & _object_mask_unit))
                                     break;

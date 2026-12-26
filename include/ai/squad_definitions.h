@@ -18,7 +18,7 @@ struct s_fire_team_definition {
     short spare_after_difficulty_mask;
     short spawn_count;
     short major_upgrade;
-    union { short character_palette_index; short character_index; };
+    short character_palette_index;
     short weapon_palette_index;
     short secondary_weapon_palette_index;
     short grenade_type;
@@ -35,7 +35,7 @@ struct s_fire_team_definition {
     union {
         s_tag_block starting_locations;
         struct {
-            union { long location_count; long count; };
+            long location_count;
             TAG_POINTER(actor_starting_location_definition) locations;
             long location_definition;
         };

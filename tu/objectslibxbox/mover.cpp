@@ -48,7 +48,7 @@ bool mover_is_in_entering_state(long mover_index)
     s_object_header *header = object_header_get(mover_index);
     mover_datum *object = (mover_datum *)header->datum;
     bool found;
-    if ((1 << header->object_type) & _object_mask_unit) {
+    if ((1 << header->type) & _object_mask_unit) {
         long state = ((c_animation_manager *)object_header_block_get(object, &object->object.animation))->get_state_name();
         long *entering_state = unit_vehicle_enter_animation_names;
         found = false;
@@ -115,7 +115,7 @@ void mover_delete(long mover_index)
 bool mover_new(long mover_index, object_placement_data *placement, bool *out_of_memory)
 {
     mover_datum *mover = (mover_datum *)object_get_and_verify_type(mover_index, NONE);
-    object_type_definition *definition = object_type_definitions[mover->object.identifier_type];
+    object_type_definition *definition = object_type_definitions[mover->object.type];
     c_mover_definition_data *data = definition->mover_definition;
     bool success = true;
     success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, motor_tasks), (short)(data->m_num_tasks * sizeof(c_motor_task)), 2);
@@ -222,7 +222,7 @@ static __forceinline mover_datum *mover_update_object_get(long object_index)
 }
 static __forceinline unsigned char mover_update_object_type_get(long object_index)
 {
-    return object_header_get(object_index)->object_type;
+    return object_header_get(object_index)->type;
 }
 static __forceinline void *mover_update_block_get(long object_index, const object_header_block_reference *reference)
 {
@@ -282,7 +282,7 @@ bool mover_update(long mover_index)
                     if (task1 != 0 && task1->valid())
                         motor_system_finished(mover_index, task1, channel1);
                     channel1->reset();
-                    if (((1 << object_header_get(mover_index)->object_type) & _object_mask_unit) != 0) {
+                    if (((1 << object_header_get(mover_index)->type) & _object_mask_unit) != 0) {
                         unit_datum *unit = (unit_datum *)mover;
                         unsigned short *animation_flags = (unsigned short *)object_header_block_get(unit, &unit->unit.animation_storage);
                         *animation_flags = (unsigned short)(*animation_flags & 0xfdff);
@@ -310,7 +310,7 @@ bool mover_update(long mover_index)
                         motor_system_finished(mover_index, task2, channel2);
                     if (channel2->m_impulse_name == saved_definition && !motor_animation_action_loops(mover_index, _motor_resource_primary_impulse)) {
                         channel2->reset();
-                        if (mover->object.object_type != _object_type_vehicle)
+                        if (mover->object.type != _object_type_vehicle)
                             object_start_interpolation(mover_index, 0.26666668f);
                     }
                 }
@@ -334,7 +334,7 @@ bool mover_update(long mover_index)
                     motor_system_finished(mover_index, task3, channel3);
                 if (channel3->m_impulse_name == saved_definition && !motor_animation_action_loops(mover_index, _motor_resource_secondary_impulse)) {
                     channel3->reset();
-                    if (mover->object.object_type != _object_type_vehicle)
+                    if (mover->object.type != _object_type_vehicle)
                         object_start_interpolation(mover_index, 0.13333334f);
                 }
             }

@@ -838,7 +838,7 @@ long c_director::player_get_next_player_with_a_unit(long avoid_player_index, lon
                 s_object_header_datum *header = (s_object_header_datum *)(headers + ((candidate_unit << 4) & 0xffff0));
 #endif
                 unsigned short object_flags = ((const biped_datum *)header->datum)->biped.flags;
-                if (header->object_type != _object_type_biped || (bool)((object_flags >> _biped_falling_to_his_death_bit) & 1) == 0) {
+                if (header->type != _object_type_biped || (bool)((object_flags >> _biped_falling_to_his_death_bit) & 1) == 0) {
                     if (player_index == always_player_index)
                         accept = true;
                     else if (player_index != avoid_player_index && (!match_alive_unit || unit_index != -1) &&
@@ -1031,7 +1031,7 @@ extern "C" bool get_saved_film_recorder_player_index(long user_index, long *out_
                     do {
                         memcpy(&machine, local_machine, sizeof(machine));
                         player_datum *player = player_get(player_iterator.m_iterator.index);
-                        if (memcmp(&player->machine, &machine, sizeof(machine)) == 0
+                        if (memcmp(&player->machine_identifier, &machine, sizeof(machine)) == 0
                             && memcmp(&player->player_identifier, &identifier, sizeof(identifier)) == 0) {
                             found_index = player_iterator.m_iterator.index;
                             result = true;
@@ -1052,7 +1052,7 @@ extern "C" bool get_saved_film_recorder_player_index(long user_index, long *out_
             do {
                 memcpy(&machine, local_machine, sizeof(machine));
                 player_datum *player = player_get(player_iterator.m_iterator.index);
-                bool matches = memcmp(&player->machine, &machine, sizeof(machine)) == 0;
+                bool matches = memcmp(&player->machine_identifier, &machine, sizeof(machine)) == 0;
                 if (matches && (found_index == DIRECTOR_NONE || match_count <= user_index)) {
                     found_index = player_iterator.m_iterator.index;
                     result = matches;

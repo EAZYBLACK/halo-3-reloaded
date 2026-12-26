@@ -610,7 +610,7 @@ static __forceinline short chud_unit_get_grenade_count(long unit_index, short gr
 }
 static __forceinline long chud_device_get_action_string(long device_index)
 {
-    switch (object_header_get(device_index)->object_type)
+    switch (object_header_get(device_index)->type)
     {
     case _object_type_control:
         return chud_post_definition<control_definition>(device_index)->action_string;
@@ -640,7 +640,7 @@ void chud_post_action_response(long user_index)
     if (interaction->type == _player_interaction_none && player->unit_index != -1)
     {
         long primary_weapon = chud_unit_inventory_get_weapon(player->unit_index, chud_post_object(player->unit_index)->unit.current_weapon_index);
-        long secondary_weapon = chud_unit_inventory_get_weapon(player->unit_index, chud_post_object(player->unit_index)->unit.desired_weapon_index);
+        long secondary_weapon = chud_unit_inventory_get_weapon(player->unit_index, chud_post_object(player->unit_index)->unit.secondary_weapon_index);
         unit_datum *unit = chud_post_object(player->unit_index);
         bool can_respond = true;
         long seat_string = _string_id_empty_string;

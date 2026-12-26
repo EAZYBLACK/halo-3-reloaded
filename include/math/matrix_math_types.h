@@ -9,7 +9,6 @@ struct real_matrix3x3 {
         // Point views for operations that transform the basis in place.
         struct { real_point3d forward_as_point, left_as_point, up_as_point; };
         real_vector3d basis[3];
-        float m[3][3];
         float n[3][3];
     };
 };
@@ -18,8 +17,7 @@ struct real_matrix4x3 {
     float scale;
     union {
         struct { real_vector3d forward, left, up; };
-        real_matrix3x3 rotation;
-        float matrix[3][3];
+        real_matrix3x3 matrix3x3;
         float m[3][3];
     };
     real_point3d position;

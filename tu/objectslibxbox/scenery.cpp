@@ -141,7 +141,7 @@ short scenery_animation_get_ticks_remaining_for_scripting(long scenery_index)
   if (scenery_index != -1)
   {
       s_object_header *header = object_header_get(scenery_index);
-    if (header->object_type == _object_type_scenery)
+    if (header->type == _object_type_scenery)
     {
       _scenery_datum *scenery = (_scenery_datum *)header->datum;
       unsigned short animation_manager_offset = (unsigned short)scenery->object.animation.offset;

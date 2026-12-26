@@ -265,7 +265,7 @@ bool c_simulation_object_entity_definition::build_updated_state_data(const s_sim
     if (object_index != -1)
     {
         unsigned long mask = *update_mask;
-        if (object_get(object_index)->identifier.m_type == _object_type_vehicle)
+        if (object_get(object_index)->object_identifier.m_type == _object_type_vehicle)
             mask &= 0x1ffff;
         *update_mask = this->handle_object_update(object_index, mask, update_state_data_size, update_state_data);
         result = true;
@@ -628,7 +628,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             s_object_datum *parent = object_get(parent_object_index);
             if (parent->gamestate_index == -1)
             {
-                if (parent->parent_object_index != -1 && object_header_get(parent->parent_object_index)->object_type == _object_type_biped)
+                if (parent->parent_object_index != -1 && object_header_get(parent->parent_object_index)->type == _object_type_biped)
                 {
                     parent_node_index = parent->parent_node_index;
                     parent_object_index = parent->parent_object_index;
@@ -657,7 +657,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
                 real_matrix4x3 inverse;
                 matrix4x3_inverse(parent_matrix, &inverse);
                 matrix4x3_transform_point(&inverse, parent_position, parent_position);
-                real_matrix3x3 *rotation = &inverse.rotation;
+                real_matrix3x3 *rotation = &inverse.matrix3x3;
                 simulation_game_objects_transform_vector(rotation, &object_state_data->up_at_attachment_time, &object_state_data->up_at_attachment_time);
                 simulation_game_objects_transform_vector(rotation, &object_state_data->forward_at_attachment_time, &object_state_data->forward_at_attachment_time);
             }
@@ -1374,7 +1374,7 @@ void c_simulation_object_entity_definition::object_attach_to_initial_parent(
                 object_attach_to_marker(parent_object_index, attachment->parent_marker_name, object_index, attachment->child_marker_name);
                 child->flags |= 1 << _object_created_with_parent_bit;
                 child->child_variant_index = object_creation_data->child_variant_index;
-                if (((1 << parent->object_type) & _object_mask_unit) != 0 && ((1 << child->object_type) & _object_mask_unit) != 0)
+                if (((1 << parent->type) & _object_mask_unit) != 0 && ((1 << child->type) & _object_mask_unit) != 0)
                     unit_update_driver_and_gunner(parent_object_index);
             }
         }

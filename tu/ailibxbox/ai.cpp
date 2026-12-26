@@ -632,7 +632,7 @@ long actor_endangering_player(bool must_be_attacking,bool build_player_mask,unsi
        float range=actor_is_giant(actor)?60.0f:15.0f;
        if(weapon_index!=-1) {
         object_datum *weapon=(object_datum *)object_get_and_verify_type(weapon_index,_object_mask_weapon);
-        character_weapon_properties *properties=character_weapon_properties_get(actor->character_index,weapon->definition_index);
+        character_weapon_properties *properties=character_weapon_properties_get(actor->character_definition_index,weapon->definition_index);
         if(properties && ((properties->flags&FLAG(_weapon_properties_use_extended_safe_to_save_range)) || actor_is_giant(actor) || actor->gunner)) {
          range=range>properties->maximum_firing_range+5.0f?range:properties->maximum_firing_range+5.0f;
         }
@@ -896,7 +896,7 @@ namespace {
 extern "C" void ai_handle_equipment_release(long object_index, long creator_object_index)
 {
     s_object_header *header = datum_get<s_object_header>(object_header_data, object_index);
-    if ((1 << header->object_type) & _object_mask_vehicle) {
+    if ((1 << header->type) & _object_mask_vehicle) {
         biped_datum *unit = (biped_datum *)header->datum;
         vehicle_definition *definition =
             (vehicle_definition *)tag_get(0, unit->object.definition_index);
@@ -983,7 +983,7 @@ bool ai_try_vehicle_eviction(long actor_index, long requesting_unit_index, bool 
         if (unit->unit.player_index != -1 && !game_team_is_enemy(unit->unit.team_index, (e_game_team)actor->team_index)) {
             if (actor->root_vehicle_index != -1) {
                 object_datum *vehicle = (object_datum *)ai_unit_get_and_verify_type(actor->root_vehicle_index, _object_mask_biped);
-                if (((1 << vehicle->object_type) & _object_mask_vehicle) != 0) {
+                if (((1 << vehicle->type) & _object_mask_vehicle) != 0) {
                     vehicle_definition *definition =
                         (vehicle_definition *)tag_get(0, vehicle->definition_index);
                     if (((_rotl(definition->flags, 32 - _vehicle_noncombat_bit) & 1) == 0)) {
@@ -1003,7 +1003,7 @@ bool ai_try_vehicle_eviction(long actor_index, long requesting_unit_index, bool 
 static __forceinline void u_ai_actor_handle_stun(long actor_index, float stun, const real_vector3d *direction)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    character_vitality_properties *vitality = character_definition_vitality_properties_get(actor->character_index);
+    character_vitality_properties *vitality = character_definition_vitality_properties_get(actor->character_definition_index);
     if (vitality != 0 && stun > vitality->ai_stun_threshold) {
         actor->stunned = true;
         actor->stun_level = stun;
@@ -1028,7 +1028,7 @@ void ai_handle_stun(long unit_index, float stun, const real_vector3d *damage_vel
 void ai_get_center_of_mass(long object_index, real_point3d *center_of_mass)
 {
     object_datum *object = datum_get<s_object_header>(object_header_data, object_index)->datum;
-    long bits = 1 << object->identifier_type;
+    long bits = 1 << object->type;
     if ((bits & _object_mask_unit) != 0) {
         unit_get_body_position(object_index, center_of_mass);
         return;
@@ -1176,7 +1176,7 @@ void ai_update_team_status()
         u_ai10_actor_prop_ref_iterator_new(&prop_iterator, iterator.index);
         while ((prop_ref = u_ai10_actor_prop_ref_iterator_next(&prop_iterator)) != 0) {
             biped_datum *object = (biped_datum *)ai_unit_get_and_verify_type(prop_ref->object_index, -1);
-            if ((1 << object->object.object_type) & _object_mask_unit) {
+            if ((1 << object->object.type) & _object_mask_unit) {
                 biped_datum *unit = object;
                 prop_datum *prop = datum_get<prop_datum>(prop_data, prop_ref->prop_index);
                 prop->team_index = (short)unit->unit.team_index;
@@ -1241,7 +1241,7 @@ short ai_find_line_of_fire_friend_pills(long actor_index, short max_pill_count, 
             if (member->root_vehicle_index != -1)
                 continue;
             s_object_header *header = datum_get<s_object_header>(object_header_data, unit_index);
-            if (header->object_type != _object_type_biped)
+            if (header->type != _object_type_biped)
                 continue;
             ai_generate_line_of_fire_pill(unit_index, -1, &pills[count]);
             count++;
@@ -1269,7 +1269,7 @@ short ai_find_line_of_fire_friend_pills(long actor_index, short max_pill_count, 
             long target_object = prop_ref->object_index;
             s_object_header *target_header = datum_get<s_object_header>(object_header_data, target_object);
             biped_datum *target = (biped_datum *)target_header->datum;
-            if (((1 << target->object.object_type) & _object_mask_biped) == 0)
+            if (((1 << target->object.type) & _object_mask_biped) == 0)
                 continue;
             if (count >= 32)
                 continue;
@@ -1300,7 +1300,7 @@ short ai_find_line_of_fire_friend_pills(long actor_index, short max_pill_count, 
             if (player->unit_index == -1)
                 continue;
             s_object_header *unit_header = datum_get<s_object_header>(object_header_data, player->unit_index);
-            if (unit_header->object_type != _object_type_biped)
+            if (unit_header->type != _object_type_biped)
                 continue;
             biped_datum *unit = (biped_datum *)unit_header->datum;
             if (unit->object.parent_object_index != -1
@@ -1701,7 +1701,7 @@ bool ai_adjust_damage(long owner_object_index, long damaged_object_index, s_dama
         } else if (actor && (damage_data->flags & FLAG(_damage_from_weapon_bit))) {
             do {
                 s_object_header *header = datum_get<s_object_header>(object_header_data, damaged_object_index);
-                if (((1 << header->object_type) & _object_mask_unit) != 0) {
+                if (((1 << header->type) & _object_mask_unit) != 0) {
                     biped_datum *damaged_unit = (biped_datum *)header->datum;
                     if (game_globals->options.game_mode == _game_mode_campaign && damaged_unit->unit.player_index != -1 &&
                         ai_damage_mission_critical(actor->unit_index) &&
@@ -1852,8 +1852,8 @@ static __forceinline void ai_death_notify_clump(actor_datum *actor, long respons
                 if (member->glance_priority <= 2) {
                     short &ticks = member->glance_timer;
                     ticks = (short)(long)(delay * (float)game_time_globals->tick_rate + 0.5f);
-                    member->glance_direction.direction_type = _ai_direction_object;
-                    member->glance_direction.object_index = responsible;
+                    member->glance_direction.m_type = _ai_direction_object;
+                    member->glance_direction.m_object_index = responsible;
                     member->glance_priority = _glance_priority_face;
                 }
                 if (member->combat_status < _actor_combat_status_active && member->first_command_script_index == -1)
@@ -1997,15 +1997,15 @@ void ai_handle_unit_effect(long owner_unit_index, e_sound_type effect_type, e_ai
         memset(&sound.comm, 0, sizeof(sound.comm));
         unit->unit.last_unit_effect_type = 1;
         unit->unit.game_time_at_last_unit_effect = time;
-        if (unit->object.object_type == _object_type_vehicle) {
+        if (unit->object.type == _object_type_vehicle) {
             long child_index = unit->object.first_child_object_index;
             while (child_index != -1) {
                 unit_datum *child = ai_effect_unit_get(child_index);
-                if (child->object.object_type == _object_type_biped)
+                if (child->object.type == _object_type_biped)
                     handle_sound(child->unit.actor_index, child_index, _recipients_all, true, &sound);
                 child_index = child->object.next_object_index;
             }
-        } else if (unit->object.object_type == _object_type_biped) {
+        } else if (unit->object.type == _object_type_biped) {
             handle_sound(unit->unit.actor_index, owner_unit_index, _recipients_all, true, &sound);
         }
     }
@@ -2111,14 +2111,14 @@ short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference p0_cl
   s_collision_test_flags flags = allow_early_out ? k_perception_early_out_collision_flags : k_perception_collision_flags;
   if (ignore_vehicles) flags.object_flags &= ~FLAG(_collision_test_objects_vehicles_bit);
   if (!collision_test_line(flags, start, end, ignore_object_index, ignore_object_index2, &collision)) clear = true;
-  else { fraction = collision.fraction; object_index = collision.object_index; clear = false; }
+  else { fraction = collision.t; object_index = collision.object_index; clear = false; }
   if (test_line_of_fire) passed_transparent = !clear && (collision.flags & FLAG(_collision_surface_two_sided_bit));
   else {
    flags.collision_flags |= FLAG(_collision_test_ignore_two_sided_surfaces_bit);
    if (!clear && (collision.flags & FLAG(_collision_surface_two_sided_bit))) {
     bool hit = collision_test_line(flags, start, end, ignore_object_index, ignore_object_index2, &collision);
     if (!hit) { clear=true; passed_transparent=true; }
-    else { fraction=collision.fraction; object_index=collision.object_index; }
+    else { fraction=collision.t; object_index=collision.object_index; }
    }
   }
   if (mode) {
@@ -2133,7 +2133,7 @@ short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference p0_cl
     if (clear) {
      extra_clear = collision_test_line(flags,&left,end,ignore_object_index,ignore_object_index2,&collision);
      if (!extra_clear) extra_clear = collision_test_line(flags,&right,end,ignore_object_index,ignore_object_index2,&collision);
-     if (extra_clear) { object_index=collision.object_index; fraction=collision.fraction; }
+     if (extra_clear) { object_index=collision.object_index; fraction=collision.t; }
     } else {
      extra_clear = !collision_test_line(flags,&left,end,ignore_object_index,ignore_object_index2,&collision);
      if (!extra_clear) extra_clear = !collision_test_line(flags,&right,end,ignore_object_index,ignore_object_index2,&collision);
@@ -2148,7 +2148,7 @@ short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference p0_cl
      extra_clear=collision_test_line(flags,&right,start,ignore_object_index,ignore_object_index2,&collision);
      if (!extra_clear) extra_clear=collision_test_line(flags,&down,start,ignore_object_index,ignore_object_index2,&collision);
     }
-    if (extra_clear) { object_index=collision.object_index; fraction=collision.fraction; }
+    if (extra_clear) { object_index=collision.object_index; fraction=collision.t; }
    }
   }
   if (extra_clear) result=_ai_line_of_sight_occluded;
@@ -2578,7 +2578,7 @@ void ai_handle_deleted_object(long deleted_object_index)
     if (!globals->ai_initialized_for_map)
         return;
     vehicle_datum *unit = (vehicle_datum *)ai_unit_get_and_verify_type(deleted_object_index, -1);
-    short object_type = unit->object.object_type;
+    short object_type = unit->object.type;
     for (short i = 0; i < 8; ++i) {
         if (ai_globals->mission_critical_units[i].object_index == deleted_object_index) {
             ai_globals->mission_critical_units[i].object_index = -1;
@@ -2598,7 +2598,7 @@ void ai_handle_deleted_object(long deleted_object_index)
                 simulation_action_actor_died(deleted_object_index);
             if (unit_object->unit.actor_index != -1)
                 actor_delete(unit_object->unit.actor_index, false);
-            if (unit_object->object.object_type == _object_type_vehicle) {
+            if (unit_object->object.type == _object_type_vehicle) {
                 long vehicle_index = unit_object->vehicle.squad_index;
                 struct scenario *scenario = global_scenario;
                 if (((vehicle_index & 0xffff) >= 0) && ((vehicle_index & 0xffff) < scenario->ai_squads.count))

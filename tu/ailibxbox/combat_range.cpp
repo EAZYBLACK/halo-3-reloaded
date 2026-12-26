@@ -88,7 +88,7 @@ bool combat_range_get_actor_weapon_bounds(long actor_index, float *range_min, fl
                 const cache_file_tag_instance *tags = global_tag_instances;
                 do {
                     object_datum *unit = object_get(iterator.m_passenger_unit_index);
-                    if (unit->identifier_type)
+                    if (unit->type)
                         continue;
                     long weapon_index = biped_get_current_weapon(iterator.m_passenger_unit_index);
                     if (weapon_index == -1)
@@ -99,7 +99,7 @@ bool combat_range_get_actor_weapon_bounds(long actor_index, float *range_min, fl
                     if (owner_index == -1)
                         owner_index = actor_index;
                     character_weapon_properties *properties = character_weapon_properties_get(
-                        ((actor_datum *)(combat_range_actor_data->data + (owner_index & 0xffff) * 0xa8c))->character_index,
+                        ((actor_datum *)(combat_range_actor_data->data + (owner_index & 0xffff) * 0xa8c))->character_definition_index,
                         definition_index);
                     if (!properties)
                         continue;
@@ -201,7 +201,7 @@ __forceinline void c_combat_range::set_leader_constraints(float leader_constrain
 void c_combat_range::add_actor(long actor_index)
 {
     character_general_properties *properties = (character_general_properties *)character_definition_general_properties_get(
-        ((actor_datum *)(combat_range_actor_data->data + (actor_index & 0xffff) * 0xa8c))->character_index);
+        ((actor_datum *)(combat_range_actor_data->data + (actor_index & 0xffff) * 0xa8c))->character_definition_index);
     if (::actor_get_standing(actor_index) == _actor_standing_leader) {
         m_leader_index = actor_index;
         return;
@@ -239,7 +239,7 @@ bool c_combat_range::place_actor(long actor_index)
         float ideal_fraction = 0.3f;
         float ideal_scale = ideal_fraction;
         actor_datum *actor = datum_get<actor_datum>(combat_range_actor_data, actor_index);
-        character_general_properties *properties = (character_general_properties *)character_definition_general_properties_get(actor->character_index);
+        character_general_properties *properties = (character_general_properties *)character_definition_general_properties_get(actor->character_definition_index);
         float minimum = m_weapon_range_min;
         float spread = m_weapon_range_max - minimum;
         float range_scale = 1.0f;

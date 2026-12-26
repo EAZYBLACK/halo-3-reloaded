@@ -245,7 +245,7 @@ void c_impact::calculate_impact_matrix(long object_index, real_matrix3x3 *matrix
 bool c_impact::currently_playing_looping_sound(long impact_datum_index, long looping_sound_definition_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(get_object_index_a(), -1));
-    c_havok_component *component = havok_component_get(object->havok_component);
+    c_havok_component *component = havok_component_get(object->havok_component_index);
     bool result = false;
     for (long index = 0; index < component->get_impact_count(); ++index) {
         long other_impact_index = impacts_component_impact_datum_index(component, index);
@@ -261,18 +261,18 @@ bool c_impact::currently_playing_looping_sound(long impact_datum_index, long loo
 bool c_impact::passes_the_character_test(long object_index_a, long object_index_b, const real_point3d *position, const real_vector3d *normal)
 {
     const unsigned long character_mask = 2049;
-    bool first_character; if (object_index_a != -1 && ((1UL << object_header_get(object_index_a)->object_type) & character_mask)) first_character = true;
+    bool first_character; if (object_index_a != -1 && ((1UL << object_header_get(object_index_a)->type) & character_mask)) first_character = true;
         else first_character = false;
-    bool second_character; if (object_index_b != -1 && ((1UL << object_header_get(object_index_b)->object_type) & character_mask)) second_character =
+    bool second_character; if (object_index_b != -1 && ((1UL << object_header_get(object_index_b)->type) & character_mask)) second_character =
         true; else second_character = false;
     bool first_passes = true;
     bool second_passes = true;
     if (first_character)
         first_passes = havok_component_get(((object_datum *)object_get_and_verify_type(object_index_a,
-            -1))->havok_component)->is_physics_model_havok_component();
+            -1))->havok_component_index)->is_physics_model_havok_component();
     if (second_character)
         second_passes = havok_component_get(((object_datum *)object_get_and_verify_type(object_index_b,
-            -1))->havok_component)->is_physics_model_havok_component();
+            -1))->havok_component_index)->is_physics_model_havok_component();
     return first_passes && second_passes;
 }
 
@@ -280,7 +280,7 @@ bool c_impact::passes_the_character_test(long object_index_a, long object_index_
 void c_impact::update_rigid_body_space_positions(const real_point3d *world_space_position, long rigid_body_index_a, long rigid_body_index_b)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(get_object_index_a(), -1));
-    c_havok_component *component = havok_component_get(object->havok_component);
+    c_havok_component *component = havok_component_get(object->havok_component_index);
     __declspec(align(16)) real_matrix4x3 transform;
     __declspec(align(16)) real_matrix4x3 inverse;
     component->get_rigid_body_transform(rigid_body_index_a, &transform);
@@ -291,7 +291,7 @@ void c_impact::update_rigid_body_space_positions(const real_point3d *world_space
         matrix4x3_transform_point(&inverse, &this->m_world_space_position, &m_rigid_body_space_position_a);
         if (is_between_pair_of_dynamic_rigid_bodies()) {
             object_datum *other_object = ((object_datum *)object_get_and_verify_type(get_object_index_b(), -1));
-            c_havok_component *other_component = havok_component_get(other_object->havok_component);
+            c_havok_component *other_component = havok_component_get(other_object->havok_component_index);
             other_component->get_rigid_body_transform(rigid_body_index_b, &transform);
             matrix4x3_inverse(&transform, &inverse);
             matrix4x3_transform_point(&inverse, &this->m_world_space_position, &m_rigid_body_space_position_b);
@@ -390,8 +390,8 @@ void impacts_disconnect_from_physics()
     while (iterator.next()) {
         c_impact *impact = iterator.get_datum();
         object_datum *object = ((object_datum *)object_get_and_verify_type(impact->get_object_index_a(), -1));
-        if (object->havok_component != -1) {
-            c_havok_component *component = havok_component_get(object->havok_component);
+        if (object->havok_component_index != -1) {
+            c_havok_component *component = havok_component_get(object->havok_component_index);
             component->disconnect_from_impacts();
         }
         impact->disconnect_from_physics();
@@ -408,8 +408,8 @@ void impacts_reconnect_to_physics()
     while (iterator.next()) {
         c_impact *impact = iterator.get_datum();
         object_datum *object = ((object_datum *)object_get_and_verify_type(impact->get_object_index_a(), -1));
-        if (object->havok_component != -1) {
-            c_havok_component *component = havok_component_get(object->havok_component);
+        if (object->havok_component_index != -1) {
+            c_havok_component *component = havok_component_get(object->havok_component_index);
             component->add_impact(iterator.get_index());
         } else {
             impact_delete(iterator.get_index());
@@ -640,7 +640,7 @@ float c_impact::get_impact_state_score_scale(e_states state)
 static __forceinline c_havok_contact_point *impacts_iterator_contact_point(c_havok_contact_point_iterator *iterator)
 {
     object_datum *object = impacts_creation_object_get(iterator->object_index, -1);
-    c_havok_component *component = impacts_contact_component_get(g_havok_component_data, object->havok_component);
+    c_havok_component *component = impacts_contact_component_get(g_havok_component_data, object->havok_component_index);
     return component->get_contact_point(iterator->rigid_body_index, iterator->contact_point_index);
 }
 
@@ -658,11 +658,11 @@ void c_impact::update_looping_sound(s_sound_location *sound_source, float *scale
         else object_get_origin(m_object_index_a, &sound_source->position);
     } else {
         sound_source->position = m_world_space_position;
-        if (m_reference_count > 0 && object->havok_component != -1) {
-            c_havok_component *first = havok_component_get(object->havok_component);
+        if (m_reference_count > 0 && object->havok_component_index != -1) {
+            c_havok_component *first = havok_component_get(object->havok_component_index);
             if (m_object_index_b != -1) {
                 object_datum *other_object = ((object_datum *)object_get_and_verify_type(m_object_index_b, -1));
-                c_havok_component *second = havok_component_get(other_object->havok_component);
+                c_havok_component *second = havok_component_get(other_object->havok_component_index);
                 bool first_found = false, second_found = false;
                 real_point3d a, b;
                 if (first->m_maximum_rigid_body_size <= _rigid_body_size_medium && impacts_controlling_body_index(first) != -1) {
@@ -699,7 +699,7 @@ void c_impact::update_looping_sound(s_sound_location *sound_source, float *scale
 static __forceinline c_havok_component *impacts_object_get_havok_component(s_object_header *headers, char *havok_data, long object_index)
 {
     object_datum *object = (object_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
-    return (c_havok_component *)(havok_data + (object->havok_component & 0xffff) * sizeof(c_havok_component));
+    return (c_havok_component *)(havok_data + (object->havok_component_index & 0xffff) * sizeof(c_havok_component));
 }
 // match: 0x1239c8: without it the type loads hoist early, the component spills from r3 to r9, and the out stores reorder.
 void c_impact::calculate_rigid_body_indexes(long impact_datum_index, long *__restrict rigid_body_index_a, long *__restrict
@@ -770,7 +770,7 @@ void impact_delete(long impact_datum_index)
         if (impact->get_type() == c_impact::_type_water || impact->get_type() == c_impact::_type_friction) {
             impact->remove_reference(impact_datum_index, true);
         } else {
-            c_havok_component *component = impacts_contact_component_get(g_havok_component_data, object->havok_component);
+            c_havok_component *component = impacts_contact_component_get(g_havok_component_data, object->havok_component_index);
             c_havok_contact_point_iterator iterator(component->m_object_index, true);
             for (; iterator.valid(); iterator.next()) {
                 c_havok_contact_point *point = impacts_iterator_contact_point(&iterator);
@@ -788,8 +788,8 @@ void impact_delete(long impact_datum_index)
         }
     }
     impact->halt_managed_effects(true, true);
-    if (object->havok_component != -1) {
-        c_havok_component *component = impacts_contact_component_get(g_havok_component_data, object->havok_component);
+    if (object->havok_component_index != -1) {
+        c_havok_component *component = impacts_contact_component_get(g_havok_component_data, object->havok_component_index);
         component->remove_impact(impact_datum_index);
     }
     ::datum_delete((s_data_array *)TLS_IMPACT_DATA, impact_datum_index);
@@ -812,8 +812,8 @@ void impacts_create_orphaned_impacts(void)
         return;
     do {
         object_datum *object = iterator.get_datum();
-        if (object->havok_component != -1) {
-            c_havok_component *component = havok_component_get(object->havok_component);
+        if (object->havok_component_index != -1) {
+            c_havok_component *component = havok_component_get(object->havok_component_index);
             long datum_index = iterator.get_index();
             if (havok_component_is_active(component)) {
                 if (component->m_impact_array_index == -1 || impact_array_get(component->m_impact_array_index)->impact_indexes_count < 32) {
@@ -841,7 +841,7 @@ void impacts_create_orphaned_impacts(void)
 void impacts_create_orphaned_impact(long object_index, c_havok_contact_point *contact_point, bool create_new_impacts)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    c_havok_component *havok_component_a = havok_component_get(object->havok_component);
+    c_havok_component *havok_component_a = havok_component_get(object->havok_component_index);
     c_impact::s_contact_description contact_description;
     c_havok_component *havok_component_b = contact_point->get_contact_havok_component_index() != -1
         ? havok_component_get(contact_point->get_contact_havok_component_index())
@@ -864,7 +864,7 @@ void impacts_create_orphaned_impact(long object_index, c_havok_contact_point *co
         (havok_component_b == 0 || havok_component_b->find_impact_which_includes_contact(&contact_description, false) == -1) &&
         !phantom_only &&
         c_impact::passes_the_character_test(object_index, object_index_b, &contact_description.world_space_position, &contact_description.normal)) {
-        c_havok_component *havok_component = havok_component_get(object->havok_component);
+        c_havok_component *havok_component = havok_component_get(object->havok_component_index);
         float score = c_impact::calculate_score(&contact_description.world_space_position, c_impact::_state_contact) * 1.1f;
         if (havok_component->make_space_for_new_impact(score, contact_point->get_rigid_body_index_a())) {
             impact_datum_index = impact_new(&contact_description, c_impact::_state_contact);
@@ -884,9 +884,9 @@ static const float k_constraint_impact_score_scale = 1.1f;
 extern "C" void impacts_create_constraint_impacts_for_havok_component(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    if (object->havok_component == -1)
+    if (object->havok_component_index == -1)
         return;
-    c_havok_component *havok_component = havok_component_get(object->havok_component);
+    c_havok_component *havok_component = havok_component_get(object->havok_component_index);
     if (!havok_component->is_physics_model_havok_component() || !havok_component_is_active(havok_component))
         return;
     _object_definition *object_definition = (_object_definition *)tag_get('obje', object->definition_index);
@@ -914,7 +914,7 @@ extern "C" void impacts_create_constraint_impacts_for_havok_component(long objec
         }
         if (create) {
             c_impact::s_contact_description contact_description;
-            c_havok_component *component = havok_component_get(object->havok_component);
+            c_havok_component *component = havok_component_get(object->havok_component_index);
             long rigid_body_a, rigid_body_b;
             real_matrix4x3 transform;
             havok_component->get_constraint_rigid_bodies(constraint_index, &rigid_body_a, &rigid_body_b);
@@ -922,7 +922,7 @@ extern "C" void impacts_create_constraint_impacts_for_havok_component(long objec
             impact_initialize_contact_description(&contact_description, c_impact::_type_constraint, false,
                 object_index, rigid_body_a, edge->runtime_material_type_a,
                 rigid_body_b != -1 ? object_index : -1, rigid_body_b, edge->runtime_material_type_b,
-                &transform.position, &transform.rotation.forward, -1, &reference);
+                &transform.position, &transform.matrix3x3.forward, -1, &reference);
             long impact_datum_index = havok_component->find_impact_which_includes_contact(&contact_description, false);
             if (impact_datum_index == -1) {
                 float score = c_impact::calculate_score(&contact_description.world_space_position, c_impact::_state_contact) * k_constraint_impact_score_scale;
@@ -1191,16 +1191,16 @@ e_impact_sound_scale_type get_impact_sound_scale_type(long friction_point_index,
     e_impact_sound_scale_type result = _impact_sound_scale_type_default;
     for (;;) {
     if (friction_point_index == -1) {
-        long type_mask = 1 << object_header_get(object_index_a)->object_type;
+        long type_mask = 1 << object_header_get(object_index_a)->type;
         if (type_mask & (_object_mask_biped | _object_mask_creature)) { result = _impact_sound_scale_type_character; break; }
         if (type_mask & _object_mask_vehicle) { result = _impact_sound_scale_type_vehicle; break; }
     }
     if (object_index_a != -1 && object_index_b != -1) {
         object_datum *object_a = ((object_datum *)object_get_and_verify_type(object_index_a, -1));
         object_datum *object_b = ((object_datum *)object_get_and_verify_type(object_index_b, -1));
-        if (object_a->havok_component != -1 && object_b->havok_component != -1) {
-            c_havok_component *component_a = havok_component_get(object_a->havok_component);
-            c_havok_component *component_b = havok_component_get(object_b->havok_component);
+        if (object_a->havok_component_index != -1 && object_b->havok_component_index != -1) {
+            c_havok_component *component_a = havok_component_get(object_a->havok_component_index);
+            c_havok_component *component_b = havok_component_get(object_b->havok_component_index);
             long body_index_a = impacts_controlling_body_index(component_a);
             long body_index_b = impacts_controlling_body_index(component_b);
             if (body_index_a != -1 && body_index_b != -1) {
@@ -1508,7 +1508,7 @@ void c_impact::update_effects(long impact_datum_index, long rigid_body_index_a, 
         impulse_effect_b != -1) {
         float impulse_scale = PIN(m_queued_collision_scale, 0.0f, 1.0f);
         float loop_scale = m_looping_effect_state == _state_grinding ? PIN(m_grinding_scale, 0.0f, 1.0f) : PIN(m_rolling_scale, 0.0f, 1.0f);
-        c_havok_component *component = havok_component_get(object->havok_component);
+        c_havok_component *component = havok_component_get(object->havok_component_index);
         real_matrix4x3 matrix;
         real_point2d coordinates;
         calculate_effect_parameters(impact_datum_index, rigid_body_index_a, rigid_body_index_b, &matrix.position, &matrix.up, &matrix.forward, &matrix.left,
@@ -1518,7 +1518,7 @@ void c_impact::update_effects(long impact_datum_index, long rigid_body_index_a, 
         impacts_get_body_linear_velocity(component, rigid_body_index_a, &velocity);
         if (get_reference_count() != 0 && get_object_index_b() != -1) {
             c_havok_component *other = havok_component_get(((object_datum *)object_get_and_verify_type(get_object_index_b(),
-                -1))->havok_component);
+                -1))->havok_component_index);
             real_vector3d other_velocity;
             other->get_rigid_body_linear_velocity(rigid_body_index_b, &other_velocity);
             subtract_vectors3d(&velocity, &other_velocity, &velocity);
@@ -1570,8 +1570,8 @@ void impacts_merge()
             impact->m_effect_index_a != -1 || impact->m_effect_secondary_index_a != -1 || impact->m_effect_index_b != -1;
         long impact_datum_index = iterator.get_index();
         bool impact_updated = false;
-        if (object->havok_component != -1) {
-            c_havok_component *component = havok_component_get(object->havok_component);
+        if (object->havok_component_index != -1) {
+            c_havok_component *component = havok_component_get(object->havok_component_index);
             for (long index = 0; index < component->get_impact_count(); ++index) {
                 long other_impact_index = impacts_component_impact_datum_index(component, index);
                 if (other_impact_index != impact_datum_index) {
@@ -1625,13 +1625,13 @@ void c_impact::calculate_effect_parameters(long impact_datum_index, long rigid_b
     if (constraint_type != 0xffff)
     {
         object_datum *object = ((object_datum *)object_get_and_verify_type(m_object_index_a, -1));
-        c_havok_component *component = havok_component_get(object->havok_component);
+        c_havok_component *component = havok_component_get(object->havok_component_index);
         real_matrix4x3 transform;
         component->get_rigid_body_transform(rigid_body_index_a, &transform);
         *rectangle_center = transform.position;
-        *rectangle_forward = transform.rotation.forward;
-        *rectangle_up = transform.rotation.up;
-        *rectangle_left = transform.rotation.left;
+        *rectangle_forward = transform.matrix3x3.forward;
+        *rectangle_up = transform.matrix3x3.up;
+        *rectangle_left = transform.matrix3x3.left;
         *half_x_dimension = 0.0f;
         *half_y_dimension = 0.0f;
     }
@@ -1651,7 +1651,7 @@ void c_impact::calculate_effect_parameters(long impact_datum_index, long rigid_b
     else
     {
         object_datum *object = ((object_datum *)object_get_and_verify_type(m_object_index_a, -1));
-        c_havok_component *component = havok_component_get(object->havok_component);
+        c_havok_component *component = havok_component_get(object->havok_component_index);
         bool is_pair = is_between_pair_of_dynamic_rigid_bodies();
         float single_min_x = 3.4028234663852886e+38f;
         float single_max_x = -3.4028234663852886e+38f;
@@ -1769,7 +1769,7 @@ static __forceinline float impacts_minimum_collision_angular_speed(e_impact_soun
 void c_impact::update_state(long impact_datum_index, long rigid_body_index_a, long rigid_body_index_b)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(get_object_index_a(), -1));
-    c_havok_component *havok_component_a = havok_component_get(object->havok_component);
+    c_havok_component *havok_component_a = havok_component_get(object->havok_component_index);
     long object_index_b = get_object_index_b();
     e_impact_sound_scale_type scale_type = get_impact_sound_scale_type(m_vehicle_friction_point_index, get_object_index_a(), object_index_b);
     float maximum_collision_magnitude = impacts_maximum_collision_magnitude(scale_type);
@@ -1781,7 +1781,7 @@ void c_impact::update_state(long impact_datum_index, long rigid_body_index_a, lo
     float collision_scale = 0.0f;
     if (object_index_b != -1) {
         c_havok_component *havok_component_b = havok_component_get(((object_datum *)object_get_and_verify_type(object_index_b,
-            -1))->havok_component);
+            -1))->havok_component_index);
         subtract_vectors3d(&angular_velocity, havok_component_b->get_rigid_body_pre_simulation_angular_velocity(rigid_body_index_b),
             &angular_velocity);
     }
@@ -1838,7 +1838,7 @@ void c_impact::update_state(long impact_datum_index, long rigid_body_index_a, lo
         havok_component_a->get_rigid_body_linear_velocity(rigid_body_index_a, &linear_velocity);
         if (object_index_b != -1) {
             c_havok_component *havok_component_b = havok_component_get(((object_datum *)object_get_and_verify_type(object_index_b,
-                -1))->havok_component);
+                -1))->havok_component_index);
             real_vector3d other_linear_velocity;
             havok_component_b->get_rigid_body_linear_velocity(rigid_body_index_b, &other_linear_velocity);
             subtract_vectors3d(&linear_velocity, &other_linear_velocity, &linear_velocity);
@@ -1885,9 +1885,9 @@ static __forceinline bool impacts_contact_point_invalid(const c_havok_component 
     if (object_index_b != -1)
     {
         object_datum *object_b = ((object_datum *)object_get_and_verify_type(object_index_b, -1));
-        if (object_b->havok_component != -1)
+        if (object_b->havok_component_index != -1)
             invalid |= !VALID_INDEX(contact_point->get_rigid_body_index_b(),
-                havok_component_get(object_b->havok_component)->get_rigid_body_count());
+                havok_component_get(object_b->havok_component_index)->get_rigid_body_count());
         else
             invalid = true;
     }
@@ -1987,7 +1987,7 @@ extern "C" void havok_entity_post_update(const phys_world_object *entity)
 void c_impact::update(long impact_datum_index)
 {
     c_havok_component *havok_component_a = havok_component_get(((object_datum *)object_get_and_verify_type(get_object_index_a(),
-        -1))->havok_component);
+        -1))->havok_component_index);
     long rigid_body_a;
     long rigid_body_b;
     calculate_rigid_body_indexes(impact_datum_index, &rigid_body_a, &rigid_body_b);
@@ -2002,7 +2002,7 @@ void c_impact::update(long impact_datum_index)
     matrix4x3_transform_point(&transform, &m_rigid_body_space_position_a, &m_world_space_position);
     if (is_between_pair_of_dynamic_rigid_bodies()) {
         c_havok_component *havok_component_b = havok_component_get(((object_datum *)object_get_and_verify_type(get_object_index_b(),
-            -1))->havok_component);
+            -1))->havok_component_index);
         real_point3d position_b;
         real_vector3d delta;
         havok_component_b->get_rigid_body_transform(rigid_body_b, &transform);
@@ -2032,7 +2032,7 @@ void c_impact::update(long impact_datum_index)
                 if (other_rigid_body_index != -1 && contact_point->get_contact_point_object_index() != -1) {
                     real_vector3d other_velocity;
                     c_havok_component *other_component = havok_component_get(((object_datum
-                        *)object_get_and_verify_type(contact_point->get_contact_point_object_index(), -1))->havok_component);
+                        *)object_get_and_verify_type(contact_point->get_contact_point_object_index(), -1))->havok_component_index);
                     havok_component_get_rigid_body_pre_simulation_linear_velocity_at_point(other_component, other_rigid_body_index, &other_velocity,
                         contact_point->get_position());
                     subtract_vectors3d(&velocity, &other_velocity, &velocity);
@@ -2068,7 +2068,7 @@ void c_impact::update(long impact_datum_index)
             bool pair_of_dynamic_bodies = is_between_pair_of_dynamic_rigid_bodies();
             if (pair_of_dynamic_bodies) {
                 c_havok_component *havok_component_b = havok_component_get(((object_datum
-                    *)object_get_and_verify_type(get_object_index_b(), -1))->havok_component);
+                    *)object_get_and_verify_type(get_object_index_b(), -1))->havok_component_index);
                 real_vector3d other_velocity;
                 havok_component_b->get_rigid_body_linear_velocity_at_point(rigid_body_b, &other_velocity, &m_world_space_position);
                 subtract_vectors3d(&velocity, &other_velocity, &velocity);
@@ -2084,7 +2084,7 @@ void c_impact::update(long impact_datum_index)
         real_vector3d linear_velocity = *havok_component_a->get_rigid_body_pre_simulation_linear_velocity(rigid_body_a);
         if (is_between_pair_of_dynamic_rigid_bodies()) {
             c_havok_component *havok_component_b = havok_component_get(((object_datum *)object_get_and_verify_type(get_object_index_b(),
-                -1))->havok_component);
+                -1))->havok_component_index);
             subtract_vectors3d(&linear_velocity, havok_component_b->get_rigid_body_pre_simulation_linear_velocity(rigid_body_b),
                 &linear_velocity);
         }

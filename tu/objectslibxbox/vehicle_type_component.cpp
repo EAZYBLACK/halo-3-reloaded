@@ -282,14 +282,14 @@ __forceinline void c_vehicle_type_human_tank::adjust_gravity(long vehicle_index,
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const s_vehicle_human_tank_definition *definition
-        = (s_vehicle_human_tank_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition)->human_tank.address;
+        = (s_vehicle_human_tank_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition_index)->human_tank.address;
     vehicle_scale_gravity_for_friction_point_vehicle(vehicle_index, &vehicle->object.up, gravity_acceleration, definition->off_axis_gravity_scale);
 }
 __forceinline void c_vehicle_type_human_jeep::adjust_gravity(long vehicle_index, real_vector3d *gravity_acceleration)
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const s_vehicle_human_jeep_definition *definition
-        = (s_vehicle_human_jeep_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition)->jeep;
+        = (s_vehicle_human_jeep_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition_index)->jeep;
     vehicle_scale_gravity_for_friction_point_vehicle(vehicle_index, &m_grounded_up_vector, gravity_acceleration, definition->off_axis_gravity_scale);
 }
 __forceinline void c_vehicle_type_alien_fighter::adjust_gravity(long vehicle_index, real_vector3d *gravity_acceleration)
@@ -301,7 +301,7 @@ static __forceinline void vehicle_type_component_mantis_adjust_gravity(c_vehicle
 {
     if (self->m_legs_planted_ticks > 0) {
         const s_vehicle_mantis_definition *definition = (s_vehicle_mantis_definition *)TAG_GET('vehi', vehicle_definition,
-            ((vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle))->object.definition)->mantis.address;
+            ((vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle))->object.definition_index)->mantis.address;
         real_vector3d parallel, perpendicular;
         float dot = dot_product3d(gravity_acceleration, &self->m_last_up_vector);
         scale_vector3d(&self->m_last_up_vector, dot, &parallel);
@@ -415,7 +415,7 @@ void c_vehicle_type_human_plane::update_control(long vehicle_index)
 {
     vehicle_datum *vehicle = ((vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle));
     const s_vehicle_human_plane_definition *definition
-        = (const s_vehicle_human_plane_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition)->human_plane.address;
+        = (const s_vehicle_human_plane_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition_index)->human_plane.address;
     vehicle_update_boost(vehicle_index, 0);
     m_steering = vehicle_update_control_classic(vehicle_index, &vehicle->object.forward, &vehicle->object.up, vehicle->unit.throttle.i, vehicle->unit.throttle.j,
         0, 0, &definition->speed, &definition->slide, false, false, 0, &m_speed, &m_slide);
@@ -435,7 +435,7 @@ void c_vehicle_type_alien_scout::update_control(long vehicle_index)
 {
     vehicle_datum *vehicle = ((vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle));
     const s_vehicle_alien_scout_definition *control
-        = (s_vehicle_alien_scout_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition)->alien_scout.address;
+        = (s_vehicle_alien_scout_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition_index)->alien_scout.address;
     vehicle_update_boost(vehicle_index, 0);
     m_steering = vehicle_update_control_classic(vehicle_index, &vehicle->object.forward, &vehicle->object.up, vehicle->unit.throttle.i, vehicle->unit.throttle.j,
         &control->steering, 0, 0, 0, false, false, 0, 0, 0);
@@ -456,7 +456,7 @@ void c_vehicle_type_alien_scout::update_control(long vehicle_index)
 __forceinline void c_vehicle_type_guardian::update_control(long vehicle_index)
 {
     const s_vehicle_steering_control_definition *steering = (s_vehicle_steering_control_definition *)TAG_GET('vehi', vehicle_definition,
-        ((vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle))->object.definition)->guardian.address;
+        ((vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle))->object.definition_index)->guardian.address;
     vehicle_datum *vehicle = ((vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle));
     m_steering = vehicle_update_control_classic(vehicle_index, &vehicle->object.forward, &vehicle->object.up, vehicle->unit.throttle.i,
         vehicle->unit.throttle.j,
@@ -466,7 +466,7 @@ __forceinline void c_vehicle_type_vtol::update_control(long vehicle_index)
 {
     vehicle_datum *vehicle = ((vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle));
     const s_vehicle_turning_control_definition *turning
-        = (s_vehicle_turning_control_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition)->vtol.address;
+        = (s_vehicle_turning_control_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition_index)->vtol.address;
     real_vector3d throttle;
     compute_throttle(vehicle_index, &throttle);
     s_vehicle_steering_control_definition steering = { 0.17453292f, 1.2f };

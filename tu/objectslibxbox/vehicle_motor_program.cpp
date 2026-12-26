@@ -516,7 +516,7 @@ bool update_suspension(long vehicle_index, bool interpolate)
                 vehicle_motor_program_suspension_ray(&marker.matrix.position, &vehicle->object.up, extension, compression, &ray);
                 float value;
                 if (marker.node_index == 0) {
-                    if (vehicle_motor_program_suspension_ray_cast(vehicle->object.havok_component, &ray)) {
+                    if (vehicle_motor_program_suspension_ray_cast(vehicle->object.havok_component_index, &ray)) {
                         float range = compression - limit;
                         if (fabsf(range) < vehicle_motor_program_suspension_epsilon) {
                             value = 0.0f;
@@ -1030,10 +1030,10 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                 result = true;
                 real_vector3d velocity;
                 object_get_velocities(vehicle_index, &velocity, NULL);
-                c_vehicle_motor_state *motor = (c_vehicle_motor_state *)((char *)vehicle + vehicle->unit.motor_offset);
+                c_vehicle_motor_state *motor = (c_vehicle_motor_state *)((char *)vehicle + vehicle->unit.motor_state_offset);
                 if (motor->frozen) {
                     vehicle->unit.throttle = *global_zero_vector3d;
-                    object_get_orientation(vehicle_index, &vehicle->unit.facing_vector, NULL);
+                    object_get_orientation(vehicle_index, &vehicle->unit.desired_facing_vector, NULL);
                 }
                 if (havok_vehicle_physics_instance_new(&instance, vehicle_index, type_component->is_e_braking(vehicle_index), true)) {
                     if (!bit_test(vehicle->vehicle.flags, _vehicle_hovering_bit))
@@ -1073,7 +1073,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                         while (iterator.next()) {
                             long passenger_index = iterator.m_passenger_unit_index;
                             object_datum *passenger = object_get(passenger_index);
-                            if ((FLAG(passenger->object_type) & _object_mask_biped) && !bit_test(passenger->damage_flags, _object_cannot_take_damage_bit)) {
+                            if ((FLAG(passenger->type) & _object_mask_biped) && !bit_test(passenger->damage_flags, _object_cannot_take_damage_bit)) {
                                 s_damage_data damage;
                                 damage_data_new(&damage, globals->maximum_distance_damage.index);
                                 damage.damage_reporting_info = _damage_reporting_type_falling_damage << 2;

@@ -517,7 +517,7 @@ bool game_engine_player_has_shield(long player_index)
 // @address 0x1de940 game_engine_set_map_info_name
 void game_engine_set_map_info_name(s_game_engine_map_info *info, const word *source)
 {
-    word *name = (word *)info->metadata.display_name;
+    word *name = (word *)info->m_metadata.display_name;
     const word *character = source;
     for (long index = 0; index < 4; index++)
         ((__int64 *)name)[index] = 0;
@@ -1403,12 +1403,12 @@ void game_engine_garbage_collect()
             long object_index = iterator.get_index();
             if ((unsigned short)object_index % 30 == game_time_get() % 30) {
                 object_datum *object = iterator.get_datum();
-                long type = object->identifier_type;
+                long type = object->type;
                 bool garbage = false;
                 if ((1 << type) & _object_mask_item) {
                     unsigned long multiplayer_type = _weapon_multiplayer_type_none;
                     bool can_be_fired = true;
-                    if ((1 << object->identifier_type) & _object_mask_weapon) {
+                    if ((1 << object->type) & _object_mask_weapon) {
                         multiplayer_type = game_engine28_weapon_multiplayer_type((unsigned short)object_index);
                         can_be_fired = weapon_can_be_fired(object_index);
                     }
@@ -1417,7 +1417,7 @@ void game_engine_garbage_collect()
                             (!game_engine_nearby_player_running_towards_object(object_index) || !can_be_fired) &&
                             !((item_datum *)object)->inventory_state &&
                             game_engine_20_ticks_to_seconds((float)(time - ((item_datum *)object)->last_relevant_time)) >= k_garbage_collect_item_time[speed] &&
-                            !((1 << object->identifier_type) & _object_mask_equipment))
+                            !((1 << object->type) & _object_mask_equipment))
                             garbage = true;
                     } else {
                         const c_game_engine *engine = current_game_engine();
@@ -1671,7 +1671,7 @@ bool game_engine_game_object_has_fallen_too_far(long object_index)
         s_scenario_spawn_data *spawn_data = scenario->spawn_data.begin();
         if (spawn_data->game_object_reset_height != 0.0f) {
             real_point3d position;
-            if ((1 << object_header_get(object_index)->object_type) & _object_mask_item)
+            if ((1 << object_header_get(object_index)->type) & _object_mask_item)
                 game_engine_item_get_position_even_if_in_inventory(object_index, &position);
             else
                 object_get_origin(object_index, &position);
@@ -2152,14 +2152,14 @@ void game_engine_initialize_for_new_map(void)
 #ifdef HALO3_64BIT
         char team_lives = current_game_variant()->team_lives_per_round;
 #else
-        char team_lives = current_game_variant()->variant_storage[0x106];
+        char team_lives = current_game_variant()->m_variant_storage[0x106];
 #endif
         for (long i = 0; i < 8; i++)
             game_engine_globals->shared_team_lives[i] = team_lives;
 #ifdef HALO3_64BIT
         if (current_game_variant()->has_teams())
 #else
-        if (TEST_BIT((byte)current_game_variant()->variant_storage[0x100], 0))
+        if (TEST_BIT((byte)current_game_variant()->m_variant_storage[0x100], 0))
 #endif
             game_engine_globals->flags |= FLAG(_game_engine_variant_has_teams_bit);
         else
@@ -2204,9 +2204,9 @@ void game_engine_initialize_for_new_map(void)
     if (options->map_variant.map_id != -1 &&
         map_variant_is_valid((const s_map_variant_validation *)&options->map_variant)) {
         s_game_engine_map_info *info = &game_engine_globals->runtime_map_variant;
-        game_engine_set_map_info_name(info, (const word *)options->map_variant.metadata.display_name);
-        memset(info->metadata.description, 0, sizeof(info->metadata.description));
-        csstrnzcpy(info->metadata.description, options->map_variant.metadata.description, sizeof(info->metadata.description));
+        game_engine_set_map_info_name(info, (const word *)options->map_variant.m_metadata.display_name);
+        memset(info->m_metadata.description, 0, sizeof(info->m_metadata.description));
+        csstrnzcpy(info->m_metadata.description, options->map_variant.m_metadata.description, sizeof(info->m_metadata.description));
         info->m_built_in = 0;
         if (thread_state_test() && options->map_variant.m_number_of_variant_objects != 0)
             game_engine_globals->runtime_map_variant.m_number_of_variant_objects = options->map_variant.m_number_of_variant_objects;
@@ -3058,12 +3058,12 @@ extern "C" void game_engine_boot_player(long booted_player_index)
     event.effect_team_index = ((player_datum *)(players->data + player_absolute_index * sizeof(player_datum)))->configuration.host.team_index;
     game_engine_send_event(&event);
     // TU2: the booted player's machine is marked in the game results
-    game_results_notify_machine_left_gracefully(&player->machine);
+    game_results_notify_machine_left_gracefully(&player->machine_identifier);
     if (game_is_playback())
         return;
     c_simulation_watcher *watcher = g_simulation_globals.watcher;
     long peer = watcher->m_session->get_session_membership()->get_peer_from_unique_identifier(
-        (const s_transport_unique_identifier *)&player->machine);
+        (const s_transport_unique_identifier *)&player->machine_identifier);
     if (peer == -1)
         return;
     watcher->m_session->host_boot_machine(peer, _network_session_boot_user_request_in_game);
@@ -3311,7 +3311,7 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
         }
         if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_maximum_teams)
         {
-            usnzprintf(state_data->variant_name_string, 32, L"%s", current_game_variant()->name);
+            usnzprintf(state_data->variant_name_string, 32, L"%s", current_game_variant()->m_name);
             state_data->timed_game = game_engine_check_round_time_limit_seconds() != 0;
             game_engine_parse_utf_character(state_data->time_left_string);
             state_data->round_starting = game_engine_hud_round_time_get() < game_tick_rate() * 5;
@@ -3654,7 +3654,7 @@ void game_engine_garbage_collect_for_round_switch(void)
 
             object_datum *object = iterator.get_datum();
             bool keep = true;
-            long type = object->identifier_type;
+            long type = object->type;
             bool predicted_object = game_engine_is_sandbox() != 0 && (unsigned short)object->map_variant_index != 0xffff;
             if (game_engine_monitoring_object(object_index) == 0 && game_engine_monitoring_object(ultimate_parent) == 0)
             {
@@ -4032,7 +4032,7 @@ void game_engine_initialize_for_new_round(void)
 #ifdef HALO3_64BIT
         char team_lives = current_game_variant()->team_lives_per_round;
 #else
-        char team_lives = current_game_variant()->variant_storage[0x106];
+        char team_lives = current_game_variant()->m_variant_storage[0x106];
 #endif
         for (long i = 0; i < 8; i++)
             game_engine_globals->shared_team_lives[i] = team_lives;

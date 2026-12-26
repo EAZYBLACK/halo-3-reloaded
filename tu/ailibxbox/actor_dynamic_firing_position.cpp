@@ -379,7 +379,7 @@ long dynamic_firing_set_new_automatic(long support_object_index)
                     point_from_line3d(&point, global_up3d, actor_dynamic_firing_position_point_offset, &point);
                     firing_position_definition *firing_point = &firing_set->firing_positions[firing_set->position_count];
                     real_point3d transformed_point;
-                    if (!ai_reference_frame_transform_point(firing_set->position.attachment_index, &point,
+                    if (!ai_reference_frame_transform_point(firing_set->position.m_reference_frame, &point,
                         &transformed_point))
                         transformed_point = point;
                     firing_point->sector_ref = sector_from_point(&transformed_point, global_up3d,
@@ -500,7 +500,7 @@ template<class P, class O> static __forceinline O *firing_line_v2(const P *p, co
     (success) = false; \
     if (::ai_reference_frame_inverse_transform_point(firing_frame, \
         (::real_point3d const *)((const real_point3d *)(world)), (::real_point3d *)(&(out)->m_point))) { \
-        (out)->attachment_index = firing_frame; \
+        (out)->m_reference_frame = firing_frame; \
         (out)->m_bsp_index = scenario_structure_index_from_point((const real_point3d *)(world)); \
         (success) = true; \
     } \
@@ -538,7 +538,7 @@ extern "C" bool dynamic_firing_position_find_test_point(long actor_index, long f
                 up.k = 0.0f;
                 firing_line_v2(&test_point, &up, 0.15f, &test_point);
                 bool converted;
-                firing_ai_point_from_world(set->position.attachment_index, &test_point, ai_position_out, converted);
+                firing_ai_point_from_world(set->position.m_reference_frame, &test_point, ai_position_out, converted);
                 if (converted) {
                     if (sector_from_point_and_sector(&set->position.m_point, set->sector_ref, &ai_position_out->m_point,
                         sector_out)) {

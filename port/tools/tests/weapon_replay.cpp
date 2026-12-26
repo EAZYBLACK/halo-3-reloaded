@@ -94,7 +94,7 @@ struct Profile {
             projectile={};
             projectile.initial_velocity=speed[i];
             projectile.targeting_flags=flags[i];
-            projectile.reporting_type=report[i];
+            projectile.damage_reporting_type=report[i];
         }
     }
 };

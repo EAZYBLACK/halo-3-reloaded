@@ -139,7 +139,7 @@ bool path_state_approach_point(path_state *state, const c_ai_point3d *end_point,
             node = &state->node_list[node->parent_node_index], parent_index = node->parent_node_index)
         {
             path_node *parent = &state->node_list[parent_index];
-            if ((unsigned short)end_point->location[0] != (unsigned short)parent->entry_point.location[0])
+            if ((unsigned short)end_point->m_reference_frame != (unsigned short)parent->entry_point.m_reference_frame)
                 break;
 
             real_vector3d direction;
@@ -347,7 +347,7 @@ bool path_state_traverse(path_state *state)
                 pathfinding_hint *hint = TAG_BLOCK_GET_ELEMENT(&data->hints, link->index, pathfinding_hint);
                 if (!(hint->fields.flags & FLAG(_climb_hint_hoist_crouch_bit)))
                 {
-                    long start_index = hint->data.data[0] & 0xffff;
+                    long start_index = hint->jump.jump[0] & 0xffff;
                     const real_point3d *start = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, start_index, real_point3d);
                     const real_point3d *end = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->fields.index0, real_point3d);
                     real_vector3d edge;
@@ -370,7 +370,7 @@ bool path_state_traverse(path_state *state)
                 pathfinding_data *data = pathfinding_data_get(cheapest_node->sector_ref.m_bsp_index);
                 pathfinding_hint *hint = TAG_BLOCK_GET_ELEMENT(&data->hints, link->index, pathfinding_hint);
                 long reference_frame = hint->fields.reference_frame;
-                const real_point3d *start = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->data.data[0] & 0xffff, real_point3d);
+                const real_point3d *start = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->jump.jump[0] & 0xffff, real_point3d);
                 c_ai_point3d source_point;
                 source_point.set(start, reference_frame);
                 distance = distance3d(cheapest_node->entry_point.point(), source_point.point()) + path_traverse_distance(&source_point, &point);
@@ -771,7 +771,7 @@ bool path_state_begin(path_state *state)
             {
                 distance = sqrtf(ai_distance_squared3d(&state->input.start_point, &state->destination.m_point));
                 cost = (long)(distance * path_begin_cost_scale);
-                if (cost >= 32767 || ai_reference_frames_isolated(state->input.start_point.location[0], state->destination.m_point.location[0]))
+                if (cost >= 32767 || ai_reference_frames_isolated(state->input.start_point.m_reference_frame, state->destination.m_point.m_reference_frame))
                     break;
             }
             else
@@ -827,8 +827,8 @@ static __forceinline bool path_sector_walkable(short flags)
 static __forceinline void path_link_set_segment(path_link *link, const real_point3d *start, const real_point3d *end, short reference_frame)
 {
     link->base_point.m_point = *start;
-    link->base_point.location[0] = reference_frame;
-    link->base_point.location[1] = NONE;
+    link->base_point.m_reference_frame = reference_frame;
+    link->base_point.m_bsp_index = NONE;
     vector_from_points3d(start, end, &link->link_vector);
 }
 
@@ -846,7 +846,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
     pathfinding_data *data = pathfinding_data_get(structure_bsp_index);
     pathfinding_sector *sectors = (struct pathfinding_sector *)data->sectors.address;
     c_sector_ref sector_ref = node->sector_ref;
-    short reference_frame = node->entry_point.location[0];
+    short reference_frame = node->entry_point.m_reference_frame;
     short link_count = 0;
     pathfinding_sector *current_sector = path_start_sector(sector_ref);
     bool walkable = path_sector_walkable(current_sector->flags);
@@ -863,7 +863,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                 {
                 case _hint_type_intersection:
                 {
-                    long link_index = hint->data.data[0];
+                    long link_index = hint->jump.jump[0];
                     sector_link *link = &((sector_link *)data->sector_links.address)[link_index];
                     bool right_side = sector_ref.sector_index == link->sectors[1];
                     unsigned short adjacent_sector_index = link->sectors[!right_side];
@@ -919,7 +919,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                 case _hint_type_jump:
                 case _hint_type_wall_jump:
                 {
-                    hint_jump_data *jump_data = &hint->data;
+                    hint_jump_data *jump_data = &hint->jump;
                     long vertex_index = hint->fields.index1;
                     if (vertex_index != NONE
                         && (state->movement.jump_infinite || (hint->fields.heights & state->movement.jump_height_flags) > 0)
@@ -1001,8 +1001,8 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                         plink->source_type = _hint_type_hoist;
                         plink->index = hint_index;
                         plink->structure_bsp_index = sector_ref.m_bsp_index;
-                        plink->adjacent_sector_ref.set(sector_ref.m_bsp_index, (unsigned short)hint->data.data[0]);
-                        plink->adjacent_pathfinding_sector_flags = sectors[(unsigned short)hint->data.data[0]].flags;
+                        plink->adjacent_sector_ref.set(sector_ref.m_bsp_index, (unsigned short)hint->jump.jump[0]);
+                        plink->adjacent_pathfinding_sector_flags = sectors[(unsigned short)hint->jump.jump[0]].flags;
                         plink->base_point.set(point, reference_frame);
                         path_link_set_stationary(plink, link_count);
                     }
@@ -1010,15 +1010,15 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                 }
                 case _hint_type_rail:
                 {
-                    if (hint->fields.index1 != NONE && hint->fields.index1 != 0xffff && (unsigned short)((unsigned long)hint->data.data[0] >> 16) != 0xffff)
+                    if (hint->fields.index1 != NONE && hint->fields.index1 != 0xffff && (unsigned short)((unsigned long)hint->jump.jump[0] >> 16) != 0xffff)
                     {
                         const real_point3d *point = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->fields.index0, real_point3d);
                         path_link *plink = &path_links[link_count];
                         plink->source_type = _hint_type_rail;
                         plink->index = hint_index;
                         plink->structure_bsp_index = sector_ref.m_bsp_index;
-                        plink->adjacent_sector_ref.set(sector_ref.m_bsp_index, (unsigned short)hint->data.data[0]);
-                        plink->adjacent_pathfinding_sector_flags = sectors[(unsigned short)hint->data.data[0]].flags;
+                        plink->adjacent_sector_ref.set(sector_ref.m_bsp_index, (unsigned short)hint->jump.jump[0]);
+                        plink->adjacent_pathfinding_sector_flags = sectors[(unsigned short)hint->jump.jump[0]].flags;
                         plink->base_point.set(point);
                         path_link_set_stationary(plink, link_count);
                     }

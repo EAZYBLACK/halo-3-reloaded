@@ -64,7 +64,7 @@ struct Report {
 Report capture(int mode,bool contact=false,int type=0) {
     reset(mode);
     definition.barrels[0].flags=fire::bd.flags;
-    headers[3].object_type=type;
+    headers[3].type=type;
     auto &l=fire::launch;
     assert(l.events && !l.queued);
     s_simulation_action_projectile_fire_result r{};
@@ -115,7 +115,7 @@ void deliver(Report report,Change change=clean,int mode=5,int shift=0,bool delet
         headers[2].datum=&other_weapon; // reused slot, same definition
         fire::mag.rounds_loaded=17;
         break;
-    case gunner_changed: headers[1].object_type=1; owner.unit.weapon_control_unit_index=4; break;
+    case gunner_changed: headers[1].type=1; owner.unit.weapon_control_unit_index=4; break;
     default: break;
     }
     simulation_queue_event_apply(&element);
@@ -127,7 +127,7 @@ void deliver(Report report,Change change=clean,int mode=5,int shift=0,bool delet
 // cross the adapter. The unit entity packet itself is not simulated.
 namespace ammo {
 struct weapon_magazine { short rounds_loaded,rounds_inventory,rounds_loaded_delayed,rounds_inventory_delayed; };
-struct weapon_datum { long definition_index; unsigned char predicted; weapon_magazine magazines[1]; } slot;
+struct weapon_datum { long definition_index; unsigned char predicted_delay_timer; weapon_magazine magazines[1]; } slot;
 struct weapon_magazine_definition { short rounds_loaded_maximum,rounds_inventory_maximum; };
 struct weapon_definition { weapon_magazine_definition magazines[1]; } tag{{{36,108}}};
 void *unit_get(long) { return &slot; }
@@ -137,7 +137,7 @@ void *tag_get(long,long) { return &tag; }
 #include "ammo.inc"
 void update(short loaded,short reserve) {
     auto &m=fire::mag;
-    slot.predicted=fire::w.predicted_delay_timer;
+    slot.predicted_delay_timer=fire::w.predicted_delay_timer;
     auto &a=slot.magazines[0];
     a={m.rounds_loaded,m.rounds_inventory,m.rounds_loaded_delayed,m.rounds_inventory_delayed};
     units_weapon_set_magazine_rounds(1,loaded,reserve);

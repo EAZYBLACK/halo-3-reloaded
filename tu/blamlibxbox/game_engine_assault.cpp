@@ -97,7 +97,7 @@ enum e_game_results_statistic;
 
 static __forceinline bool assault_weapon_test_object_flag(const weapon_datum *weapon, long bit)
 {
-    return (weapon->item.object.object_flags & (1UL << bit)) != 0;
+    return (weapon->item.object.flags & (1UL << bit)) != 0;
 }
 
 

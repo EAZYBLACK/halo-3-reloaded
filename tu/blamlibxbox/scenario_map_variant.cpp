@@ -869,7 +869,7 @@ bool c_map_variant::register_scenario_object(long object_index, bool edited)
 {
   bool result = true;
   s_object_datum *object = object_get(object_index);
-  long object_type = object->object_type;
+  long object_type = object->type;
   if (scenario_map_variant_collect_object_type(object_type)) {
     long variant_object_index = m_object_type_start_index[object_type] + object->scenario_datum_index;
     object->map_variant_index = (short)variant_object_index;
@@ -965,7 +965,7 @@ void c_map_variant::register_object(long object_index, long map_variant_index)
     if (!object_is_valid_early_mover(ultimate_parent, false))
       valid = false;
   }
-  if (scenario_map_variant_collect_object_type(object->object_type) && valid) {
+  if (scenario_map_variant_collect_object_type(object->type) && valid) {
     if (map_variant_index == -1) {
       for (long index = m_number_of_scenario_objects; index < m_number_of_variant_objects; index++) {
         if (m_variant_objects[index].flags.is_empty() && m_variant_objects[index].reuse_timeout == 0) {
@@ -1188,8 +1188,8 @@ extern "C" void process_early_mover_attachment_for_scenario_attachments(long obj
     s_object_datum *parent = object_get(desired_parent_index);
     if (desired_parent_index != object_index && (unsigned short)parent->scenario_datum_index != 0xffff) {
       s_variant_object_datum placement;
-      const s_scenario_object_datum *object_placement = scenario_object_try_and_get(scenario_data, (e_object_type)object->object_type, object->scenario_datum_index);
-      const s_scenario_object_datum *parent_placement = scenario_object_try_and_get(scenario_data, (e_object_type)parent->object_type, parent->scenario_datum_index);
+      const s_scenario_object_datum *object_placement = scenario_object_try_and_get(scenario_data, (e_object_type)object->type, object->scenario_datum_index);
+      const s_scenario_object_datum *parent_placement = scenario_object_try_and_get(scenario_data, (e_object_type)parent->type, parent->scenario_datum_index);
       real_point3d object_position = object_placement->position;
       real_point3d parent_position = parent_placement->position;
       real_vector3d object_forward, object_up;
@@ -1211,7 +1211,7 @@ extern "C" void process_early_mover_attachment_for_scenario_attachments(long obj
       placement.position.x = offset.i;
       placement.position.y = offset.j;
       placement.position.z = offset.k;
-      placement.spawn_attached_to = parent->parent_object_identifier;
+      placement.spawn_attached_to = parent->object_identifier;
       if (game_engine_object_is_fixed(object_index) && !((bool)((object->physics_flags >> _object_is_early_mover_child_bit) & 1))) {
         if ((unsigned char)object->parent_node_index != 0xff)
           object_detach(object_index);
@@ -1872,7 +1872,7 @@ bool map_variant_apply_simulation_update(c_map_variant *map_variant, long chunk_
           if (parent_object_index != -1) {
             s_object_datum *parent_object = object_get(parent_object_index);
             unsigned int parent_flags = map_variant->m_variant_objects[variant_object_index].flags.get_unsafe() | 0x100;
-            map_variant->m_variant_objects[variant_object_index].spawn_attached_to = parent_object->parent_object_identifier;
+            map_variant->m_variant_objects[variant_object_index].spawn_attached_to = parent_object->object_identifier;
             map_variant->m_variant_objects[variant_object_index].flags.set_unsafe(parent_flags);
             if ((bool)(_rotl(state_data[i].variant_flags, 32 - _map_variant_hard_attachment) & 1))
               parent_flags |= FLAG(_map_variant_hard_attachment);
@@ -2069,7 +2069,7 @@ void map_variant_create_helper_object(long map_variant_index)
         bool quota_valid = true;
         if (variant_object.definition_index != -1 && !(tls_game_engine_globals()->runtime_map_variant.quotas[variant_object.definition_index].price_per_item >= 0.0f))
             quota_valid = false;
-        if (quota_valid && datum_get<s_object_header>(tls_object_header_data(), variant_object.object_index)->datum->parent_object_identifier.m_type != _object_type_scenery)
+        if (quota_valid && datum_get<s_object_header>(tls_object_header_data(), variant_object.object_index)->datum->object_identifier.m_type != _object_type_scenery)
         {
             if (variant_object.helper_object_index != -1)
                 object_delete(variant_object.helper_object_index);
@@ -2097,12 +2097,12 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
   if (iterator.next()) {
     do {
       s_object_datum *object = iterator.get_datum();
-      if (scenario_map_variant_collect_object_type(object->object_type)) {
+      if (scenario_map_variant_collect_object_type(object->type)) {
         long variant_index = object->map_variant_index;
         if (variant_index == -1) {
           short scenario_index = object->scenario_datum_index;
           if (scenario_index != -1)
-            variant_index = map_variant->get_scenario_object_reserved_map_variant_index((e_object_type)object->object_type, scenario_index);
+            variant_index = map_variant->get_scenario_object_reserved_map_variant_index((e_object_type)object->type, scenario_index);
         }
         if (variant_index != -1) {
           // TU2: an object already being deleted is not registered with the game engine
@@ -2134,7 +2134,7 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
           bool delete_object = true;
           if (object->parent_object_index != -1)
             delete_object = false;
-          if (object->parent_object_identifier.m_source == _object_source_sky)
+          if (object->object_identifier.m_source == _object_source_sky)
             delete_object = false;
           if (object_is_or_contains_player(iterator.get_index()))
             delete_object = false;
@@ -2245,7 +2245,7 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
           continue;
         const s_variant_object_datum *original = scenario_map_variant_game_options_variant_object_get(index);
         s_object_datum *object = object_get(object_index);
-        if (object->object_type == _object_type_scenery && original != 0 && original->flags.test(_map_variant_object_edited)) {
+        if (object->type == _object_type_scenery && original != 0 && original->flags.test(_map_variant_object_edited)) {
           if (object->parent_object_index != -1) {
             object_detach(object_index);
             object_set_position_direct(variant->object_index, &original->position, &original->forward, &original->up, 0, false);

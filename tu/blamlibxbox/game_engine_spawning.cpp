@@ -388,7 +388,7 @@ void game_engine_find_available_spawn_location_objects(
       if (object_index != -1 && (object_index & 0xffff) < headers->count)
       {
         object_header_datum *header = (object_header_datum *)(headers->data + headers->size * (object_index & 0xffff));
-        if (header->identifier != 0 && header->identifier == (object_index >> 16) && (1 << header->object_type) != 0)
+        if (header->identifier != 0 && header->identifier == (object_index >> 16) && (1 << header->type) != 0)
         {
           object_datum *datum = header->datum;
           if (datum && datum->multiplayer.offset != -1)

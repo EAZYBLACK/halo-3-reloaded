@@ -162,7 +162,7 @@ static __forceinline void ai_atom_scripting_action_setup_animation(c_ai_action *
 
 void cs_action_internal(long actor_index, long cs_index, bool blocking, const c_ai_direction *direction, short action_index)
 {
-    if (actor_index != -1 && direction->direction_type != -1)
+    if (actor_index != -1 && direction->m_type != -1)
     {
         if (action_index >= 0 && action_index < 21)
         {
@@ -397,7 +397,7 @@ extern "C" void cs_action(long actor_index, long cs_index, bool blocking, long p
         const cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((unsigned short)(point_ref >> 16))->point_data,
                                                       (unsigned short)point_ref, cs_point);
         c_ai_direction direction = {};
-        direction.direction_type = _ai_direction_ai_point;
+        direction.m_type = _ai_direction_ai_point;
         memcpy(&direction.m_ai_point, &point->position, sizeof(direction.m_ai_point));
         cs_action_internal(actor_index, cs_index, blocking, &direction, action_index);
     }
@@ -439,8 +439,8 @@ void cs_action_at_player(long actor_index, long cs_index, bool blocking, short a
         if (closest_unit != -1)
         {
             c_ai_direction direction = {};
-            direction.object_index = closest_unit;
-            direction.direction_type = _ai_direction_object;
+            direction.m_object_index = closest_unit;
+            direction.m_type = _ai_direction_object;
             cs_action_internal(actor_index, cs_index, blocking, &direction, action_index);
         }
     }
@@ -573,7 +573,7 @@ void cs_vehicle_speed_instantaneous(long actor_index, long cs_index, float speed
                 actor->flying_turn_current_throttle.k = direction;
                 return;
             }
-            actor->turn_angle_value = direction;
+            actor->flying_turn_last_yaw_angle = direction;
         }
     }
 }
@@ -646,7 +646,7 @@ void cs_teleport(long actor_index, long cs_index, long point1, long point2)
                 do
                 {
                     root_index = parent_index;
-                    parent_index = datum_get<s_object_header>(tls_object_header_data(), parent_index)->datum->parent;
+                    parent_index = datum_get<s_object_header>(tls_object_header_data(), parent_index)->datum->parent_object_index;
                 } while (parent_index != -1);
             }
             object_set_position_direct(root_index, &from, &forward, &up, 0, false);

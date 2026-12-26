@@ -253,12 +253,12 @@ extern "C" const real_matrix4x3 *object_compute_render_time_node_matrices(
                                 if (node_mask.m_storage[node_index >> 5] & (1UL << (node_index & 31)))
                                     matrix4x3_apply_orientation(&matrices[parent_node_index], &orientations[node_index], &matrices[node_index]);
                             }
-                            if (TEST_BIT(1 << header->object_type, _object_type_biped))
+                            if (TEST_BIT(1 << header->type, _object_type_biped))
                                 unit_animation_apply_eye_tracking(object_index, 0, orientation_count, matrices);
                             object->flags |= 1UL << _object_render_time_node_matrices_complete_bit;
                             result = matrices;
                         }
-                    } else if (TEST_BIT(1 << header->object_type, _object_type_biped)) {
+                    } else if (TEST_BIT(1 << header->type, _object_type_biped)) {
                         real_matrix4x3 *matrices = (real_matrix4x3 *)object_header_block_get(object, &object->node_matrices);
                         long matrix_count = object->node_matrices.size / sizeof(real_matrix4x3);
                         unit_animation_apply_eye_tracking(object_index, 0, matrix_count, matrices);

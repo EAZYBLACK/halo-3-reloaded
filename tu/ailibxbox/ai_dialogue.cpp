@@ -200,7 +200,7 @@ static __forceinline unit_datum *dialogue_object_get_and_verify_type(long index,
 {
     return (unit_datum *)datum_get<s_object_header>(tls_object_header_data(), index)->datum;
 }
-static __forceinline long dialogue_object_get_type(long index) { return datum_get<s_object_header>(tls_object_header_data(), index)->object_type; }
+static __forceinline long dialogue_object_get_type(long index) { return datum_get<s_object_header>(tls_object_header_data(), index)->type; }
 static __forceinline long dialogue_unit_inventory_get_weapon(long index, short slot)
 {
     long result = -1;
@@ -567,7 +567,7 @@ bool pattern_match_ai_type_name(long object_index, long type_name, float * patte
     bool matched = false;
     if (object_index != -1) {
         unit_datum *o = dialogue_object_get_and_verify_type(object_index, -1);
-        _object_definition *d = (_object_definition *)dialogue_tag_get(0x6f626a65, o->object.definition);
+        _object_definition *d = (_object_definition *)dialogue_tag_get(0x6f626a65, o->object.definition_index);
         if (d->ai_properties.count > 0) {
             object_ai_properties *p = (object_ai_properties *)d->ai_properties.address;
             if (p->type_name == type_name)
@@ -575,11 +575,11 @@ bool pattern_match_ai_type_name(long object_index, long type_name, float * patte
         }
         if (!matched && ((1 << o->object.type) & _object_mask_unit)) {
             unit_datum *unit = o;
-            if (unit->unit.parent_seat_index != -1 && dialogue_object_get_type(unit->object.parent) == _object_type_vehicle) {
-                long root = ai_get_root_vehicle(unit->object.parent);
+            if (unit->unit.parent_seat_index != -1 && dialogue_object_get_type(unit->object.parent_object_index) == _object_type_vehicle) {
+                long root = ai_get_root_vehicle(unit->object.parent_object_index);
                 if (root != -1) {
                     unit_datum *vehicle = dialogue_object_get_and_verify_type(root, _object_mask_vehicle);
-                    _object_definition *vd = (_object_definition *)dialogue_tag_get(0x76656869, vehicle->object.definition);
+                    _object_definition *vd = (_object_definition *)dialogue_tag_get(0x76656869, vehicle->object.definition_index);
                     if (vd->ai_properties.count > 0) {
                         object_ai_properties *p = (object_ai_properties *)vd->ai_properties.address;
                         if (p->type_name == type_name)
@@ -592,7 +592,7 @@ bool pattern_match_ai_type_name(long object_index, long type_name, float * patte
                     _object_mask_unit)->unit.current_weapon_index);
                 if (weapon != -1) {
                     unit_datum *w = dialogue_object_get_and_verify_type(weapon, _object_mask_weapon);
-                    _object_definition *wd = (_object_definition *)dialogue_tag_get(0x77656170, w->object.definition);
+                    _object_definition *wd = (_object_definition *)dialogue_tag_get(0x77656170, w->object.definition_index);
                     if (wd->ai_properties.count > 0) {
                         object_ai_properties *p = (object_ai_properties *)wd->ai_properties.address;
                         if (p->type_name == type_name)
@@ -699,7 +699,7 @@ extern "C" {
 extern "C" bool actor_can_vocalize(long actor_index, c_dialogue_event *event, s_dialogue_vocalization *vocalization)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    character_general_properties *properties = character_definition_general_properties_get(actor->character_index);
+    character_general_properties *properties = character_definition_general_properties_get(actor->character_definition_index);
     bool can_vocalize = true;
     if (!properties || (properties->flags & FLAG(_character_general_gravemind_chorus_bit)) == 0)
     {
@@ -819,9 +819,9 @@ long dialogue_find_speaker_vehicle(ai_dialogue_definitions *dialogue_globals, c_
     float best_player = 0.0f;
     short best_index = NONE;
     long best_sound = NONE;
-    if (event->subject_unit && event->subject_unit->object.parent != NONE && event->subject_unit->unit.parent_seat_index != NONE
-        && dialogue_object_get_type(event->subject_unit->object.parent) == _object_type_vehicle) {
-        long vehicle_index = vehicle_get_ultimate_parent(event->subject_unit->object.parent);
+    if (event->subject_unit && event->subject_unit->object.parent_object_index != NONE && event->subject_unit->unit.parent_seat_index != NONE
+        && dialogue_object_get_type(event->subject_unit->object.parent_object_index) == _object_type_vehicle) {
+        long vehicle_index = vehicle_get_ultimate_parent(event->subject_unit->object.parent_object_index);
         unit_seat_source seats[64];
         short seat_count = unit_get_all_seats(vehicle_index, seats, 64);
         for (short i = 0; i < seat_count; i++) {
@@ -1123,9 +1123,9 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
         case _pattern_cause_type_unit_in_turret:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
-            if (datum_get<s_object_header>(headers, unit->object.parent)->object_type != _object_type_vehicle)
+            if (datum_get<s_object_header>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
                 break;
-            result = vehicle_get_type(ai_get_root_vehicle(unit->object.parent)) - 5 == 0;
+            result = vehicle_get_type(ai_get_root_vehicle(unit->object.parent_object_index)) - 5 == 0;
             break;
         case _pattern_cause_type_unit_carrying_turret:
             if (actor == 0)
@@ -1135,26 +1135,26 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
         case _pattern_cause_type_driver:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
-            if (datum_get<s_object_header>(headers, unit->object.parent)->object_type != _object_type_vehicle)
+            if (datum_get<s_object_header>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
                 break;
             result = object_index - ((unit_datum *)datum_get<s_object_header>(headers,
-                unit->object.parent)->datum)->unit.motion_control_unit_index == 0;
+                unit->object.parent_object_index)->datum)->unit.motion_control_unit_index == 0;
             break;
         case _pattern_cause_type_gunner:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
-            if (datum_get<s_object_header>(headers, unit->object.parent)->object_type != _object_type_vehicle)
+            if (datum_get<s_object_header>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
                 break;
             result = object_index - ((unit_datum *)datum_get<s_object_header>(headers,
-                unit->object.parent)->datum)->unit.weapon_control_unit_index == 0;
+                unit->object.parent_object_index)->datum)->unit.weapon_control_unit_index == 0;
             break;
         case _pattern_cause_type_passenger:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
-            if (datum_get<s_object_header>(headers, unit->object.parent)->object_type != _object_type_vehicle)
+            if (datum_get<s_object_header>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
                 break;
             {
-                unit_datum *parent = (unit_datum *)datum_get<s_object_header>(headers, unit->object.parent)->datum;
+                unit_datum *parent = (unit_datum *)datum_get<s_object_header>(headers, unit->object.parent_object_index)->datum;
                 result = parent->unit.motion_control_unit_index != object_index && parent->unit.weapon_control_unit_index != object_index;
             }
             break;
@@ -1216,17 +1216,17 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
         case _pattern_cause_type_last_man_in_vehicle:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
-            if (datum_get<s_object_header>(headers, unit->object.parent)->object_type != _object_type_vehicle)
+            if (datum_get<s_object_header>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
                 break;
             {
-                unit_datum *parent = (unit_datum *)datum_get<s_object_header>(headers, unit->object.parent)->datum;
+                unit_datum *parent = (unit_datum *)datum_get<s_object_header>(headers, unit->object.parent_object_index)->datum;
                 if (parent->unit.weapon_control_unit_index != object_index && parent->unit.motion_control_unit_index != object_index)
                     break;
             }
             result = true;
             {
                 short seat_count = 0;
-                long root = vehicle_get_ultimate_parent(unit->object.parent);
+                long root = vehicle_get_ultimate_parent(unit->object.parent_object_index);
                 ::unit_get_all_seats_internal(root, (unit_seat_source *)seats, (short *)(&seat_count), 64, false);
                 for (short i = 0; i < seat_count; i++)
                 {
@@ -1267,7 +1267,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
             if (object->object.type != _object_type_projectile)
                 break;
             {
-                unsigned char damage_type = ((projectile_definition *)dialogue_tag_get('proj', object->object.definition))->damage_reporting_type;
+                unsigned char damage_type = ((projectile_definition *)dialogue_tag_get('proj', object->object.definition_index))->damage_reporting_type;
                 if (damage_type > 60 || g_game_results_damage_type_descriptions[damage_type].breakdown_type != _game_results_damage_breakdown_type_grenade)
                     break;
             }
@@ -1289,7 +1289,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
             if (unit == 0 || unit->unit.player_index == NONE)
                 break;
             {
-                long parent = unit->object.parent;
+                long parent = unit->object.parent_object_index;
                 if (parent == NONE)
                     break;
                 if (unit->unit.parent_seat_index == (short)0xffff)
@@ -1298,7 +1298,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
                     unit_datum *link = (unit_datum *)datum_get<s_object_header>(headers, parent)->datum;
                     if ((_rotl(link->object.flags, 32 - _object_created_with_parent_bit) & 1) == 0)
                         break;
-                    parent = link->object.parent;
+                    parent = link->object.parent_object_index;
                 } while (parent != NONE);
 
                 short seat_count = 0;
@@ -1618,7 +1618,7 @@ static __forceinline void ai_dialogue_actor_move_freeze(long actor_index, short 
 // global_forward3d (?global_forward3d@@3QBTreal_vector3d@@B) to &global_identity.forward here; the tree declares it non-const.
 static __forceinline void ai_dialogue_direction_clear(c_ai_direction *direction)
 {
-    direction->direction_type = NONE;
+    direction->m_type = NONE;
     direction->m_ai_point.set(global_z_axis3d);
 }
 static __forceinline void ai_dialogue_action_setup_animation(c_ai_action *action, const c_ai_direction *alignment, long animation_name)
@@ -1723,7 +1723,7 @@ void ai_dialogue_started(long unit_index, unit_speech_item *speech)
 
     if (actor && speech->vocalization_index != NONE && speech->vocalization_record_index != NONE && actor->clump_index != NONE)
     {
-        character_general_properties *properties = character_definition_general_properties_get(actor->character_index);
+        character_general_properties *properties = character_definition_general_properties_get(actor->character_definition_index);
         if (properties && (properties->flags & FLAG(_character_general_gravemind_chorus_bit)))
         {
             clump_datum *clump = datum_get<clump_datum>(tls_clump_data(), actor->clump_index);
@@ -1974,13 +1974,13 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
             valid = false;
         if (unit->object.type == _object_type_biped && ai_dialogue_biped_is_stunned(unit_index))
             valid = false;
-        if (unit->object.parent != NONE)
+        if (unit->object.parent_object_index != NONE)
         {
             short seat_index = unit->unit.parent_seat_index;
             if (seat_index != NONE)
             {
-                unit_datum *vehicle = dialogue_object_get_and_verify_type(unit->object.parent, _object_mask_unit);
-                unit_definition *definition = (unit_definition *)dialogue_tag_get('unit', vehicle->object.definition);
+                unit_datum *vehicle = dialogue_object_get_and_verify_type(unit->object.parent_object_index, _object_mask_unit);
+                unit_definition *definition = (unit_definition *)dialogue_tag_get('unit', vehicle->object.definition_index);
                 if (seat_index >= 0 && seat_index < definition->seats.count())
                 {
                     unit_seat *seat = &((unit_seat *)definition->seats.address)[seat_index];
@@ -2010,7 +2010,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     valid = datum_get<command_script_datum>(tls_command_script_data(), actor->first_command_script_index)->enable_dialogue;
                 }
             }
-            if (valid && (pattern->flags & FLAG(_pattern_speaker_is_infantry_bit)) != 0 && unit->object.parent != NONE)
+            if (valid && (pattern->flags & FLAG(_pattern_speaker_is_infantry_bit)) != 0 && unit->object.parent_object_index != NONE)
                 valid = false;
             if (valid && actor && (pattern->flags & FLAG(_pattern_subject_visible_bit)) != 0 && unit_index != event->subject_unit_index)
             {
@@ -2103,9 +2103,9 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     valid = false;
             }
             if (valid && (pattern->flags & FLAG(_pattern_cause_is_infantry_bit)) != 0 && event->cause_unit)
-                valid = event->cause_unit->object.parent == NONE;
+                valid = event->cause_unit->object.parent_object_index == NONE;
             if (valid && (pattern->flags & FLAG(_pattern_subject_is_infantry_bit)) != 0 && event->subject_unit)
-                valid = event->subject_unit->object.parent == NONE;
+                valid = event->subject_unit->object.parent_object_index == NONE;
             if (valid && actor && pattern->speaker_behavior != _speaker_behavior_any)
             {
                 valid = false;
@@ -2130,7 +2130,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     if (actor->squad_index != NONE)
                     {
                         s_task *task = squad_get_task(datum_get<squad_datum>(squad_data, actor->squad_index));
-                        valid = task && task->follow_mode == _task_follow_player;
+                        valid = task && task->follow_type == _task_follow_player;
                     }
                     break;
                 case _speaker_behavior_shoot:
@@ -2279,7 +2279,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                 }
                 if (actor)
                 {
-                    s_dialogue_character_voice *voice = ai_dialogue_character_voice_get(actor->character_index);
+                    s_dialogue_character_voice *voice = ai_dialogue_character_voice_get(actor->character_definition_index);
                     if (voice)
                         danger = voice->fraction;
                 }
@@ -2453,7 +2453,7 @@ static __forceinline long ai_dialogue_player_get_vehicle(long unit_index)
     s_object_header *headers = (s_object_header *)tls_object_header_data()->data;
     long result;
     const long &index = unit_index & 0xffff;
-    long parent = ((unit_datum *)(*datum_get<s_object_header>(headers, index)).datum )->object.parent;
+    long parent = ((unit_datum *)(*datum_get<s_object_header>(headers, index)).datum )->object.parent_object_index;
     if (parent == NONE)
     {
         result = NONE;
@@ -2465,7 +2465,7 @@ static __forceinline long ai_dialogue_player_get_vehicle(long unit_index)
             unit_datum *object = (unit_datum *)datum_get<s_object_header>(headers, parent)->datum;
             if ((_rotl(object->object.flags, 32 - _object_created_with_parent_bit) & 1) == 0)
                 break;
-            parent = object->object.parent;
+            parent = object->object.parent_object_index;
         } while (parent != NONE);
         result = parent;
     }

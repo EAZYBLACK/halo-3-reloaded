@@ -69,7 +69,7 @@ static __forceinline void actor_set_active_camo(long actor_index)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
     unit_datum *unit = OBJECT_GET(actor->unit_index, unit_datum, _object_mask_unit);
-    if (*(long *)((char *)unit + unit->unit.motor_offset) == 0)
+    if (*(long *)((char *)unit + unit->unit.motor_state_offset) == 0)
         global_behavior_info[_evasion_impulse].pointer->disallowed = g_action_selection_nonce;
     actor = stalker_actor_get(actor_index);
     if (actor->isolation_count > 0 && actor->isolation_count < 10)
@@ -86,7 +86,7 @@ static __forceinline e_pureform stalker_pureform_current_form(long actor_index)
     e_pureform form = _pureform_none;
     actor_datum *actor = (actor_datum *)stalker_pureform_datum_get(tls_actor_data(), actor_index, sizeof(actor_datum));
     if (((FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged)) & (1 << actor->type)) != 0)
-        form = character_get_form(actor->character_index);
+        form = character_get_form(actor->character_definition_index);
     return form;
 }
 }
@@ -118,7 +118,7 @@ static __forceinline bool actor_type_flood_stalker_path_finished(long actor_inde
 static __forceinline long actor_type_flood_stalker_unit_type(long unit_index)
 {
     unit_datum *unit = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
-    return *(long *)((char *)unit + unit->unit.motor_offset);
+    return *(long *)((char *)unit + unit->unit.motor_state_offset);
 }
 static __forceinline void actor_type_flood_stalker_path_result_reset(long actor_index, bool reset_time)
 {
@@ -215,7 +215,7 @@ static __forceinline pathfinding_sector *pathfinding_sector_get(c_sector_ref ref
 static __forceinline long actor_type_flood_stalker_path_object_type(long index)
 {
     unit_datum *unit = OBJECT_GET(index, unit_datum, _object_mask_all);
-    return *(long *)((char *)unit + unit->unit.motor_offset);
+    return *(long *)((char *)unit + unit->unit.motor_state_offset);
 }
 }
 // @address 0x58ba58 ?pathfind_to_tank@@YA_NJPA_N@Z
@@ -294,7 +294,7 @@ short pureform_stealth_active_camo_control_get_impulse(long actor_index, c_behav
 short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
-    character_morph_properties *properties = character_definition_morph_properties_get(actor->character_index);
+    character_morph_properties *properties = character_definition_morph_properties_get(actor->character_definition_index);
     if (properties && actor->recent_body_damage > properties->stealth_damage_morph_damage_threshold)
     {
         bool player_present = false;
@@ -411,7 +411,7 @@ short behavior_stealth_stalk_next(long actor_index, c_behavior_state *data, c_be
     {
         actor_datum *actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
         character_morph_properties *properties =
-            (character_morph_properties *)character_definition_morph_properties_get(actor->character_index);
+            (character_morph_properties *)character_definition_morph_properties_get(actor->character_definition_index);
         prop_ref_datum *ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
         prop_view *view = 0;
         if (ref->tracking_index != -1)
@@ -574,7 +574,7 @@ bool behavior_charge_recover_activate(long actor_index, c_behavior_state *data)
     prop_ref_datum *ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
     object_header_datum *header = object_header_get(ref->object_index);
     long object_index = ref->object_index;
-    long object_type_bit = 1 << header->object_type;
+    long object_type_bit = 1 << header->type;
     if ((object_type_bit & _object_mask_unit) != 0)
     {
         unit_datum *unit = (unit_datum *)header->datum;
@@ -631,7 +631,7 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
 {
     c_stalker_stalker_data *stalk = (c_stalker_stalker_data *)behavior_state;
     actor_datum *actor = stalker_actor_get(actor_index);
-    character_morph_properties *properties = character_definition_morph_properties_get(actor->character_index);
+    character_morph_properties *properties = character_definition_morph_properties_get(actor->character_definition_index);
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
     if (actor->unit_index != -1 && !actor_type_flood_stalker_path_executing(actor_index) &&
         !fp_ref_equals(actor->current_position_index, FP_REF_NONE) &&

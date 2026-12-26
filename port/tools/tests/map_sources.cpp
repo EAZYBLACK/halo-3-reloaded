@@ -46,7 +46,7 @@ static bool g_cache_files_stopping, CACHE_FILES_OVERRIDE, offline;
 static bool CACHE_FILES_ENABLED = true, g_utility_drive_mounted = true;
 static int opens, deletes, checks, waits;
 static bool valid = true, reject_read;
-static unsigned long source_size = 4096;
+static unsigned long compressed_size = 4096;
 
 bool port_config_modded_maps() { return offline; }
 void cache_file_mod_log(const char *, const char *) {}
@@ -61,7 +61,7 @@ long async_read_position(void *, char *, long size, int, int, int, c_synchronize
 }
 long async_get_file_size(s_file_handle, unsigned long *size, int, int, c_synchronized_long *)
 {
-    *size = source_size;
+    *size = compressed_size;
     return 0;
 }
 void internal_async_yield_until_done(c_synchronized_long *, int, int, int, int, int) { ++waits; }
@@ -140,9 +140,9 @@ int main()
         CHECK(opens == 5 && checks == 5);
 
         // A truncated file must fail before validation, even with no mods enabled.
-        source_size = 4095;
+        compressed_size = 4095;
         CHECK(!cached_map_file_read_header(5) && checks == 5);
-        source_size = 4096;
+        compressed_size = 4096;
         valid = false;
         CHECK(!cached_map_file_read_header(5) && checks == 6);
         valid = true;

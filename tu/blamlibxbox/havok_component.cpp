@@ -403,7 +403,7 @@ static __forceinline s_object_header *object_header_try_and_get(const s_data_arr
 static __forceinline void *object_try_and_get_and_verify_type(long object_index, unsigned long valid_type_flags)
 {
     s_object_header *header = object_header_try_and_get(object_header_data, object_index);
-    if (header && ((1 << header->object_type) & valid_type_flags) != 0)
+    if (header && ((1 << header->type) & valid_type_flags) != 0)
         return header->datum;
     return 0;
 }
@@ -665,7 +665,7 @@ void c_havok_component::get_rigid_body_transform(long rigid_body_index, real_mat
   m.rows[0] = source.m_rotation.get_column(0).m_simd_quad; m.rows[1] = source.m_rotation.get_column(1).m_simd_quad;
   m.rows[2] = source.m_rotation.get_column(2).m_simd_quad; m.rows[3] = source.m_translation.m_simd_quad;
   transform->scale = k_real_one;
-  real_matrix3x3 *matrix = &transform->rotation;
+  real_matrix3x3 *matrix = &transform->matrix3x3;
   set_vector(&matrix->forward, m.f[0]);
   set_vector(&matrix->left, m.f[1]);
   set_vector(&matrix->up, m.f[2]);
@@ -744,7 +744,7 @@ void c_havok_contact_point::update_contact_point_properties(phys_contact_point_p
     bool override_friction = false;
     float friction;
     s_object_header *header = &((s_object_header *)object_header_data->data)[(unsigned short)object_index];
-    if (((1 << header->object_type) & _object_mask_vehicle) != 0) {
+    if (((1 << header->type) & _object_mask_vehicle) != 0) {
         vehicle_datum *vehicle = (vehicle_datum *)header->datum;
         vehicle_definition *definition = (vehicle_definition *)tag_get('vehi', vehicle->object.definition_index);
         if ((bool)(definition->flags & FLAG(_vehicle_frictionless_with_driver_bit))) {
@@ -857,7 +857,7 @@ static __forceinline void havok_component_get_instanced_surface_normal(
           .data)[instance->definition_block_index];
   const collision_surface *surface = tag_block_get_element<collision_surface>(&definition->bsp.surfaces, surface_index);
   havok_component_bsp3d_get_plane_from_designator(&definition->bsp, surface->plane_designator, plane);
-  matrix3x3_transform_vector(&instance->world_transform.rotation, &plane->normal, &plane->normal);
+  matrix3x3_transform_vector(&instance->world_transform.matrix3x3, &plane->normal, &plane->normal);
   *surface_normal = plane->normal;
 }
 // match: 0x11c098: __restrict issues the m_normal j/k loads before the stores and keeps the shape-key load/cmpwi 0xffff ahead of them
@@ -1023,7 +1023,7 @@ bool entity_belongs_in_phantom(long havok_component_index, long body_havok_compo
         s_object_header *header = object_header_get(body_component->get_object_index());
         long size = body_component->get_maximum_rigid_body_size();
         if ((size == _rigid_body_size_default || (size >= phantom_type->minimum_physics_size && size <= phantom_type->maximum_physics_size)) &&
-            !(phantom_type->flags & (1 << (header->object_type + 5))))
+            !(phantom_type->flags & (1 << (header->type + 5))))
             result = true;
     }
     return result;
@@ -1099,7 +1099,7 @@ phys_bool c_object_rigid_body_deactivator::should_sleep_low_freq(const phys_enti
 bool c_object_rigid_body_deactivator::should_override_deactivaion()
 {
     bool should_override = false;
-    switch (object_header_get(m_object_index)->object_type) {
+    switch (object_header_get(m_object_index)->type) {
     case _object_type_biped:
         if (motor_system_relaxation_state(m_object_index) != _biped_relaxation_state_in_progress)
             should_override = biped_should_override_deactivation(m_object_index);
@@ -1130,13 +1130,13 @@ extern "C" bool entity_should_update_in_phantom(long component_index, long entit
     s_object_header *h = object_header_get(entity->m_object_index);
     object_datum *o = h->datum;
     bool attached;
-    if (((1 << h->object_type) & _object_mask_unit) != 0
+    if (((1 << h->type) & _object_mask_unit) != 0
         && ((unit_datum *)object_get(entity->m_object_index))->unit.player_index != -1)
         attached = true;
     else
         attached = false;
     bool dead;
-    if (((1 << h->object_type) & _object_mask_biped) != 0 && havok_component_object_damaged(o, _object_dead_bit))
+    if (((1 << h->type) & _object_mask_biped) != 0 && havok_component_object_damaged(o, _object_dead_bit))
         dead = true;
     else
         dead = false;
@@ -1640,7 +1640,7 @@ static __forceinline void havok_component_real_point3d_from_hkVector4(real_point
 static __forceinline void extract_havok_transform(real_matrix4x3 *matrix, const phys_transform *transform)
 {
     matrix->scale = 1.0f;
-    havok_component_matrix3x3_from_hkMatrix3(&matrix->rotation, &transform->m_rotation);
+    havok_component_matrix3x3_from_hkMatrix3(&matrix->matrix3x3, &transform->m_rotation);
     havok_component_real_point3d_from_hkVector4(&matrix->position, &transform->m_translation);
 }
 // 0x2554f8
@@ -1659,7 +1659,7 @@ static __forceinline void havok_component_hkRotation_from_matrix3x3(phys_vec4 *r
 }
 static __forceinline void havok_component_hkTransform_from_matrix4x3(phys_transform *transform, const real_matrix4x3 *matrix)
 {
-    havok_component_hkRotation_from_matrix3x3(&transform->m_rotation.get_column(0), &matrix->rotation);
+    havok_component_hkRotation_from_matrix3x3(&transform->m_rotation.get_column(0), &matrix->matrix3x3);
     phys_vec4_from_real_point3d(&transform->m_translation, &matrix->position);
 }
 // @address 0x2668d8 ?rigid_body_calculate_fixed_position_along_z@c_havok_component@@QAA_NJW4e_havok_group@@PBVphys_shape@@MJPAJ@Z
@@ -1726,7 +1726,7 @@ bool c_havok_component::rigid_body_calculate_fixed_position(long rigid_body_inde
     phys_rigid_body *rigid_body = havok_component_get_rigid_body(rigid_body_index);
     const phys_shape *shape = rigid_body->get_collider()->get_shape();
     __declspec(align(16)) char shape_buffer[512];
-    if (((1 << object_header_get(get_object_index())->object_type) & _object_mask_biped) != 0 && shape->m_type == 7) {
+    if (((1 << object_header_get(get_object_index())->type) & _object_mask_biped) != 0 && shape->m_type == 7) {
         const phys_capsule_shape *capsule = (const phys_capsule_shape *)shape;
         float radius = (capsule->get_convex_radius() - 2.0f * get_havok_constants()->havok_collision_tolerance) >
                 get_havok_constants()->havok_collision_tolerance
@@ -1737,10 +1737,10 @@ bool c_havok_component::rigid_body_calculate_fixed_position(long rigid_body_inde
     real_matrix4x3 matrix;
     matrix.scale = 1.0f;
     const phys_mat3 *rotation = &rigid_body->get_transform().m_rotation;
-    havok_component_real_vector3d_in_order_from_hkVector4(&matrix.rotation.forward, &rotation->get_column(0));
-    havok_component_real_vector3d_in_order_from_hkVector4(&matrix.rotation.left, &rotation->get_column(1));
+    havok_component_real_vector3d_in_order_from_hkVector4(&matrix.matrix3x3.forward, &rotation->get_column(0));
+    havok_component_real_vector3d_in_order_from_hkVector4(&matrix.matrix3x3.left, &rotation->get_column(1));
     matrix.position = *new_position;
-    havok_component_real_vector3d_in_order_from_hkVector4(&matrix.rotation.up, &rotation->get_column(2));
+    havok_component_real_vector3d_in_order_from_hkVector4(&matrix.matrix3x3.up, &rotation->get_column(2));
     bool result = calculate_shape_fixed_position(shape, get_object_index(), havok_group, &matrix, center_of_mass_offset, final_position, location, minimum_xy_radius,
         max_search_radius,
         fix_below_new_position, position_to_raycast_from, object_to_ignore_in_ray_cast_index);
@@ -2072,7 +2072,7 @@ void c_havok_component::body_slam_unsimulated_nodes_recursive(long node_index, c
             real_matrix4x3 *parent_matrix = object_get_node_matrix(get_object_index(), parent_node_index);
             real_matrix4x3 *node_matrix = object_get_node_matrix(get_object_index(), node_index);
             real_matrix4x3 matrix;
-            matrix3x3_rotation_from_quaternion(&matrix.rotation, &render_node->default_rotation);
+            matrix3x3_rotation_from_quaternion(&matrix.matrix3x3, &render_node->default_rotation);
             matrix.scale = 1.0f;
             matrix.position = render_node->default_translation;
             matrix4x3_multiply(parent_matrix, &matrix, node_matrix);
@@ -2981,7 +2981,7 @@ e_rigid_body_size c_havok_component::build_physics_model_component(bool force_fi
     long rigid_body_size_max = _rigid_body_size_default;
     s_object_header *object_header = object_header_get(get_object_index());
     s_object_header *parent_header = object_header_get(object_get_ultimate_parent(get_object_index()));
-    if ((parent_header->flags & FLAG(_object_header_active_bit)) == 0 && ((1 << object_header->object_type) & _object_mask_machine) == 0)
+    if ((parent_header->flags & FLAG(_object_header_active_bit)) == 0 && ((1 << object_header->type) & _object_mask_machine) == 0)
         force_fixed_rigid_bodies = true;
     s_physics_model_instance instance;
     if (physics_model_instance_new(&instance, get_object_index())) {
@@ -3051,7 +3051,7 @@ void havok_component_construct(long havok_component_index)
     s_object_header *header = object_header_get(component->get_object_index());
     object_datum *object = header->datum;
     unsigned char header_flag = (unsigned char)(header->flags & FLAG(_object_header_active_bit));
-    long type_mask = 1 << object->object_type;
+    long type_mask = 1 << object->type;
     if ((type_mask & _object_mask_crate) != 0) {
         crate_datum *crate = (crate_datum *)object_get_and_verify_type(component->get_object_index(), _object_mask_crate);
         component->m_maximum_rigid_body_size = (signed char)component->build_physics_model_component(false, false);
@@ -3431,7 +3431,7 @@ extern "C" void havok_component_align_rigid_bodies_to_object_tranform(c_havok_co
             else
                 object_type_fix_transform_to_physics(object_index, (real_matrix4x3 *)(&matrix));
             if (component->get_rigid_body_has_infinite_inertia_tensor(0) && !ignore_infinite_inertia_tensors)
-                matrix.rotation = k_real_math_identity_matrix_storage.rotation;
+                matrix.matrix3x3 = k_real_math_identity_matrix_storage.matrix3x3;
             phys_transform_from_matrix4x3(&transform, &matrix);
             component->set_rigid_body_transform_internal(0, &transform);
         } else {
@@ -3446,7 +3446,7 @@ extern "C" void havok_component_align_rigid_bodies_to_object_tranform(c_havok_co
             for (long rigid_body_index = 0; rigid_body_index < component->get_rigid_body_count(); rigid_body_index++) {
                 component->get_rigid_body_transform(rigid_body_index, &matrix);
                 matrix4x3_multiply(&delta, &matrix, &result);
-                matrix3x3_normalize(&result.rotation);
+                matrix3x3_normalize(&result.matrix3x3);
                 havok_component_hkTransform_from_matrix4x3(&transform, &result);
                 component->set_rigid_body_transform_internal(rigid_body_index, &transform);
             }
@@ -3814,10 +3814,10 @@ static __forceinline void havok_component_spring_add_scaled_point3d(real_vector3
 extern "C" void muffin_calculate_jiggle(s_muffin *spring, const s_muffin_type *settings)
 {
     if (settings->jiggle_amount > 0.0f) {
-        const real_vector3d *up = &spring->fixed_world_to_muffin_matrices[0].rotation.up;
+        const real_vector3d *up = &spring->fixed_world_to_muffin_matrices[0].matrix3x3.up;
         real_point3d target;
         real_vector3d delta;
-        point_from_line3d(&spring->fixed_world_to_muffin_matrices[0].position, &spring->fixed_world_to_muffin_matrices[0].rotation.up, settings->jiggle_spring_length, &target);
+        point_from_line3d(&spring->fixed_world_to_muffin_matrices[0].position, &spring->fixed_world_to_muffin_matrices[0].matrix3x3.up, settings->jiggle_spring_length, &target);
         vector_from_points3d(&spring->jiggle_position, &target, &delta);
         point_from_line3d(&spring->jiggle_velocity, &delta, settings->jiggle_spring_strength, &spring->jiggle_velocity);
         scale_vector3d(&spring->jiggle_velocity, settings->jiggle_velocity_damp, &spring->jiggle_velocity);
@@ -3934,7 +3934,7 @@ extern "C" void calculate_quality_type_and_maximum_penetration_depth(
 {
     s_object_header *header = object_header_get(object_index);
     const object_datum *object = (const object_datum *)header->datum;
-    long object_type = header->object_type;
+    long object_type = header->type;
     if (motion_type == phys_motion::MOTION_FIXED || motion_type == phys_motion::MOTION_KEYFRAMED) {
         *quality_type = PHYS_COLLIDER_QUALITY_INVALID;
         *maximum_penetration_depth = minimum_dimension_of_largest_shape * 0.4f;
@@ -4034,7 +4034,7 @@ extern "C" phys_rigid_body *havok_component_build_rigid_body(c_havok_component *
     if (havok_component_body_test_flag(flags, _object_physics_force_dynamic) && motion_type == phys_motion::MOTION_FIXED) {
         can_use_mopps = false;
         motion_type = phys_motion::BODY_MOTION_BOX_INERTIA;
-        collision_layer = ((1 << header->object_type) & (1 << _object_type_scenery)) ? _havok_group_dynamic_scenery : _havok_group_crates;
+        collision_layer = ((1 << header->type) & (1 << _object_type_scenery)) ? _havok_group_dynamic_scenery : _havok_group_crates;
     }
     if (havok_component_body_test_flag(flags, _object_dynamic_simulation_disabled_bit) || (convex_count == 0 && motion_type != phys_motion::MOTION_KEYFRAMED))
         motion_type = phys_motion::MOTION_FIXED;
@@ -4073,7 +4073,7 @@ extern "C" phys_rigid_body *havok_component_build_rigid_body(c_havok_component *
 #endif
     header = object_header_get(component->get_object_index());
     object = (const object_datum *)header->datum;
-    if (((1 << header->object_type) & _object_mask_biped) && havok_component_body_test_flag(object->damage_flags, _object_dead_bit))
+    if (((1 << header->type) & _object_mask_biped) && havok_component_body_test_flag(object->damage_flags, _object_dead_bit))
         info.m_solver_sleep = SOLVER_DEACTIVATION_MAX;
     else
         info.m_solver_sleep = SOLVER_DEACTIVATION_MEDIUM;
@@ -4688,7 +4688,7 @@ e_havok_group c_havok_component::calculate_physics_model_rigid_body_havok_compon
     object_datum *object = (object_datum *)header->datum;
     if (motion_type == phys_motion::MOTION_FIXED)
     {
-        switch (header->object_type)
+        switch (header->type)
         {
         case _object_type_vehicle:
         {
@@ -4723,9 +4723,9 @@ static __forceinline real_point3d *havok_component_transform_point_with_forward(
 {
     float x = point->x, y = point->y, z = point->z;
     x *= matrix->scale; y *= matrix->scale; z *= matrix->scale;
-    result->x = fwd_i * x + matrix->rotation.left.i * y + matrix->rotation.up.i * z + matrix->position.x;
-    result->y = matrix->rotation.forward.j * x + matrix->rotation.left.j * y + matrix->rotation.up.j * z + matrix->position.y;
-    result->z = matrix->rotation.forward.k * x + matrix->rotation.left.k * y + matrix->rotation.up.k * z + matrix->position.z;
+    result->x = fwd_i * x + matrix->matrix3x3.left.i * y + matrix->matrix3x3.up.i * z + matrix->position.x;
+    result->y = matrix->matrix3x3.forward.j * x + matrix->matrix3x3.left.j * y + matrix->matrix3x3.up.j * z + matrix->position.y;
+    result->z = matrix->matrix3x3.forward.k * x + matrix->matrix3x3.left.k * y + matrix->matrix3x3.up.k * z + matrix->position.z;
     return result;
 }
 static __forceinline real_point3d *havok_component_transform_point(
@@ -4733,9 +4733,9 @@ static __forceinline real_point3d *havok_component_transform_point(
 {
     float x = point->x, y = point->y, z = point->z;
     x *= matrix->scale; y *= matrix->scale; z *= matrix->scale;
-    result->x = matrix->rotation.forward.i * x + matrix->rotation.left.i * y + matrix->rotation.up.i * z + matrix->position.x;
-    result->y = matrix->rotation.forward.j * x + matrix->rotation.left.j * y + matrix->rotation.up.j * z + matrix->position.y;
-    result->z = matrix->rotation.forward.k * x + matrix->rotation.left.k * y + matrix->rotation.up.k * z + matrix->position.z;
+    result->x = matrix->matrix3x3.forward.i * x + matrix->matrix3x3.left.i * y + matrix->matrix3x3.up.i * z + matrix->position.x;
+    result->y = matrix->matrix3x3.forward.j * x + matrix->matrix3x3.left.j * y + matrix->matrix3x3.up.j * z + matrix->position.y;
+    result->z = matrix->matrix3x3.forward.k * x + matrix->matrix3x3.left.k * y + matrix->matrix3x3.up.k * z + matrix->position.z;
     return result;
 }
 static __forceinline real_vector3d *havok_component_vector_from_points(const real_point3d *a, const real_point3d *b, real_vector3d *v)
@@ -4767,7 +4767,7 @@ void c_havok_component::align_constraint_positions_recursive(long rigid_body_ind
         get_rigid_body_transform(rigid_body_index, &current);
         get_rigid_body_transform(other, &adjacent);
         real_point3d current_pivot;
-        havok_component_transform_point_with_forward(&current, &pivot_a, &current_pivot, current.rotation.forward.i);
+        havok_component_transform_point_with_forward(&current, &pivot_a, &current_pivot, current.matrix3x3.forward.i);
         real_point3d adjacent_pivot;
         havok_component_transform_point(&adjacent, &pivot_b, &adjacent_pivot);
         real_vector3d delta;
@@ -4996,7 +4996,7 @@ bool reciprocal_pass, float &phantom_speed_scale, bool &phantom_powered, bool &s
                 else should_update = true;
                 if (should_update) {
                     real_vector3d acceleration = *global_zero_vector3d;
-                    long object_type = object_header_get(affected_index)->object_type;
+                    long object_type = object_header_get(affected_index)->type;
                     bool instant_linear = havok_component_phantom_test(type->flags, 25);
                     bool instant_angular = havok_component_phantom_test(type->flags, 26);
                     object_marker marker;
@@ -5059,7 +5059,7 @@ bool reciprocal_pass, float &phantom_speed_scale, bool &phantom_powered, bool &s
                         }
                         havok_component_phantom_add(&delta, &acceleration, &acceleration);
                     }
-                    const real_vector3d *axis = &marker.matrix.rotation.forward;
+                    const real_vector3d *axis = &marker.matrix.matrix3x3.forward;
                     if (type->acceleration_towards_axis != 0.0f && type->maximum_velocity_towards_axis != 0.0f) {
                         real_vector3d difference; havok_component_phantom_subtract(from, to, &difference);
                         real_vector3d axial; havok_component_phantom_scale(axis, havok_component_phantom_dot(axis, &difference), &axial);
@@ -5134,8 +5134,8 @@ bool reciprocal_pass, float &phantom_speed_scale, bool &phantom_powered, bool &s
                                 real_vector3d direction;
                                 float angle;
                                 affected_component->get_rigid_body_transform(affected_body, &transform);
-                                matrix3x3_transpose(&transform.rotation, &transform.rotation);
-                                matrix3x3_multiply(&marker.matrix.rotation, &transform.rotation, &rotation);
+                                matrix3x3_transpose(&transform.matrix3x3, &transform.matrix3x3);
+                                matrix3x3_multiply(&marker.matrix.matrix3x3, &transform.matrix3x3, &rotation);
                                 matrix3x3_rotation_to_quaternion(&rotation, &quaternion);
                                 quaternion_to_angle_and_vector(&quaternion, &angle, &direction);
                                 if (normalize3d(&direction) == 0.0f) { direction = angular_velocity; normalize3d(&direction); }
@@ -5210,7 +5210,7 @@ extern "C" void muffin_datum_update(long muffin_datum_index, float time)
             matrix4x3_multiply(object_get_node_matrix(muffin->object_index, piece->attached_node_index), &piece->fixed_node_to_muffin_matrix, &piece->fixed_world_to_muffin_matrices[0]);
             piece->flags |= FLAG(s_muffin::_muffin_matrices_valid_bit);
             if (piece->flags & FLAG(s_muffin::_muffin_initialize_bit)) {
-                point_from_line3d(&piece->fixed_world_to_muffin_matrices[0].position, &piece->fixed_world_to_muffin_matrices[0].rotation.up,
+                point_from_line3d(&piece->fixed_world_to_muffin_matrices[0].position, &piece->fixed_world_to_muffin_matrices[0].matrix3x3.up,
                     piece_definition->jiggle_spring_length, &piece->jiggle_position);
                 set_real_vector3d(&piece->jiggle_velocity, 0.0f, 0.0f, 0.0f);
                 piece->flags = (piece->flags & ~(FLAG(s_muffin::_muffin_initialize_bit) | FLAG(s_muffin::_muffin_visible_bit))) | FLAG(s_muffin::_muffin_visible_bit);
@@ -5235,8 +5235,8 @@ extern "C" void muffin_datum_update(long muffin_datum_index, float time)
                 piece->fixed_world_to_muffin_matrices[0].scale = result_scale;
                 piece->fixed_world_to_muffin_matrices[1].scale = result_scale;
             }
-            matrix3x3_normalize(&piece->fixed_world_to_muffin_matrices[0].rotation);
-            matrix3x3_normalize(&piece->fixed_world_to_muffin_matrices[1].rotation);
+            matrix3x3_normalize(&piece->fixed_world_to_muffin_matrices[0].matrix3x3);
+            matrix3x3_normalize(&piece->fixed_world_to_muffin_matrices[1].matrix3x3);
             if (destroy)
                 muffin_kill_muffin(piece, muffin, piece_definition);
         }

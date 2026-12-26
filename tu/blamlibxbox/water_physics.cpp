@@ -698,7 +698,7 @@ bool water_physics_update(long object_index)
         if (update)
         {
             c_havok_component *component = datum_get_typed<c_havok_component>(g_havok_component_data, object->havok_component_index);
-            bool apply_drag = ((1 << header->object_type) & _object_mask_unit) != 0;
+            bool apply_drag = ((1 << header->type) & _object_mask_unit) != 0;
             long sweetener_size = PIN((unsigned char)definition->sweetener_size, _small_sweetener, _large_sweetener);
             bool completely_submerged = true;
             float zero = 0.0f;

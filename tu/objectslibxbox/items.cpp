@@ -221,7 +221,7 @@ static __forceinline void items_mark_relevance(long item_index)
 bool item_new(long item_index, object_placement_data *placement, bool *out_of_memory)
 {
     item_datum *item = items_object_datum_get(item_index);
-    items_flags_set(&item->object.object_flags, _object_static_lighting_recompute_bit, true);
+    items_flags_set(&item->object.flags, _object_static_lighting_recompute_bit, true);
     item->ignore_object_index = -1;
     item->inventory_unit_index = -1;
     item->last_inventory_unit_index = -1;
@@ -232,7 +232,7 @@ bool item_new(long item_index, object_placement_data *placement, bool *out_of_me
 
 static __forceinline bool items_object_flag_test(const item_datum *item, long bit)
 {
-    return ((item->object.object_flags >> bit) & 1) != 0;
+    return ((item->object.flags >> bit) & 1) != 0;
 }
 
 // @address 0x3720c8 ?item_maintain_z_up@@YAXJ@Z
@@ -335,7 +335,7 @@ extern "C" void item_fix_position(long item_index)
                 case 0:
                     break;
                 case 1:
-                    matrix.rotation = global_identity4x3->rotation;
+                    matrix.matrix3x3 = global_identity4x3->matrix3x3;
                     break;
                 case 2:
                     matrix.up = world_matrix.left;
@@ -567,7 +567,7 @@ bool item_update(long item_index)
 
 static __forceinline unsigned char items_header_object_type_get(long object_index)
 {
-    return ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type;
+    return ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type;
 }
 
 static __forceinline bool items_inventory_weapon_flag_test(const item_datum *item, long bit)
@@ -593,7 +593,7 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
     item_datum *item = items_object_datum_get(item_index);
     if (owner_unit_index != -1)
     {
-        if ((bool)((item->object.object_flags >> _object_orientations_frozen_bit) & 1))
+        if ((bool)((item->object.flags >> _object_orientations_frozen_bit) & 1))
             object_freeze_node_orientations(item_index, false);
         items_inventory_flags_set(&item->inventory_flags, _item_ever_in_unit_inventory_bit, true);
         item->inventory_state = _item_inventory_state_readied;

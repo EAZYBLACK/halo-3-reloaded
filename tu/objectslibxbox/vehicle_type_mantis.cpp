@@ -241,9 +241,9 @@ void c_vehicle_type_mantis::update_physics(long vehicle_index, s_havok_vehicle_p
     long stepping_stuck_legs = c_walker_physics::change_leg_group_stuck_state(&definition->walker_physics_definition, vehicle_index, m_planted_leg_group, true);
     add_vectors3d(&support_displacement, &jump_displacement, &support_displacement);
     add_vectors3d(&stepping_displacement, &jump_displacement, &stepping_displacement);
-    c_walker_physics::keyframe_leg_group(&definition->walker_physics_definition, &foot_matrix.rotation, vehicle_index, support_group, m_planted_leg_group,
+    c_walker_physics::keyframe_leg_group(&definition->walker_physics_definition, &foot_matrix.matrix3x3, vehicle_index, support_group, m_planted_leg_group,
         &support_stuck_legs, &support_displacement, support_turn);
-    c_walker_physics::keyframe_leg_group(&definition->walker_physics_definition, &foot_matrix.rotation, vehicle_index, m_planted_leg_group, m_planted_leg_group,
+    c_walker_physics::keyframe_leg_group(&definition->walker_physics_definition, &foot_matrix.matrix3x3, vehicle_index, m_planted_leg_group, m_planted_leg_group,
         &stepping_stuck_legs, &stepping_displacement, stepping_turn);
     signed char stabilization_ticks = (signed char)mantis_game_seconds_to_ticks_round(definition->time_with_out_plant_buffer);
     m_legs_planted_ticks = count_bits<unsigned long>(stepping_stuck_legs) >= definition->stable_planted_legs_count

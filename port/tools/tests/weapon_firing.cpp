@@ -37,7 +37,7 @@ void reset(long hz=30) {
     w.item.inventory_flags = 2;
     w.item.inventory_state = 1;
     w.item.inventory_unit_index = owner;
-    w.item.object.object_type = 2;
+    w.item.object.type = 2;
     w.tracked_object_index = w.overheated_effect_index = NONE;
     world.unit.object.definition_index = 11;
     world.unit.object.parent_object_index = world.unit.unit.weapon_control_unit_index = NONE;
@@ -243,7 +243,7 @@ void check_commit() {
     step(down);
     assert(world.calls==1 && mag.rounds_loaded==0);
     reset();
-    world.headers[owner].object_type = 1;
+    world.headers[owner].type = 1;
     def.m_flags.set(_weapon_cannot_fire_while_boosting_bit,true);
     world.boosting = true;
     assert(!weapon_barrel_can_fire(gun,0,false));
@@ -380,7 +380,7 @@ void check_launch() {
     assert(launch.aim_calls==0 && launch.projectiles[0].targeting_data.object_index==4);
     assert(launch.projectiles[0].targeting_data.model_target_index==3);
     reset();
-    world.headers[owner].object_type=1;
+    world.headers[owner].type=1;
     vehicle_def.flags=1<<11;
     step(down);
     assert(launch.projectiles[0].ignore_object_index==gun);

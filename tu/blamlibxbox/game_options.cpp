@@ -176,7 +176,7 @@ inline
 #endif
 c_game_engine_base_variant *c_game_variant::get_active_variant_writeable()
 {
-    c_game_engine_base_variant *variant = (c_game_engine_base_variant *)variant_storage;
+    c_game_engine_base_variant *variant = (c_game_engine_base_variant *)m_variant_storage;
     variant->set_built_in(false);
     return variant;
 }
@@ -471,7 +471,7 @@ bool c_game_engine_sandbox_variant::can_be_cast_to(e_game_engine_type engine_typ
 void c_game_variant::encode(c_bitstream *packet) const
 {
     packet->write_integer("variant-game-engine-index", m_game_engine_index, 4);
-    if (m_game_engine_index != _game_engine_type_none) ((const c_game_engine_base_variant *)variant_storage)->encode(packet);
+    if (m_game_engine_index != _game_engine_type_none) ((const c_game_engine_base_variant *)m_variant_storage)->encode(packet);
 }
 
 // 0x1c28d8: the variant read back from a packet (c_game_variant::encode writes it)
@@ -539,16 +539,16 @@ bool c_game_variant::get_rules_are_symmetric() const
 {
   switch (m_game_engine_index) {
   case _game_engine_type_assault:
-    return ((const c_game_engine_assault_variant *)variant_storage)->m_game_type.get() != _game_type_single;
+    return ((const c_game_engine_assault_variant *)m_variant_storage)->m_game_type.get() != _game_type_single;
   case _game_engine_type_ctf:
-    return ((const c_game_engine_ctf_variant *)variant_storage)->m_game_type.get() != _game_type_single_flag;
+    return ((const c_game_engine_ctf_variant *)m_variant_storage)->m_game_type.get() != _game_type_single_flag;
   case _game_engine_type_juggernaut:
   case _game_engine_type_infection:
     return false;
   case _game_engine_type_territories:
-    return (static_cast<short>(((const c_game_engine_territories_variant *)variant_storage)->flags) & FLAG(c_game_engine_territories_variant::_territories_one_sided_bit)) == 0;
+    return (static_cast<short>(((const c_game_engine_territories_variant *)m_variant_storage)->flags) & FLAG(c_game_engine_territories_variant::_territories_one_sided_bit)) == 0;
   case _game_engine_type_vip:
-    return (((const c_game_engine_vip_variant *)variant_storage)->m_variant_flags & 1) == 0;
+    return (((const c_game_engine_vip_variant *)m_variant_storage)->m_variant_flags & 1) == 0;
   default:
     return true;
   }
@@ -579,7 +579,7 @@ static void game_options_blf_swap_traits(c_player_traits &traits)
 template<typename t_mode>
 static t_mode &game_options_blf_mode(c_game_variant *variant)
 {
-    return *reinterpret_cast<t_mode *>(variant->variant_storage);
+    return *reinterpret_cast<t_mode *>(variant->m_variant_storage);
 }
 
 static void game_options_blf_swap_variant(c_game_variant *variant)
@@ -759,7 +759,7 @@ bool game_variant_decode_blf(const char *chunk, long payload_size, bool swap, c_
             data += variant_layout::k_shift;
     }
     memcpy(variant_layout::fields(variant), data, size);
-    memset(variant_layout::fields(variant) + size, 0, sizeof(variant->variant_storage) - variant_layout::k_live_slot - size);
+    memset(variant_layout::fields(variant) + size, 0, sizeof(variant->m_variant_storage) - variant_layout::k_live_slot - size);
     if (swap)
         game_options_blf_swap_variant(variant);
     return true;
@@ -3687,7 +3687,7 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
   case _vip_score_to_win:
   case _juggernaut_score_to_win:
     if (sub == _integer_value) {
-      value = ((const c_game_engine_base_variant *)variant_storage)->get_score_to_win_round();
+      value = ((const c_game_engine_base_variant *)m_variant_storage)->get_score_to_win_round();
       success = true;
     }
     break;
@@ -4445,7 +4445,7 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
 
 inline s_game_engine_setting_variant *c_game_variant::writeable()
 {
-  s_game_engine_setting_variant *variant = (s_game_engine_setting_variant *)variant_storage;
+  s_game_engine_setting_variant *variant = (s_game_engine_setting_variant *)m_variant_storage;
   variant->variant_flags.clear(0);
   return variant;
 }
@@ -8134,25 +8134,25 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
       if (x < 0 || x > 500) {
         x = 15;
       }
-      ((c_game_engine_vip_variant *)variant_storage)->m_score_to_win_round = x;
+      ((c_game_engine_vip_variant *)m_variant_storage)->m_score_to_win_round = x;
       result = true; break;
     }
     break;
   case _vip_single_vip:
     if (type == _integer_value) {
-      ((c_game_engine_vip_variant *)variant_storage)->m_variant_flags.set(c_game_engine_vip_variant::_vip_single_vip_bit, value != 0);
+      ((c_game_engine_vip_variant *)m_variant_storage)->m_variant_flags.set(c_game_engine_vip_variant::_vip_single_vip_bit, value != 0);
       result = true; break;
     }
     break;
   case _vip_destination_zones_enabled:
     if (type == _integer_value) {
-      ((c_game_engine_vip_variant *)variant_storage)->m_variant_flags.set(c_game_engine_vip_variant::_vip_destination_zones_enabled, value != 0);
+      ((c_game_engine_vip_variant *)m_variant_storage)->m_variant_flags.set(c_game_engine_vip_variant::_vip_destination_zones_enabled, value != 0);
       result = true; break;
     }
     break;
   case _vip_end_round_on_vip_death:
     if (type == _integer_value) {
-      ((c_game_engine_vip_variant *)variant_storage)->m_variant_flags.set(c_game_engine_vip_variant::_vip_end_round_on_vip_death, value != 0);
+      ((c_game_engine_vip_variant *)m_variant_storage)->m_variant_flags.set(c_game_engine_vip_variant::_vip_end_round_on_vip_death, value != 0);
       result = true; break;
     }
     break;
@@ -8160,9 +8160,9 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     if (type == _integer_value) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
-        ((c_game_engine_vip_variant *)variant_storage)->m_kill_points = x;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_kill_points = x;
       } else {
-        ((c_game_engine_vip_variant *)variant_storage)->m_kill_points = 0;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_kill_points = 0;
       }
       result = true; break;
     }
@@ -8171,9 +8171,9 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     if (type == _integer_value) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
-        ((c_game_engine_vip_variant *)variant_storage)->m_takedown_points = x;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_takedown_points = x;
       } else {
-        ((c_game_engine_vip_variant *)variant_storage)->m_takedown_points = 0;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_takedown_points = 0;
       }
       result = true; break;
     }
@@ -8182,9 +8182,9 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     if (type == _integer_value) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
-        ((c_game_engine_vip_variant *)variant_storage)->m_kill_as_vip_points = x;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_kill_as_vip_points = x;
       } else {
-        ((c_game_engine_vip_variant *)variant_storage)->m_kill_as_vip_points = 0;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_kill_as_vip_points = 0;
       }
       result = true; break;
     }
@@ -8193,9 +8193,9 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     if (type == _integer_value) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
-        ((c_game_engine_vip_variant *)variant_storage)->m_vip_death_points = x;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_vip_death_points = x;
       } else {
-        ((c_game_engine_vip_variant *)variant_storage)->m_vip_death_points = 0;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_vip_death_points = 0;
       }
       result = true; break;
     }
@@ -8204,9 +8204,9 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     if (type == _integer_value) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
-        ((c_game_engine_vip_variant *)variant_storage)->m_destination_arrival_points = x;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_destination_arrival_points = x;
       } else {
-        ((c_game_engine_vip_variant *)variant_storage)->m_destination_arrival_points = 0;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_destination_arrival_points = 0;
       }
       result = true; break;
     }
@@ -8215,9 +8215,9 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     if (type == _integer_value) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
-        ((c_game_engine_vip_variant *)variant_storage)->m_suicide_points = x;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_suicide_points = x;
       } else {
-        ((c_game_engine_vip_variant *)variant_storage)->m_suicide_points = 0;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_suicide_points = 0;
       }
       result = true; break;
     }
@@ -8226,9 +8226,9 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     if (type == _integer_value) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
-        ((c_game_engine_vip_variant *)variant_storage)->m_vip_suicide_points = x;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_vip_suicide_points = x;
       } else {
-        ((c_game_engine_vip_variant *)variant_storage)->m_vip_suicide_points = 0;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_vip_suicide_points = 0;
       }
       result = true; break;
     }
@@ -8237,9 +8237,9 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     if (type == _integer_value) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
-        ((c_game_engine_vip_variant *)variant_storage)->m_betrayal_points = x;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_betrayal_points = x;
       } else {
-        ((c_game_engine_vip_variant *)variant_storage)->m_betrayal_points = 0;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_betrayal_points = 0;
       }
       result = true; break;
     }
@@ -8278,9 +8278,9 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     if (type == _integer_value) {
       short x = (short)value;
       if (x >= 0 && x <= 50) {
-        ((c_game_engine_vip_variant *)variant_storage)->m_influence_radius = x;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_influence_radius = x;
       } else {
-        ((c_game_engine_vip_variant *)variant_storage)->m_influence_radius = 0;
+        ((c_game_engine_vip_variant *)m_variant_storage)->m_influence_radius = 0;
       }
       result = true; break;
     }
@@ -8347,13 +8347,13 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _vip_team_initial_primary_weapon:
     if (type == _string_id_value) {
-      ((c_game_engine_vip_variant *)variant_storage)->m_vip_team_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
+      ((c_game_engine_vip_variant *)m_variant_storage)->m_vip_team_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _vip_team_initial_secondary_weapon:
     if (type == _string_id_value) {
-      ((c_game_engine_vip_variant *)variant_storage)->m_vip_team_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
+      ((c_game_engine_vip_variant *)m_variant_storage)->m_vip_team_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
@@ -8549,13 +8549,13 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _vip_influence_initial_primary_weapon:
     if (type == _string_id_value) {
-      ((c_game_engine_vip_variant *)variant_storage)->m_vip_influence_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
+      ((c_game_engine_vip_variant *)m_variant_storage)->m_vip_influence_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _vip_influence_initial_secondary_weapon:
     if (type == _string_id_value) {
-      ((c_game_engine_vip_variant *)variant_storage)->m_vip_influence_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
+      ((c_game_engine_vip_variant *)m_variant_storage)->m_vip_influence_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
@@ -8751,13 +8751,13 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _vip_initial_primary_weapon:
     if (type == _string_id_value) {
-      ((c_game_engine_vip_variant *)variant_storage)->m_vip_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
+      ((c_game_engine_vip_variant *)m_variant_storage)->m_vip_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _vip_initial_secondary_weapon:
     if (type == _string_id_value) {
-      ((c_game_engine_vip_variant *)variant_storage)->m_vip_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
+      ((c_game_engine_vip_variant *)m_variant_storage)->m_vip_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
@@ -9539,7 +9539,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _sandbox_open_channel_voice:
     if (type == _integer_value) {
-      ((c_game_engine_sandbox_variant *)variant_storage)->m_variant_flags.set(c_game_engine_sandbox_variant::_sandbox_open_channel_voice, value != 0);
+      ((c_game_engine_sandbox_variant *)m_variant_storage)->m_variant_flags.set(c_game_engine_sandbox_variant::_sandbox_open_channel_voice, value != 0);
       result = true; break;
     }
     break;
@@ -9559,7 +9559,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
       if (x < 0 || x > 60) {
         x = 5;
       }
-      ((c_game_engine_sandbox_variant *)variant_storage)->m_respawn_time = x;
+      ((c_game_engine_sandbox_variant *)m_variant_storage)->m_respawn_time = x;
       result = true; break;
     }
     break;
@@ -9625,13 +9625,13 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _sandbox_editor_initial_primary_weapon:
     if (type == _string_id_value) {
-      ((c_game_engine_sandbox_variant *)variant_storage)->m_player_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
+      ((c_game_engine_sandbox_variant *)m_variant_storage)->m_player_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _sandbox_editor_initial_secondary_weapon:
     if (type == _string_id_value) {
-      ((c_game_engine_sandbox_variant *)variant_storage)->m_player_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
+      ((c_game_engine_sandbox_variant *)m_variant_storage)->m_player_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
@@ -9780,7 +9780,7 @@ bool c_game_variant::is_equal_to(const c_game_variant *other) const
 #ifdef HALO3_64BIT
         equal &= memcmp(variant_layout::fields(this), variant_layout::fields(other), variant_size - variant_layout::k_live_slot) == 0;
 #else
-        equal &= memcmp(&variant_storage[4], &other->variant_storage[4], variant_size - 4) == 0;
+        equal &= memcmp(&m_variant_storage[4], &other->m_variant_storage[4], variant_size - 4) == 0;
 #endif
     }
     return equal;
@@ -9796,37 +9796,37 @@ void c_game_variant::recreate_variant_vtable_for_game_engine_index(e_game_engine
     switch (m_game_engine_index)
     {
     case _game_engine_type_none:
-        new (variant_storage) c_game_engine_base_variant();
+        new (m_variant_storage) c_game_engine_base_variant();
         break;
     case _game_engine_type_ctf:
-        new (variant_storage) c_game_engine_ctf_variant();
+        new (m_variant_storage) c_game_engine_ctf_variant();
         break;
     case _game_engine_type_slayer:
-        new (variant_storage) c_game_engine_slayer_variant();
+        new (m_variant_storage) c_game_engine_slayer_variant();
         break;
     case _game_engine_type_oddball:
-        new (variant_storage) c_game_engine_oddball_variant();
+        new (m_variant_storage) c_game_engine_oddball_variant();
         break;
     case _game_engine_type_king:
-        new (variant_storage) c_game_engine_king_variant();
+        new (m_variant_storage) c_game_engine_king_variant();
         break;
     case _game_engine_type_infection:
-        new (variant_storage) c_game_engine_infection_variant();
+        new (m_variant_storage) c_game_engine_infection_variant();
         break;
     case _game_engine_type_territories:
-        new (variant_storage) c_game_engine_territories_variant();
+        new (m_variant_storage) c_game_engine_territories_variant();
         break;
     case _game_engine_type_assault:
-        new (variant_storage) c_game_engine_assault_variant();
+        new (m_variant_storage) c_game_engine_assault_variant();
         break;
     case _game_engine_type_vip:
-        new (variant_storage) c_game_engine_vip_variant();
+        new (m_variant_storage) c_game_engine_vip_variant();
         break;
     case _game_engine_type_juggernaut:
-        new (variant_storage) c_game_engine_juggernaut_variant();
+        new (m_variant_storage) c_game_engine_juggernaut_variant();
         break;
     case _game_engine_type_sandbox:
-        new (variant_storage) c_game_engine_sandbox_variant();
+        new (m_variant_storage) c_game_engine_sandbox_variant();
         break;
     default:
         // match: 0x1d2998: cases share one vtable-store epilogue via beq; removal adds a cmplwi 10 guard with beqlr returns
@@ -9846,14 +9846,14 @@ extern "C" void game_variant_copy_from_unsafe(c_game_variant *variant, const c_g
 #ifdef HALO3_64BIT
     memcpy(variant_layout::fields(variant), variant_layout::fields(other), size - variant_layout::k_live_slot);
 #else
-    memcpy(variant->variant_storage + 4, other->variant_storage + 4, size - 4);
+    memcpy(variant->m_variant_storage + 4, other->m_variant_storage + 4, size - 4);
 #endif
-    if ((unsigned long)size < sizeof(variant->variant_storage))
-        memset(variant->variant_storage + size, 0, sizeof(variant->variant_storage) - size);
+    if ((unsigned long)size < sizeof(variant->m_variant_storage))
+        memset(variant->m_variant_storage + size, 0, sizeof(variant->m_variant_storage) - size);
 }
 void c_game_variant::set_game_engine_index(e_game_engine_type engine_type)
 {
-    memset(variant_storage, 0, sizeof(variant_storage));
+    memset(m_variant_storage, 0, sizeof(m_variant_storage));
     recreate_variant_vtable_for_game_engine_index(engine_type);
     get_active_variant_writeable()->initialize();
 }
@@ -9955,7 +9955,7 @@ extern "C" unsigned __int64 game_variant_get_unique_id(const c_game_variant *var
         s_saved_game_item_metadata metadata;
         memcpy(&metadata, &copy.get_active_variant()->m_metadata, sizeof(metadata));
         metadata.date = 0;
-        game_engine_base_variant_set_metadata(copy.variant_storage, &metadata);
+        game_engine_base_variant_set_metadata(copy.m_variant_storage, &metadata);
         game_variant_encode_blf(&payload, &copy);
     }
     else
@@ -9975,14 +9975,14 @@ extern "C" unsigned __int64 game_variant_get_unique_id(const c_game_variant *var
         game_variant_copy_from_unsafe(&copy, variant);
         memcpy(&metadata, &copy.get_active_variant()->m_metadata, sizeof(metadata));
         metadata.date = 0;
-        game_engine_base_variant_set_metadata(copy.variant_storage, &metadata);
-        data = copy.variant_storage + 4;
+        game_engine_base_variant_set_metadata(copy.m_variant_storage, &metadata);
+        data = copy.m_variant_storage + 4;
     }
     else
     {
-        data = variant->variant_storage + 4;
+        data = variant->m_variant_storage + 4;
     }
-    security_calculate_hash(data, sizeof(variant->variant_storage) - 4, false, &hash);
+    security_calculate_hash(data, sizeof(variant->m_variant_storage) - 4, false, &hash);
     return *(const unsigned __int64 *)hash.hash;
 #endif
 }

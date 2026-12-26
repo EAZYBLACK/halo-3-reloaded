@@ -528,8 +528,8 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         user_interface_set_desired_multiplayer_mode(_network_session_class_system_link);
         if (!user_interface_squad_set_game_variant(&multiplayer->game_variant_settings.variant)) {
             variant.m_game_engine_index = _game_engine_type_none;
-            memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
-            memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
+            memset(variant.m_variant_storage, 0, sizeof(variant.m_variant_storage));
+            memset(variant.m_variant_storage, 0, sizeof(variant.m_variant_storage));
             if (game_engine_tag_defined_variant_get_default_variant_count(_game_engine_type_slayer) > 0)
                 game_engine_tag_defined_variant_get_built_in_variant(_game_engine_type_slayer, 0, &variant);
             else
@@ -592,8 +592,8 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
             mapeditor = &request.mapeditor();
         }
         variant.m_game_engine_index = _game_engine_type_none;
-        memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
-        memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
+        memset(variant.m_variant_storage, 0, sizeof(variant.m_variant_storage));
+        memset(variant.m_variant_storage, 0, sizeof(variant.m_variant_storage));
         user_interface_set_desired_multiplayer_mode(_network_session_class_system_link);
         if (!user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)&mapeditor->map_variant_settings.map_variant)) {
             new (options_buffer.map_variant_space) c_map_variant();

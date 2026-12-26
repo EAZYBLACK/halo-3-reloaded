@@ -155,7 +155,7 @@ static bool bot_grenade_safe(const real_point3d &land, float radius)
 // A big one: worth a sticky (a Brute chieftain, a Hunter, anything with that much to it, or a vehicle).
 static bool bot_unit_is_big(const unit_datum *unit)
 {
-    if (unit->object.object_type == _object_type_vehicle)
+    if (unit->object.type == _object_type_vehicle)
         return true;
     return unit->object.maximum_body_vitality + unit->object.maximum_shield_vitality >= 300.0f;
 }

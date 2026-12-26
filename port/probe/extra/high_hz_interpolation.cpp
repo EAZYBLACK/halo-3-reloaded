@@ -1208,11 +1208,11 @@ bool record_and_blend_cameras(const s_tick_record *previous, s_tick_record *reco
             seen->cinematic_shot = cin_active ? cinematic_new_globals->shot_index : -1;
             seen->script_mode = script != 0 ? script->mode : 0;
             if (script != 0 && script->mode == 5) {
-                seen->track_tag = script->camera_track.tag;
-                seen->track_shot_index = script->camera_track.shot_index;
-                seen->track_frame = script->camera_track.frame;
-                seen->track_flag_index = script->camera_track.cutscene_flag_index;
-                seen->track_target_name = script->camera_track.target_name;
+                seen->track_tag = script->internal_cinematic.cinematic_scene_tag_index;
+                seen->track_shot_index = script->internal_cinematic.shot_index;
+                seen->track_frame = script->internal_cinematic.frame_index;
+                seen->track_flag_index = script->internal_cinematic.relative_cutscene_flag_index;
+                seen->track_target_name = script->internal_cinematic.active_camera_name;
             } else {
                 seen->track_tag = -1;
                 seen->track_shot_index = -1;

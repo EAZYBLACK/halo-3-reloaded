@@ -56,7 +56,7 @@ void first_person_camera_deterministic(long unit_index, real_point3d *position, 
     if (unit->object.parent_object_index != -1)
     {
         s_object_header *parent_header = object_header_get(unit->object.parent_object_index);
-        if (((1 << parent_header->object_type) & _object_mask_unit) != 0)
+        if (((1 << parent_header->type) & _object_mask_unit) != 0)
         {
             unit_datum *parent = (unit_datum *)parent_header->datum;
             unit_definition *definition = TAG_GET('unit', unit_definition, parent->object.definition_index);
@@ -113,7 +113,7 @@ void first_person_camera_for_unit_and_vector(long unit_index, const real_vector3
         if (parent_index != -1)
         {
             s_object_header *parent_header = object_header_get(parent_index);
-            if (((1 << parent_header->object_type) & _object_mask_unit) != 0)
+            if (((1 << parent_header->type) & _object_mask_unit) != 0)
             {
                 unit_datum *parent = (unit_datum *)parent_header->datum;
                 unit_definition *definition = TAG_GET('unit', unit_definition, parent->object.definition_index);
@@ -159,7 +159,7 @@ void first_person_camera_for_unit_and_vector(long unit_index, const real_vector3
                 }
             }
         }
-        else if (((1 << unit->object.object_type) & _object_mask_biped) != 0)
+        else if (((1 << unit->object.type) & _object_mask_biped) != 0)
         {
             real_point3d camera_position = result->focus_position;
             biped_compute_lean(unit_index, &camera_position, &result->forward, &result->up);
@@ -269,7 +269,7 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
             command->parameter_flags[_observer_field_of_view] = true;
             m_last_horizontal_field_of_view = command->horizontal_field_of_view;
         }
-        if (((1 << object_header_get(object_index)->object_type) & _object_mask_biped) != 0) {
+        if (((1 << object_header_get(object_index)->type) & _object_mask_biped) != 0) {
             command->flags |= FLAG(_observer_command_collision_free_pill_bit);
             biped_get_physics_pill_from_definition(object_index, &command->pill_base,
                 &command->pill_height, &command->pill_width);

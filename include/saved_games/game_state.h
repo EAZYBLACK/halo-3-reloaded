@@ -36,9 +36,6 @@ public:
     virtual void terminate(const void *);
 };
 
-class c_game_state_compressor
-{
-};
 bool runtime_data_decompress(const void *compressed_buffer, unsigned long compressed_size, void *decompressed_buffer, unsigned long *decompressed_size,
     long maximum_decompressed_size, long scratch_size, void *scratch_buffer);
 struct game_state_header;

@@ -109,7 +109,7 @@ extern "C" void havok_collision_damage_can_apply_to_object(int object_index, int
   unit_datum *datum = (unit_datum *)header->datum;
   long parent_index = datum->object.parent_object_index;
   long child_index = datum->object.first_child_object_index;
-  if (parent_index == -1 || (((1 << header->object_type) & _object_mask_unit) != 0 && (unsigned short)datum->unit.parent_seat_index != 0xffff &&
+  if (parent_index == -1 || (((1 << header->type) & _object_mask_unit) != 0 && (unsigned short)datum->unit.parent_seat_index != 0xffff &&
                              !::unit_seat_test_flag(parent_index, (unsigned short)datum->unit.parent_seat_index, _unit_seat_boarding_bit))) {
     int &count = indices[0];
     if (count != 512) {
@@ -121,7 +121,7 @@ extern "C" void havok_collision_damage_can_apply_to_object(int object_index, int
     do {
       header = object_header_get(child_index);
       datum = (unit_datum *)header->datum;
-      if (((1 << header->object_type) & _object_mask_unit) != 0)
+      if (((1 << header->type) & _object_mask_unit) != 0)
         havok_collision_damage_can_apply_to_object(child_index, indices);
       child_index = datum->object.next_object_index;
     } while (child_index != -1);
@@ -148,14 +148,14 @@ extern "C" bool havok_collision_damage_game_can_apply_to_object(long object_inde
   if (game_simulation::game_is_distributed()) {
     s_object_header *header1 = object_header_get(object_index_a);
     s_object_header *header2 = object_header_get(object_index_b);
-    if (((1 << header1->object_type) & _object_mask_biped) != 0 && ((1 << header2->object_type) & _object_mask_biped) != 0)
+    if (((1 << header1->type) & _object_mask_biped) != 0 && ((1 << header2->type) & _object_mask_biped) != 0)
       result = false;
   }
   if (result) {
     s_object_header *headers = (s_object_header *)object_header_data->data;
     s_object_header *header1 = &headers[datum_index_to_absolute_index(object_index_a)];
     bool biped1_state6 = false;
-    if ((1 << header1->object_type) & _object_mask_biped) {
+    if ((1 << header1->type) & _object_mask_biped) {
       biped_datum *biped = (biped_datum *)header1->datum;
       if (biped->biped.physics.get_mode() == c_character_physics_component::_mode_melee)
         biped1_state6 = true;
@@ -165,7 +165,7 @@ extern "C" bool havok_collision_damage_game_can_apply_to_object(long object_inde
     } else {
       s_object_header *header2 = &headers[datum_index_to_absolute_index(object_index_b)];
       bool biped2_state6 = false;
-      if ((1 << header2->object_type) & _object_mask_biped) {
+      if ((1 << header2->type) & _object_mask_biped) {
         biped_datum *biped = (biped_datum *)header2->datum;
         if (biped->biped.physics.get_mode() == c_character_physics_component::_mode_melee)
           biped2_state6 = true;
@@ -184,7 +184,7 @@ extern "C" bool havok_collision_damage_object_is_running_melee_physics(long obje
 {
   s_object_header *header = object_header_get(object_index);
   bool result = false;
-  if ((1 << header->object_type) & _object_mask_biped) {
+  if ((1 << header->type) & _object_mask_biped) {
     biped_datum *biped = (biped_datum *)header->datum;
     int state = biped->biped.physics.get_mode();
     result = state == c_character_physics_component::_mode_posture || state == c_character_physics_component::_mode_climbing;
@@ -200,7 +200,7 @@ static __forceinline object_datum *havok_collision_damage_get_object_datum(long 
 
 static __forceinline unsigned char havok_collision_damage_get_object_type(long object_index)
 {
-  return object_header_get(object_index)->object_type;
+  return object_header_get(object_index)->type;
 }
 
 static __forceinline s_game_globals *havok_collision_damage_get_game_globals()
@@ -251,8 +251,8 @@ extern "C" bool havok_collision_damage_collision_damage_definition_get(long obje
   if (result) {
     damage->v[2] = MIN(damage->v[2], damage->v[3] - k_real_one_thousandth_storage);
     damage->v[6] = MIN(damage->v[6], damage->v[7] - k_real_one_thousandth_storage);
-    if (datum->collision_damage_scale) {
-      float scale = datum->collision_damage_scale * k_havok_collision_damage_scale;
+    if (datum->collision_damage_armor_scale) {
+      float scale = datum->collision_damage_armor_scale * k_havok_collision_damage_scale;
       damage->v[2] *= scale;
       damage->v[3] *= scale;
       damage->v[6] *= scale;
@@ -850,7 +850,7 @@ extern "C" void havok_collision_damage_update_collision_damage(long object_index
   c_havok_component *havok_component_a = havok_collision_damage_get_havok_component(havok_component_index);
   object_datum *object = object_get(object_index_a);
   if (havok_component_is_active(havok_component_a) && !havok_collision_damage_is_disabled() &&
-      (!((1 << object->identifier_type) & _object_mask_biped) || object_accepted_local_physics_object_get(object_index_a) == NONE)) {
+      (!((1 << object->type) & _object_mask_biped) || object_accepted_local_physics_object_get(object_index_a) == NONE)) {
     bool environment_penetration = false;
     if (havok_collision_damage_has_contact_points(object_index_a)) {
       bool damage_keyframed = false;
@@ -1008,7 +1008,7 @@ extern "C" void havok_collision_damage_update_collision_damage(long object_index
           havok_collision_damage_apply_game_damage(&collision_damage_b, &collision_damage_a, &entry->origin, entry->object_index_a,
               entry->object_velocity_magnitude_a, NULL, &entry->object_velocity_a, entry->object_index_b, entry->material_type, entry->object_b_acceleration_maximum);
       }
-      if (damage_keyframed && (collision_object->collision_damage_scale == 0 || (float)collision_object->collision_damage_scale *
+      if (damage_keyframed && (collision_object->collision_damage_armor_scale == 0 || (float)collision_object->collision_damage_armor_scale *
           k_havok_collision_damage_scale < 1.0f)) {
         real_point3d center_of_mass;
         object_get_center_of_mass(object_index_a, &center_of_mass);
@@ -1018,7 +1018,7 @@ extern "C" void havok_collision_damage_update_collision_damage(long object_index
             &collision_damage_b, &center_of_mass, object_index_a, speed, k_global_material_type_default, speed, 0.0f, NONE);
       }
       if (delete_keyframed && !game_simulation::game_is_predicted() &&
-          (collision_object->collision_damage_scale == 0 || (float)collision_object->collision_damage_scale * k_havok_collision_damage_scale < 1.0f))
+          (collision_object->collision_damage_armor_scale == 0 || (float)collision_object->collision_damage_armor_scale * k_havok_collision_damage_scale < 1.0f))
         object_delete(object_index_a);
     }
     if (!disable_expensive_physics_rebuilding && !((1 << havok_collision_damage_get_object_type(object_index_a)) & _object_mask_biped)) {

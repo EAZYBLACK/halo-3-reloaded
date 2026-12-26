@@ -144,6 +144,7 @@ static void *runtime_state_malloc(const char *, const char *, long bytes)
 }
 
 struct c_font_cache_scope_lock {};
+enum { _lruv_hole_algorithm_age };
 struct s_lruv_cache { long hole_algorithm; };
 static s_lruv_cache lru;
 static struct { bool emergency_mode; } g_font_globals;

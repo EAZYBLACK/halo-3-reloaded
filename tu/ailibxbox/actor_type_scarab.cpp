@@ -424,8 +424,8 @@ static __forceinline void actor_type_scarab_pursuit_set_point(
     c_ai_point3d *__restrict destination, const real_point3d *point, short frame_index, short bsp_index)
 {
     destination->m_point = *point;
-    destination->location[0] = frame_index;
-    destination->location[1] = bsp_index;
+    destination->m_reference_frame = frame_index;
+    destination->m_bsp_index = bsp_index;
 }
 static __forceinline void actor_type_scarab_pursuit_calculate(
     long actor_index, actor_datum *actor, prop_ref_datum *prop, prop_view *view, real_vector3d direction, bool &result)
@@ -469,7 +469,7 @@ bool giant_find_pursuit_position(long actor_index, long prop_ref_index)
 static __forceinline character_scarab_properties *character_definition_scarab_properties_get(long character_definition_index)
 {
     character_scarab_properties *result = 0;
-    long definition_index = datum_get<actor_datum>(actor_data, character_definition_index)->character_index;
+    long definition_index = datum_get<actor_datum>(actor_data, character_definition_index)->character_definition_index;
     while (definition_index != -1) {
         character_definition *definition = (character_definition *)tag_get(0, definition_index);
         if (definition->scarab.count > 0) {
@@ -492,7 +492,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *data)
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
     if (prop_ref->object_index == -1)
         return true;
-    if (((1 << datum_get<object_header_datum>(object_header_data, prop_ref->object_index)->object_type) & _object_mask_unit) == 0)
+    if (((1 << datum_get<object_header_datum>(object_header_data, prop_ref->object_index)->type) & _object_mask_unit) == 0)
         return true;
     prop_state *prop = prop_state_get(prop_ref);
     bool select_firing_position = false;

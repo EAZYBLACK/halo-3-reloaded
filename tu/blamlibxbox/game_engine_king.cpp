@@ -323,9 +323,9 @@ static __forceinline void *king_datum_try_and_get(const s_data_array *data, long
 static __forceinline object_datum *king_object_try_and_get_and_verify_type(long handle, unsigned long type_mask)
 {
     s_object_header *header = (s_object_header *)king_datum_try_and_get(tls_object_header_data(), handle);
-    if (!header || !((1 << header->object_type) & type_mask))
+    if (!header || !((1 << header->type) & type_mask))
         return 0;
-    return (object_datum *)header->object;
+    return (object_datum *)header->datum;
 }
 static __forceinline s_multiplayer_object_properties *king_object_get_owner_data(long handle)
 {

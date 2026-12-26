@@ -22,7 +22,7 @@ An **actor** is the brain. It drives a body, or a whole swarm of them. A **prop*
 | Sense, remember, pick a target | [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2400), [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1652) |
 | Update danger | [`actor_emotion_update`](../../tu/ailibxbox/character_definitions.cpp#L402) |
 | Run the script, check invitations | [`cs_actor_update`](../../tu/ailibxbox/cl_engine.cpp#L759), [`actor_invitations_update`](../../tu/ailibxbox/joint_behavior.cpp#L72) |
-| Choose a behavior | [`action_selection`](../../tu/ailibxbox/behavior.cpp#L10971) |
+| Choose a behavior | [`action_selection`](../../tu/ailibxbox/behavior.cpp#L10703) |
 | Move | [`actor_destination_update`](../../tu/ailibxbox/actor_moving.cpp#L1716), [`actor_move_update`](../../tu/ailibxbox/actor_moving.cpp#L1981) |
 | Look, then shoot | [`actor_look_update`](../../tu/ailibxbox/actor_looking.cpp#L1059), [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1539) |
 | Clear this tick's events | [`actor_stimuli_update`](../../tu/ailibxbox/actor_stimulus.cpp#L215) |
@@ -80,7 +80,7 @@ So a shot can turn an enemy around, but a closer player can still win. A small b
 
 ## How it chooses
 
-The root list in [`behavior_root_children`](../../tu/ailibxbox/behavior.cpp#L16497) runs in this order for most characters:
+The root list in [`behavior_root_children`](../../tu/ailibxbox/behavior.cpp#L16227) runs in this order for most characters:
 
 1. Activities and scripts.
 2. Stunned, camouflage, riding with a friendly player.
@@ -120,7 +120,7 @@ A character that finds nothing reachable, several searches in a row, counts as i
 
 [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1539) is a small cycle: wait before the first burst, fire a burst, pause, repeat. The burst length, pause, error and lead come from the character's data for that weapon. [`actor_aim_projectile`](../../tu/ailibxbox/actor_combat.cpp#L1023) corrects the shot as it leaves the gun, by at most 30 degrees. With an explosive weapon, [`actor_combat_check_collateral_damage`](../../tu/ailibxbox/actor_combat.cpp#L385) holds fire if a friend is near the target.
 
-A grenade starts as a request from a behavior. [`behavior_plan_grenade_throw`](../../tu/ailibxbox/behavior_misc.cpp#L166) finds an arc and [`actor_aim_grenade`](../../tu/ailibxbox/actor_combat.cpp#L1136) aims the release. The two can be a moment apart, so a throw can be cancelled.
+A grenade starts as a request from a behavior. [`behavior_plan_grenade_throw`](../../tu/ailibxbox/behavior_misc.cpp#L153) finds an arc and [`actor_aim_grenade`](../../tu/ailibxbox/actor_combat.cpp#L1136) aims the release. The two can be a moment apart, so a throw can be cancelled.
 
 ## Groups
 
@@ -178,13 +178,13 @@ Everyone shares the lists above. These files add the exceptions:
 | Enemy | What is special | Where |
 | --- | --- | --- |
 | Grunt | Fear of the leader is written but switched off. Deploys turrets | [`behavior_scared_by_leader_get_desire`](../../tu/ailibxbox/actor_type_grunt.cpp#L221) |
-| Jackal | Marches in formation | [`behavior_formation_get_desire`](../../tu/ailibxbox/behavior.cpp#L1304) |
-| Drone | Perches and flies about | [`behavior_perch_get_desire`](../../tu/ailibxbox/behavior.cpp#L6205) |
-| Combat form | Never guards after losing sight, bursts when both arms are gone | [`behavior_flood_eject_parasite_get_desire`](../../tu/ailibxbox/actor_type_flood.cpp#L39) |
+| Jackal | Marches in formation | [`behavior_formation_get_desire`](../../tu/ailibxbox/behavior.cpp#L1037) |
+| Drone | Perches and flies about | [`behavior_perch_get_desire`](../../tu/ailibxbox/behavior.cpp#L5937) |
+| Combat form | Never guards after losing sight, bursts when both arms are gone | [`behavior_flood_eject_parasite_get_desire`](../../tu/ailibxbox/actor_type_flood.cpp#L35) |
 | Pure forms | Plan a change of form, then carry it out | [`actor_morph_impl`](../../tu/ailibxbox/actor_type_pureform.cpp#L139) |
 | Sentinel | Grapples vehicles, swaps between three weapons | [`sentinel_enforcer_weapon_control_get_impulse`](../../tu/ailibxbox/actor_type_sentinel.cpp#L73) |
-| Guardian | Dashes away when an enemy is close, when cut off or when a vehicle comes at it | [`behavior_surge_perform`](../../tu/ailibxbox/actor_type_guardian.cpp#L200) |
-| Scarab | Its own lists, keeps 14–30 away | [`behavior_scarab_fight_perform`](../../tu/ailibxbox/actor_type_scarab.cpp#L504) |
+| Guardian | Dashes away when an enemy is close, when cut off or when a vehicle comes at it | [`behavior_surge_perform`](../../tu/ailibxbox/actor_type_guardian.cpp#L199) |
+| Scarab | Its own lists, keeps 14–30 away | [`behavior_scarab_fight_perform`](../../tu/ailibxbox/actor_type_scarab.cpp#L488) |
 
 Elites, Brutes, Hunters and Marines have almost no code of their own. They differ through data: chances, limits, weapons and styles.
 
@@ -195,7 +195,7 @@ Elites, Brutes, Hunters and Marines have almost no code of their own. They diffe
 | Why did it not notice the player? | [`actor_visibility_at_point`](../../tu/ailibxbox/actor_perception.cpp#L224), [`get_awareness_delta`](../../tu/ailibxbox/actor_perception.cpp#L1188) |
 | Why did it pick that target? | [`actor_compute_prop_salience`](../../tu/ailibxbox/actor_perception.cpp#L404) |
 | Why is it doing that? | The slot number in [the catalogue](ai-behaviors.md), then its trigger |
-| Why will it not fight, search or retreat? | [`generate_style_vector`](../../tu/ailibxbox/behavior.cpp#L8024), [`squad_update_style`](../../tu/ailibxbox/squads.cpp#L1075), the task flags |
+| Why will it not fight, search or retreat? | [`generate_style_vector`](../../tu/ailibxbox/behavior.cpp#L7756), [`squad_update_style`](../../tu/ailibxbox/squads.cpp#L1075), the task flags |
 | Why did it stand there? | [`firing_position_pre_evaluate`](../../tu/ailibxbox/actor_firing_position.cpp#L1062) |
 | Why is it stuck? | [`actor_path_refresh`](../../tu/ailibxbox/actor_moving.cpp#L2744), `isolation_count`, [`path_state_find`](../../tu/ailibxbox/path.cpp#L88) |
 | Why does it not shoot? | [`actor_start_burst`](../../tu/ailibxbox/actor_combat.cpp#L879), [`actor_combat_check_collateral_damage`](../../tu/ailibxbox/actor_combat.cpp#L385) |

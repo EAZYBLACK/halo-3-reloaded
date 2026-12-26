@@ -155,9 +155,9 @@ void c_life_cycle_state_handler_matchmaking_start::get_progress(s_life_cycle_mat
             squad_parameters->m_parameters.matchmaking_progress_search_criteria.get();
         progress_out->type = _life_cycle_matchmaking_progress_searching_for_match;
         progress_out->search_preference = *search_preference;
-        progress_out->replicated_search_criteria = *search_criteria;
-        progress_out->replicated_search_criteria.searching_skill_range_min = search_criteria->party_skill_range_min;
-        progress_out->replicated_search_criteria.searching_skill_range_max = search_criteria->party_skill_range_max;
+        progress_out->search_criteria = *search_criteria;
+        progress_out->search_criteria.searching_skill_range_min = search_criteria->party_skill_range_min;
+        progress_out->search_criteria.searching_skill_range_max = search_criteria->party_skill_range_max;
         memset(&progress_out->searching_for_match, 0, sizeof(progress_out->searching_for_match));
         const c_network_session_membership *membership = squad_session->get_session_membership();
         const s_network_session_matchmaking_hopper_list *hopper_list = squad_parameters->m_parameters.matchmaking_hopper_list.get();

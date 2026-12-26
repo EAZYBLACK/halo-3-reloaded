@@ -621,7 +621,7 @@ static void sv_begin(long now_tick)
             if (!hdr || hdr->identifier == 0 || !hdr->datum)
                 continue;
             const object_datum *obj = (const object_datum *)hdr->datum;
-            if (hdr->object_type == _object_type_weapon || hdr->object_type == _object_type_equipment) {
+            if (hdr->type == _object_type_weapon || hdr->type == _object_type_equipment) {
                 if (obj->parent_object_index == NONE)
                     sv_add_seed(obj->relative_position, 1);
                 continue;
@@ -630,7 +630,7 @@ static void sv_begin(long now_tick)
             // map variant's own markers (Forge spawn points, respawn zones, flags, bombs, hills, territories). A
             // Forge map can be built anywhere over the level - a court up in the sky, a floor far under it - and the
             // level's own start points say nothing about it. (Kind 2: may be up in the air over where they land.)
-            if (hdr->object_type == _object_type_biped)
+            if (hdr->type == _object_type_biped)
                 continue; // (players come in once there are some: sv_add_player_seeds)
             const s_multiplayer_object_properties *mp = (obj->multiplayer_data_offset != NONE) ?
                 (const s_multiplayer_object_properties *)((const char *)obj + obj->multiplayer.offset) : 0;
@@ -655,7 +655,7 @@ static void sv_add_player_seeds(void)
         limit = 2048;
     for (long i = 0; i < limit; i++) {
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
-        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->object_type != _object_type_biped)
+        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_biped)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
         if (obj->parent_object_index == NONE)

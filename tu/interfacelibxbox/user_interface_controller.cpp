@@ -717,8 +717,8 @@ void user_interface_controller_get_player_configuration(
     user_interface_controller_configuration_initialize(result);
     if (!user_valid || !network_session_interface_get_local_user_properties(user_index, &local_controller, player_data, &voice_settings))
       user_interface_controller_configuration_initialize(result);
-    memset(result, 0, sizeof(result->client.name));
-    user_interface_controller_name_copy(result->client.name, controller_display_name(controller));
+    memset(result, 0, sizeof(result->client.desired_name));
+    user_interface_controller_name_copy(result->client.desired_name, controller_display_name(controller));
     profile->get_player_appearance(&result->client.appearance);
     result->client.gamer_zone = profile->m_gamer_zone;
     result->client.gamer_region = profile->m_gamer_region;

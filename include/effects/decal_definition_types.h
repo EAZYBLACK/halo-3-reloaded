@@ -28,7 +28,7 @@ struct c_decal_definition
     float lifespan_max;
     float clamp_angle;
     float cull_angle;
-    union { long m_pass; long pass; };
+    long m_pass;
     union { long specular_multiplier; float m_specular_multiplier; };
     float bitmap_aspect;
     enum e_pass

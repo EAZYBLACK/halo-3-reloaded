@@ -72,7 +72,7 @@ struct hint_jump_data
 {
     union
     {
-        long data[4];
+        long jump[4];
 #if defined(_XBOX) && !defined(__clang__)
         struct
         {
@@ -146,7 +146,6 @@ struct pathfinding_hint             /* 0x14 bytes */
     union
     {
         long raw_data[4];
-        hint_jump_data data;
         hint_jump_data jump;
 #if defined(_XBOX) && !defined(__clang__)
         struct

@@ -277,7 +277,7 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
             const s_network_session_player *player = session_membership->get_player(player_index);
             const s_player_configuration_from_host *skill_profile = &player->player_data.host;
             player_composition->skill_level = skill_profile->hopper_skill;
-            player_composition->experience_rank = skill_profile->global_rank;
+            player_composition->experience_rank = skill_profile->rank;
             player_composition->mu = player->player_data.client.hopper_statistics.mu;
             composition_out->session_properties.maximum_skill_level = LOGIC_MATCHMAKING_COMPOSITION_MAXIMUM(
                 1, LOGIC_MATCHMAKING_COMPOSITION_MAXIMUM(composition_out->session_properties.maximum_skill_level, player_composition->skill_level));

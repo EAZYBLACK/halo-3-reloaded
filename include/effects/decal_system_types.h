@@ -54,8 +54,8 @@ private:
         if (preplaced) m_flags |= FLAG(_preplaced_bit);
         else m_flags &= ~FLAG(_preplaced_bit);
     }
-    __forceinline void set_projection_forward(const real_vector3d *projection_forward) { m_projection.rotation.forward = *projection_forward; }
-    __forceinline void set_projection_up(const real_vector3d *projection_up) { m_projection.rotation.up = *projection_up; }
+    __forceinline void set_projection_forward(const real_vector3d *projection_forward) { m_projection.matrix3x3.forward = *projection_forward; }
+    __forceinline void set_projection_up(const real_vector3d *projection_up) { m_projection.matrix3x3.up = *projection_up; }
 public:
     long m_datum_header;
     c_tag_index m_definition_index;

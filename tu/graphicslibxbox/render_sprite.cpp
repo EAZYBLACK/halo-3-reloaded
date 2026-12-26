@@ -54,9 +54,9 @@ static __forceinline real_point3d *render_sprite_matrix4x3_transform_point(const
     x *= matrix->scale;
     y *= matrix->scale;
     z *= matrix->scale;
-    result->x = x * matrix->rotation.forward.i + y * matrix->rotation.left.i + z * matrix->rotation.up.i + matrix->position.x;
-    result->y = x * matrix->rotation.forward.j + y * matrix->rotation.left.j + z * matrix->rotation.up.j + matrix->position.y;
-    result->z = x * matrix->rotation.forward.k + y * matrix->rotation.left.k + z * matrix->rotation.up.k + matrix->position.z;
+    result->x = x * matrix->matrix3x3.forward.i + y * matrix->matrix3x3.left.i + z * matrix->matrix3x3.up.i + matrix->position.x;
+    result->y = x * matrix->matrix3x3.forward.j + y * matrix->matrix3x3.left.j + z * matrix->matrix3x3.up.j + matrix->position.y;
+    result->z = x * matrix->matrix3x3.forward.k + y * matrix->matrix3x3.left.k + z * matrix->matrix3x3.up.k + matrix->position.z;
     return result;
 }
 

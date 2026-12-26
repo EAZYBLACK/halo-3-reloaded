@@ -39,11 +39,11 @@ public:
     c_rasterizer_texture_ref m_normal_texture;
     // March set_render_target overloads store the index between textures and surfaces.
     long m_cubemap_face;
-    union { D3DSurface *m_render_surface; D3DSurface *m_accumulation_surface; };
+    D3DSurface *m_render_surface;
     D3DSurface *m_albedo_surface;
     D3DSurface *m_normal_surface;
     D3DSurface *m_depth_surface;
-    union { c_rasterizer::e_surface m_depth_surface_index; c_rasterizer::e_surface m_surface; };
+    c_rasterizer::e_surface m_depth_surface_index;
     unsigned long m_flags;
     long m_user_index;
     void (*m_render_callback)(void *context);
@@ -58,11 +58,11 @@ public:
     __forceinline void initialize()
     {
         m_cubemap_face = -1;
-        m_accumulation_surface = 0;
+        m_render_surface = 0;
         m_albedo_surface = 0;
         m_normal_surface = 0;
         m_depth_surface = 0;
-        m_surface = c_rasterizer::_surface_depth_stencil;
+        m_depth_surface_index = c_rasterizer::_surface_depth_stencil;
         m_flags = 0;
         m_user_index = -1;
         m_render_callback = 0;
@@ -76,12 +76,12 @@ public:
         m_albedo_texture = albedo_target;
         m_normal_texture = normal_target;
         m_cubemap_face = cubemap_face;
-        m_surface = depth_target;
+        m_depth_surface_index = depth_target;
     }
     __forceinline void set_render_target(D3DSurface *accumulation_surface, D3DSurface *albedo_surface, D3DSurface *normal_surface,
         long render_target_index, D3DSurface *depth_surface)
     {
-        m_accumulation_surface = accumulation_surface;
+        m_render_surface = accumulation_surface;
         m_albedo_surface = albedo_surface;
         m_normal_surface = normal_surface;
         m_cubemap_face = render_target_index;

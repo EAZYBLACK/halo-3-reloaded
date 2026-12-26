@@ -79,7 +79,7 @@ void run(const Scenario &test, Trace &r) {
     bd.barrel_prediction_type=1; // immediate local creation on the authority
     projectile_def.initial_velocity=300;
     projectile_def.targeting_flags=(1<<5)|(1<<4);
-    projectile_def.reporting_type=r.phase ? 14 : 11;
+    projectile_def.damage_reporting_type=r.phase ? 14 : 11;
     world.unit.unit.player_index=2-r.phase;
     world.paired=test.paired && !r.phase;
     bd.dual_weapon_damage_scale=.9375f;
@@ -107,7 +107,7 @@ void run(const Scenario &test, Trace &r) {
     r.power=projectile.damage_scale;
     assert(r.power==(world.paired ? .9375f : 1.f));
     r.identifier=projectile.shot_id;
-    r.reporting=projectile_def.reporting_type;
+    r.reporting=projectile_def.damage_reporting_type;
     r.flags=projectile_def.targeting_flags;
     const auto &entry=shooters[r.player].shot_info[0];
     assert(entry.shot_id==r.identifier && entry.damage_reporting_info==r.reporting*4 && entry.game_time==ticks.time);
@@ -124,7 +124,7 @@ void run(const Scenario &test, Trace &r) {
     assert(r.tag==20 && r.source_unit==shooter && r.origin_x==0 && r.inherited_x==0);
     def.initial_velocity=r.speed;
     def.targeting_flags=r.flags;
-    def.reporting_type=def.damage_reporting_type=r.reporting;
+    def.damage_reporting_type=r.reporting;
     def.air_maximum_damage_distance=8;
     p.relative_position={r.origin_x,0,0};
     p.forward={r.forward_x,0,0};

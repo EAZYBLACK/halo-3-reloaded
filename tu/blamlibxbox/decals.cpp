@@ -1609,28 +1609,28 @@ static __forceinline real_vector3d *decals_transform_vector(const real_matrix4x3
 float x = vector->i;
 float y = vector->j;
 float z = vector->k;
-float i = matrix->rotation.forward.i * x + matrix->rotation.left.i * y + matrix->rotation.up.i * z;
-float j = matrix->rotation.forward.j * x + matrix->rotation.left.j * y + matrix->rotation.up.j * z;
-float k = matrix->rotation.forward.k * x + matrix->rotation.left.k * y + matrix->rotation.up.k * z;
+float i = matrix->matrix3x3.forward.i * x + matrix->matrix3x3.left.i * y + matrix->matrix3x3.up.i * z;
+float j = matrix->matrix3x3.forward.j * x + matrix->matrix3x3.left.j * y + matrix->matrix3x3.up.j * z;
+float k = matrix->matrix3x3.forward.k * x + matrix->matrix3x3.left.k * y + matrix->matrix3x3.up.k * z;
 out->i=i;out->j=j;out->k=k;return out;
 }
 static __forceinline real_vector3d *decals_transform_reference(const real_matrix4x3 *matrix, const real_vector3d *vector, real_vector3d *out)
 {
 float x = vector->i;
 float y = vector->j;
-float pre_i = matrix->rotation.forward.i * x;
-float pre_j = matrix->rotation.up.j * vector->k;
-float pre_k = matrix->rotation.up.k * vector->k;
-float i = pre_i + matrix->rotation.left.i * y + matrix->rotation.up.i * vector->k;
-float j = matrix->rotation.forward.j * x + matrix->rotation.left.j * y + pre_j;
-float k = matrix->rotation.forward.k * x + matrix->rotation.left.k * y + pre_k;
+float pre_i = matrix->matrix3x3.forward.i * x;
+float pre_j = matrix->matrix3x3.up.j * vector->k;
+float pre_k = matrix->matrix3x3.up.k * vector->k;
+float i = pre_i + matrix->matrix3x3.left.i * y + matrix->matrix3x3.up.i * vector->k;
+float j = matrix->matrix3x3.forward.j * x + matrix->matrix3x3.left.j * y + pre_j;
+float k = matrix->matrix3x3.forward.k * x + matrix->matrix3x3.left.k * y + pre_k;
 out->i=i;out->j=j;out->k=k;return out;
 }
 static __forceinline void decals_rotate_reference(const real_matrix4x3 *matrix, real_vector3d *vector)
 {
-    float i = matrix->rotation.forward.i * vector->i + matrix->rotation.up.i * vector->k + matrix->rotation.left.i * vector->j;
-    float j = matrix->rotation.up.j * vector->k + matrix->rotation.forward.j * vector->i + matrix->rotation.left.j * vector->j;
-    float k = matrix->rotation.up.k * vector->k + matrix->rotation.forward.k * vector->i + matrix->rotation.left.k * vector->j;
+    float i = matrix->matrix3x3.forward.i * vector->i + matrix->matrix3x3.up.i * vector->k + matrix->matrix3x3.left.i * vector->j;
+    float j = matrix->matrix3x3.up.j * vector->k + matrix->matrix3x3.forward.j * vector->i + matrix->matrix3x3.left.j * vector->j;
+    float k = matrix->matrix3x3.up.k * vector->k + matrix->matrix3x3.forward.k * vector->i + matrix->matrix3x3.left.k * vector->j;
     vector->i = i; vector->j = j; vector->k = k;
 }
 static __forceinline void decals_cross_product(const real_vector3d *a, const real_vector3d *b, real_vector3d *out)
@@ -1676,19 +1676,19 @@ static __forceinline void decals_transform_quad_point(const real_matrix4x3 *matr
     x *= point->x;
     float y = point->y * matrix->scale;
     float z = point->z * matrix->scale;
-    out->x = matrix->rotation.forward.i * x + matrix->rotation.left.i * y + matrix->rotation.up.i * z + matrix->position.x;
-    out->y = matrix->rotation.forward.j * x + matrix->rotation.left.j * y + matrix->rotation.up.j * z + matrix->position.y;
-    out->z = matrix->rotation.forward.k * x + matrix->rotation.left.k * y + matrix->rotation.up.k * z + matrix->position.z;
+    out->x = matrix->matrix3x3.forward.i * x + matrix->matrix3x3.left.i * y + matrix->matrix3x3.up.i * z + matrix->position.x;
+    out->y = matrix->matrix3x3.forward.j * x + matrix->matrix3x3.left.j * y + matrix->matrix3x3.up.j * z + matrix->position.y;
+    out->z = matrix->matrix3x3.forward.k * x + matrix->matrix3x3.left.k * y + matrix->matrix3x3.up.k * z + matrix->position.z;
 }
 static __forceinline void decals_project_transform_point(const real_matrix4x3 *matrix, const real_point3d *point, real_point3d *out)
 {
     float x = point->x * matrix->scale;
     float y = point->y * matrix->scale;
     float z = point->z * matrix->scale;
-    float matrix_left_i = matrix->rotation.left.i;
-    out->x = matrix->rotation.forward.i * x + matrix_left_i * y + matrix->rotation.up.i * z + matrix->position.x;
-    out->y = matrix->rotation.forward.j * x + matrix->rotation.left.j * y + matrix->rotation.up.j * z + matrix->position.y;
-    out->z = matrix->rotation.forward.k * x + matrix->rotation.left.k * y + matrix->rotation.up.k * z + matrix->position.z;
+    float matrix_left_i = matrix->matrix3x3.left.i;
+    out->x = matrix->matrix3x3.forward.i * x + matrix_left_i * y + matrix->matrix3x3.up.i * z + matrix->position.x;
+    out->y = matrix->matrix3x3.forward.j * x + matrix->matrix3x3.left.j * y + matrix->matrix3x3.up.j * z + matrix->position.y;
+    out->z = matrix->matrix3x3.forward.k * x + matrix->matrix3x3.left.k * y + matrix->matrix3x3.up.k * z + matrix->position.z;
 }
 static __forceinline real_point3d *decals_quad_point_from_line(const real_point3d *point, const real_vector3d *vector, float distance,
     real_point3d *out)
@@ -1700,13 +1700,13 @@ static __forceinline real_point3d *decals_quad_point_from_line(const real_point3
 }
 static __forceinline void decals_project_quad_point(const real_plane3d *plane, const real_matrix4x3 *matrix, real_point3d *point)
 {
-    float denominator = dot_product3d(&plane->n, &matrix->rotation.forward);
+    float denominator = dot_product3d(&plane->n, &matrix->matrix3x3.forward);
     float distance;
     if (denominator != 0.0f)
         distance = -(plane->n.i * point->x + (plane->n.k * point->z + plane->n.j * point->y) - plane->d) / denominator;
     else
         distance = 0.0f;
-    decals_quad_point_from_line(point, &matrix->rotation.forward, distance, point);
+    decals_quad_point_from_line(point, &matrix->matrix3x3.forward, distance, point);
 }
 static __forceinline bool decals_definition_needs_normals(const c_decal_definition *definition) { return ((definition->flags >> c_decal_definition::_bump_modulate_bit) & 1) != 0; }
 // @address 0x2418f0 decal_build_floating_quad
@@ -1732,7 +1732,7 @@ extern "C" void decal_build_floating_quad(
         if (local_to_world)
             decals_transform_quad_point(local_to_world, &vertex->position, &vertex->position);
         if (decals_definition_needs_normals(definition))
-            decal_build_tangent_frame(vertex, local_to_world, &collision_plane->n, &texture_to_local->rotation.up, false);
+            decal_build_tangent_frame(vertex, local_to_world, &collision_plane->n, &texture_to_local->matrix3x3.up, false);
     }
 }
 
@@ -1952,36 +1952,36 @@ static __forceinline real_vector3d *decals_projection_offset_point(const real_ve
 // @address 0x23ec58 ?build_projection@s_decal_projection_builder@@QAA_NPBUs_fold@@@Z
 bool s_decal_projection_builder::build_projection(const s_fold *fold)
 {
-    float incidence_cosine = dot_product3d(&fold->normal, &projection.rotation.forward);
+    float incidence_cosine = dot_product3d(&fold->normal, &projection.matrix3x3.forward);
     if (!(-incidence_cosine >= cull_angle_cos))
         return false;
     if (get_left_handed())
     {
-        decals_cross_product3d(&projection.rotation.forward, &projection.rotation.up, &projection.rotation.left);
-        normalize3d(&projection.rotation.left);
-        decals_cross_product3d(&projection.rotation.left, &projection.rotation.forward, &projection.rotation.up);
+        decals_cross_product3d(&projection.matrix3x3.forward, &projection.matrix3x3.up, &projection.matrix3x3.left);
+        normalize3d(&projection.matrix3x3.left);
+        decals_cross_product3d(&projection.matrix3x3.left, &projection.matrix3x3.forward, &projection.matrix3x3.up);
     }
     else
     {
-        decals_cross_product3d(&projection.rotation.up, &projection.rotation.forward, &projection.rotation.left);
-        normalize3d(&projection.rotation.left);
-        decals_cross_product3d(&projection.rotation.forward, &projection.rotation.left, &projection.rotation.up);
+        decals_cross_product3d(&projection.matrix3x3.up, &projection.matrix3x3.forward, &projection.matrix3x3.left);
+        normalize3d(&projection.matrix3x3.left);
+        decals_cross_product3d(&projection.matrix3x3.forward, &projection.matrix3x3.left, &projection.matrix3x3.up);
     }
     if (-incidence_cosine < clamp_angle_cos)
     {
         flags |= FLAG(_folded_bit);
         real_vector3d projected;
         float along_axis;
-        decals_projection_dot_axis(&fold->axis, &projection.rotation.forward, &along_axis);
+        decals_projection_dot_axis(&fold->axis, &projection.matrix3x3.forward, &along_axis);
         scale_vector3d(&fold->axis, along_axis, &projected);
         decals_projection_offset_point(&projected, -clamp_angle_cos, &fold->normal, &projected);
         real_vector3d side;
         decals_cross_product3d(&fold->normal, &fold->axis, &side);
-        float sign = dot_product3d(&side, &projection.rotation.forward) < 0.0f ? -1.0f : 1.0f;
+        float sign = dot_product3d(&side, &projection.matrix3x3.forward) < 0.0f ? -1.0f : 1.0f;
         float displacement = sqrtf(1.0f - decals_projection_pin_unit(magnitude_squared3d(&projected))) * sign;
         point_from_line3d(&projected, &side, displacement, &projected);
         real_vector3d perpendicular;
-        decals_cross_product3d(&fold->axis, &projection.rotation.forward, &perpendicular);
+        decals_cross_product3d(&fold->axis, &projection.matrix3x3.forward, &perpendicular);
         real_vector3d target_perpendicular;
         decals_projection_cross(&fold->axis, &projected, &target_perpendicular);
         float rotation_cosine = dot_product3d(&perpendicular, &target_perpendicular) / magnitude_squared3d(&perpendicular);
@@ -1993,14 +1993,14 @@ bool s_decal_projection_builder::build_projection(const s_fold *fold)
         add_points3d(&projection.position, &fold->point, &projection.position);
         if (get_needs_renormalize())
         {
-            normalize3d(&projection.rotation.forward);
-            decals_cross_product3d(&projection.rotation.up, &projection.rotation.forward, &projection.rotation.left);
-            normalize3d(&projection.rotation.left);
-            decals_cross_product3d(&projection.rotation.forward, &projection.rotation.left, &projection.rotation.up);
-            normalize3d(&projection.rotation.up);
+            normalize3d(&projection.matrix3x3.forward);
+            decals_cross_product3d(&projection.matrix3x3.up, &projection.matrix3x3.forward, &projection.matrix3x3.left);
+            normalize3d(&projection.matrix3x3.left);
+            decals_cross_product3d(&projection.matrix3x3.forward, &projection.matrix3x3.left, &projection.matrix3x3.up);
+            normalize3d(&projection.matrix3x3.up);
             if (get_left_handed())
             {
-                decals_projection_negate_vector(&projection.rotation.left, &projection.rotation.left);
+                decals_projection_negate_vector(&projection.matrix3x3.left, &projection.matrix3x3.left);
             }
         }
     }
@@ -2214,8 +2214,8 @@ bool c_decal::build_mesh_recursive(s_decals_weld_buffers *buffers, s_decal_mesh_
             s_working_vertex *item = &buffers->work_vertex_buffer[buffers->working_vertex_count++];
             item->position = &vertex->point;
             set_real_vector3d(&item->normal, fold->normal.i, fold->normal.j, fold->normal.k);
-            set_real_vector3d(&item->binormal, projection->projection.rotation.up.i, projection->projection.rotation.up.j,
-                projection->projection.rotation.up.k);
+            set_real_vector3d(&item->binormal, projection->projection.matrix3x3.up.i, projection->projection.matrix3x3.up.j,
+                projection->projection.matrix3x3.up.k);
             real_point3d local_point;
             matrix4x3_inverse_transform_point(&projection->projection, item->position, &local_point);
             item->texcoord.x = local_point.y / (m_texture_scale.x * 2.0f) + 0.5f;
@@ -2306,8 +2306,8 @@ extern "C" bool decal_build_mesh_fragment(c_decal *decal, s_decals_weld_buffers 
         builder.instance_index = instance->definition_block_index;
         projection.scale = 1.0f / instance->world_transform.scale;
         matrix4x3_inverse_transform_point(decal_fragment->transform, &projection.position, &projection.position);
-        matrix4x3_inverse_transform_normal(decal_fragment->transform, &projection.rotation.forward, &projection.rotation.forward);
-        matrix4x3_inverse_transform_normal(decal_fragment->transform, &projection.rotation.up, &projection.rotation.up);
+        matrix4x3_inverse_transform_normal(decal_fragment->transform, &projection.matrix3x3.forward, &projection.matrix3x3.forward);
+        matrix4x3_inverse_transform_normal(decal_fragment->transform, &projection.matrix3x3.up, &projection.matrix3x3.up);
         matrix4x3_inverse_transform_point(decal_fragment->transform, &fold->point, &fold->point);
         matrix4x3_inverse_transform_normal(decal_fragment->transform, &fold->normal, &fold->normal);
         normalize3d(&fold->normal);
@@ -2315,12 +2315,12 @@ extern "C" bool decal_build_mesh_fragment(c_decal *decal, s_decals_weld_buffers 
         normalize3d(&plane.n);
     }
 
-    const real_vector3d *forward = &projection.rotation.forward;
+    const real_vector3d *forward = &projection.matrix3x3.forward;
     decals_cross_product(forward, &fold->normal, &fold->axis);
     normalize3d(&fold->axis);
     if (!valid_real_normal3d(&fold->axis))
     {
-        decals_cross_product(&projection.rotation.up, &fold->normal, &fold->axis);
+        decals_cross_product(&projection.matrix3x3.up, &fold->normal, &fold->axis);
         normalize3d(&fold->axis);
     }
 
@@ -2558,18 +2558,18 @@ extern "C" long decal_system_create_at_index(unsigned char priority, long datum_
         } while (--remaining);
         system->m_projection.scale = 1.0f;
         system->set_projection_forward(projection_forward);
-        normalize3d_with_default(&system->m_projection.rotation.forward, global_forward3d);
+        normalize3d_with_default(&system->m_projection.matrix3x3.forward, global_forward3d);
         if (!projection_up)
             system->set_projection_up(fabsf(dot_product3d(global_up3d,
-                &system->m_projection.rotation.forward)) > 0.9999f ? global_left3d : global_up3d);
+                &system->m_projection.matrix3x3.forward)) > 0.9999f ? global_left3d : global_up3d);
         else
         {
             system->set_projection_up(projection_up);
-            normalize3d(&system->m_projection.rotation.up);
+            normalize3d(&system->m_projection.matrix3x3.up);
         }
-        decals_cross_product3d(&system->m_projection.rotation.up, &system->m_projection.rotation.forward, &system->m_projection.rotation.left);
-        normalize3d(&system->m_projection.rotation.left);
-        decals_cross_product3d(&system->m_projection.rotation.forward, &system->m_projection.rotation.left, &system->m_projection.rotation.up);
+        decals_cross_product3d(&system->m_projection.matrix3x3.up, &system->m_projection.matrix3x3.forward, &system->m_projection.matrix3x3.left);
+        normalize3d(&system->m_projection.matrix3x3.left);
+        decals_cross_product3d(&system->m_projection.matrix3x3.forward, &system->m_projection.matrix3x3.left, &system->m_projection.matrix3x3.up);
         system->m_rotation = 0.0f;
         if (TEST_BIT(definition->flags, c_decal_system_definition::_random_rotation_bit))
             system->m_rotation = _real_random_range(get_local_random_seed_address(), 0.0f, 6.2831855f);
@@ -2588,13 +2588,13 @@ extern "C" long decal_system_create_at_index(unsigned char priority, long datum_
         real_matrix4x3 rotation = *global_identity4x3;
         matrix4x3_rotation_from_axis_and_angle(&rotation, global_forward3d, decals_sine(system->m_rotation), cosine(system->m_rotation));
         if ((bool)((system->m_flags >> c_decal_system::_u_mirror_bit) & 1))
-            decals_projection_negate_vector(&rotation.rotation.left, &rotation.rotation.left);
+            decals_projection_negate_vector(&rotation.matrix3x3.left, &rotation.matrix3x3.left);
         if ((bool)((system->m_flags >> c_decal_system::_v_mirror_bit) & 1))
-            decals_projection_negate_vector(&rotation.rotation.up, &rotation.rotation.up);
+            decals_projection_negate_vector(&rotation.matrix3x3.up, &rotation.matrix3x3.up);
         matrix4x3_multiply(&system->m_projection, &rotation, &system->m_projection);
         bool success = false;
         c_static_sized_dynamic_array<s_decal_collision_result, 16> collisions;
-        if (system->collide(origin, &system->m_projection.rotation.forward, ignore_object_index, &collisions))
+        if (system->collide(origin, &system->m_projection.matrix3x3.forward, ignore_object_index, &collisions))
         {
             c_decal *last_decal = 0;
             for (long index = 0; index < definition->decals_count; index++)

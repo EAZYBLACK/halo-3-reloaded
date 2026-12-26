@@ -40,8 +40,8 @@ static __forceinline void collision_models_get_region_information(
     long object_index, long *region_count, char **permutations, char **extra_out, object_region_information **info)
 {
     object_datum *object = object_get(object_index);
-    long size = object->regions.size;
-    char *base = (char *)object + object->regions.offset;
+    long size = object->region_information.size;
+    char *base = (char *)object + object->region_information.offset;
     if ((bool)((object->flags >> _object_render_model_has_instances_bit) & 1))
         size -= 16;
     *region_count = size / 10;

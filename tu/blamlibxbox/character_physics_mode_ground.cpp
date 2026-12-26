@@ -608,7 +608,7 @@ static __forceinline unsigned long character_physics_mode_ground_actor_controls_
 {
     if (index != -1 && ((1 << character_physics_mode_ground_object_type(index)) & _object_mask_biped) != 0) {
         s_object_header *own_header = character_physics_mode_ground_get_object_header(component->m_object_index);
-        if (((1 << own_header->object_type) & _object_mask_biped) != 0 && ((unit_datum *)own_header->datum)->unit.actor_index != -1)
+        if (((1 << own_header->type) & _object_mask_biped) != 0 && ((unit_datum *)own_header->datum)->unit.actor_index != -1)
             return true;
     }
     return false;
@@ -650,7 +650,7 @@ void c_character_physics_mode_ground_datum::update(s_character_physics_update_ou
     m_support_havok_component_index = -1;
     m_support_object_index = -1;
     m_support_havok_component_rigid_body_index = -1;
-    real_matrix3x3 rotation = global_identity4x3->rotation;
+    real_matrix3x3 rotation = global_identity4x3->matrix3x3;
     real_vector3d ground_velocity = *global_zero_vector3d;
     real_vector3d localized_velocity;
     real_vector3d localized_velocity_delta;
@@ -727,7 +727,7 @@ bool c_character_physics_mode_ground_datum::update_ground_velocity(
                     contact_component->get_rigid_body_linear_velocity_at_point(contact->m_rigid_body_index_b, linear_velocity,
                         &physics_input->position);
                     matrix4x3_inverse(&relative_transform, &relative_transform);
-                    *rotation = relative_transform.rotation;
+                    *rotation = relative_transform.matrix3x3;
 #if !defined(_XBOX) || defined(__clang__)
                     PD_EVENT(PD_SUPPORT, (physics_input->havok_component_index & 0xffff) |
                              ((unsigned)(object_index & 0xffff) << 16),

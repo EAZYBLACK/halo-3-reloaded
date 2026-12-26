@@ -546,7 +546,7 @@ extern "C" unsigned char main_events_pending(void)
         if (main_globals.modify_active_cinematic_tag != 0) break;
         if ((unsigned char)saved_film_manager_has_pending_global_state_change() != 0) break;
         if (main_globals.gamestate_decompression_pending != 0) break;
-        if (game_state_globals.compressed.lock_pending != 0) break;
+        if (game_state_globals.game_state_compressor.m_lock_pending != 0) break;
         if (main_globals.reset_zone_resources != 0) break;
         if (main_globals.prepare_to_switch_zone_set != 0) break;
         if (main_globals.switch_zone_set != 0) break;
@@ -2821,8 +2821,8 @@ void main_save_map_and_exit_private()
 #else
             game_state_revert(0);
             game_state_call_before_save_procs(0);
-            ::saved_game_files_write_saved_game_state((game_state_header const *)game_state_globals.game_state_buffer,
-                0xf998, (void const *)(game_state_globals.game_state_buffer), 0x7e0000);
+            ::saved_game_files_write_saved_game_state((game_state_header const *)game_state_globals.base_address,
+                0xf998, (void const *)(game_state_globals.base_address), 0x7e0000);
             game_state_call_after_save_procs(0);
 #endif
         }
@@ -3414,11 +3414,11 @@ void main_loop_process_global_state_changes()
     }
     if (main_globals.gamestate_decompression_pending != 0)
     {
-        game_state_compressor_game_state_decompress_buffer(&game_state_globals.compressed, 1, 1, 0);
+        game_state_compressor_game_state_decompress_buffer(&game_state_globals.game_state_compressor, 1, 1, 0);
         main_globals.gamestate_decompression_pending = 0;
     }
-    if (game_state_globals.compressed.lock_pending != 0)
-        game_state_compressor_lock(&game_state_globals.compressed);
+    if (game_state_globals.game_state_compressor.m_lock_pending != 0)
+        game_state_compressor_lock(&game_state_globals.game_state_compressor);
     if (main_globals.reset_zone_resources != 0)
         main_globals.reset_zone_resources = 0;
     if (main_globals.prepare_to_switch_zone_set != 0)

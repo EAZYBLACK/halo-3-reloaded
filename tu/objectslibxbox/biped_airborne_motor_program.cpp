@@ -79,7 +79,7 @@ static __forceinline void *biped_airborne_block_get(long object_index, const obj
 }
 static __forceinline c_biped_airborne_state *biped_airborne_motor_state_get(biped_datum *biped)
 {
-    return (c_biped_airborne_state *)((char *)biped + biped->unit.motor_offset);
+    return (c_biped_airborne_state *)((char *)biped + biped->unit.motor_state_offset);
 }
 static __forceinline bool biped_airborne_task_valid(const c_motor_task *task)
 {

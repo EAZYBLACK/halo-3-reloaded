@@ -510,7 +510,7 @@ void c_game_statborg::record_kill(long unit_index,long killer_player_index,e_gam
   player_datum *responsible=datum_get<player_datum>(tls_player_data(), responsible_player_index);
   if(game_team_is_enemy(dead_team,(e_game_team)responsible->configuration.host.team_index) && responsible->unit_index!=-1) {
    long ultimate_parent=statborg_object_get_ultimate_parent(responsible->unit_index);
-   if(((1<<datum_get<s_object_header>(tls_object_header_data(), ultimate_parent)->object_type)&_object_mask_unit)!=0) {
+   if(((1<<datum_get<s_object_header>(tls_object_header_data(), ultimate_parent)->type)&_object_mask_unit)!=0) {
     unit_datum *parent_unit=(unit_datum *)datum_get<s_object_header>(tls_object_header_data(), ultimate_parent)->datum;
     if(parent_unit->unit.motion_control_unit_index!=-1 && parent_unit->unit.motion_control_unit_index!=responsible->unit_index) {
      unit_datum *aiming_unit=(unit_datum *)datum_get<s_object_header>(tls_object_header_data(), parent_unit->unit.motion_control_unit_index)->datum;

@@ -40,7 +40,7 @@ struct s_game_results_incremental {
 struct s_game_results_player_data_update { bool valid,data_valid; s_game_results_player_data data; };
 struct s_game_results_team_data_update {
     bool valid,data_valid;
-    int flag,standing,final_score;
+    int exists,standing,score;
     s_game_results_team_data data[1];
 };
 struct s_game_results_player_statistics_update {

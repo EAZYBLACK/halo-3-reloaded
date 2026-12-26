@@ -200,7 +200,7 @@ bool c_territories_engine::allow_weapon_pickup(long player_index, long item_inde
 {
     bool result = base_allow_weapon_pickup(player_index, item_index);
     if (result && ((1 << (*datum_get<s_object_header>(object_header_data,
-        item_index)).object_type) & _object_mask_weapon) != 0 && weapon_get_multiplayer_type(item_index) == _weapon_multiplayer_type_ctf_flag)
+        item_index)).type) & _object_mask_weapon) != 0 && weapon_get_multiplayer_type(item_index) == _weapon_multiplayer_type_ctf_flag)
         result = false;
     return result;
 }
@@ -519,7 +519,7 @@ static __forceinline void *territories_area_datum_try_and_get(s_data_array *data
 static __forceinline object_datum *territories_area_object_try_and_get_and_verify_type(long object_index, unsigned long type_mask)
 {
     s_object_header *header = (s_object_header *)territories_area_datum_try_and_get((s_data_array *)object_header_data, object_index);
-    if (!header || !((1 << header->object_type) & type_mask))
+    if (!header || !((1 << header->type) & type_mask))
         return 0;
     return (object_datum *)header->datum;
 }

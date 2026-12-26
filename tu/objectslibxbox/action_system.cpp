@@ -190,8 +190,8 @@ bool action_submit(long mover_index, const action_request *request)
             simulation_campaign_state_send_action(mover_index, request);
 #endif
         s_object_header *entry = object_header_get(mover_index);
-        if (((1 << entry->object_type) & _object_mask_unit) != 0) {
-            int owner = ((unit_datum *)entry->object)->unit.player_index;
+        if (((1 << entry->type) & _object_mask_unit) != 0) {
+            int owner = ((unit_datum *)entry->datum)->unit.player_index;
             if (owner != -1) {
                 int type = request->type;
                 unsigned int slot_index =
@@ -288,8 +288,8 @@ extern "C" bool ai_scripting_biped_morph(long object_index)
 {
     if (object_index != -1) {
         s_object_header *header = object_header_get(object_index);
-        if (((1 << header->object_type) & _object_mask_biped) != 0) {
-            biped_definition *definition = TAG_GET('bipd', biped_definition, header->object->definition);
+        if (((1 << header->type) & _object_mask_biped) != 0) {
+            biped_definition *definition = TAG_GET('bipd', biped_definition, header->datum->definition_index);
             if (definition->reanimation_character.index != -1) {
                 action_request request;
                 event_new(&request, _action_hostile_morph);

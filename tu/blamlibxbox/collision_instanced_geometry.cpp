@@ -30,8 +30,8 @@ void c_instanced_geometry_ray_hit_collector::add_ray_hit(const phys_collision_pr
                 fraction = 0.0f;
             } else {
                 fraction = m_early_out_hit_frac;
-                if (!(fraction <= m_collision->fraction))
-                    fraction = m_collision->fraction;
+                if (!(fraction <= m_collision->t))
+                    fraction = m_collision->t;
             }
             m_early_out_hit_frac = fraction;
             m_hit = true;

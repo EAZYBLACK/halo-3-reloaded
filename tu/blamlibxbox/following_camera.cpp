@@ -365,7 +365,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         unit_get_camera_info(following_camera_player_state(user_index)->unit_index, &camera_info);
         angles = following_camera_player_state(user_index)->output.desired_angles;
         object_header_datum *header = object_header_get(m_target_object_index);
-        if (header->object_type == _object_type_biped)
+        if (header->type == _object_type_biped)
         {
             biped_datum *biped = OBJECT_GET(m_target_object_index, biped_datum, _object_mask_unit);
             float scale =
@@ -422,7 +422,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         unit_datum *unit = OBJECT_GET(camera_info.unit_index, unit_datum, _object_mask_unit);
         if (mover_has_variable_camera_up(camera_info.unit_index))
             variable_up = true;
-        if (TEST_BIT(1 << object_header_get(camera_info.unit_index)->object_type, _object_type_vehicle))
+        if (TEST_BIT(1 << object_header_get(camera_info.unit_index)->type, _object_type_vehicle))
             fixed_yaw = following_camera_vehicle_has_fixed_camera_yaw(camera_info.unit_index);
         bool crouching = (unit->unit.control_flags & FLAG(_unit_control_crouch_modifier_bit)) != 0 || (unit->unit.control_flags & FLAG(_unit_control_jump_bit)) != 0;
         if (crouching != m_crouched)
@@ -507,7 +507,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         result->flags |= FLAG(_observer_command_has_safe_position_bit);
         if (game_is_playback() && tls_game_globals()->options.game_mode == _game_mode_multiplayer && saved_film_manager_globals.playback_game_speed == 1.0f)
         {
-            if (m_target_object_index != -1 && ((1 << object_header_get(m_target_object_index)->object_type) & _object_mask_unit) != 0 && !saved_film_director_unit_is_film_recorder(m_target_object_index))
+            if (m_target_object_index != -1 && ((1 << object_header_get(m_target_object_index)->type) & _object_mask_unit) != 0 && !saved_film_director_unit_is_film_recorder(m_target_object_index))
             {
                 result->parameter_flags[_observer_orientation] = FLAG(_observer_time_valid_bit);
                 result->parameter_timers[_observer_orientation] = 0.05f;

@@ -483,7 +483,7 @@ long c_simulation_watcher::get_machine_index_by_identifier(const s_machine_ident
   long result = -1;
   for (long i = 0; i < 16; i++) {
     if ((1 << i) & m_machine_valid_mask) {
-      if (memcmp(m_machine_identifiers[i].data, remote_machine_identifier->data, sizeof(*remote_machine_identifier)) == 0)
+      if (memcmp(m_machine_identifiers[i].identifier, remote_machine_identifier->identifier, sizeof(*remote_machine_identifier)) == 0)
         result = i;
     }
   }
@@ -515,7 +515,7 @@ bool c_simulation_watcher::get_player_is_in_game(long player_index, const s_play
   bool result = false;
   if (m_player_collection.player_valid_mask & (1 << player_index)) {
     const s_player_collection_player *slot = &m_player_collection.players[player_index];
-    if (memcmp(player_identifier->data, slot->identifier.data, sizeof(*player_identifier)) == 0 && slot->left_game == 0)
+    if (memcmp(player_identifier->identifier, slot->identifier.identifier, sizeof(*player_identifier)) == 0 && slot->left_game == 0)
       result = true;
   }
   return result;

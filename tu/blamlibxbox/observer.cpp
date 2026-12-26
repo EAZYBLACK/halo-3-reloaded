@@ -94,7 +94,7 @@ struct s_observer_gamestate_globals {
 
 struct collision_line_test_result {
     long type;
-    float fraction;
+    float t;
     real_point3d point;
     s_location start_location, location;
     const collision_bsp *bsp;
@@ -481,7 +481,7 @@ extern "C" bool observer_collision_test_with_t(long user_index, const real_point
     line_collision->global_material_type.m_index = -1;
     s_collision_test_flags flags = observer_collision_flags_get(user_index);
     if (collision_test_line(flags, point0, point1, primary_ignore_object_index, secondary_ignore_object_index, line_collision)) {
-        *fraction = line_collision->fraction;
+        *fraction = line_collision->t;
         result = true;
     }
     return result;
@@ -703,7 +703,7 @@ extern "C" void observer_find_displacement(const float *position0, const float *
         observer_motion_build_matrix(&position1[0], &position1[3], &after_matrix);
         matrix4x3_inverse(&before_matrix, &inverse);
         matrix4x3_multiply(&after_matrix, &inverse, &relative);
-        matrix3x3_rotation_to_quaternion(&relative.rotation, &rotation);
+        matrix3x3_rotation_to_quaternion(&relative.matrix3x3, &rotation);
         quaternion_to_angle_and_vector(&rotation, &angle, (real_vector3d *)displacement);
         displacement[0] *= angle;
         displacement[1] *= angle;
@@ -1133,7 +1133,7 @@ static __forceinline bool observer_collision_test_with_t_inline(long user_index,
     vector_from_points3d(point0, point1, &vector);
     if (collision_test_vector(flags, false, point0, &vector, first_ignore_object_index, second_ignore_object_index, -1,
         (collision_result *)&collision)) {
-        *fraction = collision.fraction;
+        *fraction = collision.t;
         result = true;
     }
     return result;

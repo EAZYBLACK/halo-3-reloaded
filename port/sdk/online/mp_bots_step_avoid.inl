@@ -194,7 +194,7 @@ void s_bot_now::avoid()
                             const s_object_header *oh = (const s_object_header *)((const unsigned char *)objs_av->data + oi * objs_av->size);
                             if (!oh || oh->identifier == 0 || !oh->datum)
                                 continue;
-                            if (oh->object_type != _object_type_vehicle && oh->object_type != _object_type_crate)
+                            if (oh->type != _object_type_vehicle && oh->type != _object_type_crate)
                                 continue;
                             const object_datum *od = (const object_datum *)oh->datum;
                             if (od->parent_object_index != NONE || fabsf(od->relative_position.z - my_pos.z) > 1.4f)
@@ -208,7 +208,7 @@ void s_bot_now::avoid()
                             long oh_idx = ((long)(unsigned short)oh->identifier << 16) | (oi & 0xFFFF);
                             // A shield door is a crate too, and is walked through: steering clear of the middle of it
                             // put the bot against its frame.
-                            if (oh->object_type == _object_type_crate && bot_object_walk_through(oh_idx) &&
+                            if (oh->type == _object_type_crate && bot_object_walk_through(oh_idx) &&
                                 !bot_ab_off(player_absolute_index, _bot_ab_stalls))
                                 continue;
                             if (task.kind == _bot_task_board && task.object_index == oh_idx)

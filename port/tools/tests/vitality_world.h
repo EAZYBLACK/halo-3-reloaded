@@ -2,7 +2,7 @@
 // Calls into the renderer, object database, team service and network are observed or stubbed.
 struct c_player_trait_shield_vitality {
     int m_damage_resistance_percentage_setting, m_shield_recharge_rate_percentage_setting, m_vampirism_percentage_setting, m_shield_multiplier_setting;
-    struct { int m_value; } m_headshot_immunity_setting;
+    struct { int m_storage; } m_headshot_immunity_setting;
     float get_damage_resistance_percentage() const;
     float get_shield_recharge_rate_percentage() const;
     float get_maximum_shield_vitality() const;
@@ -28,7 +28,7 @@ template<class T> T *datum_get(data_array *array,long i) {
     return static_cast<T *>(array->data)+i;
 }
 player_datum *datum_get(player_datum *base,long i) { assert(i >= 0 && i < 2); return base+i; }
-struct actor_datum { int character_index; };
+struct actor_datum { int character_definition_index; };
 data_array *actor_data;
 struct character_vitality_properties {
     float shield_stun_time, body_stun_time, runtime_shield_recharge_velocity, runtime_body_recharge_velocity, body_recharge_fraction;
@@ -147,7 +147,7 @@ struct flag_word {
     void set(int i,bool on) { if (on) value |= FLAG(i); else value &= ~FLAG(i); }
 };
 struct s_damage_object_datum {
-    long object_type, definition_index, component_index, parent, first_child_object_index, next_object_index;
+    long type, definition_index, havok_component_index, parent_object_index, first_child_object_index, next_object_index;
     struct {
         long player_index, actor_index, team_index, weapon_control_unit_index, parent_seat_index;
         unsigned unit_flags;
@@ -159,7 +159,7 @@ struct s_damage_object_datum {
     float maximum_body_vitality, maximum_shield_vitality, body_vitality, shield_vitality;
     float current_body_damage, current_shield_damage, recent_body_damage, recent_shield_damage;
     char body_damage_decay_timer, shield_damage_decay_timer;
-    int shield_decay_timer;
+    int shield_damage_decay_timer_signed;
     struct { int size, offset; } damage_sections;
     object_damage_section state;
     s_damage_owner damage_owner;
@@ -168,7 +168,7 @@ struct s_damage_object_datum {
 using object_datum = s_damage_object_datum;
 constexpr int _object_created_with_parent_bit = 26;
 using unit_datum = s_damage_object_datum;
-struct s_object_header { long object_type; unit_datum *datum; } headers[2];
+struct s_object_header { long type; unit_datum *datum; } headers[2];
 auto object_header_get(long i) { assert(i >= 0 && i < 2); return headers+i; }
 auto object_try_and_get_and_verify_type(long i,unsigned) { return object_header_get(i)->datum; }
 #define OBJECT_GET(i,t,mask) (object_header_get(i)->datum)

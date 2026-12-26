@@ -99,7 +99,7 @@ struct equipment_definition
     float duration;
     float phantom_volume_activation_time;
     short charges;
-    union { short flags; short ai_flags; }; // obstacle avoidance bit 0; combat throw targeting bit 2
+    short flags; // obstacle avoidance bit 0; combat throw targeting bit 2
     float ai_danger_radius;
     float ai_min_deployment_distance;
     float ai_awareness_time;

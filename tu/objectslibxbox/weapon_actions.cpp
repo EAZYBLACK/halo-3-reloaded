@@ -794,7 +794,7 @@ bool unit_get_inherited_velocity(long unit_index, bool include_localized_velocit
         subtract_vectors3d(&velocity, &local_velocity, &velocity);
         success = true;
     }
-    if (((1 << object_header_get(unit_index)->object_type) & _object_mask_biped) && !motor_system_in_airborne_state(unit_index)) {
+    if (((1 << object_header_get(unit_index)->type) & _object_mask_biped) && !motor_system_in_airborne_state(unit_index)) {
         biped_datum *biped = (biped_datum *)object_get(unit_index);
         if (biped->biped.physics.m_mode == c_character_physics_component::_mode_ground) {
             const real_vector3d *ground = biped->biped.physics.get_mode_ground()->get_ground_plane();
@@ -1280,7 +1280,7 @@ void unit_action_weapon_ready(long unit_index, long desired_mode, bool immediate
         long dual_wielding = weapon_actions_inventory_get_weapon(unit_index,
                                  ((unit_datum *)object_get(unit_index))->unit.desired_weapon_indices[other_weapon_set_index]) !=
             -1;
-        bool is_vehicle = ((1 << unit->object.object_type) & _object_mask_vehicle) != 0;
+        bool is_vehicle = ((1 << unit->object.type) & _object_mask_vehicle) != 0;
         long inventory_index = unit->unit.desired_weapon_indices[weapon_set_index];
         long weapon_index = weapon_actions_desired_ready_weapon_get(unit_index, inventory_index);
         if (weapon_index != -1)
@@ -1433,7 +1433,7 @@ bool throw_grenade_submit(long unit_index, const action_request *request)
         if (player_index != -1 && datum_get<player_datum>(player_data, player_index)->grenade_suppression_timer > 0)
             control = true;
     }
-    if (unit->object.object_type == _object_type_biped)
+    if (unit->object.type == _object_type_biped)
     {
         if (!weapon_actions_weapon_prevents_grenade_throwing(weapon_index) &&
             (!weapon_actions_grenade_acceleration_prevent_action(unit_index) && !control || request->grenade.network_throw_immediate))

@@ -55,7 +55,7 @@ long lights_distant_lighting_at_point_new(long flags, long object_index, long ig
     else
     {
         const s_object_header *header = object_header_get_const(object_index);
-        long object_type = header->object_type;
+        long object_type = header->type;
         bool unit_like = object_type == _object_type_scenery || object_type == _object_type_biped;
         bool dead_biped = false;
         if (object_type == _object_type_biped && (bool)((header->datum->damage_flags >> _object_dead_bit) & 1))

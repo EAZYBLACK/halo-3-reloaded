@@ -1465,7 +1465,7 @@ void objective_update_leadership(short objective_index, short task_index, short 
         {
             short rank = 0;
             character_general_properties *properties = character_definition_general_properties_get(datum_get<actor_datum>(actor_data,
-                iterator.actor_index)->character_index);
+                iterator.actor_index)->character_definition_index);
             if (properties)
                 rank = properties->rank;
             if (iterator.actor_index == leader_index)
@@ -2152,7 +2152,7 @@ extern "C" bool test_vehicle_filter(long squad_index,s_task *task,void *task_inf
    if(already_part_this_task) match=actor->squad_limbo;
   } else {
    object_datum *object=(object_datum *)object_get_and_verify_type(vehicle,_object_mask_vehicle);
-   vehicle_definition *definition=(vehicle_definition *)tag_get('vehi',object->definition);
+   vehicle_definition *definition=(vehicle_definition *)tag_get('vehi',object->definition_index);
    if(definition->ai_properties.count>0) {
     object_ai_properties *properties=(object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties,0,sizeof(object_ai_properties));
     switch(task->filter_type) {
@@ -2261,7 +2261,7 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
      case _objective_filter_arbiter:
       if(actor->unit_index!=-1) {
        object_datum *object=(object_datum *)object_get_and_verify_type(actor->unit_index,_object_mask_unit);
-       _object_definition *definition=(_object_definition *)tag_get('unit',object->definition);
+       _object_definition *definition=(_object_definition *)tag_get('unit',object->definition_index);
        if(definition->ai_properties.count>0) {
         object_ai_properties *properties=(object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties,0,sizeof(object_ai_properties));
         match=properties->type_name==_string_id_global__arbiter;
@@ -2319,7 +2319,7 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
       break_on_match=true;
       if(weapon!=-1) {
        object_datum *object=(object_datum *)object_get_and_verify_type(weapon,_object_mask_weapon);
-       _object_definition *definition=(_object_definition *)tag_get('weap',object->definition);
+       _object_definition *definition=(_object_definition *)tag_get('weap',object->definition_index);
        if(definition->ai_properties.count>0) {
         object_ai_properties *properties=(object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties,0,sizeof(object_ai_properties));
         match=properties->type_name==_string_id_global__sniper;

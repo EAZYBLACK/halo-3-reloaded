@@ -844,7 +844,7 @@ void c_game_engine::player_update(long player_index) const
                 }
             }
             player->was_crouched = player->is_crouched;
-            player->is_crouched = object->unit.crouch_amount > game_engine_default_player_update_half;
+            player->is_crouched = object->unit.crouch > game_engine_default_player_update_half;
             if (player->is_crouched != player->was_crouched)
                 player_changed_crouch_state(player_index);
         }

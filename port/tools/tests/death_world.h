@@ -30,7 +30,7 @@ struct unit_datum {
         long parent_object_index;
         unsigned long damage_flags;
 #ifdef CHAIN_SCORE
-        long object_type;
+        long type;
         float recent_body_damage, recent_shield_damage, current_body_damage, current_shield_damage;
 #endif
     } object;
@@ -48,7 +48,7 @@ struct unit_datum {
 #endif
     } unit;
 } units[10];
-struct s_object_header { long object_type; unit_datum *datum; } objects[10];
+struct s_object_header { long type; unit_datum *datum; } objects[10];
 struct s_data_array { char *data; long size,count; };
 s_data_array players_table{(char *)roster,sizeof(player_datum),8}, *player_data=&players_table;
 s_data_array object_table{(char *)objects,sizeof(s_object_header),10};
@@ -64,7 +64,7 @@ void *datum_try_and_get(s_data_array *a,long i) { return statborg_datum_try_and_
 void *unit_damage_datum_try_and_get(s_data_array *a,long i) { return datum_try_and_get(a,i); }
 unit_datum *unit_get(long i) { assert(i>=0 && i<10); return units+i; }
 unit_datum *object_try_and_get_and_verify_type(long i,long mask) {
-    return i>=0 && i<10 && ((1<<objects[i].object_type)&mask) ? units+i : nullptr;
+    return i>=0 && i<10 && ((1<<objects[i].type)&mask) ? units+i : nullptr;
 }
 auto unit_damage_try_get(long i,long mask) { return object_try_and_get_and_verify_type(i,mask); }
 bool unit_damage_ai_handle_killing_spree(long,long) { return false; }

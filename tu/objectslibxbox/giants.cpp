@@ -200,7 +200,7 @@ void giant_place(long giant_index, s_scenario_giant *scenario_giant)
     }
     if (policy == _pathfinding_policy_static)
     {
-        giant->object.object_flags |= 1 << _object_static_pathfinding_bit;
+        giant->object.flags |= 1 << _object_static_pathfinding_bit;
         object_refresh_reference_frames(giant_index);
     }
     object_update_collision_culling(giant_index);
@@ -883,7 +883,7 @@ real_orientation s_giant_orientations[255];
 static const float giants_motion_epsilon = 0.0001f;
 static __forceinline void giants_matrix_from_orientation(real_matrix4x3 *matrix, const real_orientation *orientation)
 {
-    matrix3x3_rotation_from_quaternion(&matrix->rotation, &orientation->rotation);
+    matrix3x3_rotation_from_quaternion(&matrix->matrix3x3, &orientation->rotation);
     matrix->position = orientation->translation;
     matrix->scale = orientation->scale;
 }
@@ -1061,7 +1061,7 @@ void giant_setup_buckling_parameters(long giant_index)
     matrix4x3_multiply(&best_matrix, &relative, &matrix);
     matrix4x3_inverse(node_matrix, &relative);
     matrix4x3_multiply(&relative, &matrix, &rotation_matrix);
-    matrix3x3_rotation_to_quaternion(&rotation_matrix.rotation, &giant->buckle_rotation);
+    matrix3x3_rotation_to_quaternion(&rotation_matrix.matrix3x3, &giant->buckle_rotation);
     giant->buckle_rotation_node_index = node_index;
     *giant_flags |= FLAG(k_giant_buckle_rotation_bit);
     memcpy(&giant->buckling_target, &best_matrix, sizeof(real_matrix4x3));

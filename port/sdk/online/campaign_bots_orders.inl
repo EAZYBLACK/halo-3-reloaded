@@ -74,7 +74,7 @@ static bool campaign_deploy(const unit_datum *me, const unit_datum *enemy, const
     if ((!fighting && !stuck_below) || me->unit.equipment_object_index == NONE)
         return false;
     const object_datum *item = bot_object(me->unit.equipment_object_index);
-    if (!item || item->object_type != _object_type_equipment)
+    if (!item || item->type != _object_type_equipment)
         return false;
     const s_bot_equip_info eq = bot_classify_equipment(item->definition_index);
     if (eq.kind == _bot_equip_grav_lift) {
@@ -94,7 +94,7 @@ static bool campaign_deploy(const unit_datum *me, const unit_datum *enemy, const
     float yaw, pitch;
     campaign_look(eye, to, &yaw, &pitch);
     const float range = eq.throw_dist > 0 ? eq.throw_dist : 8.0f;
-    return (eq.kind != _bot_equip_trip_mine || enemy->object.object_type == _object_type_vehicle) &&
+    return (eq.kind != _bot_equip_trip_mine || enemy->object.type == _object_type_vehicle) &&
         fabsf(angle_diff(b.yaw, yaw)) < 0.15f && fabsf(b.pitch - pitch) < 0.2f &&
         dist3(eye, to) < range + 1.0f && bot_grenade_safe(to, eq.radius) &&
         !bot_friend_in_line(b.unit_index, eye, to, dist3(eye, to));
@@ -107,7 +107,7 @@ static long campaign_mount(const unit_datum *rider)
     long root = rider->object.parent_object_index;
     for (int depth = 0; depth < 4; ++depth) {
         unit_datum *parent = bot_unit(root);
-        if (!parent || parent->object.object_type != _object_type_vehicle)
+        if (!parent || parent->object.type != _object_type_vehicle)
             return NONE;
         if (parent->object.parent_object_index == NONE)
             return root;
@@ -285,7 +285,7 @@ static void campaign_ride(s_bot_brain &b, const unit_datum *me, long self, const
     const object_datum *weapon = bot_object(gun);
     bool shoot = false, on_target = false;
     bot_hand_move(b, hand, velocity, enemy, eye, now, dt);
-    if (enemy && weapon && weapon->object_type == _object_type_weapon) {
+    if (enemy && weapon && weapon->type == _object_type_weapon) {
         s_bot_weapon use;
         bot_weapon_read(weapon->definition_index, &use);
         const float d = dist3(eye, enemy->object.bounding_sphere_center);

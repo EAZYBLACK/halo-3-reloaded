@@ -29,7 +29,7 @@ The tables below record manual leads for all 35 rows outside the single-candidat
 | `0x46c508` | [`draw`](../../tu/graphicslibxbox/rasterizer_text.cpp#L822) takes a UTF-32 pointer. The [`draw`](../../tu/graphicslibxbox/rasterizer_text.cpp#L686) overload takes a wide character pointer. |
 | `0x47ed60` | [`get_target_from_target_type`](../../tu/graphicslibxbox/rasterizer_dynamic_render_targets.cpp#L196) and [`get_target_from_target_type`](../../tu/graphicslibxbox/rasterizer_dynamic_render_targets.cpp#L250) are alternate target branches. Inspect the second for the Xbox branch. |
 | `0x47f7a8` | [`compute_LUT`](../../tu/graphicslibxbox/rasterizer_LUT_control.cpp#L66) accepts the gamma ramp. The [`compute_LUT`](../../tu/graphicslibxbox/rasterizer_LUT_control.cpp#L103) overload takes the piecewise-linear form. |
-| `0x55b080` | [`actor_ready_to_flip`](../../tu/ailibxbox/behavior.cpp#L7427) takes typed vehicle-flip and joint data. The local [`actor_ready_to_flip`](../../tu/ailibxbox/behavior.cpp#L723) takes generic state pointers. |
+| `0x55b080` | [`actor_ready_to_flip`](../../tu/ailibxbox/behavior.cpp#L7159) takes typed vehicle-flip and joint data. The local [`actor_ready_to_flip`](../../tu/ailibxbox/behavior.cpp#L458) takes generic state pointers. |
 | `0x596218` | [`map_variant_value_pair_get_value_index`](../../tu/blamlibxbox/scenario_map_variant_utilities.cpp#L10) searches for a long. |
 | `0x596360` | [`map_variant_value_pair_get_value_index`](../../tu/blamlibxbox/scenario_map_variant_utilities.cpp#L58) searches for a float. |
 

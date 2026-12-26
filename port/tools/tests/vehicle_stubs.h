@@ -14,7 +14,7 @@ int sounds;
 void object_impulse_sound_new(long, long, int, real_vector3d *, real_vector3d *, float) { ++sounds; }
 
 struct vehicle_datum {
-    struct { int definition_index, havok_component; real_vector3d forward, translational_velocity; } object;
+    struct { int definition_index, havok_component_index; real_vector3d forward, translational_velocity; } object;
     struct {
         struct { real_vector2d xy; float i; } throttle;
         float throttle_scale;

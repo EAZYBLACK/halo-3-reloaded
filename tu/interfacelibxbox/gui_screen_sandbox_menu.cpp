@@ -324,7 +324,7 @@ static __forceinline void gui_screen_sandbox_menu_adjust_range(
             else
             {
                 float count = (float)floor((double)(
-                    (tls_game_engine_globals()->runtime_map_variant.maximum_budget - tls_game_engine_globals()->runtime_map_variant.m_spent_budget) /
+                    (tls_game_engine_globals()->runtime_map_variant.m_maximum_budget - tls_game_engine_globals()->runtime_map_variant.m_spent_budget) /
                     quota->price_per_item));
                 maximum = quota->maximum_count + (long)count;
                 if (maximum > quota->maximum_allowed)
@@ -569,7 +569,7 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
     c_map_variant *map = &globals->runtime_map_variant;
     long quota_index = map_variant_get_map_variant_index_for_definition_index(map, object.object_definition_index);
     const s_variant_quota *quota = &globals->runtime_map_variant.quotas[quota_index];
-    if (map->m_spent_budget + object.price_per_item <= map->maximum_budget
+    if (map->m_spent_budget + object.price_per_item <= map->m_maximum_budget
         || (quota->maximum_count > quota->placed_on_map && quota->maximum_allowed > quota->placed_on_map))
     {
         const c_controller_interface *controller = controller_get(message->m_controller);

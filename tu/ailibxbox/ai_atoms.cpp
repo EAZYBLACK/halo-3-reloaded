@@ -570,7 +570,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
         c_sector_ref sector;
         bool destination_found = false;
         s_object_header *header = object_header_get(script->approach_object_index);
-        if (((1 << header->object_type) & _object_mask_unit) != 0)
+        if (((1 << header->type) & _object_mask_unit) != 0)
         {
             unit_datum *seat_object = (unit_datum *)header->datum;
             if (!actor->flying)
@@ -596,11 +596,11 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
             if (actor->flying)
             {
                 s_object_header *header2 = object_header_get(script->approach_object_index);
-                if (((1 << header2->object_type) & _object_mask_unit) != 0)
+                if (((1 << header2->type) & _object_mask_unit) != 0)
                     unit_get_head_position(script->approach_object_index, &origin);
                 else
                     object_get_center_of_mass(script->approach_object_index, &origin);
-                ai_reference_frame_inverse_transform_point(point.attachment_index, &origin, &point.m_point);
+                ai_reference_frame_inverse_transform_point(point.m_reference_frame, &origin, &point.m_point);
             }
             target_object = script->approach_object_index;
         }
@@ -1296,9 +1296,9 @@ short move_towards_update(long actor_index, long object_index, cs_command *comma
                     object_datum *target_object = ai_atoms_approach_object_get(root);
                     float radius = unit->bounding_sphere_radius;
                     float target_radius = target_object->bounding_sphere_radius;
-                    if (((1 << unit->object_type) & _object_mask_biped) != 0)
+                    if (((1 << unit->type) & _object_mask_biped) != 0)
                         radius = TAG_GET('bipd', biped_definition, unit->definition_index)->physics.collision_radius;
-                    if (((1 << target_object->object_type) & _object_mask_biped) != 0)
+                    if (((1 << target_object->type) & _object_mask_biped) != 0)
                         target_radius = TAG_GET('bipd', biped_definition, target_object->definition_index)->physics.collision_radius;
                     if (distance - radius - target_radius < k_approach_contact_distance)
                     {

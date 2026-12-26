@@ -28,17 +28,12 @@ class c_game_engine_infection_variant;
 
 class c_game_variant {
 public:
-    union {
-        long m_game_engine_index;
-        long game_engine_index;
-    };
+    long m_game_engine_index;
     // Four-byte packing keeps the storage union aligned as before: the
     // eight-byte metadata fields below must not raise its alignment.
 #pragma pack(push, 4)
     union {
         char m_variant_storage[0x260];
-        char variant_storage[0x260];
-        char storage[0x260];
         struct {
             // Overlaid c_game_engine_base_variant head: vtable pointer, checksum,
             // then the saved-game metadata (name, description, author, ...).
@@ -53,10 +48,7 @@ public:
 #endif
             long m_checksum;
             unsigned __int64 unique_id;
-            union {
-                wchar_t m_name[16];
-                wchar_t name[16];
-            };
+            wchar_t m_name[16];
             char description[128];
             char author[16];
             long file_type;
@@ -139,8 +131,8 @@ public:
     __forceinline bool has_teams() const { return (m_variant_storage[0x100 + sizeof(void *) - 4] & 1) != 0; }
     __forceinline void initialize() {
         m_game_engine_index = _game_engine_type_none;
-        memset(variant_storage, 0, sizeof(variant_storage));
-        memset(variant_storage, 0, sizeof(variant_storage));
+        memset(m_variant_storage, 0, sizeof(m_variant_storage));
+        memset(m_variant_storage, 0, sizeof(m_variant_storage));
     }
     __forceinline void clear() { initialize(); }
 

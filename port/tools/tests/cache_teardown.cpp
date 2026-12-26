@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstring>
+#include "../../../include/multithreading/registered_thread_types.h"
 
 static constexpr long NONE = -1, k_cached_map_files_count = 15;
 struct c_synchronized_long {

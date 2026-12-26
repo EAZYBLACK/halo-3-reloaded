@@ -10,7 +10,7 @@
 #endif
 using phys_bool = bool;
 struct object_datum { int damage_flags, definition_index; } object;
-struct s_object_header { object_datum *datum; long object_type; } header{&object, 0};
+struct s_object_header { object_datum *datum; long type; } header{&object, 0};
 struct game_options { int game_mode, game_tick_rate; };
 struct game_globals_storage { game_options options; } game{{1, 30}}, *game_globals = &game;
 struct game_time_globals_definition {
@@ -32,7 +32,7 @@ static bool near(float a, float b) { return std::fabs(a - b) < 1e-7f; }
 
 static void body_types() {
     auto check = [](int type, int motion, int group, long expected, float threshold) {
-        header.object_type = type;
+        header.type = type;
         long quality = -1;
         float speed = -1;
         calculate_quality_type_and_maximum_penetration_depth(0, &quality, &speed, motion, group, 0.1f);

@@ -206,7 +206,7 @@ extern "C" long find_name_in_palette_by_object_definition_index(s_tag_block *blo
         const scenario_object_palette_entry *entry = &((const scenario_object_palette_entry *)block->address)[i];
         if (entry->reference.index == definition_index)
         {
-            return entry->category;
+            return entry->display_name;
         }
     }
     return 0;

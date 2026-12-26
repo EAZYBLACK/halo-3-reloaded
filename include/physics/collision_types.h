@@ -15,7 +15,7 @@ struct collision_bsp;
 // Kept in this leaf while private copies in collisions.h's held users are retired.
 struct collision_result {
     long type;
-    union { float fraction; float t; };
+    float t;
     real_point3d point;
     s_location start_location;
     s_location location;
@@ -44,7 +44,7 @@ struct collision_result {
 #if !defined(_WIN64) && !defined(__LP64__)
 typedef char collision_result_size[(sizeof(collision_result) == 0x60) ? 1 : -1];
 typedef char collision_result_offset_00[(offsetof(collision_result, type) == 0x00) ? 1 : -1];
-typedef char collision_result_offset_04[(offsetof(collision_result, fraction) == 0x04) ? 1 : -1];
+typedef char collision_result_offset_04[(offsetof(collision_result, t) == 0x04) ? 1 : -1];
 typedef char collision_result_offset_08[(offsetof(collision_result, point) == 0x08) ? 1 : -1];
 typedef char collision_result_offset_14[(offsetof(collision_result, start_location) == 0x14) ? 1 : -1];
 typedef char collision_result_offset_18[(offsetof(collision_result, location) == 0x18) ? 1 : -1];

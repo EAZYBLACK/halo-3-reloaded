@@ -29,7 +29,7 @@ static __forceinline vehicle_datum *human_jeep_physics_vehicle_get(long index)
 }
 static __forceinline void human_jeep_matrix4x3_rotation_from_quaternion(real_matrix4x3 *matrix,
     const real_quaternion *quaternion) {
- matrix3x3_rotation_from_quaternion(&matrix->rotation,quaternion);
+ matrix3x3_rotation_from_quaternion(&matrix->matrix3x3,quaternion);
  matrix->position.x=0.0f; matrix->position.y=0.0f; matrix->position.z=0.0f;
  matrix->scale=1.0f;
 }
@@ -120,7 +120,7 @@ void c_vehicle_type_human_jeep::update_physics(long vehicle_index,s_havok_vehicl
    matrix4x3_multiply(&instance->world_matrix, &instance->friction_points[point_index].rotation_matrix,
        &instance->friction_points[point_index].rotation_matrix);
   } else {
-   instance->friction_points[point_index].rotation_matrix.rotation=instance->world_matrix.rotation;
+   instance->friction_points[point_index].rotation_matrix.matrix3x3=instance->world_matrix.matrix3x3;
   }
  }
  for(long wheel_index=0;wheel_index<instance->physics->anti_gravity_points.count;wheel_index++)
@@ -148,7 +148,7 @@ void c_vehicle_type_human_jeep::update_physics(long vehicle_index,s_havok_vehicl
  }
  real_point3d positions[3];
  long point_count=0;
- m_grounded_up_vector=instance->world_matrix.rotation.up;
+ m_grounded_up_vector=instance->world_matrix.matrix3x3.up;
  for(long point_index=0;point_index<instance->physics->friction_points.count;point_index++) {
   if(instance->friction_points[point_index].on_ground) {
    positions[point_count]=instance->friction_points[point_index].ground_position;

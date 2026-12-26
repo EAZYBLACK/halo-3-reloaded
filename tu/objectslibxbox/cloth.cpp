@@ -219,7 +219,7 @@ void cloth_check_for_delete(long cloth_datum_index)
     {
         s_object_header *header = datum_get<s_object_header>(object_header_data, object_index);
         object_datum *object = header->datum;
-        if (header->object_type == _object_type_biped && cloth_object_flag_test(object->damage_flags, _object_dead_bit))
+        if (header->type == _object_type_biped && cloth_object_flag_test(object->damage_flags, _object_dead_bit))
         {
             if (game_ticks_to_seconds(game_time_globals->time - object->last_motion_time) > 10.0f)
             {

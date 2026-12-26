@@ -17,10 +17,10 @@ struct game_state_header {
 constexpr long k_game_state_file_size = sizeof(game_state_header);
 game_state_header live, disk, cache, staging;
 struct {
-    game_state_header *game_state_buffer = &live;
-    game_state_header headers[1];
-    int index = 0;
-    bool active = true, loaded_from_persistent_storage = false;
+    game_state_header *base_address = &live;
+    game_state_header saved_game_header[1];
+    int current_saved_game_index = 0;
+    bool saved_game_valid = true, loaded_from_persistent_storage = false;
 } game_state_globals;
 struct {
     void *async_save_address = nullptr, *load_buffer_address = nullptr;
@@ -195,7 +195,7 @@ int main() {
     quit();
     assert(!writes && notices == 1);
     start(none, true);
-    game_state_globals.active = false;
+    game_state_globals.saved_game_valid = false;
     quit();
     assert(!writes && notices == 1);
     start(write_error, true);

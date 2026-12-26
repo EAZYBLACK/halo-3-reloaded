@@ -769,7 +769,7 @@ bool c_simulation_damage_aftermath_event_definition::apply_game_event(long refer
                 simulation_game_damage_try_player(tls_player_data(), absolute_player_index);
             if (player)
             {
-                team = player->configuration.host.team;
+                team = player->configuration.host.team_index;
                 owner_player_index = ((long)player->identifier << 16) | absolute_player_index;
             }
         }

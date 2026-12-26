@@ -384,7 +384,7 @@ void ai_dialogue_queue_vocalization_interrupted(long unit_index, long record_ind
 // 0x524418
 void ai_dialogue_queue_handle_object_deleted(long object_deleted_index)
 {
-    if (((1 << object_header_get(object_deleted_index)->object_type) & (_object_mask_biped | _object_mask_vehicle | _object_mask_projectile | _object_mask_creature | _object_mask_giant)) != 0) {
+    if (((1 << object_header_get(object_deleted_index)->type) & (_object_mask_biped | _object_mask_vehicle | _object_mask_projectile | _object_mask_creature | _object_mask_giant)) != 0) {
         s_vocalization_record *record;
         bool remove;
         long next;

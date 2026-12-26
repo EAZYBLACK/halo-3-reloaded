@@ -418,7 +418,7 @@ void c_chud_update_user_data::study_autoaim(long unit_index)
             s_object_material_definition *definition = (s_object_material_definition *)tag_get(1868720741, target->object.definition_index);
             bool immune_to_headshot = false;
             targeted_object_index = target_object_index;
-            long type_bit = 1 << target->object.object_type;
+            long type_bit = 1 << target->object.type;
             if ((type_bit & _object_mask_unit) != 0)
             {
                 if (game_team_is_friendly((e_game_team)unit->unit.team_index, (e_game_team)target->unit.team_index))
@@ -1286,7 +1286,7 @@ extern "C" void chud_stop_screen_effect(void)
         s_cortana_effect_definition *definition =
             (s_cortana_effect_definition *)tag_get('crte', g_cortana_globals->cortana_effect_index);
         g_cortana_globals->cortana_effect_index = -1;
-        g_camera_script_globals->camera_track.render_main_camera_to_texture = false;
+        g_camera_script_globals->internal_cinematic.render_main_camera_to_texture_camera = false;
         g_render_texture_camera_globals->active = false;
         g_render_texture_camera_globals->bink_is_active = false;
         if (definition->cinematic_scene.index != -1)
@@ -4224,8 +4224,8 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
                     for (long child_index = parent->object.first_child_object_index; child_index != -1; )
                     {
                         unit_datum *child = OBJECT_GET(child_index, unit_datum, _object_mask_unit);
-                        if ((bool)((child->object.object_flags >> _object_created_with_parent_bit) & 1)
-                            && (FLAG(child->object.object_type) & _object_mask_unit) != 0
+                        if ((bool)((child->object.flags >> _object_created_with_parent_bit) & 1)
+                            && (FLAG(child->object.type) & _object_mask_unit) != 0
                             && (bool)((((unit_definition *)tag_get('obje', child->object.definition_index))->flags >> _unit_turret_receives_parent_gunner_bit) & 1))
                         {
                             weapon_index = unit_inventory_get_weapon_or_none(child_index,

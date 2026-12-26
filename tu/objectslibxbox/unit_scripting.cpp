@@ -193,7 +193,7 @@ void unit_scripting_impervious(long object_list_index, bool impervious)
         reference = iterator;
         do {
             s_object_header *header = (s_object_header *)inl_datum_try_and_get(tls_object_header_data(), object_index);
-            if (header && ((1U << header->object_type) & _object_mask_unit) != 0) {
+            if (header && ((1U << header->type) & _object_mask_unit) != 0) {
                 unit_datum *object = (unit_datum *)header->datum;
                 if (object) {
                     if (impervious)
@@ -240,7 +240,7 @@ bool unit_scripting_start_user_animation_list(long object_list_index, long anima
         do {
             s_object_header *header = (s_object_header *)inl_datum_try_and_get(tls_object_header_data(), object_index);
             void *object = 0;
-            if (header && ((1U << header->object_type) & _object_mask_unit) != 0)
+            if (header && ((1U << header->type) & _object_mask_unit) != 0)
                 object = header->datum;
             if (object)
                 result = result && unit_start_user_animation(object_index, animation_graph_index, animation_name_id, interpolate);
@@ -462,7 +462,7 @@ short vehicle_scripting_load_magic(long parent_object_index, long hs_unit_seat_d
                      unit_index != -1;
                      unit_index = unit_scripting_magic_list_get_next(&iterator)) {
                     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, ~0UL);
-                    if (((1 << unit->object.object_type) & _object_mask_unit) != 0) {
+                    if (((1 << unit->object.type) & _object_mask_unit) != 0) {
                         for (long i = 0; i < source_count; i++) {
                             unit_seat_source *source = &sources[i];
                             long source_vehicle = source->unit_index;

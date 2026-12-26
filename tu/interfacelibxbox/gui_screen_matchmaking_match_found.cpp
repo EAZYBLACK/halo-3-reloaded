@@ -340,7 +340,7 @@ static bool parse_xml_party_leader(void *context, wchar_t *buffer, long buffer_l
                 const s_player_configuration *leader = user_interface_squad_get_player_data(leader_player_index);
                 if (leader != 0)
                 {
-                    ustrnzcpy(buffer, leader->host.player_name, buffer_length);
+                    ustrnzcpy(buffer, leader->host.name, buffer_length);
                     success = true;
                 }
             }

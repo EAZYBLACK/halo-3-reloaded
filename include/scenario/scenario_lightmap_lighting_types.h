@@ -7,11 +7,11 @@
 
 // Serialized lightmap records read by select_instance_entry_point.
 // Shorts after the last index pad each record to 4-byte alignment.
-struct s_lighting_cluster { s_tag_block unused_vertex_buffer; union { int sample_index; long vertex_buffer_index; }; };
+struct s_lighting_cluster { s_tag_block unused_vertex_buffer; long vertex_buffer_index; };
 struct s_structure_lighting_cluster {
     short lightmap_index;
-    union { short primary; short bucket_index; };
-    union { short secondary; short lightprobe_index; };
+    short bucket_index;
+    short lightprobe_index;
     short padding_lightprobe_index; };
 struct s_object_lighting_cluster {
     s_tag_block position;
@@ -21,7 +21,7 @@ struct s_object_lighting_cluster {
 typedef char lighting_cluster_size[(sizeof(s_lighting_cluster) == 16) ? 1 : -1];
 typedef char structure_lighting_cluster_size[(sizeof(s_structure_lighting_cluster) == 8) ? 1 : -1];
 typedef char object_lighting_cluster_size[(sizeof(s_object_lighting_cluster) == 16) ? 1 : -1];
-typedef char lighting_cluster_samples_offset[(offsetof(s_lighting_cluster, sample_index) == 12) ? 1 : -1];
+typedef char lighting_cluster_samples_offset[(offsetof(s_lighting_cluster, vertex_buffer_index) == 12) ? 1 : -1];
 typedef char object_lighting_cluster_samples_offset[(offsetof(s_object_lighting_cluster, scenario_cubemap_index) == 12) ? 1 : -1];
 // Serialized Halo 3 original-platform records. Layout corroborated by TagTool's
 // format, where each airprobe stores

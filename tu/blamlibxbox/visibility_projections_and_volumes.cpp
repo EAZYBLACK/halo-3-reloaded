@@ -278,9 +278,9 @@ static __forceinline real_point3d *visibility_projections_and_volumes_transform(
  float y = point->y;
  float z = point->z;
  x *= matrix->scale; y *= matrix->scale; z *= matrix->scale;
- result->x = x * matrix->rotation.forward.i + y * matrix->rotation.left.i + z * matrix->rotation.up.i + matrix->position.x;
- result->y = x * matrix->rotation.forward.j + y * matrix->rotation.left.j + z * matrix->rotation.up.j + matrix->position.y;
- result->z = x * matrix->rotation.forward.k + y * matrix->rotation.left.k + z * matrix->rotation.up.k + matrix->position.z;
+ result->x = x * matrix->matrix3x3.forward.i + y * matrix->matrix3x3.left.i + z * matrix->matrix3x3.up.i + matrix->position.x;
+ result->y = x * matrix->matrix3x3.forward.j + y * matrix->matrix3x3.left.j + z * matrix->matrix3x3.up.j + matrix->position.y;
+ result->z = x * matrix->matrix3x3.forward.k + y * matrix->matrix3x3.left.k + z * matrix->matrix3x3.up.k + matrix->position.z;
  return result;
 }
 static __forceinline void visibility_projections_and_volumes_enclose_projected(real_rectangle3d *bounds, const real_point3d *point)
@@ -310,11 +310,11 @@ bool visibility_project_connected_points_clipped(const visibility_projection *pr
  memset(rejected, 0, sizeof(rejected));
  float near_distance = projection->volume.portal_nearest_z + k_near_plane_offset >= 0.000015258799976669252f ? projection->volume.portal_nearest_z + k_near_plane_offset : 0.000015258799976669252f;
  real_plane3d near_plane;
- visibility_projections_and_volumes_plane(&near_plane, &projection->volume.world_vertices[4], &projection->basis_to_world.rotation.up);
+ visibility_projections_and_volumes_plane(&near_plane, &projection->volume.world_vertices[4], &projection->basis_to_world.matrix3x3.up);
  visibility_projections_and_volumes_negate_plane(&near_plane, &near_plane);
  near_plane.distance += near_distance;
  real_vector3d far_normal;
- visibility_projections_and_volumes_negate_vector(&projection->basis_to_world.rotation.up, &far_normal);
+ visibility_projections_and_volumes_negate_vector(&projection->basis_to_world.matrix3x3.up, &far_normal);
  real_plane3d far_plane;
  const real_point3d *const &far_point = &projection->volume.world_vertices[0];
  visibility_projections_and_volumes_plane(&far_plane, far_point, &far_normal);

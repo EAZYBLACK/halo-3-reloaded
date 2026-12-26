@@ -337,7 +337,7 @@ static __forceinline short widgets_type_index_from_id(unsigned long id)
 void widgets_new(long object_index)
 {
     object_datum *object = object_get(object_index);
-    _object_definition *definition = TAG_GET('obje', _object_definition, object->definition);
+    _object_definition *definition = TAG_GET('obje', _object_definition, object->definition_index);
     object->first_widget_index = -1;
     for (short i = 0; i < definition->widgets.count; i++)
     {

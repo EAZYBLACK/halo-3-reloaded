@@ -8,7 +8,7 @@
 // the real type. Remove once that TU renames to x_editable_settings.
 struct s_apply_trinary_settings
 {
-    union { bool postprocess; bool enabled; };
+    bool postprocess;
     long display_alpha;
     long accum;
     long bloom_source;

@@ -286,8 +286,8 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum)
             continue;
-        if (hdr->object_type == _object_type_biped || hdr->object_type == _object_type_vehicle ||
-            hdr->object_type == _object_type_weapon || hdr->object_type == _object_type_projectile)
+        if (hdr->type == _object_type_biped || hdr->type == _object_type_vehicle ||
+            hdr->type == _object_type_weapon || hdr->type == _object_type_projectile)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
         if (obj->definition_index == NONE)
@@ -299,7 +299,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
             if (ridx >= 0 && ridx < limit) {
                 const s_object_header *rhdr =
                     (const s_object_header *)((const unsigned char *)objs->data + ridx * objs->size);
-                if (!rhdr || rhdr->object_type == _object_type_biped || rhdr->object_type == _object_type_vehicle)
+                if (!rhdr || rhdr->type == _object_type_biped || rhdr->type == _object_type_vehicle)
                     continue;
             }
         }
@@ -395,7 +395,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
             if (!use_axial && !use_radial)
                 continue;
 
-            real_vector3d ax = marker.matrix.rotation.forward;
+            real_vector3d ax = marker.matrix.matrix3x3.forward;
             float accel = fabsf(pt.acceleration_towards_direction);
             float max_v = fabsf(pt.maximum_velocity_towards_direction);
             if (use_radial) {
@@ -421,12 +421,12 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
             if (is_vertical_lift && max_v < 4.5f && (instant_lin || (!ignore_grav && accel * ax.k <= g)))
                 continue;
             if (is_vertical_lift && box_h < 2.5f) {
-                portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
+                portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
                     accel, max_v, pt.acceleration_towards_center, aabb, "skip_short_lift");
                 continue;
             }
             if (!is_vertical_lift && max_v < 5.0f) {
-                portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
+                portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
                     accel, max_v, pt.acceleration_towards_center, aabb, "skip_weak_cannon");
                 continue;
             }
@@ -485,7 +485,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
                 }
             }
             if (!got_entry) {
-                portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
+                portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
                     accel, max_v, pt.acceleration_towards_center, aabb, "no_entry");
                 continue;
             }
@@ -507,7 +507,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
                 if (top_z > ceil_z)
                     top_z = ceil_z;
                 if (top_z < entry_floor.z + 1.5f) {
-                    portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
+                    portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
                         accel, max_v, pt.acceleration_towards_center, aabb, "no_shaft");
                     continue;
                 }
@@ -588,10 +588,10 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
                 }
                 if (kept > 0) {
                     obj_linked = true;
-                    portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
+                    portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
                         accel, max_v, pt.acceleration_towards_center, aabb, kept > 1 ? "lift:multi" : "lift:1");
                 } else {
-                    portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
+                    portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
                         accel, max_v, pt.acceleration_towards_center, aabb, "lift:0");
                 }
             } else {
@@ -669,10 +669,10 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
                         clampf(half_horiz, 0.8f, 2.0f), (float)ticks_sim * dt);
                     cannons++;
                     obj_linked = true;
-                    portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
+                    portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
                         accel, max_v, pt.acceleration_towards_center, aabb, "cannon:ok");
                 } else {
-                    portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
+                    portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
                         accel, max_v, pt.acceleration_towards_center, aabb, "cannon:no_land");
                 }
             }

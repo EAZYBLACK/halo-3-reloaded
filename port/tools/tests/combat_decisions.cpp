@@ -4,7 +4,7 @@
 #include <cstdio>
 
 struct object_datum { int definition_index, physics_flags, parent_object_index, damage_flags; };
-struct header { object_datum *datum; int object_type; };
+struct header { object_datum *datum; int type; };
 object_datum objects[]={{0,0,1,0},{1,0,2,0},{2,0,-1,0}};
 header headers[]={{objects,0},{objects+1,0},{objects+2,1}};
 header *object_header_get(int i) { assert(i>=0 && i<3); return &headers[i]; }

@@ -600,7 +600,7 @@ extern "C" void store_game(s_blffile_webstats_multiplayer_game_result *webstats,
     webstats->game_description.team_game = game_results->teams_enabled;
     webstats->game_description.unique_id = game_results->unique_id;
     webstats->game_description.map_id = game_results->map_id;
-    strncpy(text, game_results->map_path, sizeof(webstats->game_description.scenario_path));
+    strncpy(text, game_results->scenario_path, sizeof(webstats->game_description.scenario_path));
     text[259] = 0;
     game_lsp_statistics_copy_wide(webstats->game_description.map_name, game_results->map_name);
     __int64 game_variant_unique_id;

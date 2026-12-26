@@ -617,7 +617,7 @@ long squad_roster_sort_proc(const c_gui_roster_data::s_player_row *a, const c_gu
     if (equal)
         equal = gui_roster_data_compare_long_descending(a->machine_index, b->machine_index, &result);
     if (equal)
-        return wcsncmp(a->player_configuration.host.player_name, b->player_configuration.host.player_name, 16);
+        return wcsncmp(a->player_configuration.host.name, b->player_configuration.host.name, 16);
     return result;
 }
 }
@@ -659,7 +659,7 @@ long gui_roster_data_compare_group_rows(const c_gui_roster_data::s_player_row *a
     if (equal)
         equal = gui_roster_data_compare_long((long)a->squad_nonce, (long)b->squad_nonce, &result);
     if (equal)
-        return wcsncmp(a->player_configuration.host.player_name, b->player_configuration.host.player_name, 16);
+        return wcsncmp(a->player_configuration.host.name, b->player_configuration.host.name, 16);
     return result;
 }
 }

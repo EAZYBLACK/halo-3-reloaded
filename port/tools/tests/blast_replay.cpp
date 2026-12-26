@@ -70,7 +70,7 @@ bool collision_test_vector(s_collision_test_flags flags,bool,const real_point3d 
     float best=2,slope;
     if (collision_scene::ray(*from,*delta,&best,&slope)) {
         hit->type=1;
-        hit->fraction=best;
+        hit->t=best;
         hit->plane.n={0,0,1};
         hit->global_material_type={0};
     }
@@ -91,7 +91,7 @@ bool collision_test_vector(s_collision_test_flags flags,bool,const real_point3d 
                 struck=t.slot;
                 hit->type=4;
                 hit->object_index=target;
-                hit->fraction=f;
+                hit->t=f;
                 break;
             }
         }
@@ -172,10 +172,10 @@ static void reset() {
     for (int i=0;i<12;++i) {
         auto &o=scene.objects[i];
         scene.headers[i]={&o,0};
-        o.parent=o.parent_node_index=o.first_child_object_index=o.next_object_index=NONE;
+        o.parent_object_index=o.parent_node_index=o.first_child_object_index=o.next_object_index=NONE;
         o.weapon_index=o.object_index=o.targeting_data.object_index=NONE;
         o.definition_index=11;
-        o.unit.player_index=o.havok_component_index=o.component_index=NONE;
+        o.unit.player_index=o.havok_component_index=NONE;
         o.node_matrices_offset=offsetof(object_datum,nodes);
         for (auto &node : o.nodes) node=*global_identity4x3;
         o.forward={1,0,0};
@@ -192,7 +192,7 @@ static void reset() {
     def.detonation_sound=def.airborne_detonation_effect=def.ground_detonation_effect=def.super_detonation_effect={NONE};
     def.detonation_damage={31};
     p.definition_index=10;
-    p.object_type=scene.headers[round_id].object_type=_object_type_projectile;
+    p.type=scene.headers[round_id].type=_object_type_projectile;
     p.damage_owner={shooter,7,1};
     p.location={9};
     p.simulation_collision_object_index=NONE;
@@ -208,7 +208,7 @@ static void consequences(int tick,s_damage_data data,int direct) {
         auto &o=scene.objects[target];
         o.relative_position={body.feet.x,body.feet.y,body.feet.z+body.height*.5f};
         o.bounding_sphere_radius=body.height*.5f;
-        o.component_index=0;
+        o.havok_component_index=0;
         o.unit.player_index=5;
         o.melee_damage_unique_identifier=0;
         blast::state.lines=0;

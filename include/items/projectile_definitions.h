@@ -72,7 +72,7 @@ struct projectile_definition {
   s_tag_reference super_detonation_effect;
   s_tag_reference super_detonation_damage;
   s_tag_reference detonation_sound;
-  union { unsigned char damage_reporting_type; unsigned char reporting_type; };
+  unsigned char damage_reporting_type;
   s_tag_reference super_attached_detonation_damage;
   float material_effect_radius;
   s_tag_reference flyby_sound;
@@ -109,7 +109,7 @@ struct projectile_definition {
 
 
 typedef char projectile_definition_initial_velocity_offset[(offsetof(projectile_definition, initial_velocity) == 0x23c) ? 1 : -1];
-typedef char projectile_definition_reporting_type_offset[(offsetof(projectile_definition, reporting_type) == 0x1a8) ? 1 : -1];
+typedef char projectile_definition_damage_reporting_type_offset[(offsetof(projectile_definition, damage_reporting_type) == 0x1a8) ? 1 : -1];
 #if defined(_XBOX) && !defined(__clang__)
 typedef char projectile_definition_targeting_upper_offset[(offsetof(projectile_definition, targeting_flags_upper) == 0xf8) ? 1 : -1];
 #else

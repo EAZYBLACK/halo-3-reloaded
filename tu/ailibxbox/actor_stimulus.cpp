@@ -445,7 +445,7 @@ void actor_stimulus_switched_danger_zone(long actor_index, long object_index)
         actor_dialogue_event(actor_index, _dialogue_panic_grenade_attached, object_index, NULL);
     } else {
         if (actor->danger_zone.hostility == _actor_danger_hostility_enemy && actor->danger_zone.danger_type != _actor_danger_zone_suicide && !flag_test(actor_stimulus_campaign_flags(), 2L)) {
-            character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
+            character_movement_properties *movement = character_definition_movement_properties_get(actor->character_definition_index);
             actor->danger_zone.allow_dive_evasion = _real_random_range(tls_random_seed(), 0.0f, 1.0f) < movement->grenade_dive_chance;
         } else {
             actor->danger_zone.allow_dive_evasion = true;

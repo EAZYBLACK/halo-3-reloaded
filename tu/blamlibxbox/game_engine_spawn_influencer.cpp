@@ -99,8 +99,8 @@ extern "C" float game_engine_get_damage_multiplier(long attacker_player_index, l
             {
                 if ((mp->social_options_flags & FLAG(c_game_engine_social_options::_friendly_fire_enabled_bit)) != 0 ||
                     defender_player_index == -1 ||
-                    ::game_engine_team_is_enemy((e_game_team)player->configuration.host.team,
-                    (e_game_team)datum_get((player_datum *)tls_player_data()->data, defender_player_index)->configuration.host.team))
+                    ::game_engine_team_is_enemy((e_game_team)player->configuration.host.team_index,
+                    (e_game_team)datum_get((player_datum *)tls_player_data()->data, defender_player_index)->configuration.host.team_index))
                 {
                     result = player->player_traits.get_weapons_traits()->get_damage_modifier_percentage();
                 }
@@ -134,7 +134,7 @@ void game_engine_spawn_influencers_update(void)
             {
                 s_object_header *header = (s_object_header *)((char *)object_data->data + object_data->size * absolute_index);
                 long identifier = header->identifier;
-                if (identifier != 0 && identifier == (try_object_index >> 16) && ((1 << header->object_type) & ~0UL) != 0)
+                if (identifier != 0 && identifier == (try_object_index >> 16) && ((1 << header->type) & ~0UL) != 0)
                     verified_object = header->datum;
             }
         }
@@ -600,11 +600,11 @@ bool game_engine_build_netgame_goal_spawn_influencer(
 static __forceinline long game_engine_spawn_influencer_object_owner_unit_index(long object_index)
 {
     long unit_index = object_index;
-    if (object_header_get(object_index)->object_type != _object_type_weapon)
+    if (object_header_get(object_index)->type != _object_type_weapon)
     {
         while (unit_index != -1)
         {
-            if (object_header_get(unit_index)->object_type == _object_type_biped)
+            if (object_header_get(unit_index)->type == _object_type_biped)
                 break;
             unit_index = ((unit_datum *)object_header_get(unit_index)->datum)->object.parent_object_index;
         }
@@ -620,12 +620,12 @@ static __forceinline long game_engine_spawn_influencer_object_owner_unit_index(l
 static __forceinline long game_engine_spawn_influencer_weapon_owner(long weapon_index)
 {
     long owner = weapon_index;
-    if (object_header_get(weapon_index)->object_type != _object_type_weapon)
+    if (object_header_get(weapon_index)->type != _object_type_weapon)
     {
         while (owner != -1)
         {
             s_object_header *header = object_header_get(owner);
-            if (header->object_type == _object_type_biped)
+            if (header->type == _object_type_biped)
                 break;
             owner = ((unit_datum *)header->datum)->object.parent_object_index;
         }
@@ -1392,7 +1392,7 @@ extern "C" bool game_engine_players_are_enemies(long player_index, long other_pl
         {
             player_datum *player = (player_datum *)(tls_player_data()->data + (player_index & 0xffff) * sizeof(player_datum));
             player_datum *other_player = (player_datum *)(tls_player_data()->data + (other_player_index & 0xffff) * sizeof(player_datum));
-            return ::game_engine_team_is_enemy((e_game_team)player->configuration.host.team, (e_game_team)other_player->configuration.host.team);
+            return ::game_engine_team_is_enemy((e_game_team)player->configuration.host.team_index, (e_game_team)other_player->configuration.host.team_index);
         }
         const c_game_engine *engine = current_game_engine();
         long designator = engine->get_player_team_designator(player_index);
@@ -1420,12 +1420,12 @@ bool game_engine_build_weapon_spawn_influencer(long object_index, s_dynamic_spaw
     if (influence)
     {
         long unit_index = object_index;
-        if (object_header_get(object_index)->object_type != _object_type_weapon)
+        if (object_header_get(object_index)->type != _object_type_weapon)
         {
             while (unit_index != -1)
             {
                 s_object_header *header = object_header_get(unit_index);
-                if (header->object_type == _object_type_biped)
+                if (header->type == _object_type_biped)
                     break;
                 unit_index = ((unit_datum *)header->datum)->object.parent_object_index;
             }

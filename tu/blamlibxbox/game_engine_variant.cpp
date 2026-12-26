@@ -62,7 +62,7 @@ void game_engine_variant_describe_invalidity(const c_game_variant *variant)
         local.copy_from_and_validate(variant);
 
         for (long offset = 0;
-             offset < sizeof(local.variant_storage) && variant->variant_storage[offset] == local.variant_storage[offset];
+             offset < sizeof(local.m_variant_storage) && variant->m_variant_storage[offset] == local.m_variant_storage[offset];
              offset++)
         {
         }
@@ -223,7 +223,7 @@ extern "C" c_game_variant *build_default_game_variant(c_game_variant *output_var
 static __forceinline char *game_engine_variant_begin_built_in(c_game_variant *game_variant, long type)
 {
     build_default_game_variant(game_variant, type);
-    char *storage = game_variant->variant_storage;
+    char *storage = game_variant->m_variant_storage;
     ((c_game_engine_base_variant *)storage)->m_flags.m_storage &= ~FLAG(_built_in_variant_bit);
     return storage;
 }

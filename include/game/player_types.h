@@ -35,10 +35,7 @@ struct player_datum {
     unsigned long flags;
     s_player_identifier player_identifier;
     long left_game_time;
-    union {
-        s_machine_identifier machine;
-        s_machine_identifier machine_identifier;
-    };
+    s_machine_identifier machine_identifier;
     short machine_index;
     short machine_user_index;
     long machine_controller_index;
@@ -131,7 +128,7 @@ typedef char player_types_size_emblem[(sizeof(s_emblem_info) == 8) ? 1 : -1];
 typedef char player_types_size_appearance[(sizeof(s_player_appearance) == 30) ? 1 : -1];
 typedef char player_types_size_client[(sizeof(s_player_configuration_from_client) == 0xc8) ? 1 : -1];
 typedef char player_types_size_host[(sizeof(s_player_configuration_from_host) == 0x48) ? 1 : -1];
-typedef char player_types_host_player_name_offset[(offsetof(s_player_configuration_from_host, player_name) == 0) ? 1 : -1];
+typedef char player_types_host_name_offset[(offsetof(s_player_configuration_from_host, name) == 0) ? 1 : -1];
 typedef char player_types_size_config[(sizeof(s_player_configuration) == 0x110) ? 1 : -1];
 typedef char player_types_size_options[(sizeof(game_player_options) == 0x128) ? 1 : -1];
 typedef char player_types_respawn_target_offset[(offsetof(player_datum, dead_camera_target_player_index) == 0x2f8) ? 1 : -1];

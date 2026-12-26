@@ -399,7 +399,7 @@ bool machine_door_test_object(long machine_index, long *object_indices, short ob
         {
             long index = object_indices[i];
             unit_datum *obj = (unit_datum *)object_get_and_verify_type(index, -1);
-            if (((1 << obj->object.identifier_type) & _object_mask_unit) != 0)
+            if (((1 << obj->object.type) & _object_mask_unit) != 0)
             {
                 unit_datum *unit = obj;
                 unit_definition *definition = (unit_definition *)tag_get('unit', unit->object.definition_index);

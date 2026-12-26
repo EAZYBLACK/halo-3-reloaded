@@ -34,7 +34,7 @@ static __forceinline long player_peer_index(long player_index)
 {
     long result = -1;
     if (g_voice_interface_globals.initialized && (g_voice_interface_globals.player_states[player_index].status_flags.m_storage & FLAG(_voice_player_in_session)))
-        result = g_voice_interface_globals.player_states[player_index].user_index;
+        result = g_voice_interface_globals.player_states[player_index].session_peer_index;
     return result;
 }
 

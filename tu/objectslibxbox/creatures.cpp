@@ -348,7 +348,7 @@ bool creature_try_to_impact(long creature_index)
     {
       long object_index = object_indices[object];
       s_object_header *header = object_header_get(object_index);
-      if ((1 << header->object_type) & _object_mask_unit)
+      if ((1 << header->type) & _object_mask_unit)
       {
         unit_datum *unit = (unit_datum *)header->datum;
         if (!(bool)TEST_BIT(unit->object.damage_flags, _object_dead_bit) && game_team_is_enemy((e_game_team)creature->creature.team_index, unit->unit.team_index))
@@ -357,7 +357,7 @@ bool creature_try_to_impact(long creature_index)
           s_collision_test_flags flags = { 0x1800, 7 };
           if (object_test_vector(object_index, flags, &creature->object.bounding_sphere_center, &test_vector, -1, -1, &collision) && collision.type == _collision_result_object)
           {
-            if (object_header_get(collision.object_index)->object_type == _object_type_biped && collision.fraction < closest_fraction)
+            if (object_header_get(collision.object_index)->type == _object_type_biped && collision.t < closest_fraction)
             {
               impact_object_index = collision.object_index;
               impact_node_index = collision.node_index;
@@ -366,7 +366,7 @@ bool creature_try_to_impact(long creature_index)
               impact_point = collision.point;
               impact_normal = collision.plane.n;
               impact_location = collision.location;
-              closest_fraction = collision.fraction;
+              closest_fraction = collision.t;
             }
           }
         }

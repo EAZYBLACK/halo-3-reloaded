@@ -221,15 +221,15 @@ void object_scripting_set_shield_effect(long object_index, float shield_value, f
             object->m_damage_flags.set(_object_shield_damage_scripted_bit, false);
             object->current_shield_damage = 0.0f;
             object->recent_shield_damage = 0.0f;
-            object->shield_decay_timer = -1;
+            object->shield_damage_decay_timer_signed = -1;
         } else {
             long ticks = game_seconds_to_ticks_round(shield_time);
-            object->shield_decay_timer = (signed char)(ticks > 127 ? 127 : ticks);
-            if (object->shield_decay_timer == 0) {
+            object->shield_damage_decay_timer_signed = (signed char)(ticks > 127 ? 127 : ticks);
+            if (object->shield_damage_decay_timer_signed == 0) {
                 object->current_shield_damage = shield_value;
                 object->recent_shield_damage = 0.0f;
             } else {
-                object->recent_shield_damage = (shield_value - object->current_shield_damage) / (float)object->shield_decay_timer;
+                object->recent_shield_damage = (shield_value - object->current_shield_damage) / (float)object->shield_damage_decay_timer_signed;
             }
             object->m_damage_flags.set(_object_shield_damage_scripted_bit, true);
         }

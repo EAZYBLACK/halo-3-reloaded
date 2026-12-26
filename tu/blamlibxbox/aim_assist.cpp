@@ -202,7 +202,7 @@ static __forceinline bool aim_assist_weapon_is_looking_for_tracking_target(long 
 static __forceinline bool object_has_hidden_flags(long index)
 {
     s_object_header *object_header=object_header_get(index);
-    return (object_header->flags&FLAG(_object_header_being_deleted_bit))!=0 || ((unsigned long)object_header->datum->object_flags&FLAG(_object_hidden_bit))!=0;
+    return (object_header->flags&FLAG(_object_header_being_deleted_bit))!=0 || ((unsigned long)object_header->datum->flags&FLAG(_object_hidden_bit))!=0;
 }
 static __forceinline bool aim_assist_object_in_cone(long index,const real_point3d *point,const real_vector3d *direction,float range,float sine,float cosine)
 {
@@ -396,7 +396,7 @@ bool aim_assist_object_should_be_aimed_at(long object_index,long localized_physi
             result=result && !flags_test(unit->object.damage_flags,_object_dead_bit);
             result=result && !flags_test(definition->flags,_unit_ignored_by_autoaiming_bit);
             result=result && unit->unit.active_camouflage<0.9f;
-            if (((1<<unit->object.object_type)&_object_mask_vehicle) && object_team==-1)
+            if (((1<<unit->object.type)&_object_mask_vehicle) && object_team==-1)
                 result=aim_assist_teamless_vehicle_should_be_aimed_at(object_index,localized_physics_object_index,ignore_object_index,ignore_team_index,friendly_target);
             else
                 *friendly_target=game_team_is_friendly(ignore_team_index,(e_game_team)object_team);
@@ -430,7 +430,7 @@ extern "C" bool aim_assist_teamless_vehicle_should_be_aimed_at(long vehicle_inde
     } else {
         for (long child=vehicle->first_child_object_index; child!=-1;) {
             object_datum *object=(object_datum *)object_get_and_verify_type(child, _object_mask_all);
-            if (flags_test(object->flags, _object_created_with_parent_bit) && ((1 << object->object_type) & _object_mask_unit) &&
+            if (flags_test(object->flags, _object_created_with_parent_bit) && ((1 << object->type) & _object_mask_unit) &&
                 aim_assist_teamless_vehicle_has_passenger(child, ignore_team_index, friendly_target))
             {
                 result=true;
@@ -752,7 +752,7 @@ static __forceinline bool aim_assist_object_can_be_considered(long object_index)
 {
     s_object_header *object_header = object_header_get(object_index);
     unit_datum *object = (unit_datum *)object_header->datum;
-    long type_mask = 1 << object_header->object_type;
+    long type_mask = 1 << object_header->type;
     bool result = true;
     result = result && (type_mask & (_object_mask_mover | _object_mask_equipment | _object_mask_machine)) != 0;
     result = result && !object_has_hidden_flags(object_header, object);
@@ -1182,7 +1182,7 @@ bool player_aim_projectile(long player_index, const s_aim_assist_targeting_resul
         scale_vector3d(&camera_forward, k_aim_assist_camera_test_distance, &test_vector);
         long ignore_object_index = unit_ignore_object_index_get(player->unit_index);
         collision_test_vector_enter(test_flags, &test_point, &test_vector, ignore_object_index, -1, &collision);
-        float collision_distance = collision.fraction * k_aim_assist_camera_test_distance;
+        float collision_distance = collision.t * k_aim_assist_camera_test_distance;
         float near_distance = 2.0f;
         float far_distance = 3.0f;
         real_point3d origin = *position;
@@ -1439,7 +1439,7 @@ extern "C" bool aim_assist_build_target(const aim_assist_parameters *query, long
     object_get_velocities(object_index, &target->velocity, 0);
     if (model_target_index == -1)
     {
-        if (((1 << object->object_type) & _object_mask_biped) && aim_assist_target_from_biped(object_index, position, vector, &target->position))
+        if (((1 << object->type) & _object_mask_biped) && aim_assist_target_from_biped(object_index, position, vector, &target->position))
         {
             biped_definition *definition = (biped_definition *)tag_get('bipd', object->definition_index);
             if (definition->autoaim_flags & 1)

@@ -30,13 +30,13 @@ void render_visibility_build_projection(const render_camera *render_camera, cons
 {
     memset(visibility_projection, 0, sizeof(*visibility_projection));
     visibility_projection->parallel_projection_flag = false;
-    visibility_projection->basis_to_world.rotation.left = render_camera->up;
-    normalize3d(&visibility_projection->basis_to_world.rotation.left);
-    negate_vector3d(&render_camera->forward, &visibility_projection->basis_to_world.rotation.up);
-    normalize3d(&visibility_projection->basis_to_world.rotation.up);
-    cross_product3d(&visibility_projection->basis_to_world.rotation.left, &visibility_projection->basis_to_world.rotation.up,
-        &visibility_projection->basis_to_world.rotation.forward);
-    normalize3d(&visibility_projection->basis_to_world.rotation.forward);
+    visibility_projection->basis_to_world.matrix3x3.left = render_camera->up;
+    normalize3d(&visibility_projection->basis_to_world.matrix3x3.left);
+    negate_vector3d(&render_camera->forward, &visibility_projection->basis_to_world.matrix3x3.up);
+    normalize3d(&visibility_projection->basis_to_world.matrix3x3.up);
+    cross_product3d(&visibility_projection->basis_to_world.matrix3x3.left, &visibility_projection->basis_to_world.matrix3x3.up,
+        &visibility_projection->basis_to_world.matrix3x3.forward);
+    normalize3d(&visibility_projection->basis_to_world.matrix3x3.forward);
     visibility_projection->basis_to_world.position = render_camera->position;
     visibility_projection->basis_to_world.scale = 1.0f;
     matrix4x3_inverse(&visibility_projection->basis_to_world, &visibility_projection->world_to_basis);

@@ -346,7 +346,7 @@ void actor_player_looking_update(long actor_index)
             long triple = 3 * TLS_GAME_TIME_GLOBALS->tick_rate;
             unsigned short reset = state->ticks_since_shooting;
             if (reset > triple) {
-                long tag_index = actor->character_index;
+                long tag_index = actor->character_definition_index;
                 short wait_a = (short)triple;
                 short wait_b = (short)(((TLS_GAME_TIME_GLOBALS->tick_rate) << 4) -
                     (TLS_GAME_TIME_GLOBALS->tick_rate));
@@ -549,7 +549,7 @@ extern "C" void ai_player_state_update()
         }
         else
             state->recent_vehicle_ticks = 0;
-        if (unit->unit.parent_seat_index != -1 && object_header_get(unit->object.parent_object_index)->object_type == _object_type_vehicle)
+        if (unit->unit.parent_seat_index != -1 && object_header_get(unit->object.parent_object_index)->type == _object_type_vehicle)
         {
             vehicle_datum *vehicle = (vehicle_datum *)((s_object_header *)object_header_data->data)[(unsigned short)unit->object.parent_object_index].datum;
             real_vector3d vehicle_forward, up;

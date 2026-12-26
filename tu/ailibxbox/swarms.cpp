@@ -663,7 +663,7 @@ extern "C" bool ai_allow_attachment(long biped_index, bool *__restrict allow_inf
     if (allow_infection_ref) {
         *allow_infection_ref = false;
         s_object_header *header = object_header_get(biped_index);
-        if ((1 << header->object_type) & _object_mask_biped) {
+        if ((1 << header->type) & _object_mask_biped) {
             unit_datum *unit = (unit_datum *)header->datum;
             if (unit->object.body_vitality < 0.4f && unit->unit.player_index == -1) {
                 if (unit->unit.actor_index == -1 || !swarm_actor_infection_immune(unit->unit.actor_index))
@@ -685,8 +685,8 @@ extern "C" bool ai_allow_attachment(long biped_index, bool *__restrict allow_inf
 static __forceinline void swarms_starting_location_point_set(c_ai_point3d *point, const real_point3d *source)
 {
     point->m_point = *source;
-    point->location[0] = -1;
-    point->location[1] = -1;
+    point->m_reference_frame = -1;
+    point->m_bsp_index = -1;
 }
 
 static __forceinline bool swarm_creature_flag_test(unsigned short flags, long bit)
@@ -1122,7 +1122,7 @@ void ai_handle_creature_delete(long creature_index)
         flock_handle_creature_delete(creature_index);
         return;
     }
-    if (creature->object.identifier_type != _object_type_creature)
+    if (creature->object.type != _object_type_creature)
         return;
     swarm_creature_state *link = creature_link(swarm_object_get(creature_index));
     if (link == 0 || link->swarm_index == -1)
@@ -1147,7 +1147,7 @@ void swarm_creature_handle_action_finished(long creature_index, long, long)
     if (parent_index == -1)
         return;
     s_object_header *parent_header = object_header_get(parent_index);
-    if (parent_header->object_type != _object_type_biped)
+    if (parent_header->type != _object_type_biped)
         return;
     object_datum *unit = (object_datum *)parent_header->datum;
     short squad_index = -1;
@@ -1429,7 +1429,7 @@ static __forceinline bool swarms_update_creature_is_busy(long creature_index)
 static const float swarms_update_maximum_delay = 3.0f;
 static __forceinline unsigned long swarms_update_target_is_acting(long object_index)
 {
-    return object_index != -1 && ((1 << object_header_get(object_index)->object_type) & _object_mask_mover) != 0 &&
+    return object_index != -1 && ((1 << object_header_get(object_index)->type) & _object_mask_mover) != 0 &&
         (action_executing(object_index, _action_get_infected) || action_executing(object_index, _action_morph) ||
             action_executing(object_index, _action_hostile_morph));
 }

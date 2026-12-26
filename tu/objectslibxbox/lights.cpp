@@ -323,7 +323,7 @@ void light_get_geometry(long light_index, light_geometry *geometry)
 // @address 0x120e38 ?lights_handle_deleted_object@@YAXJ@Z
 void lights_handle_deleted_object(long object_index)
 {
-    object_datum *object = (object_datum *)object_header_get(object_index)->object;
+    object_datum *object = (object_datum *)object_header_get(object_index)->datum;
     if ((bool)((object->flags >> _object_has_unattached_lights_bit) & 1)) {
         c_data_iterator<light_datum> delete_iter;
         delete_iter.begin((s_data_array *)light_data);
@@ -460,7 +460,7 @@ long lights_find_cinematic_object_entry(s_cinematic_light_globals *cinematic, lo
         }
         if (result != -1) {
             s_sh_light_state *entry = &cinematic->sh_lights[result];
-            object_datum *object = (object_datum *)object_header_get(object_index)->object;
+            object_datum *object = (object_datum *)object_header_get(object_index)->datum;
             object->flags |= FLAG(_object_uses_cinematic_lighting_bit);
             entry->object_index = object_index;
             float *scale = &entry->sampled_lighting_scale;
@@ -558,8 +558,8 @@ void cinematic_light_direction_get_direction(const real_euler_angles2d *angles, 
     direction.k = -((float)cos((double)yaw) * sin_pitch);
     direction.j = (float)sin((double)yaw) * sin_pitch;
     direction.i = (float)cos((double)pitch);
-    matrix3x3_transform_vector(&camera_matrix->rotation, &direction, light_forward);
-    *light_up = camera_matrix->rotation.up;
+    matrix3x3_transform_vector(&camera_matrix->matrix3x3, &direction, light_forward);
+    *light_up = camera_matrix->matrix3x3.up;
 }
 
 static __forceinline float lights_negate_and_power(real_vector3d *direction, const s_cinematic_sh_light *element)
@@ -736,7 +736,7 @@ long light_new_unattached(long definition_index, long object_index, short node_i
             light->unattached_object_index = -1;
             light->object_node_index = -1;
         } else {
-            object_datum *object = (object_datum *)object_header_get(object_index)->object;
+            object_datum *object = (object_datum *)object_header_get(object_index)->datum;
             light->node_relative_position = *position;
             light->node_relative_forward = *forward;
             light->node_relative_up = *up;
@@ -802,8 +802,8 @@ long light_new_from_scenario(long definition_index, long scenario_light_index, b
             light_get_geometry(light_index, &geometry);
             matrix4x3_rotation_from_angles(&matrix, scenario_light_object->rotation.yaw, scenario_light_object->rotation.pitch, scenario_light_object->rotation.roll);
             light->position = scenario_light_object->position;
-            light->forward = matrix.rotation.up;
-            light->up = matrix.rotation.left;
+            light->forward = matrix.matrix3x3.up;
+            light->up = matrix.matrix3x3.left;
             vector_from_points3d(&scenario_light_object->position, &scenario_light_object->target_point, &direction);
             if (normalize3d(&direction) == 0.0f)
                 direction = light->forward;
@@ -924,13 +924,13 @@ void light_update_state(long light_index)
     {
         object_index = light->attached_object_index;
         object = object_get(object_index);
-        unattached_weapon = object_header_get(object_index)->object_type == _object_type_weapon && object->parent_object_index == -1;
+        unattached_weapon = object_header_get(object_index)->type == _object_type_weapon && object->parent_object_index == -1;
     }
     else if (light->unattached_object_index != -1)
     {
         object_index = light->unattached_object_index;
         object = object_get(object_index);
-        unattached_weapon = object_header_get(object_index)->object_type == _object_type_weapon && object->parent_object_index == -1;
+        unattached_weapon = object_header_get(object_index)->type == _object_type_weapon && object->parent_object_index == -1;
     }
     bool active = false;
     if (!unattached_weapon)
@@ -1202,7 +1202,7 @@ void light_delete_internal(long light_index, bool maintain_unattached_list)
     if ((light->flags & FLAG(_light_connected_to_map_bit)) != 0)
         light_disconnect_from_map(light_index);
     if (light->unattached_object_index != -1 && maintain_unattached_list) {
-        object_datum *object = (object_datum *)object_header_get(light->unattached_object_index)->object;
+        object_datum *object = (object_datum *)object_header_get(light->unattached_object_index)->datum;
         bool object_has_light = false;
         c_data_iterator<light_datum> delete_iter;
         delete_iter.begin((s_data_array *)light_data);
@@ -1352,7 +1352,7 @@ void __tls_set_g_spawner_globals_allocator(void *new_address)
 
 static __forceinline real_matrix4x3 *lights_object_node_matrix(long object_index, short node_index)
 {
-    object_datum *object = (object_datum *)object_header_get(object_index)->object;
+    object_datum *object = (object_datum *)object_header_get(object_index)->datum;
     real_matrix4x3 *matrices = (real_matrix4x3 *)((char *)object + object->node_matrices.offset);
     return &matrices[node_index];
 }
@@ -1378,8 +1378,8 @@ long light_new_from_attachment(const s_cinematic_dynamic_light *definition, cons
         real_vector3d left;
         if ((definition->flags & FLAG(s_cinematic_dynamic_light::_move_to_marker_bit)) != 0 && has_marker) {
             position = marker.matrix.position;
-            forward = marker.matrix.rotation.forward;
-            up = marker.matrix.rotation.up;
+            forward = marker.matrix.matrix3x3.forward;
+            up = marker.matrix.matrix3x3.up;
         } else {
             cinematic_light_direction_get_direction(&definition->direction, matrix, &forward, &up);
             point_from_line3d(origin, &forward, -definition->distance, &position);
@@ -1392,7 +1392,7 @@ long light_new_from_attachment(const s_cinematic_dynamic_light *definition, cons
             real_matrix4x3 inverse;
             matrix4x3_inverse(lights_object_node_matrix(object_index, node_index), &inverse);
             matrix4x3_transform_point(&inverse, &position, &position);
-            lights_rotate_vector(&inverse.rotation, &forward, &forward);
+            lights_rotate_vector(&inverse.matrix3x3, &forward, &forward);
             result = light_new_unattached(definition->light_definition.index, object_index, (short)node_index, &position, &forward, &left, 1.0f);
         } else {
             result = light_new_unattached(definition->light_definition.index, -1, -1, &position, &forward, &left, 1.0f);
@@ -1422,8 +1422,8 @@ bool light_adjust_position_from_attachment(light_datum *light)
                 result = false;
             } else {
                 light->position = marker.matrix.position;
-                light->forward = marker.matrix.rotation.forward;
-                light->up = marker.matrix.rotation.up;
+                light->forward = marker.matrix.matrix3x3.forward;
+                light->up = marker.matrix.matrix3x3.up;
             }
         }
         point_from_line3d(&light->position, &light->forward, 1.0f, &light->target_position);
@@ -1478,7 +1478,7 @@ void cinematic_light_object_internal(long object_index, long marker_id, long cin
     if (marker_id != _string_id_empty_string && internal_object_get_markers_by_string_id(object_index, marker_id, &marker, 1, false) > 0)
         origin = marker.matrix.position;
     else
-        origin = ((object_datum *)object_header_get(object_index)->object)->bounding_sphere_center;
+        origin = ((object_datum *)object_header_get(object_index)->datum)->bounding_sphere_center;
     for (long attachment_index = 0; attachment_index < definition->dynamic_lights_count; attachment_index++) {
         const s_cinematic_dynamic_light *attachment = &definition->dynamic_lights[attachment_index];
         long *light_index = lights_cinematic_light_slot_new(cinematic, object_index);
@@ -1521,7 +1521,7 @@ void light_submit_lens_flares(long light_index, long user_index)
                 float scale = light->current_scale;
                 float age = game_time_get_safe_in_seconds() - (float)light->creation_time * time_globals->tick_length;
                 lens_flares_create_internal(definition->lens_flare_index, _lens_flare_attachment_type_light, light_index,
-                    (unsigned short)marker_index, &markers[marker_index].matrix.position, &markers[marker_index].matrix.rotation.forward,
+                    (unsigned short)marker_index, &markers[marker_index].matrix.position, &markers[marker_index].matrix.matrix3x3.forward,
                     &light->color, age, scale, 1.0f, first_person, user_index);
                 } while (++marker_index < count);
             }
@@ -1607,14 +1607,14 @@ void light_build_visibility_projections(const real_vector3d *forward, const real
             projection->far_distance = geometry->intermediate.sphere.maximum_radius;
             projection->parallel_projection_flag = false;
             projection->near_bounded_flag = false;
-            negate_vector3d(&face_directions[face_index], &projection->basis_to_world.rotation.up);
+            negate_vector3d(&face_directions[face_index], &projection->basis_to_world.matrix3x3.up);
             real_vector3d axis = *global_forward3d;
             if (face_index == 1 || face_index == 3)
                 axis = *global_left3d;
-            cross_product3d(&projection->basis_to_world.rotation.up, &axis, &projection->basis_to_world.rotation.left);
-            normalize3d_inline_lights(&projection->basis_to_world.rotation.left);
-            cross_product3d(&projection->basis_to_world.rotation.left, &projection->basis_to_world.rotation.up,
-                &projection->basis_to_world.rotation.forward);
+            cross_product3d(&projection->basis_to_world.matrix3x3.up, &axis, &projection->basis_to_world.matrix3x3.left);
+            normalize3d_inline_lights(&projection->basis_to_world.matrix3x3.left);
+            cross_product3d(&projection->basis_to_world.matrix3x3.left, &projection->basis_to_world.matrix3x3.up,
+                &projection->basis_to_world.matrix3x3.forward);
             projection->basis_to_world.position = geometry->origin;
             projection->basis_to_world.scale = 1.0f;
             for (long point_index = 0; point_index < 4; point_index++)
@@ -1633,9 +1633,9 @@ void light_build_visibility_projections(const real_vector3d *forward, const real
             projection = projections;
             *projection_count = 1;
             memset(projection, 0, sizeof(*projection));
-            projection->basis_to_world.rotation.forward = geometry->basis_right;
-            projection->basis_to_world.rotation.left = *left;
-            negate_vector3d(forward, &projection->basis_to_world.rotation.up);
+            projection->basis_to_world.matrix3x3.forward = geometry->basis_right;
+            projection->basis_to_world.matrix3x3.left = *left;
+            negate_vector3d(forward, &projection->basis_to_world.matrix3x3.up);
             projection->basis_to_world.position = geometry->origin;
             projection->basis_to_world.scale = 1.0f;
             projection->parallel_projection_flag = geometry->geometry_type == _light_type_frustum && geometry->field_of_view < 0.0001f;

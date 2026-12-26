@@ -250,7 +250,7 @@ bool device_compute_activation(long device_index, const s_game_cluster_bit_vecto
 void device_set_animation_changed(long object_index)
 {
     _device_datum *device = (_device_datum *)object_header_get(object_index)->datum;
-    if ((1 << device->object_type) & _object_mask_device) {
+    if ((1 << device->type) & _object_mask_device) {
         device->device_flags |= FLAG(_device_animation_changed_bit);
         object_wake(object_index);
     }
@@ -457,7 +457,7 @@ void device_preprocess_node_orientations(
     long device_index, const c_static_flags<255> *node_mask, long node_orientations_count, real_orientation *node_orientations)
 {
     _device_datum *device = devices_device_get(device_index);
-    _object_definition *definition = (_object_definition *)tag_get(0, device->definition);
+    _object_definition *definition = (_object_definition *)tag_get(0, device->definition_index);
     if (definition->model.index != -1) {
         s_model_definition *model = (s_model_definition *)tag_get(0, definition->model.index);
         if (model->render_model_index != -1) {
@@ -666,7 +666,7 @@ extern "C" bool device_set_position_track(long device_index, long animation_name
         _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_device);
         if (device)
         {
-            _object_definition *definition = (_object_definition *)tag_get(0, device->definition);
+            _object_definition *definition = (_object_definition *)tag_get(0, device->definition_index);
             if (definition->model.index != -1)
             {
                 s_model_definition *model = (s_model_definition *)tag_get(0, definition->model.index);
@@ -833,7 +833,7 @@ static __forceinline _device_datum *devices_touched_object_get(long object_index
 static __forceinline void devices_control_touched(long control_index, long unit_index)
 {
     _device_datum *control = devices_touched_object_get(control_index);
-    control_definition *definition = (control_definition *)tag_get(0, control->definition);
+    control_definition *definition = (control_definition *)tag_get(0, control->definition_index);
     if (definition->trigger == 0)
         control_toggle(control_index);
 }
@@ -860,7 +860,7 @@ static __forceinline void devices_terminal_touched(long terminal_index, long uni
 void device_touched(long device_index, long unit_index)
 {
     _device_datum *device = devices_touched_object_get(device_index);
-    switch (device->object_type)
+    switch (device->type)
     {
     case _object_type_terminal:
         devices_terminal_touched(device_index, unit_index);
@@ -919,7 +919,7 @@ bool device_allow_interaction(long device_index, const real_point3d *point, cons
     if (devices_control_allow_interaction(device_index, point, vector) && devices_groups_allow_interaction(device_index))
     {
         result = true;
-        if (object_header_get(device_index)->object_type == _object_type_terminal)
+        if (object_header_get(device_index)->type == _object_type_terminal)
             result = device_terminal_allow_interaction(device_index, point);
     }
     return result;
@@ -976,7 +976,7 @@ static __forceinline void devices_set_door_occlusion(long bsp_index, long door_i
 extern "C" void device_update_portals(long object_index)
 {
     _machine_datum *device = (_machine_datum *)object_header_get(object_index)->datum;
-    machine_definition *definition = (machine_definition *)tag_get(0, device->definition);
+    machine_definition *definition = (machine_definition *)tag_get(0, device->definition_index);
     bool active = false;
     if (device->position_group_index != -1) {
         bool present = ((device->device_flags & FLAG(_device_can_move_bit)) != 0 &&
@@ -1277,7 +1277,7 @@ bool device_compute_function_value(long device_index, long function, long functi
     case k_device_function_unusable:
         if (device->power == 0.0f)
             value = 1.0f;
-        if (device->object_type == _object_type_machine && device->position_group_index != -1)
+        if (device->type == _object_type_machine && device->position_group_index != -1)
         {
             _machine_datum *machine = (_machine_datum *)object_header_get(device_index)->datum;
             device_group_datum *group = datum_get<device_group_datum>(g_device_groups_data, devices_function_group_index(machine).value);

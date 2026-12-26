@@ -192,7 +192,7 @@ static void bot_control_discover_pads(long now_tick)
                 const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
                 if (!hdr || hdr->identifier == 0 || !hdr->datum)
                     continue;
-                if (hdr->object_type != _object_type_weapon && hdr->object_type != _object_type_equipment)
+                if (hdr->type != _object_type_weapon && hdr->type != _object_type_equipment)
                     continue;
                 const object_datum *obj = (const object_datum *)hdr->datum;
                 if (obj->parent_object_index != NONE)
@@ -231,9 +231,9 @@ static bool bot_pad_item_present(const s_bot_power_pad &pad)
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum)
             continue;
-        if (pad.kind == _bot_pad_weapon && hdr->object_type != _object_type_weapon)
+        if (pad.kind == _bot_pad_weapon && hdr->type != _object_type_weapon)
             continue;
-        if (pad.kind != _bot_pad_weapon && hdr->object_type != _object_type_equipment)
+        if (pad.kind != _bot_pad_weapon && hdr->type != _object_type_equipment)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
         if (obj->parent_object_index != NONE || obj->definition_index != pad.def_index)

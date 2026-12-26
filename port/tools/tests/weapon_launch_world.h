@@ -26,7 +26,7 @@ struct weapons_create_projectile {
     s_projectile_targeting_data targeting_data;
 };
 struct projectile_definition {
-    unsigned char reporting_type;
+    unsigned char damage_reporting_type;
     long targeting_flags;
     struct { int count; } conical_projection;
     float initial_velocity;

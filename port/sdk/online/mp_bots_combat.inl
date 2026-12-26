@@ -238,7 +238,7 @@ static bool find_equipment_worth_taking(int self_abs, int side, const real_point
     if (limit > 2048) limit = 2048;
     for (long i = 0; i < limit; i++) {
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
-        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->object_type != _object_type_equipment)
+        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_equipment)
             continue;
         const equipment_datum *eq = (const equipment_datum *)hdr->datum;
         if (eq->item.object.parent_object_index != NONE)

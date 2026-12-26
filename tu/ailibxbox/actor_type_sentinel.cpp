@@ -60,7 +60,7 @@ static __forceinline character_weapon_properties *actor_weapon_properties_get(lo
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
-    return character_weapon_properties_get(actor->character_index, weapon->definition_index);
+    return character_weapon_properties_get(actor->character_definition_index, weapon->definition_index);
 }
 
 enum

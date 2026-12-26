@@ -140,7 +140,7 @@ enum { _object_type_biped, _object_type_vehicle, _unit_running_blindly_bit, _uni
 enum { _string_id_global__combat = 1, _string_id_global__patrol, _string_id_global__asleep, _string_id_global__armored,
        _string_id_global__protected, _string_id_global__berserk, _string_id_global__flee, _string_id_global__flaming, _string_id_global__stunned };
 struct object_datum {
-    int object_type = _object_type_biped, gamestate_index = 4, parent_object_index = -1, damage_flags = 0;
+    int type = _object_type_biped, gamestate_index = 4, parent_object_index = -1, damage_flags = 0;
     throttle3 translational_velocity{};
 };
 struct unit_datum {

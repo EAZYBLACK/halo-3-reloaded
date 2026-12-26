@@ -139,7 +139,7 @@ unsigned long point_physics_update(long, const point_physics_definition *definit
             translational_velocity->k = (1.0f - definition->contact_friction) * perpendicular.k - definition->elasticity * parallel.k;
             if (collision.location.cluster_reference.bsp_index != -1)
                 *location = collision.location;
-            scale = scale - collision.fraction * scale;
+            scale = scale - collision.t * scale;
             bounce++;
             out_point->x = collision.plane.normal.i * 0.005f + collision.point.x;
             out_point->y = collision.plane.normal.j * 0.005f + collision.point.y;

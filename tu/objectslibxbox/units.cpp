@@ -451,7 +451,7 @@ static __forceinline unit_datum *unit_damage_try_get(long object_index, unsigned
 {
     unit_datum *result = 0;
     s_object_header *header = (s_object_header *)unit_damage_datum_try_and_get((s_data_array *)object_header_data, object_index);
-    if (header && (type_mask & (1 << header->object_type)) != 0)
+    if (header && (type_mask & (1 << header->type)) != 0)
         result = (unit_datum *)header->datum;
     return result;
 }
@@ -550,7 +550,7 @@ long unit_get_aiming_unit_index(long unit_index)
                 if (child)
                 {
                     unit_definition *child_definition = (unit_definition *)tag_get(0, child->object.definition_index);
-                    if (FLAG_TEST(child_definition->flags, _unit_turret_is_primary_gun_bit) && FLAG_TEST(child->object.object_flags, _object_created_with_parent_bit))
+                    if (FLAG_TEST(child_definition->flags, _unit_turret_is_primary_gun_bit) && FLAG_TEST(child->object.flags, _object_created_with_parent_bit))
                     {
                         unit_index = child_index;
                         break;
@@ -575,7 +575,7 @@ long unit_get_active_primary_weapon(long unit_index, long *gunner_unit_index_ref
         long child_index = unit->object.first_child_object_index;
         while (child_index != NONE) {
             unit_datum *child = unit_get(child_index);
-            if (((1 << child->object.object_type) & _object_mask_unit) != 0) {
+            if (((1 << child->object.type) & _object_mask_unit) != 0) {
                 unit_datum *child_unit = child;
                 unit_definition *definition = (unit_definition *)tag_get(0, child_unit->object.definition_index);
                 if (FLAG_TEST(definition->flags, _unit_turret_is_primary_gun_bit)) {
@@ -604,7 +604,7 @@ void unit_get_camera_position(long unit_index, real_point3d *camera_position)
     unit_datum *unit = unit_get(unit_index);
     unit_definition *definition = (unit_definition *)tag_get(0, unit->object.definition_index);
     bool success = true;
-    if (unit->object.parent_object_index == NONE && !(bool)(_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1) && unit->object.object_type == _object_type_biped)
+    if (unit->object.parent_object_index == NONE && !(bool)(_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1) && unit->object.type == _object_type_biped)
     {
         biped_get_sight_position(unit_index, _unit_estimate_none, 1, 0, 0, 0, 0, camera_position);
     }
@@ -638,13 +638,13 @@ void unit_get_camera_position(long unit_index, real_point3d *camera_position)
             unit_datum *parent = unit_get(unit->object.parent_object_index);
             unit_definition *parent_definition = (unit_definition *)tag_get(0, parent->object.definition_index);
             unit_seat *seat = &parent_definition->seats[unit->unit.parent_seat_index];
-            if (parent->object.object_type != _object_type_vehicle || seat->camera_marker_name != 0)
+            if (parent->object.type != _object_type_vehicle || seat->camera_marker_name != 0)
             {
                 object_marker marker;
                 internal_object_get_markers_by_string_id(unit->object.parent_object_index, seat->camera_marker_name, &marker, 1, false);
                 *camera_position = marker.matrix.position;
             }
-            if (unit->object.object_type == _object_type_biped && !FLAG_TEST(seat->flags, _unit_seat_has_third_person_camera_bit))
+            if (unit->object.type == _object_type_biped && !FLAG_TEST(seat->flags, _unit_seat_has_third_person_camera_bit))
             {
                 bool use_head = mover_is_in_entering_state(unit_index);
                 if (!use_head)
@@ -761,9 +761,9 @@ void c_multi_unit_passenger_iterator::begin(long unit_index)
     do {
         again = false;
         if (unit->object.parent_object_index != NONE
-            && (bool)((unit->object.object_flags >> _object_created_with_parent_bit) & 1)
+            && (bool)((unit->object.flags >> _object_created_with_parent_bit) & 1)
             && !(bool)((((unit_definition *)tag_get(0, unit->object.definition_index))->flags >> _unit_top_level_for_aoe_damage_bit) & 1)
-            && ((1 << unit_get(unit->object.parent_object_index)->object.object_type) & _object_mask_unit)) {
+            && ((1 << unit_get(unit->object.parent_object_index)->object.type) & _object_mask_unit)) {
             unit_index = unit->object.parent_object_index;
             unit = unit_get(unit_index);
             again = true;
@@ -787,7 +787,7 @@ bool c_multi_unit_passenger_iterator::next()
                 long object_index = iterator->m_next_child_index;
                 // match: 0xb1b58: restrict prevents alias reloads across iterator writes
                 unit_datum *__restrict object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
-                signed char type = object->object.object_type;
+                signed char type = object->object.type;
                 iterator->m_next_child_index = object->object.next_object_index;
                 if ((1 << type) & _object_mask_unit) {
                     // match: 0xb1b58: restrict prevents alias reloads across iterator writes
@@ -807,7 +807,7 @@ bool c_multi_unit_passenger_iterator::next()
             while (object_index != NONE) {
                 // match: 0xb1b58: restrict prevents alias reloads across iterator writes
                 unit_datum *__restrict object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
-                if (((1 << object->object.object_type) & _object_mask_unit) && FLAG_TEST(object->object.object_flags, _object_created_with_parent_bit))
+                if (((1 << object->object.type) & _object_mask_unit) && FLAG_TEST(object->object.flags, _object_created_with_parent_bit))
                     break;
                 object_index = object->object.next_object_index;
             }
@@ -826,7 +826,7 @@ bool c_multi_unit_passenger_iterator::next()
                     long object_index = iterator->m_next_child_index;
                     // match: 0xb1b58: restrict prevents alias reloads across iterator writes
                     unit_datum *__restrict object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
-                    signed char type = object->object.object_type;
+                    signed char type = object->object.type;
                     iterator->m_next_child_index = object->object.next_object_index;
                     if ((1 << type) & _object_mask_unit) {
                         // match: 0xb1b58: restrict prevents alias reloads across iterator writes
@@ -848,7 +848,7 @@ bool c_multi_unit_passenger_iterator::next()
                 while (object_index != NONE) {
                     // match: 0xb1b58: restrict prevents alias reloads across iterator writes
                     unit_datum *__restrict object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
-                    if (((1 << object->object.object_type) & _object_mask_unit) && FLAG_TEST(object->object.object_flags, _object_created_with_parent_bit))
+                    if (((1 << object->object.type) & _object_mask_unit) && FLAG_TEST(object->object.flags, _object_created_with_parent_bit))
                         break;
                     object_index = object->object.next_object_index;
                 }
@@ -897,7 +897,7 @@ void unit_control(long unit_index, const unit_control_data *control_data)
     unit->unit.control_flags = control_data->control_flags;
     unit->unit.desired_looking_vector = control_data->looking_vector;
     unit->unit.desired_aiming_vector = control_data->aiming_vector;
-    unit->unit.facing_vector = control_data->facing_vector;
+    unit->unit.desired_facing_vector = control_data->facing_vector;
     unit->unit.desired_animation_seat = control_data->animation_seat;
     unit->unit.gaze_position = control_data->gaze_position;
     memcpy(&unit->unit.aim_assist_data, &control_data->aim_assist_data, sizeof(control_data->aim_assist_data));
@@ -927,7 +927,7 @@ long unit_seat_get_occupant(long unit_index, short seat_index)
     long child_index = ((unit_datum *)object_get(unit_index))->object.first_child_object_index;
     while (child_index != -1) {
         unit_datum *child = (unit_datum *)object_get(child_index);
-        if (((1 << child->object.object_type) & _object_mask_unit) != 0 && child->unit.parent_seat_index == seat_index)
+        if (((1 << child->object.type) & _object_mask_unit) != 0 && child->unit.parent_seat_index == seat_index)
             break;
         child_index = child->object.next_object_index;
     }
@@ -1019,7 +1019,7 @@ void unit_delete(long unit_index)
     unit->unit.desired_weapon_indices[_unit_weapon_set_primary] = NONE;
     unit->unit.desired_weapon_indices[_unit_weapon_set_secondary] = NONE;
     unit->unit.current_weapon_index = NONE;
-    unit->unit.desired_weapon_index = NONE;
+    unit->unit.secondary_weapon_index = NONE;
     unit_delete_all_weapons_internal(unit_index);
     unit_delete_current_equipment(unit_index);
 }
@@ -1109,7 +1109,7 @@ unsigned char unit_vehicle_is_flying(long object_index)
     if (object_index != NONE)
     {
         s_object_header *header = object_header_get(object_index);
-        if (((1 << header->object_type) & _object_mask_vehicle) != 0)
+        if (((1 << header->type) & _object_mask_vehicle) != 0)
         {
             vehicle_definition *definition =
                 (vehicle_definition *)tag_get(0, ((unit_datum *)header->datum)->object.definition_index);
@@ -1140,7 +1140,7 @@ c_global_material_type unit_override_damage_info_material_type(long object_index
 {
  if (object_index != -1) {
   s_object_header *header = object_header_get(object_index);
-  if (((1 << header->object_type) & _object_mask_unit) != 0) {
+  if (((1 << header->type) & _object_mask_unit) != 0) {
    long equipment_index = ((unit_datum *)header->datum)->unit.equipment_object_index;
    if (equipment_index != -1) {
     short override_index = -1;
@@ -1167,7 +1167,7 @@ struct unit_datum * unit_passenger_iterator_next(struct unit_passenger_iterator 
         while (iterator->next_child_index != -1) {
             int object_index = iterator->next_child_index;
             unit_datum *object = (unit_datum *)object_get(object_index);
-            char type = object->object.object_type;
+            char type = object->object.type;
             iterator->next_child_index = object->object.next_object_index;
             if ((1 << type) & _object_mask_unit) {
                 iterator->passenger_seat_index = object->unit.parent_seat_index;
@@ -1214,7 +1214,7 @@ void unit_build_unit_interface_state(long unit_index, struct unit_interface_stat
     unit_datum *unit = unit_get(unit_index);
     memset(state, 0, sizeof(*state));
     if (unit_inventory_try_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_index) != NONE) {
-        if (unit_inventory_try_get_weapon(unit_index, unit_get(unit_index)->unit.desired_weapon_index) != NONE)
+        if (unit_inventory_try_get_weapon(unit_index, unit_get(unit_index)->unit.secondary_weapon_index) != NONE)
             state->is_dual_wielding = true;
         else
             state->is_single_wielding = true;
@@ -1264,7 +1264,7 @@ long unit_get_current_backpack_weapon(long unit_index)
   long result = -1;
   unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
   for (long i = 0; i < 4; i++) {
-    if (i != unit->unit.current_weapon_index && i != unit->unit.desired_weapon_index && unit->unit.weapon_object_indices[i] != -1) {
+    if (i != unit->unit.current_weapon_index && i != unit->unit.secondary_weapon_index && unit->unit.weapon_object_indices[i] != -1) {
       result = unit->unit.weapon_object_indices[i];
       break;
     }
@@ -1305,7 +1305,7 @@ extern "C" void unit_respond_to_emp(long unit_index, bool applied_new_damage)
     {
         long old_stun_ticks = unit->unit.emp_timer;
         unit->unit.emp_timer = (short)stun_ticks;
-        if (unit->object.object_type == _object_type_vehicle)
+        if (unit->object.type == _object_type_vehicle)
             simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_desired_aiming_vector_bit));
         for (long index = 0; index < definition->powered_seats.count; index++)
             unit->unit.seat_power[index] = 0.0f;
@@ -1375,8 +1375,8 @@ bool unit_update_control(long unit_index)
     bool gunner_updated = false;
     unit_update_predicted_controller(unit_index);
     if (unit->unit.m_unit_flags.test(_unit_running_blindly_bit)) {
-        unit_running_blind(unit_index, &unit->unit.facing_vector);
-        unit->unit.desired_aiming_vector = unit->unit.facing_vector;
+        unit_running_blind(unit_index, &unit->unit.desired_facing_vector);
+        unit->unit.desired_aiming_vector = unit->unit.desired_facing_vector;
         unit->unit.desired_looking_vector = unit->unit.desired_aiming_vector;
         simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_desired_aiming_vector_bit));
         unit->unit.throttle = *global_forward3d;
@@ -1392,7 +1392,7 @@ bool unit_update_control(long unit_index)
         object_get_orientation(unit_index, &forward, 0);
         unit->unit.desired_looking_vector = forward;
         unit->unit.desired_aiming_vector = forward;
-        unit->unit.facing_vector = forward;
+        unit->unit.desired_facing_vector = forward;
         simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_desired_aiming_vector_bit));
         unit->unit.throttle = *global_zero_vector3d;
         unit->unit.control_flags = 0;
@@ -1423,7 +1423,7 @@ bool unit_update_control(long unit_index)
         }
         if (!suppress_control) {
             bool auto_control = false;
-            if ((unsigned char)unit->object.object_type == _object_type_vehicle)
+            if ((unsigned char)unit->object.type == _object_type_vehicle)
                 auto_control = units_control_vehicle_auto_control(unit_index);
             if (unit->unit.motion_control_unit_index != NONE && !FLAG_TEST(unit->object.damage_flags, _object_dead_bit) && !auto_control) {
                 unit_datum *driver = units_control_get(unit->unit.motion_control_unit_index);
@@ -1441,7 +1441,7 @@ bool unit_update_control(long unit_index)
                 }
                 if (copy_control) {
                     unit->unit.control_flags |= driver->unit.control_flags & 0x3ffff;
-                    unit->unit.facing_vector = driver->unit.facing_vector;
+                    unit->unit.desired_facing_vector = driver->unit.desired_facing_vector;
                     unit->unit.throttle = driver->unit.throttle;
                 }
                 driver_updated = true;
@@ -1489,7 +1489,7 @@ bool unit_update_control(long unit_index)
                 for (long child_index = unit->object.first_child_object_index; child_index != NONE;) {
                     s_object_header *header = object_header_get(child_index);
                     unit_datum *child = (unit_datum *)header->datum;
-                    if (((1 << child->object.object_type) & _object_mask_unit) &&
+                    if (((1 << child->object.type) & _object_mask_unit) &&
                         ((driver_updated && child->unit.motion_control_unit_index == unit_index) ||
                          (gunner_updated && child->unit.weapon_control_unit_index == unit_index)))
                         header->flags |= FLAG(_object_header_awake_bit);
@@ -1498,7 +1498,7 @@ bool unit_update_control(long unit_index)
             }
         }
     }
-    bool trick = (unsigned char)unit->object.object_type == _object_type_vehicle && vehicle_is_running_trick(unit_index);
+    bool trick = (unsigned char)unit->object.type == _object_type_vehicle && vehicle_is_running_trick(unit_index);
     unsigned char boost = trick || (unit->unit.control_flags & FLAG(_unit_control_boost_bit)) != 0;
     if (FLAG_TEST(definition->flags, _unit_has_boost_bit) && (boost || unit->unit.boost_time > 0.0f)) {
         if (unit->unit.boost_dead_time == 0.0f) {
@@ -1667,7 +1667,7 @@ bool unit_has_seat_animation(long unit_index, long vehicle_index, short seat_ind
     unit_definition *definition = (unit_definition *)tag_get(0, parent->object.definition_index);
     bool result = false;
     if (seat_index >= 0 && seat_index < definition->seats.count()) {
-        if ((unsigned char)unit_get(unit_index)->object.object_type == _object_type_vehicle)
+        if ((unsigned char)unit_get(unit_index)->object.type == _object_type_vehicle)
             result = true;
         else if (motor_animation_test_mode(unit_index, definition->seats[seat_index].label))
             result = true;
@@ -1722,7 +1722,7 @@ unit_seat *unit_get_current_seat(long unit_index)
     unit_datum *unit = unit_get(unit_index);
     if (unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE) {
         unit_datum *parent = unit_get(unit->object.parent_object_index);
-        if (((1 << parent->object.object_type) & _object_mask_unit) != 0) {
+        if (((1 << parent->object.type) & _object_mask_unit) != 0) {
             unit_datum *parent_unit = parent;
             unit_definition *definition = (unit_definition *)tag_get(0, parent_unit->object.definition_index);
             result = &definition->seats[unit->unit.parent_seat_index];
@@ -1797,7 +1797,7 @@ __declspec(noalias) void unit_check_ping_thresholds(long unit_index, float shiel
     *ping_type = _unit_ping_none;
     if (unit->unit.actor_index != NONE) {
         actor_datum *actor = datum_get<actor_datum>(actor_data, unit->unit.actor_index);
-        character_vitality_properties *thresholds = character_definition_vitality_properties_get(actor->character_index);
+        character_vitality_properties *thresholds = character_definition_vitality_properties_get(actor->character_definition_index);
         if (thresholds) {
             done = true;
             if (shield_damage > thresholds->hard_ping_with_shields_threshold || body_damage > thresholds->hard_ping_no_shields_threshold)
@@ -1856,7 +1856,7 @@ void unit_handle_weapon_state_change(long unit_index, long weapon_index, long ne
     e_action action = _action_none;
     unit_datum *unit = unit_get(unit_index);
     bool current_match = (unit_inventory_try_get_weapon(unit_index, unit->unit.current_weapon_index) - weapon_index == 0);
-    bool desired_match = (unit_inventory_try_get_weapon(unit_index, unit->unit.desired_weapon_index) - weapon_index == 0);
+    bool desired_match = (unit_inventory_try_get_weapon(unit_index, unit->unit.secondary_weapon_index) - weapon_index == 0);
     if (current_match) {
         switch (new_weapon_state - 1) {
         case 2: action = _action_primary_weapon_primary_chamber; break;
@@ -1998,7 +1998,7 @@ bool any_unit_is_dangerous(long *dangerous_object_index)
     {
         long index = iterator.get_index();
         unit_datum *unit = iterator.get_datum();
-        if (!FLAG_TEST(unit->object.object_flags, _object_outside_of_map_bit) && !FLAG_TEST(unit->object.object_flags, _object_in_limbo_bit))
+        if (!FLAG_TEST(unit->object.flags, _object_outside_of_map_bit) && !FLAG_TEST(unit->object.flags, _object_in_limbo_bit))
         {
             if (action_executing(index, _action_grenade) || action_executing(index, _action_equipment) || action_executing(index, _action_melee_ai) ||
                 action_executing(index, _action_melee_player))
@@ -2054,7 +2054,7 @@ void unit_update_driver_and_gunner(long parent_object_index)
         while (child_index != NONE)
         {
             unit_datum *object = unit_get(child_index);
-            if (!units_object_is_being_deleted(child_index) && ((1 << object->object.object_type) & _object_mask_unit) != 0)
+            if (!units_object_is_being_deleted(child_index) && ((1 << object->object.type) & _object_mask_unit) != 0)
             {
                 unit_datum *child = object;
                 if (child->unit.parent_seat_index != NONE)
@@ -2205,7 +2205,7 @@ void unit_get_all_seats_internal(long object_index, unit_seat_source *seat_array
     unit_datum *object = (unit_datum *)header->datum;
     if (*count >= max_number_of_seats)
         return;
-    if (((1 << header->object_type) & _object_mask_unit) != 0) {
+    if (((1 << header->type) & _object_mask_unit) != 0) {
         if (allow_dead_vehicles != 0 || (unsigned char)((object->object.damage_flags >> _object_dead_bit) & 1) == 0) {
             int index = 0;
             unit_definition *definition =
@@ -2229,7 +2229,7 @@ void unit_get_all_seats_internal(long object_index, unit_seat_source *seat_array
         return;
     do {
         unit_datum *child_object = (unit_datum *)object_header_get(child)->datum;
-        if (((1 << child_object->object.object_type) & _object_mask_unit) != 0 && (unsigned char)((child_object->object.object_flags >> _object_created_with_parent_bit) & 1) != 0)
+        if (((1 << child_object->object.type) & _object_mask_unit) != 0 && (unsigned char)((child_object->object.flags >> _object_created_with_parent_bit) & 1) != 0)
             ::unit_get_all_seats_internal(child, seat_array, count, max_number_of_seats, allow_dead_vehicles);
         child = child_object->object.next_object_index;
     } while (child != -1);
@@ -2530,7 +2530,7 @@ static __forceinline void units_weapon_set_age(long weapon_index, float age)
 {
     weapon_datum *weapon = (weapon_datum *)unit_get(weapon_index);
     weapon->delayed_age = age;
-    if (!weapon->predicted)
+    if (!weapon->predicted_delay_timer)
         weapon->age = age;
 }
 static __forceinline void units_weapon_set_magazine_rounds(long weapon_index, short rounds_loaded, short rounds_inventory)
@@ -2543,7 +2543,7 @@ static __forceinline void units_weapon_set_magazine_rounds(long weapon_index, sh
     weapon_magazine *magazine_state = &weapon->magazines[_weapon_magazine_primary];
     magazine_state->rounds_loaded_delayed = loaded;
     magazine_state->rounds_inventory_delayed = inventory;
-    if (!weapon->predicted)
+    if (!weapon->predicted_delay_timer)
     {
         magazine_state->rounds_loaded = loaded;
         magazine_state->rounds_inventory = inventory;
@@ -2584,7 +2584,7 @@ void unit_update_predicted_vehicle(long unit_index)
     if (unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE)
     {
         if (unit->object.parent_object_index != unit->unit.predicted_vehicle_index
-            || unit->unit.parent_seat_index != unit->unit.predicted_vehicle_seat_index)
+            || unit->unit.parent_seat_index != unit->unit.predicted_seat_index)
         {
             if (action_executing(unit_index, _action_vehicle_board) && unit->unit.predicted_vehicle_index == NONE)
             {
@@ -2607,7 +2607,7 @@ void unit_update_predicted_vehicle(long unit_index)
         action_request request;
         units_action_request_new(&request, _action_vehicle_enter);
         request.vehicle_enter.vehicle_index = predicted_unit->unit.predicted_vehicle_index;
-        request.vehicle_enter.seat_index = predicted_unit->unit.predicted_vehicle_seat_index;
+        request.vehicle_enter.seat_index = predicted_unit->unit.predicted_seat_index;
         unsigned char executing = (unsigned char)action_executing(unit_index, _action_vehicle_board);
         request.vehicle_enter.immediate = executing != 0;
         request.vehicle_enter.force_entry = true;
@@ -2723,7 +2723,7 @@ bool unit_evict_parent_seat_occupant(long unit_index, bool kill_occupant, bool i
     if (unit->object.parent_object_index != NONE)
     {
         unit_datum *parent_object = unit_get(unit->object.parent_object_index);
-        if (((1 << parent_object->object.object_type) & _object_mask_unit) != 0)
+        if (((1 << parent_object->object.type) & _object_mask_unit) != 0)
         {
             long parent_index = unit->object.parent_object_index;
             unit_datum *parent = parent_object;
@@ -2863,7 +2863,7 @@ static __forceinline bool units_has_two_weapons(long unit_index)
 {
     bool result = false;
     unit_datum *unit = unit_get(unit_index);
-    if (unit->unit.current_weapon_index != NONE && unit->unit.desired_weapon_index != NONE)
+    if (unit->unit.current_weapon_index != NONE && unit->unit.secondary_weapon_index != NONE)
         result = true;
     return result;
 }
@@ -2875,7 +2875,7 @@ extern "C" void unit_correct_dual_wield_state(long unit_index)
     has_two = units_has_two_weapons(unit_index);
     if (has_two) {
         long primary_weapon = unit_inventory_try_get_weapon(unit_index, unit->unit.current_weapon_index);
-        long secondary_weapon = unit_inventory_try_get_weapon(unit_index, unit->unit.desired_weapon_index);
+        long secondary_weapon = unit_inventory_try_get_weapon(unit_index, unit->unit.secondary_weapon_index);
         if (!weapon_can_be_dual_wielded(primary_weapon) || !weapon_can_be_dual_wielded(secondary_weapon)) {
             action_submit(unit_index, _action_secondary_weapon_drop);
         }
@@ -2971,7 +2971,7 @@ bool unit_update_damage(long unit_index)
             skip = true;
         if (skip == 0) {
             unit->unit.emp_timer--;
-            if (unit->object.object_type == _object_type_vehicle)
+            if (unit->object.type == _object_type_vehicle)
                 ::simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_desired_aiming_vector_bit));
             changed = 1;
         }
@@ -3061,7 +3061,7 @@ void unit_update_team_index(long unit_index)
             unit->unit.team_index = (e_game_team)datum_get<actor_datum>(actor_data, object)->team_index;
             return;
         }
-        else if (unit->object.object_type == _object_type_vehicle)
+        else if (unit->object.type == _object_type_vehicle)
         {
             long tr28 = NONE;
             long tr27 = NONE;
@@ -3328,7 +3328,7 @@ void unit_delete_all_weapons(long unit_index)
         action_submit(unit_index, &drop_request);
     }
     unit->unit.desired_weapon_indices[_unit_weapon_set_secondary] = NONE;
-    if (unit->unit.desired_weapon_index != NONE)
+    if (unit->unit.secondary_weapon_index != NONE)
     {
         memset(&stow_request, 0, sizeof(stow_request));
         units_action_request_new(&stow_request, _action_secondary_weapon_switch);
@@ -3583,7 +3583,7 @@ bool unit_can_use_weapon_in_seat(long unit_index, long desired_seat, long weapon
     if (desired_seat == NONE || desired_seat == _string_id_global__current)
         desired_seat = default_label;
     bool result;
-    if (((1 << unit->object.object_type) & _object_mask_vehicle) != 0) {
+    if (((1 << unit->object.type) & _object_mask_vehicle) != 0) {
         result = true;
     } else if (weapon_is_support_weapon(weapon_index) && seat_is_gunner) {
         result = false;
@@ -3699,7 +3699,7 @@ short unit_weapon_next_index(long unit_index, long desired_seat, short current_i
     do {
         if (unit->unit.weapon_object_indices[index] != NONE &&
             unit_can_use_weapon_in_seat(unit_index, desired_seat, unit->unit.weapon_object_indices[index]) &&
-            index != unit->unit.desired_weapon_index)
+            index != unit->unit.secondary_weapon_index)
         {
             long age = unit->unit.weapon_last_used_at_game_time[index];
             bool readied = units_weapon_must_be_readied(unit->unit.weapon_object_indices[index]) ||
@@ -3742,7 +3742,7 @@ void unit_adjust_projectile_ray(long unit_index, real_point3d *origin, real_vect
 {
     unit_datum *unit = unit_get(unit_index);
     real_point3d aim_origin;
-    if (*(long *)((char *)unit + unit->unit.motor_offset) == 6)
+    if (*(long *)((char *)unit + unit->unit.motor_state_offset) == 6)
         unit_get_head_position(unit_index, &aim_origin);
     else
         unit_get_camera_position(unit_index, &aim_origin);
@@ -3963,7 +3963,7 @@ void unit_handle_deleted_object(long unit_index, long deleted_object_index)
     if (unit->unit.predicted_vehicle_index == deleted_object_index)
     {
         unit->unit.predicted_vehicle_index = NONE;
-        unit->unit.predicted_vehicle_seat_index = NONE;
+        unit->unit.predicted_seat_index = NONE;
     }
     unit_datum *dialogue_unit = unit_get(unit_index);
     s_unit_speech *dialogue =
@@ -4064,7 +4064,7 @@ void unit_notify_of_tracking_or_locking(long unit_index, long tracking_object_in
     while (child_index != NONE)
     {
         unit_datum *child = unit_get(child_index);
-        if (((1 << child->object.object_type) & _object_mask_unit) != 0)
+        if (((1 << child->object.type) & _object_mask_unit) != 0)
             unit_notify_of_tracking_or_locking(child_index, tracking_object_index, flags);
         child_index = child->object.next_object_index;
     }
@@ -4096,7 +4096,7 @@ bool unit_unsuspecting(long unit_index, const real_point3d *attacker_position, c
 {
     unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
     bool result = false;
-    if (unit != 0 && unit->object.object_type == _object_type_biped)
+    if (unit != 0 && unit->object.type == _object_type_biped)
     {
         unit_definition *definition = (unit_definition *)tag_get(0, unit->object.definition_index);
         if ((definition->flags_high & 1) == 0)
@@ -4248,7 +4248,7 @@ extern "C" void unit_determine_melee_contest(long attacker_unit_index, long dama
     if (unit_data_index != NONE)
     {
         header_entry = object_header_get(unit_data_index);
-        if (((1 << header_entry->object_type) & _object_mask_biped) != 0)
+        if (((1 << header_entry->type) & _object_mask_biped) != 0)
         {
             if ((unsigned char)action_executing(unit_data_index, _action_melee_player) != 0)
             {
@@ -4535,10 +4535,10 @@ extern "C" void unit_force_detach_from_parent_object(long unit_index)
                 object_detach(unit_index);
 
             s_object_header *header = object_header_get(unit_index);
-            if (((1 << header->object_type) & _object_mask_biped) != 0)
+            if (((1 << header->type) & _object_mask_biped) != 0)
             {
                 unit_datum *biped = (unit_datum *)header->datum;
-                c_motor_program_state *motor = (c_motor_program_state *)((char *)biped + biped->unit.motor_offset);
+                c_motor_program_state *motor = (c_motor_program_state *)((char *)biped + biped->unit.motor_state_offset);
                 if (motor->m_program_type != _motor_program_biped_airborne)
                     motor->set_program(unit_index, _motor_program_biped_airborne);
             }
@@ -4568,7 +4568,7 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
     memset(unit->unit.weapon_object_indices, NONE, sizeof(unit->unit.weapon_object_indices));
     unit->unit.desired_weapon_set_identifier = 0;
     unit->unit.weapon_set_identifier = 0;
-    unit->unit.desired_weapon_index = -1;
+    unit->unit.secondary_weapon_index = -1;
     unit->unit.current_weapon_index = -1;
     unit->unit.desired_weapon_indices[_unit_weapon_set_secondary] = -1;
     unit->unit.desired_weapon_indices[_unit_weapon_set_primary] = -1;
@@ -4642,11 +4642,11 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
             unit->unit.desired_looking_vector = unit->unit.looking_vector;
             unit->unit.aiming_vector = unit->object.forward;
             unit->unit.desired_aiming_vector = unit->unit.aiming_vector;
-            unit->unit.facing_vector = unit->object.forward;
+            unit->unit.desired_facing_vector = unit->object.forward;
             unit->unit.desired_animation_seat = _string_id_global__combat;
             if (definition->grenade_type >= 0 && definition->grenade_type < k_unit_grenade_types_count && definition->grenade_count >= 0)
                 unit->unit.grenade_counts[definition->grenade_type] = (signed char)definition->grenade_count;
-            units_object_flags_set(&unit->object.object_flags, _object_static_lighting_recompute_bit, true);
+            units_object_flags_set(&unit->object.flags, _object_static_lighting_recompute_bit, true);
             unit->unit.team_index = (e_game_team)placement->creator_team_index;
             if (game_is_campaign() && (unit->unit.team_index == _campaign_team_default || unit->unit.team_index == NONE))
                 unit->unit.team_index = (e_game_team)definition->default_team;
@@ -4661,7 +4661,7 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
             {
                 long marker = placement->parent_marker;
                 if (marker != NONE && marker != _string_id_empty_string
-                    && ((1 << object_header_get(placement->parent_object_index)->object_type) & _object_mask_unit) != 0)
+                    && ((1 << object_header_get(placement->parent_object_index)->type) & _object_mask_unit) != 0)
                     unit_placement_try_to_put_unit_in_seat_using_marker_name(unit_index, placement->parent_object_index, marker);
             }
         }
@@ -4772,7 +4772,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
             if (owner_object != NONE && owner_object != unit_index) {
                 real_point3d gun_position;
                 void *object = object_try_and_get_and_verify_type(owner_object, NONE);
-                if (object != NULL && (((1 << ((unit_datum *)object)->object.object_type) & _object_mask_unit) != 0)
+                if (object != NULL && (((1 << ((unit_datum *)object)->object.type) & _object_mask_unit) != 0)
                     && unit_get_gun_position(owner_object, true, &gun_position)) {
                     vector_from_points3d(&gun_position, &observer_get_globals()->observers[user_index].result.position, &direction);
                     normalize3d(&direction);
@@ -4984,15 +4984,15 @@ void unit_cause_player_melee_damage(
     {
         unit_datum *target = unit_get(damage_target->object_index);
         bool was_dead = units_object_damage_flags_test(target, _object_dead_bit);
-        if (target->object.object_type == _object_type_machine)
+        if (target->object.type == _object_type_machine)
             machine_try_to_open_with_damage(damage_target->object_index);
         object_cause_damage_simple(&damage_data, damage_target->object_index);
         if (!was_dead && !damage_target->disable_death && units_object_damage_flags_test(target, _object_dead_bit) &&
-            ((1 << object_header_get(damage_target->object_index)->object_type) & _object_mask_biped))
+            ((1 << object_header_get(damage_target->object_index)->type) & _object_mask_biped))
         {
             target = unit_get(damage_target->object_index);
             bool uber_dash = false;
-            if (((1 << object_header_get(unit_index)->object_type) & _object_mask_biped))
+            if (((1 << object_header_get(unit_index)->type) & _object_mask_biped))
             {
                 unit_datum *attacker = unit_get(unit_index);
                 uber_dash = ((biped_datum *)attacker)->biped.physics.m_mode == c_character_physics_component::_mode_melee
@@ -5185,7 +5185,7 @@ static __forceinline bool units_seat_predicted(const game_globals_storage *game)
 static __forceinline bool units_seat_in_air(long index)
 {
     bool result = false;
-    if (unit_get(index)->object.object_type == _object_type_biped)
+    if (unit_get(index)->object.type == _object_type_biped)
         result = motor_system_in_airborne_state(index);
     return result;
 }
@@ -5457,7 +5457,7 @@ extern "C" void unit_force_drop_weapon(long unit_index, long weapon_index, bool 
         action_submit(unit_index, &current_request);
         return;
     }
-    if (inventory_index == unit->unit.desired_weapon_index)
+    if (inventory_index == unit->unit.secondary_weapon_index)
     {
         memset(&desired_request, 0, sizeof(desired_request));
         memset(&desired_request, 0, sizeof(desired_request));
@@ -5840,7 +5840,7 @@ static __forceinline bool units_weapon_update_is_remote(long player_index)
         if (units_weapon_update_get_machine(&machine))
         {
             player_datum *player = player_get(player_index);
-            if (!memcmp(&player->machine, &machine, sizeof(machine)))
+            if (!memcmp(&player->machine_identifier, &machine, sizeof(machine)))
                 remote = false;
         }
     }
@@ -6156,7 +6156,7 @@ static __forceinline bool units_parent_seat_blocks_aiming_clip(long unit_index)
         if (unit->object.parent_object_index != NONE)
         {
             unit_datum *parent = unit_get(unit->object.parent_object_index);
-            if (((1 << parent->object.object_type) & _object_mask_unit) != 0 && unit->unit.parent_seat_index != NONE)
+            if (((1 << parent->object.type) & _object_mask_unit) != 0 && unit->unit.parent_seat_index != NONE)
             {
                 unit_definition *parent_definition = (unit_definition *)tag_get(0, parent->object.definition_index);
                 result = FLAG_TEST(parent_definition->seats[unit->unit.parent_seat_index].flags, _unit_seat_third_person_on_enter_bit);
@@ -6226,7 +6226,7 @@ bool unit_update_aiming(long unit_index)
                 }
                 else
                 {
-                    direction = unit->unit.facing_vector;
+                    direction = unit->unit.desired_facing_vector;
                 }
                 float angle = signed_angle_between_normals3d(&matrix.forward, &direction, &matrix.up);
                 unit_euler_aiming_update(&matrix, angle, &unit->unit.aiming_vector, &unit->unit.desired_aiming_vector,
@@ -6339,11 +6339,11 @@ bool unit_can_enter_seat(long unit_index, long parent_unit_index, short seat_ind
     while (top_index != NONE)
     {
         unit_datum *current = unit_get(top_index);
-        if (!FLAG_TEST(current->object.object_flags, _object_created_with_parent_bit))
+        if (!FLAG_TEST(current->object.flags, _object_created_with_parent_bit))
             break;
         top_index = current->object.parent_object_index;
     }
-    if (((1 << object_header_get(top_index)->object_type) & _object_mask_unit) != 0)
+    if (((1 << object_header_get(top_index)->type) & _object_mask_unit) != 0)
         target = unit_get(top_index);
     bool occupied = false;
     long occupant = NONE;
@@ -6457,7 +6457,7 @@ void unit_estimate_position(long unit_index, short estimate_mode, const real_poi
     const real_vector3d *desired_facing_vector, const real_vector3d *desired_gun_offset, real_point3d *estimated_position)
 {
     unit_datum *unit = unit_get(unit_index);
-    if (unit->object.parent_object_index == NONE && !(bool)(_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1) && unit->object.object_type == _object_type_biped)
+    if (unit->object.parent_object_index == NONE && !(bool)(_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1) && unit->object.type == _object_type_biped)
     {
         biped_get_sight_position(unit_index, estimate_mode, body_normal == NULL, body_position, body_normal, desired_facing_vector, desired_gun_offset,
             estimated_position);
@@ -6467,10 +6467,10 @@ void unit_estimate_position(long unit_index, short estimate_mode, const real_poi
     bool found = false;
     long pathfinding_index;
     real_point3d origin;
-    if (unit->object.object_type == _object_type_biped && unit->object.parent_object_index != NONE)
+    if (unit->object.type == _object_type_biped && unit->object.parent_object_index != NONE)
     {
         unit_datum *parent = unit_get(unit->object.parent_object_index);
-        if (parent->object.object_type == _object_type_vehicle)
+        if (parent->object.type == _object_type_vehicle)
         {
             vehicle_find_pathfinding_location(unit->object.parent_object_index, NULL, &pathfinding_index, NULL, &origin, NULL, NULL);
             if (pathfinding_index != NONE)
@@ -6691,7 +6691,7 @@ static __forceinline long unit_died_seconds_to_ticks(long seconds)
 void unit_died(long unit_index, long death_acceleration_node_index, const real_vector3d *death_acceleration, bool created_dead, bool about_to_be_destroyed)
 {
     unit_datum *unit = unit_get(unit_index);
-    if (((1 << unit->object.object_type) & _object_mask_biped))
+    if (((1 << unit->object.type) & _object_mask_biped))
         biped_died(unit_index, death_acceleration_node_index, death_acceleration, created_dead, false);
     unit_animation_raise_weapon(unit_index, 0.0f);
     fpw_first_person *fp_entries = tls_first_person_weapon_data();
@@ -6803,7 +6803,7 @@ void unit_damage_aftermath_compute(long unit_index, long being_damaged_flags, co
     biped_datum *object = (biped_datum *)object_header_get(unit_index)->datum;
     unit_definition *definition = (unit_definition *)tag_get(0,
         ((biped_datum *)object_header_get(unit_index)->datum)->object.definition_index);
-    bool biped_mask = units_aftermath_flag_test(1 << object_header_get(unit_index)->object_type, _object_type_biped);
+    bool biped_mask = units_aftermath_flag_test(1 << object_header_get(unit_index)->type, _object_type_biped);
     long *model_damage = 0;
     s_damage_effect_definition *damage_definition = (s_damage_effect_definition *)tag_get(0, result_data->damage_definition_index);
     struct damage_definition *damage_info = &damage_definition->damage;
@@ -6833,7 +6833,7 @@ void unit_damage_aftermath_compute(long unit_index, long being_damaged_flags, co
     bool special = false;
     result_data->ping_type = _unit_ping_none;
     if (ignore_ping || (damage_info->flags & FLAG(_damage_does_not_ping_units_bit)) || units_aftermath_flag_test(object->unit.unit_flags, _unit_impervious_bit)) no_ping = true;
-    long type_mask = 1 << object_header_get(unit_index)->object_type;
+    long type_mask = 1 << object_header_get(unit_index)->type;
     if (((type_mask & _object_mask_biped) && ((biped_datum *)object_header_get(unit_index)->datum)->biped.physics.get_mode() == c_character_physics_component::_mode_flying)
         || (type_mask & _object_mask_vehicle)) blocked = true;
     else if ((being_damaged_flags & FLAG(_object_being_damaged_region_destroyed_bit)) ||
@@ -6990,14 +6990,14 @@ bool unit_fix_position(long unit_index, long line_of_site_object_index, real_poi
                         {
                             s_object_header *parent_header = object_header_get(line_of_site_object_index);
                             unit_datum *parent_unit = (unit_datum *)parent_header->datum;
-                            if (flag_test(parent_unit->object.physics_flags, (long)_object_connected_to_physics_bit) && ((1 << parent_header->object_type) & _object_mask_unit) != 0)
+                            if (flag_test(parent_unit->object.physics_flags, (long)_object_connected_to_physics_bit) && ((1 << parent_header->type) & _object_mask_unit) != 0)
                                 override_point = object_get_center_of_mass(line_of_site_object_index, &raycast_center);
                         }
                     }
                     for (short tries = 0; tries < 3; tries++)
                     {
                         if (component->rigid_body_calculate_fixed_position(rigid_body_index,
-                            (header->object_type ? _havok_group_vehicles : _havok_group_bipeds),
+                            (header->type ? _havok_group_vehicles : _havok_group_bipeds),
                                 &center, &velocity, &origin, &location, minimum_xy_radius, search_radius, fix_below_new_position,
                                 override_point, line_of_site_object_index))
                         {
@@ -7178,24 +7178,24 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
                         original_hit_index = collision.object_index;
                         hit_index = original_hit_index;
                         hit_object = unit_get(hit_index);
-                        if (hit_object->object.object_type == _object_type_weapon && hit_object->object.parent_object_index != NONE)
+                        if (hit_object->object.type == _object_type_weapon && hit_object->object.parent_object_index != NONE)
                         {
                             hit_index = hit_object->object.parent_object_index;
                             hit_object = unit_get(hit_index);
                         }
                     }
-                    if (hit_index == NONE || !((1 << object_header_get(hit_index)->object_type) & _object_mask_unit))
+                    if (hit_index == NONE || !((1 << object_header_get(hit_index)->type) & _object_mask_unit))
                     {
                         s_havok_ray_test ray;
                         ray.start_point = start;
                         ray.vector = vector;
                         if (havok_ray_cast(&ray, _havok_group_bipeds, unit->object.havok_component_index, NONE)
-                            && ray.object_index != NONE && ((1 << object_header_get(ray.object_index)->object_type) & _object_mask_unit))
+                            && ray.object_index != NONE && ((1 << object_header_get(ray.object_index)->type) & _object_mask_unit))
                         {
                             hit_index = ray.object_index;
                             collision.object_index = ray.object_index;
                             collision.type = _collision_result_object;
-                            collision.fraction = ray.t;
+                            collision.t = ray.t;
                             float normal_j = ray.collision_normal.j;
                             float normal_k = ray.collision_normal.k;
                             collision.plane.n = ray.collision_normal;
@@ -7228,7 +7228,7 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
                     {
                         bool ignore = false;
                         bool hit_allied = false;
-                        if ((1 << object_header_get(hit_index)->object_type) & _object_mask_unit)
+                        if ((1 << object_header_get(hit_index)->type) & _object_mask_unit)
                         {
                             hit_allied = game_team_is_ally((e_game_team)hit_object->unit.team_index, (e_game_team)unit->unit.team_index);
                             if (hit_allied && (unit->unit.actor_index != NONE || horizontal != 0 || vertical != 0))
@@ -7238,7 +7238,7 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
                             ignore = distance > 0;
                         if (!ignore)
                         {
-                            short hit_type = hit_object->object.object_type;
+                            short hit_type = hit_object->object.type;
                             bool hit_biped = hit_type == _object_type_biped;
                             bool target_biped = target_type == _object_type_biped;
                             bool better;
@@ -7249,7 +7249,7 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
                             else
                             {
                                 if (distance == best_distance)
-                                    better = collision.fraction < best_fraction;
+                                    better = collision.t < best_fraction;
                                 else
                                     better = distance < best_distance;
                             }
@@ -7262,7 +7262,7 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
                                 material = units_melee_attack_material(collision.global_material_type.m_index);
                                 target_index = hit_index;
                                 model_region_index = hit_index == original_hit_index ? (short)collision.material_index : NONE;
-                                best_fraction = collision.fraction;
+                                best_fraction = collision.t;
                                 allied = hit_allied;
                                 best_distance = distance;
                             }
@@ -7316,7 +7316,7 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
         bool cause_damage = true;
         s_damage_owner owner;
         damage_compute_damage_owner_from_object_index(unit_index, &owner);
-        if (target_index != NONE && ((1 << unit_get(target_index)->object.object_type) & _object_mask_unit))
+        if (target_index != NONE && ((1 << unit_get(target_index)->object.type) & _object_mask_unit))
         {
             float shield = unit_get(target_index)->object.shield_vitality;
             if (shield > 0.0f)
@@ -7928,7 +7928,7 @@ bool unit_add_weapon_to_inventory(long unit_index, long weapon_index, e_weapon_a
     action_request dual_wield_request;
     action_request primary_request;
     action_request secondary_request;
-    if (!FLAG_TEST(weapon->object.object_flags, _object_in_limbo_bit) && weapon->inventory_state == _item_inventory_state_free && unit_can_use_weapon_in_seat(unit_index, NONE, weapon_index))
+    if (!FLAG_TEST(weapon->object.flags, _object_in_limbo_bit) && weapon->inventory_state == _item_inventory_state_free && unit_can_use_weapon_in_seat(unit_index, NONE, weapon_index))
     {
         bool success = true;
         units_swap_weapons_begin(unit_index);
@@ -7938,7 +7938,7 @@ bool unit_add_weapon_to_inventory(long unit_index, long weapon_index, e_weapon_a
         }
         else if (addition_method == _unit_add_weapon_as_primary_weapon || addition_method == _unit_add_weapon_swap_for_primary_weapon)
         {
-            long secondary_weapon_index = unit_inventory_try_get_weapon(unit_index, unit_get(unit_index)->unit.desired_weapon_index);
+            long secondary_weapon_index = unit_inventory_try_get_weapon(unit_index, unit_get(unit_index)->unit.secondary_weapon_index);
             if (secondary_weapon_index != NONE && (!weapon_can_be_dual_wielded(weapon_index)
                 || !weapon_can_be_dual_wielded(secondary_weapon_index)))
             {
@@ -8095,7 +8095,7 @@ void unit_toss_item(long unit_index, long item_index, long drop_marker, float to
         drop_marker = internal_object_get_markers_by_string_id(unit_index, _string_id_global__drop, &marker, 1, false) ? _string_id_global__drop : _string_id_global__right_hand;
     object_attach_to_marker(unit_index, drop_marker, item_index, _string_id_empty_string);
     object_detach(item_index);
-    if (toss_randomly && (bool)((unit->object.damage_flags >> _object_dead_bit) & 1) && ((1 << item->object.object_type) & _object_mask_weapon))
+    if (toss_randomly && (bool)((unit->object.damage_flags >> _object_dead_bit) & 1) && ((1 << item->object.type) & _object_mask_weapon))
         item_index = weapon_respond_to_drop(item_index);
     item_maintain_z_up(item_index);
     real_vector3d unit_velocity;

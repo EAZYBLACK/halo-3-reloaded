@@ -144,10 +144,10 @@ void obstacle_profile_set_actor(long actor_index, union real_point3d const *dest
         if (object_data->type == _object_type_biped)
         {
             profile->biped = (biped_datum *)object_data;
-            if (object_data->parent == -1 && projection_axis == 2 && projection_sign)
+            if (object_data->parent_object_index == -1 && projection_axis == 2 && projection_sign)
             {
                 biped_definition *unit_definition =
-                    (biped_definition *)tag_get('bipd', object_data->definition);
+                    (biped_definition *)tag_get('bipd', object_data->definition_index);
                 if (destination)
                 {
                     profile->projected_min_z =
@@ -413,8 +413,8 @@ extern "C" void effects_gather_damage_obstacles(path_obstacle_cluster *damage_ef
                 object_datum *object = (object_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(effect->object_index)].datum;
                 if ((1 << object->type) & _object_mask_unit)
                     continue;
-                if (object->parent != -1) {
-                    object_datum *parent = (object_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object->parent)].datum;
+                if (object->parent_object_index != -1) {
+                    object_datum *parent = (object_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object->parent_object_index)].datum;
                     if ((1 << parent->type) & _object_mask_unit)
                         continue;
                 }
@@ -764,7 +764,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                 if (path->goal_found_exactly)
                 {
                     inverse_project_point3d(&goal, projection, projection_sign, &previous_point.m_point);
-                    previous_point.location[0] = reference_frame;
+                    previous_point.m_reference_frame = reference_frame;
                     previous_sector = goal_sector;
                 }
                 else
@@ -775,7 +775,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                     last_point.y = last->point.y;
                     last_point.z = goal.z;
                     inverse_project_point3d(&last_point, projection, projection_sign, &previous_point.m_point);
-                    previous_point.location[0] = reference_frame;
+                    previous_point.m_reference_frame = reference_frame;
                     previous_sector = last->sector_ref;
                 }
                 short node_index = path->goal_step_index;

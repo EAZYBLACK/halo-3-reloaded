@@ -802,7 +802,7 @@ static void bot_order_apply(int abs, long now_tick, long my_unit, const real_poi
         }
         // Behind the speaker and off to one side (bots on alternate sides), on their side of any wall.
         const unit_datum *lu = (const unit_datum *)object_try_and_get_unsafe_and_verify_type(lead.unit, _object_mask_unit);
-        float fx = lu ? lu->unit.facing_vector.i : 1.0f, fy = lu ? lu->unit.facing_vector.j : 0.0f;
+        float fx = lu ? lu->unit.desired_facing_vector.i : 1.0f, fy = lu ? lu->unit.desired_facing_vector.j : 0.0f;
         float fl = sqrtf(fx * fx + fy * fy);
         if (fl < 0.1f) {
             fx = 1.0f;

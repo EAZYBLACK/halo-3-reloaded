@@ -179,7 +179,7 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
         ? 1.0f + unit_compute_boost_fraction(vehicle_index) * (tag_definition->boost_peak_power - 1.0f)
         : 1.0f;
     float maximum_speed = definition->speed.maximum_forward_speed * boost_scale;
-    const real_vector3d *forward = &vehicle->unit.facing_vector;
+    const real_vector3d *forward = &vehicle->unit.desired_facing_vector;
     real_vector3d linear_velocity, angular_velocity;
     object_get_velocities(vehicle_index, &linear_velocity, &angular_velocity);
     if (vehicle->unit.m_unit_flags.test(_unit_crouching_bit))
@@ -278,7 +278,7 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
     matrix4x3_inverse(&object_rotation, &object_rotation);
     matrix4x3_multiply(&desired_rotation, &object_rotation, &relative_rotation);
     real_quaternion rotation;
-    matrix3x3_rotation_to_quaternion(&relative_rotation.rotation, &rotation);
+    matrix3x3_rotation_to_quaternion(&relative_rotation.matrix3x3, &rotation);
     real_vector3d axis;
     float angle;
     quaternion_to_angle_and_vector(&rotation, &angle, &axis);
@@ -381,7 +381,7 @@ extern "C" void vehicle_create_ground_effects(long vehicle_index, float hover_fr
                     s_effect_vector effect_vectors[7];
                     build_common_effect_vectors(&collision.point, &forward, &collision.plane.normal, effect_vectors);
                     vehicle_type_human_plane_create_effect(
-                        c_tag_index(tag_definition->special_effect.index), effect_vectors, &vehicle->location, 1.0f - collision.fraction);
+                        c_tag_index(tag_definition->special_effect.index), effect_vectors, &vehicle->location, 1.0f - collision.t);
                 }
                 ++marker_index;
             } while (marker_index < first_count + second_count);

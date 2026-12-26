@@ -83,7 +83,7 @@ e_motor_result biped_flying_land_submit(long unit_index, const c_motor_request *
         }
         if (submit != _motor_failed) {
             biped_datum *unit = biped_flying_unit_get(unit_index);
-            c_motor_program_state *state_block = (c_motor_program_state *)((char *)unit + unit->unit.motor_offset);
+            c_motor_program_state *state_block = (c_motor_program_state *)((char *)unit + unit->unit.motor_state_offset);
             state_block->set_program(unit_index, _motor_program_biped_ground);
         }
         result = submit;
@@ -95,7 +95,7 @@ e_motor_result biped_flying_land_submit(long unit_index, const c_motor_request *
 bool biped_flying_activate(long biped_index)
 {
     biped_datum *biped = biped_flying_unit_get(biped_index);
-    c_biped_flying_state *motor = (c_biped_flying_state *)((char *)biped + biped->unit.motor_offset);
+    c_biped_flying_state *motor = (c_biped_flying_state *)((char *)biped + biped->unit.motor_state_offset);
     motor->bank = 0.0f;
     motor->flags = 0;
     motor->generic_flags = 0;
@@ -113,7 +113,7 @@ static const float k_biped_flying_turning_velocity_override = 0.99f;
 bool biped_update_turning(long biped_index, s_animation_control_data *animation_control)
 {
     biped_datum *biped = biped_flying_unit_get(biped_index);
-    c_biped_flying_state *motor = (c_biped_flying_state *)((char *)biped + biped->unit.motor_offset);
+    c_biped_flying_state *motor = (c_biped_flying_state *)((char *)biped + biped->unit.motor_state_offset);
     biped_definition *definition = TAG_GET('bipd', biped_definition, biped->object.definition_index);
     if (!biped->biped.physics.get_mode_flying()->is_turning_disabled()) {
         float turning_velocity;
@@ -122,7 +122,7 @@ bool biped_update_turning(long biped_index, s_animation_control_data *animation_
         else
             turning_velocity = definition->runtime_cosine_stationary_turning_threshold;
         character_physics_flying_update_turning(biped_index, &definition->physics.flying,
-            &biped->unit.facing_vector, &biped->unit.throttle, turning_velocity, &motor->bank);
+            &biped->unit.desired_facing_vector, &biped->unit.throttle, turning_velocity, &motor->bank);
         return false;
     }
     motor->bank = 0.0f;
@@ -167,7 +167,7 @@ void biped_flying_update_moving(long biped_index, s_animation_control_data *anim
     s_character_physics_update_input_datum *physics_input, s_character_physics_update_output_datum *physics_output)
 {
     biped_datum *biped = biped_flying_unit_get(biped_index);
-    c_biped_flying_state *motor = (c_biped_flying_state *)biped_flying_block_get(biped_index, &biped->unit.motor_offset);
+    c_biped_flying_state *motor = (c_biped_flying_state *)biped_flying_block_get(biped_index, &biped->unit.motor_state_offset);
     c_animation_manager *animation = (c_animation_manager *)biped_flying_block_get(biped_index, &biped->object.animation.offset);
     biped_update_choose_seat_and_state_from_physics_animation_state(biped_index, physics_output->animation_state, physics_output->animation_state_urgent,
         &animation_control->mode_desired, &animation_control->state_desired, &animation_control->state_is_urgent);
@@ -218,7 +218,7 @@ bool biped_flying_update(long object_index, s_animation_control_data *animation_
     control.set_defaults();
     biped_datum *datum = (biped_datum *)biped_flying_unit_get(object_index);
     c_animation_manager *animation = (c_animation_manager *)((char *)datum + datum->object.animation.offset);
-    c_biped_flying_state *motor = (c_biped_flying_state *)((char *)datum + datum->unit.motor_offset);
+    c_biped_flying_state *motor = (c_biped_flying_state *)((char *)datum + datum->unit.motor_state_offset);
     bool result = false;
     if (datum->object.havok_component_index != -1 && biped_flying_object_get_root_object(datum->object.parent_object_index) == -1)
     {

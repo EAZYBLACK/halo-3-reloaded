@@ -70,7 +70,7 @@ enum { k_scoreboard_multiplayer_animation = 30, k_scoreboard_cooperative_animati
 
 __forceinline bool weapon_uses_3rd_person_camera(long weapon_index)
 {
-    weapon_definition *d = (weapon_definition *)tag_get(0, object_get(weapon_index)->definition);
+    weapon_definition *d = (weapon_definition *)tag_get(0, object_get(weapon_index)->definition_index);
     return (bool)((d->flags >> _weapon_uses_third_person_camera_bit) & 1);
 }
 
@@ -85,12 +85,12 @@ enum e_director_perspective director_game_desired_perspective(long unit_index, e
  *((long *)seat_state)=_not_in_seat;
  if(unit_index!=-1) {
   unit_datum *unit=(unit_datum *)object_get(unit_index);
-  if(unit->object.parent!=-1) {
-   object_datum *parent=object_get(unit->object.parent);
+  if(unit->object.parent_object_index!=-1) {
+   object_datum *parent=object_get(unit->object.parent_object_index);
    long animation_state=motor_animation_get_state(unit_index);
    bool special_seat=false;
    if(((1<<parent->type)&_object_mask_unit) && unit->unit.parent_seat_index!=-1) {
-    unit_definition *definition=(unit_definition *)tag_get(0, parent->definition);
+    unit_definition *definition=(unit_definition *)tag_get(0, parent->definition_index);
     unit_seat *s=&definition->seats[unit->unit.parent_seat_index];
     special_seat=(bool)((s->flags>>_unit_seat_third_person_on_enter_bit)&1);
     if((bool)((s->flags>>_unit_seat_has_third_person_camera_bit)&1)) perspective=_director_perspective_third_person;
@@ -344,7 +344,7 @@ extern "C" unsigned char director_player_switch_update(c_director *director)
                 do
                 {
                     root = parent;
-                    parent = object_data[datum_index_to_absolute_index(root)].datum->parent;
+                    parent = object_data[datum_index_to_absolute_index(root)].datum->parent_object_index;
                 } while (parent != -1);
                 camera->set_target(root);
                 camera->m_move_instant_ticks = 5;
@@ -415,7 +415,7 @@ void c_game_director::update(float dt)
             }
             if (unit_index != -1 &&
                 ((1 << ((s_object_header *)tls_object_header_data()->data)[
-                    datum_index_to_absolute_index(unit_index)].object_type) & _object_mask_unit) != 0)
+                    datum_index_to_absolute_index(unit_index)].type) & _object_mask_unit) != 0)
             {
                 e_camera_mode mode;
                 if (

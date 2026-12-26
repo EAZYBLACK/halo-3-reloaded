@@ -97,7 +97,7 @@ void c_network_message_join_request::encode(c_bitstream *packet, long message_st
     for (long player_index = 0; player_index < message->joining_player_count; player_index++)
     {
         const s_network_session_join_request_player *player = &message->joining_players[player_index];
-        packet->write_raw_data("joining-peer-player-id", player->player_identifier.data, 64);
+        packet->write_raw_data("joining-peer-player-id", player->player_identifier.identifier, 64);
         packet->write_raw_data("joining-peer-player-xuids", &player->player_xuid, 64);
         packet->write_bool("joining-peer-is-silver-or-gold-live", player->is_silver_or_gold_live);
         packet->write_bool("joining-peer-is-online-enabled", player->is_online_enabled);
@@ -175,7 +175,7 @@ bool c_network_message_join_request::decode(c_bitstream *packet, long message_st
     for (long player_index = 0; player_index < message->joining_player_count; player_index++)
     {
         s_network_session_join_request_player *player = &message->joining_players[player_index];
-        packet->read_raw_data("joining-peer-player-id", player->player_identifier.data, 64);
+        packet->read_raw_data("joining-peer-player-id", player->player_identifier.identifier, 64);
         packet->read_raw_data("joining-peer-player-xuids", &player->player_xuid, 64);
         player->is_silver_or_gold_live = packet->read_bool("joining-peer-is-silver-or-gold-live");
         player->is_online_enabled = packet->read_bool("joining-peer-is-online-enabled");

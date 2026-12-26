@@ -662,7 +662,7 @@ extern "C" void object_activation_regions_add_region(int object_index, unsigned 
     s_object_activation_region *new_region_entry;
     s_object_activation_region local;
     object_header = datum_get<s_object_header>(object_header_data, object_index);
-    if (((1 << object_header->object_type) & _object_mask_physically_simulated) == 0) return;
+    if (((1 << object_header->type) & _object_mask_physically_simulated) == 0) return;
     if (((object_datum *)object_header->datum)->parent_object_index != -1) return;
     local.havok_group = havok_object_activation_region_calculate(object_index, &local.bounds);
     object_get_location(object_index, &local.location);
@@ -760,7 +760,7 @@ extern "C" void object_placement_deactivate_on_zone_set_switch(int object_index)
     object_datum *object = (object_datum *)object_get(object_index);
     bool should_remain = object->name_index != -1 ||
         (object->object_identifier.m_source == _object_source_sky && g_skies_delete_on_zone_set_switch_enable == 0) ||
-        object_definition_has_persistent_state((e_object_type)(signed char)object->object_type, object->definition_index);
+        object_definition_has_persistent_state((e_object_type)(signed char)object->type, object->definition_index);
     int object_index_copy = object_index;
     if (should_remain) {
         object_set_in_limbo(object_index_copy, true);
@@ -800,7 +800,7 @@ extern "C" void item_multiplayer_at_rest_state_initialize(long item_index)
         bool result = false;
         if (object->scenario_datum_index != -1)
         {
-            const s_scenario_object_datum *placement = scenario_object_try_and_get(global_scenario, (e_object_type)header->object_type, object->scenario_datum_index);
+            const s_scenario_object_datum *placement = scenario_object_try_and_get(global_scenario, (e_object_type)header->type, object->scenario_datum_index);
             result = scenario_object_get_palette_entry(global_scenario, placement)->reference.index != object->definition_index;
         }
         else if (object->map_variant_index != -1)
@@ -868,7 +868,7 @@ void object_placement_prepare_for_new_zone_set(unsigned long old_active_structur
             {
                 long index = iterator.get_index();
                 const s_scenario_object_datum *scenario_object = ((1L << object->object_identifier.m_source) & (FLAG(_object_source_structure_object) | FLAG(_object_source_editor)))
-                    ? object_placement_scenario_object_get(object->object_type, object->scenario_datum_index)
+                    ? object_placement_scenario_object_get(object->type, object->scenario_datum_index)
                     : 0;
                 bool in_limbo = test_bit(object->flags, _object_in_limbo_bit);
                 bool pending = test_bit(object->flags, _object_reconnect_to_map_bit);
@@ -1369,7 +1369,7 @@ void object_placement_create_active_zone_set_objects(long create_mode)
             while (iterator.next()) {
                 object_datum *object = iterator.get_datum();
                 if ((1L << object->object_identifier.m_source) & (FLAG(_object_source_structure_object) | FLAG(_object_source_editor)))
-                    existing_objects.set(g_scenario_object_offsets[object->object_type] + object->scenario_datum_index, true);
+                    existing_objects.set(g_scenario_object_offsets[object->type] + object->scenario_datum_index, true);
             }
         }
         for (e_object_type type = _object_type_first; type < k_object_types_count; type = (e_object_type)(type + 1)) {

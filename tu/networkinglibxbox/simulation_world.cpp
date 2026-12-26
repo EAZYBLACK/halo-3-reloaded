@@ -1119,7 +1119,7 @@ void c_simulation_world::disconnect()
     change_state_disconnected();
 }
 
-struct s_game_state_compressed_buffer;
+struct c_game_state_compressor;
 
 // @address 0x3d60e8 ?change_state_internal@c_simulation_world@@QAAXW4e_simulation_world_state@@@Z
 void c_simulation_world::change_state_internal(e_simulation_world_state new_state)
@@ -1145,10 +1145,10 @@ void c_simulation_world::change_state_internal(e_simulation_world_state new_stat
             m_unsuccessful_join_attempts++;
     }
     if (new_state != _simulation_world_state_joining) {
-        if (game_state_globals.simulation_start_pending)
-            game_state_globals.simulation_start_pending = false;
-        if (game_state_globals.simulation_started)
-            game_state_compressor_unlock(&game_state_globals.compressed);
+        if (game_state_globals.game_state_compressor.m_lock_pending)
+            game_state_globals.game_state_compressor.m_lock_pending = false;
+        if (game_state_globals.game_state_compressor.m_locked)
+            game_state_compressor_unlock(&game_state_globals.game_state_compressor);
     }
     m_world_state = new_state;
 }
@@ -1514,8 +1514,8 @@ void c_simulation_world::initialize_world(e_game_simulation_type simulation_type
 // @address 0x3d45c8 simulation_world_update_authority_join_initiate
 extern "C" void simulation_world_update_authority_join_initiate(c_simulation_world *world)
 {
-    if (simulation_world_is_synchronous(world) && !game_state_globals.simulation_started) {
-        game_state_globals.simulation_start_pending = true;
+    if (simulation_world_is_synchronous(world) && !game_state_globals.game_state_compressor.m_locked) {
+        game_state_globals.game_state_compressor.m_lock_pending = true;
         return;
     }
     if (world->is_local()) {
@@ -1621,9 +1621,9 @@ void c_simulation_world::update_client_join_progress()
             elapsed = network_time_since(this->m_join_start_timestamp);
         } else if (view->m_synchronous_catchup_buffer_offset != -1) {
             if (view->m_synchronous_catchup_stage == _synchronous_catchup_client_decompressing_gamestate) {
-                long state = game_state_globals.catchup_state;
-                if (state != _join_progress_ready && state != _join_progress_complete) {
-                if (state == _join_progress_waiting) {
+                long status = game_state_globals.game_state_compressor.m_status;
+                if (status != _game_state_compressor_pending_gamestate_decompress && status != _game_state_compressor_decompressing_gamestate) {
+                if (status == _game_state_compressor_idle) {
                     view->synchronous_catchup_complete();
                     view->send_message(_network_message_synchronous_client_ready, 0, 0, false);
                 } else {
@@ -1830,8 +1830,8 @@ extern "C" void simulation_world_update_authority_handoff(c_simulation_world *wo
 void c_simulation_world::update_authority_handoff()
 {
     c_simulation_view *view = get_authority_view();
-    if (simulation_world_is_synchronous(this) && !game_state_globals.simulation_started) {
-        game_state_globals.simulation_start_pending = true;
+    if (simulation_world_is_synchronous(this) && !game_state_globals.game_state_compressor.m_locked) {
+        game_state_globals.game_state_compressor.m_lock_pending = true;
     } else if (view != 0 && view->get_channel() != 0 && !view->is_dead()) {
         if (m_watcher->get_session() != 0 && m_watcher->get_session()->current_local_state() == _network_session_state_peer_established) {
             if (view->get_view_establishment_mode() != _simulation_view_establishment_mode_connected

@@ -91,10 +91,7 @@ struct game_options {
     signed char dump_machine_index;
     bool dump_object_log;
     bool dump_random_seeds;
-    union {
-        bool playtest_mode;
-        bool survival_enabled;
-    };
+    bool playtest_mode;
     short game_playback;
     bool record_saved_film;
     long playback_start_tick;

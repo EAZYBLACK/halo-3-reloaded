@@ -592,7 +592,7 @@ bool act(s_action_message message)
     if (!unit)
         return false;
     action_request &request = message.request;
-    if (unit->unit.player_index != -1 || unit->object.object_type == _object_type_vehicle || !action_prepare(&request))
+    if (unit->unit.player_index != -1 || unit->object.type == _object_type_vehicle || !action_prepare(&request))
         return true;
     if (request.type == _action_custom_animation) {
         if (!tag_index_valid('jmad', request.custom_animation.animation_graph_index))
@@ -726,7 +726,7 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
     while (objects.next()) {
         const object_datum *o = objects.get_datum();
         if ((o->damage_flags & FLAG(_object_dead_bit)) || o->gamestate_index == -1) continue;
-        const bool is_unit = ((1ul << o->object_type) & _object_mask_unit) != 0;
+        const bool is_unit = ((1ul << o->type) & _object_mask_unit) != 0;
         const unit_datum *u = is_unit ? (const unit_datum *)o : 0;
         if (u && player_driven(u)) continue;
         const long entity = entity_from_gamestate(o->gamestate_index);
@@ -737,9 +737,9 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
         auto &history = peer.motion[slot];
         history.observe(entity, now, o->parent_object_index);
         if (o->parent_object_index != -1) continue; // the parent carries the passenger
-        const bool actor = u && o->object_type == _object_type_biped && u->unit.actor_index != -1;
+        const bool actor = u && o->type == _object_type_biped && u->unit.actor_index != -1;
         const bool overflow = actor && u->unit.simulation_actor_index == -1;
-        const bool carrier = u && o->object_type != _object_type_biped && o->first_child_object_index != -1;
+        const bool carrier = u && o->type != _object_type_biped && o->first_child_object_index != -1;
         const auto &v = o->translational_velocity;
         const bool moving = v.i*v.i + v.j*v.j + v.k*v.k > 0.01f;
         unsigned period = 30;
@@ -1155,7 +1155,7 @@ void simulation_campaign_state_send_action(long unit_index, const action_request
     if (!world || !world->is_authority())
         return;
     const unit_datum *unit = (const unit_datum *)object_try_and_get_and_verify_type(unit_index, object_type_mask(_hs_type_unit));
-    if (!unit || unit->unit.player_index != -1 || unit->object.object_type == _object_type_vehicle ||
+    if (!unit || unit->unit.player_index != -1 || unit->object.type == _object_type_vehicle ||
         unit->object.gamestate_index == -1)
         return;
     s_action_message message = {};
@@ -1180,7 +1180,7 @@ void simulation_campaign_state_send_action(long unit_index, const action_request
 
 void simulation_campaign_state_vehicle(const object_datum *object, long event)
 {
-    if (!port_diag_enabled() || object->object_type != _object_type_vehicle ||
+    if (!port_diag_enabled() || object->type != _object_type_vehicle ||
         object->gamestate_index == -1 || (!campaign_state_is_client() && !campaign_state_is_host())) return;
     const long entity = entity_from_gamestate(object->gamestate_index);
     if (entity != -1) PD_EVENT(PD_COOP, 17, entity, object->definition_index, event);
@@ -1222,12 +1222,12 @@ void simulation_campaign_state_position(const object_datum *object, float distan
     const unsigned long now = network_time_get();
     auto &sample = motion_sample(entity, now);
     const unsigned long gap = now - sample.received;
-    if (object->object_type == _object_type_vehicle)
+    if (object->type == _object_type_vehicle)
         PD_EVENT(PD_COOP, 16, entity, gap, pd_scaled(distance, 1000));
     if (sample.pending)
         PD_EVENT(PD_COOP, 10, entity, now - sample.requested, pd_scaled(distance, 1000));
     if (warp && distance >= 0.25f)
-        PD_EVENT(PD_COOP, 11, entity, object->object_type, pd_scaled(distance, 1000));
+        PD_EVENT(PD_COOP, 11, entity, object->type, pd_scaled(distance, 1000));
     if (gap >= 1000 && distance >= 0.1f)
         PD_EVENT(PD_COOP, 12, entity, gap, pd_scaled(distance, 1000));
     sample.received = now;
@@ -1275,7 +1275,7 @@ void simulation_campaign_state_apply_pose(unit_datum *unit)
     const long entity = entity_from_gamestate(unit->object.gamestate_index);
     if (entity == -1) return;
     check_motion(unit, entity);
-    if (unit->object.object_type != _object_type_biped || unit->object.parent_object_index != -1) return;
+    if (unit->object.type != _object_type_biped || unit->object.parent_object_index != -1) return;
     const auto &remote = g_campaign_state.remote[campaign_gameplay::entity_slot(entity)];
     if (!remote.valid || remote.pose.entity != entity || network_time_get() - remote.received > 1100) // a far unit's pose comes about once a second
         return;

@@ -47,7 +47,7 @@ struct s_voice_player_state {
         struct { long player_index; long peer_index; };
     };
     e_game_team team_index;
-    union { long user_index; long session_peer_index; };
+    long session_peer_index;
     e_controller_index controller_index;
     e_voice_processing_mode processing_mode;
     union { IXAudioVoice *voice; int voice_mask; };

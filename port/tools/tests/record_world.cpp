@@ -30,8 +30,8 @@ struct ref { long index; };
 struct block { long size,offset; };
 struct real_matrix4x3 { float data[12]; };
 struct object_datum {
-    long definition,component,flags;
-    block regions,nodes;
+    long definition_index,havok_component_index,flags;
+    block region_information,node_matrices;
     char region_data[36];
     real_matrix4x3 matrix;
 } obj;
@@ -130,8 +130,8 @@ int main() {
     model.physics_model_index=-1;
     assert(!physics_model_instance_new(&instance,1));
     model.physics_model_index=4;
-    obj.regions={36,offsetof(object_datum,region_data)};
-    obj.nodes={sizeof(real_matrix4x3),offsetof(object_datum,matrix)};
+    obj.region_information={36,offsetof(object_datum,region_data)};
+    obj.node_matrices={sizeof(real_matrix4x3),offsetof(object_datum,matrix)};
     obj.flags=1<<11;
     assert(physics_model_instance_new(&instance,1));
     assert(instance.region_permutation_indices==obj.region_data+16 && instance.matrices==&obj.matrix);

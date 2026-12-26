@@ -219,7 +219,7 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *walker_ph
         float cosine_signed = (float)cos((double)signed_angle);
         float sine_combined = (float)sin((double)combined_angle);
         float cosine_combined = (float)cos((double)combined_angle);
-        real_matrix3x3 rotation = global_identity4x3->rotation;
+        real_matrix3x3 rotation = global_identity4x3->matrix3x3;
         if (combined_angle != 0.0f) {
             rotate_vector_about_axis(&rotation.up, &rotation.left, sine_signed, cosine_signed);
             rotate_vector_about_axis(&rotation.forward, &rotation.left, sine_signed, cosine_signed);
@@ -242,14 +242,14 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *walker_ph
         const real_matrix4x3 *parent = bodies->rigid_body_b > bodies->rigid_body_a ? &bodies->bodies[0] : &bodies->bodies[1];
         const real_matrix4x3 *child = bodies->rigid_body_b > bodies->rigid_body_a ? &bodies->bodies[1] : &bodies->bodies[1];
         real_matrix3x3 temp;
-        matrix3x3_multiply(&parent->rotation, &child->rotation, &temp);
+        matrix3x3_multiply(&parent->matrix3x3, &child->matrix3x3, &temp);
         matrix3x3_multiply(&temp, &rotation, &rotation);
         component->keyframe_powered_chain_link(reference_a, &rotation);
     }
     if (reference_b.constraint_index != -1) {
         float sine_difference = (float)sin((double)angle_difference);
         float cosine_difference = (float)cos((double)angle_difference);
-        real_matrix3x3 rotation = global_identity4x3->rotation;
+        real_matrix3x3 rotation = global_identity4x3->matrix3x3;
         rotate_vector_about_axis(&rotation.forward, &rotation.up, sine_difference, cosine_difference);
         rotate_vector_about_axis(&rotation.left, &rotation.up, sine_difference, cosine_difference);
         s_physics_model_constraint_reference constraint_reference = component->get_physics_model_constraint_reference(reference_b.constraint_index);
@@ -263,7 +263,7 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *walker_ph
         const real_matrix4x3 *parent = bodies->rigid_body_b > bodies->rigid_body_a ? &bodies->bodies[0] : &bodies->bodies[1];
         const real_matrix4x3 *child = bodies->rigid_body_b > bodies->rigid_body_a ? &bodies->bodies[1] : &bodies->bodies[1];
         real_matrix3x3 temp;
-        matrix3x3_multiply(&parent->rotation, &child->rotation, &temp);
+        matrix3x3_multiply(&parent->matrix3x3, &child->matrix3x3, &temp);
         matrix3x3_multiply(&temp, &rotation, &rotation);
         component->keyframe_powered_chain_link(reference_b, &rotation);
     }
@@ -286,7 +286,7 @@ void c_walker_physics::keyframe_leg_group(const s_walker_physics_definition *wal
     if ((float)count > 0.0f)
         scale_point3d(&center, 1.0f / (float)count, &center);
     real_matrix4x3 matrix;
-    matrix.rotation = *rotation;
+    matrix.matrix3x3 = *rotation;
     matrix.position = center;
     matrix.scale = 1.0f;
     real_matrix4x3 inverse;

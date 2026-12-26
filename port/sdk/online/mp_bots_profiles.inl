@@ -192,7 +192,7 @@ static int bot_profile_measure_personas(const c_network_session_membership *memb
         bool used = false;
         for (long p = membership->get_first_player(); p != -1 && !used; p = membership->get_next_player(p)) {
             const s_network_session_player *pl = membership->get_player(p);
-            used = pl && wchar_eq_ci(pl->player_data.client.name, candidate);
+            used = pl && wchar_eq_ci(pl->player_data.client.desired_name, candidate);
         }
         if (!used && skip_met)
             used = bot_profile_met_too_often(membership, bot_profile_xuid(idx));

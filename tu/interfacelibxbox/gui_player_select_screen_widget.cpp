@@ -882,7 +882,7 @@ bool c_gui_player_select_screen_widget::try_and_get_render_data_emblem_info(c_gu
     {
         const c_game_results *results = user_interface_networking_get_final_game_results();
         const s_player_configuration *configuration = 0;
-        switch (bitmap_widget->name)
+        switch (bitmap_widget->m_name)
         {
         case _string_id_gui__killed_emblem:
             if (results && m_killed_most_player_index != -1)
@@ -932,7 +932,7 @@ bool parse_xml_target_player_rank(void *context, wchar_t *buffer, long buffer_le
     const s_player_configuration *configuration = self && self->m_target_player_configuration_valid ? &self->m_target_player_configuration : 0;
     c_static_wchar_string<1024> string;
     long rank = _experience_rank_none, grade = _experience_grade_one;
-    if (configuration) { rank = configuration->host.global_rank; grade = configuration->host.global_grade; }
+    if (configuration) { rank = configuration->host.rank; grade = configuration->host.grade; }
     if (user_interface_get_player_rank_string((e_experience_rank)rank, (e_experience_grade)grade, &string))
     {
         string.copy_to(buffer, buffer_length);
@@ -949,7 +949,7 @@ bool parse_xml_target_player_grade(void *context, wchar_t *buffer, long buffer_l
     const s_player_configuration *configuration = self && self->m_target_player_configuration_valid ? &self->m_target_player_configuration : 0;
     c_static_wchar_string<1024> string;
     long rank = _experience_rank_none, grade = _experience_grade_one;
-    if (configuration) { rank = configuration->host.global_rank; grade = configuration->host.global_grade; }
+    if (configuration) { rank = configuration->host.rank; grade = configuration->host.grade; }
     if (user_interface_get_player_grade_string((e_experience_rank)rank, (e_experience_grade)grade, false, true, &string))
     {
         string.copy_to(buffer, buffer_length);
@@ -1182,8 +1182,8 @@ extern "C" void gui_player_select_screen_widget_update_player_information(c_gui_
             c_gui_bitmap_widget *rank_bitmap =
                 (c_gui_bitmap_widget *)((c_gui_widget *)screen)->get_child_widget(_gui_bitmap, _string_id_gui__experience);
             if (rank_bitmap)
-                rank_bitmap->m_override_sprite_frame = gui_player_select_screen_widget_rank_element_handle(configuration->host.global_rank,
-                    configuration->host.global_grade);
+                rank_bitmap->m_override_sprite_frame = gui_player_select_screen_widget_rank_element_handle(configuration->host.rank,
+                    configuration->host.grade);
             c_static_wchar_string<1024> rank_name;
             bool has_rank_name;
             if (configuration->client.appearance.player_model_choice == _player_model_choice_elite)
@@ -1737,7 +1737,7 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
         if (!gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
         {
             c_gui_list_item_widget *child = !m_suppress_focus && m_current_focused_widget
-                && m_current_focused_widget->type == _gui_list_item ? static_cast<c_gui_list_item_widget *>(m_current_focused_widget) : 0;
+                && m_current_focused_widget->m_type == _gui_list_item ? static_cast<c_gui_list_item_widget *>(m_current_focused_widget) : 0;
             short element = (short)list_item_widget->get_element_handle();
             if (element >= 0 && element < 3)
                 network_squad_session_set_campaign_metagame_scoring(element);
@@ -2246,7 +2246,7 @@ void c_gui_player_select_screen_widget::update(unsigned long current_millisecond
         if (!gui_player_select_screen_widget_get_would_actions_be_available(controller_index, &m_current_player_id, &m_target_player_id, &m_target_player_configuration, false))
         {
             c_gui_list_item_widget *focused_widget = (c_gui_list_item_widget *)get_focused_widget();
-            c_gui_widget *focused_list = (focused_widget && focused_widget->type == _gui_list_item) ? gui_widget_get_parent_list((c_gui_widget *)focused_widget) : 0;
+            c_gui_widget *focused_list = (focused_widget && focused_widget->m_type == _gui_list_item) ? gui_widget_get_parent_list((c_gui_widget *)focused_widget) : 0;
             c_gui_widget *medals_list = get_child_widget(_gui_list, _string_id_gui__medals_list);
             if (medals_list && focused_list != medals_list)
             {

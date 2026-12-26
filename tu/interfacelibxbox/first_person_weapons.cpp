@@ -1063,7 +1063,7 @@ bool first_person_weapon_adjust_light(long object_index, long marker_name, real_
     }
     bool result = false;
     s_object_header *header = object_header_get(parent_index);
-    if (((1 << header->object_type) & _object_mask_unit) != 0)
+    if (((1 << header->type) & _object_mask_unit) != 0)
     {
         long player_index = ((unit_datum *)header->datum)->unit.player_index;
         long perspective = -1;
@@ -1093,8 +1093,8 @@ bool first_person_weapon_adjust_light(long object_index, long marker_name, real_
             if ((short)::first_person_weapon_get_markers_by_string_id(weapon->attachment[2], marker_name, &marker, 1) == 0)
                 continue;
             *position = marker.matrix.position;
-            *forward = marker.matrix.rotation.forward;
-            *vector2 = marker.matrix.rotation.up;
+            *forward = marker.matrix.matrix3x3.forward;
+            *vector2 = marker.matrix.matrix3x3.up;
             result = true;
             break;
         }
@@ -1360,7 +1360,7 @@ extern "C" void walker_physics_calculate_foot_matrix(const s_walker_physics_defi
         orientation.translation = leg->plant_constraint_position;
     real_matrix4x3 marker_matrix;
     // match: 0x5946e8: expanded inline (the image calls only the inner quaternion/product routines); the shared function stays out of line.
-    matrix3x3_rotation_from_quaternion(&marker_matrix.rotation, &orientation.rotation);
+    matrix3x3_rotation_from_quaternion(&marker_matrix.matrix3x3, &orientation.rotation);
     marker_matrix.position = orientation.translation;
     marker_matrix.scale = orientation.scale;
     matrix4x3_multiply(node_matrix, &marker_matrix, foot_matrix);
@@ -1499,7 +1499,7 @@ extern "C" void process_first_person_weapon_ik(long user_index, render_first_per
         primary->attachment[2] != -1 && primary->attachment[3] != _string_id_global__dual)
     {
         s_object_header *header = object_header_get(first_person->unit_index);
-        if (((1 << header->object_type >> (0)) & 1) != 0)
+        if (((1 << header->type >> (0)) & 1) != 0)
         {
             fpw_manager *animations = &primary->animation_manager;
             if (((const c_animation_manager *)animations)->valid())
@@ -1761,7 +1761,7 @@ static __forceinline void first_person_weapons_compute_view_offset_matrix(long u
     float tangent = tan(0.5f * observer->result.vertical_field_of_view);
     float yaw = atan(0.0f);
     float pitch = atan(tangent * observer->view_offset.j);
-    matrix3x3_from_angles(&view_matrix->rotation, -yaw, -pitch, 0.0f);
+    matrix3x3_from_angles(&view_matrix->matrix3x3, -yaw, -pitch, 0.0f);
     view_matrix->position = *global_origin3d;
     // PC: drop the viewmodel slightly in Z when Crosshair Position is Centered (0 deg pitch) so the gun and muzzle
     // markers stay dead-aligned with center without exposing unfinished left-arm geometry.
@@ -2366,7 +2366,7 @@ static __forceinline bool first_person_weapons_unit_slider_active(long unit_inde
     const s_object_header *header = object_header_get(unit_index);
     const unit_datum *unit = (const unit_datum *)header->datum;
     const c_animation_manager *manager = (const c_animation_manager *)((const char *)unit + unit->object.animation.offset);
-    const unsigned long &object_type = header->object_type;
+    const unsigned long &object_type = header->type;
     if (((type_bit << object_type) & _object_mask_biped) != 0)
         active = first_person_weapons_slider_active(manager);
     return active;

@@ -16,7 +16,7 @@ struct weapon_datum {
     struct { bool inventory_state; long inventory_unit_index; struct { long definition_index; } object; } item;
 } weapon;
 struct unit_datum {
-    struct { long damage_flags; struct { long type; long get_type() { return type; } } identifier; } object;
+    struct { long damage_flags; struct { long type; long get_type() { return type; } } object_identifier; } object;
     struct {
         long weapon_control_unit_index,motion_control_unit_index,player_index,actor_index;
         long current_weapon_indices[2],weapon_object_indices[4];
@@ -26,7 +26,7 @@ struct unit_datum {
 } owner, gunner;
 struct real_matrix4x3 { float dx; };
 struct object_datum { struct { long size,offset; } node_matrices; real_matrix4x3 nodes[1]; long gamestate_index,definition_index; } target, bullet;
-struct s_object_header { int object_type; void *datum; } headers[5];
+struct s_object_header { int type; void *datum; } headers[5];
 struct s_data_array { s_object_header *data; } storage{headers}, *object_header_data=&storage;
 struct Tag { weapon_definition *definition; } global_tag_instances[1]={{&definition}};
 struct game_options { int game_simulation,game_mode; };

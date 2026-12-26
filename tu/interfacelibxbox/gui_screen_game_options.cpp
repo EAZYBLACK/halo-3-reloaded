@@ -476,7 +476,7 @@ long c_game_options_category_datasource::get_current_item_count_internal(void)
 
 static __forceinline void gui_screen_game_options_copy_variant_name(wchar_t *destination, const c_game_variant *variant)
 {
-    const wchar_t *source = variant->name;
+    const wchar_t *source = variant->m_name;
     long index = 0;
     do
     {
@@ -775,7 +775,7 @@ void c_gui_screen_game_options::begin_save_as_current_edited_variant(e_controlle
     c_static_wchar_string<1024> description_text;
     descriptor.zero4 = 0;
     descriptor.zero12 = 0;
-    descriptor.name = (unsigned short *)m_edit_game_variant.name;
+    descriptor.name = (unsigned short *)m_edit_game_variant.m_name;
     short user_index = g_controller_globals.controller[controller_index].m_user_index;
     descriptor.handle = -1;
     descriptor.index = user_index;
@@ -785,7 +785,7 @@ void c_gui_screen_game_options::begin_save_as_current_edited_variant(e_controlle
     // second_string, which the <game_variant_name> parser then copies from (0xffffffff00000000).
     s_saved_game_file_text_parser_input descriptor_context = {};
     descriptor_context.user_index = descriptor.index;
-    descriptor_context.game_variant_name = m_edit_game_variant.name;
+    descriptor_context.game_variant_name = m_edit_game_variant.m_name;
     descriptor_context.difficulty = descriptor.handle;
     saved_game_files_register_text_parsers(&descriptor_context);
 #else
@@ -798,7 +798,7 @@ void c_gui_screen_game_options::begin_save_as_current_edited_variant(e_controlle
     saved_game_files_unregister_text_parsers();
     if (!found)
     {
-        const wchar_t *source = m_edit_game_variant.name;
+        const wchar_t *source = m_edit_game_variant.m_name;
         for (long index = 0; index <= 15; index++)
         {
             wchar_t character = *source;
@@ -1003,7 +1003,7 @@ void c_gui_screen_game_options::begin_save_current_edited_variant(e_controller_i
         if (stored != -1)
         {
             s_blffile_game_variant *blf = &m_variant_on_disk;
-            setup_game_variant_for_write(blf, m_edit_game_variant.name, variant, false);
+            setup_game_variant_for_write(blf, m_edit_game_variant.m_name, variant, false);
             long current = slot->value;
             __lwsync();
             c_synchronized_long *completion = &m_async_success;

@@ -35,7 +35,7 @@ typedef char posture_motor_state_active_offset[((unsigned long)&((posture_motor_
 void biped_posture_deactivate(long biped_index)
 {
     biped_datum *datum = (biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped);
-    posture_motor_state *block = (posture_motor_state *)((char *)datum + datum->unit.motor_offset);
+    posture_motor_state *block = (posture_motor_state *)((char *)datum + datum->unit.motor_state_offset);
     short flags = block->generic_flags;
     if ((flags & 4) == 0)
         return;
@@ -47,7 +47,7 @@ void biped_posture_deactivate(long biped_index)
 bool biped_posture_activate(long biped_index)
 {
     biped_datum *datum = (biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped);
-    posture_motor_state *block = (posture_motor_state *)((char *)datum + datum->unit.motor_offset);
+    posture_motor_state *block = (posture_motor_state *)((char *)datum + datum->unit.motor_state_offset);
     block->active = false;
     if (datum->biped.physics.m_mode != c_character_physics_component::_mode_posture) {
         block->generic_flags |= FLAG(_motor_generic_very_heavy_bit);
@@ -155,7 +155,7 @@ bool biped_posture_update(long object_index, struct s_animation_control_data *an
             {
                 control.state_desired = _string_id_global__idle;
                 control.mode_desired = _string_id_global__current;
-                short motor_offset = datum->unit.motor_offset;
+                short motor_offset = datum->unit.motor_state_offset;
                 control.state_is_urgent = false;
                 posture_motor_state *state = (posture_motor_state *)((char *)datum + motor_offset);
                 if ((output.flags & FLAG(s_character_physics_update_output_datum::_mode_failed_bit)) != 0)

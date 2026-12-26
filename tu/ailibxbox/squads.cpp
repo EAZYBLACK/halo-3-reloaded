@@ -263,7 +263,7 @@ bool squad_area_iterator_new(squad_area_iterator *iterator, short squad_index, s
         squad_datum *squad = DATUM_GET_ABSOLUTE(squad_data, squad_datum, squad_absolute_index);
         s_task *task;
         short follow_squad_index = ::squad_valid_task((squad_datum *)(const squad_datum *)squad) &&
-                (task = (s_task *)::squad_get_task(squad))->follow_mode == _task_follow_squad
+                (task = (s_task *)::squad_get_task(squad))->follow_type == _task_follow_squad
             ? task->follow_squad_index
             : NONE;
         iterator->area_index = NONE;
@@ -599,7 +599,7 @@ void squad_new(squad_definition *definition)
         scenario *scenario_data = global_scenario;
         for (short i = 0; i < definition->fire_team_count; i++) {
             s_new_location *location = &definition->fire_team_elements[i];
-            short character_index = location->character_index;
+            short character_index = location->character_palette_index;
             if (character_index < 0 || character_index >= scenario_data->ai_character_palette.count)
                 continue;
             s_tag_reference *reference = &((s_tag_reference *)scenario_data->ai_character_palette.address)[character_index];
@@ -876,7 +876,7 @@ bool starting_location_emitter_is_usable(short squad_index, short fire_team_inde
     zone *squad_group = &((zone *)global_scenario_get()->ai_squads.address)[(unsigned short)squad_index];
     if (fire_team_index >= 0 && fire_team_index < squad_group->fire_team_count) {
         squad *member = &squad_group->fire_team_elements[fire_team_index];
-        if (starting_location_index >= 0 && starting_location_index < member->count) {
+        if (starting_location_index >= 0 && starting_location_index < member->location_count) {
             location *start = &member->locations[starting_location_index];
             if (start->emitter_index != NONE) {
                 long emitter_object_index = emitter_index_get_runtime_object_index(start->emitter_index);
@@ -901,7 +901,7 @@ void mark_unusable_starting_locations(short squad_index, short fire_team_index, 
 {
     squads_mark_fire_team *team = squads_mark_team_get(squads_mark_squad_get(squad_index), fire_team_index);
     scenario *scenario = global_scenario;
-    for (short i = 0; i < team->count; i = (short)(i + 1)) {
+    for (short i = 0; i < team->location_count; i = (short)(i + 1)) {
         actor_starting_location_definition *location = &team->locations[i];
         bool unusable = false;
         if (location->difficulty_flags > 0 && ((1 << game_difficulty_level_get()) & location->difficulty_flags) == 0) {
@@ -1284,7 +1284,7 @@ short fire_team_pick_actor_starting_location(short squad_index, short fire_team_
     short available_count = 0;
     short used_count = 0;
     short result = -1;
-    for (short i = 0; i < team->count; i++) {
+    for (short i = 0; i < team->location_count; i++) {
         if (disallowed_locations->test(i))
             used_count++;
         else if (unused_locations->test(i)) {
@@ -1298,10 +1298,10 @@ short fire_team_pick_actor_starting_location(short squad_index, short fire_team_
                 highest_count++;
         }
     }
-    if (used_count == team->count)
+    if (used_count == team->location_count)
         result = -1;
-    else if (available_count == 0 && team->count > 0) {
-        unused_locations->set_range(team->count);
+    else if (available_count == 0 && team->location_count > 0) {
+        unused_locations->set_range(team->location_count);
         return fire_team_pick_actor_starting_location(squad_index, fire_team_index, unused_locations, disallowed_locations);
     } else if (highest_count != 0) {
         short pick;
@@ -1310,7 +1310,7 @@ short fire_team_pick_actor_starting_location(short squad_index, short fire_team_
         else
             pick = 0;
         short seen = 0;
-        for (short i = 0; i < team->count; i++) {
+        for (short i = 0; i < team->location_count; i++) {
             if (unused_locations->test(i) && !disallowed_locations->test(i)) {
                 actor_starting_location_definition *location = (actor_starting_location_definition *)&team->locations[i];
                 if (squads_fire_team_location_priority(location) == priority) {
@@ -1444,7 +1444,7 @@ void squad_detach_actor(long actor_index, bool died)
                 while (::squad_actor_iterator_next(&iterator)) {
                     short actor_rank = 0;
                     actor_datum *iterator_actor = &((actor_datum *)actor_data->data)[(unsigned short)iterator.index];
-                    character_general_properties *properties = character_definition_general_properties_get(iterator_actor->character_index);
+                    character_general_properties *properties = character_definition_general_properties_get(iterator_actor->character_definition_index);
                     if (properties)
                         actor_rank = properties->rank;
                     if (actor_rank > refresh_squad->highest_rank)
@@ -1739,7 +1739,7 @@ void ai_scripting_teleport_to_starting_location_if_outside_bsp(long ai_index)
             squad *zone_squads = zone_info->fire_team_elements;
             do {
                 short k = 0;
-                long seat_count = zone_squads[j].count;
+                long seat_count = zone_squads[j].location_count;
                 if (seat_count > 0) {
                     do {
                         pairs[total].fire_team_index = j;
@@ -1810,8 +1810,8 @@ void ai_scripting_teleport_to_starting_location_if_outside_bsp(long ai_index)
                     const c_ai_point3d *point = &spot->position;
                     s_object_header *header = &((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)];
                     object_datum *object = (object_datum *)header->datum;
-                    if ((unsigned short)point->attachment_index == 0xffff ||
-                        !ai_reference_frame_transform_point(point->attachment_index, &point->m_point, &scratch.point))
+                    if ((unsigned short)point->m_reference_frame == 0xffff ||
+                        !ai_reference_frame_transform_point(point->m_reference_frame, &point->m_point, &scratch.point))
                         scratch.point = point->m_point;
                     if (object->parent_object_index != -1)
                         object_detach(object_index);
@@ -1892,7 +1892,7 @@ static __forceinline long squads_load_root_object(long index)
   const vehicle_datum *object = (const vehicle_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(index)].datum;
   bool attached = ((object->object.flags >> _object_created_with_parent_bit) & 1) != 0;
   if(!attached) break;
-  index = object->object.parent;
+  index = object->object.parent_object_index;
  }
  return index;
 }
@@ -1904,7 +1904,7 @@ void squad_load_in_squad(long child_squad_index, long parent_squad_index)
     squad_datum *destination = &((squad_datum *)squad_data->data)[datum_index_to_absolute_index(parent_squad_index)];
     for (long vehicle_index = source->first_vehicle_index; vehicle_index != -1;) {
         vehicle_datum *vehicle = (vehicle_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(vehicle_index)].datum;
-        vehicle_definition *definition = (vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(vehicle->object.definition)].definition;
+        vehicle_definition *definition = (vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(vehicle->object.definition_index)].definition;
         for (long target = destination->first_vehicle_index; target != -1;) {
             long selected = -1;
             vehicle_datum *target_object = (vehicle_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(target)].datum;
@@ -1928,15 +1928,15 @@ void squad_load_in_squad(long child_squad_index, long parent_squad_index)
     actor_datum *actor;
     while ((actor = ::squad_actor_iterator_next(&iterator)) != 0) {
         vehicle_datum *unit = (vehicle_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(actor->unit_index)].datum;
-        if (unit->object.parent != -1) {
-            long parent = squads_load_root_object(unit->object.parent);
+        if (unit->object.parent_object_index != -1) {
+            long parent = squads_load_root_object(unit->object.parent_object_index);
             vehicle_datum *root = (vehicle_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(parent)].datum;
             if (root->object.type == _object_type_vehicle &&
                 datum_index_to_absolute_index(root->vehicle.squad_index) != datum_index_to_absolute_index(child_squad_index))
                 action_submit(actor->unit_index,
         _action_vehicle_exit_immediate);
         }
-        if (unit->object.parent == -1) {
+        if (unit->object.parent_object_index == -1) {
             for (long target = destination->first_vehicle_index; target != -1;) {
                 long selected = -1;
                 vehicle_datum *target_object = (vehicle_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(target)].datum;
@@ -2032,11 +2032,11 @@ void squad_update_status(long squad_index)
             }
         }
     }
-    if (::squad_valid_task(squad) && objective_get_task(squad->objective_index, squad->task_index)->follow_mode != _task_follow_none) {
+    if (::squad_valid_task(squad) && objective_get_task(squad->objective_index, squad->task_index)->follow_type != _task_follow_none) {
         s_tag_block *areas = 0;
         float distance = 1.0f;
         s_task *task = (s_task *)::squad_get_task(squad);
-        if (task->follow_mode == _task_follow_player) {
+        if (task->follow_type == _task_follow_player) {
             areas = &task->areas;
             distance = task->follow_radius;
         }
@@ -2394,7 +2394,7 @@ short fire_team_create(long squad_index, short fire_team_index, short scripted_s
                         if (location->flags & (1 << _actor_starting_location_vehicles_destroyed_when_no_driver_bit)) {
                             long root_index = squads_create_root_object(vehicle_index);
                             if (root_index != -1 && ((1 << ((s_object_header *)object_header_data->data)
-                                [datum_index_to_absolute_index(root_index)].object_type) & _object_mask_unit))
+                                [datum_index_to_absolute_index(root_index)].type) & _object_mask_unit))
                                 ((unit_datum *)object_get_and_verify_type(root_index, _object_mask_unit))->unit.ai_flags |= FLAG(_unit_ai_destroyed_when_no_driver_bit);
                             else
                                 vehicle->unit.ai_flags |= FLAG(_unit_ai_destroyed_when_no_driver_bit);

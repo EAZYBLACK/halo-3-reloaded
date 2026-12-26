@@ -99,7 +99,7 @@ void admission() {
         case 4: definition.barrel_count=0; break;
         case 5: seen.reference=109; break;
         case 6: seen.event.unit_inventory_index=4; break;
-        case 7: headers[1].object_type=5; break;
+        case 7: headers[1].type=5; break;
         }
         assert(!receive() && !seen.interrupts && !seen.dispatches && !PM_QUEUE_REJECTIONS);
         assert(shot_delivery::reason && !std::strcmp(shot_delivery::reason,reasons[i]));

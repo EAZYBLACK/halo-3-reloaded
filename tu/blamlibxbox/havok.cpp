@@ -1026,7 +1026,7 @@ void havok_object_set_velocities(long object_index, const real_vector3d *transla
     c_havok_component *component = havok_velocity_component_get(object->havok_component_index);
     if (!force_active && !havok_component_is_active(component))
         return;
-    if ((1 << object_header_get(object_index)->object_type) & _object_mask_vehicle) {
+    if ((1 << object_header_get(object_index)->type) & _object_mask_vehicle) {
         short rigid_body_index = havok_velocity_position_controlling_rigid_body_index(component);
         if (rigid_body_index != -1 &&
             !havok_velocity_rigid_body_is_fixed(component, rigid_body_index) &&
@@ -1243,7 +1243,7 @@ extern "C" long havok_cull_objects_filter_rigid_body(long havok_reclaim_memory_l
                         if (havok_reclaim_memory_level >= _havok_reclaim_memory_level_multiplayer_objects)
                             result = object_index;
                     } else {
-                        long type_mask = 1 << header->object_type;
+                        long type_mask = 1 << header->type;
                         if ((type_mask & _object_mask_unit) != 0) {
                             if (havok_reclaim_memory_level >= _havok_reclaim_memory_level_units && !object_is_or_contains_player(object_index))
                                 result = object_index;
@@ -1395,7 +1395,7 @@ extern "C" void havok_component_construct_postprocess(long object_index, bool co
         object->physics_flags |= FLAG(_object_has_havok_shape_phantoms_bit);
     else
         object->physics_flags &= ~FLAG(_object_has_havok_shape_phantoms_bit);
-    if (((1 << object_header_get(object_index)->object_type) & _object_mask_biped) != 0) {
+    if (((1 << object_header_get(object_index)->type) & _object_mask_biped) != 0) {
         c_motor_request request;
         request.setup_notify_physics_built();
         motor_system_submit(object_index, &request);
@@ -1418,7 +1418,7 @@ extern "C" bool havok_crate_needs_physics_update(long index)
     object_datum *object = object_get(index);
     if (object->gamestate_index != -1) {
         long component_index = object->havok_component_index;
-        if (component_index != -1 && object->object_type == _object_type_crate) {
+        if (component_index != -1 && object->type == _object_type_crate) {
             long datum_index = component_index & 0xffff;
             bool all_clear = true;
             c_havok_component *component = &((c_havok_component *)((s_data_array *)g_havok_component_data)->data)[datum_index];
@@ -1614,7 +1614,7 @@ extern "C" void havok_object_set_position(long object_index, bool rotation_only,
         infinite_inertia = 0;
     } else {
         infinite_inertia = (component->m_rigid_bodies.m_data[rigid_body_index].m_flags & FLAG(c_havok_component::c_rigid_body::_has_infinite_inertia_tensor_bit)) != 0 &&
-                           ((1 << header->object_type) & _object_mask_biped) != 0;
+                           ((1 << header->type) & _object_mask_biped) != 0;
     }
     if (infinite_inertia && rotation_only)
         return;
@@ -2223,7 +2223,7 @@ static __forceinline c_havok_contact_point *havok_impact_get_contact_point(const
     // Look up the contact point addressed by the iterator.
     return (c_havok_contact_point *)&((c_havok_component *)(((s_data_array *)g_havok_component_data)->data +
         DATUM_INDEX_TO_ABSOLUTE_INDEX(
-            ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(iterator.object_index)].datum->havok_component) * sizeof(c_havok_component)))
+            ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(iterator.object_index)].datum->havok_component_index) * sizeof(c_havok_component)))
         ->m_rigid_bodies.m_data[iterator.rigid_body_index].m_havok_contact_points[iterator.contact_point_index];
 }
 
@@ -2275,9 +2275,9 @@ void impacts_update(void)
         {
             c_impact *impact = iterator.get_datum();
             object_datum *object = object_get(impact->get_object_index_a());
-            if (object->havok_component != -1)
+            if (object->havok_component_index != -1)
             {
-                c_havok_component *component = havok_velocity_component_get(object->havok_component);
+                c_havok_component *component = havok_velocity_component_get(object->havok_component_index);
                 for (c_havok_contact_point_iterator contact_iterator(component->m_object_index, false); contact_iterator.valid(); contact_iterator.next())
                 {
                     c_havok_contact_point *contact_point = havok_impact_get_contact_point(contact_iterator);
@@ -2308,7 +2308,7 @@ void impacts_update(void)
             bool delete_impact = false;
             long impact_index = iterator.get_index();
             if (impact->m_reference_count != 0 &&
-                (havok_component_is_active(havok_velocity_component_get(object->havok_component)) || impact->type == c_impact::_type_water))
+                (havok_component_is_active(havok_velocity_component_get(object->havok_component_index)) || impact->type == c_impact::_type_water))
             {
                 impact->m_ticks_unreferenced = 0;
                 impact->update(impact_index);

@@ -590,7 +590,7 @@ bool map_variant_is_valid(const s_map_variant_validation *variant_view)
   if (variant->m_map_variant_version != 12)
     return false;
   if (variant->map_id != -1) {
-    if (!variant->built_in && game_in_startup_phase() && tls_game_globals()->options.game_mode != _game_mode_ui_shell) {
+    if (!variant->m_built_in && game_in_startup_phase() && tls_game_globals()->options.game_mode != _game_mode_ui_shell) {
       unsigned long checksum = crc_checksum_buffer(-1, g_cache_file_globals.header.signature, sizeof(g_cache_file_globals.header.signature));
       if ((long)checksum != (long)variant->m_original_map_signature_hash)
         valid = false;
@@ -2304,7 +2304,7 @@ void network_session_check_properties(c_network_session *session)
           player_index = membership->get_next_player(player_index))
       {
         s_network_session_player *player = &players[player_index];
-        if (player->player_data.client.name[0] == 0)
+        if (player->player_data.client.desired_name[0] == 0)
           network_session_interface_clear_player_name(&player->player_data.host);
         else if (player->player_data.host.name[0] != 0)
           unique_names[player_index] = player->player_data.host.name;
@@ -2313,13 +2313,13 @@ void network_session_check_properties(c_network_session *session)
           player_index = membership->get_next_player(player_index))
       {
         s_network_session_player *player = &players[player_index];
-        if (player->player_data.host.name[0] != 0 && wcscmp(player->player_data.client.name, player->player_data.host.name) != 0) {
+        if (player->player_data.host.name[0] != 0 && wcscmp(player->player_data.client.desired_name, player->player_data.host.name) != 0) {
           bool unique = true;
           if (!network_session_interface_xuid_is_valid((unsigned short)(player->player_data.client.xuid >> 48))) {
             for (long other_index = membership->get_first_player(); other_index != -1;
                 other_index = membership->get_next_player(other_index))
             {
-              if (unique_names[other_index] != 0 && wcscmp(player->player_data.client.name, unique_names[other_index]) == 0) {
+              if (unique_names[other_index] != 0 && wcscmp(player->player_data.client.desired_name, unique_names[other_index]) == 0) {
                 unique = false;
                 break;
               }
@@ -2327,7 +2327,7 @@ void network_session_check_properties(c_network_session *session)
           }
           if (unique) {
             network_session_interface_clear_player_name(&player->player_data.host);
-            network_session_interface_player_name_copy(player->player_data.host.name, player->player_data.client.name);
+            network_session_interface_player_name_copy(player->player_data.host.name, player->player_data.client.desired_name);
             changed = true;
           } else if (!network_is_random_player_name(player->player_data.host.name)) {
             network_get_unique_player_name(player->player_data.host.name, 16, 16, unique_names);
@@ -2340,13 +2340,13 @@ void network_session_check_properties(c_network_session *session)
           player_index = membership->get_next_player(player_index))
       {
         s_network_session_player *player = &players[player_index];
-        if (player->player_data.client.name[0] != 0 && player->player_data.host.name[0] == 0) {
+        if (player->player_data.client.desired_name[0] != 0 && player->player_data.host.name[0] == 0) {
           bool unique = true;
           if (!network_session_interface_xuid_is_valid((unsigned short)(player->player_data.client.xuid >> 48))) {
             for (long other_index = membership->get_first_player(); other_index != -1;
                 other_index = membership->get_next_player(other_index))
             {
-              if (unique_names[other_index] != 0 && wcscmp(player->player_data.client.name, unique_names[other_index]) == 0) {
+              if (unique_names[other_index] != 0 && wcscmp(player->player_data.client.desired_name, unique_names[other_index]) == 0) {
                 unique = false;
                 break;
               }
@@ -2354,7 +2354,7 @@ void network_session_check_properties(c_network_session *session)
           }
           if (unique) {
             network_session_interface_clear_player_name(&player->player_data.host);
-            network_session_interface_player_name_copy(player->player_data.host.name, player->player_data.client.name);
+            network_session_interface_player_name_copy(player->player_data.host.name, player->player_data.client.desired_name);
           } else {
             network_get_unique_player_name(player->player_data.host.name, 16, 16, unique_names);
           }
@@ -2864,7 +2864,7 @@ bool network_squad_session_build_status(s_network_squad_status_data *game_status
       long list_index = player ? user_interface_session_player_get_player_index(&player->player_identifier) : -1;
       long rating = list_index != -1 ? simulation_get_player_netdebug_filled_bar_count(list_index) : -1;
       game_status->game_details.players[player_count].identifier = player->player_identifier;
-      memcpy(&game_status->game_details.players[player_count].configuration_data, player->player_data.client.name,
+      memcpy(&game_status->game_details.players[player_count].configuration_data, player->player_data.client.desired_name,
         sizeof(game_status->game_details.players[player_count].configuration_data));
       if (rating != -1)
         game_status->game_details.connection_quality += (short)rating;

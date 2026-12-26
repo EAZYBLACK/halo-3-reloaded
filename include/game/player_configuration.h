@@ -113,10 +113,7 @@ struct s_player_configuration_from_client {
     union {
         unsigned char data[200];
         struct {
-            union {
-                wchar_t desired_name[16];
-                wchar_t name[16];
-            };
+            wchar_t desired_name[16];
             s_player_appearance appearance;
             unsigned __int64 xuid;
             bool is_silver_or_gold_live;
@@ -163,28 +160,15 @@ struct s_player_configuration_from_host {
     union {
         unsigned char data[72];
         struct {
-            union {
-                wchar_t name[16];
-                wchar_t player_name[16];
-            };
-            union {
-                long team_index;
-                long team;
-                long results_team_index;
-            };
+            wchar_t name[16];
+            long team_index;
             long assigned_team_index;
             union {
                 struct {
             bool global_stats_valid;
             long global_experience;
-            union {
-                long global_rank;
-                long rank;
-            };
-            union {
-                long global_grade;
-                long grade;
-            };
+            long rank;
+            long grade;
             union {
                 struct {
                     bool hopper_stats_valid;

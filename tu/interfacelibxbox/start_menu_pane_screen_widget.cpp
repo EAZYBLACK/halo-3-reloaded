@@ -126,7 +126,7 @@ bool c_start_menu_pane_screen_widget::controller_event_should_go_to_parent(const
         c_gui_widget *focused = get_focused_widget();
         if (parent && focused && focused->m_type == _gui_list_item && gui_widget_get_parent_list(focused)) {
             c_gui_widget *list = (c_gui_widget *)gui_widget_get_parent_list(focused);
-            if (list->name == _string_id_gui__sidebar || (unsigned long)(list->name - _string_id_gui__foreground_emblem) <= 1) {
+            if (list->m_name == _string_id_gui__sidebar || (unsigned long)(list->m_name - _string_id_gui__foreground_emblem) <= 1) {
                 bool handle = false;
                 long event = message->m_event_type;
                 long component = message->m_component;

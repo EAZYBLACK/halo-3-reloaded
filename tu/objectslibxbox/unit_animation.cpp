@@ -1094,7 +1094,7 @@ void unit_animation_update_mixing_board(long unit_index)
                 float j = object->unit.looking_vector.j;
                 unit_animation_rotate_components(&matrix, i, j, k, &local);
                 euler_angles2d_from_vector3d(&look_angles, &local);
-                if ((object->object.object_type == _object_type_biped && unit_animation_update_channel_valid(aim0)) || unit_animation_update_channel_valid(aim1)) {
+                if ((object->object.type == _object_type_biped && unit_animation_update_channel_valid(aim0)) || unit_animation_update_channel_valid(aim1)) {
                     look_angles.yaw = PIN(look_angles.yaw, state->aim_bounds[0]-margin, state->aim_bounds[1]+margin);
                     look_angles.pitch = PIN(look_angles.pitch, state->aim_bounds[2]-margin, state->aim_bounds[3]+margin);
                 }

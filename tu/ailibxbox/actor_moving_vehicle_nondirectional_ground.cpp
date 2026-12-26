@@ -92,7 +92,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
         actor->hovering_turn.last_yaw_angle = actor->hovering_turn.current_yaw_angle;
         actor->hovering_turn.last_throttle_scale = old_speed;
     }
-    if (object->object.object_type == _object_type_vehicle && object->vehicle.airborne_ticks != 0)
+    if (object->object.type == _object_type_vehicle && object->vehicle.airborne_ticks != 0)
     {
         desired_flag12 = true;
         actor->flags = flags & ~FLAG(_actor_control_moving_bit);

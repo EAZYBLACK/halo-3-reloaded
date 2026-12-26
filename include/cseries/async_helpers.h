@@ -88,19 +88,30 @@ struct s_work_item_transfer_upload_task {
     long request_buffer_size;
 };
 
-struct s_online_file_decompression_task {
+struct s_work_item_transfer_decompress_task {
+    // values of s_work_item_transfer_decompress_task::task_state
+    enum
+    {
+        _task_state_starting = 0,
+        _task_state_preparing_for_write,
+        _task_state_opening_content_item,
+        _task_state_next_chunk,
+        _task_state_decompressing_chunk,
+        _task_state_end_of_file
+    };
+
     s_work_item_transfer_task transfer;
-    union { long bytes_read; long state; };
-    union { long bytes_written; unsigned long source_size; };
-    union { long bytes_decompressed; unsigned long expected_size; };
-    union { long source_handle; long chunk_size; };
-    union { long destination_handle; long chunk_position; };
-    union { long decompressor; unsigned long output_position; };
-    void *buffer;
-    long buffer_size;
-    s_queued_work_item *work_item;
+    long task_state;
+    unsigned long compressed_size;
+    unsigned long uncompressed_size;
+    long current_chunk_source_size;
+    long current_chunk_source_start_offset;
+    long current_chunk_destination_start_offset;
+    char *decompression_scratch_buffer;
+    long decompression_scratch_buffer_size;
+    s_queued_work_item *transfer_work_item;
     s_blam_zlib_memory *zlib_memory;
-    z_stream_s *stream;
+    z_stream_s *zlib_stream;
 };
 
 struct s_enumerate_queued_files_for_display_task {
@@ -231,7 +242,7 @@ struct s_async_task
         s_work_item_transfer_upload_task upload_file;
         s_work_item_transfer_compress_task compress_file;
         s_work_item_transfer_download_task download_file;
-        s_online_file_decompression_task decompress_file;
+        s_work_item_transfer_decompress_task decompress_file;
         s_enumerate_queued_files_for_display_task enumerate_transfers;
         struct { char filename[17]; long priority; } bump_transfer_priority;
         struct { char filename[17]; } delete_transfer_files;

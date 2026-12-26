@@ -14,11 +14,11 @@ void reset(int rate=30) {
     for (int i=0;i<12;++i) {
         auto &o=scene.objects[i];
         scene.headers[i]={&o,0};
-        o.parent=o.parent_node_index=o.first_child_object_index=o.next_object_index=NONE;
+        o.parent_object_index=o.parent_node_index=o.first_child_object_index=o.next_object_index=NONE;
         o.weapon_index=o.object_index=o.targeting_data.object_index=NONE;
         o.gamestate_index=100+i;
         o.definition_index=11;
-        o.unit.player_index=o.havok_component_index=o.component_index=NONE;
+        o.unit.player_index=o.havok_component_index=NONE;
         o.node_matrices_offset=offsetof(object_datum,nodes);
         for (auto &node : o.nodes) node=*global_identity4x3;
         o.forward={1,0,0};
@@ -39,7 +39,7 @@ void reset(int rate=30) {
     def.stationary_impact_effect=def.object_impact_effect=def.detonation_timer_started=def.flyby_sound={NONE};
     def.detonation_sound=def.airborne_detonation_effect=def.ground_detonation_effect=def.super_detonation_effect={NONE};
     p.definition_index=10;
-    p.object_type=scene.headers[round_id].object_type=_object_type_projectile;
+    p.type=scene.headers[round_id].type=_object_type_projectile;
     mapping={};
     p.damage_owner={shooter,7,1};
     p.location={9};
@@ -129,7 +129,7 @@ void check_flight() {
         reset(hz);
         scene.multiplier=.5f;
         p.translational_velocity={5,2,0};
-        scene.objects[shooter].parent=other;
+        scene.objects[shooter].parent_object_index=other;
         spawn(NONE);
         assert(p.ignore_object_index==other && p.translational_velocity.i==155 && p.translational_velocity.j==2);
     }
@@ -258,8 +258,8 @@ void check_penetration() {
     assert(near_value(p.relative_position.x,2));
     reset();
     response.default_response=2;
-    scene.objects[5].parent=target;
-    scene.objects[6].parent=target;
+    scene.objects[5].parent_object_index=target;
+    scene.objects[6].parent_object_index=target;
     patch(1,5);
     patch(2,6);
     patch(3,other);
@@ -453,7 +453,7 @@ void check_responses() {
         assert(scene.areas==(type==0));
         assert(scene.deletes==(type==0 || type==1 || type==6));
         assert(scene.attaches==(type==3));
-        if (type==3) assert(p.parent==target && p.flags.test(_projectile_attached_bit));
+        if (type==3) assert(p.parent_object_index==target && p.flags.test(_projectile_attached_bit));
         if (type==4 || type==5) {
             assert(near_value(p.relative_position.x,-2) && p.translational_velocity.i==-300);
             assert(p.damage_scale==(type==5 ? 0 : 1));
@@ -501,7 +501,7 @@ void check_responses() {
         reset();
         game.options.game_mode=1;
         game.options.campaign_difficulty=difficulty;
-        scene.headers[target].object_type=type;
+        scene.headers[target].type=type;
         scene.objects[target].unit.player_index=5;
         response.possible_response_flags=mask;
         response.possible_response=2;
@@ -555,7 +555,7 @@ void check_responses() {
     }
     reset();
     game.options.game_simulation=5;
-    scene.objects[5].parent=target;
+    scene.objects[5].parent_object_index=target;
     scene.objects[5].parent_node_index=8;
     scene.objects[5].gamestate_index=NONE;
     response.default_response=2;
@@ -639,7 +639,7 @@ void check_timers() {
         p.flags.set(_projectile_boarding_bit,attached);
         patch(4,target);
         launch();
-        assert(scene.attaches==1 && scene.hits==1 && !scene.areas && p.parent==target);
+        assert(scene.attaches==1 && scene.hits==1 && !scene.areas && p.parent_object_index==target);
         assert(p.detonation_timer_delta==(attached ? 1.f : .5f));
         advance();
         if (!attached) advance();
@@ -654,7 +654,7 @@ void check_timers() {
     patch(4,target);
     launch();
     assert(projectile_handle_parent_destroyed(round_id));
-    assert(p.parent==NONE && !p.flags.test(_projectile_attached_bit));
+    assert(p.parent_object_index==NONE && !p.flags.test(_projectile_attached_bit));
     advance();
     assert(scene.deletes==1);
 }
@@ -680,7 +680,7 @@ void check_combine() {
             auto &child=scene.objects[5+i];
             child.definition_index=p.definition_index;
             child.damage_owner=p.damage_owner;
-            child.parent=target;
+            child.parent_object_index=target;
             child.relative_position={float(2+2*i),0,0};
             scene.objects[i==1 ? round_id : 4+i].next_object_index=5+i;
         }
@@ -705,7 +705,7 @@ void check_combine() {
     scene.objects[target].first_child_object_index=other;
     scene.objects[other].first_child_object_index=round_id;
     assert(projectile_count_attached_to_object_for_supercombine(target,10,nullptr,nullptr)==0);
-    scene.objects[other].object_type=1;
+    scene.objects[other].type=1;
     assert(projectile_count_attached_to_object_for_supercombine(target,10,nullptr,nullptr)==1);
     p.flags.set(_projectile_already_super_exploded_bit,true);
     assert(projectile_count_attached_to_object_for_supercombine(target,10,nullptr,nullptr)==0);

@@ -224,7 +224,7 @@ bool prop_ref_infectable(long prop_ref_index)
         if (prop_ref->type == _prop_type_friend_body || prop_ref->type == _prop_type_enemy_body) {
             object_datum *object = datum_get<object_header_datum>(tls_object_header_data(), prop_ref->object_index)->datum;
             unsigned char flag = (object->damage_flags >> _object_dead_bit) & 1;
-            if (flag && object->object_type == _object_type_biped
+            if (flag && object->type == _object_type_biped
                 && ((biped_definition *)tag_get('bipd', object->definition_index))->reanimation_character.index != -1) {
                 unsigned char bits = object->inhibited_flags;
                 if ((bits & 1) == 0 || (bits & 2) == 0)

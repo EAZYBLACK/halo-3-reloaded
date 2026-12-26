@@ -10,7 +10,7 @@ struct real_vector3d { float i, j, k; };
 struct real_matrix4x3 { real_point3d position; };
 struct unit_datum {
     struct {
-        long object_type = 0, parent_object_index = -1, definition_index = 0, havok_component_index = 0;
+        long type = 0, parent_object_index = -1, definition_index = 0, havok_component_index = 0;
     } object;
     struct { long last_in_phantom_volume_time = -1; bool special_death_type = false; } unit;
 };
@@ -34,7 +34,7 @@ static struct {
 static bool predicted, linked, blocked, dead;
 static unit_datum *simulation_game_internal_object_datum(long) { return &actor; }
 static unit_datum *object_get_and_verify_type(long, int) { return &actor; }
-static long object_get_type(long) { return actor.object.object_type; }
+static long object_get_type(long) { return actor.object.type; }
 static void object_get_origin(long, real_point3d *p) { *p = {}; }
 static void object_get_orientation(long, real_vector3d *, real_vector3d *) {}
 static bool object_is_dead_or_dying_biped(long) { return dead; }
@@ -101,7 +101,7 @@ int main()
     assert(decide(local, 3.751f) == position);
     actor.unit.last_in_phantom_volume_time = 30;
     assert(decide(local, 1.501f) == position);
-    actor.object.object_type = 1;
+    actor.object.type = 1;
     assert(decide(local, 9.01f) == warp);
     actor.object.parent_object_index = 1;
     assert(decide(local, 20) == none);

@@ -553,7 +553,7 @@ bool simulation_query_predictive_control(long object_index, long control_type, l
     if (simulation_game_action_is_distributed_inline())
     {
         unit_datum *object = (unit_datum *)object_get_and_verify_type(object_index, ~0ul);
-        if ((1 << object->object.identifier.get_type()) & _object_mask_unit)
+        if ((1 << object->object.object_identifier.get_type()) & _object_mask_unit)
         {
             unit_datum *unit = object;
             player_index = unit->unit.player_index;
@@ -576,7 +576,7 @@ bool simulation_query_predictive_control(long object_index, long control_type, l
                 break;
             }
         }
-        else if (((1 << object->object.identifier.get_type()) & _object_mask_item) && control_type == _simulation_query_control_weapon && object->unit.actor_index != -1)
+        else if (((1 << object->object.object_identifier.get_type()) & _object_mask_item) && control_type == _simulation_query_control_weapon && object->unit.actor_index != -1)
         {
             unit_datum *controller = (unit_datum *)object_get_and_verify_type(object->unit.actor_index, _object_mask_unit);
             player_index = controller->unit.player_index;
@@ -1076,7 +1076,7 @@ void simulation_action_projectile_attached(
             if (parent_object_index != -1)
             {
                 object_datum *parent = (object_datum *)headers[(unsigned short)parent_object_index].datum;
-                if (parent->gamestate_index == -1 && parent->parent_object_index != -1 && headers[(unsigned short)parent->parent_object_index].object_type == _object_type_biped)
+                if (parent->gamestate_index == -1 && parent->parent_object_index != -1 && headers[(unsigned short)parent->parent_object_index].type == _object_type_biped)
                 {
                     parent_object_index = parent->parent_object_index;
                     parent_node_index = parent->parent_node_index;
@@ -1172,7 +1172,7 @@ void simulation_action_damage_aftermath(long object_index, const s_damage_afterm
             (_object_definition *)global_tag_instances[datum_index_to_absolute_index(object->object.definition_index)].definition;
         s_damage_effect_definition *damage_definition = (s_damage_effect_definition *)global_tag_instances[
             datum_index_to_absolute_index(result_data->damage_definition_index)].definition;
-        long object_type = ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type;
+        long object_type = ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type;
         long owner_player_index = -1;
         bool send_event = false;
         if (((1 << _object_type_biped) | (1 << _object_type_vehicle) | (1 << _object_type_giant)) & (1 << object_type))
@@ -1440,7 +1440,7 @@ extern "C" unsigned char simulation_object_get_interpolation_data(long object_in
     if (active)
     {
         s_object_header *header = &((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)];
-        if (header->object_type == _object_type_biped)
+        if (header->type == _object_type_biped)
         {
             biped_datum *object = (biped_datum *)header->datum;
             if (object->object.gamestate_index != -1 && object->biped.simulation_interpolation_storage.size > 0)
@@ -1492,7 +1492,7 @@ extern "C" void simulation_object_set_interpolation_data(long object_index,
     const s_simulation_object_interpolation_data *interpolation_data)
 {
     if (simulation_game_action_is_distributed_inline() &&
-        ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type == _object_type_biped)
+        ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type == _object_type_biped)
     {
         biped_datum *object = (biped_datum *)object_get_and_verify_type(object_index, _object_mask_biped);
         if (object->object.gamestate_index != -1 && object->biped.simulation_interpolation_storage.size > 0)
@@ -2086,7 +2086,7 @@ static __forceinline bool simulation_game_action_fire_is_predicted(const game_gl
 static __forceinline e_simulation_node_space_encoding_type simulation_game_action_fire_node_space(const s_data_array *headers,
     long object_index)
 {
-    switch (((s_object_header *)headers->data)[datum_index_to_absolute_index(object_index)].object_type)
+    switch (((s_object_header *)headers->data)[datum_index_to_absolute_index(object_index)].type)
     {
     case _object_type_biped:
         return _simulation_node_space_encoding_biped;
@@ -2133,7 +2133,7 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
                 references[0] = weapon_index;
             }
             long event_object_index = references[0];
-            if (objects[datum_index_to_absolute_index(event_object_index)].object_type == _object_type_vehicle)
+            if (objects[datum_index_to_absolute_index(event_object_index)].type == _object_type_vehicle)
             {
                 unit_datum *vehicle = (unit_datum *)objects[datum_index_to_absolute_index(event_object_index)].datum;
                 long primary_control_index = vehicle->unit.weapon_control_unit_index;
@@ -2252,7 +2252,7 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
 
 static __forceinline long simulation_get_node_space_encoding_type(long object_index)
 {
-    switch (((s_object_header *)object_header_data->data)[(unsigned short)object_index].object_type)
+    switch (((s_object_header *)object_header_data->data)[(unsigned short)object_index].type)
     {
     case _object_type_biped:
         return _simulation_node_space_encoding_biped;

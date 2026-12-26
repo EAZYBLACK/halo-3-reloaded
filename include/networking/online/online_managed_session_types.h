@@ -23,8 +23,8 @@ struct s_online_managed_session
     long session_class;
     long secure_key_platform;
     union { unsigned long flags; c_online_managed_session_flags managed_flags; };
-    union { unsigned short primary_flags; unsigned short current_operation_flags; c_online_managed_session_operation_flags current_operation_bits; };
-    union { unsigned short secondary_flags; unsigned short pending_operation_flags; c_online_managed_session_operation_flags pending_operation_bits; };
+    union { unsigned short current_operation_flags; c_online_managed_session_operation_flags current_operation_bits; };
+    union { unsigned short pending_operation_flags; c_online_managed_session_operation_flags pending_operation_bits; };
     c_managed_session_overlapped_task overlapped_task;
     unsigned long time_of_last_failure;
     bool not_connected_to_live;

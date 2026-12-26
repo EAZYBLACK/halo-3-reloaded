@@ -379,7 +379,7 @@ extern "C" void muffin_kill_muffin(s_muffin *piece, s_muffin_datum *muffin,
             if ((piece->flags & FLAG(s_muffin::_muffin_matrices_valid_bit)) != 0)
             {
                 effect_new_from_point_vector(piece_definition->death_effect.index, &piece->fixed_world_to_muffin_matrices[0].position,
-                    &piece->fixed_world_to_muffin_matrices[0].rotation.forward, &piece->fixed_world_to_muffin_matrices[0].rotation.forward, _match_all_markers, _effect_not_deterministic, 0, 0);
+                    &piece->fixed_world_to_muffin_matrices[0].matrix3x3.forward, &piece->fixed_world_to_muffin_matrices[0].matrix3x3.forward, _match_all_markers, _effect_not_deterministic, 0, 0);
             }
         }
     }

@@ -41,7 +41,7 @@ static const float actor_type_guardian_default_proximity(2.0f);
 bool guardian_check_surge_timer(long actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-  int property_handle = actor->character_index;
+  int property_handle = actor->character_definition_index;
   character_guardian_properties *property = 0;
 
   while (property_handle != -1) {
@@ -88,7 +88,7 @@ short guardian_proximity_surge_get_impulse(long actor_index, c_behavior_state *n
   int prop_index = actor->target_prop_index;
   if (prop_index != -1 && guardian_check_surge_timer(actor_index) && !guardian_is_surging(actor_index)) {
     prop_ref_datum *prop = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_index);
-    character_guardian_properties *properties = actor_type_guardian_proximity_properties_get(actor->character_index);
+    character_guardian_properties *properties = actor_type_guardian_proximity_properties_get(actor->character_definition_index);
     float proximity = properties && properties->proximity_surge_distance > 0.0f ? properties->proximity_surge_distance : actor_type_guardian_default_proximity;
     if (prop->distance < proximity && prop->line_of_sight >= _ai_line_of_sight_from_cover)
       result = _surge_behavior;
@@ -162,7 +162,7 @@ bool behavior_surge_activate(long actor_index, c_behavior_state *data)
 {
   bool result = false;
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-  character_guardian_properties *properties = character_definition_guardian_properties_get(actor->character_index);
+  character_guardian_properties *properties = character_definition_guardian_properties_get(actor->character_definition_index);
   action_request request;
   memset(&request, 0, sizeof(request));
   request.surge.phase_destination_valid = 0;
@@ -204,7 +204,7 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
   if (a->pathfinding_timeslice && !state->finished) {
     float self_radius = 5.0f;
     float target_radius = 3.0f;
-    character_guardian_properties *properties = character_definition_guardian_properties_get(a->character_index);
+    character_guardian_properties *properties = character_definition_guardian_properties_get(a->character_definition_index);
     if (properties) {
       if (properties->current_pos_dist > 0.0f)
         self_radius = properties->current_pos_dist;

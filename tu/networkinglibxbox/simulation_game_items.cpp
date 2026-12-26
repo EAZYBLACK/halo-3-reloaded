@@ -245,7 +245,7 @@ unsigned long c_simulation_item_entity_definition::handle_object_update(long ite
     }
     if ((update_mask & FLAG(_simulation_item_equipment_deployed_bit)) != 0) {
         is_special = 0;
-        if (((1 << object->object_type) & _object_mask_equipment) != 0) {
+        if (((1 << object->type) & _object_mask_equipment) != 0) {
             if ((unsigned short)object_get(item_index)->animation.offset != 0xffff)
                 is_special = ((c_animation_manager *)((char *)object + object->animation.offset))->get_state_name() - _string_id_global__deploy == 0;
         }
@@ -256,7 +256,7 @@ unsigned long c_simulation_item_entity_definition::handle_object_update(long ite
     }
     if ((update_mask & FLAG(_simulation_item_equipment_activated_bit)) != 0) {
         is_active = 0;
-        if (((1 << object->object_type) & _object_mask_equipment) != 0) {
+        if (((1 << object->type) & _object_mask_equipment) != 0) {
             active_fraction = equipment_active_fraction(item_index);
             active = active_fraction > 0.0f ? 1 : 0;
             is_active = active;
@@ -268,7 +268,7 @@ unsigned long c_simulation_item_entity_definition::handle_object_update(long ite
     }
     if ((update_mask & FLAG(_simulation_item_equipment_creator_bit)) != 0) {
         inventory_index = -1;
-        if (((1 << object->object_type) & _object_mask_equipment) != 0) {
+        if (((1 << object->type) & _object_mask_equipment) != 0) {
             equipment_index = ((equipment_datum *)object)->creator_damage_owner.damage_owner_player_index;
             if (equipment_index != -1)
                 inventory_index = (short)equipment_index;
@@ -293,7 +293,7 @@ void c_simulation_item_entity_definition::apply_object_update(long item_index, u
     if ((update_mask & FLAG(_simulation_item_update_at_rest_bit)) != 0)
         object_set_at_rest(item_index, state->at_rest);
     s_object_header *header = object_header_get(item_index);
-    if (((1 << header->object_type) & _object_mask_equipment) != 0) {
+    if (((1 << header->type) & _object_mask_equipment) != 0) {
         object = (object_datum *)header->datum;
         if ((update_mask & FLAG(_simulation_item_equipment_deployed_bit)) != 0 && state->equipment_deployed) {
             unsigned short manager_offset = (unsigned short)header->datum->animation.offset;

@@ -114,7 +114,7 @@ int main() {
         scene.objects[shooter].unit.player_index=1;
         scene.objects[shooter].unit.team_index=1;
         def.initial_velocity=speed;
-        def.reporting_type=def.damage_reporting_type=11;
+        def.damage_reporting_type=11;
         def.targeting_flags=32;
         p.damage_owner={shooter,1,1};
         p.forward={x,y,0};

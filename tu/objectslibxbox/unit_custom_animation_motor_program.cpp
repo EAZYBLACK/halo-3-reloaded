@@ -74,7 +74,7 @@ static __forceinline bool unit_custom_animation_motor_program_mover_set_motor_pr
  return result;
 }
 
-static __forceinline unsigned char unit_custom_animation_object_type_get(long index) {return object_header_get(index)->object_type;}
+static __forceinline unsigned char unit_custom_animation_object_type_get(long index) {return object_header_get(index)->type;}
 
 // @address 0x3a6e80 ?unit_custom_animation_play_animation_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 e_motor_result unit_custom_animation_play_animation_submit(long unit_index, const c_motor_request *request)
@@ -277,7 +277,7 @@ e_motor_program unit_custom_animation_move(long unit_index, c_motor_request *new
  e_motor_program program = _motor_program_none;
  unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
  c_unit_custom_animation_state *state = (c_unit_custom_animation_state *)object_header_block_get(object_get(unit_index), &datum->unit.motor_state);
- if (datum->object.object_type == _object_type_biped) {
+ if (datum->object.type == _object_type_biped) {
   s_character_physics_move_output_datum output;
   motor_system_biped_move(unit_index, false, false, false, false, &output);
  }
@@ -416,7 +416,7 @@ void unit_custom_animation_deactivate(long unit_index)
         custom_animation->flags &= ~(FLAG(_unit_animation_custom_bit) | FLAG(_unit_animation_reattach_after_custom_animation_bit));
         custom_animation->custom_animation_object_index = -1;
         object_set_always_active(unit_index, false);
-        bool frozen = datum->object.object_type == _object_type_biped && motor->animate_to_death != 0;
+        bool frozen = datum->object.type == _object_type_biped && motor->animate_to_death != 0;
         if (frozen)
             object_freeze_node_orientations(unit_index, true);
         unit_custom_animation_restore_graph(unit_index);
@@ -447,7 +447,7 @@ void unit_custom_animation_deactivate(long unit_index)
             mode = motor_animation_test_mode_and_impulse(unit_index, _string_id_global__patrol, weapon_class, weapon_type, _string_id_global__idle) ? _string_id_global__patrol : _string_id_global__combat;
         }
         animation->m_flags &= ~FLAG(_animation_manager_pause_animation);
-        if (datum->object.object_type == _object_type_biped && ((biped_datum *)datum)->biped.physics.m_mode == c_character_physics_component::_mode_posture)
+        if (datum->object.type == _object_type_biped && ((biped_datum *)datum)->biped.physics.m_mode == c_character_physics_component::_mode_posture)
         {
             motor_animation_posture_exit_end(unit_index, mode, weapon_class, weapon_type, state);
         }
@@ -527,7 +527,7 @@ void unit_custom_animation_deactivate(long unit_index)
                     object_reconnect_to_physics(unit_index);
                 }
             }
-            if (datum->object.object_type == _object_type_giant)
+            if (datum->object.type == _object_type_giant)
                 giant_handle_motor_update(unit_index, false);
         }
         if (datum->unit.current_weapon_indices[_unit_weapon_set_secondary] != -1)

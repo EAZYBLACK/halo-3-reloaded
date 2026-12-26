@@ -86,7 +86,7 @@ void c_dead_camera::set_target(long target)
 	long dead_unit_index = this->m_target_object_index;
 	if (dead_unit_index != -1 && tls_game_globals()->options.game_mode == _game_mode_multiplayer)
 	{
-		if (((1 << object_header_get(dead_unit_index)->object_type) & _object_mask_unit) != 0)
+		if (((1 << object_header_get(dead_unit_index)->type) & _object_mask_unit) != 0)
 		{
 			const unit_datum *unit = (const unit_datum *)object_get(dead_unit_index);
 			long best = 0;
@@ -114,7 +114,7 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 	if (this->m_target_object_index != -1)
 	{
 		const s_object_header *header = object_header_get(this->m_target_object_index);
-		if (header->object_type == _object_type_biped)
+		if (header->type == _object_type_biped)
 		{
 			if (!this->m_unit_fell_to_death
 				&& flag_test(OBJECT_GET(this->m_target_object_index, biped_datum, _object_mask_biped)->biped.flags, (int)_biped_falling_to_his_death_bit))

@@ -23,7 +23,7 @@ void shoot(int hz,int id,float x,float y,float z,bool client) {
     scene.predicted=client;
     scene.objects[shooter].unit.player_index=1;
     def.initial_velocity=180;
-    def.reporting_type=def.damage_reporting_type=11;
+    def.damage_reporting_type=11;
     def.targeting_flags=32;
     p.forward={x,y,z};
     p.damage_owner={shooter,1,1};

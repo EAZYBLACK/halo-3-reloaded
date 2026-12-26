@@ -200,7 +200,7 @@ bool c_oddball_engine::allow_weapon_pickup(long player_index, long weapon_index)
 namespace {
 static __forceinline unsigned char oddball_object_get_type(long object_index)
 {
-    return object_header_get(object_index)->object_type;
+    return object_header_get(object_index)->type;
 }
 static __forceinline float oddball_game_ticks_to_seconds(float ticks)
 {

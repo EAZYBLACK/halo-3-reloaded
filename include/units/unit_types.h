@@ -132,10 +132,7 @@ struct _unit_datum {
         object_header_block_reference motor_state;
         struct {
             short motor_state_size;
-            union {
-                short motor_offset;
-                short motor_state_offset;
-            };
+            short motor_state_offset;
         };
     };
     union {
@@ -159,7 +156,7 @@ struct _unit_datum {
     long game_time_at_last_unit_effect;
     unsigned long control_flags;
     long desired_animation_seat;
-    union { real_vector3d facing_vector; real_vector3d desired_facing_vector; };
+    real_vector3d desired_facing_vector;
     real_vector3d desired_aiming_vector;
     union
     {
@@ -208,7 +205,7 @@ struct _unit_datum {
             union {
                 struct {
                     signed char current_weapon_index;
-                    union { signed char desired_weapon_index; signed char secondary_weapon_index; };
+                    signed char secondary_weapon_index;
                 };
                 signed char current_weapon_indices[2];
             };
@@ -260,27 +257,24 @@ struct _unit_datum {
     real_point3d seat_acceleration_memory[6];
     short seat_acceleration_memory_index;
     long last_seat_acceleration_reset_from_warping_time;
-    union {
-        short predicted_seat_index;
-        short predicted_vehicle_seat_index;
-    };
+    short predicted_seat_index;
     short pad31e;
     long predicted_vehicle_index;
     long predicted_player_index;
     long predicted_simulation_actor_index;
-    union { long predicted_simulation_actor_squad_index; long simulation_actor_squad_index; };
+    long predicted_simulation_actor_squad_index;
     long predicted_simulation_actor_fire_team_index;
-    union { long predicted_simulation_actor_starting_location_index; long simulation_actor_starting_location_index; };
+    long predicted_simulation_actor_starting_location_index;
     unit_predicted_weapon_state predicted_weapon_state[4];
-    union { float active_camouflage; float active_camo_regrowth; };
-    union { float active_camouflage_maximum; float active_camo_maximum; };
+    float active_camouflage;
+    float active_camouflage_maximum;
     float active_camouflage_super_amount;
     float active_camouflage_regrowth;
     c_flags_no_init<e_unit_map_editor_helper_flags, unsigned char, 1> map_editor_helper_flags;
     short emp_timer;
     short emp_campaign_metagame_timer;
     short pad36e;
-    union { float crouch_amount; float crouch; };                        // (motor_system_biped)
+    float crouch;                        // (motor_system_biped)
     unsigned short delayed_damage_category;
     short delayed_damage_timer;
     float delayed_damage_peak;

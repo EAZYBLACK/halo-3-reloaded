@@ -462,7 +462,7 @@ bool vehicle_new(long vehicle_index, object_placement_data *placement, bool *out
         vehicle->vehicle.disallowed_seats[1] = 0;
         memset(&vehicle->vehicle.reserved_seats, -1, sizeof(vehicle->vehicle.reserved_seats));
         vehicle_reset(vehicle_index);
-        c_motor_program_state *state = (c_motor_program_state *)((char *)vehicle + vehicle->unit.motor_offset);
+        c_motor_program_state *state = (c_motor_program_state *)((char *)vehicle + vehicle->unit.motor_state_offset);
         state->set_program(vehicle_index, _motor_program_vehicle);
         result = result && ::object_header_block_allocate(vehicle_index, 0x780, (short)(definition->physics.friction_points.count * 44), 4) != 0;
     }

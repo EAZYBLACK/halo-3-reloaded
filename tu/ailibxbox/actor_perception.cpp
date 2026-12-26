@@ -596,9 +596,9 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
                             vector_from_points3d(&actor->position.body_position, &state->body_position, &direction);
                             normalize3d(&direction);
                         }
-                        preference_bonus = actor_perception_salience_dot(occupant->unit.facing_vector, direction) < zero
+                        preference_bonus = actor_perception_salience_dot(occupant->unit.desired_facing_vector, direction) < zero
                             ? zero
-                            : actor_perception_salience_dot(occupant->unit.facing_vector, direction);
+                            : actor_perception_salience_dot(occupant->unit.desired_facing_vector, direction);
                         if (prop_ref->distance > 50.0f)
                             preference_bonus *= one - (prop_ref->distance - 50.0f) * 0.02f;
                         preference_bonus = PIN(preference_bonus, zero, one);
@@ -850,7 +850,7 @@ int perception_qsort_compare_tracks(const void *p1, const void *p2)
 static __forceinline int actor_perception_dz_object_get_type(long object_index)
 {
     // match: 0x57c9a0: zero-bit rotate keeps the signed compare form
-    return _rotl(object_header_get(object_index)->object_type, 0) & 0xff;
+    return _rotl(object_header_get(object_index)->type, 0) & 0xff;
 }
 static __forceinline equipment_definition *actor_perception_dz_equipment_definition_get(unsigned short definition_index)
 {
@@ -897,7 +897,7 @@ void actor_perception_assess_danger_zone_danger(long actor_index, long prop_ref_
         actor->danger_zone.pref_index = prop_ref_index;
         if (object->damage_owner.damage_owner_object_index != -1) {
             unit_datum *parent = (unit_datum *)object_try_and_get_and_verify_type(object->damage_owner.damage_owner_object_index, -1);
-            if (parent != 0 && ((1 << parent->object.object_type) & _object_mask_unit) != 0) {
+            if (parent != 0 && ((1 << parent->object.type) & _object_mask_unit) != 0) {
                 parent_index = object->damage_owner.damage_owner_object_index;
                 if (actor->unit_index != -1 && parent_index == actor->unit_index)
                     actor->danger_zone.hostility = _actor_danger_hostility_self;
@@ -1137,7 +1137,7 @@ short calculate_prop_class(long actor_index, e_ai_posture my_posture, prop_ref_d
 bool actor_is_majorly_scary(long actor_index)
 {
   actor_datum *owner = datum_get_typed<actor_datum>(actor_data, actor_index);
-  character_general_properties *definition = (character_general_properties *)character_definition_general_properties_get(owner->character_index);
+  character_general_properties *definition = (character_general_properties *)character_definition_general_properties_get(owner->character_definition_index);
   bool result = false;
   if (definition && global_game_globals->ai_globals.count() > 0)
     result = definition->scariness >= ((s_ai_globals_definition *)global_game_globals->ai_globals.address)->scary_target_threshold;
@@ -1195,7 +1195,7 @@ float get_awareness_delta(long actor_index, long prop_ref_index, short perceptio
         case 2: {
             delta = 1.0f;
             object_header_datum *header = datum_get_typed<object_header_datum>(object_header_data, prop_ref->object_index);
-            if (header->object_type == _object_type_equipment) {
+            if (header->type == _object_type_equipment) {
                 object_datum *object = (object_datum *)header->datum;
                 equipment_definition *definition =
                     (equipment_definition *)global_tag_instances[datum_index_to_absolute_index(object->definition_index)].definition;
@@ -1318,7 +1318,7 @@ static __forceinline bool actor_perception_blockage_object_valid(long index)
     bool valid = false;
     if (index != -1) {
         object_header_datum *header = datum_get_typed<object_header_datum>(object_header_data, index);
-        if (((1 << header->object_type) & _object_mask_biped) != 0) {
+        if (((1 << header->type) & _object_mask_biped) != 0) {
             biped_datum *object = (biped_datum *)header->datum;
             if (actor_perception_blockage_test_flag(object->object.physics_flags, _object_connected_to_physics_bit)
                 && (object->biped.physics.m_mode == c_character_physics_component::_mode_ground || object->biped.physics.m_mode == c_character_physics_component::_mode_posture))
@@ -1471,14 +1471,14 @@ float actor_get_inherent_scariness(long object_index)
         s_ai_globals_definition *ai_globals = 0;
         if (game_globals->ai_globals.count() > 0)
             ai_globals = (s_ai_globals_definition *)game_globals->ai_globals.address;
-        if ((_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1) == 0 && ((1 << unit->object.identifier.get_type()) & _object_mask_unit) != 0) {
+        if ((_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1) == 0 && ((1 << unit->object.object_identifier.get_type()) & _object_mask_unit) != 0) {
             long actor_index = unit->unit.actor_index;
             actor_datum *actor = 0;
             if (actor_index != -1)
                 actor = (actor_datum *)(actor_data->data + (unsigned short)actor_index * sizeof(actor_datum));
             long weapon_index;
             if (actor) {
-                character_general_properties *general = (character_general_properties *)character_definition_general_properties_get(actor->character_index);
+                character_general_properties *general = (character_general_properties *)character_definition_general_properties_get(actor->character_definition_index);
                 scariness = general->scariness;
                 weapon_index = actor_get_weapon(actor_index);
             } else {
@@ -1489,7 +1489,7 @@ float actor_get_inherent_scariness(long object_index)
             long secondary_weapon_index = scariness_inventory_get_weapon(unit, unit->unit.secondary_weapon_index);
             if (unit->object.parent_object_index != -1) {
                 unit_datum *parent = scariness_object_get(unit->object.parent_object_index);
-                if (parent->object.identifier.get_type() == _object_type_vehicle) {
+                if (parent->object.object_identifier.get_type() == _object_type_vehicle) {
                     unit_definition *vehicle = (unit_definition *)scariness_tag_get(parent->object.definition_index);
                     short seat_index = unit->unit.parent_seat_index;
                     if (seat_index != -1)
@@ -1884,7 +1884,7 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
     bool same_target = actor->target_prop_index == prop_ref_index;
     object_header_datum *headers = (object_header_datum *)object_header_data->data;
     unit_datum *object = prop_status_object_get(headers, prop_ref->object_index);
-    if (object->object.object_type == _object_type_biped)
+    if (object->object.type == _object_type_biped)
         track_object = object;
     if (actor->type == _actor_mounted_weapon && actor->unit_index != -1) {
         long vehicle = prop_status_get_root_object(headers, actor->unit_index);
@@ -2065,8 +2065,8 @@ static __forceinline void actor_perception_refresh_player_index(long player_inde
 static __forceinline void actor_perception_refresh_register_impulse(actor_datum *actor, const prop_ref_datum *reference)
 {
     actor->glance_timer = (short)game_seconds_to_ticks_round(4.0f);
-    actor->glance_direction.object_index = reference->object_index;
-    actor->glance_direction.direction_type = _ai_direction_object;
+    actor->glance_direction.m_object_index = reference->object_index;
+    actor->glance_direction.m_type = _ai_direction_object;
     short *impulse = &actor->glance_priority;
     *impulse = 1;
 }
@@ -2270,7 +2270,7 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
 
 static __forceinline unsigned char actor_danger_zone_object_get_type(long object_index)
 {
-    return (*datum_get_typed<object_header_datum>(object_header_data, object_index)).object_type;
+    return (*datum_get_typed<object_header_datum>(object_header_data, object_index)).type;
 }
 // @address 0x57d0d0 ?actor_perception_refresh_danger_zone@@YAXJ@Z
 void actor_perception_refresh_danger_zone(long actor_index)

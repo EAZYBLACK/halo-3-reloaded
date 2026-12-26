@@ -659,7 +659,7 @@ static __forceinline void cinematic_set_early_exit(long set_state)
 }
 static __forceinline void cinematic_set_active_camera(long camera_name)
 {
-    g_camera_script_globals->camera_track.active_camera = camera_name;
+    g_camera_script_globals->internal_cinematic.active_camera_name = camera_name;
 }
 }
 
@@ -682,9 +682,9 @@ static __forceinline void object_cinematic_lod(long object_index, bool enabled)
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (enabled)
-            object->object_flags |= FLAG(_object_cinematic_lod_bit);
+            object->flags |= FLAG(_object_cinematic_lod_bit);
         else
-            object->object_flags &= ~FLAG(_object_cinematic_lod_bit);
+            object->flags &= ~FLAG(_object_cinematic_lod_bit);
     }
 }
 }
@@ -695,9 +695,9 @@ static __forceinline void object_cinematic_visibility(long object_index, bool vi
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (visible)
-            object->object_flags |= FLAG(_object_cinematic_visibility_bit);
+            object->flags |= FLAG(_object_cinematic_visibility_bit);
         else
-            object->object_flags &= ~FLAG(_object_cinematic_visibility_bit);
+            object->flags &= ~FLAG(_object_cinematic_visibility_bit);
     }
 }
 }
@@ -706,7 +706,7 @@ namespace {
 static __forceinline void object_scripting_set_deleted_when_deactivated(long object_index)
 {
     if (object_index != -1)
-        object_get(object_index)->object_flags |= FLAG(_object_deleted_when_deactivated_bit);
+        object_get(object_index)->flags |= FLAG(_object_deleted_when_deactivated_bit);
 }
 static __forceinline void hs_object_set_shield_stun_infinite(long object_index)
 {
@@ -979,7 +979,7 @@ static __forceinline bool scripted_player_control_set_camera_control(bool enable
 }
 static __forceinline void camera_render_main_camera_to_texture_camera(bool render_to_texture_camera)
 {
-    g_camera_script_globals->camera_track.render_main_camera_to_texture = render_to_texture_camera;
+    g_camera_script_globals->internal_cinematic.render_main_camera_to_texture_camera = render_to_texture_camera;
 }
 static __forceinline long vehicle_count_bipeds_killed(long vehicle_index)
 {
@@ -1008,7 +1008,7 @@ static __forceinline long ai_player_get_vehicle_squad(long player_unit_index)
         if ((unsigned short)unit->unit.parent_seat_index != 0xffff && unit->object.parent_object_index != -1) {
             long vehicle_index = ai_get_root_vehicle(unit->object.parent_object_index);
             vehicle_datum *vehicle = (vehicle_datum *)object_get(vehicle_index);
-            if (((1 << vehicle->object.object_type) & _object_mask_vehicle) != 0 && vehicle->vehicle.squad_index != -1)
+            if (((1 << vehicle->object.type) & _object_mask_vehicle) != 0 && vehicle->vehicle.squad_index != -1)
                 result = (vehicle->vehicle.squad_index & 0xffff) | 0x20000000;
         }
     }
@@ -1757,9 +1757,9 @@ static __forceinline void hs_object_set_shadowless(long object_index, bool shado
         }
         object_datum *object = object_get(ultimate_parent_index);
         if (shadowless)
-            object->object_flags |= FLAG(_object_shadowless_bit);
+            object->flags |= FLAG(_object_shadowless_bit);
         else
-            object->object_flags &= ~FLAG(_object_shadowless_bit);
+            object->flags &= ~FLAG(_object_shadowless_bit);
         object_update_visibility_culling(ultimate_parent_index);
     }
 }
@@ -1937,7 +1937,7 @@ static __forceinline void objects_scripting_attach(long parent_object_index, lon
                 parent_index = object_get(parent_index)->parent_object_index;
             }
             if (ultimate_parent_index != child_object_index) {
-                if (!((1 << child_object->object_type) & _object_mask_item) || !((item_datum *)child_object)->inventory_state) {
+                if (!((1 << child_object->type) & _object_mask_item) || !((item_datum *)child_object)->inventory_state) {
                     object_attach_to_marker(parent_object_index, parent_marker_name_id, child_object_index, child_marker_name_id);
                     if (child_object->parent_object_index == parent_object_index)
                         ::simulation_action_object_update(child_object_index, FLAG(_simulation_object_update_parent_bit));
@@ -2149,9 +2149,9 @@ static __forceinline void object_cinematic_collision(long object_index, bool ena
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (enabled)
-            object->object_flags |= FLAG(_object_cinematic_collision_bit);
+            object->flags |= FLAG(_object_cinematic_collision_bit);
         else
-            object->object_flags &= ~FLAG(_object_cinematic_collision_bit);
+            object->flags &= ~FLAG(_object_cinematic_collision_bit);
         object_update_collision_culling(object_index);
     }
 }
@@ -3334,7 +3334,7 @@ static __forceinline short unit_scripting_object_get_turret_count(long object_in
         long child_index = object->first_child_object_index;
         while (child_index != -1) {
             object_datum *child = object_get(child_index);
-            if (((1 << child->object_type) & _object_mask_vehicle)) {
+            if (((1 << child->type) & _object_mask_vehicle)) {
                 vehicle_definition *definition = (vehicle_definition *)tag_get(0, object_get(child_index)->definition_index);
                 long vehicle_type = 11;
                 for (long physics_type = 0; physics_type < 10; physics_type++) {
@@ -3384,7 +3384,7 @@ static __forceinline void unit_scripting_board_vehicle(long unit_index, long sea
         object_datum *unit = object_get(unit_index);
         if (unit->parent_object_index != -1) {
             object_datum *parent = object_get(unit->parent_object_index);
-            if (parent->object_type == _object_type_vehicle) {
+            if (parent->type == _object_type_vehicle) {
                 long seat_index = 0;
                 unit_definition *definition =
                     (unit_definition *)tag_get(0, parent->definition_index);
@@ -3508,7 +3508,7 @@ static __forceinline bool unit_scripting_in_vehicle(long unit_index)
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if ((unsigned short)unit->unit.parent_seat_index != 0xffff) {
             long vehicle_index = ai_get_root_vehicle(object_get(unit_index)->parent_object_index);
-            if (((1 << object_header_get(vehicle_index)->object_type) & _object_mask_vehicle) && vehicle_get_type(vehicle_index) != _vehicle_type_turret)
+            if (((1 << object_header_get(vehicle_index)->type) & _object_mask_vehicle) && vehicle_get_type(vehicle_index) != _vehicle_type_turret)
                 in_vehicle = true;
         }
     }
@@ -3699,7 +3699,7 @@ static __forceinline long unit_scripting_unit_riders(long unit_index)
             long rider_index = unit->object.first_child_object_index;
             while (rider_index != -1) {
                 unit_datum *rider = (unit_datum *)object_get(rider_index);
-                if (((1 << rider->object.object_type) & _object_mask_unit) && (unsigned short)rider->unit.parent_seat_index != 0xffff)
+                if (((1 << rider->object.type) & _object_mask_unit) && (unsigned short)rider->unit.parent_seat_index != 0xffff)
                     object_list_add(object_list_index, rider_index);
                 rider_index = rider->object.next_object_index;
             }
@@ -4960,7 +4960,7 @@ static __forceinline short ai_scripting_squad_migrate_form(long ai_index, short 
     ai_index_actor_iterator_new(ai_index, &iterator);
     actor_datum *actor = ai_index_actor_iterator_next(&iterator);
     while (actor != 0) {
-        if (actor->squad_index != target && character_get_form(actor->character_index) == form) {
+        if (actor->squad_index != target && character_get_form(actor->character_definition_index) == form) {
             actor_change_squad(iterator.actor_index, target);
             migrated = (short)(migrated + 1);
         }
@@ -5270,7 +5270,7 @@ static __forceinline bool hs_function_object_get_ai_index(long object_index, lon
     bool found = false;
     if (object_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(object_index);
-        if (((1 << unit->object.object_type) & _object_mask_unit) && unit->unit.actor_index != -1) {
+        if (((1 << unit->object.type) & _object_mask_unit) && unit->unit.actor_index != -1) {
             found = true;
             *ai_index = (unit->unit.actor_index & 0x1fffffff) | (3 << 29);
         }
@@ -5457,7 +5457,7 @@ static __forceinline long ai_vehicle_get(long ai_index)
             actor_datum *actor = (actor_datum *)datum_try_and_get(actor_data, actor_index);
             if (actor) {
                 long parent_index = object_get(actor->unit_index)->parent_object_index;
-                if (parent_index != -1 && (unsigned char)object_get(parent_index)->object_type == _object_type_vehicle)
+                if (parent_index != -1 && (unsigned char)object_get(parent_index)->type == _object_type_vehicle)
                     vehicle_index = parent_index;
             }
         }
@@ -8227,8 +8227,8 @@ static __forceinline void cs_cs_action_at_object(long thread_index, hs_value *ar
             if (object_index != -1) {
                 short animation_index = (short)arguments[1].short_value;
                 c_ai_direction direction = {};
-                direction.direction_type = _ai_direction_object;
-                direction.object_index = object_index;
+                direction.m_type = _ai_direction_object;
+                direction.m_object_index = object_index;
                 cs_action_internal(actor_index, command_script_index, true, &direction, animation_index);
             }
             thread->sleep_until = -3;
@@ -8250,8 +8250,8 @@ static __forceinline void vs_cs_action_at_object(long ai_index, bool active, hs_
             if (actor_index != -1 && object_index != -1) {
                 short animation_index = (short)arguments[3].short_value;
                 c_ai_direction direction = {};
-                direction.direction_type = _ai_direction_object;
-                direction.object_index = object_index;
+                direction.m_type = _ai_direction_object;
+                direction.m_object_index = object_index;
                 cs_action_internal(actor_index, command_script_index, active, &direction, animation_index);
             }
         }
@@ -10874,12 +10874,12 @@ void scripted_camera_set_first_person_evaluate(short function_index, long thread
 // @address 0x2e9530 ?scripted_camera_set_cinematic_evaluate@@YAXFJ_N@Z
 void scripted_camera_set_cinematic_evaluate(short function_index, long thread_index, bool initialize)
 {
-    g_camera_script_globals->camera_track.animation_start_tick = -1;
-    g_camera_script_globals->camera_track.cinematic_time = 0;
+    g_camera_script_globals->internal_cinematic.cinematic_scene_tag_index = -1;
+    g_camera_script_globals->internal_cinematic.total_cinematic_ticks = 0;
     g_camera_script_globals->mode = _camera_script_mode_cinematic;
     g_camera_script_globals->first_update = true;
-    g_camera_script_globals->camera_track.cinematic_transition = false;
-    g_camera_script_globals->camera_track.render_main_camera_to_texture = false;
+    g_camera_script_globals->internal_cinematic.texture_camera_enabled = false;
+    g_camera_script_globals->internal_cinematic.render_main_camera_to_texture_camera = false;
     hs_return(thread_index, 0);
 }
 
@@ -10893,15 +10893,15 @@ static __forceinline void scripted_camera_set_cinematic_scene(long cinematic_sce
         if (definition->shots.count > 0 && ((s_scene_shot *)definition->shots.address)[shot_index].frames_count > 0) {
             g_camera_script_globals->mode = _camera_script_mode_cinematic;
             g_camera_script_globals->first_update = true;
-            g_camera_script_globals->camera_track.cinematic_transition = false;
-            g_camera_script_globals->camera_track.render_main_camera_to_texture = false;
-            g_camera_script_globals->camera_track.cinematic_tag_index = cinematic_scene_index;
-            g_camera_script_globals->camera_track.cinematic_flag_space = flag_index;
-            g_camera_script_globals->camera_track.cinematic_scene_index = shot_index;
-            g_camera_script_globals->camera_track.cinematic_shot_index = -1;
-            g_camera_script_globals->camera_track.cinematic_frame = 0;
-            g_camera_script_globals->camera_track.cinematic_time = 0;
-            g_camera_script_globals->camera_track.cinematic_offset = *global_origin3d;
+            g_camera_script_globals->internal_cinematic.texture_camera_enabled = false;
+            g_camera_script_globals->internal_cinematic.render_main_camera_to_texture_camera = false;
+            g_camera_script_globals->internal_cinematic.cinematic_scene_tag_index = cinematic_scene_index;
+            g_camera_script_globals->internal_cinematic.relative_cutscene_flag_index = flag_index;
+            g_camera_script_globals->internal_cinematic.shot_index = shot_index;
+            g_camera_script_globals->internal_cinematic.frame_index = -1;
+            g_camera_script_globals->internal_cinematic.last_frame = 0;
+            g_camera_script_globals->internal_cinematic.total_cinematic_ticks = 0;
+            g_camera_script_globals->internal_cinematic.velocity_as_point = *global_origin3d;
         }
     }
 }
@@ -14082,9 +14082,9 @@ namespace {
 static __forceinline bool mover_scripting_set_program(long object_index, short program_index)
 {
     bool success = false;
-    if ((1 << object_header_get(object_index)->object_type) & _object_mask_mover) {
+    if ((1 << object_header_get(object_index)->type) & _object_mask_mover) {
         object_datum *object = object_get(object_index);
-        c_motor_program_state *motor = (c_motor_program_state *)((char *)object + ((unit_datum *)object)->unit.motor_offset);
+        c_motor_program_state *motor = (c_motor_program_state *)((char *)object + ((unit_datum *)object)->unit.motor_state_offset);
         if (program_index >= 0 && program_index < k_motor_program_type_count)
             success = motor->set_program(object_index, (e_motor_program)program_index);
     }
@@ -14517,7 +14517,7 @@ extern "C" void biped_force_ground_fitting_on_evaluate(short function_index, lon
         long object_index = arguments[0].long_value;
         if (object_index != -1) {
             s_object_header *header = object_header_get(object_index);
-            if (header->object_type == _object_type_biped) {
+            if (header->type == _object_type_biped) {
                 biped_datum *biped = (biped_datum *)header->datum;
                 if (arguments[1].boolean_value)
                     biped->biped.flags |= FLAG(_biped_force_ground_fitting_on_bit);
@@ -14573,7 +14573,7 @@ static __forceinline bool hs_function_terminal_flag_test(long terminal_object_in
 {
     bool result = false;
     object_datum *object = object_get(terminal_object_index);
-    if (((1 << object->object_type) & _object_mask_terminal) != 0) {
+    if (((1 << object->type) & _object_mask_terminal) != 0) {
         short terminal_index = ((terminal_definition *)tag_get(0, object->definition_index))->terminal_number;
         if (terminal_index > 0)
             result = ((1 << (terminal_index - 1)) & terminal_flags) != 0;
@@ -14929,7 +14929,7 @@ extern "C" void hs_object_buckling_magnitude_get_evaluate(short function_index, 
         long giant_index = arguments[0].long_value;
         hs_value result;
         float value = 0.0f;
-        if (giant_index != -1 && ((1 << object_header_get(giant_index)->object_type) & _object_mask_giant))
+        if (giant_index != -1 && ((1 << object_header_get(giant_index)->type) & _object_mask_giant))
             value = giant_buckling_magnitude_get(giant_index);
         result.real_value = value;
         hs_return(thread_index, result.long_value);

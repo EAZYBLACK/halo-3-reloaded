@@ -645,7 +645,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::get_progress(s_life_
                 squad_parameters->m_parameters.matchmaking_progress_search_criteria.get();
             progress_out->type = _life_cycle_matchmaking_progress_assembling_match;
             progress_out->assemble = progress->assembling;
-            progress_out->replicated_search_criteria = *search_criteria;
+            progress_out->search_criteria = *search_criteria;
             progress_out->search_preference = *search_preference;
             const c_network_session_membership *group_membership = group_session->get_session_membership();
             const c_network_session_membership *squad_membership = squad_session->get_session_membership();

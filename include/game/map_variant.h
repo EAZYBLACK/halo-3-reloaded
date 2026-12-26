@@ -106,7 +106,6 @@ public:
 
     union {
         s_saved_game_item_metadata m_metadata;
-        s_saved_game_item_metadata metadata;
         struct {
             // Leading bytes of the metadata: the unique id plus the first six
             // wide characters of the metadata name. The display name follows at
@@ -125,20 +124,11 @@ public:
         e_map_id m_map_id;
     };
     real_rectangle3d m_variant_scenario_bounds;
-    union {
-        long m_game_engine_subtype;
-        long game_engine_subtype;
-    };
-    union {
-        float m_maximum_budget;
-        float maximum_budget;
-    };
+    long m_game_engine_subtype;
+    float m_maximum_budget;
     float m_spent_budget;
     unsigned char m_showing_helpers;
-    union {
-        bool m_built_in;
-        bool built_in;
-    };
+    bool m_built_in;
     long m_original_map_signature_hash;
     s_variant_object_datum m_variant_objects[640];
     short m_object_type_start_index[14];

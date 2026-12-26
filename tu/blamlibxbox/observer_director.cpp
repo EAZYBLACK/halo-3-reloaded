@@ -128,8 +128,8 @@ extern "C" unsigned char can_switch_to_first_person(int target_object_index)
     tr3 = 0;
     if (target_object_index != -1) {
         s_object_header *header = datum_get<s_object_header>(object_header_data, target_object_index);
-        if ((1 << header->object_type & _object_mask_unit) != 0) {
-            unit_datum *unit = (unit_datum *)header->object;
+        if ((1 << header->type & _object_mask_unit) != 0) {
+            unit_datum *unit = (unit_datum *)header->datum;
             int tr11 = -1;
             signed char tr10;
             tr10 = unit->unit.current_weapon_index;
@@ -140,7 +140,7 @@ extern "C" unsigned char can_switch_to_first_person(int target_object_index)
             tr31 = 1;
             if (tr11 != -1) {
                 tr31 =
-                    _rotl(~TAG_GET('weap', const weapon_definition, datum_get<s_object_header>(object_header_data, tr11)->object->definition_index)->flags,
+                    _rotl(~TAG_GET('weap', const weapon_definition, datum_get<s_object_header>(object_header_data, tr11)->datum->definition_index)->flags,
                         32 - _weapon_support_bit) &
                     1;
             }
@@ -178,8 +178,8 @@ static __forceinline bool observer3_unit_desires_third_person(long unit_index)
     bool result = false;
     if (unit_index != -1) {
         s_object_header *header = datum_get<s_object_header>(object_header_data, unit_index);
-        if ((1 << header->object_type) & _object_mask_unit)
-            result = (bool)(_rotl(~header->object->damage_flags, 32 - _object_dead_bit) & 1);
+        if ((1 << header->type) & _object_mask_unit)
+            result = (bool)(_rotl(~header->datum->damage_flags, 32 - _object_dead_bit) & 1);
     }
     return result;
 }
@@ -234,13 +234,13 @@ extern "C" long game_director_get_dead_desired_camera_mode(long target_object_in
         if (target_object_index != -1)
         {
             s_object_header *header = observer_director_object_header(target_object_index);
-            long type_mask = 1 << header->object_type;
+            long type_mask = 1 << header->type;
             if (type_mask & _object_mask_unit)
-                last_active_time = ((unit_datum *)header->object)->unit.time_of_death;
+                last_active_time = ((unit_datum *)header->datum)->unit.time_of_death;
             if (type_mask & _object_mask_biped)
             {
                 is_biped = true;
-                flagged = (((biped_datum *)header->object)->biped.flags >> _biped_falling_to_his_death_bit) & 1;
+                flagged = (((biped_datum *)header->datum)->biped.flags >> _biped_falling_to_his_death_bit) & 1;
             }
         }
         if (user->get_camera()->get_type() == _camera_mode_dead)
@@ -273,8 +273,8 @@ extern "C" long game_director_get_dead_desired_camera_mode(long target_object_in
                 if (target != -1)
                 {
                     s_object_header *header = observer_director_object_header(target);
-                    if ((1 << header->object_type) & _object_mask_unit)
-                        active = ((unit_datum *)header->object)->unit.time_of_death == -1;
+                    if ((1 << header->type) & _object_mask_unit)
+                        active = ((unit_datum *)header->datum)->unit.time_of_death == -1;
                 }
             }
             if (active)
@@ -360,11 +360,11 @@ extern "C" void observer_director_check_for_teleport(c_observer_director *direct
         {
             s_object_header *header = observer_director_object_header(unit_index);
             bool valid = true;
-            if (((1 << header->object_type) & _object_mask_biped) != 0)
-                valid = ((~(((biped_datum *)header->object)->biped.flags >> _biped_falling_to_his_death_bit)) & 1) != 0;
+            if (((1 << header->type) & _object_mask_biped) != 0)
+                valid = ((~(((biped_datum *)header->datum)->biped.flags >> _biped_falling_to_his_death_bit)) & 1) != 0;
             if (valid)
             {
-                position = header->object->bounding_sphere_center;
+                position = header->datum->bounding_sphere_center;
                 float dy = original_y - position.y;
                 float dx = original_x - position.x;
                 float dz = original_z - position.z;
@@ -399,15 +399,15 @@ extern "C" void get_good_near_object_camera_position(int best_unit_index, real_p
     if (next_object_index != -1) {
         do {
             root_object_index = next_object_index;
-            next_object_index = observer_director_object_header(next_object_index)->object->parent_object_index;
+            next_object_index = observer_director_object_header(next_object_index)->datum->parent_object_index;
         } while (next_object_index != -1);
     }
     s_object_header *header = observer_director_object_header(root_object_index);
-    object_datum *object = header->object;
+    object_datum *object = header->datum;
     float scale = object->bounding_sphere_radius;
     const real_matrix4x3 *root_node = (const real_matrix4x3 *)((char *)object + object->node_matrices_offset);
     real_vector3d forward = root_node->forward;
-    if (header->object_type == _object_type_biped)
+    if (header->type == _object_type_biped)
         forward = ((unit_datum *)object)->unit.looking_vector;
     forward.k *= 0.3f;
     normalize3d(&forward);
@@ -525,8 +525,8 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
                 if (collision_test_vector(flags, false, &g_observer_globals->observers[m_user_index].result.position, &offset, -1, -1, -1, &collision)) {
                     if (collision.object_index != -1) {
                         s_object_header *header = observer_director_object_header(collision.object_index);
-                        if (header->object_type == _object_type_biped) {
-                            long player_index = ((unit_datum *)header->object)->unit.player_index;
+                        if (header->type == _object_type_biped) {
+                            long player_index = ((unit_datum *)header->datum)->unit.player_index;
                             if (player_index != -1) {
                                 director_set_watched_player(this, player_index);
                                 camera->set_target(collision.object_index);
@@ -679,9 +679,9 @@ void c_observer_director::update(float dt)
                 {
                     long dead_unit = player->dead_unit_index;
                     bool valid = object_try_and_get_and_verify_type(dead_unit, _object_mask_unit) != 0;
-                    bool is_biped = valid && ((1 << observer_director_object_header(dead_unit)->object_type) & _object_mask_biped) != 0;
+                    bool is_biped = valid && ((1 << observer_director_object_header(dead_unit)->type) & _object_mask_biped) != 0;
                     if (valid && is_biped &&
-                        ((unsigned char)(((biped_datum *)observer_director_object_header(dead_unit)->object)->biped.flags >> _biped_falling_to_his_death_bit) &
+                        ((unsigned char)(((biped_datum *)observer_director_object_header(dead_unit)->datum)->biped.flags >> _biped_falling_to_his_death_bit) &
                             1) != 0)
                     {
                         set_camera_mode(_camera_mode_dead, 0.0f);

@@ -306,7 +306,7 @@ const real k_gear_speed_epsilon = 0.0001f; // machine_update's devices_position_
 // (creation) and a game that is not a predicted client (film playback) apply the update as retail does.
 bool gear_predicted_position(long object_index, const _device_datum *device, real position, real *corrected)
 {
-    if (!game_simulation::game_is_predicted() || object_header_get(object_index)->object_type != _object_type_machine)
+    if (!game_simulation::game_is_predicted() || object_header_get(object_index)->type != _object_type_machine)
         return false;
     const machine_definition *definition = (const machine_definition *)tag_get('mach', device->definition_index);
     if (definition->type != _machine_gear)

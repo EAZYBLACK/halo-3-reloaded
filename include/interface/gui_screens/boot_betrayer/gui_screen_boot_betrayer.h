@@ -33,8 +33,8 @@ class c_gui_screen_boot_betrayer : public c_gui_screen_widget {
 public:
     __forceinline c_gui_screen_boot_betrayer(long name) : c_gui_screen_widget(name)
     {
-        memset(m_current_player_id.data, 0, sizeof(m_current_player_id.data));
-        memset(m_target_player_id.data, 0, sizeof(m_target_player_id.data));
+        memset(m_current_player_id.identifier, 0, sizeof(m_current_player_id.identifier));
+        memset(m_target_player_id.identifier, 0, sizeof(m_target_player_id.identifier));
         m_player_was_booted = false;
     }
     virtual void initialize();

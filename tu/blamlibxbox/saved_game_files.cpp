@@ -2000,7 +2000,7 @@ static int saved_game_install_blam(unsigned user, unsigned char *data, unsigned 
         if (!game_options_verify(&options, 0, 0))
             return 0;
         // The normal film reader reconstructs this process-local dispatch slot.
-        memset(options.multiplayer_variant.variant_storage, 0, variant_layout::k_live_slot);
+        memset(options.multiplayer_variant.m_variant_storage, 0, variant_layout::k_live_slot);
 #else
         return 0;
 #endif

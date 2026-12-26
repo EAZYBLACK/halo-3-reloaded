@@ -59,7 +59,6 @@ struct unit_control_data {
     real_point3d gaze_position;
     union {
         s_aim_assist_targeting_result aim_assist_data;
-        s_aim_assist_targeting_result aim_assist;
         unsigned char aim_assist_data_bytes[36];
     };
 };

@@ -455,7 +455,7 @@ extern "C" bool parse_xml_most_valuable_player(void *context, wchar_t *buffer, l
     bool result = false;
     const c_game_results *results = carnage_final_game_results();
     if (results && screen->m_mvp_index != -1 && results->players[screen->m_mvp_index].exists) {
-        ustrnzcpy(buffer, results->players[screen->m_mvp_index].configuration.host.player_name, buffer_length);
+        ustrnzcpy(buffer, results->players[screen->m_mvp_index].configuration.host.name, buffer_length);
         result = true;
     }
     return result;
@@ -756,7 +756,7 @@ bool c_gui_game_results_data::get_text_value(long element_handle, long value_nam
                                 return true;
                             }
                         } else {
-                            buffer->set(player->configuration.host.player_name);
+                            buffer->set(player->configuration.host.name);
                             result = true;
                         }
                     } else if (value_name == _string_id_gui__carnage_kdspread) {
@@ -1182,7 +1182,7 @@ bool c_gui_top_medals_data::get_text_value(long element_handle, long value_name,
         switch (value_name) {
         case _string_id_global__player_name:
             if (results->players[record->m_player_index].exists)
-                buffer->set(results->players[record->m_player_index].configuration.host.player_name);
+                buffer->set(results->players[record->m_player_index].configuration.host.name);
             break;
         case _string_id_gui__player_medal:
             if (record->m_medal_type < 58) {
@@ -1303,7 +1303,7 @@ bool c_gui_campaign_results_data::get_text_value(long element_handle, long value
             if (index != -1 && value_name == _string_id_global__name) {
                 s_data_array *players = tls_player_data();
                 player_datum *player = &((player_datum *)players->data)[datum_index_to_absolute_index(index)];
-                buffer->set(player->configuration.host.player_name);
+                buffer->set(player->configuration.host.name);
                 result = true;
             }
         }
@@ -1339,7 +1339,7 @@ extern "C" int player_identifier_to_player_index(const unsigned char *player_id)
     c_data_iterator<player_datum> it;
     gui_screen_carnage_report_iterator_begin(&it, player_data);
     while ((it.m_datum = (player_datum *)data_iterator_next(&it.m_iterator)) != 0) {
-        if (memcmp(it.m_datum->player_identifier.data, player_id, sizeof(it.m_datum->player_identifier)) == 0) {
+        if (memcmp(it.m_datum->player_identifier.identifier, player_id, sizeof(it.m_datum->player_identifier)) == 0) {
             result = it.m_iterator.index;
             break;
         }
@@ -1513,7 +1513,7 @@ static __forceinline long gui_screen_carnage_report_find_sorted_player(c_gui_gam
 {
     long found = -1;
     for (long index = 0; index < data->player_count; ++index) {
-        if (team == -1 || results->players[data->m_element_handle_to_mvp_player_index_mapping[index]].configuration.host.results_team_index == team) {
+        if (team == -1 || results->players[data->m_element_handle_to_mvp_player_index_mapping[index]].configuration.host.team_index == team) {
             found = index;
             break;
         }
@@ -1593,7 +1593,7 @@ extern "C" short ai_play_line_on_point_set2(long line_name, long point_set_ref, 
                         real_vector3d forward;
                         ::ai_point_get_position(&point->position, &position);
                         vector3d_from_euler_angles2d(&forward, &point->facing);
-                        ::ai_reference_frame_transform_vector(point->position.attachment_index, &forward, &forward);
+                        ::ai_reference_frame_transform_vector(point->position.m_reference_frame, &forward, &forward);
                         float value = mission_dialogue_play_line_at_point(&position, &forward, line_name, variant_name);
                         if (duration <= value)
                             duration = value;
@@ -1767,7 +1767,7 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
                 if (results->teams_enabled)
                     model_widget->set_player_appearance(
                         &results->players[target_player_index].configuration.client.appearance,
-                        results->players[target_player_index].configuration.host.results_team_index);
+                        results->players[target_player_index].configuration.host.team_index);
                 else
                     model_widget->set_player_appearance(
                         &results->players[target_player_index].configuration.client.appearance, -1);

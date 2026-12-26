@@ -876,7 +876,7 @@ e_motor_program mover_default_program(long mover_index)
 {
     mover_datum *object = (mover_datum *)object_get_and_verify_type(mover_index, _object_mask_mover);
     e_motor_program program = _motor_program_none;
-    switch (object->object.identifier.get_type()) {
+    switch (object->object.object_identifier.get_type()) {
     case _object_type_biped: {
         biped_definition *definition = (biped_definition *)tag_get('bipd', object->object.definition_index);
         if ((definition->physics.flags & (1UL << s_character_physics_definition::_flying_bit)) != 0)

@@ -40,7 +40,7 @@ void reset(int rate) {
     car.unit.motion_control_unit_index = 7;
     world = {};
     world.mass = 2;
-    world.world_matrix.rotation.up = up_axis;
+    world.world_matrix.matrix3x3.up = up_axis;
     world.physics = &definition.physics;
     world.physics->friction_points = {4,points};
     for (auto &p : world.friction_points) p.on_ground = true;

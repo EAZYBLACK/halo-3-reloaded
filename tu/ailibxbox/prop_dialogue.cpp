@@ -361,7 +361,7 @@ void clump_dialogue_update(long clump_index) {
  clump_actor_iterator_new(&actors,datum_get<clump_datum>(tls_clump_data(),clump_index));
  while(actor_datum *actor=prop_dialogue_actor_iterator_next(&actors)) {
   float *dialogue=0;
-  long character_index=actor->character_index;
+  long character_index=actor->character_definition_index;
   while(character_index!=-1) {
    character_definition *character=TAG_GET('char',character_definition,character_index);
    if(character->vocalization.count>0) { dialogue=(float *)character->vocalization.address; break; }

@@ -176,7 +176,7 @@ static __forceinline const s_simulation_zoom_relevance &entity_relevance_configu
 }
 static __forceinline long entity_object_type(long index)
 {
-    return object_header_get(index)->object_type;
+    return object_header_get(index)->type;
 }
 
 // @address 0x425278 ?simulation_calculate_entity_relevance@@YAMJPBJMPBUs_simulation_view_telemetry_data@@PA_N@Z
@@ -290,7 +290,7 @@ void simulation_calculate_velocity_for_velocity_adjustment(long object_index, co
     matrix4x3_from_point_and_vectors(&desired, position, forward, up);
     matrix4x3_inverse(&world, &inverse);
     matrix4x3_multiply(&desired, &inverse, &world);
-    matrix3x3_rotation_to_quaternion(&world.rotation, &rotation);
+    matrix3x3_rotation_to_quaternion(&world.matrix3x3, &rotation);
     quaternion_to_angle_and_vector(&rotation, &angle, &angular_adjustment);
     scale_vector3d(&angular_adjustment, angle * 5.0f, &angular_adjustment);
     simulation_game_internal_limit_vector3d(&angular_adjustment, 1.0f);
@@ -322,7 +322,7 @@ static __forceinline bool simulation_game_internal_query_local_predictive_contro
     if ((unsigned long)(tls_game_globals()->options.game_simulation - 4) <= 1)
         predicted_mode = true;
     unit_datum *object = simulation_game_internal_object_datum(object_index);
-    if (predicted_mode && ((1 << object->object.object_type) & _object_mask_unit))
+    if (predicted_mode && ((1 << object->object.type) & _object_mask_unit))
     {
         long player_index = object->unit.player_index;
         if (player_index == -1)
@@ -359,7 +359,7 @@ void simulation_warp_object(long object_index, const real_point3d *position, con
 
     if (position)
     {
-        bool is_biped = object_header_get(object_index)->object_type == _object_type_biped;
+        bool is_biped = object_header_get(object_index)->type == _object_type_biped;
         bool far_away = distance_squared3d(&object->object.relative_position, position) > 1.0f;
         bool has_parent = object->object.parent_object_index != -1;
         bool predicted = simulation_game_internal_query_local_predictive_control(object_index);
@@ -394,21 +394,21 @@ void simulation_warp_object(long object_index, const real_point3d *position, con
     object_set_position_direct(object_index, position, forward, up, 0, false);
     object_set_velocities(object_index, translational_velocity, angular_velocity);
 
-    if ((1 << object_header_get(object_index)->object_type) & _object_mask_mover)
+    if ((1 << object_header_get(object_index)->type) & _object_mask_mover)
     {
         c_motor_request request;
         request.setup_handle_simulation_warp(_action_none);
         motor_system_submit(object_index, &request);
     }
 
-    if (object_header_get(object_index)->object_type == _object_type_vehicle)
+    if (object_header_get(object_index)->type == _object_type_vehicle)
     {
         long game_time = tls_game_time_globals()->time;
         const real_vector3d *zero_vector = global_zero_vector3d;
         for (long child = object->object.first_child_object_index; child != -1; )
         {
             unit_datum *child_object = simulation_game_internal_object_datum_rfret(child).v;
-            if ((1 << child_object->object.object_type) & _object_mask_unit)
+            if ((1 << child_object->object.type) & _object_mask_unit)
                 simulation_game_internal_set_acceleration(simulation_game_internal_object_datum(child), zero_vector, game_time);
             child = child_object->object.next_object_index;
         }
@@ -467,8 +467,8 @@ void simulation_apply_position_update(long object_index, long update_context, lo
             real_vector3d new_linear, new_angular;
             ::object_get_world_matrix(object_index, &world);
             current_position = position ? *position : world.position;
-            current_forward = forward ? *forward : world.rotation.forward;
-            current_up = up ? *up : world.rotation.up;
+            current_forward = forward ? *forward : world.matrix3x3.forward;
+            current_up = up ? *up : world.matrix3x3.up;
             object_get_velocities(object_index, &current_linear, &current_angular);
             if (update_linear)
             {
@@ -568,7 +568,7 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
     const real_vector3d *translational_velocity, const real_vector3d *angular_velocity)
 {
     unit_datum *object = simulation_game_internal_object_datum(object_index);
-    bool vehicle = ((1 << object->object.object_type) & _object_mask_vehicle) != 0;
+    bool vehicle = ((1 << object->object.type) & _object_mask_vehicle) != 0;
     bool large_update = false;
     bool small_update = false;
     real_point3d current_position;
