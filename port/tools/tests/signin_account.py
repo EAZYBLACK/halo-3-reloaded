@@ -33,16 +33,23 @@ typedef unsigned long long u64;
 #define LIVE_LEGACY_ORIGIN "http://legacy"
 """
 src += section("typedef enum port_live_auth_status", "int port_live_prepare_profile(", header)
+src += section("// Device linking runs", "// Attach an authenticated", header)
 src += "typedef port_live_account live_account;\n"
 src += section("static unsigned int str_len(", "static void sb_json_str(")
 src += function("static void sb_json_str(")
+src += function("static void sb_hex_bytes(")
+src += function("static void sb_base64(")
+src += section("static int hex_nibble(", "static int parse_ipv4_str(")
+src += section("static const char *skip_ws(", "static int json_read_uint(")
+src += function("static const char *account_json_string(")
 src += function("static int same_text_ci(")
+src += section("static char lower_ascii(", "static int parse_origin(")
 src += r"""
-typedef struct { char legacy_path[LIVE_ACCOUNT_PATH_MAX]; } live_user;
-static struct { live_user users[4]; char server_origin[64], data_path[64]; int data_path_fits; } g_live =
+typedef struct { char legacy_path[LIVE_ACCOUNT_PATH_MAX]; u32 generation; } live_user;
+static struct { live_user users[4]; char server_origin[64], data_path[64]; int data_path_fits, use_tls; } g_live =
     { .server_origin = LIVE_SECURE_ORIGIN, .data_path = "data", .data_path_fits = 1 };
 typedef struct { int kind; char name[16]; } port_profile_user_info;
-static live_account saved, elsewhere, shared;
+static live_account saved, elsewhere, shared, pending;
 static const char *served_name = "";   // the service's name for the account
 static int service_status, signed_in, connecting, logs, writes, locked;
 static char sent_name[32], sent_token[LIVE_TOKEN_CAPACITY], last_log[512], last_json[512], last_path[512];
@@ -56,6 +63,8 @@ static int live_host_write_file(const char *p, const char *d, unsigned n) {
 }
 static void account_path_begin(sbuf *p, char *out) { sb_init(p, out, LIVE_ACCOUNT_PATH_MAX); sb_str(p, "data/"); }
 static int read_account(const char *path, live_account *a) {
+    if (!strcmp(path, "profile.pending") && pending.token[0]) { *a = pending; return 1; }
+    if (!strcmp(path, "shared") && shared.token[0]) { *a = shared; return 1; }
     if (strcmp(path, "profile") || !saved.token[0]) return 0;
     *a = saved; return 1;
 }
@@ -71,8 +80,10 @@ static int find_account_elsewhere(const char *n, const char *o, live_account *a)
     *a = elsewhere; return 1;
 }
 static void save_shared_account(const live_account *a, const char *n) { (void)a; (void)n; }
+static int link_request(const char *, const char *, const char *, const char *, char *, unsigned);
 static int live_http_request_auth(const char *m, const char *u, const char *body, const char *token, char *out, unsigned cap) {
-    (void)m; (void)u;
+    assert(!locked);
+    if (strcmp(u, "/xlive/v1/accounts")) return link_request(m, u, body, token, out, cap);
     sscanf(body, "{\"gamertag\":\"%31[^\"]", sent_name);
     strcpy(sent_token, token);
     if (!strcmp(token, "revoked")) { snprintf(out, cap, "{\"error\":\"unauthorized\"}"); return 401; }
@@ -83,17 +94,6 @@ static int live_http_request_auth(const char *m, const char *u, const char *body
         snprintf(out, cap, "{\"error\":\"taken\",\"detail\":\"That gamertag is taken.\"}");
     return service_status;
 }
-static const char *json_find_key(const char *j, const char *k) {
-    char q[40]; snprintf(q, sizeof q, "\"%s\":", k);
-    const char *p = strstr(j, q); return p ? p + strlen(q) : 0;
-}
-static int account_json_string(const char *j, const char *k, char *out, unsigned cap) {
-    const char *p = json_find_key(j, k); unsigned n = 0;
-    if (!p || *p++ != '"') return 0;
-    while (*p != '"' && n + 1 < cap) out[n++] = *p++;
-    out[n] = 0; return 1;
-}
-static int parse_hex_u64(const char *t, u64 *out) { return sscanf(t, "%llx", out) == 1; }
 static int port_profile_user(unsigned u, port_profile_user_info *i) {
     if (u) return 0;
     i->kind = PORT_SIGNIN_PROFILE; strcpy(i->name, "Skorge"); return 1;
@@ -103,8 +103,10 @@ static int port_live_user_connecting(unsigned u) { (void)u; return connecting; }
 static u32 port_live_user_generation(unsigned u) { (void)u; return 1; }
 static int port_live_user_auth_result(unsigned u, u32 g, port_live_auth_result *o) { (void)u; (void)g; *o = last_auth; return 1; }
 """
+src += function("static int valid_account_token(")
+src += Path(__file__).with_name("signin_link.c").read_text()
 for name in ("static void auth_detail(", "static int contains_ci(", "static void account_error(", "static int account_auth_ok(",
-             "static int valid_account_token(", "static int selected_player_matches(", "static void sign_in_account(",
+             "static int selected_player_matches(", "static void sign_in_account(",
              "const char *port_live_failure_notice(", "static const char *auth_status_name(", "static void note_signin(",
              "PORT_MS_ABI int port_live_signin_notice("):
     src += function(name)
@@ -186,11 +188,13 @@ int main(void) {
     assert(port_live_signin_notice(text, 128) && text[0] == 'S');
     signed_in = 1;
     assert(!port_live_signin_notice(text, 128));
+    test_device_link();
 }
 """
 with tempfile.TemporaryDirectory() as folder:
     exe = Path(folder) / "signin-account.exe"
     subprocess.run(["clang", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-deprecated-declarations",
-                    "-Wno-unused-function", "-x", "c", "-", "-o", exe], input=src, text=True, check=True)
+                    "-Wno-unused-function", "-I", root / "port/sdk/online", "-x", "c", "-", "-o", exe],
+                   input=src, text=True, check=True)
     subprocess.run([exe], check=True)
 print("sign-in account checks passed")

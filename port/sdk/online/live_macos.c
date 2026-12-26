@@ -7,6 +7,7 @@
 
 #include <Security/Security.h>
 #include <Security/SecureTransport.h>
+#include <CommonCrypto/CommonDigest.h>
 #include <arpa/inet.h>
 
 #include <dlfcn.h>
@@ -43,6 +44,11 @@ static struct {
 } g_lh;
 
 static pthread_mutex_t g_live_mutex = PTHREAD_MUTEX_INITIALIZER;
+
+int live_host_sha256(const void *data, unsigned int size, unsigned char digest[32])
+{
+    return CC_SHA256(data, size, digest) == digest;
+}
 
 int live_host_startup(void)
 {

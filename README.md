@@ -92,6 +92,18 @@ Use **Check for update** on Windows or **Check for updates** in the AppImage. If
 
 You can invite friends into your party too. You don't need to set up your router.
 
+**Use your online account on another device**
+
+Use the same online gamertag on both devices. If the Guide says the name is already registered, you can keep your rank, stats and friends. On builds with **Link another device**, follow these steps.
+
+1. On the device where you can still sign in, open the **Guide** and choose **Link another device**.
+2. On the new device choose **Guide → Sign in to Halo 3 Online → Use my account from another device**. Enter the code within five minutes.
+3. Type the six-digit number from the new device into the first device and approve it. Choose **Finish sign-in** on the new device.
+
+Keep both codes private. Only approve your own devices. If your account is still active in a lobby or match, close the game on the first device. The new one retries automatically.
+
+Linking gives the new device its own sign-in. Transferring a local profile or saves alone doesn't give you online access. On the same PC, try signing in with your original copy first. If you no longer have a signed-in device, restore a private backup of your sign-in files. Keep these files out of support messages.
+
 **Windows beta** — If sign-in fails, try **Settings → Network → HTTPS Provider (Beta) → OpenSSL** and restart
 the game. Both options use Windows certificate checks. To switch back, select **Windows (Schannel)** and restart.
 When reporting a problem, include your Windows version, beta build, which option worked and the relevant

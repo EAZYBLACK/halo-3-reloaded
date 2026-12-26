@@ -81,7 +81,7 @@ and `node test/smoke.js` for uploads and service records.
 
 ## One account on several machines
 
-A player links another machine from the launcher. Each machine has a sign-in of its own, and the server keeps only
+A player can link another machine from the in-game Guide or a launcher with device linking. Each machine has a sign-in of its own, and the server keeps only
 their hashes, in `DATA_DIR/accounts.json`: the first machine's in `tokenHash`, the others in `devices`, oldest first.
 A server from before linking reads the same file and still knows the first machine.
 
@@ -97,6 +97,9 @@ Signed-in calls carry `Authorization: Bearer <sign-in>`. Bodies and replies are 
 
 - A code lasts five minutes, works once, and is lost when the server restarts. Ten wrong codes an hour are allowed
   from each address.
+- In the Guide, the signed-in device starts a link. The new device enters the code and displays the six-digit
+  number. The player types that number on the signed-in device to approve. The new device checks its own sign-in
+  against the devices endpoint before saving it as the profile's account. A pending sign-in is private too.
 - An account has at most ten machines, counting the first (409 `too_many_machines` when approving), and at most
   twenty approvals an hour (429 `slow_down`). Removing is never limited.
 - A machine can remove any machine linked after it. For the rest, stop the server and use

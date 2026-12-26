@@ -105,6 +105,10 @@ enum guide_page {
     GUIDE_PAGE_LETTER,
     GUIDE_PAGE_OFFER,
     GUIDE_PAGE_MEMBER,
+    GUIDE_PAGE_RECOVER,
+    GUIDE_PAGE_LINK_CODE,
+    GUIDE_PAGE_LINK_APPROVE,
+    GUIDE_PAGE_LINK_FINISH,
 };
 
 enum guide_item_id {
@@ -161,6 +165,10 @@ enum guide_item_id {
     GUIDE_ITEM_MEMBER,
     GUIDE_ITEM_MEMBER_MUTE,
     GUIDE_ITEM_MEMBER_KICK,
+    GUIDE_ITEM_LINK_DEVICE,
+    GUIDE_ITEM_ENTER_CODE,
+    GUIDE_ITEM_CHANGE_NAME,
+    GUIDE_ITEM_RETRY_SIGNIN,
 };
 
 // How a request ended (guide_request::done).

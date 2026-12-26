@@ -132,6 +132,8 @@ typedef struct {
     int osk_key, osk_shift;                    // highlighted cell and letter case on the controller keyboard
     int osk_menu_focus;                        // the mouse or list navigation selected the action below the field
     int awaiting_live;                         // this page requested an existing profile connection
+    port_live_link link;
+    int link_create;                           // completing this link will also create the local profile
     char field[GUIDE_FIELD];                   // the profile name, Live gamertag or message
     char notice[GUIDE_LABEL * 2];             // the last action's outcome
     port_invite invite;                        // the invite page's invite
@@ -231,6 +233,8 @@ typedef struct {
     char connect_live_name[PORT_PROFILE_GAMERTAG_MAX + 1];
     char connect_live_profile[PORT_PROFILE_GAMERTAG_MAX + 1];
     unsigned int connect_live_generation;
+    int link_action, link_pane;
+    port_live_link link;
     int load_achievements;  // >= 0: load that user's achievements
     int paste_pane;         // >= 0: the clipboard into that pane's field
     int load_friends;       // Live's friends list
@@ -657,11 +661,23 @@ static void user_name(unsigned long user, char name[GUIDE_LABEL])
 
 static guide_level *pane_level(guide_pane *pane) { return &pane->stack[pane->depth - 1]; }
 
+static int signin_page(int page)
+{
+    return page == GUIDE_PAGE_SIGNIN || page == GUIDE_PAGE_CREATE || page == GUIDE_PAGE_LIVE_CONNECT ||
+           page == GUIDE_PAGE_RECOVER || page == GUIDE_PAGE_LINK_CODE || page == GUIDE_PAGE_LINK_FINISH ||
+           page == GUIDE_PAGE_LINK_APPROVE;
+}
+
+static int link_field(int page)
+{
+    return page == GUIDE_PAGE_LINK_CODE || page == GUIDE_PAGE_LINK_APPROVE;
+}
+
 static unsigned long pane_user(int pane_index)
 {
     const guide_pane *pane = &g_guide.panes[pane_index];
     const int page = pane->depth > 0 ? pane->stack[pane->depth - 1].page : GUIDE_PAGE_MENU;
-    if ((page == GUIDE_PAGE_SIGNIN || page == GUIDE_PAGE_CREATE || page == GUIDE_PAGE_LIVE_CONNECT) &&
+    if (signin_page(page) &&
         pane->signin_user >= 0 && pane->signin_user < GUIDE_PANES)
         return (unsigned long)pane->signin_user;
     return (unsigned long)pane_index;
@@ -672,7 +688,7 @@ enum { OSK_COLUMNS = 10, OSK_ROWS = 4 };
 static const char *osk_grid(const guide_pane *pane)
 {
     const int page = pane->stack[pane->depth - 1].page;
-    if (page == GUIDE_PAGE_CREATE || page == GUIDE_PAGE_LIVE_CONNECT || page == GUIDE_PAGE_KEYBOARD ||
+    if (link_field(page) || page == GUIDE_PAGE_CREATE || page == GUIDE_PAGE_LIVE_CONNECT || page == GUIDE_PAGE_KEYBOARD ||
         page == GUIDE_PAGE_ADD_FRIEND || page == GUIDE_PAGE_WRITE)
         return pane->osk_shift ? "1234567890" "QWERTYUIOP" "ASDFGHJKL^" "ZXCVBNM \b\r"
                                : "1234567890" "qwertyuiop" "asdfghjkl^" "zxcvbnm \b\r";
@@ -1066,7 +1082,7 @@ static int build_level_items(int pane_index, const guide_level *level, guide_ite
     guide_pane *pane = &g_guide.panes[pane_index];
     const guide_request *request = &g_guide.request;
     const unsigned long user =
-        (level->page == GUIDE_PAGE_SIGNIN || level->page == GUIDE_PAGE_CREATE || level->page == GUIDE_PAGE_LIVE_CONNECT) &&
+        signin_page(level->page) &&
         pane->signin_user >= 0 && pane->signin_user < GUIDE_PANES
             ? (unsigned long)pane->signin_user
             : (unsigned long)pane_index;
@@ -1106,6 +1122,11 @@ static int build_level_items(int pane_index, const guide_level *level, guide_ite
         for (unsigned i = 0; i < sizeof(k_menu) / sizeof(k_menu[0]); i++) {
             if (k_menu[i].id == GUIDE_ITEM_CONNECT_LIVE) {
                 add_live_signin(user, &info, items, &count);
+                if (info.kind == PORT_SIGNIN_PROFILE && user_on_live(user, &info)) {
+                    social_item(items, &count, GUIDE_ITEM_LINK_DEVICE, PORT_LINK_START, "Link another device", "Get code");
+                    copy(items[count - 1].about, sizeof(items[count - 1].about),
+                        "Use this online account on another device. Only approve devices you own.");
+                }
                 continue;
             }
             guide_item *item = &items[count++];
@@ -1172,6 +1193,24 @@ static int build_level_items(int pane_index, const guide_level *level, guide_ite
     }
     case GUIDE_PAGE_SIGNIN:
         signin_items(user, items, &count);
+        break;
+    case GUIDE_PAGE_RECOVER:
+        social_item(items, &count, GUIDE_ITEM_ENTER_CODE, 0, "Use my account from another device", "Enter code");
+        social_item(items, &count, GUIDE_ITEM_RETRY_SIGNIN, 0, "Try signing in again", "On this device");
+        if (level->arg == PORT_LIVE_AUTH_GAMERTAG_TAKEN)
+            social_item(items, &count, GUIDE_ITEM_CHANGE_NAME, 0, "Choose another gamertag", "New account");
+        break;
+    case GUIDE_PAGE_LINK_CODE:
+    case GUIDE_PAGE_LINK_APPROVE: {
+        const int join = level->page == GUIDE_PAGE_LINK_CODE;
+        social_item(items, &count, GUIDE_ITEM_LINK_DEVICE, join ? PORT_LINK_JOIN : PORT_LINK_APPROVE,
+            join ? "Check code" : "Approve my new device", "");
+        items[0].enabled = text_length(pane->field) == 6;
+        items[0].why = join ? "Enter the six characters from your first device." : "Only enter the number from your own device.";
+        break;
+    }
+    case GUIDE_PAGE_LINK_FINISH:
+        social_item(items, &count, GUIDE_ITEM_LINK_DEVICE, PORT_LINK_FINISH, "Finish sign-in", pane->link.name);
         break;
     case GUIDE_PAGE_CREATE:
     case GUIDE_PAGE_LIVE_CONNECT: {
@@ -1670,6 +1709,35 @@ static void pane_view(int pane_index, guide_view_pane *view)
         copy(view->field, GUIDE_FIELD, pane->field);
         view->has_field = 1;
         break;
+    case GUIDE_PAGE_RECOVER:
+        copy(view->title, GUIDE_LABEL, "Sign in to Halo 3 Online");
+        copy(view->body, GUIDE_TEXT, pane->link.name);
+        append(view->body, GUIDE_TEXT, level->arg == PORT_LIVE_AUTH_GAMERTAG_TAKEN
+            ? " is already registered. If it's yours, link this device to keep your rank, stats and friends."
+            : " needs a new sign-in. Link this device from one where you can still sign in.");
+        append(view->body, GUIDE_TEXT, "\nOn the same device, sign in with the original copy or restore your backup, then try again.");
+        break;
+    case GUIDE_PAGE_LINK_CODE:
+        copy(view->title, GUIDE_LABEL, "Enter code for ");
+        append(view->title, GUIDE_LABEL, pane->link.name);
+        copy(view->body, GUIDE_TEXT, "On your first device, open the Guide and select Link another device. Enter its code here.");
+        copy(view->field, GUIDE_FIELD, pane->field);
+        view->has_field = 1;
+        break;
+    case GUIDE_PAGE_LINK_APPROVE:
+        copy(view->title, GUIDE_LABEL, "Link another device");
+        copy(view->body, GUIDE_TEXT, "Enter ");
+        append(view->body, GUIDE_TEXT, pane->link.code);
+        append(view->body, GUIDE_TEXT, " on your new device within 5 minutes. Then type its six-digit number below.");
+        copy(view->field, GUIDE_FIELD, pane->field);
+        view->has_field = 1;
+        break;
+    case GUIDE_PAGE_LINK_FINISH:
+        copy(view->title, GUIDE_LABEL, "Confirm on your first device");
+        copy(view->body, GUIDE_TEXT, "Your number is ");
+        append(view->body, GUIDE_TEXT, pane->link.number);
+        append(view->body, GUIDE_TEXT, ". Approve this number on your first device. Then finish signing in here.");
+        break;
     case GUIDE_PAGE_INVITE:
         copy(view->title, GUIDE_LABEL, "Game Invite");
         copy(view->body, GUIDE_TEXT, pane->invite.inviter[0] != 0 ? pane->invite.inviter : "A friend");
@@ -2006,8 +2074,13 @@ static void push_page(int pane_index, int page, int arg, guide_effects *fx)
         port_profile_suggest_gamertag(pane->field);
     if (page == GUIDE_PAGE_LIVE_CONNECT) {
         port_profile_user_info profile;
-        port_profile_user((unsigned long)pane_index, &profile);
+        port_profile_user(pane_user(pane_index), &profile);
         copy(pane->field, sizeof(pane->field), profile.name);
+    }
+    if (link_field(page)) {
+        pane->field[0] = 0;
+        pane->osk_shift = 1;
+        pane->osk_key = 0;
     }
     if (page == GUIDE_PAGE_ADD_FRIEND || page == GUIDE_PAGE_WRITE)
         pane->field[0] = 0;
@@ -2132,6 +2205,56 @@ static void write_friend(int pane_index, guide_effects *fx)
     push_page(pane_index, GUIDE_PAGE_WRITE, 0, fx);
 }
 
+// The same recovery choices serve an existing profile, a different online name and Create Profile.
+static int offer_recovery(int index, port_live_auth_status status, guide_effects *fx)
+{
+    guide_pane *pane = &g_guide.panes[index];
+    const int page = pane_level(pane)->page;
+    if ((status != PORT_LIVE_AUTH_GAMERTAG_TAKEN && status != PORT_LIVE_AUTH_TOKEN_REJECTED) ||
+        pane->depth + 2 > GUIDE_STACK)
+        return 0;
+    const unsigned int user = (unsigned int)pane_user(index);
+    port_profile_user_info cur;
+    pane->link_create = page == GUIDE_PAGE_CREATE;
+    if (!pane->link_create && (!port_profile_user(user, &cur) || cur.kind != PORT_SIGNIN_PROFILE))
+        return 0;
+    pane->link = (port_live_link){ .user = user, .generation = port_live_user_generation(user) };
+    copy(pane->link.profile, sizeof(pane->link.profile), pane->link_create ? pane->field : cur.name);
+    copy(pane->link.name, sizeof(pane->link.name),
+        pane->link_create || page == GUIDE_PAGE_LIVE_CONNECT ? pane->field : cur.name);
+    push_page(index, GUIDE_PAGE_RECOVER, status, fx);
+    return 1;
+}
+
+// Return to the original page before retrying. Completing a link uses the normal sign-in path, including
+// registration, profile creation, sign-in notifications and the launcher's signin.json.
+static void retry_signin(int index, guide_effects *fx)
+{
+    guide_pane *pane = &g_guide.panes[index];
+    const port_live_link *link = &pane->link;
+    if (pane_level(pane)->page == GUIDE_PAGE_LINK_FINISH)
+        pane->depth--;
+    pane->depth--; // recovery choices
+    copy(pane->field, sizeof(pane->field), link->name);
+    fx->session = g_guide.session;
+    if (pane->link_create) {
+        fx->create_online = 1;
+        fx->create_pane = index;
+        fx->create_user = link->user;
+        copy(fx->create_name, sizeof(fx->create_name), link->profile);
+        g_guide.working = 1;
+    } else {
+        fx->connect_live_pane = index;
+        fx->connect_live_user = link->user;
+        fx->connect_live_generation = link->generation;
+        copy(fx->connect_live_profile, sizeof(fx->connect_live_profile), link->profile);
+        copy(fx->connect_live_name, sizeof(fx->connect_live_name), link->name);
+        pane->awaiting_live = 1;
+    }
+    copy(pane->notice, sizeof(pane->notice), "Signing in to Halo 3 Online...");
+    changed(fx);
+}
+
 static void choose(int pane_index, guide_effects *fx)
 {
     guide_pane *pane = &g_guide.panes[pane_index];
@@ -2214,11 +2337,45 @@ static void choose(int pane_index, guide_effects *fx)
         }
         changed(fx);
         break;
+    case GUIDE_ITEM_ENTER_CODE:
+        push_page(pane_index, GUIDE_PAGE_LINK_CODE, 0, fx);
+        break;
+    case GUIDE_ITEM_CHANGE_NAME:
+        pane->depth--;
+        if (pane_level(pane)->page != GUIDE_PAGE_CREATE && pane_level(pane)->page != GUIDE_PAGE_LIVE_CONNECT)
+            push_page(pane_index, GUIDE_PAGE_LIVE_CONNECT, 0, fx);
+        copy(pane->field, sizeof(pane->field), pane->link.name);
+        pane->notice[0] = 0;
+        changed(fx);
+        break;
+    case GUIDE_ITEM_RETRY_SIGNIN:
+        retry_signin(pane_index, fx);
+        break;
+    case GUIDE_ITEM_LINK_DEVICE:
+        if (item->arg == PORT_LINK_START)
+            pane->link = (port_live_link){ .user = (unsigned int)user, .generation = port_live_user_generation(user) };
+        else if (item->arg == PORT_LINK_JOIN)
+            copy(pane->link.code, sizeof(pane->link.code), pane->field);
+        else if (item->arg == PORT_LINK_APPROVE)
+            copy(pane->link.number, sizeof(pane->link.number), pane->field);
+        fx->link = pane->link;
+        fx->link_action = (int)item->arg;
+        fx->link_pane = pane_index;
+        fx->session = g_guide.session;
+        g_guide.working = 1;
+        copy(pane->notice, sizeof(pane->notice), "Contacting Halo 3 Online...");
+        changed(fx);
+        break;
     case GUIDE_ITEM_CONNECT_LIVE:
     case GUIDE_ITEM_CONNECT_LIVE_CONFIRM: {
         port_profile_user_info cur;
         if (port_live_enabled() && port_profile_user(user, &cur) && cur.kind == PORT_SIGNIN_PROFILE &&
             !port_live_user_signed_in((unsigned int)user) && !port_live_user_connecting((unsigned int)user)) {
+            port_live_auth_result last;
+            if (item->id == GUIDE_ITEM_CONNECT_LIVE &&
+                port_live_user_auth_result(user, port_live_user_generation(user), &last) &&
+                offer_recovery(pane_index, last.status, fx))
+                break;
             fx->connect_live_pane = pane_index;
             fx->connect_live_user = user;
             copy(fx->connect_live_profile, sizeof(fx->connect_live_profile), cur.name);
@@ -2503,6 +2660,8 @@ static void back(int pane_index, guide_effects *fx)
 {
     guide_pane *pane = &g_guide.panes[pane_index];
     if (pane->depth > 1) {
+        if (link_field(pane_level(pane)->page) || pane_level(pane)->page == GUIDE_PAGE_LINK_FINISH)
+            copy(pane->field, sizeof(pane->field), pane->link.name);
         pane->depth--;
         pane->awaiting_live = 0;
         pane->notice[0] = 0;
@@ -2559,7 +2718,7 @@ static int switch_tab(int pane_index, int step, int keyboard, guide_effects *fx)
 // Whether a page accepts text input.
 static int text_page(int page)
 {
-    return page == GUIDE_PAGE_CREATE || page == GUIDE_PAGE_LIVE_CONNECT ||
+    return link_field(page) || page == GUIDE_PAGE_CREATE || page == GUIDE_PAGE_LIVE_CONNECT ||
            page == GUIDE_PAGE_KEYBOARD || page == GUIDE_PAGE_ADD_FRIEND || page == GUIDE_PAGE_WRITE;
 }
 
@@ -2592,6 +2751,12 @@ static int type_character(int pane_index, unsigned long character, guide_effects
     const unsigned long n = text_length(pane->field);
     const int alphanumeric = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
                              (character >= '0' && character <= '9');
+    if (link_field(page)) {
+        if (!alphanumeric || n >= 6 || (page == GUIDE_PAGE_LINK_APPROVE && (character < '0' || character > '9')))
+            return 0;
+        if (character >= 'a' && character <= 'z')
+            character -= 'a' - 'A';
+    }
     if ((!alphanumeric && character != ' ') || n >= PORT_PROFILE_GAMERTAG_MAX)
         return 0;
     pane->field[n] = (char)character;
@@ -2899,6 +3064,10 @@ static void trace_view(void)
     }
     for (int p = 0; p < view.pane_count; p++) {
         const guide_view_pane *pane = &view.panes[p];
+        if (link_field(pane->page) || pane->page == GUIDE_PAGE_LINK_FINISH) {
+            port_write_error("guide: private device link\n");
+            continue;
+        }
         if (pane->page == GUIDE_PAGE_WRITE || pane->page == GUIDE_PAGE_LETTER ||
             pane->page == GUIDE_PAGE_MEMBER || pane->page == GUIDE_PAGE_OFFER ||
             (pane->page == GUIDE_PAGE_BLADE && (pane->page_arg == GUIDE_BLADE_MESSAGES ||
@@ -2977,13 +3146,8 @@ static void live_connect_done(unsigned int user_index, unsigned int generation, 
             show_signed_in(target_pane, &fx);
         } else {
             guide_sound_post(GUIDE_SOUND_ERROR);
-            if (result.status == PORT_LIVE_AUTH_GAMERTAG_TAKEN && pane_level(pane)->page != GUIDE_PAGE_LIVE_CONNECT) {
-                push_page(target_pane, GUIDE_PAGE_LIVE_CONNECT, 0, &fx);
-                copy(pane->notice, sizeof(pane->notice), pane->field);
-                append(pane->notice, sizeof(pane->notice), " is taken on Halo 3 Online. Pick an online gamertag:");
-            } else {
+            if (!offer_recovery(target_pane, result.status, &fx))
                 copy(pane->notice, sizeof(pane->notice), port_live_failure_notice(&result));
-            }
         }
         changed(&fx);
     } else if (ok && g_guide.open) {
@@ -3078,6 +3242,37 @@ static void run_effects_now(guide_effects *fx)
         guide_unlock();
     }
     for (;;) {
+        if (fx->link_action) {
+            const int action = fx->link_action, index = fx->link_pane;
+            fx->link_action = 0;
+            const char *error = port_live_link_device(action, &fx->link);
+            guide_lock();
+            if (g_guide.open && g_guide.session == fx->session) {
+                guide_pane *pane = &g_guide.panes[index];
+                g_guide.working = 0;
+                if (port_live_user_generation(fx->link.user) != fx->link.generation)
+                    error = "The player changed. Open the Guide again.";
+                if (error) {
+                    guide_sound_post(GUIDE_SOUND_ERROR);
+                    copy(pane->notice, sizeof(pane->notice), error);
+                } else if (action == PORT_LINK_START) {
+                    pane->link = fx->link;
+                    push_page(index, GUIDE_PAGE_LINK_APPROVE, 0, fx);
+                } else if (action == PORT_LINK_JOIN) {
+                    pane->link = fx->link;
+                    pane->depth--; // replace the code entry page
+                    push_page(index, GUIDE_PAGE_LINK_FINISH, 0, fx);
+                } else if (action == PORT_LINK_APPROVE) {
+                    back(index, fx);
+                    copy(pane->notice, sizeof(pane->notice), "Device approved. Finish signing in on your new device.");
+                } else {
+                    retry_signin(index, fx);
+                }
+                changed(fx);
+            }
+            guide_unlock();
+            continue;
+        }
         if (fx->connect_live_pane >= 0) {
             const int pane_index = fx->connect_live_pane;
             const unsigned long user = fx->connect_live_user;
@@ -3119,9 +3314,10 @@ static void run_effects_now(guide_effects *fx)
                 g_guide.working = 0;
                 if (rejected) {
                     guide_sound_post(GUIDE_SOUND_ERROR);
-                    copy(pane->notice, sizeof(pane->notice),
-                        auth.status == PORT_LIVE_AUTH_UNREACHABLE && !signin_online_only()
-                        ? "Could not reach Halo 3 Online. Try again or choose Offline Only." : port_live_failure_notice(&auth));
+                    if (!offer_recovery(pane_index, auth.status, fx))
+                        copy(pane->notice, sizeof(pane->notice),
+                            auth.status == PORT_LIVE_AUTH_UNREACHABLE && !signin_online_only()
+                            ? "Could not reach Halo 3 Online. Try again or choose Offline Only." : port_live_failure_notice(&auth));
                 } else if (error) {
                     error_notice(pane, "Cannot create the profile", error);
                 } else {
@@ -3390,7 +3586,7 @@ static struct {
 
 static int effects_slow(const guide_effects *fx)
 {
-    return fx->blam_download || fx->blam_page_number || fx->blam_url[0] || fx->load_achievements >= 0 || (fx->create_pane >= 0 && fx->create_online) ||
+    return fx->link_action || fx->blam_download || fx->blam_page_number || fx->blam_url[0] || fx->load_achievements >= 0 || (fx->create_pane >= 0 && fx->create_online) ||
            fx->paste_pane >= 0 || fx->load_friends || fx->invite_pane >= 0 || fx->friend_pane >= 0 ||
            fx->decline_id[0] != 0 || fx->accept_pane >= 0;
 }
@@ -3400,6 +3596,10 @@ static void effects_take_slow(guide_effects *fx, guide_effects *job)
 {
     effects_init(job);
     job->session = fx->session;
+    job->link_action = fx->link_action;
+    job->link_pane = fx->link_pane;
+    job->link = fx->link;
+    fx->link_action = 0;
     job->load_achievements = fx->load_achievements;
     fx->load_achievements = -1;
     job->create_pane = fx->create_pane;
@@ -3463,6 +3663,12 @@ static void run_effects(guide_effects *fx)
             effects_take_slow(fx, &g_worker.jobs[g_worker.count++]);
             start = !g_worker.running;
             g_worker.running = 1;
+        } else if (fx->link_action) {
+            fx->link_action = 0;
+            g_guide.working = 0;
+            copy(g_guide.panes[fx->link_pane].notice, sizeof(g_guide.panes[fx->link_pane].notice),
+                "Service busy. Please try again.");
+            changed(fx);
         } else if (fx->blam_download || fx->blam_page_number || fx->blam_url[0]) {
             if (fx->blam_download) {
                 fx->blam_download = blam.busy = 0;
@@ -4004,8 +4210,7 @@ void guide_controller(unsigned long user, unsigned short buttons, unsigned char 
         const guide_pane *fp = &g_guide.panes[g_guide.focus];
         const int fpage = fp->stack[fp->depth - 1].page;
         if (fpage == GUIDE_PAGE_SIGNIN_GRID ||
-            ((fpage == GUIDE_PAGE_SIGNIN || fpage == GUIDE_PAGE_CREATE || fpage == GUIDE_PAGE_LIVE_CONNECT) &&
-             fp->signin_user == (int)user))
+            (signin_page(fpage) && fp->signin_user == (int)user))
             target_pane = g_guide.focus;
     }
     if (g_guide.open && target_pane >= 0) {

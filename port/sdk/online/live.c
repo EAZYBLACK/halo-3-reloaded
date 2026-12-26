@@ -8,6 +8,7 @@
 #include "../kernel/storage.h"
 #include "../kernel/storage_host.h"
 #include "../runtime/port_config.h"
+#include "../runtime/port_runtime.h"
 #include "../runtime/diagnostics.h"
 #include "../xam/guide_ingame.h"
 #include "../xam/xam_ui.h"
@@ -524,6 +525,7 @@ enum { LIVE_AUTO_DISABLED, LIVE_AUTO_CONFIGURED, LIVE_AUTO_LEGACY };
 typedef struct {
     int enabled;
     int signed_in;
+    int playing_elsewhere;
     u64 xuid;
     char profile[PORT_PROFILE_GAMERTAG_MAX + 1];
     char gamertag[32];
@@ -2070,9 +2072,10 @@ static void account_error(int status, const char *response, port_live_auth_resul
     }
     port_live_auth_status code = PORT_LIVE_AUTH_SERVER_ERROR;
     const char *fallback = "The Live server could not sign you in.";
-    if (status == 409 || (status == 400 && (contains_ci(detail, "taken") || contains_ci(error, "taken")))) {
+    if ((status == 409 && (!error[0] || contains_ci(error, "taken") || contains_ci(detail, "taken"))) ||
+        (status == 400 && (contains_ci(detail, "taken") || contains_ci(error, "taken")))) {
         code = PORT_LIVE_AUTH_GAMERTAG_TAKEN;
-        fallback = "That gamertag is already taken on Halo 3 Online. Choose another name.";
+        fallback = "That gamertag is registered. Sign in from the Guide to link this device.";
     } else if (status == 400 &&
                (contains_ci(detail, "1-15") || contains_ci(error, "1-15") || contains_ci(detail, "invalid") ||
                 contains_ci(error, "invalid") || contains_ci(detail, "required") || contains_ci(error, "required"))) {
@@ -2109,6 +2112,9 @@ static int valid_account_token(const char *token)
     return 1;
 }
 
+static int snapshot_account_locked(unsigned int user_index, live_account *account);
+#include "live_link.inl"
+
 // The launcher's player is the profile and the name an automatic sign-in may ask for. A profile that already has a saved
 // account signs in to that one whatever its online name (the player chose it in the Guide, or it was renamed since), as
 // the Guide does; signin.json (note_signin) tells the launcher which. No new account is taken under another name.
@@ -2137,6 +2143,9 @@ static void sign_in_account(const char *path, const char *profile, const char *r
         return;
     }
     const char *name = requested;
+    // Closing the game after the first device approved must not strand a linked sign-in.
+    if (scoped && g_live.use_tls)
+        finish_pending_link(path, requested, 0);
     int resumed = read_account(path, account);
     if (!resumed && scoped && same_text_ci(g_live.server_origin, LIVE_SECURE_ORIGIN)) {
         // Per-profile filenames also included the old HTTP origin in their hash.
@@ -2362,6 +2371,34 @@ static void handle_server_notice(const char *resp)
         guide_toast_post(GUIDE_TOAST_NOTICE, title, text, "", hint);
 }
 
+// A valid key can still be waiting for the account's other game to close. Heartbeats retry automatically.
+// Tell the player once per conflict, without kicking the other device out of its lobby or match.
+static void registration_notice(u64 xuid, const char *token, int status, const char *reply)
+{
+    char error[32];
+    const int busy = status == 409 && account_json_string(reply, "error", error, sizeof(error)) &&
+        same_text_ci(error, "other_machine");
+    if (!token || !*token || (!busy && status != 200))
+        return;
+    int changed = 0;
+    live_host_lock();
+    for (unsigned u = 0; u < 4; u++) {
+        live_user *user = &g_live.users[u];
+        if (user->signed_in && user->xuid == xuid && !__builtin_strcmp(user->token, token)) {
+            changed |= user->playing_elsewhere != busy;
+            user->playing_elsewhere = busy;
+        }
+    }
+    live_host_unlock();
+    if (changed && guide_ingame_wanted()) {
+        if (busy)
+            guide_toast_post(GUIDE_TOAST_NOTICE, "Account in use", "Close Halo 3 on the other device.",
+                "", "This device will retry.");
+        else
+            guide_toast_post(GUIDE_TOAST_NOTICE, "Halo 3 Online", "You can play on this device now.", "", "");
+    }
+}
+
 static int register_player_for(u64 xuid, const char *gamertag, const char *token, int new_instance)
 {
     u8 xnaddr[PORT_LAN_XNADDR_SIZE];
@@ -2438,6 +2475,7 @@ static int register_player_for(u64 xuid, const char *gamertag, const char *token
     char *resp = startup ? startup : small;
     int status = live_http_request_auth("POST", "/xlive/v1/players", body, token, resp, startup ? MOTD_RESPONSE_CAP : sizeof(small));
     const int registered = status >= 200 && status < 300;
+    registration_notice(xuid, token, status, resp);
     if (receipt && registered)
         __atomic_store_n(&g_motd_ack, MOTD_ACK_NONE, __ATOMIC_RELEASE);
     if (startup)
@@ -2696,6 +2734,7 @@ static PORT_MS_ABI void title_servers_refresh_job(const void *data);
 static void publish_account_locked(unsigned int user_index, const char *profile, const live_account *account)
 {
     live_user *user = &g_live.users[user_index];
+    user->playing_elsewhere = 0;
     __atomic_store_n(&user->xuid, account->xuid, __ATOMIC_RELEASE);
     {
         unsigned int n = str_len(profile);
@@ -2739,11 +2778,11 @@ const char *port_live_failure_notice(const port_live_auth_result *result)
 {
     switch (result->status) {
     case PORT_LIVE_AUTH_GAMERTAG_TAKEN:
-        return "That gamertag is already taken. Choose another name.";
+        return "Already registered? Sign in to link this device or choose a new name.";
     case PORT_LIVE_AUTH_INVALID_GAMERTAG:
         return "Enter a Halo 3 Online gamertag with 1 to 15 letters, digits or spaces.";
     case PORT_LIVE_AUTH_TOKEN_REJECTED:
-        return "The saved Live token was rejected. Retry or choose another profile.";
+        return "This sign-in was rejected. Open the Guide to link this device again.";
     case PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT:
     case PORT_LIVE_AUTH_UPGRADE_REQUIRED:
         return result->detail;
@@ -2852,7 +2891,7 @@ PORT_MS_ABI int port_live_signin_notice(unsigned short *out, unsigned int capaci
                 account_auth_ok(last.status))
                 continue;
             text = last.status == PORT_LIVE_AUTH_GAMERTAG_TAKEN
-                ? "Your gamertag is taken on Halo 3 Online. Open the Guide and sign in to choose another."
+                ? "Your gamertag is registered. Open the Guide and sign in to link this device."
                 : port_live_failure_notice(&last);
         }
         unsigned int n = 0;

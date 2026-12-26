@@ -276,6 +276,7 @@ static struct {
 #define TLS_MEMBER(lib, type, name, params) type (*name) params;
     TLS_FUNCTIONS(TLS_MEMBER)
 #undef TLS_MEMBER
+    unsigned char *(*sha256)(const unsigned char *, size_t, unsigned char *);
     BIO_METHOD *socket_bio;
 } g_ssl;
 static pthread_once_t tls_once = PTHREAD_ONCE_INIT;
@@ -334,6 +335,7 @@ static int load_tls_pair(const char *ssl_name, const char *crypto_name)
     if (bio && g_ssl.BIO_meth_set_read(bio, tls_bio_read) && g_ssl.BIO_meth_set_write(bio, tls_bio_write) &&
         g_ssl.BIO_meth_set_ctrl(bio, tls_bio_ctrl)) {
         g_ssl.socket_bio = bio;
+        g_ssl.sha256 = dlsym(crypto, "SHA256");
         return 1;
     }
     g_ssl.BIO_meth_free(bio);
@@ -348,6 +350,12 @@ static void tls_load(void)
 {
     if (!load_tls_pair("libssl.so.3", "libcrypto.so.3"))
         load_tls_pair("libssl.so.1.1", "libcrypto.so.1.1");
+}
+
+int live_host_sha256(const void *data, unsigned int size, unsigned char digest[32])
+{
+    pthread_once(&tls_once, tls_load);
+    return g_ssl.sha256 && g_ssl.sha256(data, size, digest) == digest;
 }
 
 enum { TLS_HANDSHAKE, TLS_READ, TLS_WRITE };

@@ -139,6 +139,16 @@ typedef struct {
 } port_live_account;
 
 int port_live_prepare_profile(const char *profile, port_live_account *account, port_live_auth_result *result);
+
+// Device linking runs on the Guide worker. Only the short codes and public account identity reach the Guide.
+typedef struct {
+    unsigned int user, generation;
+    char profile[16], name[16], code[7], number[7];
+    unsigned long long xuid;
+} port_live_link;
+
+enum { PORT_LINK_START = 1, PORT_LINK_JOIN, PORT_LINK_APPROVE, PORT_LINK_FINISH };
+const char *port_live_link_device(int action, port_live_link *link); // null on success
 // Attach an authenticated account to the freshly selected profile. A stale slot generation rejects it.
 int port_live_activate_profile(unsigned int user_index, unsigned int generation, const char *profile,
     const port_live_account *account, const port_live_auth_result *result);
