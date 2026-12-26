@@ -92,17 +92,18 @@ Use **Check for update** on Windows or **Check for updates** in the AppImage. If
 
 You can invite friends into your party too. You don't need to set up your router.
 
-**Use your online account on another device**
+**Recover your profile on another device**
 
-Use the same online gamertag on both devices. If the Guide says the name is already registered, you can keep your rank, stats and friends. On builds with **Link another device**, follow these steps.
+Your Halo 3 Online profile is your account. Your gamertag, rank, stats and friends follow that profile. **Create Profile** starts a different player. If you already have a profile, you can recover it without creating one first.
 
-1. On the device where you can still sign in, open the **Guide** and choose **Link another device**.
-2. On the new device choose **Guide → Sign in to Halo 3 Online → Use my account from another device**. Enter the code within five minutes.
-3. Type the six-digit number from the new device into the first device and approve it. Choose **Finish sign-in** on the new device.
+1. Sign in on your first device and choose **Guide → Get Profile Code**.
+2. On your new device choose **Guide → Recover Profile**. Enter the code within five minutes. Check the gamertag shown.
+3. If the new device shows a six-digit number, enter it on your first device and approve it. An already approved device skips this step.
+4. On the new device choose **Sign in to this profile**.
 
 Keep both codes private. Only approve your own devices. If your account is still active in a lobby or match, close the game on the first device. The new one retries automatically.
 
-Linking gives the new device its own sign-in. Transferring a local profile or saves alone doesn't give you online access. On the same PC, try signing in with your original copy first. If you no longer have a signed-in device, restore a private backup of your sign-in files. Keep these files out of support messages.
+Each device gets its own sign-in for the same profile. Recovery reuses that player's existing saves on this device and leaves other players' saves alone. Moving campaign files and settings is a separate step. On the same PC, try signing in with your original copy first. If you no longer have a signed-in device, restore a private backup of your sign-in files. Keep these files out of support messages.
 
 **Windows beta** — If sign-in fails, try **Settings → Network → HTTPS Provider (Beta) → OpenSSL** and restart
 the game. Both options use Windows certificate checks. To switch back, select **Windows (Schannel)** and restart.

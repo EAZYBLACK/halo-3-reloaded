@@ -24,11 +24,11 @@ static int link_digits(const char *value, int number)
 static const char *link_failure(int status)
 {
     if (status < 0) return "Could not reach Halo 3 Online. Try again.";
-    if (status == 401) return "Sign in again on the device that has the account.";
+    if (status == 401) return "Sign in again on the device that has the profile.";
     if (status == 429) return "Too many attempts. Try again in an hour.";
     if (status == 426) return "Update Halo 3 before linking devices.";
     if (status == 404) return "Check the code or get a new one on the first device.";
-    return "Could not link devices. Try again later.";
+    return "Could not recover the profile. Try again later.";
 }
 
 static int link_identity(const char *json, u64 *id, char name[16])
@@ -66,16 +66,128 @@ static int link_compatible(const char *path, const live_account *account)
 
 static const char link_conflict[] = "A different or unreadable sign-in is saved here. Check your profile.";
 
+// The name on the server may change. Keep one local save location for the player's permanent online ID.
+// This record contains only the local spelling, never a key. It cannot sign anyone in.
+static int profile_owner_path(u64 xuid, char *out)
+{
+    if (!g_live.data_path_fits || !xuid)
+        return 0;
+    u64 origin = 0xcbf29ce484222325ull;
+    for (const char *p = g_live.server_origin; *p; p++)
+        origin = (origin ^ (u8)*p) * 0x100000001b3ull;
+    sbuf s;
+    account_path_begin(&s, out);
+    sb_str(&s, "live_profile.");
+    sb_hex64(&s, origin);
+    sb_char(&s, '.');
+    sb_hex64(&s, xuid);
+    sb_str(&s, ".txt");
+    return s.len < s.cap - 1;
+}
+
+static int read_profile_owner(const char *path, char owner[16])
+{
+    char name[17];
+    int n = live_host_read_file(path, name, sizeof(name));
+    if (n <= 0 || n > 15 || str_len(name) != (unsigned)n || !port_profile_gamertag_valid(name))
+        return 0;
+    __builtin_memcpy(owner, name, n + 1);
+    return 1;
+}
+
+// Called while loading the catalog. Neither lookup can call back into it.
+int port_live_saved_profile_matches(const char *profile, const char *gamertag)
+{
+    if (!port_live_enabled())
+        return 0;
+    char path[LIVE_ACCOUNT_PATH_MAX];
+    live_account saved;
+    profile_account_path(profile, path);
+    return read_account(path, &saved) && same_text_ci(saved.gamertag, gamertag);
+}
+
+void port_live_profile_spelling(char name[16])
+{
+    if (!port_live_enabled())
+        return;
+    char path[LIVE_ACCOUNT_PATH_MAX], owner[16];
+    live_account saved;
+    profile_account_path(name, path);
+    if (read_account(path, &saved) && profile_owner_path(saved.xuid, path) &&
+        read_profile_owner(path, owner) && same_text_ci(name, owner))
+        __builtin_memcpy(name, owner, str_len(owner) + 1);
+}
+
+// Older installs have just the sign-in files. Prefer the matching profile, then an existing save under a
+// former name. Never use the currently selected controller as the destination of a profile download.
+static int profile_owner(const live_account *account, const char *fallback, char owner[16], int remember)
+{
+    char path[LIVE_ACCOUNT_PATH_MAX];
+    if (!profile_owner_path(account->xuid, path))
+        return 0;
+    if (port_host_entry_kind(path) != PORT_HOST_MISSING)
+        return read_profile_owner(path, owner);
+    if (!port_profile_gamertag_valid(fallback))
+        return 0;
+    __builtin_memcpy(owner, fallback, str_len(fallback) + 1);
+    const unsigned long count = port_profile_count();
+    int found = 0;
+    for (unsigned long i = 0; i < count; i++) {
+        char name[16], local[LIVE_ACCOUNT_PATH_MAX];
+        live_account old;
+        if (!port_profile_get(i, name, 0))
+            continue;
+        const int same = same_text_ci(name, account->gamertag);
+        if (found && !same)
+            continue;
+        profile_account_path(name, local);
+        if (read_account(local, &old) && old.xuid == account->xuid) {
+            __builtin_memcpy(owner, name, str_len(name) + 1);
+            found = 1;
+            if (same)
+                break;
+        } else if (!found && same_text_ci(name, fallback)) {
+            __builtin_memcpy(owner, name, str_len(name) + 1);
+        }
+    }
+    if (!remember || !port_host_create_file_atomic(path, owner, str_len(owner)))
+        return 1;
+    // Another instance can have finished signing in first.
+    return read_profile_owner(path, owner);
+}
+
+static int confirm_profile_owner(const char *profile, const live_account *account, port_live_auth_result *result)
+{
+    char owner[16];
+    if (!profile_owner(account, profile, owner, 1)) {
+        auth_detail(result, PORT_LIVE_AUTH_STORAGE_ERROR, "Could not verify the saved profile. Check the data folder.");
+        return 0;
+    }
+    if (same_text_ci(profile, owner))
+        return 1;
+    sbuf text;
+    result->status = PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT;
+    sb_init(&text, result->detail, sizeof(result->detail));
+    sb_str(&text, "This profile is already here. Select ");
+    sb_str(&text, owner);
+    sb_str(&text, " in the Guide to use your existing progress.");
+    return 0;
+}
+
 // The Guide supplies the XUID returned with the approval number. After a restart a normal sign-in can
 // also finish a link for the requested online name or the exact account already tied to the profile.
-static const char *finish_pending_link(const char *path, const char *name, u64 expected)
+static const char *finish_pending_link(const char *path, const char *profile, u64 expected)
 {
     char pending[LIVE_ACCOUNT_PATH_MAX];
-    live_account account, old;
-    if (!link_path(path, pending) || !read_account(pending, &account) || !account.xuid ||
-        !valid_account_token(account.token) || (expected && account.xuid != expected) ||
-        (!same_text_ci(account.gamertag, name) && (expected || !read_account(path, &old) || old.xuid != account.xuid)))
+    live_account account;
+    if (!link_path(path, pending) || !read_account(pending, &account)) {
+        // A previous Finish may have saved the sign-in before a network failure or full catalog.
+        if (expected && read_account(path, &account) && account.xuid == expected)
+            return 0;
         return "Get a new code on the first device and try again.";
+    }
+    if (!account.xuid || !valid_account_token(account.token) || (expected && account.xuid != expected))
+        return link_conflict;
     char reply[2048], confirmed[16];
     int status = live_http_request_auth("GET", "/account/v1/devices", 0, account.token, reply, sizeof(reply));
     if (status == 401)
@@ -86,13 +198,16 @@ static const char *finish_pending_link(const char *path, const char *name, u64 e
     if (!link_identity(reply, &id, confirmed) || id != account.xuid || !same_text_ci(confirmed, account.gamertag) ||
         !link_compatible(path, &account))
         return link_conflict;
+    char owner[16];
+    if (!profile_owner(&account, account.gamertag, owner, 1) || !same_text_ci(profile, owner))
+        return link_conflict;
     if (save_account_file(path, &account) < 0)
         return "Could not save this sign-in. Check the data folder and retry.";
     live_host_remove_file(pending);
     return 0;
 }
 
-static const char *join_device(port_live_link *link, const char *path)
+static const char *join_device(port_live_link *link)
 {
     if (!link_digits(link->code, 0))
         return "Enter the six characters from the first device.";
@@ -127,15 +242,41 @@ static const char *join_device(port_live_link *link, const char *path)
         return link_failure(status);
     if (!link_identity(reply, &account.xuid, account.gamertag) ||
         !account_json_string(reply, "number", link->number, sizeof(link->number)) || !link_digits(link->number, 1))
-        return "Invalid link reply. Get a new code and try again.";
-    if (!same_text_ci(link->name, account.gamertag)) {
-        // A revoked sign-in may still identify the account after a rename, or under a different local name.
-        live_account old;
-        if (!read_account(path, &old) || old.xuid != account.xuid)
-            return "That code is for another gamertag. Check the name and get a new code.";
-    }
-    if (!link_compatible(path, &account))
+        return "Could not verify the profile. Get a new code and try again.";
+    if (!profile_owner(&account, account.gamertag, link->profile, 0))
         return link_conflict;
+    if (link->name[0] && !same_text_ci(link->name, account.gamertag) && !same_text_ci(link->name, link->profile))
+        return "That code is for another profile. Check the name and get a new code.";
+    const long index = port_profile_find(link->profile);
+    if (index >= 0) {
+        long user = port_profile_signed_in_on((unsigned long)index);
+        if (user >= 0 && (unsigned long)user != link->user)
+            return "That profile is already signed in on another controller.";
+    } else if (port_profile_create_error(link->profile)) {
+        return "Cannot save this profile here. Check the profile list and data folder.";
+    }
+    char path[LIVE_ACCOUNT_PATH_MAX];
+    profile_account_path(link->profile, path);
+    if (!path[0] || !link_compatible(path, &account))
+        return link_conflict;
+    // Repeating recovery on a working installation must not add a new device or replace a good key.
+    live_account local;
+    if (read_account(path, &local) && valid_account_token(local.token)) {
+        char devices[2048], confirmed[16];
+        u64 id;
+        status = live_http_request_auth("GET", "/account/v1/devices", 0, local.token, devices, sizeof(devices));
+        if (status == 200) {
+            if (!link_identity(devices, &id, confirmed) || id != account.xuid || !same_text_ci(confirmed, account.gamertag))
+                return link_conflict;
+            // The sign-in can outlive the picker entry. Restore it through the same authenticated selection.
+            link->number[0] = 0;
+            link->xuid = id;
+            __builtin_memcpy(link->name, account.gamertag, sizeof(link->name));
+            return 0;
+        }
+        if (status != 401)
+            return link_failure(status);
+    }
     char pending[LIVE_ACCOUNT_PATH_MAX];
     if (!link_path(path, pending) || save_account_file(pending, &account) < 0)
         return "Could not save this sign-in. Check the data folder and get a new code.";
@@ -147,7 +288,7 @@ static const char *join_device(port_live_link *link, const char *path)
 const char *port_live_link_device(int action, port_live_link *link)
 {
     if (!port_live_enabled() || !g_live.use_tls)
-        return "Device linking needs a secure Halo 3 Online connection.";
+        return "Profile recovery needs a secure Halo 3 Online connection.";
     live_account owner;
     live_host_lock();
     const int current = link->user < 4 && g_live.users[link->user].generation == link->generation;
@@ -155,25 +296,26 @@ const char *port_live_link_device(int action, port_live_link *link)
     live_host_unlock();
     if (!current)
         return "The player changed. Open the Guide again.";
-    if (action == PORT_LINK_JOIN || action == PORT_LINK_FINISH) {
+    if (action == PORT_LINK_JOIN)
+        return join_device(link);
+    if (action == PORT_LINK_FINISH) {
         char path[LIVE_ACCOUNT_PATH_MAX];
         profile_account_path(link->profile, path);
         if (!path[0] || !port_profile_gamertag_valid(link->profile) || !port_profile_gamertag_valid(link->name))
-            return "Check the local profile and gamertag.";
-        if (action == PORT_LINK_JOIN)
-            return join_device(link, path);
+            return "Check the profile and try again.";
         if (!link->xuid)
             return "Enter a code from the first device.";
-        return finish_pending_link(path, link->name, link->xuid);
+        // With an existing sign-in, prepare_profile will authenticate the saved key and check the XUID.
+        return link->number[0] ? finish_pending_link(path, link->profile, link->xuid) : 0;
     }
     if (!signed_in || !owner.token[0])
-        return "Sign in on the device that has the account first.";
+        return "Sign in on the device with your profile first.";
     char reply[512];
     if (action == PORT_LINK_START) {
         int status = live_http_request_auth("POST", "/account/v1/link/start",
             "{\"platform\":\"" LIVE_LINK_PLATFORM "\"}", owner.token, reply, sizeof(reply));
         if (status == 404)
-            return "This server does not support device linking yet.";
+            return "This server does not support profile recovery yet.";
         if (status != 200)
             return link_failure(status);
         if (!account_json_string(reply, "code", link->code, sizeof(link->code)) || !link_digits(link->code, 0))

@@ -1,5 +1,6 @@
 """Which account an automatic sign-in uses, and what it tells the player, with a fake service and disk."""
 from pathlib import Path
+import os
 import subprocess
 import tempfile
 
@@ -38,6 +39,7 @@ src += "typedef port_live_account live_account;\n"
 src += section("static unsigned int str_len(", "static void sb_json_str(")
 src += function("static void sb_json_str(")
 src += function("static void sb_hex_bytes(")
+src += function("static void sb_hex64(")
 src += function("static void sb_base64(")
 src += section("static int hex_nibble(", "static int parse_ipv4_str(")
 src += section("static const char *skip_ws(", "static int json_read_uint(")
@@ -45,7 +47,7 @@ src += function("static const char *account_json_string(")
 src += function("static int same_text_ci(")
 src += section("static char lower_ascii(", "static int parse_origin(")
 src += r"""
-typedef struct { char legacy_path[LIVE_ACCOUNT_PATH_MAX]; u32 generation; } live_user;
+typedef struct { char legacy_path[LIVE_ACCOUNT_PATH_MAX]; u32 generation; int signed_in; u64 xuid; } live_user;
 static struct { live_user users[4]; char server_origin[64], data_path[64]; int data_path_fits, use_tls; } g_live =
     { .server_origin = LIVE_SECURE_ORIGIN, .data_path = "data", .data_path_fits = 1 };
 typedef struct { int kind; char name[16]; } port_profile_user_info;
@@ -104,8 +106,10 @@ static u32 port_live_user_generation(unsigned u) { (void)u; return 1; }
 static int port_live_user_auth_result(unsigned u, u32 g, port_live_auth_result *o) { (void)u; (void)g; *o = last_auth; return 1; }
 """
 src += function("static int valid_account_token(")
+src += function("static void auth_detail(")
+src += function("static int profile_in_use_locked(")
 src += Path(__file__).with_name("signin_link.c").read_text()
-for name in ("static void auth_detail(", "static int contains_ci(", "static void account_error(", "static int account_auth_ok(",
+for name in ("static int contains_ci(", "static void account_error(", "static int account_auth_ok(",
              "static int selected_player_matches(", "static void sign_in_account(",
              "const char *port_live_failure_notice(", "static const char *auth_status_name(", "static void note_signin(",
              "PORT_MS_ABI int port_live_signin_notice("):
@@ -115,7 +119,7 @@ static port_live_auth_result go(const char *player, live_account *account) {
     port_live_auth_result r = { 0 };
     memset(account, 0, sizeof(*account));
     sent_name[0] = sent_token[0] = 0;
-    sign_in_account("profile", "Skorge", "Skorge", 1, player, account, &r);
+    sign_in_account("profile", "Skorge", "Skorge", 1, player, 0, account, &r);
     return r;
 }
 int main(void) {
@@ -136,6 +140,16 @@ int main(void) {
     assert(logs == 1 && writes == 1); // told once
     note_signin(1, "Skorge", a.gamertag, &r);
     assert(logs == 2 && writes == 1); // signin.json is the first player's
+
+    // A configured controller can still resume the one player already saved under its old slot.
+    assert(port_live_saved_profile_matches("Skorge", "Sk0rge"));
+    assert(!port_live_saved_profile_matches("Skorge", "Somebody"));
+    a = (live_account){0};
+    sign_in_account("profile", "Skorge", "Sk0rge", 1, 0, 0, &a, &r);
+    assert(r.status == PORT_LIVE_AUTH_OK && !strcmp(sent_token, "secret"));
+    sent_name[0] = 0;
+    sign_in_account("profile", "Skorge", "Somebody", 1, 0, 0, &a, &r);
+    assert(r.status == PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT && !sent_name[0]);
 
     // A linked device's good shared key repairs a stale profile file, even for a different online name.
     // The same name alone is never enough and a server error is not a reason to switch keys.
@@ -170,6 +184,12 @@ int main(void) {
     r = go("Skorge", &a);
     assert(r.status == PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT && !sent_token[0]);
     assert(go("Somebody", &a).status == PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT && !sent_name[0]);
+    // The Guide, command line and automatic sign-in cannot request a second gamertag for this profile.
+    sign_in_account("profile", "Skorge", "Somebody", 1, 0, 0, &a, &r);
+    assert(r.status == PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT && !sent_name[0]);
+    // A missing recovery key must never fall through to anonymous account creation.
+    sign_in_account("profile", "Skorge", "Skorge", 1, 0, TEST_ID, &a, &r);
+    assert(r.status == PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT && !sent_name[0]);
     served_name = "Skorge";
     assert(go("Skorge", &a).status == PORT_LIVE_AUTH_OK && !strcmp(a.token, "new"));
 
@@ -197,4 +217,11 @@ with tempfile.TemporaryDirectory() as folder:
                     "-Wno-unused-function", "-I", root / "port/sdk/online", "-x", "c", "-", "-o", exe],
                    input=src, text=True, check=True)
     subprocess.run([exe], check=True)
+    profiles = Path(folder) / "signin-profiles.exe"
+    flags = ["-fms-runtime-lib=dll"] if os.name == "nt" else []
+    subprocess.run(["clang", "-std=c11", "-Wall", "-Wextra", "-Werror", *flags,
+                    Path(__file__).with_name("signin_profiles.c"), "-o", profiles], check=True)
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("HALO3_")}
+    env.update(HALO3_PROFILE_NAME="First Player", HALO3_GAMERTAG_2="skorge", HALO3_GAMERTAG_3="SKORGE")
+    subprocess.run([profiles], env=env, check=True)
 print("sign-in account checks passed")

@@ -127,6 +127,11 @@ int port_profile_gamertag_valid(const char *gamertag)
 static void builtin_player_one(char gamertag[PORT_PROFILE_GAMERTAG_MAX + 1], int *named)
 {
     const char *name = getenv("HALO3_PROFILE_NAME");
+    if (!name || !name[0]) {
+        name = getenv("HALO3_GAMERTAG");
+        if (name && *name && port_live_saved_profile_matches("Player 1", name))
+            name = 0;
+    }
     unsigned long n = 0;
     for (; name != 0 && *name != 0 && n < PORT_PROFILE_GAMERTAG_MAX; name++) {
         const char c = *name;
@@ -232,29 +237,54 @@ unsigned int port_requested_local_players(void)
     return (unsigned int)requested;
 }
 
+// Reuse the existing save even on the first run after an upgrade, before an online ID has been recorded.
+static void named_builtin(profile_record *record)
+{
+    for (unsigned long i = 0; i < g_profiles.file_count; i++) {
+        if (same_gamertag(g_profiles.file[i].gamertag, record->gamertag)) {
+            *record = g_profiles.file[i];
+            return;
+        }
+    }
+    port_live_profile_spelling(record->gamertag);
+    record->xuid = gamertag_xuid(record->gamertag);
+}
+
+static void builtin_profiles(void)
+{
+    int named = 0;
+    builtin_player_one(g_profiles.catalog[0].gamertag, &named);
+    if (named)
+        named_builtin(&g_profiles.catalog[0]);
+    else
+        g_profiles.catalog[0].xuid = PORT_PROFILE_OFFLINE_XUID;
+
+    // Unnamed players keep the original per-console IDs. A configured player uses their own profile
+    // on any controller, except for old installs where that sign-in already owns the default slot.
+    const profile_qword base = fnv1a(0xcbf29ce484222325ull, g_profiles.catalog[0].gamertag);
+    static const char *const env[] = { 0, "HALO3_GAMERTAG_2", "HALO3_GAMERTAG_3", "HALO3_GAMERTAG_4" };
+    for (unsigned long n = 1; n < PORT_PROFILE_BUILTIN; n++) {
+        profile_record *record = &g_profiles.catalog[n];
+        __builtin_memcpy(record->gamertag, "Player 2", 9);
+        record->gamertag[7] = (char)('1' + n);
+        const char suffix[3] = { '/', (char)('0' + n), 0 };
+        record->xuid = 0xE000000000000000ull | (fnv1a(base, suffix) & 0x0000ffffffffffffull) | 2;
+        const char *name = getenv(env[n]);
+        if (!port_profile_gamertag_valid(name) || same_gamertag(name, record->gamertag) ||
+            port_live_saved_profile_matches(record->gamertag, name))
+            continue;
+        profile_record player = { 0 };
+        __builtin_memcpy(player.gamertag, name, text_length(name) + 1);
+        named_builtin(&player);
+        if (!name_taken(g_profiles.catalog, n, player.gamertag, player.xuid))
+            *record = player;
+    }
+}
+
 static void profiles_read(void)
 {
     const char *no_profile = getenv("HALO3_NO_PROFILE");
     const int none = no_profile != 0 && no_profile[0] != '\0' && no_profile[0] != '0';
-    unsigned long count = 0;
-    if (!none) {
-        // the built-in profiles: Player 1 (PORT_PROFILE_OFFLINE_XUID, or its name's XUID under HALO3_PROFILE_NAME), then
-        // Players 2..4, whose XUIDs derive from Player 1's gamertag and their number (so the second players of two
-        // machines with distinct gamertags, System Link, are distinct too)
-        int named = 0;
-        builtin_player_one(g_profiles.catalog[0].gamertag, &named);
-        g_profiles.catalog[0].xuid = named ? gamertag_xuid(g_profiles.catalog[0].gamertag) : PORT_PROFILE_OFFLINE_XUID;
-        const profile_qword base = fnv1a(0xcbf29ce484222325ull, g_profiles.catalog[0].gamertag);
-        for (unsigned long n = 1; n < PORT_PROFILE_BUILTIN; n++) {
-            __builtin_memcpy(g_profiles.catalog[n].gamertag, "Player 2", 9);
-            g_profiles.catalog[n].gamertag[7] = (char)('1' + n);
-            const char suffix[3] = { '/', (char)('0' + n), 0 };
-            g_profiles.catalog[n].xuid =
-                0xE000000000000000ull | (fnv1a(base, suffix) & 0x0000ffffffffffffull) | 2;
-        }
-        count = PORT_PROFILE_BUILTIN;
-    }
-    g_profiles.builtin = count;
 
     static char text[PROFILE_CATALOG_BYTES + 1];
     unsigned int size = 0;
@@ -277,6 +307,10 @@ static void profiles_read(void)
         g_profiles.file_error = result;
         catalog_warning("cannot read profiles/catalog.txt; only the built-in profiles are listed", result);
     }
+    unsigned long count = none ? 0 : PORT_PROFILE_BUILTIN;
+    if (!none)
+        builtin_profiles();
+    g_profiles.builtin = count;
     for (unsigned long i = 0; i < g_profiles.file_count; i++) {
         const profile_record *line = &g_profiles.file[i];
         if (name_taken(g_profiles.catalog, count, line->gamertag, line->xuid))
@@ -609,6 +643,20 @@ int port_profile_get(unsigned long index, char gamertag[PORT_PROFILE_GAMERTAG_MA
         if (xuid != 0)
             *xuid = 0;
     }
+    return found;
+}
+
+long port_profile_find(const char *gamertag)
+{
+    long found = -1;
+    profiles_enter();
+    for (unsigned long i = 0; i < g_profiles.count; i++) {
+        if (same_gamertag(g_profiles.catalog[i].gamertag, gamertag)) {
+            found = (long)i;
+            break;
+        }
+    }
+    profiles_leave();
     return found;
 }
 
