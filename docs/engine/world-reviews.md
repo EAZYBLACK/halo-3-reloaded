@@ -196,7 +196,7 @@ A ready-made table with the distance between any two rooms along the way sound w
 
 ### What light falls on this place?
 
-**Understood** · [`calculate_dominant_light_from_lightprobe`](../../tu/blamlibxbox/geometry_sampling.cpp#L378)
+**Understood** · [`calculate_dominant_light_from_lightprobe`](../../tu/blamlibxbox/geometry_sampling.cpp#L372)
 
 For an object standing in the world it reads the baked light of the floor below, or of points stored in the air. From that it works out the main direction and colour of the light, which is used for shading and for the shadow. It can also name the surface material at a point.
 
@@ -406,9 +406,9 @@ Turns a flying character towards its aim and leans it into the curve. Going into
 
 ### From controller to action
 
-**Understood** · [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2061)
+**Understood** · [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2062)
 
-Turns sticks and buttons into one action record per player: move, look, fire, grenade, chosen weapon and zoom. This record is the main thing the simulation gets from a player, and it is also what goes over the network and into films. Online, a few actions, such as grenades and melee hits, are also sent as separate requests. A short press on the zoom button changes the zoom; one held for more than 15 ticks goes back when released. On foot, with automatic centring switched on, the view levels out after the player has moved for a while without looking up or down. In a vehicle it can level out at once, if the vehicle's data asks for it. The port holds a quick tap until the next tick has seen it, because it may draw several pictures in one tick ([`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1997)).
+Turns sticks and buttons into one action record per player: move, look, fire, grenade, chosen weapon and zoom. This record is the main thing the simulation gets from a player, and it is also what goes over the network and into films. Online, a few actions, such as grenades and melee hits, are also sent as separate requests. A short press on the zoom button changes the zoom; one held for more than 15 ticks goes back when released. On foot, with automatic centring switched on, the view levels out after the player has moved for a while without looking up or down. In a vehicle it can level out at once, if the vehicle's data asks for it. The port holds a quick tap until the next tick has seen it, because it may draw several pictures in one tick ([`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1998)).
 
 ### Help with aiming
 
@@ -418,13 +418,13 @@ Looks for up to 64 targets near the line of aim and picks the one with the best 
 
 ### Hints for new players
 
-**Understood** · [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1220)
+**Understood** · [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1222)
 
 Decides when to show a hint such as "press this to reload". A hint needs the right situation for a set time, and ends when the player has done it. Each success is counted in the profile, and a hint that was done often enough does not return. No hints are shown in the campaign on Heroic or Legendary.
 
 ### What a hit looks and feels like
 
-**Understood** · [`player_effect_start_response`](../../tu/blamlibxbox/player_effects.cpp#L294)
+**Understood** · [`player_effect_start_response`](../../tu/blamlibxbox/player_effects.cpp#L307)
 
 One hit can start a coloured flash, arrows towards the attacker, a tint, controller rumble and two kinds of camera movement. Which of them, and how strong, comes from data attached to the damage, with separate sets for shields up and shields down. A less important flash does not replace a more important one that would last longer. The port smooths the camera movement between ticks.
 
@@ -462,7 +462,7 @@ Each player has one director, and the director holds one camera. The director de
 
 ### The camera in normal play
 
-**Understood** · [`c_game_director::update`](../../tu/blamlibxbox/game_director.cpp#L379)
+**Understood** · [`c_game_director::update`](../../tu/blamlibxbox/game_director.cpp#L380)
 
 Alive on foot means first person; most vehicles, and weapons that ask for it, mean the camera behind. Dead means the death camera, and after a while an orbiting one around the body. If the player has no body or it left the world, the next living teammate is shown. The scoreboard while dead is opened here too.
 
@@ -474,7 +474,7 @@ Takes the place where the camera wants to be and moves the real one there. Posit
 
 ### Watching other players
 
-**Understood** · [`c_observer_director::update`](../../tu/blamlibxbox/observer_director.cpp#L602)
+**Understood** · [`c_observer_director::update`](../../tu/blamlibxbox/observer_director.cpp#L603)
 
 For films and for watching a game. The player can go through three views: attached to somebody, orbiting and flying free. When the watched player dies, the camera goes to the body. If there is nothing left to look at, it looks for another player.
 
@@ -492,7 +492,7 @@ A free camera for developers; a long press changes between it and the normal cam
 
 ### First person view
 
-**Understood** · [`c_first_person_camera::update`](../../tu/blamlibxbox/first_person_camera.cpp#L215)
+**Understood** · [`c_first_person_camera::update`](../../tu/blamlibxbox/first_person_camera.cpp#L216)
 
 Sits at the head marker of the unit and looks where the player aims. The field of view comes from the unit, the zoom of the weapon, the cutscene effect and the player's setting in the port, and is kept inside fixed limits. Changing the zoom takes 0.18 seconds unless the weapon says something else.
 
@@ -516,7 +516,7 @@ Turns around an object at a distance the player can change. A big object, such a
 
 ### Flying free
 
-**Understood** · [`c_flying_camera::update`](../../tu/blamlibxbox/flying_camera.cpp#L147)
+**Understood** · [`c_flying_camera::update`](../../tu/blamlibxbox/flying_camera.cpp#L148)
 
 The free camera for films. It moves in any direction, speeds up while a trigger is held, and can zoom in. When collision is on it slides along walls. If it leaves the map or the allowed area, it is put behind the nearest player.
 

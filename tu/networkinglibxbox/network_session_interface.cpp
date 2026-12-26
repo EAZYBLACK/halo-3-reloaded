@@ -251,7 +251,7 @@ struct s_session_membership {
 // match: retain the existing session accessor view; canonical adoption changes linked register allocation.
 struct s_network_session {
   long current_local_state() const { return m_local_state; }
-  bool disconnected() const { return current_local_state() == 0; }
+  bool disconnected() const { return current_local_state() == _network_session_state_none; }
   bool established() const
   {
     bool established = false;
@@ -416,7 +416,7 @@ struct s_memory_region;
 
 static __forceinline bool session_state_is_established(const s_network_session *session)
 {
-  return (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+  return (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
 }
 static __forceinline bool network_session_try_get(s_network_session **session)
 {
@@ -444,7 +444,7 @@ static __forceinline bool network_session_try_get(c_network_session **session)
 }
 static __forceinline long current_mode(void)
 {
-  long mode = 0;
+  long mode = _life_cycle_state_none;
   if (network_life_cycle_globals_get()->initialized)
     mode = network_life_cycle_globals_get()->manager.get_current_state();
   return mode;
@@ -589,7 +589,7 @@ bool map_variant_is_valid(const s_map_variant_validation *variant_view)
   if (variant->m_map_variant_version != 12)
     return false;
   if (variant->map_id != -1) {
-    if (!variant->built_in && game_in_startup_phase() && tls_game_globals()->options.game_mode != 3) {
+    if (!variant->built_in && game_in_startup_phase() && tls_game_globals()->options.game_mode != _game_mode_ui_shell) {
       unsigned long checksum = crc_checksum_buffer(-1, g_cache_file_globals.header.signature, sizeof(g_cache_file_globals.header.signature));
       if ((long)checksum != (long)variant->m_original_map_signature_hash)
         valid = false;
@@ -990,7 +990,7 @@ extern "C" bool network_squad_session_set_saved_film_game_options(long length_in
 extern "C" long network_squad_session_get_campaign_difficulty(void)
 {
   s_network_session *session = 0;
-  long result = 1;
+  long result = _campaign_difficulty_level_normal;
   if (network_life_cycle_in_squad_session_inline(&session)) {
     const long *value = network_session_interface_parameters(session)->difficulty.get();
     if (value)
@@ -1079,7 +1079,7 @@ extern "C" bool network_squad_session_set_campaign_insertion_point(short inserti
 enum e_network_game_start_mode network_squad_session_get_start_mode(void)
 {
   s_network_session *session = 0;
-  long result = 0;
+  long result = _network_game_start_mode_none;
   if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
     const s_session_membership *membership = network_session_interface_parameters(session);
     if (membership->start_mode.m_flags & FLAG(_network_session_parameter_valid_bit))
@@ -1092,7 +1092,7 @@ enum e_network_game_start_mode network_squad_session_get_start_mode(void)
 enum e_network_session_privacy network_squad_session_get_privacy_mode(void)
 {
   s_network_session *session = 0;
-  long result = 0;
+  long result = _network_session_privacy_open;
   if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
     const s_session_membership *membership = network_session_interface_parameters(session);
     if (membership->privacy_mode.m_flags & FLAG(_network_session_parameter_valid_bit))
@@ -1183,10 +1183,10 @@ void network_session_calculate_peer_connectivity(c_network_session *session, s_n
       long observer_channel_index = session->get_peer_observer_channel(peer_index);
       if (observer_channel_index != -1) {
         long state = observer->m_channel_observers[observer_channel_index].state;
-        if (network_session_interface_channel_connected(state) || state == 1) {
+        if (network_session_interface_channel_connected(state) || state == _observer_state_dead) {
           probed = true;
-          if ((!((const c_network_session *)session)->is_host() && state == 7) ||
-              (session->is_host() && state != 1))
+          if ((!((const c_network_session *)session)->is_host() && state == _observer_state_connected) ||
+              (session->is_host() && state != _observer_state_dead))
             connectable = true;
         }
         bool complete;
@@ -1364,13 +1364,13 @@ e_network_session_class network_squad_session_get_session_class(void)
 
 static __forceinline bool network_session_interface_session_established(const s_network_session *session)
 {
-  return (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+  return (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
 }
 
 static __forceinline bool network_session_interface_peer_visible(const c_network_session_membership *membership, long peer_index)
 {
   long state = membership->m_shared_network_membership.peers[peer_index].peer_connection_state;
-  return state == 8 || state == 1;
+  return state == _network_session_peer_state_established || state == _network_session_peer_state_rejoining;
 }
 
 // 0x3b3608
@@ -1503,16 +1503,16 @@ extern "C" long network_life_cycle_session_get_global_map_precache_status(long m
             long peer_status = peer->properties.peer_map_status;
             long peer_progress = peer->properties.peer_map_progress_percentage;
             if (peer->properties.peer_map_id != map_id) {
-                peer_status = 0;
+                peer_status = _network_session_map_status_none;
                 peer_progress = 0;
             }
-            if (peer_status == 0 || peer_status == 2) {
+            if (peer_status == _network_session_map_status_none || peer_status == _network_session_map_status_precaching) {
                 if (progress > peer_progress)
                     progress = peer_progress;
                 peers_not_ready |= 1 << peer_index;
                 if (status != _network_session_map_status_failed && peer_status < status)
                     status = peer_status;
-            } else if (peer_status == 1) {
+            } else if (peer_status == _network_session_map_status_failed) {
                 status = _network_session_map_status_failed;
                 progress = 0;
                 peers_error |= 1 << peer_index;
@@ -1838,7 +1838,7 @@ static __forceinline bool network_session_interface_in_squad_session(s_network_s
   if (network_life_cycle_globals_get()->initialized) {
     s_network_session *active_squad_session = (s_network_session *)network_life_cycle_globals_get()->manager.m_active_squad_session;
     const long &state = active_squad_session->current_local_state();
-    if (state != 0) {
+    if (state != _network_session_state_none) {
       if (out_active_squad_session)
         *out_active_squad_session = active_squad_session;
       result = true;
@@ -2275,7 +2275,7 @@ void network_session_check_properties(c_network_session *session)
       unlocked = true;
   }
   long state = session->m_local_state;
-  bool membership_locked = state == 8 || state == 7 || state == 9;
+  bool membership_locked = state == _network_session_state_host_handoff || state == _network_session_state_host_disband || state == _network_session_state_host_reestablish;
   if (membership_locked || (long)main_globals.main_loop_pregame_entered)
     unlocked = false;
   if (unlocked) {
@@ -2425,7 +2425,7 @@ extern "C" void network_leaderboard_update_highest_skill(void)
         if (user->queried_stats.state == _network_leaderboard_statistics_ready) {
           c_network_session *session = 0;
           if (network_life_cycle_in_squad_session(&session)) {
-            bool in_game = (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+            bool in_game = (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
             if (in_game && session->m_session_class == _network_session_class_xbox_live) {
               s_session_membership *parameters = network_session_interface_parameters(session);
               if (parameters->local_peer.m_flags & FLAG(_network_session_parameter_valid_bit)) {
@@ -2483,11 +2483,11 @@ static __forceinline bool network_session_interface_established_host(const c_net
 {
   bool host = false;
   long state = session->m_local_state;
-  if (state == 6 || state == 7 || state == 8 || state == 9)
+  if (state == _network_session_state_host_established || state == _network_session_state_host_disband || state == _network_session_state_host_handoff || state == _network_session_state_host_reestablish)
     host = true;
   else {
     volatile bool established;
-    if ((unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10)
+    if ((unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election)
       established = true;
     else
       established = false;
@@ -2643,12 +2643,12 @@ static __forceinline bool network_session_interface_parameter_available(unsigned
 }
 static __forceinline bool nsi_game_is_multiplayer(void)
 {
-  return tls_game_globals()->options.game_mode == 2;
+  return tls_game_globals()->options.game_mode == _game_mode_multiplayer;
 }
 static __forceinline const c_game_variant *nsi_current_game_variant(void)
 {
   game_options *options = &tls_game_globals()->options;
-  return options->game_mode == 2 ? &options->multiplayer_variant : 0;
+  return options->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
 }
 static __forceinline void nsi_ustrncpy(wchar_t *dest, const wchar_t *source, long count)
 {
@@ -2759,7 +2759,7 @@ bool network_squad_session_build_status(s_network_squad_status_data *game_status
     }
     memset(game_status, 0, sizeof(*game_status));
     game_status->header.network_protocol_version = 7;
-    game_status->header.network_platform = 0;
+    game_status->header.network_platform = _transport_platform_xenon;
     nsi_get_build_identifiers(&game_status->header.executable_type, &game_status->header.executable_version, &game_status->header.compatible_version);
     game_status->session_mode = _network_session_qos_status_data_lobby_or_game;
     game_status->game_details.session_class = session->session_class();
@@ -2806,16 +2806,16 @@ bool network_squad_session_build_status(s_network_squad_status_data *game_status
     }
     switch (network_squad_session_get_start_mode()) {
     case _network_game_start_mode_custom_game:
-      game_status->game_details.network_game_type = 1;
+      game_status->game_details.network_game_type = _network_game_type_custom_game;
       break;
     case _network_game_start_mode_matchmaking:
-      game_status->game_details.network_game_type = 2;
+      game_status->game_details.network_game_type = _network_game_type_matchmaking;
       break;
     case _network_game_start_mode_film:
-      game_status->game_details.network_game_type = 3;
+      game_status->game_details.network_game_type = _network_game_type_film;
       break;
     default:
-      game_status->game_details.network_game_type = 0;
+      game_status->game_details.network_game_type = _network_game_type_none;
       break;
     }
     if (hopper_name) {
@@ -2855,7 +2855,7 @@ bool network_squad_session_build_status(s_network_squad_status_data *game_status
       game_status->game_details.target_score = 0;
       game_status->game_details.current_score = 0;
     }
-    if (game_in_progress() && nsi_game_is_multiplayer() && (game_status->game_details.life_cycle_state == 3 || game_status->game_details.life_cycle_state == 15))
+    if (game_in_progress() && nsi_game_is_multiplayer() && (game_status->game_details.life_cycle_state == _life_cycle_state_in_game || game_status->game_details.life_cycle_state == _life_cycle_state_in_match))
       team_game = true;
     game_status->game_details.connection_quality = 0;
     for (long player_index = membership->get_first_player(); player_index != -1; player_index = membership->get_next_player(player_index)) {
@@ -2899,7 +2899,7 @@ long g_last_network_map = -1;
 
 static __forceinline bool network_session_interface_session_in_game(const c_network_session *session)
 {
-  return (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+  return (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
 }
 static __forceinline bool network_session_interface_simulation_is_aborted()
 {
@@ -2908,7 +2908,7 @@ static __forceinline bool network_session_interface_simulation_is_aborted()
 static __forceinline bool network_session_interface_mode_uses_main_menu_map(long mode)
 {
   bool result = false;
-  if (mode == 4 || mode == 16)
+  if (mode == _life_cycle_state_end_game_write_stats || mode == _life_cycle_state_end_match_write_stats)
     result = true;
   return result;
 }
@@ -2997,7 +2997,7 @@ void network_session_interface_update_local_state()
           long scenario_type = map->campaign_id == -1;
           long load_status = main_load_map_status_with_insertion_point(map_index, map->scenario_path);
           map_progress = network_session_interface_calculate_map_progress(scenario_type, map_index, map->scenario_path);
-          if (load_status == 4) {
+          if (load_status == _map_load_status_failed_to_load) {
             map_status = _network_session_map_status_failed;
             *map_loading = true;
             main_load_map_with_insertion_point(map_index, map->scenario_path, _map_load_type_pending);
@@ -3005,14 +3005,14 @@ void network_session_interface_update_local_state()
           } else {
             *map_loading = false;
             switch (load_status) {
-            case 1:
+            case _map_load_status_loading:
               map_status = _network_session_map_status_precaching;
               break;
-            case 3:
+            case _map_load_status_loaded:
               map_status = _network_session_map_status_precached;
               break;
             }
-            if (load_status != 1 && load_status != 3)
+            if (load_status != _map_load_status_loading && load_status != _map_load_status_loaded)
               main_load_map_with_insertion_point(map_index, map->scenario_path, _map_load_type_pending);
             map_load_requested = true;
           }
@@ -3022,12 +3022,12 @@ void network_session_interface_update_local_state()
     if (!map_load_requested) {
       s_network_session_interface_map_load *map_load = &session_interface_globals.map_load;
       map_load->scenario_type = -1;
-      map_load->load_status = 0;
+      map_load->load_status = _map_load_status_none;
     }
     if (parameters->local_peer.m_flags & FLAG(_network_session_parameter_valid_bit))
       hopper_identifier = session_peer_value(&parameters->local_peer)->hopper_identifier;
   }
-  if (game_in_progress_inline() && network_session_interface_game_options()->game_mode != 3)
+  if (game_in_progress_inline() && network_session_interface_game_options()->game_mode != _game_mode_ui_shell)
     game_instance = network_session_interface_game_options()->game_instance;
   session_interface_globals.peer.map_id = map_id;
   session_interface_globals.peer.map_status = map_status;
@@ -3109,15 +3109,15 @@ void network_session_update_properties(c_network_session *session)
       bool add_player = false;
       long user_state = session_interface_globals.users[user_index].user_state;
       s_network_session_interface_user *user = &globals->users[user_index];
-      if (user_state == 1 && !membership->does_player_exist((const s_player_identifier *)user->player_identifier, membership->m_local_peer_index, user_index))
+      if (user_state == _network_session_interface_user_state_exists && !membership->does_player_exist((const s_player_identifier *)user->player_identifier, membership->m_local_peer_index, user_index))
         add_player = true;
       if (network_session_interface_membership_has_user(membership, user_index)) {
         if (user->user_state == _network_session_interface_user_state_none || add_player)
           remove_player = true;
       }
       if (remove_player) {
-        if (game_in_progress() && tls_game_globals()->options.game_mode == 1
-            && (!peer_request || peer_request->a == 0)) {
+        if (game_in_progress() && tls_game_globals()->options.game_mode == _game_mode_campaign
+            && (!peer_request || peer_request->a == _campaign_quit_reason_none)) {
 #if !defined(_XBOX) || defined(__clang__)
           char text[160];
           csnzprintf(text, sizeof(text),
@@ -3128,11 +3128,11 @@ void network_session_update_properties(c_network_session *session)
           network_squad_session_request_campaign_quit(_campaign_quit_reason_player_left, -1);
         }
         remove_player_rate_limited(session, user_index);
-      } else if (user_state == 1) {
+      } else if (user_state == _network_session_interface_user_state_exists) {
         e_network_join_refuse_reason refuse_reason = _network_join_refuse_reason_player_add_pending;
         if (add_player) {
-          if ((game_in_progress() && tls_game_globals()->options.game_mode != 1)
-              || !peer_request || peer_request->a == 0) {
+          if ((game_in_progress() && tls_game_globals()->options.game_mode != _game_mode_campaign)
+              || !peer_request || peer_request->a == _campaign_quit_reason_none) {
             refuse_reason = session->peer_request_player_add_status(user_index, (const s_player_identifier *)user->player_identifier);
             if (refuse_reason == _network_join_refuse_reason_player_add_pending)
               session->peer_request_player_add(user_index, (const s_player_identifier *)user->player_identifier,

@@ -1,4 +1,6 @@
 // Inputs and observations at the boundaries of weapon_barrel_create_projectiles.
+#include "game/game_simulation_types.h"
+#include "game/game_types.h"
 struct real_matrix4x3 { real_point3d position; real_vector3d forward, up; };
 struct object_marker { real_matrix4x3 matrix; };
 struct object_placement_data {

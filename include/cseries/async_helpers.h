@@ -63,6 +63,18 @@ struct s_enumerate_and_or_cleanup_files_task {
 };
 
 struct s_work_item_transfer_upload_task {
+    // values of s_work_item_transfer_upload_task::task_state
+    enum
+    {
+        _task_state_new_upload = 0,
+        _task_state_new_upload_running,
+        _task_state_determining_progress,
+        _task_state_determining_progress_running,
+        _task_state_starting_upload,
+        _task_state_finding_server,
+        _task_state_upload_in_progress
+    };
+
     s_work_item_transfer_task transfer;
     long task_state;
     char *http_client;
@@ -97,6 +109,17 @@ struct s_enumerate_queued_files_for_display_task {
     class c_online_files_active_transfer_tracker *active_transfer_tracker;
 };
 
+// values of s_work_item_transfer_compress_task::task_state
+enum
+{
+    _task_state_starting = 0,
+    _task_state_preparing_to_open_content_item,
+    _task_state_opening_content_item,
+    _task_state_next_chunk,
+    _task_state_compressing_chunk,
+    _task_state_end_of_file
+};
+
 struct s_work_item_transfer_compress_task {
     s_work_item_transfer_task transfer;
     long task_state;
@@ -113,6 +136,17 @@ struct s_work_item_transfer_compress_task {
 };
 
 struct s_work_item_transfer_download_task {
+    // values of s_work_item_transfer_download_task::task_state
+    enum
+    {
+        _task_state_new_download = 0,
+        _task_state_resume_download,
+        _task_state_retrieving_download_information_running,
+        _task_state_retrieving_download_url,
+        _task_state_finding_server,
+        _task_state_download_in_progress
+    };
+
     s_work_item_transfer_task transfer;
     long task_state;
     c_http_client *http_client;

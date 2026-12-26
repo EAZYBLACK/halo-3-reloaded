@@ -803,7 +803,7 @@ void effect_detach(long effect_index)
             object_attachment *attachments = (object_attachment *)((char *)object + object->attachments.offset);
             int count = object->attachments.size / sizeof(object_attachment);
             for (int i = 0; i < count; i++) {
-                if (attachments[i].attachment_index == effect_index && attachments[i].attachment_type == 2) {
+                if (attachments[i].attachment_index == effect_index && attachments[i].attachment_type == _object_attachment_type_effect) {
                     attachments[i].attachment_index = -1;
                     break;
                 }
@@ -1454,7 +1454,7 @@ void effect_creation_data_initialize(s_effect_creation_data *effect_creation_dat
     effect_creation_data->object_index = -1;
     effect_creation_data->parent_particle_index = -1;
     effect_creation_data->damage_owner = effects_creation_default_damage_owner();
-    effect_creation_data->input_marker_name = 0;
+    effect_creation_data->input_marker_name = _string_id_empty_string;
     effect_creation_data->explicit_marker_index = -1;
     effect_creation_data->collision = 0;
     effect_creation_data->breakable_surface_event_index = -1;
@@ -2093,7 +2093,7 @@ extern "C" int material_effect_create_effects(const long *effect_indices, const 
     do {
         long effect_index = *effect;
         if (effect_index != -1 && g_restricted_address[1] != 0) {
-            effect_new_from_point_vector(effect_index, (char *)&offset_origin, (char *)forward, (char *)normal, 0, 0, (char *)location_constraint_plane, (char *)location);
+            effect_new_from_point_vector(effect_index, (char *)&offset_origin, (char *)forward, (char *)normal, _match_normal_markers, _effect_not_deterministic, (char *)location_constraint_plane, (char *)location);
             result = 1;
         }
         --count;
@@ -3743,7 +3743,7 @@ extern "C" void light_volume_systems_submit_all(int user_index, int render_pass)
     c_light_volume_system *contrail_system;
     int submit_user;
     c_data_iterator<c_light_volume_system> contrail_iterator;
-    if (render_pass != 1) return;
+    if (render_pass != _effect_pass_transparent) return;
     viewer_valid = 0;
     if (user_index != -1 && ((s_director_globals *)g_director_globals)->director_info[user_index].perspective == _director_perspective_first_person)
         viewer_valid = 1;
@@ -3847,10 +3847,10 @@ void event_create_particle_systems(long effect_index, long event_datum_index)
         unsigned short location_type = system_definition->m_camera_mode;
         bool environment_allowed;
         switch (system_definition->m_environment) {
-        case 0: environment_allowed = true; break;
-        case 1: environment_allowed = !effect->flags.test(_effect_underwater_bit); break;
-        case 2: environment_allowed = effect->flags.test(_effect_underwater_bit); break;
-        case 3: environment_allowed = false; break;
+        case _effect_environment_anywhere: environment_allowed = true; break;
+        case _effect_environment_air: environment_allowed = !effect->flags.test(_effect_underwater_bit); break;
+        case _effect_environment_water: environment_allowed = effect->flags.test(_effect_underwater_bit); break;
+        case _effect_environment_vacuum: environment_allowed = false; break;
         // match: 0x246e80: unreachable hint omits dead branch check
         default: __assume(0);
         }
@@ -4158,8 +4158,8 @@ extern "C" void light_volume_system_query_effect(c_light_volume_system *profile,
     if (!(delta_time <= 0.0f))
         effect_update_light_volume_system(profile);
     unsigned long status = effect_get_event_status(profile->m_effect_index, profile->m_event_block_index, profile->m_event_counter, &profile->m_age);
-    if (status >= 1) {
-        if (status != 1)
+    if (status >= _event_dormant) {
+        if (status != _event_dormant)
             profile->m_flags &= ~FLAG(c_light_volume_system::_light_volume_system_should_live_bit);
         else
             profile->m_flags &= ~(FLAG(c_light_volume_system::_light_volume_system_should_frame_advance_bit) | FLAG(c_light_volume_system::_light_volume_system_should_render_bit));
@@ -4350,7 +4350,7 @@ extern "C" void effect_build_locations(long effect_index, long object_index, boo
         long marker_count = 0;
         if (marker_name == _string_id_global__replace)
             marker_name = effect->input_marker_name;
-        if (marker_name != 0) {
+        if (marker_name != _string_id_empty_string) {
             if (effect_vector_count > 0) {
                 long vector_index = effects_vector_find(marker_name, effect_vector_count, effect_vectors);
                 if (vector_index != -1) {
@@ -4467,7 +4467,7 @@ void effects_object_model_state_changed(long object_index)
         object_attachment *attachments = (object_attachment *)((char *)object + object->attachments.offset);
         for (long attachment_index = 0; attachment_index < definition->attachments.count; attachment_index++) {
             object_attachment *attachment = &attachments[attachment_index];
-            if (attachment->attachment_type == 2) {
+            if (attachment->attachment_type == _object_attachment_type_effect) {
                 long effect_index = attachment->attachment_index;
                 effect_datum *effect = effects_model_effect_try_and_get(attachment->attachment_index);
                 if (effect) {
@@ -4570,8 +4570,8 @@ extern "C" void effect_new_from_object_explicit(
 // @address 0x1075a8 effects_render_pass
 extern "C" void effects_render_pass(long user_index, long pass)
 {
-    c_rasterizer::set_z_buffer_mode(pass != 0 ? c_rasterizer::_z_buffer_mode_read : c_rasterizer::_z_buffer_mode_write);
-    if (pass == 1) {
+    c_rasterizer::set_z_buffer_mode(pass != _effect_pass_opaque ? c_rasterizer::_z_buffer_mode_read : c_rasterizer::_z_buffer_mode_write);
+    if (pass == _effect_pass_transparent) {
         for (long effect_index = ::data_next_index(effect_data, -1); effect_index != -1;
             effect_index = inl_data_next_index(::effect_data, effect_index))
         {
@@ -5235,7 +5235,7 @@ extern "C" void handle_effect_reverse_messages()
         creation.parent_particle_index = object_index;
         creation.scale_b_function_reference = 0;
         creation.change_color_reference = 0;
-        creation.input_marker_name = 0;
+        creation.input_marker_name = _string_id_empty_string;
         creation.damage_owner = effects_creation_default_damage_owner();
         creation.explicit_marker_index = -1;
         creation.collision = 0;
@@ -5532,10 +5532,10 @@ void event_generate_parts(long effect_index, long event_datum_index, bool state_
             bool environment_allowed;
             switch (part->environment)
             {
-            case 0: environment_allowed = true; break;
-            case 1: environment_allowed = !effect->flags.test(_effect_underwater_bit); break;
-            case 2: environment_allowed = effect->flags.test(_effect_underwater_bit); break;
-            case 3: environment_allowed = false; break;
+            case _effect_environment_anywhere: environment_allowed = true; break;
+            case _effect_environment_air: environment_allowed = !effect->flags.test(_effect_underwater_bit); break;
+            case _effect_environment_water: environment_allowed = effect->flags.test(_effect_underwater_bit); break;
+            case _effect_environment_vacuum: environment_allowed = false; break;
             // match: 0x24a9d0: unreachable hint omits dead branch check
             default: __assume(0);
             }

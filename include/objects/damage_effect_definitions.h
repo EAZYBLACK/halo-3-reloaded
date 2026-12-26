@@ -34,6 +34,16 @@ enum
     _damage_cause_biped_magic_deceleration_bit
 };
 
+// values of damage_definition::side_effect
+enum
+{
+    _damage_side_effect_none = 0,
+    _damage_side_effect_harmless,
+    _damage_side_effect_lethal_to_the_unsuspecting,
+    _damage_side_effect_emp,
+    NUMBER_OF_DAMAGE_SIDE_EFFECTS
+};
+
 struct damage_definition
 {
     unsigned short side_effect;

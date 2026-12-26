@@ -9,6 +9,17 @@ struct s_multiplayer_event_sound_response_definition {
     s_tag_reference sounds[k_language_count];
     float probability;
 };
+// values of s_multiplayer_event_response_definition::excluded_input, s_multiplayer_event_response_definition::required_input
+enum
+{
+    _game_engine_event_input_none = 0,
+    _game_engine_event_input_cause_player,
+    _game_engine_event_input_cause_team,
+    _game_engine_event_input_effect_player,
+    _game_engine_event_input_effect_team,
+    k_number_of_game_engine_event_inputs
+};
+
 struct s_multiplayer_event_response_definition {
     unsigned short flags;
     short event_type;

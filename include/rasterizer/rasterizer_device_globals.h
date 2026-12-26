@@ -16,7 +16,7 @@ extern "C++" c_interlocked_long g_rasterizer_device_reset_flag;
 extern const float k_widescreen_aspect_ratio;
 extern D3DVertexDeclaration *g_rasterizer_vertex_declarations[22][4][4];
 extern long g_rasterizer_surface_count;
-extern s_surface_group_description g_surface_group_descriptions[68];
+extern s_surface_group_description g_surface_group_descriptions[c_rasterizer::k_number_of_surfaces];
 extern unsigned long g_rasterizer_resolved_surface_mask[7];
 extern unsigned char g_rasterizer_shared_shaders_initialized;
 extern bool g_rasterizer_main_initialized;

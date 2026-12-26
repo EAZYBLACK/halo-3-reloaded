@@ -7,6 +7,16 @@
 class c_particle_definition;
 class c_particle_emitter_definition;
 
+// values of c_particle_system_definition::m_environment, effect_part_definition::environment
+enum
+{
+    _effect_environment_anywhere = 0,
+    _effect_environment_air,
+    _effect_environment_water,
+    _effect_environment_vacuum,
+    NUMBER_OF_EFFECT_ENVIRONMENTS
+};
+
 // Particle system definition layout and flag accessors, including the
 // coordinate system, location, environment, disposition, and camera mode.
 class c_particle_system_definition {

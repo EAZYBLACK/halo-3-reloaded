@@ -28,6 +28,7 @@
 #include "cseries/cseries.h"
 #include "cseries/bit_operations.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "game/game_simulation_types.h"
 
 // @rdata 0x82024334
 static const float k_turret_target_lost_timeout_seconds = 2.0f;
@@ -182,7 +183,7 @@ bool c_vehicle_auto_turret::control(long vehicle_index)
         if (!bit_test(vehicle->vehicle.flags, _vehicle_auto_turret_bit))
             break;
         bool skip_update = false;
-        if (tls_game_globals()->options.game_simulation == 4)
+        if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
             skip_update = true;
         if (!skip_update) {
             if (m_volume_index != NONE && (m_volume_index < 0 || m_volume_index >= global_scenario->trigger_volumes.count)) {

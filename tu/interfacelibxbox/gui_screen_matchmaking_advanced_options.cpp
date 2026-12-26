@@ -221,7 +221,7 @@ bool c_gui_screen_matchmaking_advanced_options::handle_list_item_chosen(
             if (this->get_child_widget(_gui_list, _string_id_gui__search_preference) != 0) {
                 long selection = -1;
                 if (datasource->get_integer_value(list_item_widget->get_element_handle(), _string_id_global__value, &selection)) {
-                    if ((unsigned int)selection <= 3)
+                    if ((unsigned int)selection <= _matchmaking_search_preference_language)
                         user_interface_matchmaking_squad_set_search_preference(selection);
                 }
                 transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
@@ -276,7 +276,7 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
             if (!m_histogram_download_completed)
             {
                 m_histogram_download_completed = true;
-                gui_custom_bitmap_widget_load_from_buffer(histogram, true, buffer, buffer_size, 0);
+                gui_custom_bitmap_widget_load_from_buffer(histogram, true, buffer, buffer_size, _custom_bitmap_desired_aspect_ratio_stretch_to_fit);
                 ((c_gui_widget *)histogram)->start_animation_at_time((e_animation_state)k_histogram_reveal_animation, -1, true);
             }
         }
@@ -286,7 +286,7 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         }
         set_child_visible(_gui_group, _string_id_gui__in_progress, m_downloader.get_download_status() == _http_download_status_pending || histogram->m_async_task_id != -1);
         long status = m_downloader.get_download_status();
-        set_child_visible(_gui_bitmap, _string_id_gui__failed, status == 3 || status == 4);
+        set_child_visible(_gui_bitmap, _string_id_gui__failed, status == _http_download_status_failed || status == _http_download_status_failed_file_not_found);
     }
     else
     {

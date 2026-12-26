@@ -14,6 +14,16 @@ enum e_clump_fought_flags
     _clump_fought_flood
 };
 
+// values of clump_datum::behavior_current_state, c_clump_behavior_state::current_state
+enum
+{
+    _group_state_idle = 0,
+    _group_state_postcombat,
+    _group_state_searching,
+    _group_state_attacking,
+    k_group_state_count
+};
+
 // Per-clump AI state.
 struct clump_datum {
     short identifier;

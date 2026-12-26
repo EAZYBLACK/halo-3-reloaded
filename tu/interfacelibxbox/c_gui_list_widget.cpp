@@ -678,24 +678,24 @@ bool c_gui_list_widget::handle_tab(const c_controller_input_message *message)
         if (m_definition.rows == 0 || m_definition.rows == 1) {
             int event = message->get_event_type();
             int component = message->get_component();
-            if (event == 13 && !list_tab_scrolls_horizontally(this) && (component == _controller_component_button_left_trigger || component == _controller_component_button_right_trigger)) {
+            if (event == _event_type_button_press && !list_tab_scrolls_horizontally(this) && (component == _controller_component_button_left_trigger || component == _controller_component_button_right_trigger)) {
                 handled = handle_tab_direction(item, (e_list_scroll_direction)((component - 6 == 0) + 3));
             } else if (!list_tab_scrolls_horizontally(this)) {
                 switch (event) {
-                case 1: handled = handle_tab_direction(item, _list_scroll_direction_backward); break;
-                case 3: handled = handle_tab_direction(item, _list_scroll_direction_forward); break;
+                case _event_type_tab_up: handled = handle_tab_direction(item, _list_scroll_direction_backward); break;
+                case _event_type_tab_down: handled = handle_tab_direction(item, _list_scroll_direction_forward); break;
                 }
             } else {
                 switch (event) {
-                case 2: handled = handle_tab_direction(item, _list_scroll_direction_backward); break;
-                case 4: handled = handle_tab_direction(item, _list_scroll_direction_forward); break;
+                case _event_type_tab_left: handled = handle_tab_direction(item, _list_scroll_direction_backward); break;
+                case _event_type_tab_right: handled = handle_tab_direction(item, _list_scroll_direction_forward); break;
                 }
             }
         } else {
             if (!list_tab_scrolls_horizontally(this)) {
                 int event = message->get_event_type();
                 int component = message->get_component();
-                if (event == 13 && (component == _controller_component_button_left_trigger || component == _controller_component_button_right_trigger))
+                if (event == _event_type_button_press && (component == _controller_component_button_left_trigger || component == _controller_component_button_right_trigger))
                     handle_tab_direction(item, (component == _controller_component_button_left_trigger) ? _list_scroll_direction_page_previous : _list_scroll_direction_page_next);
             }
             handled = handle_grid_tab(item, message->get_event_type());

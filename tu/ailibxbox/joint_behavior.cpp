@@ -168,7 +168,7 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
                     desire = joint->participants[actor->invitation[iterator.invitation_index].slot].joint_priority;
                     break;
                 }
-                if (actor->combat_status < 4) {
+                if (actor->combat_status < _actor_combat_status_uninspected) {
                     long prop_ref_index = prop_ref_get_by_object_index(actor_index, joint->object_index, false, _clump_importance_ignore);
                     if (prop_ref_index != -1) {
                         prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_ref_index);
@@ -182,7 +182,7 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
         } else if (actor->clump_index != -1 && target) {
             desire = 3;
             prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
-            if (prop_ref->line_of_sight < 2)
+            if (prop_ref->line_of_sight < _ai_line_of_sight_from_cover)
                 desire = 0;
         }
     }
@@ -192,7 +192,7 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
         real_vector3d velocity;
         object_get_velocities(prop_ref->object_index, &velocity, 0);
         if (!view || prop_ref->distance <= 1.6f || magnitude3d(&velocity) >= 1.0f || view->awareness_of_me >= 0.31f ||
-            actor->situation.highest_prop_class >= 9 || prop_ref->distance > 15.0f || state->flying || pref_unreachable(actor->target_prop_index))
+            actor->situation.highest_prop_class >= _prop_class_potentially_dangerous_enemy || prop_ref->distance > 15.0f || state->flying || pref_unreachable(actor->target_prop_index))
             desire = 0;
     } else {
         desire = 0;
@@ -293,16 +293,16 @@ void joint_state_update(long jindex)
     short minimum, maximum;
     bool limits_success = joint_behavior_get_participant_limits(state->behavior_index, &minimum, &maximum);
     switch (state->status) {
-    case 0:
+    case _joint_status_pending:
         --state->pending_timer;
         if (state->pending_timer <= 0 || (state->joint_type == _joint_type_invitation && joint_behavior_num_undecided(state) == 0) || (state->joint_type == _joint_type_blackboard &&
             state->num_members >= minimum)) {
             if (state->num_members >= minimum) {
                 if (state->joint_type == _joint_type_invitation && state->num_members >= maximum)
                     choose_participants(jindex, minimum, maximum);
-                state->status = 1;
+                state->status = _joint_status_started;
             } else
-                state->status = 3;
+                state->status = _joint_status_cancelled;
         }
         break;
     }
@@ -313,7 +313,7 @@ extern "C" bool actor_joint_state_update(long actor_index, c_joint_behavior_data
 {
     joint_state_datum *jstate = joint_get(jindex);
     bool result = true;
-    if (jstate->status == 3 || jstate->status == 2)
+    if (jstate->status == _joint_status_cancelled || jstate->status == _joint_status_finished)
         result = false;
     else if (jstate->joint_type == _joint_type_invitation && jstate->participants[data->slot].status == 2)
         result = false;
@@ -350,7 +350,7 @@ extern "C" bool joint_post_invitation(long initiator_actor_index, c_joint_behavi
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), initiator_actor_index);
         if (actor->clump_index != -1) {
             joint_behavior_clump_post_invitation(actor->clump_index, &invitation);
-            joint->status = 1;
+            joint->status = _joint_status_started;
             joint->clump_index = actor->clump_index;
             success = true;
         }
@@ -372,7 +372,7 @@ static __forceinline long joint_new_internal(long actor_index, short behavior_in
         }
         joint->behavior_index = behavior_index;
         joint->joint_type = _joint_type_undefined;
-        joint->status = 0;
+        joint->status = _joint_status_pending;
         joint->participants[0].actor_index = actor_index;
         joint->participants[0].status = 3;
         joint->num_members = 1;
@@ -390,7 +390,7 @@ long joint_new(long actor_index, short behavior_index, c_joint_behavior_data *jo
         joint_behavior->initiator = 1;
         joint_behavior->jindex = joint_index;
         joint_behavior->slot = 0;
-        joint_behavior->jstatus = 0;
+        joint_behavior->jstatus = _joint_status_pending;
     }
     return joint_index;
 }
@@ -415,7 +415,7 @@ long joint_accept(long actor_index, invitation_data *invitation, c_joint_behavio
     }
     if (has_participant_limit) {
     if (participant_limit == -1 || (element->joint_type == _joint_type_blackboard && element->num_members < participant_limit) || (element->joint_type == _joint_type_invitation &&
-        element->status == 0)) {
+        element->status == _joint_status_pending)) {
         if (invitation->jindex != -1) {
             joint_behavior->initiator = 0;
             joint_behavior->jindex = invitation->jindex;

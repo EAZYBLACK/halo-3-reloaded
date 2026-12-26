@@ -65,7 +65,7 @@ void rasterizer_globals_initialize(void)
         InterlockedPushEntrySList(&g_rasterizer_timing_globals.present_free_records, &record->link);
     g_rasterizer_timing_globals.present_free_initialized = true;
 
-    rasterizer_globals.presentation_interval = 5;
+    rasterizer_globals.presentation_interval = _presentation_interval_immediate;
     rasterizer_globals.initialized = true;
     D3DDevice_SetVerticalBlankCallback(c_rasterizer::get_device(), (D3DVBLANKCALLBACK)rasterizer_vblank_callback);
 }

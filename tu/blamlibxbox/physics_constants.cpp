@@ -40,7 +40,7 @@ void physics_constants_dispose(void)
 
 float global_slip_surface_maximum_k_get(void)
 {
-    if (tls_game_globals()->options.game_mode == 2) {
+    if (tls_game_globals()->options.game_mode == _game_mode_multiplayer) {
         return 1.0f;
     }
     return g_physics_constants->slip_surface_maximum_k;

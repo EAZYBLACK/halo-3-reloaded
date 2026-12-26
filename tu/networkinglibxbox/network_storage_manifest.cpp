@@ -17,6 +17,7 @@
 #include "networking/tools/blf_authentication_types.h"
 #include "networking/tools/network_blf.h"
 #include "networking/logic/storage/network_http_buffer_downloader.h"
+#include "networking/online/online_service_record.h"
 
 struct s_network_storage_cache_key;
 
@@ -157,12 +158,12 @@ extern "C" void network_storage_manifest_update(c_network_storage_manifest *mani
     if (!manifest->m_manifest) {
         const s_online_file_manifest *data;
         long status = manifest->m_downloader.get_data(&data, 0);
-        if (status == 2 && data) {
+        if (status == _http_download_status_succeeded && data) {
             manifest->m_manifest = (s_online_file_manifest *)data;
             manifest->m_manifest_download_error = false;
             manifest->m_next_refresh_time_milliseconds = now + 900000;
         }
-        else if (status != 1) manifest->m_manifest_download_error = true;
+        else if (status != _http_download_status_pending) manifest->m_manifest_download_error = true;
     }
     for (long i = 0; i < 32; i++) {
         if (manifest->slot_valid(i)) {

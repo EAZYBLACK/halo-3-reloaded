@@ -16,6 +16,16 @@ extern "C" int load_image_from_buffer_callback(s_load_image_from_buffer_task *ta
 #include "networking/logic/storage/network_http_request_hash.h"
 
 struct s_network_storage_cache_entry {
+    // values of s_network_storage_cache_entry::state
+    enum e_state
+    {
+        _state_invalid = 0,
+        _state_ready,
+        _state_reading,
+        _state_writing,
+        _state_deleting
+    };
+
  // memory:
  int state;
  long memory_token;
@@ -64,7 +74,7 @@ private:
  long contains_internal(const s_network_storage_cache_key *cache_key, const s_network_http_request_hash *hash);
  void cancel_io_internal(long index);
  bool resize_cache(long new_file_size);
- void clear_entry(long task_index) { m_storage.entries[task_index].state = 0; }
+ void clear_entry(long task_index) { m_storage.entries[task_index].state = s_network_storage_cache_entry::_state_invalid; }
  bool read_cache_entries();
  void clean_cache_directory();
 public:

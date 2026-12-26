@@ -119,9 +119,9 @@ bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_me
         {
             int advertisement = user_interface_networking_get_session_advertisement();
             int advertisement_choice = dialog_result_message->get_dialog_result();
-            if ((unsigned int)advertisement_choice >= 1)
+            if ((unsigned int)advertisement_choice >= _gui_dialog_choice_second)
             {
-                if ((unsigned int)advertisement_choice != 1)
+                if ((unsigned int)advertisement_choice != _gui_dialog_choice_second)
                 {
                     if ((unsigned int)advertisement_choice < 3)
                     {
@@ -138,7 +138,7 @@ bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_me
                 }
             }
             else
-                advertisement = 0;
+                advertisement = _network_advertise_xbox_live_public;
             user_interface_networking_set_session_advertisement(advertisement);
             handled = true;
             break;

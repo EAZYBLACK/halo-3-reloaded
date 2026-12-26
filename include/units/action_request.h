@@ -8,6 +8,25 @@
 #include "units/motor_enums.h"
 #include "units/weapon_addition_method_types.h"
 
+// values of action_request::melee_prediction_type, s_simulation_unit_melee_initiate_event_data::melee_prediction_type
+enum
+{
+    _unit_melee_prediction_local = 0,
+    _unit_melee_prediction_client,
+    _unit_melee_prediction_remote,
+    k_unit_melee_prediction_type_count
+};
+
+// values of action_request::melee_player_type, s_simulation_unit_melee_initiate_event_data::player_melee_type
+enum
+{
+    _unit_melee_player_type_none = 0,
+    _unit_melee_player_type_strike,
+    _unit_melee_player_type_dash,
+    _unit_melee_player_type_lunge_unaimed,
+    k_unit_melee_player_type_count
+};
+
 // What a character is asked to do: the action, then the details that action needs.
 struct action_request {
     e_action type;

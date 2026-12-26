@@ -14,7 +14,7 @@ __forceinline bool game_in_progress_inline(game_globals_storage *globals = tls_g
 
 __forceinline bool game_is_ui_shell()
 {
-    return tls_game_globals()->options.game_mode == 3;
+    return tls_game_globals()->options.game_mode == _game_mode_ui_shell;
 }
 
 #endif

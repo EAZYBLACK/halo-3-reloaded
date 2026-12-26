@@ -60,7 +60,7 @@ public:
         set_flag(_uber_dash_bit, uber_dash);
         set_flag(_multiplayer_dash_bit, multiplayer_dash);
         set_flag(_invisible_crouched_uber_melee_bit, invisible_crouched_uber_melee);
-        set_flag(8, true);
+        set_flag(_dash_setup_bit, true);
     }
     __forceinline void exit_invisible_crouched_uber_melee(long final_offset)
     {
@@ -77,14 +77,16 @@ private:
 public:
     enum e_flags
     {
-        _uber_dash_bit,
+        _uber_dash_bit = 0,
         _multiplayer_dash_bit,
         _has_target_bit,
         _limited_travel_bit,
         _invisible_crouched_uber_melee_bit,
         _invisible_crouched_uber_melee_physics_initialized_bit,
         _started_decelerating_bit,
-        _finished_decelerating_bit
+        _finished_decelerating_bit,
+        _dash_setup_bit,
+        k_flags_count
     };
 
 private:

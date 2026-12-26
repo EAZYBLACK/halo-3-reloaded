@@ -215,7 +215,7 @@ static __forceinline unsigned char scenario_map_variant_object_header_flags(long
 
 static __forceinline bool scenario_map_variant_collect_object_type(long object_type)
 {
-  return object_type == 6 || object_type == 10 || object_type == 1 || object_type == 2 || object_type == 3;
+  return object_type == _object_type_scenery || object_type == _object_type_crate || object_type == _object_type_vehicle || object_type == _object_type_weapon || object_type == _object_type_equipment;
 }
 
 // the variant object of the map variant in the game options (the variant the game was started with)
@@ -285,7 +285,7 @@ void c_map_variant::create_default(e_map_id map_id)
   this->m_showing_helpers = 0;
   s_level_datum level;
   if (map_id != _map_id_none && levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level)) {
-    saved_game_item_metadata_initialize(&m_metadata, -1, 10, level.name, level.description, 0, 0xe1f0);
+    saved_game_item_metadata_initialize(&m_metadata, -1, _saved_game_map_variant, level.name, level.description, 0, 0xe1f0);
     m_metadata.map_id = map_id;
   }
   m_original_map_signature_hash = -1;
@@ -1491,7 +1491,7 @@ void c_map_variant::encode(c_bitstream *packet) const
 void map_variant_register_object(long object_index, long desired_map_variant_index, long creation_origin)
 {
   game_globals_storage *game = tls_game_globals();
-  if (game->options.game_mode == 2) {
+  if (game->options.game_mode == _game_mode_multiplayer) {
     s_object_datum *object = datum_get<s_object_header>(tls_object_header_data(), object_index)->datum;
     // match: 0x1de2a8: a zero-code web for the widened offset orders the TLS base before the variant pointer (r29, r28)
     const unsigned long &multiplayer_data_offset = (unsigned short)object->multiplayer_data_offset;
@@ -1625,7 +1625,7 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
     const s_scenario_multiplayer_object_properties *properties = map_variant_get_object_scenario_multiplayer_properties(map_variant, index);
     s_variant_object_datum *object = &map_variant->m_variant_objects[index];
     signed char type = (signed char)object->multiplayer_game_object_properties.cached_object_type;
-    if (type == 15 && object->multiplayer_game_object_properties.game_engine_flags.test((e_scenario_game_engine)game_engine)) {
+    if (type == _ctf_flag_spawn_location && object->multiplayer_game_object_properties.game_engine_flags.test((e_scenario_game_engine)game_engine)) {
       if (properties)
         teams |= 1 << properties->team_designator;
       if (!object->flags.test(_map_variant_scenario_object_removed)) {
@@ -1635,7 +1635,7 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
           flag_asymmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
       }
     }
-    if (type == 17 && object->multiplayer_game_object_properties.game_engine_flags.test((e_scenario_game_engine)game_engine)) {
+    if (type == _ctf_flag_return_area && object->multiplayer_game_object_properties.game_engine_flags.test((e_scenario_game_engine)game_engine)) {
       if (properties)
         teams |= 1 << properties->team_designator;
       if (!object->flags.test(_map_variant_scenario_object_removed)) {
@@ -1650,14 +1650,14 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
     s_variant_object_datum *object = &map_variant->m_variant_objects[index];
     if (!object->flags.is_empty()) {
       signed char type = (signed char)object->multiplayer_game_object_properties.cached_object_type;
-      if (type == 15 && object->multiplayer_game_object_properties.game_engine_flags.test((e_scenario_game_engine)game_engine)) {
+      if (type == _ctf_flag_spawn_location && object->multiplayer_game_object_properties.game_engine_flags.test((e_scenario_game_engine)game_engine)) {
         teams |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
         if (object->multiplayer_game_object_properties.flags.test(_map_variant_symmetric_placement))
           flag_symmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
         if (object->multiplayer_game_object_properties.flags.test(_map_variant_asymmetric_placement))
           flag_asymmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
       }
-      if (type == 17 && object->multiplayer_game_object_properties.game_engine_flags.test((e_scenario_game_engine)game_engine)) {
+      if (type == _ctf_flag_return_area && object->multiplayer_game_object_properties.game_engine_flags.test((e_scenario_game_engine)game_engine)) {
         teams |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
         if (object->multiplayer_game_object_properties.flags.test(_map_variant_symmetric_placement))
           bomb_symmetric |= 1 << (e_variant_team_designator)object->multiplayer_game_object_properties.team_affiliation;
@@ -1667,14 +1667,14 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
     }
   }
   if ((flag_symmetric & flag_asymmetric & teams) != teams) {
-    for (long team = 0; team < 10; team++) {
+    for (long team = 0; team < k_map_variant_team_designator_count; team++) {
       long team_mask = 1 << team;
       if (!(teams & team_mask) || (flag_asymmetric & team_mask))
         continue;
       if (game_engine == 0) {
-        if (team != 0)
+        if (team != _map_variant_team_designator_defender)
           continue;
-      } else if (game_engine == 6 && team == 0) {
+      } else if (game_engine == 6 && team == _map_variant_team_designator_defender) {
         continue;
       }
       for (long index = first; index < scenario_count; index++) {
@@ -1699,7 +1699,7 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
         }
       }
     }
-    for (long team = 0; team < 10; team++) {
+    for (long team = 0; team < k_map_variant_team_designator_count; team++) {
       long team_mask = 1 << team;
       if (!(teams & team_mask) || (flag_symmetric & team_mask))
         continue;
@@ -1726,16 +1726,16 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
     }
   }
   if ((bomb_symmetric & bomb_asymmetric & teams) != teams) {
-    for (long team = 0; team < 10; team++) {
+    for (long team = 0; team < k_map_variant_team_designator_count; team++) {
       long team_mask = 1 << team;
       if (!(teams & team_mask) || (bomb_asymmetric & team_mask))
         continue;
-      if (team == 8)
+      if (team == _map_variant_team_designator_neutral)
         continue;
       if (game_engine == 0) {
-        if (team == 0)
+        if (team == _map_variant_team_designator_defender)
           continue;
-      } else if (game_engine == 6 && team != 0) {
+      } else if (game_engine == 6 && team != _map_variant_team_designator_defender) {
         continue;
       }
       for (long index = first; index < scenario_count; index++) {
@@ -1760,11 +1760,11 @@ void map_variant_validate_for_object_objective_games(c_map_variant *map_variant,
         }
       }
     }
-    for (long team = 0; team < 10; team++) {
+    for (long team = 0; team < k_map_variant_team_designator_count; team++) {
       long team_mask = 1 << team;
       if (!(teams & team_mask) || (bomb_symmetric & team_mask))
         continue;
-      if (team == 8)
+      if (team == _map_variant_team_designator_neutral)
         continue;
       for (long index = first; index < scenario_count; index++) {
         s_variant_object_datum *object = &map_variant->m_variant_objects[index];
@@ -2068,7 +2068,7 @@ void map_variant_create_helper_object(long map_variant_index)
         bool quota_valid = true;
         if (variant_object.definition_index != -1 && !(tls_game_engine_globals()->runtime_map_variant.quotas[variant_object.definition_index].price_per_item >= 0.0f))
             quota_valid = false;
-        if (quota_valid && datum_get<s_object_header>(tls_object_header_data(), variant_object.object_index)->datum->parent_object_identifier.m_type != 6)
+        if (quota_valid && datum_get<s_object_header>(tls_object_header_data(), variant_object.object_index)->datum->parent_object_identifier.m_type != _object_type_scenery)
         {
             if (variant_object.helper_object_index != -1)
                 object_delete(variant_object.helper_object_index);
@@ -2133,7 +2133,7 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
           bool delete_object = true;
           if (object->parent_object_index != -1)
             delete_object = false;
-          if (object->parent_object_identifier.m_source == 4)
+          if (object->parent_object_identifier.m_source == _object_source_sky)
             delete_object = false;
           if (object_is_or_contains_player(iterator.get_index()))
             delete_object = false;
@@ -2244,7 +2244,7 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
           continue;
         const s_variant_object_datum *original = scenario_map_variant_game_options_variant_object_get(index);
         s_object_datum *object = object_get(object_index);
-        if (object->object_type == 6 && original != 0 && original->flags.test(_map_variant_object_edited)) {
+        if (object->object_type == _object_type_scenery && original != 0 && original->flags.test(_map_variant_object_edited)) {
           if (object->parent_object_index != -1) {
             object_detach(object_index);
             object_set_position_direct(variant->object_index, &original->position, &original->forward, &original->up, 0, false);

@@ -1,5 +1,6 @@
 // objectslibxbox/biped_flying_motor_program.obj: from the records 0x38a580 0x38a6a0 0x38a708 0x38a788 0x38a860 0x38a968 0x38aa60 0x38ac08
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "physics/character_physics_input.h"
 #include "math/real_math.h"
 #include "units/motor_enums.h"
@@ -72,12 +73,12 @@ e_motor_result biped_flying_land_submit(long unit_index, const c_motor_request *
         long mode;
         long state;
         e_motor_result submit = _motor_failed;
-        c_motor_task *task = motor_task_set_posture(unit_index, _motor_task_land, (e_action)motor_request->m_action, 687, 476, true,
+        c_motor_task *task = motor_task_set_posture(unit_index, _motor_task_land, (e_action)motor_request->m_action, _string_id_global__land, _string_id_global__flight, true,
             &motor_request->m_land.point, &motor_request->m_land.alignment, 1, motor_request->force(), 0);
         ::motor_animation_get_mode_and_state(unit_index, (long *)(&mode), (long *)(&state));
         if (task != 0 && state == 687) {
             submit = _motor_persistent;
-        } else if (motor_animation_set_mode_weapons_and_state(unit_index, 138, 226, 226, 12, 8.0f, 0, k_animation_playback_looping_flags, submit != _motor_failed)) {
+        } else if (motor_animation_set_mode_weapons_and_state(unit_index, _string_id_global__combat, _string_id_global__current, _string_id_global__current, _string_id_global__idle, 8.0f, 0, k_animation_playback_looping_flags, submit != _motor_failed)) {
             submit = _motor_immediate;
         }
         if (submit != _motor_failed) {
@@ -131,7 +132,7 @@ bool biped_update_turning(long biped_index, s_animation_control_data *animation_
 static void biped_update_choose_seat_and_state_from_physics_animation_state(long biped_index,
     s_character_physics_update_output_datum::e_animation_state animation_state, bool physics_state_urgent, long *seat_desired, long *state_desired, bool *state_is_urgent)
 {
-    if (motor_animation_test_mode(biped_index, 0x1dc))
+    if (motor_animation_test_mode(biped_index, _string_id_global__flight))
         *seat_desired = 0x1dc;
     if (*state_desired == 12) {
         switch (animation_state) {
@@ -172,7 +173,7 @@ void biped_flying_update_moving(long biped_index, s_animation_control_data *anim
         &animation_control->mode_desired, &animation_control->state_desired, &animation_control->state_is_urgent);
     if (biped->unit.player_index != -1) {
         long state = animation_control->state_desired;
-        if (state == 12 && motor->state == 1) {
+        if (state == _string_id_global__idle && motor->state == 1) {
             if (motor->last_desired_biped_state) motor->idle_enter_ticks = 0;
             else ++motor->idle_enter_ticks;
             if (biped_flying_ticks_to_seconds(motor->idle_enter_ticks) < 0.1f) animation_control->state_desired = animation->m_goal_settings.state;
@@ -193,7 +194,7 @@ e_motor_program biped_flying_move(long biped_index, c_motor_request *new_program
 // @address 0x3a0540 ?biped_flying_land_finished@@YA_NJPAVc_motor_task@@@Z
 bool biped_flying_land_finished(long unit_index, c_motor_task *motor_task)
 {
-    ::motor_animation_posture_exit_end(unit_index, 138, 226, 226, 12);
+    ::motor_animation_posture_exit_end(unit_index, _string_id_global__combat, _string_id_global__current, _string_id_global__current, _string_id_global__idle);
     biped_datum *unit = (biped_datum *)object_header_get(unit_index)->datum;
     unit->biped.physics.set_mode(c_character_physics_component::_mode_ground);
     return true;

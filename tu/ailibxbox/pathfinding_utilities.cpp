@@ -58,7 +58,7 @@ static __forceinline c_character_physics_component::e_mode biped_get_movement_ty
 }
 static __forceinline bool pathfinding_motor_system_in_contact_with_ground(long object_index)
 {
-    object_datum *object = pathfinding_object_get(object_index, 0xffffffff);
+    object_datum *object = pathfinding_object_get(object_index, _object_mask_all);
     bool result = false;
     if (object->object_identifier.get_type() == _object_type_biped)
     {
@@ -220,7 +220,7 @@ static __forceinline swarm_creature_state *pathfinding_creature_get_swarm_state(
 {
     creature_datum *creature = (creature_datum *)pathfinding_object_get(creature_index, _object_mask_creature);
     swarm_creature_state *state = 0;
-    if (creature->creature.ai_state_type == 0)
+    if (creature->creature.ai_state_type == _ai_creature_state_swarm)
         state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.ai_state_storage);
     return state;
 }
@@ -229,7 +229,7 @@ static __forceinline long pathfinding_actor_index_from_object(long object_index)
 {
     long actor_index = NONE;
     object_datum *object = pathfinding_object_get(object_index, NONE);
-    if (TEST_BIT(0x1003, object->object_identifier.get_type()))
+    if (TEST_BIT(_object_mask_unit, object->object_identifier.get_type()))
     {
         actor_index = ((unit_datum *)object)->unit.actor_index;
     }
@@ -276,7 +276,7 @@ void prop_find_pathfinding_location(long actor_index, long prop_ref_index)
 {
     prop_ref_datum *ref = (prop_ref_datum *)pathfinding_datum_get(tls_prop_ref_data(), prop_ref_index, sizeof(prop_ref_datum));
     prop_state *state = pathfinding_prop_state_get(ref);
-    if (ref->status >= 1 && ref->status <= 2 && (object_pathfinding_available(ref->object_index) || !state->pathfinding_data_valid))
+    if (ref->status >= _prop_status_acknowledged && ref->status <= _prop_status_becoming_orphaned && (object_pathfinding_available(ref->object_index) || !state->pathfinding_data_valid))
     {
         prop_find_pathfinding_location_internal(actor_index, ref->object_index, state);
         state->pathfinding_data_valid = true;
@@ -326,7 +326,7 @@ void object_get_pathfinding_location(long object_index, c_sector_ref *sector_ref
     short type = (short)object->object_identifier.get_type();
     c_sector_ref location;
     location.clear();
-    if (TEST_BIT(0x1003, type) && pathfinding_unit_is_attached(parent)) {
+    if (TEST_BIT(_object_mask_unit, type) && pathfinding_unit_is_attached(parent)) {
         if (position_ref) {
             real_point3d origin;
             object_get_origin(parent, &origin);

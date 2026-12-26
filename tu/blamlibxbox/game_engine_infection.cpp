@@ -50,6 +50,7 @@
 #include "simulation/game_interface/simulation_game_engine_infection.h"
 #include "objects/object_iterator.h"
 #include "simulation/game_interface/simulation_game_engine_player_types.h"
+#include "game/game_simulation_types.h"
 
 namespace {
 const long k_infection_kill_milestone = 10;
@@ -103,7 +104,7 @@ long c_infection_engine::get_type() const
 bool c_infection_engine::initialize_for_new_map() const
 {
     game_options *options = &((game_globals_storage *)tls_game_globals())->options;
-    const c_game_variant *variant = options->game_mode == 2 ? &options->multiplayer_variant : 0;
+    const c_game_variant *variant = options->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
     variant->get_active_variant()->can_be_cast_to(_game_engine_type_infection, (const void **)&infection_variant);
 
     s_infection_globals *state = &((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection;
@@ -293,7 +294,7 @@ bool c_infection_engine::is_medal_allowed(long medal) const
         result = false;
     return result;
 }
-static __forceinline bool infection_is_predicted() { bool result=false; if(tls_game_globals()->options.game_simulation==4) result=true; return result; }
+static __forceinline bool infection_is_predicted() { bool result=false; if(tls_game_globals()->options.game_simulation==_game_simulation_distributed_client) result=true; return result; }
 static __forceinline bool infection_is_authoritative() { return !infection_is_predicted(); }
 static __forceinline game_engine_infection_engine_globals *infection_engine_globals() { return (game_engine_infection_engine_globals
     *)tls_game_engine_globals(); }
@@ -318,8 +319,8 @@ void c_infection_engine::emit_game_start_event(long player_index) const
 {
     if (!infection_is_predicted()) {
         s_game_engine_event_data l50;
-        l50.event_type = 11;
-        l50.event = 0;
+        l50.event_type = _game_engine_event_type_infection;
+        l50.event = _game_engine_infection_event_game_start;
         l50.event_quantity = 0;
         l50.event_identifier = -1;
         l50.audience_player_index = player_index;
@@ -395,7 +396,7 @@ struct s_multiplayer_object_boundary_geometry_data;
 static __forceinline c_game_variant *infection_game_engine_get()
 {
     game_options *options = &((game_globals_storage *)tls_game_globals())->options;
-    return (options->game_mode == 2) ? &options->multiplayer_variant : 0;
+    return (options->game_mode == _game_mode_multiplayer) ? &options->multiplayer_variant : 0;
 }
 
 void c_infection_engine::apply_game_engine_traits_for_player(long player_index, c_player_traits *player_traits) const
@@ -746,12 +747,12 @@ void emit_infection_event(long player_index, bool alpha_zombie)
 {
     int tr11;
     tr11 = 0;
-    if (((game_globals_storage *)tls_game_globals())->options.game_simulation == 4) {
+    if (((game_globals_storage *)tls_game_globals())->options.game_simulation == _game_simulation_distributed_client) {
         tr11 = 1;
     }
     if ((unsigned int)(tr11 & 255) == 0) {
         s_game_engine_event_data l50;
-        l50.event_type = 11;
+        l50.event_type = _game_engine_event_type_infection;
         l50.event = (alpha_zombie != 0) + 2;
         l50.event_identifier = -1;
         l50.audience_player_index = -1;
@@ -829,7 +830,7 @@ void c_infection_engine::player_killed_player(long killing_player_index, long ki
             else
             {
                 s_game_engine_event_data event;
-                infection_initialize_event(11, 1, &event);
+                infection_initialize_event(_game_engine_event_type_infection, _game_engine_infection_event_new_infection, &event);
                 event.cause_player_index = killing_player_index;
                 event.effect_player_index = dead_player_index;
                 game_engine_send_event((s_game_engine_event_data *)&event);
@@ -921,7 +922,7 @@ static __forceinline void game_engine_infection_award_last_human_bonus(long play
 static __forceinline void game_engine_infection_announce_last_human(long player_index)
 {
     s_game_engine_event_data event;
-    infection_initialize_event(11, 4, &event);
+    infection_initialize_event(_game_engine_event_type_infection, _game_engine_infection_event_survive, &event);
     event.cause_player_index = player_index;
     event.cause_team_index = infection_player_get(player_index)->configuration.host.team_index;
     event.effect_player_index = player_index;

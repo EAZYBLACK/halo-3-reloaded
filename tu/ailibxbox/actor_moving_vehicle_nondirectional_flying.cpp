@@ -23,13 +23,6 @@
 
 #include "ai/actor_moving_types.h"
 
-enum e_nondirectional_flying_movement_mode
-{
-    _nondirectional_flying_movement_mode_none = NONE,
-    _movement_mode_stop_and_turn = 1,
-    _movement_mode_move_and_turn = 2,
-    _movement_mode_move_and_turn_independent = 3
-};
 
 
 
@@ -51,7 +44,7 @@ void stationary_steering_control(long actor_index, long unit_index, real_vector3
     {
         memcpy(&direction, &actor->moving_forced_aim_direction, sizeof(direction));
     }
-    else if (actor->aim_type < 3 || !actor->aim_direction.get(actor_index, _ai_direction_mode_alignment, 0, &direction, 0, 0))
+    else if (actor->aim_type < _aim_type_facing || !actor->aim_direction.get(actor_index, _ai_direction_mode_alignment, 0, &direction, 0, 0))
     {
         if (desired_facing)
             direction = *desired_facing;
@@ -172,7 +165,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
     object_datum *object = (object_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, object->definition_index);
     bool facing_destination = true;
-    short mode = _nondirectional_flying_movement_mode_none;
+    short mode = NONE;
     bool last_step = false;
     e_movement_result result = _movement_ongoing;
 
@@ -458,7 +451,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
         }
     }
 
-    if (result == _movement_complete && !last_step && actor->destination_orders.m_destination_type == 3 && actor->destination_orders.m_flags.test(_destination_perch_bit))
+    if (result == _movement_complete && !last_step && actor->destination_orders.m_destination_type == _destination_firing_position && actor->destination_orders.m_flags.test(_destination_perch_bit))
         actor->destination_orders.m_flags.set(_destination_hit_waypoint_bit, true);
     actor->stationary_crouch = false;
     actor->moving_crouch = false;

@@ -67,6 +67,7 @@
 #include "game/game_globals_inline.h"
 #include "physics/havok_shape_key.h"
 #include "physics/collision_surface_types.h"
+#include "objects/damage_reporting_types.h"
 
 struct s_havok_collision_damage_tag_instance {
   long group;
@@ -186,7 +187,7 @@ extern "C" bool havok_collision_damage_object_is_running_melee_physics(long obje
   if ((1 << header->object_type) & _object_mask_biped) {
     biped_datum *biped = (biped_datum *)header->datum;
     int state = biped->biped.physics.get_mode();
-    result = state == 4 || state == 5;
+    result = state == c_character_physics_component::_mode_posture || state == c_character_physics_component::_mode_climbing;
   }
   return result;
 }
@@ -416,7 +417,7 @@ bool havok_collision_damage_apply_breakable_surface_damage(long object_index, s_
       breakable_surface_damage_cache->damage_data.origin = breakable_surface_damage_cache->damage_data.epicenter;
       breakable_surface_damage_cache->damage_data.direction = *contact_point->get_normal();
       normalize3d_with_default(&breakable_surface_damage_cache->damage_data.direction, global_forward3d);
-      breakable_surface_damage_cache->damage_data.damage_reporting_info = damage_reporting_info_build(2, 0);
+      breakable_surface_damage_cache->damage_data.damage_reporting_info = damage_reporting_info_build(_damage_reporting_type_collision_damage, _damage_reporting_modifier_none);
       breakable_surface_damage_cache->damage_data.global_material_type = contact_point->get_global_material_type_b();
       breakable_surface_damage_cache->damage_data.location = object->location;
       breakable_surface_damage_cache->damage_data.flags |= FLAG(_damage_collision_bit);
@@ -433,7 +434,7 @@ bool havok_collision_damage_apply_breakable_surface_damage(long object_index, s_
 static __forceinline bool havok_collision_damage_biped_is_sentinel_mode(const biped_datum *biped)
 {
   long mode = biped->biped.physics.get_mode();
-  return mode == 4 || mode == 5;
+  return mode == c_character_physics_component::_mode_posture || mode == c_character_physics_component::_mode_climbing;
 }
 
 static __forceinline bool havok_collision_damage_biped_is_melee(long object_index)
@@ -454,7 +455,7 @@ static __forceinline bool havok_collision_damage_object_can_take_damage(long obj
     biped_datum *biped = (biped_datum *)havok_collision_damage_get_object_datum(object_index);
     if (biped->object.parent_object_index == NONE) {
       // game_mode 2 is multiplayer (chud_motion_sensor.cpp owns the only spelling; share it when that lease frees).
-      if (absolute_damage && game_globals->options.game_mode == 2)
+      if (absolute_damage && game_globals->options.game_mode == _game_mode_multiplayer)
         result = false;
       else if (biped->biped.physics.is_immune_to_collision_damage())
         result = false;
@@ -506,7 +507,7 @@ bool havok_collision_damage_apply_absolute_damage(const s_collision_damage_defin
     float damage_range = maximum_damage - minimum_damage;
     s_damage_data damage;
     damage_data_new(&damage, damage_effect_index);
-    damage.damage_reporting_info = damage_reporting_info_build(2, 0);
+    damage.damage_reporting_info = damage_reporting_info_build(_damage_reporting_type_collision_damage, _damage_reporting_modifier_none);
     damage.scale = (maximum_speed - collision_damage_a->v[6]) * damage_range / (collision_damage_a->v[7] - collision_damage_a->v[6]);
     damage.scale = PIN(damage.scale + minimum_damage, minimum_damage, maximum_damage);
     damage.epicenter = *origin;
@@ -663,7 +664,7 @@ extern "C" bool havok_collision_damage_apply_game_damage(const s_collision_damag
           object_get_origin(object_index_b, &other_origin);
           vector_from_points3d(&other_origin, &origin, &damage.direction);
           normalize3d(&damage.direction);
-          damage.damage_reporting_info = damage_reporting_info_build(2, 0);
+          damage.damage_reporting_info = damage_reporting_info_build(_damage_reporting_type_collision_damage, _damage_reporting_modifier_none);
           if (havok_collision_damage_index_is_valid(other_definition->model.index)) {
             s_model_definition *model = (s_model_definition *)tag_get(0,
                 other_definition->model.index);
@@ -672,7 +673,7 @@ extern "C" bool havok_collision_damage_apply_game_damage(const s_collision_damag
               s_model_damage_info *damage_info = TAG_BLOCK_GET_ELEMENT(
                   &model->damage_info, 0, s_model_damage_info);
               if (damage_info->collision_damage_reporting_type)
-                damage.damage_reporting_info = damage_reporting_info_build(damage_info->collision_damage_reporting_type, 3);
+                damage.damage_reporting_info = damage_reporting_info_build(damage_info->collision_damage_reporting_type, _damage_reporting_modifier_collision_damage);
             }
           }
           damage.scale = (impact_speed - collision_damage_a->v[2]) * damage_range / (collision_damage_a->v[3] - collision_damage_a->v[2]);
@@ -692,7 +693,7 @@ extern "C" bool havok_collision_damage_apply_game_damage(const s_collision_damag
             real_vector3d direction = velocity;
             normalize3d_with_default(&direction, global_up3d);
             havok_collision_damage_material_effect_new(definition->material_effects.index, object_index_a, _material_effect_collision_damage,
-                (e_sweetener_size)PIN((unsigned char)other_definition->sweetener_size, 0, 2), material_type_b, true, point, &direction,
+                (e_sweetener_size)PIN((unsigned char)other_definition->sweetener_size, _small_sweetener, _large_sweetener), material_type_b, true, point, &direction,
                     &direction, &object->location, damage.scale);
           }
           if (!game_simulation::game_is_predicted()) {
@@ -729,7 +730,7 @@ extern "C" bool havok_collision_damage_apply_game_damage(const s_collision_damag
                   float impulse_magnitude = normalize3d(&impulse_direction);
                   if (impulse_magnitude != 0.0) {
                     point_from_line3d(global_zero_vector3d, &impulse_direction, impulse_magnitude + k_havok_collision_damage_death_acceleration, &impulse);
-                    biped->unit.special_death_type = 4;
+                    biped->unit.special_death_type = _object_damage_aftermath_special_damage_type_collision;
                     biped->biped.physics.get_mode_dead()->set_death_node_acceleration(0, &impulse);
                   }
                 }

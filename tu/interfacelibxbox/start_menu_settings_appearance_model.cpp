@@ -362,7 +362,7 @@ void c_start_menu_settings_appearance_model::initialize_datasource()
 {
     gui_screen_widget_initialize_datasource(this);
     long controller_index = get_any_responding_controller();
-    if ((unsigned long)controller_index <= 3 && controller_get((e_controller_index)controller_index)->in_use())
+    if ((unsigned long)controller_index <= _controller3 && controller_get((e_controller_index)controller_index)->in_use())
     {
         c_player_profile_interface *p = controller_get((e_controller_index)controller_index)->get_player_profile_interface();
         long data_index = -1;
@@ -402,7 +402,7 @@ bool c_start_menu_settings_appearance_model::handle_controller_input_message(con
         if (list && data)
         {
             long value = -1;
-            if ((unsigned long)controller <= 3 &&
+            if ((unsigned long)controller <= _controller3 &&
                 data->get_string_id_value(list->get_focused_element_handle(), _string_id_global__name, &value) && value != _string_id_global__locked)
             {
                 c_player_profile_interface *profile = controller_get((e_controller_index)controller)->get_player_profile_interface();
@@ -507,7 +507,7 @@ bool get_current_model_selection_area_and_item_index(c_gui_screen_widget *screen
             if (data && data->get_string_id_value(list->get_focused_element_handle(), _string_id_global__name, area_name))
             {
                 unsigned int controller = ((c_gui_widget *)screen_widget)->get_any_responding_controller();
-                if (controller <= 3 && controller_get((e_controller_index)controller)->in_use())
+                if (controller <= _controller3 && controller_get((e_controller_index)controller)->in_use())
                 {
                     c_player_profile_interface *profile = controller_get((e_controller_index)controller)->get_player_profile_interface();
                     long current = get_current_model_customization_value(profile, *area_name);
@@ -583,7 +583,7 @@ bool parse_xml_part_count_current(void *widget, wchar_t *buffer, long buffer_len
 void c_start_menu_settings_appearance_model::submenu_invoked(c_gui_list_widget *submenu_widget)
 {
     e_controller_index controller_index = this->get_any_responding_controller();
-    if ((unsigned int)controller_index > 3)
+    if ((unsigned int)controller_index > _controller3)
         return;
     if (!controller_get(controller_index)->in_use())
         return;

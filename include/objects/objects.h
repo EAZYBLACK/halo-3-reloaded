@@ -7,7 +7,9 @@ enum
 {
     _model_state_property_blurred_bit = 0,
     _model_state_property_very_blurred_bit,
-    _model_state_property_shield_inactive_bit
+    _model_state_property_shield_inactive_bit,
+    _model_state_property_battery_depleted_bit,
+    k_number_of_model_state_property_flags
 };
 
 // Functions defined in tu/objectslibxbox/objects.cpp.

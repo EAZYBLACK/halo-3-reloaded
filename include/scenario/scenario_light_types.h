@@ -3,6 +3,16 @@
 
 #include "scenario/scenario_objects.h"
 
+// values of s_scenario_light::lightmap_type
+enum
+{
+    _scenario_light_lightmap_type_default = 0,
+    _scenario_light_lightmap_type_dynamic,
+    _scenario_light_lightmap_type_mixed,
+    _scenario_light_lightmap_type_static,
+    k_number_of_scenario_light_lightmap_types
+};
+
 // Light-specific placement fields extending the common scenario object.
 // The common scenario object supplies the palette index used by game_create_objects.
 struct s_scenario_light : s_scenario_object_datum

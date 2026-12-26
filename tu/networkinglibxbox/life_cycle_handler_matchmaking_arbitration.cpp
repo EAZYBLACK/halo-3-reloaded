@@ -403,7 +403,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::enter(c_life_cycle_stat
         group_session->get_session_membership_for_update()->set_slot_counts(0, 0, false);
         arbitration_lock_slots(group_session->get_session_membership_for_update());
     }
-    network_group_session_set_disable_host_election(3);
+    network_group_session_set_disable_host_election(_network_session_closed_matchmaking);
     if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_match)
         network_join_flush_join_queue();
     g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
@@ -415,7 +415,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update_arbitration()
     long managed_session_index = life_cycle_arbitration_session_index(session);
     if (!life_cycle_arbitration_update_test(&m_flags, _matchmaking_arbitration_initiated_bit)) {
         long status = network_arbitration_globals.arbitration_status;
-        if (status == 1) {
+        if (status == _network_arbitration_status_registration_in_progress) {
             if (!life_cycle_arbitration_update_test(&m_flags, _matchmaking_arbitration_blocked_bit)) {
                 life_cycle_arbitration_update_set(&m_flags, _matchmaking_arbitration_blocked_bit, 1);
             }
@@ -434,7 +434,7 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update_arbitration()
     if (life_cycle_arbitration_update_test(&m_flags, _matchmaking_arbitration_initiated_bit) && !life_cycle_arbitration_update_test(&m_flags, _matchmaking_arbitration_failed_bit)) {
         long status = network_arbitration_globals.arbitration_status;
         switch (status) {
-        case 2:
+        case _network_arbitration_status_registered:
             {
                 bool result = life_cycle_arbitration_update_results(managed_session_index, &m_arbitration_registration_results);
                 if (!result) {
@@ -444,10 +444,10 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update_arbitration()
                 }
             }
             break;
-        case 3:
+        case _network_arbitration_status_registration_failed:
             life_cycle_arbitration_update_failed();
             break;
-        case 0:
+        case _network_arbitration_status_none:
             life_cycle_arbitration_update_failed();
             break;
         }

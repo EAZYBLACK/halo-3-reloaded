@@ -83,7 +83,7 @@ static __forceinline bool gui_start_menu_hq_service_record_file_share_choose_cat
 {
     g_player_marketplace[controller_index].m_controller_index = controller_index;
     long state = g_player_marketplace[controller_index].m_subscription_status;
-    return state == 2 || state == 3;
+    return state == c_player_marketplace::_subscription_status_subscribed || state == c_player_marketplace::_subscription_status_subscribed_renew;
 }
 // @address 0x4c88d8 gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload
 extern "C" bool gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload(e_controller_index controller_index)

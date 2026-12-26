@@ -186,7 +186,7 @@ bool actor_activity_set(long actor_datum_index, short new_activity_index, short 
         actor->activity_point_set_index = point_set_index;
         actor->starting_location_activity = starting_location_activity;
         stimulus_register(actor_datum_index, _stimulus_activity,
-            (short)game_seconds_to_ticks_round(0.2f), 3);
+            (short)game_seconds_to_ticks_round(0.2f), _desire_important);
     }
     return result;
 }

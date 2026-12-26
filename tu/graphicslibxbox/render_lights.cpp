@@ -441,7 +441,7 @@ void c_lights_view::submit_visibility_and_render(long light_index, float light_i
         rasterizer_setup_targets_shadow_generate(1, c_rasterizer::render_globals.k_shadow_resolution, c_rasterizer::render_globals.k_shadow_resolution);
         c_object_renderer::render_shadows_generate(c_rasterizer::_z_buffer_mode_shadow_generate_dynamic_lights);
         structure_renderer_render_shadows_generate(c_rasterizer::_z_buffer_mode_shadow_generate_dynamic_lights);
-        c_rasterizer::resolve_surface((c_rasterizer::e_surface)2, 4, 0, 0, 0);
+        c_rasterizer::resolve_surface(c_rasterizer::_surface_shadow_1, 4, 0, 0, 0);
         rasterizer_setup_targets_dynamic_light(state->render_target0, state->render_target1, state->depth_stencil);
         c_view::end();
     } else {

@@ -1014,7 +1014,7 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
  data.m_data = 0;
  data.m_data_sizes = 0;
  data.m_node_count = 0;
- data.m_movement_data_type = 0;
+ data.m_movement_data_type = _animation_frame_info_none;
  if (!definition->get_animation_data(animation_id, &data))
   return;
 #if !defined(_XBOX) || defined(__clang__)

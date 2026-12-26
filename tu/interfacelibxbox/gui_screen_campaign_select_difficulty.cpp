@@ -46,7 +46,7 @@ class c_gui_difficulty_category_datasource;
 void c_gui_screen_campaign_select_difficulty::initialize()
 {
     c_gui_screen_widget::initialize();
-    set_initial_focus(626, m_difficulty);
+    set_initial_focus(_string_id_global__difficulty, m_difficulty);
 }
 
 // @address 0x4db380 ?initialize_datasource@c_gui_screen_campaign_select_difficulty@@UAAXXZ
@@ -75,7 +75,7 @@ void c_gui_screen_campaign_select_difficulty::update(unsigned long current_milli
         c_gui_list_widget *focused_list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_global__difficulty);
         if (focused_list) {
             long datasource = focused_list->get_datasource_name();
-            set_text_widget_text_from_datasource(670, datasource, focused_list->get_focused_element_handle(), 670);
+            set_text_widget_text_from_datasource(_string_id_global__description, datasource, focused_list->get_focused_element_handle(), 670);
         }
     }
     if (data && bitmap) {

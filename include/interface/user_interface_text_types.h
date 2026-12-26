@@ -2,6 +2,9 @@
 #define INTERFACE_USER_INTERFACE_TEXT_TYPES_H
 #include "math/real_math_types.h"
 #include "cseries/cseries.h"
+#include "interface/user_interface_text_render.h"
+#include "text/draw_string.h"
+#include "text/font_id_types.h"
 #include <string.h>
 class c_font_cache_base;
 struct s_user_interface_text_render_data;
@@ -43,10 +46,10 @@ public:
         m_flags = FLAG(_wrap_horizontally_bit);
         m_argb_color = -1;
         m_controller_index = -1;
-        m_font = 0;
-        m_drop_shadow_style = 2;
+        m_font = _terminal_font;
+        m_drop_shadow_style = _shadow_outline;
         m_style = -1;
-        m_justification = 0;
+        m_justification = _text_justification_left;
         memset(m_tabs, 0, sizeof(m_tabs));
         memset(&m_tab_count, 0, sizeof(m_tab_count) + sizeof(m_rotation_origin));
         m_rotation = 0.0f;

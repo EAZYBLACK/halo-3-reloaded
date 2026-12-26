@@ -52,7 +52,7 @@ static __forceinline bool simulation_queue_global_events_is_distributed(const ga
 static __forceinline bool simulation_queue_global_events_is_authority(const game_globals_storage *options)
 {
     bool result = true;
-    if (options->options.game_simulation == 2 || options->options.game_simulation == 4)
+    if (options->options.game_simulation == _game_simulation_synchronous_client || options->options.game_simulation == _game_simulation_distributed_client)
         result = false;
     return result;
 }
@@ -140,7 +140,7 @@ extern "C" void simulation_queue_game_global_event_apply(const s_simulation_queu
             simulation_globals_get()->simulation_reset_in_progress = true;
             break;
         case 8:
-            if (tls_game_globals()->options.game_mode == 1 && game_is_cooperative())
+            if (tls_game_globals()->options.game_mode == _game_mode_campaign && game_is_cooperative())
                 players_update_for_checkpoint();
             break;
         }
@@ -325,19 +325,19 @@ void simulation_queue_player_update_apply(const s_simulation_queue_element *elem
     {
         switch (player_update.update_type)
         {
-        case 0:
+        case _simulation_player_update_type_left_game:
             simulation_player_update_apply_left_game(&player_update);
             break;
-        case 1:
+        case _simulation_player_update_type_swap:
             simulation_player_update_apply_swap(&player_update);
             break;
-        case 2:
+        case _simulation_player_update_type_remove:
             simulation_player_update_apply_remove(&player_update);
             break;
-        case 3:
+        case _simulation_player_update_type_added:
             simulation_player_update_apply_added(&player_update);
             break;
-        case 4:
+        case _simulation_player_update_type_configuration:
             simulation_player_update_apply_configuration(&player_update);
             break;
         }

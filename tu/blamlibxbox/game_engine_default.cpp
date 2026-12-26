@@ -1,4 +1,5 @@
 // blamlibxbox/game_engine_default.obj: from the records 0x2e0f20 0x2e0f78 0x2e1138 0x2e11d0 0x2e1300 0x2e16a8 0x2e1798 0x2e1a38 0x2e1a70 0x2e1a98 0x2e1bd8 0x2e1c00 0x2e1c60 0x2e1d18 0x2e1d20 0x2e1de8 0x2e1e50 0x2e1ef8 0x2e24f0 0x2e29a8 0x2e2a00 0x2e2cb8 0x2e2e28 0x2e2f50 0x2e3038 0x2e5cf0
+#include "tag_files/string_ids.h"
 #include "math/random_math_range.h"
 #include "memory/data_absolute_index.h"
 #include "game/game_results_storage_types.h"
@@ -74,6 +75,7 @@
 #include "game/game_achievements_types.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
 #include "objects/damage_reporting_types.h"
+#include "game/game_simulation_types.h"
 // @flags /TP /O2
 // @address 0x2f7520 ?team_is_enemy@c_game_engine@@UBA_NW4e_game_team@@0@Z
 // @address 0x2f7660 ?score_header_string@c_game_engine@@UBAXPAV?$c_static_wchar_string@$0BAA@@@@Z
@@ -154,7 +156,7 @@ static __forceinline e_game_team default_team_index_from_designator(e_multiplaye
 static __forceinline const c_game_variant *default_current_game_variant()
 {
     game_options *options = &tls_game_globals()->options;
-    return options->game_mode == 2 ? &options->multiplayer_variant : 0;
+    return options->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
 }
 static __forceinline player_datum *default_player_get(long player_index)
 {
@@ -229,7 +231,7 @@ void c_game_engine::recompute_team_score(e_game_team team_index, long player_adj
             return;
     }
     if (new_score != old_score) {
-        statborg->adjust_team_stat(team_index, _statborg_entry_round_score, (short)(new_score - old_score), 6);
+        statborg->adjust_team_stat(team_index, _statborg_entry_round_score, (short)(new_score - old_score), _game_results_statistic_in_round_score);
         current_game_variant()->get_active_variant()->custom_team_score_stats(team_index, old_score, new_score);
     }
 }
@@ -294,9 +296,9 @@ bool c_game_engine::build_player_nav_point(long user_index, long target_player_i
     c_static_wchar_string<4> name;
     bool enemy = team_is_enemy((e_game_team)viewing_player->configuration.host.team_index, (e_game_team)player->configuration.host.team_index);
     navpoint->flags = 0;
-    navpoint->arrow_type = name_only ? -1 : (enemy ? 1 : 0);
+    navpoint->arrow_type = name_only ? -1 : (enemy ? _chud_navpoint_arrow_type_enemy : _chud_navpoint_arrow_type_player);
     navpoint->icon_type = -1;
-    navpoint->color_type = enemy ? 2 : 0;
+    navpoint->color_type = enemy ? _chud_navpoint_color_type_enemy : _chud_navpoint_color_type_normal;
     navpoint->alpha = 1.0f;
     if (named_player_index != -1 && name_only) {
         long unit_index = player_get(tls_player_data(), named_player_index)->unit_index;
@@ -340,8 +342,8 @@ bool c_game_engine::build_player_nav_point(long user_index, long target_player_i
             result = false;
         }
         if (!enemy) {
-            navpoint->icon_type = 1;
-            navpoint->color_type = 3;
+            navpoint->icon_type = _chud_navpoint_icon_type_dead_teammate;
+            navpoint->color_type = _chud_navpoint_color_type_dead;
         }
     }
 nav_point_complete:
@@ -571,7 +573,7 @@ namespace {
 static __forceinline const c_game_variant *game_engine_default_current_variant()
 {
     game_options *options = &tls_game_globals()->options;
-    return options->game_mode == 2 ? &options->multiplayer_variant : 0;
+    return options->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
 }
 static __forceinline long game_engine_default_seconds_to_ticks(float seconds)
 {
@@ -623,7 +625,7 @@ extern "C" void player_killed_player_check_for_achievements(long killer, long ob
         } else {
             object_root = -1;
         }
-        if (vehicle_is_type(object_root, 868) != 0)
+        if (vehicle_is_type(object_root, _string_id_global__mongoose) != 0)
             game_grant_achievement_to_player(killer, _achievement_mongoose_splatter);
     }
     if ((flags & 0x1ff00) != 0 && killer_player) {
@@ -757,7 +759,7 @@ bool c_game_engine::enable_lead_change_messages() const
 {
     bool result = true;
     if (game_engine_has_teams()) {
-        for (long team = 0; team <= 7; team++) {
+        for (long team = 0; team <= _multiplayer_team_last; team++) {
             if (game_engine_get_team_score((e_game_team)team) >= game_engine_get_score_to_win_round()) {
                 result = false;
                 break;
@@ -809,7 +811,7 @@ static __forceinline s_game_globals *game_engine_default_player_update_get_globa
 void c_game_engine::player_update(long player_index) const
 {
     bool predicted = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         predicted = true;
     if (!predicted) {
         player_datum *player = ((player_datum *)((s_data_array *)tls_player_data())->data) + (unsigned short)player_index;

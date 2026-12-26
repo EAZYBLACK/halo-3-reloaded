@@ -1,6 +1,17 @@
 #ifndef UNITS_BIPEDS_H
 #define UNITS_BIPEDS_H
 
+enum
+{
+    _unit_estimate_none = 0,
+    _unit_estimate_head_standing,
+    _unit_estimate_head_crouching,
+    _unit_estimate_gun_position,
+    _unit_estimate_aiming_standing,
+    _unit_estimate_aiming_crouching,
+    k_unit_estimate_position_modes_count
+};
+
 // Functions defined in tu/objectslibxbox/bipeds.cpp that other units call.
 
 struct real_matrix4x3;

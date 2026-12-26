@@ -463,7 +463,7 @@ void rumble_update(float elapsed_seconds)
             }
         }
     }
-    long controller = 0; if (controller >= 0) for (; controller < 4; ++controller) {
+    long controller = _controller0; if (controller >= 0) for (; controller < k_number_of_controllers; ++controller) {
         if (!updated[controller])
             player_rumble_set_motors(&input_globals, (short)controller, 0, 0);
     }

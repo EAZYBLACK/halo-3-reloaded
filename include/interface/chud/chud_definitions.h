@@ -31,6 +31,15 @@ struct chud_sound_element_definition
 typedef char chud_sound_reference_size[(sizeof(chud_sound_element_definition) == 0x28) ? 1 : -1];
 typedef char chud_sound_reference_dervish_sound_offset[(offsetof(chud_sound_element_definition, dervish_sound) == 0x18) ? 1 : -1];
 
+// values of s_chud_widget_animation_block::input_type
+enum
+{
+    _chud_widget_animation_input_type_time = 0,
+    _chud_widget_animation_input_type_external_input_1,
+    _chud_widget_animation_input_type_external_input_2,
+    k_chud_widget_animation_input_type_count
+};
+
 struct s_chud_widget_animation_block
 {
     unsigned short flags;
@@ -142,6 +151,21 @@ struct s_chud_widget_text
     short font_type;
     long input_string;
 };
+// values of s_chud_widget_collection::scripting_class
+enum
+{
+    _chud_scripting_class_undefined = 0,
+    _chud_scripting_class_weapon_stats,
+    _chud_scripting_class_crosshair,
+    _chud_scripting_class_shield,
+    _chud_scripting_class_grenades,
+    _chud_scripting_class_messages,
+    _chud_scripting_class_motion_sensor,
+    _chud_scripting_class_grenade_spike,
+    _chud_scripting_class_grenade_fire,
+    k_chud_scripting_class_count
+};
+
 struct s_chud_widget_collection {
  string_id artist_name; short scripting_class; unsigned char base_flags; unsigned char sort_layer; c_typed_tag_block<state> state_data;
  s_tag_block placement_data; s_tag_block animation_data; s_tag_block render_data;

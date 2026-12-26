@@ -1,6 +1,7 @@
 // ailibxbox/actor_stimulus.obj: from the records 0xaf858 0xb4f70 0xbf420 0x11fd90 0x513b38 0x513ca8 0x513dd8 0x513fc8 0x514600 0x514898 0x514a28 0x514bd8 0x514ed8 0x515070
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "memory/tls_globals.h"
 #include "ai/behavior_stimulus_types.h"
 #include "memory/data_types.h"
@@ -54,6 +55,7 @@
 #include "items/projectile_definitions.h"
 #include "ai/prop_ref_flags.h"
 #include "objects/damage_aftermath_types.h"
+#include "ai/dialogue_event_types.h"
 // @address 0xbf638 ?actor_stimulus_allegiance_update@@YAXJJ@Z
 // @address 0xc4d58 ?stimulus_register@@YA_NJW4e_behavior_stimulus@@FF@Z
 // @address 0xcf210 ?actor_stimuli_update@@YAXJ@Z
@@ -155,11 +157,11 @@ void actor_stimulus_allegiance_update(long actor_index, long prop_ref_index)
         if (!state->dead && prop->ally && (prop->flags & FLAG(_prop_flag_ally_status_changed))) {
             prop_view *view = prop_view_get(prop_ref);
             bool dead = prop->enemy;
-            bool respond = prop_ref->distance < (dead ? 15.0f : (view && view->quantized_facing <= 2 ? 10.0f : 3.0f));
+            bool respond = prop_ref->distance < (dead ? 15.0f : (view && view->quantized_facing <= _prop_facing_central ? 10.0f : 3.0f));
             if (dead && prop_ref->stimulus == _prop_stimulus_damage)
                 respond = true;
             if (respond) {
-                actor_dialogue_event(actor_index, 93, prop->object_index, 0);
+                actor_dialogue_event(actor_index, _dialogue_betray, prop->object_index, 0);
                 prop->flags &= ~FLAG(_prop_flag_ally_status_changed);
             }
         }
@@ -238,14 +240,14 @@ void actor_stimulus_surprise(long actor_index, short surprise_level, long prop_i
     if (surprise_level > actor->surprise_level) {
         actor->surprise_level = surprise_level;
         actor->surprise_prop_index = prop_index;
-        if (surprise_level >= 1) {
+        if (surprise_level >= _actor_surprise_unprepared_enemy_close) {
             long object_index = NONE;
             if (prop_index != NONE) {
                 prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_index);
                 object_index = prop_ref->object_index;
             }
-            stimulus_register(actor_index, _stimulus_surprise, 1, 3);
-            actor_dialogue_event(actor_index, 19, object_index, 0);
+            stimulus_register(actor_index, _stimulus_surprise, 1, _desire_important);
+            actor_dialogue_event(actor_index, _dialogue_surprised, object_index, 0);
             if (surprise_vector && actor->unit_index != NONE && !motor_animation_busy(actor->unit_index)) {
                 real_vector2d direction = surprise_vector->xy;
                 if (normalize2d(&direction) != 0.0f) {
@@ -253,9 +255,9 @@ void actor_stimulus_surprise(long actor_index, short surprise_level, long prop_i
                     if (dot < -0.70710677f) {
                         real_vector3d reversed;
                         scale_vector3d(surprise_vector, -1.0f, &reversed);
-                        ((bool)::actor_impulse_submit(actor_index, 46, false, &reversed));
+                        ((bool)::actor_impulse_submit(actor_index, _string_id_global__surprise_back, false, &reversed));
                     } else {
-                        ((bool)::actor_impulse_submit(actor_index, 45, false, surprise_vector));
+                        ((bool)::actor_impulse_submit(actor_index, _string_id_global__surprise_front, false, surprise_vector));
                     }
                 }
             }
@@ -267,17 +269,17 @@ void actor_stimulus_prop_acknowledged(long actor_index, long prop_ref_index, boo
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
-    if (first_acknowledgement && prop_ref->type == 3)
+    if (first_acknowledgement && prop_ref->type == _prop_type_danger_zone)
         actor_stimulus_acknowledged_danger_zone(actor_index, prop_ref_index, first_acknowledgement);
-    else if (prop_ref->line_of_sight > 0)
+    else if (prop_ref->line_of_sight > _ai_line_of_sight_clear)
         actor_stimulus_prop_sighted(actor_index, prop_ref_index, first_acknowledgement);
-    if (prop_ref->type == 1 && first_acknowledgement && (prop_ref->flags.m_storage & FLAG(_prop_ref_valid_target_bit))) {
+    if (prop_ref->type == _prop_type_enemy && first_acknowledgement && (prop_ref->flags.m_storage & FLAG(_prop_ref_valid_target_bit))) {
         character_perception_properties *perception = actor_perception_properties_get(actor_index);
-        if (perception && (prop_ref->distance < perception->first_acknowledgement_surprise_distance || actor->combat_status == 0)) {
+        if (perception && (prop_ref->distance < perception->first_acknowledgement_surprise_distance || actor->combat_status == _actor_combat_status_asleep)) {
             prop_state *state = prop_state_get(prop_ref);
             real_vector3d direction;
             vector_from_points3d(&actor->position.body_position, &state->body_position, &direction);
-            actor_stimulus_surprise(actor_index, 1, prop_ref_index, &direction);
+            actor_stimulus_surprise(actor_index, _actor_surprise_unprepared_enemy_close, prop_ref_index, &direction);
         }
     }
 }
@@ -294,19 +296,19 @@ void actor_stimulus_prop_sighted(long actor_index, long prop_ref_index, unsigned
     }
     if (actor->squad_index != NONE) {
         squad_datum *squad = datum_get<squad_datum>(tls_squad_data(), actor->squad_index);
-        if (prop->type == 1)
+        if (prop->type == _prop_type_enemy)
             squad->flags |= FLAG(_squad_runtime_sighted_enemy_bit);
         if (prop->player)
             squad->flags |= FLAG(_squad_runtime_sighted_player_bit);
     }
     if (view)
         ::actor_perception_unassailable(actor_index, prop_ref_index, false, true);
-    if (initial && prop_ref->type == 7)
+    if (initial && prop_ref->type == _prop_type_friend_body)
         actor_stimulus_friend_body_sighted(actor_index, prop_ref_index);
     short dialogue_index = NONE;
     if (view && prop_ref_index == actor->target_prop_index
         && (float)(game_time_get() - view->orphaned_time) * game_time_globals_get()->tick_length > 2.0f
-        && ((view->flags & FLAG(_actor_view_abandoned_search_bit)) || view->location.type == 1))
+        && ((view->flags & FLAG(_actor_view_abandoned_search_bit)) || view->location.type == _pursuit_location_position))
         dialogue_index = 12;
     prop_dialogue_event_internal(actor_index, prop_ref_index, _prop_dialogue_event_sighted, dialogue_index, 0.3f);
 }
@@ -322,7 +324,7 @@ static __forceinline void actor_stimulus_force_combat_status(long actor_index, s
 void actor_stimulus_friend_body_sighted(long actor_index, long prop_ref_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->combat_status < 3) {
+    if (actor->combat_status < _actor_combat_status_active) {
         prop_ref_datum *body_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
         object_datum *body = (object_datum *)object_get_and_verify_type(body_ref->object_index, NONE);
         if ((1 << body->object_identifier.m_source) & (FLAG(_object_source_structure_object) | FLAG(_object_source_editor)))
@@ -334,7 +336,7 @@ void actor_stimulus_friend_body_sighted(long actor_index, long prop_ref_index)
         actor_prop_ref_iterator_new(&iterator, actor_index);
         prop_ref_datum *prop_ref;
         while ((prop_ref = actor_prop_ref_iterator_next(&iterator)) != 0) {
-            if (prop_ref->type == 1) {
+            if (prop_ref->type == _prop_type_enemy) {
                 prop_datum *prop = actor_stimulus_prop_get(prop_ref->prop_index);
                 if (prop->player) {
                     closest_prop_ref_index = iterator.index;
@@ -360,9 +362,9 @@ void actor_stimulus_friend_body_sighted(long actor_index, long prop_ref_index)
                 }
             }
         }
-        stimulus_register(actor_index, _stimulus_friendly_body, (short)game_seconds_to_ticks_round(2.0f), 3);
+        stimulus_register(actor_index, _stimulus_friendly_body, (short)game_seconds_to_ticks_round(2.0f), _desire_important);
         if (!success)
-            actor_stimulus_force_combat_status(actor_index, 3);
+            actor_stimulus_force_combat_status(actor_index, _actor_combat_status_active);
     }
 }
 
@@ -372,7 +374,7 @@ extern "C" {
 
 static __forceinline unsigned long actor_stimulus_campaign_flags()
 {
-    return tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_active_primary_skulls : 0;
+    return tls_game_globals()->options.game_mode == _game_mode_campaign ? tls_game_globals()->options.campaign_active_primary_skulls : 0;
 }
 
 static __forceinline actor_stimulus_projectile_definition *actor_stimulus_projectile_definition_get(long tag_index)
@@ -410,10 +412,10 @@ void actor_stimulus_tracking_or_locking(long actor_index, long tracking_object_i
         } else {
             interesting = true;
         }
-        if (interesting && actor_perception_danger_zone_interesting(actor_index, tracking_object_index, distance, 2)) {
+        if (interesting && actor_perception_danger_zone_interesting(actor_index, tracking_object_index, distance, _actor_danger_zone_tracking_projectile)) {
             long source_object_index = NONE;
             memset(&actor->danger_zone, 0, sizeof(actor->danger_zone));
-            actor->danger_zone.danger_type = 2;
+            actor->danger_zone.danger_type = _actor_danger_zone_tracking_projectile;
             actor->danger_zone.object_index = tracking_object_index;
             actor->danger_zone.danger_radius = actor_stimulus_one;
             actor->danger_zone.hostility = 0;
@@ -440,23 +442,23 @@ void actor_stimulus_switched_danger_zone(long actor_index, long object_index)
     actor->danger_zone.allow_brace_evasion = false;
     if (actor->danger_zone.attached_to_us) {
         actor->danger_zone.allow_dive_evasion = false;
-        actor_dialogue_event(actor_index, 87, object_index, 0);
+        actor_dialogue_event(actor_index, _dialogue_panic_grenade_attached, object_index, 0);
     } else {
-        if (actor->danger_zone.hostility == 0 && actor->danger_zone.danger_type != 1 && !flag_test(actor_stimulus_campaign_flags(), 2L)) {
+        if (actor->danger_zone.hostility == 0 && actor->danger_zone.danger_type != _actor_danger_zone_suicide && !flag_test(actor_stimulus_campaign_flags(), 2L)) {
             character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
             actor->danger_zone.allow_dive_evasion = _real_random_range(tls_random_seed(), 0.0f, 1.0f) < movement->grenade_dive_chance;
         } else {
             actor->danger_zone.allow_dive_evasion = true;
         }
-        if (actor->danger_zone.danger_type != 2)
+        if (actor->danger_zone.danger_type != _actor_danger_zone_tracking_projectile)
             actor->danger_zone.allow_brace_evasion = true;
         switch (actor->danger_zone.danger_type) {
-        case 1:
-            actor_dialogue_event(actor_index, 95, object_index, 0);
+        case _actor_danger_zone_suicide:
+            actor_dialogue_event(actor_index, _dialogue_flood_boom, object_index, 0);
             break;
-        case 3:
+        case _actor_danger_zone_exploding:
             if ((1 << object_get_type(object_index)) & _object_mask_vehicle)
-                actor_dialogue_event(actor_index, 96, object_index, 0);
+                actor_dialogue_event(actor_index, _dialogue_vehicle_boom, object_index, 0);
             break;
         }
     }
@@ -483,10 +485,10 @@ void actor_stimulus_damage(long actor_index, short, long damage_aftermath_flags,
         }
     }
     if (damage_aftermath_flags & FLAG(_object_damage_aftermath_shield_depleted_bit))
-        stimulus_register(actor_index, _stimulus_shield_depleted, 1, 3);
+        stimulus_register(actor_index, _stimulus_shield_depleted, 1, _desire_important);
     if (!prop_ref || actor_stimulus_prop_get(prop_ref->prop_index)->enemy) {
-        if (actor->state_mode < 4)
-            actor_stimulus_surprise(actor_index, 2, prop_index, direction);
+        if (actor->state_mode < _actor_mode_combat)
+            actor_stimulus_surprise(actor_index, _actor_surprise_unprepared_damage, prop_index, direction);
     }
     if (prop_ref && actor_stimulus_prop_get(prop_ref->prop_index)->enemy)
         actor_initiate_combat(actor_index);
@@ -529,7 +531,7 @@ void actor_stimulus_heard_shooting(long actor_index, long prop_ref_index, long a
             } else if (unit->unit.actor_index != NONE) {
                 if (!shooter)
                     shooter = datum_get<actor_datum>(actor_data, unit->unit.actor_index);
-                if (shooter->combat_status >= 6) {
+                if (shooter->combat_status >= _actor_combat_status_certain) {
                     long target_prop_index = shooter->target_prop_index;
                     if (target_prop_index != NONE) {
                         prop_ref_datum *target_prop_ref = datum_get<prop_ref_datum>(prop_ref_data, target_prop_index);
@@ -553,12 +555,12 @@ void actor_stimulus_prop_just_killed(long actor_index, long prop_ref_index, long
                 _prop_stimulus_shooting, (short)game_seconds_to_ticks_round(1.0f), NONE, NONE, NONE);
         if (distance_squared3d(&killed->position.body_position, &actor->position.body_position) < 64.0f) {
             if (actor->squad_index != NONE && squad_get_leader((short)actor->squad_index) == actor_source_index)
-                stimulus_register(actor_index, _stimulus_leader_dead, 1, 3);
+                stimulus_register(actor_index, _stimulus_leader_dead, 1, _desire_important);
             else if (killed->type == actor->type)
-                stimulus_register(actor_index, _stimulus_peer_dead, 1, 3);
+                stimulus_register(actor_index, _stimulus_peer_dead, 1, _desire_important);
         }
         if (killed->type == actor->type)
-            stimulus_register(actor_index, _stimulus_last_man, 1, 3);
+            stimulus_register(actor_index, _stimulus_last_man, 1, _desire_important);
     }
 }
 
@@ -572,11 +574,11 @@ void actor_stimulus_vehicle_eviction(long actor_index, long player_index)
         long unit_field_10 = unit->object.parent_object_index;
         short dialogue_event;
         if (actor->driver != 0) {
-            dialogue_event = 62;
+            dialogue_event = _dialogue_vehicle_evict_driver;
         } else {
-            dialogue_event = 63;
+            dialogue_event = _dialogue_vehicle_evict_gunner;
             if (!actor->gunner)
-                dialogue_event = 64;
+                dialogue_event = _dialogue_vehicle_evict_passenger;
         }
         actor_dialogue_event(actor_index, dialogue_event, player->unit_index, 0);
         if (action_submit(actor->unit_index, _action_vehicle_exit)) {
@@ -626,8 +628,8 @@ void prop_orphan(long actor_index, long orphan_prop_index, bool force_update)
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, orphan_prop_index);
     prop_state *state = actor_stimulus_state_get(prop_ref);
     prop_view *view = prop_view_get(prop_ref);
-    bool already_sighted = prop_ref->status >= 3;
-    prop_ref->status = 3;
+    bool already_sighted = prop_ref->status >= _prop_status_orphan;
+    prop_ref->status = _prop_status_orphan;
     if (view && (!already_sighted || force_update)) {
         view->orphan_inspection_ticks = 0;
         view->flags |= FLAG(_actor_view_last_new_position_valid_bit);
@@ -650,7 +652,7 @@ void prop_orphan(long actor_index, long orphan_prop_index, bool force_update)
         }
     }
     if (!already_sighted) {
-        if (prop_ref->type == 1)
+        if (prop_ref->type == _prop_type_enemy)
             prop_dialogue_event_internal(actor_index, orphan_prop_index, _prop_dialogue_event_lost_contact,
                 (short)-(orphan_prop_index == actor->target_prop_index), 2.0f);
     }

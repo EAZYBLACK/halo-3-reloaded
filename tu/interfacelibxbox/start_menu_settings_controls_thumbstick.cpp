@@ -18,7 +18,7 @@
 void c_start_menu_settings_controls_thumbstick::post_initialize()
 {
     e_controller_index controller = get_any_responding_controller();
-    if ((unsigned long)controller <= 3 && controller_get((e_controller_index)controller)->in_use())
+    if ((unsigned long)controller <= _controller3 && controller_get((e_controller_index)controller)->in_use())
     {
         c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__sidebar);
         if (list)
@@ -46,8 +46,8 @@ bool c_start_menu_settings_controls_thumbstick::handle_controller_input_message(
     unsigned long controller = event->m_controller;
     long type = event->m_event_type;
     long value = event->m_component;
-    if (controller <= 3 && controller_get((e_controller_index)controller)->in_use() && list && data &&
-        type == 13 && value == 0) {
+    if (controller <= _controller3 && controller_get((e_controller_index)controller)->in_use() && list && data &&
+        type == _event_type_button_press && value == _controller_component_button_a) {
         long element = -1;
         if (data->get_integer_value(list->get_focused_element_handle(), _string_id_global__value, &element) &&
             list->get_name() == _string_id_gui__sidebar) {

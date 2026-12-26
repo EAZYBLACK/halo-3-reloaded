@@ -44,7 +44,7 @@ static const float k_player_editor_maximum_boundary = 100.0f;
 static __forceinline c_game_engine *current_engine(void)
 {
     c_game_engine *result;
-    if (tls_game_engine_globals()->game_engine_index >= 1 && tls_game_engine_globals()->game_engine_index <= 10)
+    if (tls_game_engine_globals()->game_engine_index >= _game_engine_type_ctf && tls_game_engine_globals()->game_engine_index <= _game_engine_type_infection)
         result = game_engines[tls_game_engine_globals()->game_engine_index];
     else
         result = 0;
@@ -648,22 +648,22 @@ long c_simulation_player_editor_request_event_definition::minimum_required_bits(
 
     switch (event_type)
     {
-    case 0:
+    case _player_editor_request_change_mode:
         result = 12;
         if (payload->player_in_edit_mode == 0)
             result = 184;
         break;
-    case 2:
+    case _player_editor_place_object:
         result = 105;
         break;
-    case 1:
-    case 3:
+    case _player_editor_request_edit_object:
+    case _player_editor_delete_object_at_variant_index:
         result = 43;
         break;
-    case 6:
+    case _player_editor_edit_object_properties:
         result = 219;
         break;
-    case 7:
+    case _player_editor_edit_budget:
         result = 59;
         break;
     }

@@ -320,7 +320,7 @@ static __forceinline long chud_messaging_user_is_outside(long user_index)
 // @address 0x4917d8 ?chud_messaging_special_load@@YAX_N@Z
 void chud_messaging_special_load(bool begin)
 {
-    if (game_globals->options.game_mode == 1)
+    if (game_globals->options.game_mode == _game_mode_campaign)
     {
         long string_index = (begin == 0) + _string_id_global__hud_loading_begin;
         for (long user_index = chud_messaging_first_active_user(); user_index != -1; user_index = ::players_next_active_user(user_index))
@@ -339,7 +339,7 @@ void chud_messaging_special_load(bool begin)
 // @address 0x4919a8 chud_messaging_special_autosave
 extern "C" void chud_messaging_special_autosave(bool begin)
 {
-    if (game_globals->options.game_mode == 1)
+    if (game_globals->options.game_mode == _game_mode_campaign)
     {
         long string_index = (begin == 0) + _string_id_global__hud_autosave_begin;
         for (long user_index = chud_messaging_first_active_user(); user_index != -1; user_index = ::players_next_active_user(user_index))
@@ -358,7 +358,7 @@ extern "C" void chud_messaging_special_autosave(bool begin)
 // @address 0x4918c0 chud_messaging_special_saving
 extern "C" void chud_messaging_special_saving(bool begin)
 {
-    if (game_globals->options.game_mode == 1)
+    if (game_globals->options.game_mode == _game_mode_campaign)
     {
         long string_index = (begin == 0) + _string_id_global__hud_saving_begin;
         for (long user_index = chud_messaging_first_active_user(); user_index != -1; user_index = ::players_next_active_user(user_index))
@@ -616,7 +616,7 @@ static __forceinline long chud_device_get_action_string(long device_index)
     case _object_type_terminal:
         return chud_post_definition<machine_definition>(device_index)->action_string;
     }
-    return 0;
+    return _string_id_empty_string;
 }
 static __forceinline bool chud_seat_test(const unit_seat *seat, long bit)
 {
@@ -642,9 +642,9 @@ void chud_post_action_response(long user_index)
         long secondary_weapon = chud_unit_inventory_get_weapon(player->unit_index, chud_post_object(player->unit_index)->unit.desired_weapon_index);
         unit_datum *unit = chud_post_object(player->unit_index);
         bool can_respond = true;
-        long seat_string = 0;
-        long marker_string = 0;
-        long enter_string = 0;
+        long seat_string = _string_id_empty_string;
+        long marker_string = _string_id_empty_string;
+        long enter_string = _string_id_empty_string;
         if (unit->object.parent_object_index != -1 && unit->unit.parent_seat_index != -1)
         {
             unit_definition *parent_definition = chud_post_definition<unit_definition>(unit->object.parent_object_index);
@@ -653,7 +653,7 @@ void chud_post_action_response(long user_index)
             if (chud_seat_test(seat, _unit_seat_boarding_bit))
             {
                 if (chud_unit_get_grenade_count(player->unit_index, chud_unit_get_current_grenade_type(player->unit_index)) > 0
-                    && seat->boarding_grenade_marker != 0)
+                    && seat->boarding_grenade_marker != _string_id_empty_string)
                 {
                     if (internal_object_get_markers_by_string_id(unit->object.parent_object_index, seat->boarding_grenade_marker,
                         scratch.markers, 1, false) == 1)
@@ -663,17 +663,17 @@ void chud_post_action_response(long user_index)
             }
             enter_string = seat->in_seat_string_id;
         }
-        if (marker_string != 0)
+        if (marker_string != _string_id_empty_string)
         {
             chud_set_state_text(user_index, marker_string, -1, 0);
             primary_posted = true;
         }
-        else if (seat_string != 0)
+        else if (seat_string != _string_id_empty_string)
         {
             chud_set_state_text(user_index, seat_string, -1, 0);
             primary_posted = true;
         }
-        else if (enter_string != 0)
+        else if (enter_string != _string_id_empty_string)
         {
             chud_set_state_text(user_index, enter_string, -1, 0);
             primary_posted = true;
@@ -717,7 +717,7 @@ void chud_post_action_response(long user_index)
             if (player_interaction_exists(player_index, _object_mask_equipment, interaction))
             {
                 long string = chud_post_definition<_item_definition>(interaction->object_index)->swap_primary_message;
-                if (string != 0)
+                if (string != _string_id_empty_string)
                 {
                     chud_set_state_text(user_index, string, -1, 0);
                     primary_posted = true;
@@ -729,8 +729,8 @@ void chud_post_action_response(long user_index)
             if (player_interaction_exists(player_index, _object_mask_weapon, interaction))
             {
                 _item_definition *definition = chud_post_definition<_item_definition>(interaction->object_index);
-                long primary_string = 0;
-                long secondary_string = 0;
+                long primary_string = _string_id_empty_string;
+                long secondary_string = _string_id_empty_string;
                 long flags = interaction->pick_up_flags;
                 if ((flags & FLAG(_player_pick_up_weapon_primary_add_bit)) != 0)
                     primary_string = definition->pickup_primary_message;
@@ -740,12 +740,12 @@ void chud_post_action_response(long user_index)
                     secondary_string = definition->pickup_secondary_message;
                 else if ((flags & FLAG(_player_pick_up_weapon_secondary_swap_bit)) != 0)
                     secondary_string = definition->swap_secondary_message;
-                if (secondary_string != 0)
+                if (secondary_string != _string_id_empty_string)
                 {
                     chud_set_state_text(user_index, secondary_string, -1, 1);
                     secondary_posted = true;
                 }
-                if (primary_string != 0)
+                if (primary_string != _string_id_empty_string)
                 {
                     chud_set_state_text(user_index, primary_string, -1, 0);
                     primary_posted = true;
@@ -756,7 +756,7 @@ void chud_post_action_response(long user_index)
             if (player_interaction_exists(player_index, _object_mask_terminal | _object_mask_control, interaction))
             {
                 long string = chud_device_get_action_string(interaction->object_index);
-                if (string != 0)
+                if (string != _string_id_empty_string)
                 {
                     chud_set_state_text(user_index, string, -1, 0);
                     primary_posted = true;
@@ -770,7 +770,7 @@ void chud_post_action_response(long user_index)
             {
                 unit_definition *definition = chud_post_definition<unit_definition>(interaction->object_index);
                 long seat_index = interaction->seat_index;
-                long string = 0;
+                long string = _string_id_empty_string;
                 if (seat_index >= 0 && seat_index < definition->seats.count())
                     string = definition->seats[seat_index].enter_seat_string_id;
                 chud_set_state_text(user_index, string, -1, 0);
@@ -792,7 +792,7 @@ void chud_post_action_response(long user_index)
                 if (weapon_index != -1)
                 {
                     long string = chud_post_definition<_item_definition>(weapon_index)->switch_to_from_ai_message;
-                    if (string != 0 && string != -1)
+                    if (string != _string_id_empty_string && string != -1)
                         chud_set_state_text(user_index, string, -1, 0);
                     primary_posted = true;
                 }
@@ -802,7 +802,7 @@ void chud_post_action_response(long user_index)
     }
     if (!secondary_posted && state_message != _player_respawn_failure_none)
     {
-        long state_string = 0;
+        long state_string = _string_id_empty_string;
         switch (state_message)
         {
         case _player_respawn_failure_combat:
@@ -821,7 +821,7 @@ void chud_post_action_response(long user_index)
             state_string = _string_id_global__hud_respawn_faliure_unsafe;
             break;
         }
-        if (state_string != 0)
+        if (state_string != _string_id_empty_string)
         {
             chud_set_state_text(user_index, state_string, -1, 1);
             secondary_posted = true;

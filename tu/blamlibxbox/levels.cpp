@@ -177,7 +177,7 @@ extern "C" void levels_dispose()
 // @address 0x1f5160 ?levels_dispose_from_old_map@@YAXXZ
 void levels_dispose_from_old_map()
 {
-    content_catalogue_close_all_dlc(game_globals->options.game_mode == 3);
+    content_catalogue_close_all_dlc(game_globals->options.game_mode == _game_mode_ui_shell);
 }
 
 // @address 0x233de8 ?levels_initialize_for_new_map@@YAXXZ
@@ -564,7 +564,7 @@ extern "C" bool parse_xml_level(long unused, wchar_t *name, long name_size)
     bool result = false;
     game_globals_storage *globals = tls_game_globals();
     name[0] = 0;
-    if (globals->options.game_mode == 1) {
+    if (globals->options.game_mode == _game_mode_campaign) {
         s_level_datum datum;
         long map_id = globals->options.map_id;
         if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels, map_id, &datum)) {

@@ -43,7 +43,7 @@ static __forceinline long game_engine_sandbox_traits_get_edit_mode(const c_game_
 }
 static __forceinline void game_engine_sandbox_traits_set_edit_mode(c_game_engine_sandbox_variant *variant, unsigned long mode)
 {
-    if (mode <= 1)
+    if (mode <= c_game_engine_sandbox_variant::_sandbox_edit_mode_leader_only)
         variant->m_edit_mode = (c_game_engine_sandbox_variant::e_sandbox_edit_mode_settings)mode;
     else
         variant->m_edit_mode = c_game_engine_sandbox_variant::_sandbox_edit_mode_all_players;
@@ -111,7 +111,7 @@ void c_game_engine_sandbox_variant::initialize()
 {
     c_game_engine_base_variant::initialize();
     m_variant_flags.clear();
-    game_engine_sandbox_traits_set_edit_mode(this, 0);
+    game_engine_sandbox_traits_set_edit_mode(this, _sandbox_edit_mode_all_players);
     game_engine_sandbox_traits_set_respawn_time(this, 5);
     game_engine_sandbox_traits_set_open_channel_voice(this, true);
     m_player_traits.clear();

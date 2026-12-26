@@ -460,36 +460,36 @@ bool c_games_datasource::get_string_id_value(long element_handle, long value_nam
             if (status) {
                 *value = 249;
                 switch (status->game_details.game_mode) {
-                case 0:
+                case _gui_game_setup_mode_campaign:
                     *value = _string_id_gui__campaign;
                     break;
-                case 2:
+                case _gui_game_setup_mode_multiplayer:
                     if (status->game_details.campaign_id != -1)
                         *value = _string_id_gui__campaign;
-                    else if (status->game_details.game_engine_type >= 1 && status->game_details.game_engine_type <= 10)
+                    else if (status->game_details.game_engine_type >= _game_engine_type_ctf && status->game_details.game_engine_type <= _game_engine_type_infection)
                         *value = _string_id_gui__custom_game;
                     break;
-                case 1:
+                case _gui_game_setup_mode_matchmaking:
                     *value = _string_id_gui__matchmaking;
                     break;
-                case 3:
+                case _gui_game_setup_mode_mapeditor:
                     *value = _string_id_gui__mapeditor;
                     break;
-                case 4:
+                case _gui_game_setup_mode_theater:
                     *value = _string_id_gui__theater;
                     break;
                 default:
                     switch (status->game_details.network_game_type) {
-                    case 1:
+                    case _network_game_type_custom_game:
                         if (status->game_details.campaign_id != -1)
                             *value = _string_id_gui__campaign;
-                        else if (status->game_details.game_engine_type >= 1 && status->game_details.game_engine_type <= 10)
+                        else if (status->game_details.game_engine_type >= _game_engine_type_ctf && status->game_details.game_engine_type <= _game_engine_type_infection)
                             *value = _string_id_gui__custom_game;
                         break;
-                    case 2:
+                    case _network_game_type_matchmaking:
                         *value = _string_id_gui__matchmaking;
                         break;
-                    case 3:
+                    case _network_game_type_film:
                         *value = _string_id_gui__film;
                         break;
                     default:
@@ -536,7 +536,7 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
                 s_level_datum level;
                 long map;
                 if ((status->game_details.campaign_id != -1 && (map = status->game_details.map_id, levels_try_and_get_by_map_id(g_level_globals.campaign_levels, map, &level)))
-                    || (status->game_details.game_engine_type >= 1 && status->game_details.game_engine_type <= 10 && (map = status->game_details.map_id,
+                    || (status->game_details.game_engine_type >= _game_engine_type_ctf && status->game_details.game_engine_type <= _game_engine_type_infection && (map = status->game_details.map_id,
                         levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map, &level))))
                     {
                     buffer->set(level.name);
@@ -548,50 +548,50 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
             if (status->game_details.campaign_id != -1) {
                 gui_game_browser_global_string_get(_string_id_gui__coop, buffer);
                 result = true;
-            } else if (status->game_details.game_engine_type >= 1 && status->game_details.game_engine_type <= 10) {
+            } else if (status->game_details.game_engine_type >= _game_engine_type_ctf && status->game_details.game_engine_type <= _game_engine_type_infection) {
                 switch (status->game_details.game_engine_type) {
                 case _game_engine_type_ctf:
-                    gui_game_browser_global_string_get(233, buffer);
+                    gui_game_browser_global_string_get(_string_id_global__capture_the_flag, buffer);
                     result = true;
                     break;
                 case _game_engine_type_slayer:
-                    gui_game_browser_global_string_get(235, buffer);
+                    gui_game_browser_global_string_get(_string_id_global__slayer, buffer);
                     result = true;
                     break;
                 case _game_engine_type_oddball:
-                    gui_game_browser_global_string_get(236, buffer);
+                    gui_game_browser_global_string_get(_string_id_global__oddball, buffer);
                     result = true;
                     break;
                 case _game_engine_type_king:
-                    gui_game_browser_global_string_get(237, buffer);
+                    gui_game_browser_global_string_get(_string_id_global__king_of_the_hill, buffer);
                     result = true;
                     break;
                 case _game_engine_type_sandbox:
-                    gui_game_browser_global_string_get(242, buffer);
+                    gui_game_browser_global_string_get(_string_id_global__sandbox, buffer);
                     result = true;
                     break;
                 case _game_engine_type_vip:
-                    gui_game_browser_global_string_get(239, buffer);
+                    gui_game_browser_global_string_get(_string_id_global__vip, buffer);
                     result = true;
                     break;
                 case _game_engine_type_juggernaut:
-                    gui_game_browser_global_string_get(238, buffer);
+                    gui_game_browser_global_string_get(_string_id_global__juggernaut, buffer);
                     result = true;
                     break;
                 case _game_engine_type_territories:
-                    gui_game_browser_global_string_get(240, buffer);
+                    gui_game_browser_global_string_get(_string_id_global__territories, buffer);
                     result = true;
                     break;
                 case _game_engine_type_assault:
-                    gui_game_browser_global_string_get(234, buffer);
+                    gui_game_browser_global_string_get(_string_id_global__assault, buffer);
                     result = true;
                     break;
                 case _game_engine_type_infection:
-                    gui_game_browser_global_string_get(241, buffer);
+                    gui_game_browser_global_string_get(_string_id_global__infection, buffer);
                     result = true;
                     break;
                 default:
-                    gui_game_browser_global_string_get(249, buffer);
+                    gui_game_browser_global_string_get(_string_id_global__unknown, buffer);
                     result = true;
                     break;
                 }
@@ -621,7 +621,7 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
                     gui_game_browser_global_string_get(_string_id_global__closed, buffer);
                     break;
                 default:
-                    gui_game_browser_global_string_get(249, buffer);
+                    gui_game_browser_global_string_get(_string_id_global__unknown, buffer);
                     break;
                 }
                 result = true;
@@ -766,8 +766,8 @@ void c_gui_game_browser::initialize()
     e_controller_index controller_index = get_any_responding_controller();
     unsigned char upcoming;
     unsigned long type = get_type();
-    if (type >= 1) {
-        if (type == 1 || type < 3)
+    if (type >= _browse_friends) {
+        if (type == _browse_friends || type < k_number_of_game_browser_types)
             upcoming = 1;
         else
             upcoming = 0;
@@ -850,7 +850,7 @@ void c_gui_game_browser::update_render_state(unsigned long current_milliseconds)
     }
     c_gui_widget *list = get_child_widget(_gui_list, wanted);
     if (games != 0 && list != 0) {
-        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, 5); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
             c_gui_widget *first_tint = item->get_child_widget(_gui_bitmap, _string_id_gui__base_color);
             c_gui_widget *second_tint = item->get_child_widget(_gui_bitmap, _string_id_gui__base_color_hilite);
             long element_handle = item->get_element_handle();
@@ -862,7 +862,7 @@ void c_gui_game_browser::update_render_state(unsigned long current_milliseconds)
                     bool team_flag;
                     if (status->game_details.game_has_teams != 0) {
                         team_flag = true;
-                        if (status->game_details.game_mode == 4)
+                        if (status->game_details.game_mode == _gui_game_setup_mode_theater)
                             team_flag = false;
                     } else {
                         team_flag = false;
@@ -932,7 +932,7 @@ bool c_gui_game_browser::handle_list_item_chosen(
                             // Keep the session join details together.
                             const s_network_squad_join_details *details = &status->details;
                             if (details->player_count < 16) {
-                                if (details->session_class != 0) {
+                                if (details->session_class != _network_session_class_offline) {
                                     user_interface_join_remote_session(false, (e_network_session_class)details->session_class,
                                         &details->session_id,
                                         &details->secure_address,

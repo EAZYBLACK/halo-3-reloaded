@@ -58,7 +58,7 @@ static __forceinline void network_link_endpoint_delete(transport_endpoint *endpo
 
 static __forceinline bool network_link_packet_has_voice(long packet_mode)
 {
-    return packet_mode != 1;
+    return packet_mode != _transport_type_vdp;
 }
 
 static __forceinline long network_link_transport_overhead(long transport_type)
@@ -85,8 +85,8 @@ static __forceinline long network_link_transport_overhead(long transport_type)
 bool c_network_link::create_endpoints()
 {
     bool ok = true;
-    ok = ok && network_link_create_endpoint(1, 0x3e8, 0, &m_endpoints[0]);
-    ok = ok && network_link_create_endpoint(0, 0x3e9, 1, &m_endpoints[1]);
+    ok = ok && network_link_create_endpoint(_transport_type_vdp, 0x3e8, 0, &m_endpoints[0]);
+    ok = ok && network_link_create_endpoint(_transport_type_udp, 0x3e9, 1, &m_endpoints[1]);
     if (ok) {
         m_endpoints_created = true;
     } else {
@@ -165,7 +165,7 @@ void c_network_link::send_out_of_band(const c_bitstream *game_data, const transp
     s_link_packet packet;
 
     initialize_packet(&packet);
-    packet.packet_mode = 1;
+    packet.packet_mode = _transport_type_vdp;
     packet.address = *address;
 
     const unsigned char *data = game_data->get_data(&packet.game_data_length);
@@ -187,7 +187,7 @@ void c_network_link::send_channel(const c_bitstream *game_data, long voice_data_
 
     initialize_packet(&packet);
     packet.address = *address;
-    packet.packet_mode = 0;
+    packet.packet_mode = _transport_type_udp;
     packet.simulate_packet = false;
 
     if (success && game_data) {
@@ -289,7 +289,7 @@ void c_network_link::process_packet_internal(const s_link_packet *packet)
 
     switch (packet->packet_mode)
     {
-    case 0:
+    case _transport_type_udp:
     {
         c_network_channel *channel = get_associated_channel(&packet->address);
         if (channel != 0 && !channel->closed()) {
@@ -305,7 +305,7 @@ void c_network_link::process_packet_internal(const s_link_packet *packet)
         }
         break;
     }
-    case 1:
+    case _transport_type_vdp:
     {
         c_bitstream packet_data;
         bitstream_initialize(&packet_data, packet->game_data_buffer, packet->game_data_length);

@@ -1,5 +1,6 @@
 // ailibxbox/actor_moving_objects.obj: from the records 0x567ec8 0x567f30 0x568098
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "units/action_request.h"
 #include "memory/tls_globals.h"
 #include "memory/data.h"
@@ -19,6 +20,7 @@
 #include "ai/recent_obstacle.h"
 #include "game/game_time_inline.h"
 #include "ai/special_movement_types.h"
+#include "ai/pathfinding_geometry.h"
 
 
 extern "C" {
@@ -96,21 +98,21 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
     short hint_type = -1;
     short type = -1;
     if (flag_test((unsigned long)*obstacle_flags, (long)_obstacle_vaultable_bit))
-        type = 3;
+        type = _hint_type_vault;
     else if (flag_test((unsigned long)*obstacle_flags, (long)_obstacle_hoistable_bit))
-        type = 5;
+        type = _hint_type_hoist;
     switch (type) {
-    case 3:
+    case _hint_type_vault:
         if (movement->movement_hint_flags & (FLAG(_movement_hint_vault_step_bit) | FLAG(_movement_hint_vault_crouch_bit))) {
             minimum_alignment = 0.95f;
-            hint_type = 3;
+            hint_type = _hint_type_vault;
             can_jump = true;
         }
         break;
-    case 5:
+    case _hint_type_hoist:
         if (movement->movement_hint_flags & (FLAG(_movement_hint_hoist_crouch_bit) | FLAG(_movement_hint_hoist_stand_bit))) {
             minimum_alignment = 0.8660254f;
-            hint_type = 5;
+            hint_type = _hint_type_hoist;
         }
         break;
     }
@@ -121,13 +123,13 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
         object_marker marker;
         real_point3d point;
         switch (hint_type) {
-        case 3:
+        case _hint_type_vault:
             found = ai_hint_find_vault_marker(actor_index, object_index, radius, &marker, &point);
             break;
-        case 4:
+        case _hint_type_mount:
             found = ai_hint_find_mount_marker(actor_index, object_index, radius, &marker, &point);
             break;
-        case 5:
+        case _hint_type_hoist:
             found = ai_hint_find_hoist_marker(actor_index, object_index, radius, &marker, &point);
             break;
         }
@@ -137,28 +139,28 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
             bool has_animation = false;
             real_matrix4x3 root_matrix;
             switch (hint_type) {
-            case 3:
-                animation = 0x117;
+            case _hint_type_vault:
+                animation = _string_id_global__vault;
                 break;
-            case 5:
+            case _hint_type_hoist:
                 switch (((long)::ai_hint_get_best_hoist_height(actor->unit_index, point.z - actor->position.body_position.z))) {
                 case _action_hoist_crouch:
-                    animation = 0x1cd;
-                    fallback_animation = 0x1cc;
+                    animation = _string_id_global__hoist_crouch;
+                    fallback_animation = _string_id_global__hoist;
                     break;
                 case _action_hoist_stand:
-                    animation = 0x1ce;
-                    fallback_animation = 0x1cc;
+                    animation = _string_id_global__hoist_stand;
+                    fallback_animation = _string_id_global__hoist;
                     break;
                 default:
-                    animation = 0x1cc;
+                    animation = _string_id_global__hoist;
                     break;
                 }
                 break;
             }
-            if (unit_animation_build_root_matrix_by_seat_and_state(actor->unit_index, animation, 84, false, 3, &root_matrix))
+            if (unit_animation_build_root_matrix_by_seat_and_state(actor->unit_index, animation, _string_id_global__enter, false, 3, &root_matrix))
                 has_animation = true;
-            else if (unit_animation_build_root_matrix_by_seat_and_state(actor->unit_index, fallback_animation, 84, false, 3, &root_matrix))
+            else if (unit_animation_build_root_matrix_by_seat_and_state(actor->unit_index, fallback_animation, _string_id_global__enter, false, 3, &root_matrix))
                 has_animation = true;
             if (has_animation) {
                 real_vector3d direction;
@@ -173,7 +175,7 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                             actor_moving_objects_action_request_clear(&request);
                             bool submitted = false;
                             switch (hint_type) {
-                            case 3: {
+                            case _hint_type_vault: {
                                 special_movement special;
                                 actor_special_movement_new(actor_index, &special);
                                 if (ai_hint_vault_range_valid(&actor->position.body_position, &point, &special)) {
@@ -185,7 +187,7 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                                 }
                                 break;
                             }
-                            case 5:
+                            case _hint_type_hoist:
                                 request.type = _action_hoist;
                                 submitted = true;
                                 request.hoist.target.set_object(object_index);

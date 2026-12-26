@@ -8,6 +8,15 @@
 
 struct s_game_globals;
 
+// values of game_globals_storage::pvs_activation_type
+enum
+{
+    _pvs_activation_none = 0,
+    _pvs_activation_object,
+    _pvs_activation_cluster,
+    k_pvs_activation_count
+};
+
 struct game_globals_storage {
     bool initializing;
     bool map_active;

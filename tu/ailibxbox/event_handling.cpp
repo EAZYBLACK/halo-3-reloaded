@@ -64,12 +64,13 @@
 #include "ai/prop_view_inline.h"
 #include "ai/clump_iterator.h"
 #include "scenario/cluster_reference_helpers.h"
+#include "ai/ai_sound_volume_types.h"
 
 static __forceinline void event_handling_stimulus_environmental_noise(long index, long object) {
  if (datum_get<actor_datum>(actor_data, index)->glance_priority <= 0) {
   datum_get<actor_datum>(actor_data, index)->glance_timer = (short)game_seconds_to_ticks_round(4.0f);
   actor_datum *actor = datum_get<actor_datum>(actor_data, index);
-  actor->glance_direction.direction_type = 7;
+  actor->glance_direction.direction_type = _ai_direction_object;
   actor->glance_direction.object_index = object;
   datum_get<actor_datum>(actor_data, index)->glance_priority = 0;
  }
@@ -112,7 +113,7 @@ bool test_actor_audibility(long actor_index, long actor_source_index,
             break;
         unsigned short sound_volume = sound->volume;
         result = actor_audibility_at_point(actor_index, &listener_sense_position, source_position, source_location,
-            sound_volume, 1.0f, 0) >= 1;
+            sound_volume, 1.0f, _ai_line_of_sight_clear) >= _actor_perception_partial;
     } while (false);
     return result;
 }
@@ -276,12 +277,12 @@ void handle_sound(long actor_source_index, long object_source_index, short recip
  if (actor_source_index != -1) {
   actor = datum_get<actor_datum>(actor_data, actor_source_index);
   team = actor->team_index;
- } else if (object->object.object_type == 0) {
+ } else if (object->object.object_type == _object_type_biped) {
   unit_datum *unit = object;
   if (unit->unit.player_index != -1)
    team = datum_get<player_datum>(player_data, unit->unit.player_index)->configuration.host.team;
  }
- if (sound->type == 1 && object->object.object_type == 0) {
+ if (sound->type == 1 && object->object.object_type == _object_type_biped) {
   unit_datum *unit = object;
   if (unit->unit.player_index != -1) {
    ai_player_state *state = ai_player_state_get(unit->unit.player_index);
@@ -295,14 +296,14 @@ void handle_sound(long actor_source_index, long object_source_index, short recip
   range = 30.0f;
  else
   range = 40.0f;
- if (recipients == 0 && actor && actor->clump_index != -1) {
+ if (recipients == _recipients_clump && actor && actor->clump_index != -1) {
   clump_handle_sound(actor->clump_index, actor_source_index, object_source_index, test_audibility, pas, sound);
- } else if (recipients >= 1) {
+ } else if (recipients >= _recipients_friends) {
   clump_actor_cursor iterator;
   event_handling_clump_iterator_new(&iterator);
   clump_datum *clump;
   while ((clump = event_handling_clump_iterator_next(&iterator)) != 0) {
-   if (actor_source_index != -1 && recipients < 2 && team != clump->team_index && game_team_is_enemy((e_game_team)team,
+   if (actor_source_index != -1 && recipients < _recipients_all && team != clump->team_index && game_team_is_enemy((e_game_team)team,
        (e_game_team)clump->team_index))
     continue;
    if (distance3d(&clump->position, &origin) < clump->membership_radius + range)
@@ -323,18 +324,18 @@ void handle_intuition(long actor_index, long source_object_index, long source_pr
  prop_perceive(actor_index, source_object_index, 1, _prop_stimulus_none, 0, source_prop_index, NONE, NONE);
  ai_sound_data sound;
  sound.type = 0;
- sound.volume = 1;
+ sound.volume = _ai_sound_volume_medium;
  ai_information_data *information = &sound.comm;
  information->information_type = _ai_information_target_knowledge;
  information->target_knowledge.object_index = source_object_index;
- handle_sound(actor_index, source_object_index, 1, false, &sound);
+ handle_sound(actor_index, source_object_index, _recipients_friends, false, &sound);
 }
 
 
 static __forceinline void event_handling_stimulus_bumped(prop_ref_datum *prop_ref)
 {
- prop_ref->perception = 3;
- prop_ref->line_of_sight = 3;
+ prop_ref->perception = _actor_perception_unmistakable;
+ prop_ref->line_of_sight = _ai_line_of_sight_to_cover;
 }
 
 // @address 0x535be0 ?actor_handle_bump@@YAXJJ@Z
@@ -357,7 +358,7 @@ void actor_handle_bump(long actor_index, long source_unit_index)
    prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
    prop_view *view = prop_view_get(prop_ref);
    if (view)
-    view->ineffability = 3;
+    view->ineffability = _actor_perception_unmistakable;
    event_handling_stimulus_bumped(prop_ref);
   }
  }

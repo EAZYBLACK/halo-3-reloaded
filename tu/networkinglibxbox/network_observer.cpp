@@ -118,7 +118,6 @@ struct s_network_configuration;
 
 #include "networking/logic/network_join_queue_types.h"
 
-enum e_voice_repeater_usage { _voice_repeater_usage_none, _voice_repeater_usage_preferred, _voice_repeater_usage_forced };
 
 
 class c_network_observer_owner
@@ -173,7 +172,7 @@ static __forceinline c_network_session *network_observer_life_cycle_get_session_
 
 static __forceinline bool network_observer_session_established(const c_network_session *session)
 {
-  return (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+  return (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
 }
 
 static __forceinline e_network_join_queue_mode network_observer_join_get_join_queue_mode(void)
@@ -824,44 +823,44 @@ void c_network_observer::stream_update()
         {
             if (thresholds_unknown)
             {
-                expansion_state = 0;
+                expansion_state = _observer_expansion_state_stable;
             }
             else if (network_join_is_any_join_in_progress_or_join_queue_active())
             {
-                expansion_state = 0;
+                expansion_state = _observer_expansion_state_stable;
                 m_stream_abort_growth = true;
             }
             else if (!m_stream_all_streams_are_stable)
             {
-                expansion_state = 0;
+                expansion_state = _observer_expansion_state_stable;
             }
             else if (streams_wants_to_grow == 0)
             {
-                expansion_state = 0;
+                expansion_state = _observer_expansion_state_stable;
             }
             else if (!throttle_expired)
             {
-                expansion_state = 0;
+                expansion_state = _observer_expansion_state_stable;
             }
             else if (streams_requiring_bandwidth_mask != 0)
             {
-                expansion_state = 1;
+                expansion_state = _observer_expansion_state_initial;
             }
             else if (streams_probeable != 0 && probeable_count > 1 && (streams_wants_to_grow & ~streams_probeable) == 0)
             {
-                expansion_state = 2;
+                expansion_state = _observer_expansion_state_fast;
                 if (m_expansion_state != _observer_expansion_state_fast)
                     reset_successful_probes = true;
             }
             else
             {
-                expansion_state = 3;
+                expansion_state = _observer_expansion_state_slow;
             }
         }
         else
         {
             m_stream_needs_rebalancing = false;
-            expansion_state = 4;
+            expansion_state = _observer_expansion_state_balance;
             m_time_of_expansion = network_observer_time_get();
         }
     }
@@ -869,13 +868,13 @@ void c_network_observer::stream_update()
     switch (m_expansion_state)
     {
     case _observer_expansion_state_stable:
-        if (m_probe_state == _observer_probe_state_none && expansion_state != 0)
+        if (m_probe_state == _observer_probe_state_none && expansion_state != _observer_expansion_state_stable)
             m_expansion_state = expansion_state;
         break;
     case _observer_expansion_state_initial:
         if (m_probe_state == _observer_probe_state_none)
         {
-            if (expansion_state != 1)
+            if (expansion_state != _observer_expansion_state_initial)
             {
                 m_expansion_state = expansion_state;
             }
@@ -908,7 +907,7 @@ void c_network_observer::stream_update()
         }
         else if (m_probe_state == _observer_probe_state_none)
         {
-            if (expansion_state != 2)
+            if (expansion_state != _observer_expansion_state_fast)
             {
                 m_expansion_state = expansion_state;
             }
@@ -936,7 +935,7 @@ void c_network_observer::stream_update()
     case _observer_expansion_state_slow:
         if (m_probe_state == _observer_probe_state_none)
         {
-            if (expansion_state != 3)
+            if (expansion_state != _observer_expansion_state_slow)
             {
                 m_expansion_state = expansion_state;
             }
@@ -2753,7 +2752,7 @@ bool c_network_observer::acquire_secure_connection(long observer_index)
     }
     if (!acquired)
     {
-        for (long owner_index = 0; owner_index < 4; owner_index++)
+        for (long owner_index = 0; owner_index < k_network_observer_owner_count; owner_index++)
         {
             if ((observer->owner_flags & (1 << owner_index)) != 0 &&
                 (observer->secure_connection_discarded_owner_mask & (1 << owner_index)) == 0)

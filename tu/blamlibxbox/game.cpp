@@ -185,12 +185,6 @@ class c_bitstream;
 
 #include "game/game_system_types.h"
 
-enum e_campaign_game_mode
-{
-    _campaign_game_mode_solo,
-    _campaign_game_mode_coop,
-    k_campaign_game_mode_count
-};
 
 
 #include "game/game_simulation_accessors.h"
@@ -248,7 +242,7 @@ bool game_is_playback(void)
 {
     game_globals_storage *globals = game_globals;
     bool active = globals && (globals->initializing || globals->map_active);
-    return active && globals->options.game_playback != 0;
+    return active && globals->options.game_playback != _game_playback_none;
 }
 
 // @address 0x9bf68 game_in_startup_phase
@@ -296,7 +290,7 @@ bool game_is_cooperative(void)
 {
     game_globals_storage *globals = game_globals;
     bool result = false;
-    if (globals->options.game_mode == 1)
+    if (globals->options.game_mode == _game_mode_campaign)
     {
         long player_count = players_get_active_and_in_game_count(true);
         result = 1 < player_count;
@@ -308,10 +302,10 @@ short game_difficulty_level_get(void)
 {
     game_globals_storage *globals = game_globals;
     long result;
-    if (globals->options.game_mode == 1)
+    if (globals->options.game_mode == _game_mode_campaign)
         result = (unsigned short)globals->options.campaign_difficulty;
     else
-        result = 1;
+        result = _campaign_difficulty_level_normal;
     return result;
 }
 
@@ -342,8 +336,8 @@ extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_
     if (state != 0 && state->game_in_progress != 0 && state->initializing == 0 && state->map_active != 0) {
         can_run = true;
     }
-    can_run = can_run && state->options.game_mode != 3;
-    if (state->options.game_mode == 1) {
+    can_run = can_run && state->options.game_mode != _game_mode_ui_shell;
+    if (state->options.game_mode == _game_mode_campaign) {
         can_run = can_run && user_interface_squad_get_machine_count() > 1;
     }
     if (can_run) {
@@ -809,7 +803,7 @@ static __forceinline int game_progression_level_out_of_range(long level)
 {
     if (level < 0)
         return 1;
-    if (level >= 12)
+    if (level >= k_language_count)
         return 1;
     return 0;
 }
@@ -837,7 +831,7 @@ const char *k_game_playback_names[] = {
 
 static __forceinline bool game_is_multiplayer_inline()
 {
-    return game_globals->options.game_mode == 2;
+    return game_globals->options.game_mode == _game_mode_multiplayer;
 }
 static __forceinline void game_set_random_seed_inline(unsigned long seed)
 {
@@ -877,7 +871,7 @@ extern "C" void game_globals_initialize_for_new_map(const game_options *options)
     game_set_random_seed_inline(game_globals->options.random_seed);
     game_globals->game_lost = false;
     game_globals->game_finished = false;
-    game_globals->pvs_activation_type = 0;
+    game_globals->pvs_activation_type = _pvs_activation_none;
     game_globals->game_ragdoll_count = 0;
     main_status("game_instance", "%016I64X", options->game_instance);
     main_status("game_simulation", "%s", k_game_simulation_names[options->game_simulation]);
@@ -890,7 +884,7 @@ void game_initialize_for_new_map(const game_options *options)
 #if !defined(_XBOX) || defined(__clang__)
     PD_ADD(PM_MAP_LOADS, 1);
     if (port_diag_enabled()) port_diag_game(options->game_instance, options->map_id, options->game_simulation);
-    if (options->game_mode == 1)
+    if (options->game_mode == _game_mode_campaign)
         PD_EVENT(PD_MISSION, options->map_id, options->campaign_insertion_point,
                  options->campaign_difficulty, options->initial_zone_set_index);
     PD_EVENT(PD_MAP, options->map_id, options->game_mode, options->game_simulation, options->game_tick_rate);
@@ -937,7 +931,7 @@ static __forceinline bool game_is_cooperative_inline()
 {
     game_globals_storage *globals = game_globals;
     bool active = globals && (globals->initializing || globals->map_active);
-    return active && globals->options.game_playback != 0;
+    return active && globals->options.game_playback != _game_playback_none;
 }
 
 static __forceinline void game_simulation_notify_players_created()
@@ -975,17 +969,17 @@ void game_create_players()
 extern "C" void game_options_new(game_options *options)
 {
     memset(options, 0, sizeof(game_options));
-    options->game_mode = 1;
-    options->game_simulation = 1;
+    options->game_mode = _game_mode_campaign;
+    options->game_simulation = _game_simulation_local;
     options->playtest_mode = global_playtest_mode;
-    options->game_network_type = 0;
+    options->game_network_type = _game_network_type_none;
 
     int rate = (int)(rasterizer_get_is_widescreen()->RefreshRate + 0.5f);
     if (rate <= 0)
         rate = 60;
     options->game_tick_rate = (short)(rate / 2);
 
-    long language = 0;
+    long language = _language_english;
     if (global_scenario != 0)
     {
         long cache_language = global_game_globals->language;
@@ -994,7 +988,7 @@ extern "C" void game_options_new(game_options *options)
     }
     options->language = language;
 
-    options->campaign_difficulty = 1;
+    options->campaign_difficulty = _campaign_difficulty_level_normal;
     options->campaign_id = _campaign_id_none;
     options->map_id = _map_id_none;
 
@@ -1055,9 +1049,9 @@ static __forceinline unsigned int game_csstrnlen(const char *string, unsigned in
 bool game_options_verify(const game_options *options, char *error_string, long error_string_length)
 {
     bool valid = true;
-    if (valid && (options->game_mode < 0 || options->game_mode >= 5))
+    if (valid && (options->game_mode < 0 || options->game_mode >= k_game_mode_count))
         valid = false;
-    if (valid && (options->game_simulation < 0 || options->game_simulation >= 6))
+    if (valid && (options->game_simulation < 0 || options->game_simulation >= k_game_simulation_count))
         valid = false;
     if (valid && (options->game_tick_rate <= 0 || options->game_tick_rate > 300))
         valid = false;
@@ -1065,13 +1059,13 @@ bool game_options_verify(const game_options *options, char *error_string, long e
         valid = false;
     if (valid && (options->initial_zone_set_index < 0 || options->initial_zone_set_index >= 48))
         valid = false;
-    if (valid && (options->game_playback < 0 || options->game_playback >= 4))
+    if (valid && (options->game_playback < 0 || options->game_playback >= k_game_playback_count))
         valid = false;
-    if (valid && options->record_saved_film && options->game_playback != 0)
+    if (valid && options->record_saved_film && options->game_playback != _game_playback_none)
         valid = false;
     if (valid && options->map_variant.m_map_id != -1 && options->map_id != options->map_variant.m_map_id)
         valid = false;
-    if (valid && (options->campaign_metagame_scoring < 0 || options->campaign_metagame_scoring >= 3))
+    if (valid && (options->campaign_metagame_scoring < 0 || options->campaign_metagame_scoring >= k_metagame_scoring_count))
         valid = false;
     if (valid && (options->campaign_insertion_point < 0 || options->campaign_insertion_point >= 4))
         valid = false;
@@ -1135,27 +1129,27 @@ bool game_options_verify(const game_options *options, char *error_string, long e
         }
         switch (options->game_mode)
         {
-        case 1:
-            if (valid && (options->campaign_difficulty < 0 || options->campaign_difficulty >= 4))
+        case _game_mode_campaign:
+            if (valid && (options->campaign_difficulty < 0 || options->campaign_difficulty >= k_campaign_difficulty_levels_count))
                 valid = false;
             if (valid && (player_count < 1 || player_count > 4))
                 valid = false;
             if (valid && !options->machines.local_machine_exists)
                 valid = false;
             break;
-        case 2:
+        case _game_mode_multiplayer:
             if (valid && (player_count < 1 || player_count > 16))
                 valid = false;
             if (valid && !options->machines.local_machine_exists)
                 valid = false;
             break;
-        case 3:
+        case _game_mode_ui_shell:
             if (valid && player_count == 0)
                 valid = false;
             if (valid && !options->machines.local_machine_exists)
                 valid = false;
             break;
-        case 4:
+        case _game_mode_tool:
             break;
         default:
             if (!valid)
@@ -1246,10 +1240,10 @@ bool game_options_match(const game_options *options1, const game_options *option
     {
         switch (options1->game_mode)
         {
-        case 1:
+        case _game_mode_campaign:
             match = match && options1->campaign_difficulty == options2->campaign_difficulty;
             break;
-        case 2:
+        case _game_mode_multiplayer:
             match = match && options1->multiplayer_variant.is_equal_to(&options2->multiplayer_variant);
             break;
         }
@@ -1341,10 +1335,10 @@ void game_options_setup_default_players(long player_count, game_options *options
         player->player_identifier.data[3] = 255;
         ustrnzcpy_inline(player->configuration_data.client.name, game_empty_player_name(), 16);
         player_appearance_initialize(&player->configuration_data.client.appearance);
-        if (options->game_mode == 2)
+        if (options->game_mode == _game_mode_multiplayer)
             player->configuration_data.host.team = player_index;
         else
-            player->configuration_data.host.team = 1;
+            player->configuration_data.host.team = _campaign_team_player;
     }
 }
 
@@ -1367,7 +1361,7 @@ static __forceinline long game_options_valid_player_count(const game_options *op
 extern "C" bool game_is_or_was_cooperative(void)
 {
     bool result = false;
-    if (game_options_get_inline()->game_mode == 1)
+    if (game_options_get_inline()->game_mode == _game_mode_campaign)
     {
         long player_count = 0;
         long options_player_count = game_options_valid_player_count(game_options_get_inline());
@@ -1393,7 +1387,7 @@ static __forceinline bool game_map_active_inline()
 // @address 0x1c8b90 game_is_authoritative_playback
 extern "C" bool game_is_authoritative_playback()
 {
-    return game_map_active_inline() && game_globals->options.game_playback != 0 && game_globals->options.game_playback != 3;
+    return game_map_active_inline() && game_globals->options.game_playback != _game_playback_none && game_globals->options.game_playback != _game_playback_network_client;
 }
 
 
@@ -1437,7 +1431,7 @@ void game_simulation_set(e_game_simulation_type game_simulation)
 
 static __forceinline bool game_skull_active_inline(long skull)
 {
-    unsigned long active_skulls = game_globals->options.game_mode == 1 ? game_globals->options.campaign_active_primary_skulls : 0;
+    unsigned long active_skulls = game_globals->options.game_mode == _game_mode_campaign ? game_globals->options.campaign_active_primary_skulls : 0;
     if ((active_skulls >> skull) & 1)
         return true;
     return false;
@@ -1466,7 +1460,7 @@ void game_insertion_point_unlock(short insertion_point_index)
         return;
 
     game_globals_storage *globals = game_globals;
-    if (globals->options.game_mode != 1)
+    if (globals->options.game_mode != _game_mode_campaign)
         return;
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -1520,7 +1514,7 @@ s_cluster_reference game_pvs_scripted_get_cluster_reference()
     cluster_reference_invalidate(&result);
     switch (game_globals->pvs_activation_type)
     {
-    case 1:
+    case _pvs_activation_object:
         if (object_try_and_get_and_verify_type(game_globals->scripted_object, ~0ul))
         {
             object_datum *object = game_scripted_object_get(game_scripted_ultimate_parent(game_globals->scripted_object));
@@ -1528,9 +1522,9 @@ s_cluster_reference game_pvs_scripted_get_cluster_reference()
                 result = object->location.cluster_reference;
         }
         else
-            game_globals->pvs_activation_type = 0;
+            game_globals->pvs_activation_type = _pvs_activation_none;
         break;
-    case 2:
+    case _pvs_activation_cluster:
         result = game_globals->scripted_cluster;
         break;
     }
@@ -1586,7 +1580,7 @@ extern "C" void game_compute_pvs(
     const game_globals_storage *globals = game_globals;
     long zone_index = global_zone_set_index;
     long scenario_index = global_scenario_index;
-    if (globals->options.game_mode != 3) {
+    if (globals->options.game_mode != _game_mode_ui_shell) {
         players_compute_combined_pvs(pvs, local_only, 0);
     } else {
         long user = game_pvs_first_active_user();
@@ -1717,7 +1711,7 @@ static __forceinline bool game_update_in_progress(void)
 }
 static __forceinline bool game_update_is_campaign(void)
 {
-    return game_globals->options.game_mode == 1;
+    return game_globals->options.game_mode == _game_mode_campaign;
 }
 
 static __forceinline unsigned short game_update_random_next(unsigned long *seed)
@@ -1754,7 +1748,7 @@ void game_tick_pulse_random_seed_deterministic(struct simulation_update const * 
 
 static __forceinline bool game_is_campaign_inline()
 {
-    return game_globals->options.game_mode == 1;
+    return game_globals->options.game_mode == _game_mode_campaign;
 }
 static __forceinline bool game_coop_allow_respawn_inline()
 {
@@ -2043,7 +2037,7 @@ extern "C" void game_award_level_complete_achievements(void)
         return;
 
     game_options *options = &game_globals->options;
-    if (options->game_mode != 1 || options->map_id == -1)
+    if (options->game_mode != _game_mode_campaign || options->map_id == -1)
         return;
 
     long map_index = levels_get_campaign_level_index(options->campaign_id, options->map_id);
@@ -2148,7 +2142,7 @@ void game_won(void)
     if (game_in_progress())
     {
         long game_mode = game_globals->options.game_mode;
-        if (game_mode == 1)
+        if (game_mode == _game_mode_campaign)
         {
             game_award_level_complete_achievements();
             if (campaign_metagame_enabled())
@@ -2157,7 +2151,7 @@ void game_won(void)
                 game_lsp_submit_campaign_result(&game_globals->options, game_won_metagame_globals_get(), game_won_slot_globals_get());
             main_game_globals.map_advance_pending = true;
         }
-        else if (game_mode == 2)
+        else if (game_mode == _game_mode_multiplayer)
         {
             game_finish();
         }

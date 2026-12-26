@@ -58,6 +58,7 @@
 #include "simulation/game_interface/simulation_game_engine_player_types.h"
 #include "simulation/game_interface/simulation_game_engine_sandbox.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "game/game_simulation_types.h"
 
 // @flags /TP /O2 /Oc
 
@@ -323,7 +324,7 @@ extern "C" bool attach_biped_to_player(long player_index)
         player_set_facing(player_index, &forward);
         simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_player_control_aiming_bit));
         bool skip_restore = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             skip_restore = true;
         if (!skip_restore)
         {
@@ -368,7 +369,7 @@ extern "C" void teleporter_area_update(c_teleporter_area *area)
         if (area->can_teleport_players())
             teleporter_area_update_players(area);
         bool skip_teleporter_updates = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             skip_teleporter_updates = true;
         if (!skip_teleporter_updates) {
             const c_flags_no_init<e_teleporter_passability, unsigned char, 5> passability = area->get_multiplayer_properties()->teleporter_passability;
@@ -431,8 +432,8 @@ extern "C" void teleporter_area_update_players(c_teleporter_area *area)
                 if (teleporter_teleport_object(area, receiver, player->unit_index))
                 {
                     s_game_engine_event_data event;
-                    event.event_type = 0;
-                    event.event = 22;
+                    event.event_type = _game_engine_event_type_general;
+                    event.event = _game_engine_general_event_teleporter_used;
                     event.event_identifier = -1;
                     event.cause_team_index = -1;
                     event.effect_player_index = -1;
@@ -461,7 +462,7 @@ extern "C" void teleporter_area_update_players(c_teleporter_area *area)
                 long boundary_type = expanded.shape;
                 expanded.negative_height += half;
                 expanded.positive_height += half;
-                expanded.width_or_radius += boundary_type == 3 ? one : half;
+                expanded.width_or_radius += boundary_type == _shape_box ? one : half;
                 if (!player_in_multiplayer_object_boundary(player_index, &expanded))
                     continue;
                 player->flags |= 1 << _player_standing_in_teleporter_bit;
@@ -558,7 +559,7 @@ void game_engine_teleporters_update()
     teleporter_get_area_set()->update();
     c_area_set<c_teleporter_area, 32> *areas = teleporter_get_area_set();
     bool skip_teleporters = false;
-    if (game_globals->options.game_simulation == 4)
+    if (game_globals->options.game_simulation == _game_simulation_distributed_client)
         skip_teleporters = true;
     if (!skip_teleporters)
     {
@@ -877,7 +878,7 @@ c_teleporter_area *teleporter_try_and_get_from_object_index(long object_index)
 static __forceinline bool teleporter_game_mode_is_4()
 {
     bool result = false;
-    if (game_globals->options.game_simulation == 4)
+    if (game_globals->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -898,7 +899,7 @@ void c_area_set<t_area, k_area_count>::initialize(long type_mask, long flags_mas
 {
     c_area_set<c_teleporter_area, 32> *table = (c_area_set<c_teleporter_area, 32> *)this;
     // match: 0x2af608: all callers use the same team, type mask and flags.
-    table->m_team_designator = 8;
+    table->m_team_designator = _multiplayer_team_designator_neutral;
     table->m_area_type_flags = _object_mask_teleporter;
     table->m_area_iteration_match_flags = (FLAG(_multiplayer_object_teleporter_receiver_bit) | FLAG(_multiplayer_object_teleporter_sender_bit) | FLAG(_multiplayer_object_teleporter_2way_bit));
     table->update();
@@ -1109,7 +1110,7 @@ extern "C" unsigned char teleporter_teleport_object(c_teleporter_area *sender, c
                 player_increment_control_context(player_index);
                 simulation_action_game_engine_player_update((short)player_index, FLAG(_simulation_game_engine_player_update_player_control_aiming_bit));
             }
-            else if (player_object->object.identifier.m_type == 1 && player_object->object.parent == -1 && player_object->unit.motion_control_unit_index != -1)
+            else if (player_object->object.identifier.m_type == _object_type_vehicle && player_object->object.parent == -1 && player_object->unit.motion_control_unit_index != -1)
             {
                 long driver_player_index = teleporter_get_object_datum(player_object->unit.motion_control_unit_index)->unit.player_index;
                 if (driver_player_index != -1)

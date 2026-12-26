@@ -246,7 +246,7 @@ void predicted_resources_add_resources_from_surface_material_type(c_tag_resource
         iterator.key_group_tag = 'foot';
         for (long tag_index = tag_iterator_next(&iterator); tag_index != -1; tag_index = tag_iterator_next(&iterator))
         {
-            for (long effect_type = 0; effect_type < 23; effect_type++)
+            for (long effect_type = 0; effect_type < k_material_effect_type_count; effect_type++)
             {
                 long resolved_effect_type = material_effect_resolve_effect_type(tag_index, _material_effect_search_effects, effect_type);
                 if (resolved_effect_type != -1)

@@ -236,7 +236,7 @@ void c_start_menu_game_multiplayer::update(unsigned long current_milliseconds)
 // @address 0x4c2d70 start_menu_game_multiplayer_change_team
 extern "C" void start_menu_game_multiplayer_change_team(long controller_index, long team_index)
 {
-    if ((team_index >= 0 && team_index < 8) || team_index == -1)
+    if ((team_index >= 0 && team_index < k_multiplayer_team_count) || team_index == -1)
     {
         long player_index = ::user_interface_squad_get_player_at_local_controller((e_controller_index)controller_index);
         if (player_index != -1 && ::user_interface_squad_get_player_data(player_index)->host.team_index != team_index)
@@ -395,7 +395,7 @@ bool c_start_menu_game_multiplayer::handle_list_item_chosen(
         choice = -1;
         if (datasource->get_integer_value(list_item_widget->get_element_handle(), _string_id_global__value, &choice))
         {
-            if ((choice >= 0 && choice < 16) || choice == -1)
+            if ((choice >= 0 && choice < k_maximum_teams) || choice == -1)
             {
                 long controller = this->get_any_responding_controller();
                 start_menu_game_multiplayer_change_team(controller, choice);
@@ -472,9 +472,9 @@ bool is_change_teams_allowed(e_controller_index controller_index)
 {
     bool allowed = false;
     if (game_in_progress_inline() &&
-        (tls_game_globals()->options.game_mode == 2) &&
+        (tls_game_globals()->options.game_mode == _game_mode_multiplayer) &&
         !network_life_cycle_in_matchmaking() &&
-        (unsigned long)controller_index <= 3 &&
+        (unsigned long)controller_index <= _controller3 &&
         controller_get((e_controller_index)controller_index)->in_use() &&
         controller_get((e_controller_index)controller_index)->get_user_index() >= 0 &&
         controller_get((e_controller_index)controller_index)->get_user_index() < 4)

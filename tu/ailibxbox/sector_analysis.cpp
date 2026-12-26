@@ -27,6 +27,7 @@
 #include "ai/pathfinding_geometry.h"
 #include "ai/pathfinding_data.h"
 #include "memory/data.h"
+#include "units/motor_request.h"
 
 bool firing_position_get_normal(firing_position_definition *firing_position, real_vector3d *normal)
 {
@@ -294,9 +295,9 @@ bool runtime_cornering_get_entry(long actor_index, const c_ai_point3d *search_po
         *destination_sector_ref_out = g_sector_none;
     switch (corner_type)
     {
-    case 1: entry = 260 + (open ? 12 : 0); break;
-    case 2: entry = 261 + (open ? 12 : 0); break;
-    case 3: entry = 726 + (open ? 1 : 0); break;
+    case _action_corner_left: entry = 260 + (open ? 12 : 0); break;
+    case _action_corner_right: entry = 261 + (open ? 12 : 0); break;
+    case _action_bunker: entry = 726 + (open ? 1 : 0); break;
     }
     if (entry != -1)
     {

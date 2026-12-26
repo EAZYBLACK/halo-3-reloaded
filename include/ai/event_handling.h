@@ -1,6 +1,14 @@
 #ifndef AI_EVENT_HANDLING_H
 #define AI_EVENT_HANDLING_H
 
+enum
+{
+    _recipients_clump = 0,
+    _recipients_friends,
+    _recipients_all,
+    NUMBER_OF_COMM_RANGES
+};
+
 // Functions defined in tu/ailibxbox/event_handling.cpp.
 
 struct ai_sound_data;

@@ -134,7 +134,7 @@ long global_preferences_get_eviction_count(void)
 // 0x191288
 int global_preferences_get_subtitle_setting(void)
 {
-    int result = 0;
+    int result = _subtitle_setting_automatic;
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
         result = global_preferences_thread_storage()->current.data.subtitle_setting;
@@ -145,7 +145,7 @@ int global_preferences_get_subtitle_setting(void)
 // 0x195908
 int global_preferences_get_display_brightness(void)
 {
-    int result = 2;
+    int result = _display_brightness_normal;
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
         result = global_preferences_thread_storage()->current.data.display_brightness;
@@ -162,7 +162,7 @@ unsigned char shell_mount_utility_drive(unsigned char format)
     if (XMountUtilityDriveEx(XMountUtilityDriveUseStfc(0) | (format ? XMOUNTUTILITYDRIVE_FORMAT_ALL : 0),
                              0x10000, 0xff000) == 0) {
         if (XFlushUtilityDrive() == 0 && GetDiskFreeSpaceExA("cache0:\\", 0, 0, 0) != 0) {
-            void *handle = CreateFileA("cache0:\\test.dat", 0x40000000, 0, 0, 2, 128, 0);
+            void *handle = CreateFileA("cache0:\\test.dat", GENERIC_WRITE, 0, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
             if (handle != (void *)-1) {
                 CloseHandle(handle);
                 if (XFlushUtilityDrive() == 0)

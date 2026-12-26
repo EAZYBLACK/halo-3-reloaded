@@ -139,7 +139,7 @@ static s_input_abstraction_modern_look g_input_abstraction_modern_look[4];
 
 bool input_abstraction_modern_look(long controller, bool aircraft, float *yaw, float *pitch)
 {
-    if (controller < 0 || controller >= 4 || !g_input_abstraction_modern_look[controller].valid)
+    if (controller < 0 || controller >= k_number_of_controllers || !g_input_abstraction_modern_look[controller].valid)
         return false;
     const s_input_abstraction_modern_look *look = &g_input_abstraction_modern_look[controller];
     *yaw = look->yaw;
@@ -276,7 +276,7 @@ unsigned char input_abstraction_action_down_input_frames(long controller_index, 
     s_game_input_state *input_state = &input_abstraction_globals.input_state[controller_index];
     const unsigned char pad =
         input_abstraction_button_down_input_frames(controller_index, input_state->get_button(action));
-    if (controller_index != 0)
+    if (controller_index != _controller0)
         return pad;
     c_abstract_button &button = g_input_abstraction_keyboard_buttons[action];
     button.set_accessor(action);
@@ -288,7 +288,7 @@ unsigned char input_abstraction_action_down_input_frames(long controller_index, 
 
 void input_abstraction_trace_actions(long controller_index)
 {
-    if (controller_index != 0 || !port_input_keyboard_trace())
+    if (controller_index != _controller0 || !port_input_keyboard_trace())
         return;
     const s_game_input_state *input_state = &input_abstraction_globals.input_state[controller_index];
     unsigned long keys = 0, pad = 0;
@@ -422,7 +422,7 @@ void input_abstraction_update(void)
                 ? fabs(sine(right_angle)) : fabs(cosine(right_angle)));
             right_stick.i = PIN((float)right->x * input_abstraction_thumbstick_scale * right_scale, -1.0f, 1.0f);
             right_stick.j = PIN((float)right->y * input_abstraction_thumbstick_scale * right_scale, -1.0f, 1.0f);
-            for (long button_index = 0; button_index < 16; button_index++)
+            for (long button_index = 0; button_index < NUMBER_OF_GAMEPAD_BUTTONS; button_index++)
             {
                 unsigned char amount = gamepad->button_frames[button_index] ? 255 : 0;
                 if (button_index >= 0 && button_index < 2)
@@ -432,7 +432,7 @@ void input_abstraction_update(void)
                 input_abstraction_count_button_frames(controller_index, button_index, gamepad->button_frames[button_index]);
 #endif
             }
-            if (settings->preferences.joystick_controls == 2 || settings->preferences.joystick_controls == 3)
+            if (settings->preferences.joystick_controls == _joystick_preset_legacy || settings->preferences.joystick_controls == _joystick_preset_legacy_south_paw)
             {
                 float look_dead_angle = 10.0f * k_degrees_to_radians;
                 float move_dead_angle = k_pi * 0.25f - look_dead_angle;
@@ -497,28 +497,28 @@ void input_abstraction_update(void)
             }
             switch (settings->preferences.joystick_controls)
             {
-            case 0:
+            case _joystick_preset_standard:
                 input->throttle.j = -left_stick.i;
                 input->throttle.i = left_stick.j;
                 input->look.i = -right_stick.i;
                 input->lookstick_pitch = right_stick.j;
                 input->look.j = right_stick.j;
                 break;
-            case 1:
+            case _joystick_preset_south_paw:
                 input->look.i = -left_stick.i;
                 input->lookstick_pitch = left_stick.j;
                 input->look.j = left_stick.j;
                 input->throttle.j = -right_stick.i;
                 input->throttle.i = right_stick.j;
                 break;
-            case 2:
+            case _joystick_preset_legacy:
                 input->look.i = -left_stick.i;
                 input->throttle.i = left_stick.j;
                 input->throttle.j = -right_stick.i;
                 input->lookstick_pitch = right_stick.j;
                 input->look.j = right_stick.j;
                 break;
-            case 3:
+            case _joystick_preset_legacy_south_paw:
                 input->throttle.j = -left_stick.i;
                 input->lookstick_pitch = left_stick.j;
                 input->look.j = left_stick.j;
@@ -555,12 +555,12 @@ void input_abstraction_update(void)
             // Legacy layouts split it over two and keep the game's own reading.
             point2d raw_sticks[2];
             const long joystick_preset = settings->preferences.joystick_controls;
-            if (!port_input_modern_aiming() || joystick_preset == 2 || joystick_preset == 3)
+            if (!port_input_modern_aiming() || joystick_preset == _joystick_preset_legacy || joystick_preset == _joystick_preset_legacy_south_paw)
                 PD_EVENT(PD_PAD, 0, joystick_preset, stick_looking, pd_scaled(input->look.i*input->look.i+input->look.j*input->look.j, 1000));
-            if (port_input_modern_aiming() && joystick_preset != 2 && joystick_preset != 3 &&
+            if (port_input_modern_aiming() && joystick_preset != _joystick_preset_legacy && joystick_preset != _joystick_preset_legacy_south_paw &&
                 input_get_gamepad_raw_sticks((short)controller_index, raw_sticks))
             {
-                const point2d *look_stick = &raw_sticks[joystick_preset == 1 ? 0 : 1];
+                const point2d *look_stick = &raw_sticks[joystick_preset == _joystick_preset_south_paw ? 0 : 1];
                 float look_right, look_up;
                 stick_looking = port_modern_stick(look_stick->x, look_stick->y, &look_right, &look_up) != 0;
                 modern_look->valid = true;
@@ -606,7 +606,7 @@ void input_abstraction_update(void)
 #if !defined(_XBOX) || defined(__clang__)
                 memset(g_input_abstraction_button_frames[controller_index], 0, sizeof(g_input_abstraction_button_frames[controller_index]));
 #endif
-                for (long button_index = 0; button_index < 16; button_index++)
+                for (long button_index = 0; button_index < NUMBER_OF_GAMEPAD_BUTTONS; button_index++)
                     input->abstract_gamepad_buttons[button_index].update(0, 0, 0);
                 for (long stick_index = 0; stick_index < 2; stick_index++)
                 {
@@ -628,38 +628,38 @@ void input_abstraction_get_default_preferences(s_gamepad_input_preferences *pref
     preferences->yaw_rate = 120.0f;
     preferences->pitch_rate = 60.0f;
     memset(preferences->control_to_gamepad_button_mapping, -1, sizeof(preferences->control_to_gamepad_button_mapping));
-    preferences->control_to_gamepad_button_mapping[1] = 14;
-    preferences->control_to_gamepad_button_mapping[3] = 15;
-    preferences->control_to_gamepad_button_mapping[4] = 14;
-    preferences->control_to_gamepad_button_mapping[5] = 11;
-    preferences->control_to_gamepad_button_mapping[6] = 12;
-    preferences->control_to_gamepad_button_mapping[2] = 13;
-    preferences->control_to_gamepad_button_mapping[0] = 10;
-    preferences->control_to_gamepad_button_mapping[7] = 0;
-    preferences->control_to_gamepad_button_mapping[8] = 1;
-    preferences->control_to_gamepad_button_mapping[9] = 0;
-    preferences->control_to_gamepad_button_mapping[10] = 11;
-    preferences->control_to_gamepad_button_mapping[11] = 6;
-    preferences->control_to_gamepad_button_mapping[12] = 7;
-    preferences->control_to_gamepad_button_mapping[13] = 8;
-    preferences->control_to_gamepad_button_mapping[14] = 9;
-    preferences->control_to_gamepad_button_mapping[15] = 4;
-    preferences->control_to_gamepad_button_mapping[16] = 5;
-    preferences->control_to_gamepad_button_mapping[17] = 2;
-    preferences->control_to_gamepad_button_mapping[18] = 10;
-    preferences->control_to_gamepad_button_mapping[19] = 11;
-    preferences->control_to_gamepad_button_mapping[20] = 3;
-    preferences->control_to_gamepad_button_mapping[21] = 2;
-    preferences->control_to_gamepad_button_mapping[22] = 4;
-    preferences->control_to_gamepad_button_mapping[23] = 5;
-    preferences->control_to_gamepad_button_mapping[24] = 15;
-    preferences->control_to_gamepad_button_mapping[25] = 14;
-    preferences->control_to_gamepad_button_mapping[26] = 2;
-    preferences->control_to_gamepad_button_mapping[27] = 10;
+    preferences->control_to_gamepad_button_mapping[1] = _gamepad_binary_button_left_bumper;
+    preferences->control_to_gamepad_button_mapping[3] = _gamepad_binary_button_right_bumper;
+    preferences->control_to_gamepad_button_mapping[4] = _gamepad_binary_button_left_bumper;
+    preferences->control_to_gamepad_button_mapping[5] = _gamepad_binary_button_b;
+    preferences->control_to_gamepad_button_mapping[6] = _gamepad_binary_button_x;
+    preferences->control_to_gamepad_button_mapping[2] = _gamepad_binary_button_y;
+    preferences->control_to_gamepad_button_mapping[0] = _gamepad_binary_button_a;
+    preferences->control_to_gamepad_button_mapping[7] = _gamepad_analog_button_left_trigger;
+    preferences->control_to_gamepad_button_mapping[8] = _gamepad_analog_button_right_trigger;
+    preferences->control_to_gamepad_button_mapping[9] = _gamepad_analog_button_left_trigger;
+    preferences->control_to_gamepad_button_mapping[10] = _gamepad_binary_button_b;
+    preferences->control_to_gamepad_button_mapping[11] = _gamepad_binary_button_start;
+    preferences->control_to_gamepad_button_mapping[12] = _gamepad_binary_button_back;
+    preferences->control_to_gamepad_button_mapping[13] = _gamepad_binary_button_left_thumb;
+    preferences->control_to_gamepad_button_mapping[14] = _gamepad_binary_button_right_thumb;
+    preferences->control_to_gamepad_button_mapping[15] = _gamepad_binary_button_dpad_left;
+    preferences->control_to_gamepad_button_mapping[16] = _gamepad_binary_button_dpad_right;
+    preferences->control_to_gamepad_button_mapping[17] = _gamepad_binary_button_dpad_up;
+    preferences->control_to_gamepad_button_mapping[18] = _gamepad_binary_button_a;
+    preferences->control_to_gamepad_button_mapping[19] = _gamepad_binary_button_b;
+    preferences->control_to_gamepad_button_mapping[20] = _gamepad_binary_button_dpad_down;
+    preferences->control_to_gamepad_button_mapping[21] = _gamepad_binary_button_dpad_up;
+    preferences->control_to_gamepad_button_mapping[22] = _gamepad_binary_button_dpad_left;
+    preferences->control_to_gamepad_button_mapping[23] = _gamepad_binary_button_dpad_right;
+    preferences->control_to_gamepad_button_mapping[24] = _gamepad_binary_button_right_bumper;
+    preferences->control_to_gamepad_button_mapping[25] = _gamepad_binary_button_left_bumper;
+    preferences->control_to_gamepad_button_mapping[26] = _gamepad_binary_button_dpad_up;
+    preferences->control_to_gamepad_button_mapping[27] = _gamepad_binary_button_a;
     for (long action_index = 0; action_index < NUMBER_OF_CONTROL_BUTTONS; action_index++)
     {
     }
-    preferences->joystick_controls = 0;
+    preferences->joystick_controls = _joystick_preset_standard;
     preferences->invert_look = false;
     preferences->invert_aircraft_control = false;
 }

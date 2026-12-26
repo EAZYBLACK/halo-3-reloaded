@@ -83,7 +83,7 @@ e_network_read_result c_simulation_event_handler::read_incoming_event(
                     s_replication_allocation_block *block = &payload_blocks[*block_count];
                     ++*block_count;
                     block->block_size = (short)payload_size;
-                    block->block_type = 16;
+                    block->block_type = _network_memory_block_simulation_event;
                     block->block_data = payload;
                     payload = 0;
                 } else {
@@ -233,7 +233,7 @@ float simulation_calculate_event_priority(c_simulation_event_definition *event_d
             fraction = event_definition->calculate_relevance(event, telemetry_data, entry->zero_relevance_distance);
         relevance = fraction * range + entry->minimum_priority;
     }
-    if (event->get_type() == 14 && (unsigned int)*(const signed char *)event->get_payload_data() != 0) {
+    if (event->get_type() == _simulation_event_type_weapon_reload && (unsigned int)*(const signed char *)event->get_payload_data() != 0) {
         relevance = relevance - 0.02f;
         if (!(relevance > 0.0f))
             relevance = 0.0f;

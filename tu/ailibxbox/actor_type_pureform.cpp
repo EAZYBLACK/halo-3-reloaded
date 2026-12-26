@@ -198,7 +198,7 @@ bool actor_morph_inhibited(long actor_index, e_pureform target_form)
 short pureform_default_form_get_impulse(long actor_index, c_behavior_state *behavior_state)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->situation.highest_prop_class <= 3 && actor->morph.currently_in_default_form == 0) {
+    if (actor->situation.highest_prop_class <= _prop_class_disregarded_orphan && actor->morph.currently_in_default_form == 0) {
         if (actor->morph.pending_form != actor->morph.default_form) {
             actor_set_pending_form_impl(actor_index, (e_pureform)actor->morph.default_form, false, _morph_priority_behavior, true);
         }
@@ -254,13 +254,13 @@ bool actor_allowed_to_morph(long actor_index, bool lenient, enum e_pureform targ
     bool result = !actor_morph_inhibited(actor_index, (e_pureform)((long)target_form));
     if (result) {
         long motor_program = pureform_motor_program(unit_index);
-        if (motor_program == 7) {
+        if (motor_program == _motor_program_biped_climb) {
             if (((int)::actor_get_current_form(actor_index)) == _pureform_stealth && ((long)target_form) == _pureform_ranged)
                 result = true;
             else if (((int)::actor_get_current_form(actor_index)) == _pureform_ranged && ((long)target_form) == _pureform_stealth)
                 result = true;
             else result = false;
-        } else if (motor_program != 0)
+        } else if (motor_program != _motor_program_biped_ground)
             result = false;
     }
     return result;
@@ -343,11 +343,11 @@ short pureform_arrival_morph_get_impulse(long actor_index, c_behavior_state *beh
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     unsigned short pending_form = (unsigned short)actor->morph.pending_form;
-    if (pending_form != 0xffff && actor->morph.pending_form_priority == 1) {
+    if (pending_form != 0xffff && actor->morph.pending_form_priority == _morph_priority_order_change) {
         long unit_index = actor->unit_index;
         if (!motor_animation_busy(unit_index) && actor->arrived != 0) {
             if ((short)pending_form != ((int)::actor_get_current_form(actor_index))) {
-                if (!(pureform_motor_program(unit_index) == 7 && (short)pending_form == 1)) {
+                if (!(pureform_motor_program(unit_index) == _motor_program_biped_climb && (short)pending_form == 1)) {
                     long tag = actor->character_index;
                     character_morph_properties *properties = character_definition_morph_properties_get(tag);
                     if (properties && properties->morph_reference[(short)pending_form].index != tag)
@@ -364,7 +364,7 @@ short pureform_arrival_morph_get_impulse(long actor_index, c_behavior_state *beh
 bool ai_scripting_morph(long ai_index, short form)
 {
     bool result = false;
-    if (form >= 0 && form < 3) {
+    if (form >= 0 && form < k_pureform_count) {
         ai_index_actor_iterator iterator;
         ai_index_actor_iterator_new(ai_index, &iterator);
         actor_datum *actor;
@@ -507,7 +507,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
                 zone_definition *zone = zone_definition_get((unsigned short)reference->zone_index);
                 area_definition *area = TAG_BLOCK_GET_ELEMENT(&zone->areas, reference->area_index, area_definition);
                 if (area->count > 0) {
-                    for (short form = 0; form < 3; form++) {
+                    for (short form = 0; form < k_pureform_count; form++) {
                         if (reference->character_flags == 0 || TEST_BIT(reference->character_flags, form)) {
                             add_points3d(&centers[form], &area->mean_point.m_point, &centers[form]);
                             counts[form]++;
@@ -517,7 +517,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
             }
         }
 
-        for (short form = 0; form < 3; form++) {
+        for (short form = 0; form < k_pureform_count; form++) {
             if (counts[form] > 0) {
                 scale_point3d(&centers[form], 1.0f / (float)counts[form], &centers[form]);
             }
@@ -526,7 +526,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
         bool redistributed = true;
         while (redistributed) {
             redistributed = false;
-            for (short form = 0; form < 3; form++) {
+            for (short form = 0; form < k_pureform_count; form++) {
                 if (desired_counts[form] > 0) {
                     long best_actor_index = NONE;
                     float best_score = 0.0f;
@@ -535,7 +535,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
                     redistributed = true;
                     actor_datum *actor;
                     while ((actor = (actor_datum *)::squad_actor_iterator_next(&iterator)) != 0) {
-                        if (((1 << actor->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged))) != 0 && actor->morph.pending_form_priority < 1) {
+                        if (((1 << actor->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged))) != 0 && actor->morph.pending_form_priority < _morph_priority_order_change) {
                             float score = 0.0f;
                             if (counts[form] > 0) {
                                 float distance = actor_type_pureform_redistribution_distance3d(&actor->position.body_position, &centers[form]);
@@ -552,7 +552,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
                     if (best_actor_index != NONE) {
                         actor_datum *best_actor = datum_get<actor_datum>(actor_data, best_actor_index);
                         actor_type_pureform_set_pending_form_impl(best_actor_index, (e_pureform)form, false, _morph_priority_order_change, true);
-                        if (form == 1) {
+                        if (form == _pureform_tank) {
                             if (!fp_ref_equals(best_actor->current_position_index, FP_REF_NONE)) {
                                 firing_position_definition *element = (firing_position_definition
                                     *)firing_position_ref_get_definition(best_actor->current_position_index);
@@ -601,7 +601,7 @@ bool pureform_pathfind_to_firing_position(long actor_index, e_pureform target_fo
                 actor->movement_disallowed = false;
                 firing_position_evaluation_context context;
                 memset(&context, 0, sizeof(context));
-                context.evaluation_mode = 0;
+                context.evaluation_mode = _firing_point_evaluation_mode_fight;
                 context.target_line_of_sight_optional = line_of_sight_optional;
                 context.disallow_perch = (target_form == _pureform_tank);
                 if (prefer_former_position) {
@@ -667,10 +667,10 @@ bool pureform_pathfind_to_firing_position(long actor_index, e_pureform target_fo
         }
     }
     if (ready_ref) {
-        bool path_finished = datum_get<actor_datum>(actor_data, actor_index)->path_status == 2;
+        bool path_finished = datum_get<actor_datum>(actor_data, actor_index)->path_status == _path_status_finished;
         if (path_finished) {
             long unit_index = actor->unit_index;
-            if (unit_index != NONE && target_form == _pureform_tank && pureform_motor_program(unit_index) == 7)
+            if (unit_index != NONE && target_form == _pureform_tank && pureform_motor_program(unit_index) == _motor_program_biped_climb)
                 path_finished = false;
         }
         *ready_ref = path_finished;
@@ -727,10 +727,10 @@ bool actor_handle_morph(long actor_index, long old_unit_index, long character_de
         c_motor_program_state *new_mover = (c_motor_program_state *)((char *)new_datum + new_datum->unit.motor_offset);
         if (new_mover->m_program_type != (e_motor_program)old_program)
             new_mover->set_program(new_object, (e_motor_program)old_program);
-        if (((s_object_header *)object_header_data->data)[(unsigned short)old_unit_index].object_type == 0) {
+        if (((s_object_header *)object_header_data->data)[(unsigned short)old_unit_index].object_type == _object_type_biped) {
             biped_datum *old_verified = (biped_datum *)((s_object_header *)object_header_data->data)[(unsigned short)old_unit_index].object;
             biped_datum *new_verified = (biped_datum *)((s_object_header *)object_header_data->data)[(unsigned short)new_object].object;
-            if (old_verified->biped.physics.m_mode == 1 && new_verified->biped.physics.m_mode == 1)
+            if (old_verified->biped.physics.m_mode == c_character_physics_component::_mode_ground && new_verified->biped.physics.m_mode == c_character_physics_component::_mode_ground)
                 new_verified->biped.physics.get_mode_ground()->set_ground_plane(old_verified->biped.physics.get_mode_ground()->get_ground_plane());
         }
         real_point3d origin;
@@ -751,7 +751,7 @@ bool actor_handle_morph(long actor_index, long old_unit_index, long character_de
         if (actor_index != -1) {
             actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
             behavior_change(actor_index, 0, 1, 0);
-            if (form >= 0 && form < 3) {
+            if (form >= 0 && form < k_pureform_count) {
                 s_game_globals *game_globals = global_game_globals;
                 if (game_globals && game_globals->ai_globals.count() > 0)
                     actor->morph.morph_delay_ticks = (short)(long)((float)TLS_GAME_TIME_GLOBALS->tick_rate
@@ -761,13 +761,13 @@ bool actor_handle_morph(long actor_index, long old_unit_index, long character_de
             } else {
                 long unit_index = datum_get<actor_datum>(actor_data, actor_index)->unit_index;
                 if (unit_index != -1)
-                    unit_scream(unit_index, 32, -1, 13, 0, 0);
+                    unit_scream(unit_index, 32, -1, _dialogue_priority_scream, 0, 0);
             }
             actor->morph.currently_in_default_form = 0;
             actor->morph.last_morph_time = TLS_GAME_TIME_GLOBALS->time;
             if (morph_to_pending) {
                 actor->morph.currently_in_default_form = actor->morph.pending_form_is_default;
-                if (actor->morph.pending_form_priority < 1 || actor->arrived != 0)
+                if (actor->morph.pending_form_priority < _morph_priority_order_change || actor->arrived != 0)
                     actor_type_pureform_clear_pending_form(actor_index);
             }
         }

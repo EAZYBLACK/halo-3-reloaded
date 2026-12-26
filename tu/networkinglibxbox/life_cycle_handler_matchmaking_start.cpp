@@ -135,7 +135,7 @@ void c_life_cycle_state_handler_matchmaking_start::get_progress(s_life_cycle_mat
         const e_matchmaking_search_preference *search_preference = squad_parameters->m_parameters.matchmaking_search_preference.get();
         const s_replicated_life_cycle_matchmaking_progress_search_criteria *search_criteria =
             squad_parameters->m_parameters.matchmaking_progress_search_criteria.get();
-        progress_out->type = 1;
+        progress_out->type = _life_cycle_matchmaking_progress_searching_for_match;
         progress_out->search_preference = *search_preference;
         progress_out->replicated_search_criteria = *search_criteria;
         progress_out->replicated_search_criteria.searching_skill_range_min = search_criteria->party_skill_range_min;
@@ -416,7 +416,7 @@ void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_hand
             if ((unsigned long)(from->get_state() - 8) <= 6) from_game = true;
             if (from_game)
                 network_session_parameter_matchmaking_messaging_set(
-                    &parameters->m_parameters.matchmaking_messaging, 2);
+                    &parameters->m_parameters.matchmaking_messaging, _network_session_parameter_matchmaking_messaging_restarting_search);
         }
         if (!parameters->m_parameters.matchmaking_search_preference.get_allowed()) {
             e_matchmaking_search_preference preference = _matchmaking_search_preference_none;
@@ -466,7 +466,7 @@ void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_hand
             m_last_warning_toast_time = matchmaking_start_network_time_get();
         }
     }
-    network_group_session_set_disable_host_election(3);
+    network_group_session_set_disable_host_election(_network_session_closed_matchmaking);
     if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_match) network_join_flush_join_queue();
     g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
 }
@@ -507,9 +507,9 @@ void c_life_cycle_state_handler_matchmaking_start::update_group_creation()
         if (!matchmaking_start_test_flag(m_flags, _matchmaking_start_group_created_bit))
         {
             long result = g_network_join_data.group_join_result;
-            if (result != 1)
+            if (result != _life_cycle_join_result_in_progress)
             {
-                unsigned char success = result == 0;
+                unsigned char success = result == _life_cycle_join_result_none;
                 if (success)
                     matchmaking_start_set_flag(&m_flags, _matchmaking_start_group_created_bit, true);
                 else

@@ -69,6 +69,18 @@ struct s_bitstream_stack_entry
     unsigned char *next_data;
 };
 
+// values of c_bitstream::m_state
+enum
+{
+    _bitstream_state_none = 0,
+    _bitstream_state_write,
+    _bitstream_state_write_finished,
+    _bitstream_state_read,
+    _bitstream_state_read_consistency_check,
+    _bitstream_state_read_finished,
+    k_bitstream_state_count
+};
+
 class c_bitstream
 {
 public:
@@ -138,7 +150,7 @@ public:
     }
     const unsigned char *get_data(long *data_length) const { *data_length = m_data_size_bytes; return m_data; }
     void begin_reading() { reset(3); }
-    void finish_reading() { m_state = 5; }
+    void finish_reading() { m_state = _bitstream_state_read_finished; }
     void discard_remaining_data()
     {
         m_bitstream_data.current_memory_bit_position = m_data_size_bytes << 3;
@@ -243,12 +255,12 @@ public:
         m_data_size_alignment = data_size_alignment;
         if (m_data_size_alignment != 1 && m_data_size_alignment != 2 && m_data_size_alignment != 4)
             m_data_size_alignment = 1;
-        m_state = 1; m_bitstream_data.current_memory_bit_position = 0; m_bitstream_data.current_stream_bit_position = 0;
+        m_state = _bitstream_state_write; m_bitstream_data.current_memory_bit_position = 0; m_bitstream_data.current_stream_bit_position = 0;
         m_position_stack_depth = 0; m_data_error_detected = false; m_bitstream_data.next_data = m_data; m_potential_bit_position = 0;
         m_bitstream_data.accumulator = 0; m_bitstream_data.accumulator_bit_count = 0; m_number_of_bits_rewound = 0; m_number_of_position_resets = 0;
     }
-    bool reading() const { return m_state == 2 || m_state == 3; }
-    bool read_only_for_consistency() const { return m_state == 4; }
+    bool reading() const { return m_state == _bitstream_state_write_finished || m_state == _bitstream_state_read; }
+    bool read_only_for_consistency() const { return m_state == _bitstream_state_read_consistency_check; }
     bool overflowed() const { return m_bitstream_data.current_memory_bit_position > m_data_size_bytes * 8; }
     bool error_occurred() const { bool result = overflowed(); if (m_data_error_detected) result = true; return result; }
     bool would_overflow(long desired_value_size_in_bits) const

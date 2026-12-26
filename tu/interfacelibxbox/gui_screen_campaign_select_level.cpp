@@ -384,7 +384,7 @@ extern "C" void gui_screen_campaign_select_level_level_chosen_immediate(c_gui_sc
             case _campaign_level_setup_mode_lobby:
                 g_gui_pregame_setup_manager.set_selected_item((e_controller_index)controller_index,
             (const c_gui_selected_item *)&item, false, -1);
-                gui_screen_campaign_select_level_transition_out(screen, 0, true);
+                gui_screen_campaign_select_level_transition_out(screen, _transition_out_normal, true);
                 break;
             }
         }
@@ -524,7 +524,7 @@ void c_gui_screen_campaign_select_level::update(unsigned long current_millisecon
     }
     if (profile != 0)
     {
-        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)levels, 5); item != 0; item = gui_widget_get_next_list_item_widget(item, false))
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)levels, _gui_list_item); item != 0; item = gui_widget_get_next_list_item_widget(item, false))
         {
             bool enabled = false;
             unsigned long handle = (unsigned long)item->get_element_handle();
@@ -543,7 +543,7 @@ void c_gui_screen_campaign_select_level::update(unsigned long current_millisecon
             short level = (short)(levels)->get_focused_element_handle();
             if (level >= 0 && level < 32)
             {
-                for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)insertions, 5); item != 0;
+                for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)insertions, _gui_list_item); item != 0;
                     item = gui_widget_get_next_list_item_widget(item, false))
                 {
                     unsigned long handle = (unsigned long)item->get_element_handle();

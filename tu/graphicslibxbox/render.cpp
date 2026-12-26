@@ -284,7 +284,7 @@ extern "C" void render_fullscreen_text(const s_render_fullscreen_text_context *s
     c_rasterizer_draw_string draw;
     c_font_cache_base cache;
     draw.m_font_id = _terminal_font;
-    draw.m_styled_font_header = font_get_header(0);
+    draw.m_styled_font_header = font_get_header(_terminal_font);
     render_fullscreen_text_internal(style, &draw, &cache);
 }
 
@@ -381,12 +381,12 @@ extern "C" void render_initialize_loading_screen(void)
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
     D3DDevice_SetRenderState_FillMode(c_rasterizer::get_device(), 0);
     D3DDevice_SetRenderState_ClipPlaneEnable(c_rasterizer::get_device(), 0);
-    c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)1);
+    c_rasterizer::set_aliased_surface_as_texture(0, c_rasterizer::_surface_display);
     c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-    if (g_rasterizer_sampler_filter_modes[0] != 1)
+    if (g_rasterizer_sampler_filter_modes[0] != c_rasterizer::_sampler_filter_point)
     {
-        g_rasterizer_sampler_filter_modes[0] = 1;
-        rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, 1, 1);
+        g_rasterizer_sampler_filter_modes[0] = c_rasterizer::_sampler_filter_point;
+        rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, c_rasterizer::_sampler_filter_point, c_rasterizer::_sampler_filter_point);
     }
     rasterizer_set_back_buffer_render_target(0, 1);
     float shader_constants[6];
@@ -395,11 +395,11 @@ extern "C" void render_initialize_loading_screen(void)
     shader_constants[1] = 1.0f;
     shader_constants[0] = 1.0f;
     ::c_rasterizer::set_pixel_shader_constant(2, 1, (real_vector4d const *)shader_constants);
-    long surface_width = c_rasterizer::get_surface_width((c_rasterizer::e_surface)1);
-    long surface_height = c_rasterizer::get_surface_height((c_rasterizer::e_surface)1);
+    long surface_width = c_rasterizer::get_surface_width(c_rasterizer::_surface_display);
+    long surface_height = c_rasterizer::get_surface_height(c_rasterizer::_surface_display);
     c_rasterizer::draw_fullscreen_quad(surface_height, surface_width);
-    c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)67);
-    c_rasterizer::resolve_surface((c_rasterizer::e_surface)67, 0, 0, 0, 0);
+    c_rasterizer::set_render_target(0, c_rasterizer::_surface_cortana_effect);
+    c_rasterizer::resolve_surface(c_rasterizer::_surface_cortana_effect, 0, 0, 0, 0);
 }
 
 // @address 0x750e4c ?m_current_marker_index@c_transparency_renderer@@0JA

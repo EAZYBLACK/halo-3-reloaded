@@ -5,6 +5,7 @@
 #include "tag_files/tag_types.h"
 #include "math/real_math_types.h"
 #include "items/weapon_definition_flags.h"
+#include "items/weapon_fire_types.h"
 #include "cseries/cseries_wrapped.h"
 #include "items/item_definitions.h"
 
@@ -59,6 +60,29 @@ enum e_weapon_trigger_definition_flags
 {
     _weapon_trigger_autofire_single_action_bit = 0,
     k_weapon_trigger_flags_count
+};
+
+// values of weapon_trigger_definition::trigger_prediction_type
+enum
+{
+    _trigger_prediction_type_none = 0,
+    _trigger_prediction_type_spew,
+    _trigger_prediction_type_charge,
+    k_trigger_prediction_type_count
+};
+
+// values of weapon_trigger_definition::behavior
+enum
+{
+    _weapon_trigger_behavior_spew = 0,
+    _weapon_trigger_behavior_latch,
+    _weapon_trigger_behavior_latch_autofire,
+    _weapon_trigger_behavior_charge,
+    _weapon_trigger_behavior_latch_zoom,
+    _weapon_trigger_behavior_latch_rocket_launcher,
+    _weapon_trigger_behavior_spew_charge,
+    _weapon_trigger_behavior_sword_charge,
+    k_weapon_trigger_behavior_count
 };
 
 struct weapon_trigger_definition {
@@ -132,6 +156,7 @@ enum e_weapon_barrel_definition_flags
     _weapon_barrel_ignore_tracked_object_bit,
     _weapon_barrel_has_beam_attachments_bit = 18
 };
+
 struct weapon_barrel_definition {
     union
     {
@@ -227,6 +252,40 @@ enum e_weapon_definition_secondary_flags
     _weapon_magnetizes_only_when_zoomed_bit = 0,
     _weapon_force_allow_equipment_throwing_bit,
     _weapon_non_lunge_melee_dash_disabled_bit
+};
+
+// values of weapon_definition::weapon_type
+enum
+{
+    _weapon_type_undefined = 0,
+    _weapon_type_shotgun,
+    _weapon_type_needler,
+    _weapon_type_plasma_pistol,
+    _weapon_type_plasma_rifle,
+    _weapon_type_rocket_launcher,
+    _weapon_type_energy_blade,
+    _weapon_type_spartan_laser,
+    NUMBER_OF_WEAPON_TYPES
+};
+
+// values of weapon_definition::weapon_tracking_type
+enum
+{
+    _weapon_tracking_type_none = 0,
+    _weapon_tracking_type_human,
+    _weapon_tracking_type_plasma,
+    NUMBER_OF_WEAPON_TRACKING_TYPES
+};
+
+// values of weapon_definition::multiplayer_weapon_type
+enum
+{
+    _weapon_multiplayer_type_none = 0,
+    _weapon_multiplayer_type_ctf_flag,
+    _weapon_multiplayer_type_oddball_ball,
+    _weapon_multiplayer_type_headhunter_head,
+    _weapon_multiplayer_type_juggernaut_powerup_UNUSED,
+    NUMBER_OF_MULTIPLAYER_WEAPON_TYPES
 };
 
 struct weapon_definition {

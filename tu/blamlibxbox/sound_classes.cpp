@@ -64,7 +64,7 @@ extern "C" unsigned char sound_class_is_valid(unsigned int class_index)
     else
         valid = false;
     valid = valid && holder->sound_classes_reference.index != -1;
-    valid = valid && class_index <= 53;
+    valid = valid && class_index <= _sound_class_multilingual_test;
     valid = valid && *sound_class_names[class_index] != 0;
     if (valid)
     {
@@ -151,25 +151,25 @@ extern "C" void sound_class_update_ui_gain_suppression(short sound_class_index)
 
     if (online_guide_is_active())
     {
-        if (datum->ui_suppression_state == 1)
+        if (datum->ui_suppression_state == _sound_class_ui_suppression_state_guide)
             return;
-        datum->ui_suppression_state = 1;
+        datum->ui_suppression_state = _sound_class_ui_suppression_state_guide;
         time = tls_game_globals()->options.game_mode == k_game_mode_multiplayer ? 5.0f : 1.0f;
         gain = 0.15f;
     }
     else if (screen && tls_game_globals()->options.game_mode != k_game_mode_multiplayer)
     {
-        if (datum->ui_suppression_state == 2)
+        if (datum->ui_suppression_state == _sound_class_ui_suppression_state_start_menu)
             return;
-        datum->ui_suppression_state = 2;
+        datum->ui_suppression_state = _sound_class_ui_suppression_state_start_menu;
         time = 1.0f;
         gain = 0.2f;
     }
     else
     {
-        if (datum->ui_suppression_state == 0)
+        if (datum->ui_suppression_state == _sound_class_ui_suppression_state_normal)
             return;
-        datum->ui_suppression_state = 0;
+        datum->ui_suppression_state = _sound_class_ui_suppression_state_normal;
         time = tls_game_globals()->options.game_mode == k_game_mode_multiplayer ? 5.0f : 1.0f;
         gain = 1.0f;
     }

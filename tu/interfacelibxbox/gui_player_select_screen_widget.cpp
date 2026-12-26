@@ -180,7 +180,7 @@ __forceinline void c_gui_player_select_screen_widget::update_rematch_timer()
         s_life_cycle_matchmaking_progress progress;
         network_life_cycle_get_matchmaking_progress(&progress);
         g_user_interface_matchmaking_progress = progress;
-        if (progress.type == 5)
+        if (progress.type == _life_cycle_matchmaking_progress_post_match)
             show_rematch_timer = progress.countdown_started;
     }
     c_gui_widget *timer = get_child_widget(_gui_text, _string_id_gui__timer_next_match);
@@ -611,7 +611,7 @@ short ai_play_line(long ai_index, long line_name)
     float zero = 0.0f;
     float best = zero;
     if (line_name != -1) {
-        const sound_class_definition *limits = sound_class_get(47);
+        const sound_class_definition *limits = sound_class_get(_sound_class_scripted_mission_dialog);
         short limit = 4;
         short hits = 0;
         short count;
@@ -1130,7 +1130,7 @@ bool parse_xml_target_player_implement(void *data, wchar_t *buffer, long buffer_
 static __forceinline long gui_player_select_screen_widget_rank_element_handle(unsigned long rank, unsigned long grade)
 {
     long element_handle = -1;
-    if (rank <= 13 && grade <= 3)
+    if (rank <= _experience_rank_general && grade <= _experience_grade_four)
         element_handle = g_experience_rank_icon_element_handles[rank][grade];
     return element_handle;
 }
@@ -1177,9 +1177,9 @@ extern "C" void gui_player_select_screen_widget_update_player_information(c_gui_
             if (skill_bitmap)
                 skill_bitmap->m_override_sprite_frame = configuration->client.campaign_difficulty_completed;
             long skill_string;
-            if (configuration->client.campaign_difficulty_completed >= 5 && configuration->client.campaign_difficulty_completed <= 8)
+            if (configuration->client.campaign_difficulty_completed >= _campaign_progress_partial_easy && configuration->client.campaign_difficulty_completed <= _campaign_progress_partial_impossible)
                 skill_string = _string_id_gui__campaign_completion_partial;
-            else if (configuration->client.campaign_difficulty_completed >= 0 && configuration->client.campaign_difficulty_completed <= 3)
+            else if (configuration->client.campaign_difficulty_completed >= 0 && configuration->client.campaign_difficulty_completed <= _campaign_progress_complete_impossible)
                 skill_string = _string_id_gui__campaign_completion_complete;
             else
                 skill_string = _string_id_gui__campaign_completion_none;
@@ -1299,7 +1299,7 @@ extern "C" bool parse_xml_matchmaking_progress_value(void *context, wchar_t *out
         s_life_cycle_matchmaking_progress progress;
         network_life_cycle_get_matchmaking_progress(&progress);
         g_user_interface_matchmaking_progress = progress;
-        if (progress.type == 5)
+        if (progress.type == _life_cycle_matchmaking_progress_post_match)
         {
             c_static_wchar_string<1024> string;
             string.print(L"%02d", progress.countdown_timer);
@@ -2238,7 +2238,7 @@ void c_gui_player_select_screen_widget::update(unsigned long current_millisecond
 
     if (actions_list && actions_data)
     {
-        for (c_player_select_focus_item *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)actions_list, 5);
+        for (c_player_select_focus_item *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)actions_list, _gui_list_item);
              item != 0;
              item = gui_widget_get_next_list_item_widget(item, true))
         {

@@ -116,6 +116,7 @@ typedef char carnage_player_score_offset[(offsetof(s_game_results_player_data, s
 
 #include "game/game_globals_storage.h"
 #include "interface/user_interface_timespan_format_types.h"
+#include "game/game_simulation_types.h"
 
 
 
@@ -312,7 +313,7 @@ void c_gui_screen_carnage_report::setup_pages(const c_game_results *game_results
             _string_id_gui__campaign_field_stats
         };
         if (m_mode == _mode_multiplayer) {
-            long game_engine = 2;
+            long game_engine = _game_engine_type_slayer;
             if (game_results)
                 game_engine = game_results->game_variant.get_game_engine_index();
             pages->clear_disabled_elements();
@@ -376,7 +377,7 @@ bool parse_xml_rematch_timer(void *context, wchar_t *buffer, long buffer_length)
         s_life_cycle_matchmaking_progress progress;
         network_life_cycle_get_matchmaking_progress(&progress);
         g_user_interface_matchmaking_progress = progress;
-        if (progress.type == 5 && progress.countdown_started) {
+        if (progress.type == _life_cycle_matchmaking_progress_post_match && progress.countdown_started) {
             c_static_wchar_string<1024> string;
             long seconds = progress.countdown_timer - 1 > 0 ? progress.countdown_timer - 1 : 0;
             string.print(L"%02d", seconds);
@@ -475,13 +476,13 @@ extern "C" bool parse_xml_save_film_reminder(void *context, wchar_t *buffer, lon
 extern "C" bool parse_xml_difficulty(void *context, wchar_t *buffer, long buffer_length)
 {
     bool result = false;
-    if (game_globals->options.game_mode == 1) {
+    if (game_globals->options.game_mode == _game_mode_campaign) {
         long string_id = -1;
         switch (game_globals->options.campaign_difficulty) {
-        case 0: string_id = _string_id_global__easy; break;
-        case 1: string_id = _string_id_global__normal; break;
-        case 2: string_id = _string_id_global__heroic; break;
-        case 3: string_id = _string_id_global__legendary; break;
+        case _campaign_difficulty_level_easy: string_id = _string_id_global__easy; break;
+        case _campaign_difficulty_level_normal: string_id = _string_id_global__normal; break;
+        case _campaign_difficulty_level_hard: string_id = _string_id_global__heroic; break;
+        case _campaign_difficulty_level_impossible: string_id = _string_id_global__legendary; break;
         }
         if (string_id != -1) {
             c_static_wchar_string<1024> string;
@@ -776,9 +777,9 @@ bool c_gui_game_results_data::get_text_value(long element_handle, long value_nam
                 switch (value_name - _string_id_gui__objectives_1) {
                 case 0:
                     game_engine_index = results->game_variant.get_game_engine_index();
-                    if (game_engine_index != 3) {
-                        if (game_engine_index != 4) {
-                            if (game_engine_index == 10) {
+                    if (game_engine_index != _game_engine_type_oddball) {
+                        if (game_engine_index != _game_engine_type_king) {
+                            if (game_engine_index == _game_engine_type_infection) {
                                 user_interface_get_timespan_string(statistics->values[50] >> 1, _user_interface_timespan_format_hours_minutes_seconds, false, buffer);
                                 result = true;
                             }
@@ -793,7 +794,7 @@ bool c_gui_game_results_data::get_text_value(long element_handle, long value_nam
                     break;
                 case 1:
                     game_engine_index = results->game_variant.get_game_engine_index();
-                    if (game_engine_index == 4) {
+                    if (game_engine_index == _game_engine_type_king) {
                         user_interface_get_timespan_string(statistics->values[30] >> 1, _user_interface_timespan_format_hours_minutes_seconds, false, buffer);
                         result = true;
                     }
@@ -893,7 +894,7 @@ void c_gui_game_results_team_data::update()
     const c_game_results *results = carnage_final_game_results();
     team_count = 0;
     if (results) {
-        for (unsigned long team_index = 0; team_index < 16; ++team_index) {
+        for (unsigned long team_index = 0; team_index < k_maximum_teams; ++team_index) {
             if (results->teams.team[team_index].exists) {
                 element_handle_to_game_results_team_index_mapping[team_count] = team_index;
                 ++team_count;
@@ -1383,7 +1384,7 @@ void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget
             team_game = results->teams_enabled;
     }
     if (list_data != 0 && page_data != 0) {
-        c_gui_widget *head = gui_widget_get_first_child_widget_by_type((c_gui_widget *)list_widget, 5);
+        c_gui_widget *head = gui_widget_get_first_child_widget_by_type((c_gui_widget *)list_widget, _gui_list_item);
         if (head != 0) {
             do {
                 c_gui_widget *item = head->get_children();
@@ -1423,7 +1424,7 @@ void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget
                         item = item->get_next();
                     } while (item != 0);
                 }
-                next = gui_widget_get_next_widget_of_type(head, 5);
+                next = gui_widget_get_next_widget_of_type(head, _gui_list_item);
                 if (next != 0 && next->get_element_handle() == -1)
                     next = 0;
                 head = next;
@@ -1461,7 +1462,7 @@ bool c_gui_campaign_results_data::initialize(long name)
 static __forceinline bool gui_screen_carnage_report_is_playback()
 {
     bool playback = false;
-    if (game_globals->options.game_simulation == 4)
+    if (game_globals->options.game_simulation == _game_simulation_distributed_client)
         playback = true;
     return playback;
 }
@@ -1490,13 +1491,13 @@ bool c_gui_screen_carnage_report::handle_controller_input_message(const c_contro
             handled = true;
             break;
         case _controller_component_button_b:
-            if (game_globals->options.game_mode == 1 && !gui_screen_carnage_report_is_playback()) {
+            if (game_globals->options.game_mode == _game_mode_campaign && !gui_screen_carnage_report_is_playback()) {
                 metagame_postgame_end();
                 handled = true;
             }
             break;
         case _controller_component_button_start:
-            if (game_globals->options.game_mode == 1)
+            if (game_globals->options.game_mode == _game_mode_campaign)
                 handled = true;
             break;
         }
@@ -1702,7 +1703,7 @@ c_gui_bitmap_widget *c_gui_screen_carnage_report::create_bitmap_widget(const s_r
 
 static __forceinline short carnage_report_get_campaign_difficulty()
 {
-    return game_globals->options.game_mode == 1 ? game_globals->options.campaign_difficulty : 1;
+    return game_globals->options.game_mode == _game_mode_campaign ? game_globals->options.campaign_difficulty : _campaign_difficulty_level_normal;
 }
 
 // @address 0x4ef988 ?update@c_gui_screen_carnage_report@@UAAXK@Z
@@ -1712,11 +1713,11 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
     {
         long current_page_name = get_current_page_name();
         long current_report_type = m_mode;
-        if (current_report_type == 0)
+        if (current_report_type == _mode_none)
         {
             transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
         }
-        else if (current_report_type == 1)
+        else if (current_report_type == _mode_multiplayer)
         {
             const c_game_results *results = user_interface_networking_get_final_game_results();
             c_gui_list_widget *players_list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__player_list);
@@ -1753,7 +1754,7 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
                     teams_header->set_visible(show_teams);
                     players_header->set_visible(!show_teams);
                 }
-                gui_screen_widget_load_display_group_by_name(this, 0, current_page_name);
+                gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_default, current_page_name);
             }
 
             c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_string_id_gui__player_list, 0);
@@ -1778,7 +1779,7 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
                 s_life_cycle_matchmaking_progress progress;
                 network_life_cycle_get_matchmaking_progress(&progress);
                 g_user_interface_matchmaking_progress = progress;
-                if (progress.type == 5)
+                if (progress.type == _life_cycle_matchmaking_progress_post_match)
                     show_rematch_timer = progress.countdown_started;
             }
             c_gui_widget *rematch_widget = get_child_widget(_gui_text, _string_id_gui__timer_next_match);
@@ -1788,17 +1789,17 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
             bool button_key_set = false;
             if ((g_saved_game_files_globals.flags & FLAG(_last_game_film_saved_by_user_bit)) != 0)
             {
-                gui_screen_widget_load_display_group_by_name(this, 1, _string_id_gui__button_key_pgcr_user_saved_film);
+                gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__button_key_pgcr_user_saved_film);
                 button_key_set = true;
             }
             if (!button_key_set)
-                gui_screen_widget_load_display_group_by_name(this, 1, _string_id_gui__button_key_default);
+                gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__button_key_default);
         }
-        else if (current_report_type == 2)
+        else if (current_report_type == _mode_campaign)
         {
             c_gui_list_widget *players_list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_gui__player_list);
             players_list->set_visible(true);
-            gui_screen_widget_load_display_group_by_name(this, 0, current_page_name);
+            gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_default, current_page_name);
             c_gui_widget *summary_group = get_child_widget(_gui_group, _string_id_gui__game_summary);
             if (summary_group != 0)
             {

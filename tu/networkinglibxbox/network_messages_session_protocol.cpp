@@ -433,14 +433,14 @@ bool c_network_message_election_refuse::decode(c_bitstream *packet, long message
         read_secure_address(packet, "alternate-host-address", &message->alternate_host_address);
     }
     success = success && !packet->error_occurred();
-    success = success && message->refuse_reason > 0 && message->refuse_reason < k_network_election_refuse_reason_count;
+    success = success && message->refuse_reason > _network_election_refuse_reason_none && message->refuse_reason < k_network_election_refuse_reason_count;
     return success;
 }
 
 
 static __forceinline unsigned long network_messages_session_protocol_encode_timestamps(c_bitstream *stream, const s_network_message_time_synchronize *message)
 {
-    if ((unsigned long)message->synchronization_stage >= 1)
+    if ((unsigned long)message->synchronization_stage >= _network_time_synchronize_stage_reply)
     {
         unsigned long timestamp = network_session_time_get_time(&message->session_id);
         stream->write_integer("client-timestamp-0", message->client_timestamps[0], 32);
@@ -474,7 +474,7 @@ bool c_network_message_time_synchronize::decode(c_bitstream *packet, long messag
     success = success && message->synchronization_stage >= 0 && message->synchronization_stage < k_network_time_synchronize_stage_count;
     if (success)
     {
-        if ((unsigned long)message->synchronization_stage >= 1)
+        if ((unsigned long)message->synchronization_stage >= _network_time_synchronize_stage_reply)
         {
             message->client_timestamps[0] = packet->read_integer("client-timestamp-0", 32);
             message->client_timestamps[1] = GetTickCount();

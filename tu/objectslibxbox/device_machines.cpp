@@ -1,4 +1,5 @@
 // objectslibxbox/device_machines.obj: from the records 0xec348 0x348868 0x348a60 0x348a88 0x348b28 0x348ca0 0x348ed0
+#include "tag_files/string_ids.h"
 #include "sound/game_sound_globals.h"
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
@@ -416,7 +417,7 @@ bool machine_door_test_object(long machine_index, long *object_indices, short ob
                     && machine->position == 0.0f)
                 {
                     object_marker marker;
-                    if (internal_object_get_markers_by_string_id(machine_index, 674, &marker, 1, false) <= 0)
+                    if (internal_object_get_markers_by_string_id(machine_index, _string_id_global__one_way, &marker, 1, false) <= 0)
                     {
                         marker.matrix.position = machine->bounding_sphere_center;
                         object_get_orientation(machine_index, &marker.matrix.forward, 0);

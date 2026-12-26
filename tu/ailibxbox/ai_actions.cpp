@@ -1,6 +1,7 @@
 // ailibxbox/ai_actions.obj: from the records 0xc7428 0x1963b0 0x54ebd8 0x54efa0 0x54f518 0x54f7d0 0x54f8b0 0x54f958 0x54fa38 0x54fd10 0x5501d8 0x5502d8 0x5504f0 0x5505c0
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "ai/ai_information_data.h"
 #include "tag_files/tag_types.h"
 #include "units/weapon_addition_method_types.h"
@@ -62,6 +63,8 @@
 #include "objects/object_header.h"
 #include "motor/mover_inline.h"
 #include "tag_files/tag_groups.h"
+#include "ai/actor_perception.h"
+#include "units/bipeds.h"
 
 // NB: actor_evade (0x54fa38) needs the DATUM_INDEX_TO_ABSOLUTE_INDEX macro form
 // from memory/data_types.h; datum_get/object_header_get break its bytes.
@@ -77,7 +80,7 @@ static __forceinline bool ai_direction_actor_path_executing(long actor_index)
 {
     bool executing = false;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->path.valid && actor->path_status == 1)
+    if (actor->path.valid && actor->path_status == _path_status_executing)
         executing = true;
     return executing;
 }
@@ -114,13 +117,13 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
         success = false;
         break;
 
-    case 0:
+    case _ai_direction_movement:
         if (TEST_BIT(actor->flags, _actor_control_moving_bit))
         {
             *direction = actor->moving_towards_vector;
             if (ai_direction_actor_path_executing(actor_index) &&
                 actor->root_vehicle_index == NONE &&
-                actor->state_mode == 4)
+                actor->state_mode == _actor_mode_combat)
             {
                 actor_path *path = &actor->path;
                 if (path->step_index < path->step_count - 1)
@@ -137,14 +140,14 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
         }
         break;
 
-    case 2:
+    case _ai_direction_target:
         if (actor->target_prop_index != NONE)
         {
             prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
             prop_state *state = prop_state_get(prop_ref);
             has_point = true;
             success = true;
-            if (prop_ref->status >= 1 && prop_ref->status <= 2)
+            if (prop_ref->status >= _prop_status_acknowledged && prop_ref->status <= _prop_status_becoming_orphaned)
             {
                 if (aiming)
                 {
@@ -178,7 +181,7 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
             {
                 ai_point_get_position(&state->pathfinding_point, &target_point);
                 if (!aiming)
-                    actor_estimate_position(prop_ref->object_index, 1, &target_point, NULL, NULL, NULL, &target_point);
+                    actor_estimate_position(prop_ref->object_index, _unit_estimate_head_standing, &target_point, NULL, NULL, NULL, &target_point);
             }
             else
             {
@@ -187,21 +190,21 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
         }
         break;
 
-    case 1:
+    case _ai_direction_prop:
         if (object_index != NONE)
         {
             prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, object_index);
             prop_state *state = prop_state_get(prop_ref);
             has_point = true;
-            if (prop_ref->status >= 1 && prop_ref->status <= 2)
+            if (prop_ref->status >= _prop_status_acknowledged && prop_ref->status <= _prop_status_becoming_orphaned)
             {
                 ai_direction_object_get_position(prop_ref->object_index, aiming, &target_point);
             }
-            else if (prop_ref->status >= 1 && state->last_update_time != NONE)
+            else if (prop_ref->status >= _prop_status_acknowledged && state->last_update_time != NONE)
             {
                 ai_point_get_position(&state->pathfinding_point, &target_point);
                 if (!aiming)
-                    actor_estimate_position(prop_ref->object_index, 1, &target_point, NULL, NULL, NULL, &target_point);
+                    actor_estimate_position(prop_ref->object_index, _unit_estimate_head_standing, &target_point, NULL, NULL, NULL, &target_point);
             }
             else
             {
@@ -212,25 +215,25 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
         }
         break;
 
-    case 3:
+    case _ai_direction_point:
         target_point = this->point;
         has_point = true;
         success = true;
         break;
 
-    case 4:
+    case _ai_direction_ai_point:
         ai_point_get_position(&m_ai_point, &target_point);
         has_point = true;
         success = true;
         break;
 
-    case 5:
+    case _ai_direction_vector:
         *direction = vector;
         success = true;
         break;
 
-    case 6:
-        if (actor->danger_zone.danger_type > 0)
+    case _ai_direction_danger:
+        if (actor->danger_zone.danger_type > _actor_danger_zone_none)
         {
             target_point = actor->danger_zone.position;
             has_point = true;
@@ -238,7 +241,7 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
         }
         break;
 
-    case 7:
+    case _ai_direction_object:
         if (object_index != actor->unit_index && object_index != NONE)
         {
             ai_direction_object_get_position(object_index, aiming, &target_point);
@@ -441,7 +444,7 @@ bool actor_exit_posture(long actor_index)
     {
         memset(&request, 0, sizeof(request));
         request.type = _action_posture_exit;
-        request.posture_exit.patrol_exit = actor->state_mode < 4 ? 1 : 0;
+        request.posture_exit.patrol_exit = actor->state_mode < _actor_mode_combat ? 1 : 0;
         request.posture_exit.immediate = actor->active == 0 ? 1 : 0;
         result = action_submit(actor->unit_index, &request);
     }
@@ -461,7 +464,7 @@ extern "C" unsigned char actor_is_evading(unsigned short actor_index)
         if (supports_action)
         {
             long type = definition->m_goal_settings.state;
-            if (type == 54 || type == 55 || type == 56 || type == 57)
+            if (type == _string_id_global__evade_left || type == _string_id_global__evade_right || type == _string_id_global__evade_front || type == _string_id_global__evade_back)
                 result = true;
         }
     }
@@ -483,7 +486,7 @@ extern "C" bool ai_posture_allow_automatic_exit(unsigned short actor_index)
     else
     {
         long posture = actor_get_posture(actor_index);
-        if (posture > 0)
+        if (posture > _ai_posture_none)
             result = k_behavior_posture_info[posture].debilitated == 0;
     }
     return result;
@@ -500,7 +503,7 @@ bool ai_resurrect_get_marker(long object_index, object_marker *marker, bool *fro
         marker = &local_marker;
     }
 
-    if (internal_object_get_markers_by_string_id(object_index, 0x250, marker, 1, false) > 0)
+    if (internal_object_get_markers_by_string_id(object_index, _string_id_global__infection_front, marker, 1, false) > 0)
     {
         result = true;
         if (dot_product3d(&marker->matrix.forward, global_up3d) > 0.0f)
@@ -509,7 +512,7 @@ bool ai_resurrect_get_marker(long object_index, object_marker *marker, bool *fro
         }
     }
 
-    if ((!result || !up) && internal_object_get_markers_by_string_id(object_index, 0x251, marker, 1, false) > 0)
+    if ((!result || !up) && internal_object_get_markers_by_string_id(object_index, _string_id_global__infection_back, marker, 1, false) > 0)
     {
         result = true;
         if (dot_product3d(&marker->matrix.forward, global_up3d) > 0.0f)
@@ -548,7 +551,7 @@ static __forceinline void ai_actions_actor_scream(long actor_index, short scream
 {
     long unit_index = datum_get<actor_datum>(actor_data, actor_index)->unit_index;
     if (unit_index != -1)
-        ::unit_scream(unit_index, scream_type, -1, 13, 0, 0);
+        ::unit_scream(unit_index, scream_type, -1, _dialogue_priority_scream, 0, 0);
 }
 
 static __forceinline unsigned long ai_actions_teams_are_friendly(e_game_team team_a, e_game_team team_b)
@@ -744,7 +747,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
             {
                 memset(&request3, 0, sizeof(request3));
                 request3.type = _action_perch;
-                request3.perch.perch_type = 0;
+                request3.perch.perch_type = _perch_state_center;
                 if (m_alignment.get(actor_index, _ai_direction_mode_alignment, 0, &request3.perch.alignment, 0, 0))
                 {
                     ai_point_get_position(&m_point, &request3.perch.point);
@@ -786,7 +789,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
                 else
                 {
                     actor->flags |= FLAG(_actor_control_moving_forced_by_aiming_bit);
-                    actor->aim_type = 4;
+                    actor->aim_type = _aim_type_facing_fixed;
                     actor->aim_direction = m_alignment;
                     actor->move_face_exactly = true;
                 }
@@ -804,7 +807,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
                 actor->flags &= ~FLAG(_actor_control_moving_bit);
                 actor->suppress_shooting_ticks = (short)ai_actions_seconds_to_ticks_round(2.0f);
                 actor->flags |= FLAG(_actor_control_moving_forced_by_aiming_bit);
-                actor->aim_type = 4;
+                actor->aim_type = _aim_type_facing_fixed;
                 actor->aim_direction = m_alignment;
                 actor->move_face_exactly = true;
                 result = _ai_action_in_progress;
@@ -848,7 +851,7 @@ bool process_pending_ground_actions(long actor_index)
     if (actor->unit_index != NONE)
     {
         long motor_program = mover_get_motor_program(actor->unit_index);
-        if (motor_program == 0)
+        if (motor_program == _motor_program_biped_ground)
         {
             bool berserk = actor->desired_berserk;
             if (actor->berserk != berserk)
@@ -906,7 +909,7 @@ bool process_pending_ground_actions(long actor_index)
                 else if (direction.direction_type != NONE)
                 {
                     actor->flags |= FLAG(_actor_control_moving_forced_by_aiming_bit);
-                    actor->aim_type = 4;
+                    actor->aim_type = _aim_type_facing_fixed;
                     actor->aim_direction = direction;
                     actor->move_face_exactly = true;
                 }
@@ -953,7 +956,7 @@ static __forceinline bool ai_actions_mover_has_variable_camera_up(long unit_inde
 {
     bool variable_up = false;
     long motor_program = ai_actions_mover_get_motor_program_state(unit_index);
-    if (motor_program == 7 || motor_program == 8)
+    if (motor_program == _motor_program_biped_climb || motor_program == _motor_program_biped_leap)
         variable_up = true;
     return variable_up;
 }
@@ -975,7 +978,7 @@ bool actor_evade(long actor_index)
         vector_from_points3d(&actor->position.body_position, &state->body_position, &avoidance_vector);
 
         real_vector3d alignment_vector;
-        if (ai_actions_mover_get_motor_program_state(actor->unit_index) != 4)
+        if (ai_actions_mover_get_motor_program_state(actor->unit_index) != _motor_program_biped_flying)
         {
             real_plane3d plane;
             plane3d_from_point_and_normal(&plane, &actor->position.body_position, &unit->object.up);
@@ -1004,16 +1007,16 @@ bool actor_evade(long actor_index)
                 switch (evade_direction)
                 {
                 case 0:
-                    impulse = 54;
+                    impulse = _string_id_global__evade_left;
                     break;
                 case 1:
-                    impulse = 55;
+                    impulse = _string_id_global__evade_right;
                     break;
                 case 2:
-                    impulse = 56;
+                    impulse = _string_id_global__evade_front;
                     break;
                 case 3:
-                    impulse = 57;
+                    impulse = _string_id_global__evade_back;
                     break;
                 default:
                     UNREACHABLE();
@@ -1078,7 +1081,7 @@ bool ai_handle_resurrection(long biped_index)
                     actor_select_character_voice(actor->character_index, new_unit_index);
                     actor_customize_unit(actor->character_index, new_unit_index, -1, -1, -1, -1);
                     actor_attach_unit(actor_index, new_unit_index);
-                    actor_impulse_submit(actor_index, 72, 0, 0);
+                    actor_impulse_submit(actor_index, _string_id_global__resurrect_front, 0, 0);
                     unit_datum *new_unit = (unit_datum *)object_get(new_unit_index);
                     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(new_unit, &new_unit->object.animation);
                     animation->m_animation_node_interpolator.m_seconds_elapsed = 0.0f;
@@ -1100,7 +1103,7 @@ bool ai_handle_resurrection(long biped_index)
             long nearest_weapon_index = -1;
             long weapon_indices[8];
             short weapon_count = objects_in_sphere(
-                0, 4, &actor->position.body_location, &actor->position.head_position, k_ai_actions_resurrection_search_radius, weapon_indices, 8);
+                0, _object_mask_weapon, &actor->position.body_location, &actor->position.head_position, k_ai_actions_resurrection_search_radius, weapon_indices, 8);
             for (short i = 0; i < weapon_count; i++)
             {
                 long weapon_index = weapon_indices[i];

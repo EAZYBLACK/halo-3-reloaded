@@ -53,7 +53,7 @@ Lights ([`geometry_compute_points_minimum_bounding_sphere`](../../tu/objectslibx
 
 **Verified** · [`scenario_structure_bsp_get_render_geometry`](../../tu/blamlibxbox/scenario_geometry.cpp#L52)
 
-The render path ([`scenario_structure_bsp_get_render_geometry`](../../tu/blamlibxbox/main_render.cpp#L749)) starts with the level section's geometry. [`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/scenario_geometry.cpp#L30) also serves geometry sampling ([`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/geometry_sampling.cpp#L1493)). The check verified selection of baked geometry and fallback to the base mesh when the lightmap tag, per-section data or either lighting bitmap is absent, or when checksum or mesh count differs. It checks selection, not the resulting image.
+The render path ([`scenario_structure_bsp_get_render_geometry`](../../tu/blamlibxbox/main_render.cpp#L749)) starts with the level section's geometry. [`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/scenario_geometry.cpp#L30) also serves geometry sampling ([`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/geometry_sampling.cpp#L1487)). The check verified selection of baked geometry and fallback to the base mesh when the lightmap tag, per-section data or either lighting bitmap is absent, or when checksum or mesh count differs. It checks selection, not the resulting image.
 
 ### Forge property values
 
@@ -105,7 +105,7 @@ Decals ([`draw_indexed_primitive`](../../tu/blamlibxbox/decals.cpp#L1339)) submi
 
 **Verified** · [`rasterizer_stipple_initialize`](../../tu/graphicslibxbox/rasterizer_stipple.cpp#L38)
 
-The object renderer ([`rasterizer_stipple_initialize`](../../tu/graphicslibxbox/render_objects.cpp#L2367)) enters this pass after beginning tiling. A failed shader selection produced no draw. With shader 89 accepted and valid globals, the recorder saw target 8, texture 9, write mask 1 and one full-screen draw using the target dimensions. The function then set the mask to 15 and cleared the sampler. That is a fixed reset, with no test of subsequent graphics state.
+The object renderer ([`rasterizer_stipple_initialize`](../../tu/graphicslibxbox/render_objects.cpp#L2369)) enters this pass after beginning tiling. A failed shader selection produced no draw. With shader 89 accepted and valid globals, the recorder saw target 8, texture 9, write mask 1 and one full-screen draw using the target dimensions. The function then set the mask to 15 and cleared the sampler. That is a fixed reset, with no test of subsequent graphics state.
 
 ## Sessions and multiplayer
 
@@ -147,7 +147,7 @@ HS argument evaluation ([`simulation_campaign_state_record_call`](../../tu/blaml
 
 **Verified** · [`simulation_netstats_input_poll`](../../tu/networkinglibxbox/simulation_netstats.cpp#L591)
 
-The main loop ([`simulation_netstats_input_poll`](../../tu/blamlibxbox/main.cpp#L2913)) records input polls. Player control ([`simulation_netstats_input_submit`](../../tu/blamlibxbox/player_control.cpp#L856)) calls [`simulation_netstats_input_submit`](../../tu/networkinglibxbox/simulation_netstats.cpp#L605) on submission. A second poll replaces the pending timestamp. Polls at 10 and 15 ms followed by submits at 23 and 31 ms produced one 8 ms sample. This measures local poll-to-submit time, not network round-trip time. Simulation ([`simulation_netstats_update`](../../tu/networkinglibxbox/simulation.cpp#L1392)) calls [`simulation_netstats_update`](../../tu/networkinglibxbox/simulation_netstats.cpp#L626), which can close the summary on finish, connection loss or restart. Peer sampling, frame gaps and end-of-game reporting remain outside the timing fixture.
+The main loop ([`simulation_netstats_input_poll`](../../tu/blamlibxbox/main.cpp#L2914)) records input polls. Player control ([`simulation_netstats_input_submit`](../../tu/blamlibxbox/player_control.cpp#L857)) calls [`simulation_netstats_input_submit`](../../tu/networkinglibxbox/simulation_netstats.cpp#L605) on submission. A second poll replaces the pending timestamp. Polls at 10 and 15 ms followed by submits at 23 and 31 ms produced one 8 ms sample. This measures local poll-to-submit time, not network round-trip time. Simulation ([`simulation_netstats_update`](../../tu/networkinglibxbox/simulation.cpp#L1392)) calls [`simulation_netstats_update`](../../tu/networkinglibxbox/simulation_netstats.cpp#L626), which can close the summary on finish, connection loss or restart. Peer sampling, frame gaps and end-of-game reporting remain outside the timing fixture.
 
 ## PC table and empty units
 

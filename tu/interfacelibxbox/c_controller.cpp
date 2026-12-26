@@ -150,7 +150,7 @@ extern "C" void controllers_update(unsigned long current_milliseconds)
 
     if (game_active)
     {
-        long window_index = 0;
+        long window_index = _window0;
         for (long user_index = 0; user_index < 4; ++user_index)
         {
             long controller_index = controller_index_from_user_index(user_index);
@@ -193,7 +193,7 @@ bool c_controller_interface::is_signed_in_to_machine() const
 {
   const c_controller_interface *controller = (const c_controller_interface *)this;
   bool signed_in = controller->m_user_index >= 0 && controller->m_user_index < 4 &&
-                   (long)g_network_session_interface_local_users[controller->m_user_index].state == 1 &&
+                   (long)g_network_session_interface_local_users[controller->m_user_index].state == _network_session_interface_user_state_exists &&
                    !TEST_BIT16(controller->m_state_flags, _temporary_bit);
   long state = XUserGetSigninState(controller - controller_globals().controller);
   bool connected = state == 1 || state == 2;
@@ -272,7 +272,7 @@ bool c_signed_in_users_watcher::have_users_changed()
         const c_controller_interface *controller = (const c_controller_interface *)&controller_globals().controller[index];
         s_player_identifier identifier;
         memset(&identifier, 0, sizeof(identifier));
-        if (watched_state != 1 || controller->is_signed_in_to_live())
+        if (watched_state != _watched_state_online_users || controller->is_signed_in_to_live())
             (controller)->get_player_identifier(&identifier);
         if (memcmp(&identifier, &player_ids[index], sizeof(identifier)) != 0) {
             changed = true;
@@ -719,7 +719,7 @@ static __forceinline bool network_session_interface_get_is_user_signed_in(long u
 {
     bool signed_in = false;
     const long state = network_session_interface_get_local_user(user_index)->user_state;
-    if (state > 0 && state <= 10)
+    if (state > _network_session_interface_user_state_none && state <= _network_session_interface_user_state_error_no_split_screen_on_alpha)
         signed_in = true;
     return signed_in;
 }

@@ -253,7 +253,7 @@ bool unit_scripting_vehicle_test_seat(long unit_index, long seat_name_id, long c
 {
  bool result = false;
  if (unit_index != -1 && child_index != -1) {
-  void *vehicle = object_try_and_get_and_verify_type(unit_index,0x1003);
+  void *vehicle = object_try_and_get_and_verify_type(unit_index,_object_mask_unit);
   unit_datum *unit = (unit_datum *)object_get_and_verify_type(child_index,_object_mask_unit);
   if (vehicle) {
    unit_seat_source seats[64];
@@ -261,7 +261,7 @@ bool unit_scripting_vehicle_test_seat(long unit_index, long seat_name_id, long c
    seat_count = unit_get_all_seats(unit_index,seats,64);
    for (long seat_index = 0; seat_index < seat_count; ++seat_index) {
     const unit_seat *seat = seats[seat_index].seat;
-    if ((seat_name_id == 0 || seat_name_id == -1 || seat_name_id == seat->label) &&
+    if ((seat_name_id == _string_id_empty_string || seat_name_id == -1 || seat_name_id == seat->label) &&
      unit->object.parent_object_index == seats[seat_index].unit_index &&
      unit->unit.parent_seat_index == seats[seat_index].seat_index) {
      result = true;
@@ -296,7 +296,7 @@ bool unit_scripting_vehicle_test_seat_list(long parent_unit_index, long seat_nam
             long local_index = seats[seat_index].seat_index;
             long object_index = seats[seat_index].unit_index;
             const unit_seat *seat = seats[seat_index].seat;
-            if (seat_name_id == 0 || seat_name_id == -1 || seat_name_id == seat->label) {
+            if (seat_name_id == _string_id_empty_string || seat_name_id == -1 || seat_name_id == seat->label) {
                 c_object_iterator<unit_datum> iterator;
                 bool found = false;
                 iterator.begin(_object_mask_unit, 0);
@@ -322,7 +322,7 @@ bool unit_scripting_vehicle_test_seat_list(long parent_unit_index, long seat_nam
 
 void unit_scripting_enter_vehicle(long unit_index, long parent_unit_index, long seat_name_id)
 {
-    if (unit_index == -1 || parent_unit_index == -1 || seat_name_id == 0)
+    if (unit_index == -1 || parent_unit_index == -1 || seat_name_id == _string_id_empty_string)
         return;
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, ~0UL);
     if (object_is_damage_locked(unit))

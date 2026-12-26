@@ -158,8 +158,8 @@ bool behavior_scarab_cure_isolation_perform(long actor_index, c_behavior_state *
     long target_prop_index = actor->target_prop_index;
     if (target_prop_index != -1) {
         prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, target_prop_index);
-        if (prop_ref->status >= 1 && prop_ref->status <= 2) {
-            actor->aim_type = 4;
+        if (prop_ref->status >= _prop_status_acknowledged && prop_ref->status <= _prop_status_becoming_orphaned) {
+            actor->aim_type = _aim_type_facing_fixed;
             actor->aim_direction.to_target();
         }
     }
@@ -253,7 +253,7 @@ short behavior_scarab_search_get_desire(long actor_index, const s_behavior_input
             if (second != 0) {
                 short *flags = &second->view.flags;
                 if (flags != 0) {
-                    if (first->status >= 3) {
+                    if (first->status >= _prop_status_orphan) {
                         if ((*flags & 16) == 0) {
                             result = 3;
                         }
@@ -272,7 +272,7 @@ namespace {
 static __forceinline bool actor_type_scarab_path_finished(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    return actor->path_status == 2;
+    return actor->path_status == _path_status_finished;
 }
 static __forceinline void actor_type_scarab_path_result_reset(long actor_index, bool reset_time)
 {
@@ -281,7 +281,7 @@ static __forceinline void actor_type_scarab_path_result_reset(long actor_index, 
     actor->path.ignorable_object_index = -1;
     actor->path.ignorable_object_flags.clear();
     if (reset_time) {
-        actor->path_error_stage = 0;
+        actor->path_error_stage = _path_error_stage_none;
         actor->path_error_num_thresholds = 0;
     }
 }
@@ -289,7 +289,7 @@ static __forceinline void actor_type_scarab_actor_path_clear(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor_type_scarab_path_result_reset(actor_index, true);
-    actor->path_status = 0;
+    actor->path_status = _path_status_undefined;
     actor->destination_orders.clear();
 }
 }
@@ -306,7 +306,7 @@ short scarab_target_lock_get_impulse(long actor_index, c_behavior_state *)
             if (prop != 0) {
                 prop_view *view = &prop->view;
                 result = -1;
-                if (view != 0 && view->prop_class >= 9)
+                if (view != 0 && view->prop_class >= _prop_class_potentially_dangerous_enemy)
                     actor->target_flags |= FLAG(_ai_target_disallow_target_change_bit);
             } else {
                 result = -1;
@@ -328,7 +328,7 @@ short behavior_scarab_search_next(long actor_index, c_behavior_state *data, c_be
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     c_search_state_data *search = (c_search_state_data *)data;
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
-    if (prop_ref->status >= 3) {
+    if (prop_ref->status >= _prop_status_orphan) {
         prop_view *view = prop_view_get(prop_ref);
         if (view && !(view->flags & FLAG(_actor_view_abandoned_search_bit))) {
             if (search->start_time + search->search_desired_time < TLS_GAME_TIME_GLOBALS->time) {
@@ -378,9 +378,9 @@ bool behavior_scarab_search_pause_activate(long actor_index, c_behavior_state *d
     path_actor->path.valid = 0;
     path_actor->path.ignorable_object_index = -1;
     path_actor->path.ignorable_object_flags.clear();
-    path_actor->path_error_stage = 0;
+    path_actor->path_error_stage = _path_error_stage_none;
     path_actor->path_error_num_thresholds = 0;
-    path_actor->path_status = 0;
+    path_actor->path_status = _path_status_undefined;
     path_actor->destination_orders.clear();
     return true;
 }
@@ -411,7 +411,7 @@ void behavior_scarab_search_pause_control(long actor_index, c_behavior_state *da
     if (!(facing <= 0.8660254f))
         actor->stationary_crouch = pause->crouch;
     else {
-        actor->aim_type = 4;
+        actor->aim_type = _aim_type_facing_fixed;
         actor->aim_direction.to_target();
     }
 }
@@ -460,7 +460,7 @@ static __forceinline void actor_type_scarab_pursuit_calculate(
                 if (sector.valid())
                 {
                     s_cluster_reference cluster = scenario_cluster_reference_from_point(sector.m_bsp_index, &point);
-                    view->location.type = 1;
+                    view->location.type = _pursuit_location_position;
                     actor_type_scarab_pursuit_set_point(&view->location.position, &point, -1, sector.m_bsp_index);
                     view->location.sector_ref = sector;
                     view->location.static_cluster_ref = cluster;
@@ -523,7 +523,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *data)
         max_distance = scarab->fighting_max_radius;
     }
     distance = prop_ref->distance;
-    if (distance < min_distance && prop_ref->line_of_sight >= 1) {
+    if (distance < min_distance && prop_ref->line_of_sight >= _ai_line_of_sight_occluded) {
         if (fight->retreating != 0) {
             close_to_target = true;
         } else {
@@ -558,7 +558,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *data)
                 }
             }
         }
-    } else if (distance < max_distance && prop_ref->line_of_sight >= 1) {
+    } else if (distance < max_distance && prop_ref->line_of_sight >= _ai_line_of_sight_occluded) {
         fight->retreating = 0;
         actor_type_scarab_actor_path_clear(actor_index);
         select_firing_position = true;
@@ -584,7 +584,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *data)
         if (close_to_target) {
             firing_position_evaluation_context context;
             memset(&context, 0, sizeof(context));
-            context.evaluation_mode = 0;
+            context.evaluation_mode = _firing_point_evaluation_mode_fight;
             context.manual_combat_range_min = min_distance;
             context.manual_combat_range_max = max_distance;
             context.manual_firing_range_max = max_distance;
@@ -601,20 +601,20 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *data)
         if (actor_type_scarab_path_finished(actor_index))
             select_firing_position = true;
     }
-    actor->look_type = 2;
+    actor->look_type = _look_type_default;
     actor->look_direction.to_target();
-    actor->aim_type = 4;
+    actor->aim_type = _aim_type_facing_fixed;
     actor->aim_direction.to_target();
     if (distance >= min_distance) {
         actor->shoot_at_target = 1;
-        if (prop_ref->line_of_sight < 1) {
+        if (prop_ref->line_of_sight < _ai_line_of_sight_occluded) {
             prop_view *view = prop_view_get(prop_ref);
             if (TLS_GAME_TIME_GLOBALS->time - view->last_visible_time < game_seconds_to_ticks_round(7.0f)) {
                 real_point3d point;
                 ai_point_get_position(&view->last_visible_position, &point);
-                actor->aim_type = 4;
+                actor->aim_type = _aim_type_facing_fixed;
                 actor->aim_direction.to_point(&point);
-                actor->look_type = 2;
+                actor->look_type = _look_type_default;
                 actor->look_direction.to_point(&point);
                 actor->disregard_visibility = 1;
                 actor->move_target_type = 2;
@@ -625,7 +625,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *data)
                 fight->finished = 1;
         }
     } else {
-        if (select_firing_position && prop_ref->line_of_sight < 1)
+        if (select_firing_position && prop_ref->line_of_sight < _ai_line_of_sight_occluded)
             fight->finished = 1;
     }
     return true;

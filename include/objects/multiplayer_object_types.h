@@ -31,36 +31,6 @@ enum e_multiplayer_object_remapping_policy
     _object_remapping_only_replace,
     k_number_of_multiplayer_object_remapping_policies
 };
-enum e_teleporter_channel
-{
-    _channel_alpha = 0,
-    _channel_bravo,
-    _channel_charlie,
-    _channel_delta,
-    _channel_echo,
-    _channel_foxtrot,
-    _channel_golf,
-    _channel_hotel,
-    _channel_india,
-    _channel_juliet,
-    _channel_kilo,
-    _channel_lima,
-    _channel_mike,
-    _channel_november,
-    _channel_oscar,
-    _channel_papa,
-    _channel_quebec,
-    _channel_romeo,
-    _channel_sierra,
-    _channel_tango,
-    _channel_uniform,
-    _channel_victor,
-    _channel_whiskey,
-    _channel_xray,
-    _channel_yankee,
-    _channel_zulu,
-    k_teleporter_channel_count
-};
 enum e_game_engine_symmetric_placement
 {
     _game_engine_disregard_symmetry_for_placement = 0,

@@ -1,6 +1,7 @@
 // networkinglibxbox/life_cycle_handler_in_game.obj: from the records 0x3e1210 0x3e1918 0x3e1b80 0x3e1c30 0x3e1d90 0x3e1ed8 0x3e2898
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "game/game_simulation_types.h"
 #include "simulation/simulation_queue_global_events.h"
 #include "cseries/crt_xdk.h"
 #include "interface/user_interface_session.h"
@@ -48,8 +49,8 @@ enum e_controller_index;
 #include "saved_games/saved_film_globals.h"
 #include "networking/session/network_session_peer_properties_status_flags_types.h"
 #include "networking/session/session_game_start_error_types.h"
+#include "simulation/simulation_world_types.h"
 #if !defined(_XBOX) || defined(__clang__)
-#include "game/game_simulation_types.h"
 extern "C" void port_write_error(const char *text);
 #endif
 class c_network_session_parameters;
@@ -93,7 +94,7 @@ static __forceinline bool life_cycle_in_game_in_squad_session(c_network_session 
     bool result = false;
     if (g_network_life_cycle_globals.initialized) {
         c_network_session *current = g_network_life_cycle_globals.manager.m_active_squad_session;
-        if (current->current_local_state() != 0) {
+        if (current->current_local_state() != _network_session_state_none) {
             *session = current;
             result = true;
         }
@@ -156,12 +157,12 @@ void c_life_cycle_state_handler_in_game::update()
                 bool coop = game_is_playback();
                 float elapsed;
                 if ((!coop && life_cycle_in_game_game_finished()) ||
-                    (!coop && tls_game_globals()->options.game_mode == 1 && tls_game_globals()->game_finished != 0) ||
+                    (!coop && tls_game_globals()->options.game_mode == _game_mode_campaign && tls_game_globals()->game_finished != 0) ||
                     (saved_film_manager_film_is_ended(&elapsed) && elapsed >= 4.0f)) {
                     params->m_parameters.session_mode.set(_network_session_mode_end_game);
                     handled = true;
                 }
-                else if (!game_is_playback() && tls_game_globals()->options.game_mode == 1) {
+                else if (!game_is_playback() && tls_game_globals()->options.game_mode == _game_mode_campaign) {
                     bool timeout = false;
                     if (m_time_of_handled_campaign_quit == 0 || life_cycle_in_game_network_time_since(m_time_of_handled_campaign_quit) > 2000)
                         timeout = true;
@@ -175,7 +176,7 @@ void c_life_cycle_state_handler_in_game::update()
                                 simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_save_and_quit);
                             else
                                 main_globals.save_map_and_exit = 1;
-                            network_session_parameter_matchmaking_messaging_set(&params->m_parameters.matchmaking_messaging, 4);
+                            network_session_parameter_matchmaking_messaging_set(&params->m_parameters.matchmaking_messaging, _network_session_parameter_matchmaking_messaging_campaign_quit_error);
                             m_time_of_handled_campaign_quit = life_cycle_in_game_network_time_get();
                             handled = true;
                         }
@@ -254,7 +255,7 @@ void c_life_cycle_state_handler_in_game::update()
             params->m_parameters.game_start_status.set(&status);
     }
     if (host_end) {
-        if (game_in_progress() && tls_game_globals()->options.game_mode == 1)
+        if (game_in_progress() && tls_game_globals()->options.game_mode == _game_mode_campaign)
             main_globals.save_map_and_exit = 1;
         if (!session->is_host())
             session->disband_and_reestablish_as_host(false);
@@ -308,7 +309,7 @@ extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_net
     if (session->is_host()) {
         if (elapsed > g_network_configuration.simulation_aborted_host_delay_ms) result = false;
     } else {
-        bool established = (unsigned long)session->current_local_state() >= 4 && (unsigned long)session->current_local_state() < 10;
+        bool established = (unsigned long)session->current_local_state() >= _network_session_state_peer_established && (unsigned long)session->current_local_state() < _network_session_state_election;
         if (established && elapsed > g_network_configuration.simulation_aborted_peer_delay_ms) result = false;
     }
     return result;
@@ -329,7 +330,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_in_game::update_fo
         default: {
 #if !defined(_XBOX) || defined(__clang__)
             const game_options *options = life_cycle_in_game_options_try_get();
-            if (options && options->game_mode == 1 && !options->game_playback &&
+            if (options && options->game_mode == _game_mode_campaign && !options->game_playback &&
                 (options->game_simulation == _game_simulation_synchronous_client ||
                     options->game_simulation == _game_simulation_synchronous_server)) {
                 const auto &parameter = session->get_session_parameters()->m_parameters.request_campaign_quit;
@@ -381,7 +382,7 @@ unsigned __int64 c_life_cycle_state_handler_in_game::end_load_map(c_network_sess
         const game_options *options = life_cycle_in_game_options_try_get();
         if (map && options && options->campaign_id == map->campaign_id && options->map_id == map->map_id) {
             result = life_cycle_in_game_options_get()->game_instance;
-            bool special = options->game_simulation == 4 || options->game_simulation == 5;
+            bool special = options->game_simulation == _game_simulation_distributed_client || options->game_simulation == _game_simulation_distributed_server;
             if (options->game_playback)
                 special = false;
             session->set_close_session_for_matchmaking(special);
@@ -409,7 +410,7 @@ void c_life_cycle_state_handler_in_game::enter(c_life_cycle_state_handler *from_
         if (g_network_life_cycle_globals.initialized) {
             c_network_session *current;
             current = g_network_life_cycle_globals.manager.m_active_squad_session;
-            if (current->current_local_state() != 0) {
+            if (current->current_local_state() != _network_session_state_none) {
                 squad = current;
                 valid = true;
             }
@@ -425,7 +426,7 @@ void c_life_cycle_state_handler_in_game::enter(c_life_cycle_state_handler *from_
             }
         }
     }
-    network_group_session_set_disable_host_election(0);
+    network_group_session_set_disable_host_election(_network_session_closed_not_closed);
     if (g_network_join_data.join_queue_mode != _network_join_open_to_join_squad)
         network_join_flush_join_queue();
     g_network_join_data.join_queue_mode = _network_join_open_to_join_squad;
@@ -570,13 +571,13 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
     }
     if (valid && game_mode) {
         if (*game_mode == 0)
-            network_group_session_set_disable_host_election(1);
+            network_group_session_set_disable_host_election(_network_session_closed_campaign);
         if (*game_mode == 4) {
             if (parameters->saved_film.get_allowed()) {
                 film = life_cycle_in_game_load_film_get(&parameters->saved_film);
                 if (host) {
                     if (!saved_film_manager_open_film_for_reading(film->controller_index, film->film_path)) valid = false;
-                    if (valid) network_group_session_set_disable_host_election(2);
+                    if (valid) network_group_session_set_disable_host_election(_network_session_closed_theater);
                 }
             } else valid = false;
         }
@@ -585,7 +586,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
         if (film) {
             short playback_type;
             if (host) playback_type = (1 != peer_count) + 1;
-            else playback_type = 3;
+            else playback_type = _game_playback_network_client;
             if (parameters->saved_film_game_options.get_allowed()) {
                 const s_network_session_parameter_saved_film_game_options *saved
                     = life_cycle_in_game_load_film_options_get(&parameters->saved_film_game_options);
@@ -602,9 +603,9 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
         } else {
             long protocol;
             switch (*simulation_protocol) {
-            case 0: protocol = 1; break;
-            case 1: protocol = host ? 3 : 2; break;
-            default: protocol = host ? 5 : 4; break;
+            case 0: protocol = _game_simulation_local; break;
+            case 1: protocol = host ? _game_simulation_synchronous_server : _game_simulation_synchronous_client; break;
+            default: protocol = host ? _game_simulation_distributed_server : _game_simulation_distributed_client; break;
             }
             game_options_new(&options);
             options.campaign_id = map->campaign_id;
@@ -613,14 +614,14 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
             options.scenario_path[sizeof(options.scenario_path) - 1] = 0;
             options.game_simulation = protocol;
             switch (session_class) {
-            case 0: options.game_network_type = 1; break;
-            case 1: options.game_network_type = 2; break;
-            case 2: options.game_network_type = 3; break;
+            case _network_session_class_offline: options.game_network_type = _game_network_type_offline; break;
+            case _network_session_class_system_link: options.game_network_type = _game_network_type_system_link; break;
+            case _network_session_class_xbox_live: options.game_network_type = _game_network_type_xbox_live; break;
             }
             options.game_instance = *game_instance;
             options.random_seed = *random_seed;
             if (*game_mode == 0) {
-                options.game_mode = 1;
+                options.game_mode = _game_mode_campaign;
                 short difficulty = (short)*campaign_difficulty;
                 short scoring = *metagame_scoring;
                 options.survival_mode_enabled = false;
@@ -633,7 +634,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
                 options.campaign_active_secondary_skulls = *secondary_skulls;
                 options.campaign_insertion_point = *insertion_point;
                 memcpy(&options.campaign_armaments, map->campaign_armaments, sizeof(options.campaign_armaments));
-                options.campaign_metagame_enabled = scoring != 0;
+                options.campaign_metagame_enabled = scoring != _metagame_off;
                 s_level_insertion_datum insertion;
                 if (levels_try_and_get_campaign_insertion(options.map_id, &insertion) && options.campaign_insertion_point >= 0 &&
                     options.campaign_insertion_point < insertion.insertion_point_count)
@@ -643,7 +644,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
                         options.initial_zone_set_index = (unsigned char)zone_set;
                 }
             } else {
-                options.game_mode = 2;
+                options.game_mode = _game_mode_multiplayer;
                 if (game_variant)
                     options.multiplayer_variant.copy_from_and_validate(game_variant);
                 if (map_variant) {
@@ -662,7 +663,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
             options.record_saved_film = saved_film_manager_should_record_film(&options);
 #if !defined(_XBOX) || defined(__clang__)
             // A predicted campaign's scripts run on its host only: Theater could not play the film back.
-            if (options.game_mode == 1 && protocol >= 4)
+            if (options.game_mode == _game_mode_campaign && protocol >= _game_simulation_distributed_client)
                 options.record_saved_film = false;
 #endif
             options.machines = *machines;

@@ -63,8 +63,8 @@ void c_slayer_engine::dispose_from_old_map() const
 void c_slayer_engine::emit_game_start_event(long player_index) const
 {
     s_game_engine_event_data event;
-    event.event_type = 2;
-    event.event = 0;
+    event.event_type = _game_engine_event_type_slayer;
+    event.event = _game_engine_slayer_event_game_start;
     event.event_identifier = -1;
     event.event_quantity = 0;
     event.audience_player_index = player_index;

@@ -28,6 +28,17 @@ enum e_destination_flags
     k_destination_flags = 7
 };
 
+// values of c_destination_orders::m_destination_type
+enum
+{
+    _destination_none = 0,
+    _destination_raw_location,
+    _destination_raw_airborne_location,
+    _destination_firing_position,
+    _destination_prop,
+    NUMBER_OF_DESTINATION_TYPES
+};
+
 // 0x68-byte movement orders (actor_datum + 0x6bc; March asserts `actor->control.path.destination_orders`).
 // Every method kept out
 // of line (all but test and set) lives in actor_moving.cpp. March's constructor builds `flags` (c_flags()).

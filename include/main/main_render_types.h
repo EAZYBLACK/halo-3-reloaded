@@ -18,9 +18,24 @@ typedef char main_render_pregame_frame_colors_size[(sizeof(pregame_frame_definit
 enum e_main_pregame_frame
 {
     _main_pregame_frame_none = 0,
-    _main_pregame_frame_normal = 1,
-    _main_pregame_frame_crash_uploading = 4,
-    _main_pregame_frame_crash_done = 5
+    _main_pregame_frame_normal,
+    _main_pregame_frame_loading_debug,
+    _main_pregame_frame_cache_loading,
+    _main_pregame_frame_crash_uploading,
+    _main_pregame_frame_crash_done,
+    _main_pregame_frame_upload,
+    _main_pregame_frame_out_of_sync,
+    _main_pregame_frame_loading_screen,
+    k_main_pregame_frame_count
+};
+
+// values of c_player_render_camera_iterator::m_window_arrangement
+enum
+{
+    _render_player_window_arrangement_single = 0,
+    _render_player_window_arrangement_multiple_vertical,
+    _render_player_window_arrangement_multiple_horizontal,
+    k_render_player_window_arrangement_count
 };
 
 // March main_render.cpp: render camera and PVS iteration interfaces.

@@ -10,10 +10,10 @@
 #include "game/game_types.h"
 #include "objects/object_types.h"
 #include "saved_games/saved_game_file_types.h"
+#include "saved_games/metadata_file_type.h"
 
 class c_bitstream;
 enum e_object_type;
-enum e_metadata_file_type;
 
 #include "game/map_variant_object_properties_types.h"
 

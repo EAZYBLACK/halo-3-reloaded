@@ -121,6 +121,8 @@
 #include "motor/mover_inline.h"
 #include "game/game_time_inline.h"
 #include "math/random_math_range.h"
+#include "ai/actor_firing_position.h"
+#include "ai/actor_types.h"
 
 // @compiler xdk6021
 // @flags /TP /O2 /Oc
@@ -186,17 +188,17 @@ bool c_destination_orders::ground_destination()
     bool result = true;
     switch (m_destination_type)
     {
-    case 0:
-    case 1:
+    case _destination_none:
+    case _destination_raw_location:
         result = true;
         break;
-    case 2:
+    case _destination_raw_airborne_location:
         result = false;
         break;
-    case 3:
+    case _destination_firing_position:
         result = !m_flags.test(_destination_air_bit) && !m_flags.test(_destination_perch_bit);
         break;
-    case 4:
+    case _destination_prop:
         result = true;
         break;
     default:
@@ -242,7 +244,7 @@ extern "C" void actor_get_destination(unsigned short actor_index, real_point3d *
 {
     actor_datum *player = datum_get<actor_datum>(actor_data, actor_index);
     bool attached = false;
-    if (player->path.valid && player->path_status == 1)
+    if (player->path.valid && player->path_status == _path_status_executing)
         attached = true;
     if (attached) {
         ::ai_point_get_position(&player->path.endpoint.m_point, position);
@@ -294,7 +296,7 @@ bool c_destination_orders::to_firing_position(firing_position_ref fp_ref)
     position_definition = firing_position_ref_get_definition(fp_ref);
     if (!((position_definition == 0))) {
         m_firing_position = fp_ref;
-        m_destination_type = 3;
+        m_destination_type = _destination_firing_position;
         position_flags = position_definition->flags;
         if (!(((position_flags & 32) == 0))) {
             m_flags.m_storage |= FLAG(_destination_perch_bit);
@@ -312,7 +314,7 @@ bool c_destination_orders::to_firing_position(firing_position_ref fp_ref)
 // @address 0x12e998 ?clear@c_destination_orders@@QAAXXZ
 void c_destination_orders::clear()
 {
-    m_destination_type = 0;
+    m_destination_type = _destination_none;
     m_flags.m_storage = 0;
     memset(&m_raw, 0, sizeof(m_raw));
     memset(&m_firing_position, 0, sizeof(m_firing_position));
@@ -407,7 +409,7 @@ bool c_destination_orders::to_prop(long prop_ref_index)
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
     prop_state *state = prop_state_get_inline(prop_ref);
     clear();
-    m_destination_type = 4;
+    m_destination_type = _destination_prop;
     this->m_prop.prop_index = prop_ref_index;
     m_ignore_target_object_index = state->vehicle_index != -1 ? state->vehicle_index : prop_ref->object_index;
     return true;
@@ -426,7 +428,7 @@ bool c_destination_orders::to_point(c_ai_point3d *point, c_sector_ref *sector_re
     bool result = false;
     clear();
     if (sector_ref->valid()) {
-        m_destination_type = 1;
+        m_destination_type = _destination_raw_location;
         m_raw.point = *point;
         m_raw.sector_ref = *sector_ref;
         result = true;
@@ -438,7 +440,7 @@ bool c_destination_orders::to_point(c_ai_point3d *point, c_sector_ref *sector_re
 bool c_destination_orders::to_air_point(c_ai_point3d *point)
 {
     clear();
-    m_destination_type = 2;
+    m_destination_type = _destination_raw_airborne_location;
     m_raw.point = *point;
     m_raw.sector_ref.clear();
     return true;
@@ -495,7 +497,7 @@ __forceinline unsigned char actor_moving_path_executing(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     bool executing = false;
-    if (actor->path.valid != 0 && actor->path_status == 1)
+    if (actor->path.valid != 0 && actor->path_status == _path_status_executing)
         executing = true;
     return executing;
 }
@@ -660,8 +662,8 @@ bool actor_test_movement_type(long actor_index, long movement_type)
     if (unit_index != -1)
     {
         unit = (*object_header_get(unit_index)).datum;
-        animation_available = ((const c_animation_manager *)(object_header_block_get(unit, &unit->animation)))->find_goal(movement_type, 226, 226, 12, 0);
-        if (animation_available && movement_type == 51)
+        animation_available = ((const c_animation_manager *)(object_header_block_get(unit, &unit->animation)))->find_goal(movement_type, _string_id_global__current, _string_id_global__current, _string_id_global__idle, 0);
+        if (animation_available && movement_type == _actor_movement_type_berserk)
         {
             charge_properties = character_definition_charge_multi_properties_get(actor_index);
             if (charge_properties && (charge_properties->flags & 4) != 0)
@@ -700,7 +702,7 @@ static __forceinline bool actor_moving_step_vector_path_executing(long actor_ind
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     bool executing = false;
-    if (actor->path.valid != 0 && actor->path_status == 1)
+    if (actor->path.valid != 0 && actor->path_status == _path_status_executing)
         executing = true;
     return executing;
 }
@@ -932,7 +934,7 @@ extern "C" bool behavior_cover_navigate_to_cover_point(long actor_index,long new
  prop_state *p=prop_state_get(datum_get<prop_ref_datum>(prop_ref_data, a->target_prop_index));
  a->flags &= ~FLAG(_actor_control_walk_path_bit);
  success=true;
- if (runtime_firing_position && (runtime_firing_position->line_of_sight==3 ||  runtime_firing_position->two_sided_obstruction)) {
+ if (runtime_firing_position && (runtime_firing_position->line_of_sight==_ai_line_of_sight_to_cover ||  runtime_firing_position->two_sided_obstruction)) {
    vector_from_points3d(&runtime_firing_position->world_position,&p->body_position,&state_data->alignment);
    if (normalize3d(&state_data->alignment)>k_real_constant_pool_zero[0]) state_data->flags |= FLAG(_cover_flags_alignment_valid_bit);
  } else if (a->path.step_count>0) {
@@ -1070,16 +1072,16 @@ bool c_destination_orders::equals(long actor_index, c_destination_orders *orders
     if (result)
     switch (m_destination_type)
     {
-    case 0:
+    case _destination_none:
         result = false;
         break;
-    case 1:
+    case _destination_raw_location:
         if (sector_references_differ(&m_raw.sector_ref, &orders->m_raw.sector_ref))
         {
             result = false;
             break;
         }
-    case 2:
+    case _destination_raw_airborne_location:
     {
         float dist = ::ai_distance_squared3d(&m_raw.point, &orders->m_raw.point);
         if (dist > 0.010000001f)
@@ -1089,10 +1091,10 @@ bool c_destination_orders::equals(long actor_index, c_destination_orders *orders
         }
         break;
     }
-    case 3:
+    case _destination_firing_position:
         result = m_firing_position.value == orders->m_firing_position.value;
         break;
-    case 4:
+    case _destination_prop:
         if (m_prop.prop_index != orders->m_prop.prop_index)
         {
             result = false;
@@ -1243,14 +1245,14 @@ bool c_destination_orders::to_raw(long actor_index, c_path_destination *raw, e_p
     }
     switch (m_destination_type)
     {
-    case 1:
+    case _destination_raw_location:
         actor_moving_path_destination_set(raw, &m_raw.point, &m_raw.sector_ref, m_raw_path_destination_tolerance);
         break;
-    case 2:
+    case _destination_raw_airborne_location:
         path_mode = 1;
         actor_moving_path_destination_set(raw, &m_raw.point, &m_raw.sector_ref, 0.0f);
         break;
-    case 3:
+    case _destination_firing_position:
     {
         firing_position_definition *firing =
             (firing_position_definition *)firing_position_ref_get_definition(m_firing_position);
@@ -1285,7 +1287,7 @@ bool c_destination_orders::to_raw(long actor_index, c_path_destination *raw, e_p
             result = false;
         break;
     }
-    case 4:
+    case _destination_prop:
     {
         prop_ref_datum *ref = datum_get<prop_ref_datum>(prop_ref_data, m_prop.prop_index);
         prop_state *prop = (prop_state *)prop_state_get(ref);
@@ -1345,7 +1347,7 @@ void actor_path_input_new(long actor_index, path_input *__restrict input)
     float danger_cost;
     if (movement->jump_height < 7)
     {
-        if (actor->combat_status >= 3)
+        if (actor->combat_status >= _actor_combat_status_active)
             danger_cost = 1.0f;
         else
             danger_cost = actor_moving_path_input_cautious_cost;
@@ -1415,7 +1417,7 @@ extern "C" void actor_throttle_vehicle_speed(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     bool driving = false;
-    if (actor->vehicle_driver_type == 3 || actor->vehicle_driver_type == 5)
+    if (actor->vehicle_driver_type == _actor_vehicle_driver_nondirectional_ground || actor->vehicle_driver_type == _actor_vehicle_driver_directional_ground)
         driving = true;
     float distance_squared;
     real_vector3d direction;
@@ -1462,7 +1464,7 @@ extern "C" void actor_throttle_vehicle_speed(long actor_index)
                 }
                 break;
             case _task_follow_none:
-                if (actor->goal_status != 2)
+                if (actor->goal_status != _actor_goal_en_route)
                     actor->throttle_vehicle_desired = 0.6f;
                 break;
             }
@@ -1564,10 +1566,10 @@ bool actor_special_movement_new(long actor_index, special_movement *special)
     special->jump_infinite = false;
     special->jump_height_flags = 0;
     special->hint_type_flags = 0;
-    special->ignore_size = 0;
-    special->swipable_size = 0;
-    special->leapable_size_min = 0;
-    special->leapable_size_max = 0;
+    special->ignore_size = _rigid_body_size_default;
+    special->swipable_size = _rigid_body_size_default;
+    special->leapable_size_min = _rigid_body_size_default;
+    special->leapable_size_max = _rigid_body_size_default;
     if (!actor->driver || actor->unit_index == actor->root_vehicle_index)
     {
         if (movement != 0)
@@ -1617,7 +1619,7 @@ static __forceinline void actor_move_halt_orders_construct(c_destination_orders 
 bool actor_move_halt(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->vehicle_driver_type == 4 && (actor->flags & FLAG(_actor_control_moving_bit)))
+    if (actor->vehicle_driver_type == _actor_vehicle_driver_directional_flying && (actor->flags & FLAG(_actor_control_moving_bit)))
     {
         c_destination_orders orders;
         actor_move_halt_orders_construct(&orders);
@@ -1634,9 +1636,9 @@ bool actor_move_halt(long actor_index)
     actor->path.valid = false;
     actor->path.ignorable_object_index = -1;
     actor->path.ignorable_object_flags.clear();
-    actor->path_error_stage = 0;
+    actor->path_error_stage = _path_error_stage_none;
     actor->path_error_num_thresholds = 0;
-    actor->path_status = 0;
+    actor->path_status = _path_status_undefined;
     actor->destination_orders.clear();
     return true;
 }
@@ -1660,9 +1662,9 @@ void path_finish(long actor_index, bool allow_attach)
     bool finished = false;
     c_destination_orders *orders = &actor->destination_orders;
     actor->path.valid = true;
-    actor->path_status = 2;
+    actor->path_status = _path_status_finished;
     if (!actor->arrived &&
-        (orders->m_destination_type == 3 || ::firing_position_valid(actor_index, orders->m_firing_position, false)))
+        (orders->m_destination_type == _destination_firing_position || ::firing_position_valid(actor_index, orders->m_firing_position, false)))
     {
         float distance = sqrtf(ai_distance_squared3d(
             &((firing_position_definition *)firing_position_ref_get_definition(
@@ -1672,7 +1674,7 @@ void path_finish(long actor_index, bool allow_attach)
     }
     if (allow_attach && orders->m_destination_action.m_ai_action != _ai_action_none && orders->m_destination_action.execute(actor_index) == _ai_action_finished)
         finished = true;
-    if (finished && orders->m_destination_type == 3)
+    if (finished && orders->m_destination_type == _destination_firing_position)
     {
         const firing_position_ref *reference = &orders->m_firing_position;
         if (!(reference->source_index & 0x8000) || reference->value == FP_REF_CURRENT.value)
@@ -1686,7 +1688,7 @@ bool actor_test_destination(long actor_index)
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     bool result = false;
     bool moving = false;
-    if (actor->path.valid && actor->path_status == 1)
+    if (actor->path.valid && actor->path_status == _path_status_executing)
         moving = true;
     if (moving)
     {
@@ -1704,7 +1706,7 @@ static __forceinline bool actor_advance_path_executing(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     bool executing = false;
-    if (actor->path.valid && actor->path_status == 1)
+    if (actor->path.valid && actor->path_status == _path_status_executing)
         executing = true;
     return executing;
 }
@@ -1715,7 +1717,7 @@ void actor_destination_update(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->pathfinding_timeslice && !actor->path_refreshed_this_tick) {
-        if (actor_advance_path_executing(actor_index) || actor->path_status == 3)
+        if (actor_advance_path_executing(actor_index) || actor->path_status == _path_status_failed)
             actor_path_refresh(actor_index, false, NULL);
     }
     actor_test_destination(actor_index);
@@ -1724,7 +1726,7 @@ void actor_destination_update(long actor_index)
         if (actor->current_position_is_goal
             && ai_distance_squared3d(&actor->path.endpoint.m_point, &actor->position.body_position)
                 < (::actor_destination_tolerance(actor_index) * 3.0f) * (::actor_destination_tolerance(actor_index) * 3.0f))
-            actor->goal_status = 3;
+            actor->goal_status = _actor_goal_achieved;
     } else {
         actor->path.valid = false;
         actor->flags &= ~FLAG(_actor_control_moving_bit);
@@ -1786,7 +1788,7 @@ static __forceinline void actor_moving_action_setup_posture(c_ai_action *action,
 bool c_destination_orders::land(long actor_index)
 {
     bool result = false;
-    if (m_destination_type != 0)
+    if (m_destination_type != _destination_none)
     {
         m_destination_action.m_ai_action = _ai_action_none;
         c_path_destination destination;
@@ -1827,10 +1829,10 @@ void actor_movement_update_posing(long actor_index)
         }
         if (actor->first_command_script_index != -1)
             posing = false;
-        else if (actor->combat_status >= 6 ||
-            (actor->output_movement_type == 138 && unit_animation_weapon_raised(actor->unit_index) && !motor_animation_busy(actor->unit_index)))
+        else if (actor->combat_status >= _actor_combat_status_certain ||
+            (actor->output_movement_type == _actor_movement_type_combat && unit_animation_weapon_raised(actor->unit_index) && !motor_animation_busy(actor->unit_index)))
             posing = false;
-        else if (actor->output_movement_type == 136)
+        else if (actor->output_movement_type == _actor_movement_type_asleep)
             posing = false;
         else if (!in_pose && motor_animation_busy(actor->unit_index))
             posing = false;
@@ -1843,7 +1845,7 @@ void actor_movement_update_posing(long actor_index)
         else {
             bool moving = (flags & FLAG(_actor_control_moving_bit)) || (flags & FLAG(_actor_control_intend_to_move_bit));
             bool can_pose;
-            if (actor->combat_status <= 1)
+            if (actor->combat_status <= _actor_combat_status_idle)
                 can_pose = in_pose || !moving;
             else
                 can_pose = !moving;
@@ -1858,7 +1860,7 @@ void actor_movement_update_posing(long actor_index)
         if (posing && !in_pose) {
             if (--actor->pose_timer <= 0) {
                 float seconds = _real_random_range(TLS_RANDOM_SEED, NULL, NULL, 0, idle->min_pose_delay_time, idle->max_pose_delay_time);
-                ::actor_impulse_submit(actor_index, 99, 1, NULL);
+                ::actor_impulse_submit(actor_index, _string_id_global__posing, 1, NULL);
                 actor->pose_timer = game_seconds_to_ticks_round(seconds);
             }
         }
@@ -1894,15 +1896,15 @@ extern "C" void actor_player_update_combat_movement(long actor_index)
     bool enemy_team = true;
     actor_datum *actor = (actor_datum *)(actor_data->data + actor_offset);
     long team = actor->team_index;
-    if (game_mode == 2)
+    if (game_mode == _game_mode_multiplayer)
     {
         enemy_team = game_engine_team_is_enemy((e_game_team)team, _campaign_team_player);
     }
-    else if (team == 1)
+    else if (team == _campaign_team_player)
     {
         enemy_team = false;
     }
-    else if (team != -1 && game_mode == 1 && (unsigned int)team <= 15)
+    else if (team != -1 && game_mode == _game_mode_campaign && (unsigned int)team <= 15)
     {
         int bit = (team << 4) + 1;
         enemy_team = (tls_game_allegiance_globals()->friendly_bitvector[bit >> 5] & (1 << (bit & 31))) == 0;
@@ -1911,7 +1913,7 @@ extern "C" void actor_player_update_combat_movement(long actor_index)
         actor->disallow_combat_crouch == 0 && actor->berserk == 0 && actor->first_command_script_index == -1)
     {
         bool player_visible = false;
-                            if (actor->combat_status > 5)
+                            if (actor->combat_status > _actor_combat_status_definite)
                             {
                                 moving_prop_ref_iterator iterator;
                                 moving_prop_ref_iterator_new(&iterator, actor_index);
@@ -1943,7 +1945,7 @@ extern "C" void actor_player_update_combat_movement(long actor_index)
                                     actor_camera_data camera;
                                     unit_get_camera_position(target_object, &camera.position);
                                     if (actor_perception_aiming_vector_test_blockage(&camera.position, &reset,
-                                            &actor->position.body_position, actor->unit_index, &zero, 0) < 1)
+                                            &actor->position.body_position, actor->unit_index, &zero, 0) < _actor_aiming_occluded)
                                         continue;
                                     player_visible = true;
                                     actor->crouch_blocking_player_line_of_fire = 1;
@@ -1980,7 +1982,7 @@ void actor_move_update(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     short iteration = 0;
-    long result = 2;
+    long result = _movement_failed;
     actor_look_affect_movement(actor_index);
     actor->flags = (actor->flags & ~(FLAG(_actor_control_free_facing_vector_bit) | FLAG(_actor_control_face_exactly_bit))) | (_rotl(1, 9) & 0x600);
     actor->desired_facing_vector = actor->facing_vector;
@@ -2016,7 +2018,7 @@ void actor_move_update(long actor_index)
             object_datum *weapon = (object_datum *)(datum_get<s_object_header>(object_header_data, weapon_index)->object);
             character_weapon_properties *properties = character_weapon_properties_get(
                 datum_get<actor_datum>(actor_data, actor_index)->character_index, weapon->definition_index);
-            if (properties != 0 && (properties->flags & FLAG(_character_weapon_burst_inhibits_movement_bit)) != 0 && actor->fire_state == 2)
+            if (properties != 0 && (properties->flags & FLAG(_character_weapon_burst_inhibits_movement_bit)) != 0 && actor->fire_state == _actor_fire_state_bursting)
                 actor->flags &= ~FLAG(_actor_control_moving_bit);
         }
     }
@@ -2038,23 +2040,23 @@ void actor_move_update(long actor_index)
     {
         switch (actor->vehicle_driver_type)
         {
-        case 5:
+        case _actor_vehicle_driver_directional_ground:
             result = actor_move_calculate_directional_ground_movement(
                 actor_index, actor->root_vehicle_index, &actor->moving_towards_vector, &actor->desired_facing_vector, &actor->output_throttle, iteration);
             break;
-        case 4:
+        case _actor_vehicle_driver_directional_flying:
             result = actor_move_calculate_directional_flying_movement(
                 actor_index, actor->root_vehicle_index, &actor->moving_towards_vector, &actor->desired_facing_vector, &actor->output_throttle, iteration);
             break;
-        case 2:
+        case _actor_vehicle_driver_nondirectional_flying:
             result = actor_move_calculate_nondirectional_flying_movement(
                 actor_index, actor->root_vehicle_index, &actor->moving_towards_vector, &actor->desired_facing_vector, &actor->output_throttle, iteration);
             break;
-        case 3:
+        case _actor_vehicle_driver_nondirectional_ground:
             result = actor_move_calculate_nondirectional_ground_movement(
                 actor_index, actor->root_vehicle_index, &actor->moving_towards_vector, &actor->desired_facing_vector, &actor->output_throttle, iteration);
             break;
-        case 0:
+        case _actor_vehicle_driver_none:
         {
             long unit_index = actor->unit_index;
             if (actor->flying != 0)
@@ -2064,7 +2066,7 @@ void actor_move_update(long actor_index)
             {
                 unit_datum *unit = (unit_datum *)(datum_get<s_object_header>(object_header_data, unit_index)->object);
                 signed char object_type = unit->object.object_type;
-                if (object_type == 0)
+                if (object_type == _object_type_biped)
                 {
                     long motor_mode = *(long *)((char *)unit + unit->unit.motor_state_offset);
                     switch (motor_mode)
@@ -2083,23 +2085,23 @@ void actor_move_update(long actor_index)
                         break;
                     }
                 }
-                else if (object_type == 12)
+                else if (object_type == _object_type_giant)
                     result = actor_move_calculate_giant_scarab_movement(
                         actor_index, unit_index, &actor->moving_towards_vector, &actor->desired_facing_vector, &actor->output_throttle, iteration);
             }
             break;
         }
-        case 1:
+        case _actor_vehicle_driver_unknown:
         default:
             actor->flags &= ~FLAG(_actor_control_moving_bit);
-            result = 2;
+            result = _movement_failed;
             break;
         }
         iteration++;
-    } while (actor->override_movement_direction == 0 && result == 1 && actor_advance_path(actor_index));
-    if (result == 1)
+    } while (actor->override_movement_direction == 0 && result == _movement_complete && actor_advance_path(actor_index));
+    if (result == _movement_complete)
         actor->flags &= ~FLAG(_actor_control_moving_bit);
-    if ((actor->flags & FLAG(_actor_control_moving_bit)) != 0 && result != 2)
+    if ((actor->flags & FLAG(_actor_control_moving_bit)) != 0 && result != _movement_failed)
     {
         real_vector3d delta;
         if (magnitude_squared3d(vector_from_points3d(&actor->position.body_position, &actor->stuck_point, &delta)) < 0.0009f)
@@ -2114,14 +2116,14 @@ void actor_move_update(long actor_index)
             bool executing = false;
             actor->flags |= FLAG(_actor_control_stuck_bit);
             actor_datum *path_actor = datum_get<actor_datum>(actor_data, actor_index);
-            if (path_actor->path.valid != 0 && path_actor->path_status == 1)
+            if (path_actor->path.valid != 0 && path_actor->path_status == _path_status_executing)
                 executing = true;
             if (executing)
             {
                 short path_timer = (short)(actor->path_error_stage + 1);
                 actor->path_error_stage = path_timer;
                 if (path_timer > 32)
-                    actor->path_error_stage = 0;
+                    actor->path_error_stage = _path_error_stage_none;
                 actor->stuck_ticks = 0;
             }
         }
@@ -2132,7 +2134,7 @@ void actor_move_update(long actor_index)
         actor->stuck_point = actor->position.body_position;
         actor->stuck_ticks = 0;
     }
-    if ((actor->flags & FLAG(_actor_control_moving_bit)) != 0 || result != 0)
+    if ((actor->flags & FLAG(_actor_control_moving_bit)) != 0 || result != _movement_ongoing)
         actor->flags &= ~FLAG(_actor_control_intend_to_move_bit);
     if ((actor->flags & FLAG(_actor_control_moving_bit)) != 0)
         actor->flags &= ~FLAG(_actor_control_free_facing_vector_bit);
@@ -2152,11 +2154,11 @@ void actor_move_update(long actor_index)
 static long actor_select_combat_movement_type(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    long movement = 138;
+    long movement = _actor_movement_type_combat;
     if (actor->protecting > 0)
-        movement = 140;
+        movement = _actor_movement_type_protected;
     else if (actor->armored)
-        movement = 139;
+        movement = _actor_movement_type_armored;
     return movement;
 }
 
@@ -2170,31 +2172,31 @@ long actor_get_movement_type(long actor_index)
         movement = stored_movement_type;
     else
     {
-        movement = 138;
+        movement = _actor_movement_type_combat;
         if (actor->flaming)
-            movement = 71;
+            movement = _actor_movement_type_flaming;
         else if (actor->panicked)
-            movement = 145;
+            movement = _actor_movement_type_panic;
         else
         {
-            if (actor->berserk && (actor->output_movement_type == 51 || actor_test_movement_type(actor_index, 51)))
-                movement = 51;
+            if (actor->berserk && (actor->output_movement_type == _actor_movement_type_berserk || actor_test_movement_type(actor_index, _actor_movement_type_berserk)))
+                movement = _actor_movement_type_berserk;
             else
             {
                 switch (actor->state_mode)
                 {
-                case 1:
-                case 3:
+                case _actor_mode_asleep:
+                case _actor_mode_alert:
                     if (actor->stowed)
                     {
-                        movement = 137;
+                        movement = _actor_movement_type_alert;
                         break;
                     }
-                case 4:
+                case _actor_mode_combat:
                     movement = actor_select_combat_movement_type(actor_index);
                     break;
-                case 5:
-                    movement = 145;
+                case _actor_mode_retreat:
+                    movement = _actor_movement_type_panic;
                     break;
                 default:
                     break;
@@ -2202,13 +2204,13 @@ long actor_get_movement_type(long actor_index)
             }
         }
     }
-    if (movement == 136)
+    if (movement == _actor_movement_type_asleep)
         actor->not_sleeping_ticks = 0;
-    else if (movement != 145)
+    else if (movement != _actor_movement_type_panic)
         return movement;
     else if ((actor->flags & FLAG(_actor_control_moving_bit)) == 0 &&
-        (game_globals->options.game_mode != 1 || (actor->team_index != 1 && game_team_is_enemy((e_game_team)actor->team_index, _campaign_team_player))))
-        movement = 138;
+        (game_globals->options.game_mode != _game_mode_campaign || (actor->team_index != _campaign_team_player && game_team_is_enemy((e_game_team)actor->team_index, _campaign_team_player))))
+        movement = _actor_movement_type_combat;
     return movement;
 }
 
@@ -2262,7 +2264,7 @@ bool steering_control2d(long actor_index, long unit_index, const real_vector3d *
 static __forceinline void actor_moving_direction_set_vector(c_ai_direction *direction, const real_vector3d *vector)
 {
     memset(direction, 0, sizeof(*direction));
-    direction->direction_type = 5;
+    direction->direction_type = _ai_direction_vector;
     memcpy(&direction->m_ai_point.m_point, vector, sizeof(direction->m_ai_point.m_point));
 }
 
@@ -2280,7 +2282,7 @@ static __forceinline void actor_moving_action_setup_corner(c_ai_action *action, 
 bool c_destination_orders::corner(long actor_index, const c_ai_point3d *anchor_point, real_vector3d *anchor_alignment, short corner_type, bool open)
 {
     bool result = false;
-    if (m_destination_type != 0)
+    if (m_destination_type != _destination_none)
     {
         m_destination_action.m_ai_action = _ai_action_none;
         c_path_destination destination;
@@ -2305,7 +2307,7 @@ bool c_destination_orders::corner(long actor_index, const c_ai_point3d *anchor_p
 bool c_destination_orders::posture(long actor_index, const c_ai_point3d *anchor_point, real_vector3d *anchor_alignment, long posture_name)
 {
     bool result = false;
-    if (m_destination_type != 0)
+    if (m_destination_type != _destination_none)
     {
         m_destination_action.m_ai_action = _ai_action_none;
         c_path_destination destination;
@@ -2321,7 +2323,7 @@ bool c_destination_orders::posture(long actor_index, const c_ai_point3d *anchor_
             {
                 c_ai_direction direction;
                 memset(&direction, 0, sizeof(direction));
-                direction.direction_type = 5;
+                direction.direction_type = _ai_direction_vector;
                 memcpy(&direction.m_ai_point.m_point, anchor_alignment, sizeof(direction.m_ai_point.m_point));
                 actor_moving_action_setup_posture(&m_destination_action, anchor_point, &direction, posture_name);
                 m_flags.set(_destination_action_valid_bit, true);
@@ -2344,23 +2346,23 @@ bool actor_move(long actor_index, c_destination_orders *orders, path_state *cach
         reset->path.valid = false;
         reset->path.ignorable_object_index = -1;
         reset->path.ignorable_object_flags.clear();
-        reset->path_error_stage = 0;
+        reset->path_error_stage = _path_error_stage_none;
         reset->path_error_num_thresholds = 0;
-        reset->path_status = 0;
+        reset->path_status = _path_status_undefined;
         reset->destination_orders.clear();
         if (cached_path_state)
         {
             actor->path_error_info = cached_path_state->error_info;
         }
         if (actor->flying)
-            actor->flying_turn_movement_mode = 0;
+            actor->flying_turn_movement_mode = _movement_mode_none;
         long motor_program = mover_get_motor_program(actor->unit_index);
-        if ((motor_program == 4 || motor_program == 5) && orders->ground_destination())
+        if ((motor_program == _motor_program_biped_flying || motor_program == _motor_program_biped_perch) && orders->ground_destination())
             orders->land(actor_index);
         memcpy(&actor->destination_orders, orders, sizeof(actor->destination_orders));
         changed = true;
     }
-    else if (actor->path_error_stage > 0)
+    else if (actor->path_error_stage > _path_error_stage_none)
     {
         cached_path_state = 0;
     }
@@ -2546,7 +2548,7 @@ float actor_moving_vehicle_desired_speed(long actor_index, long unit_index, cons
         if (!(alignment > 0.0f))
             alignment = 0.0f;
         direction_attenuation = (1.0f - direction_factor) * alignment + direction_factor;
-        if (object->object_type == 1)
+        if (object->object_type == _object_type_vehicle)
         {
             velocity = object->translational_velocity.xy;
             normalize2d(&velocity);
@@ -2720,7 +2722,7 @@ static __forceinline void actor_moving_path_result_reset(long actor_index, bool 
     actor->path.ignorable_object_flags.clear();
     if (reset_errors)
     {
-        actor->path_error_stage = 0;
+        actor->path_error_stage = _path_error_stage_none;
         actor->path_error_num_thresholds = 0;
     }
 }
@@ -2729,7 +2731,7 @@ static __forceinline void actor_moving_actor_path_clear(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor_moving_path_result_reset(actor_index, true);
-    actor->path_status = 0;
+    actor->path_status = _path_status_undefined;
     actor->destination_orders.clear();
 }
 
@@ -2758,13 +2760,13 @@ bool actor_path_refresh(long actor_index, bool new_destination, path_state *cach
     }
     else
     {
-        if ((unsigned short)datum_get<actor_datum>(actor_data, actor_index)->path_status == 2 &&
+        if ((unsigned short)datum_get<actor_datum>(actor_data, actor_index)->path_status == _path_status_finished &&
             actor_test_destination_internal(actor_index, actor_destination_tolerance(actor_index) * 3.0f))
         {
             path_finish(actor_index, false);
             result = true;
         }
-        else if (orders->m_destination_type == 0)
+        else if (orders->m_destination_type == _destination_none)
         {
             actor_moving_actor_path_clear(actor_index);
         }
@@ -2773,7 +2775,7 @@ bool actor_path_refresh(long actor_index, bool new_destination, path_state *cach
             path_refresh_scratch scratch;
             actor_penalty_cache_new(actor_index, &scratch.reserved);
             actor_moving_path_result_reset(actor_index, false);
-            actor->path_status = 0;
+            actor->path_status = _path_status_undefined;
             result = orders->to_raw(actor_index, &destination, &mode);
             if (result)
             {
@@ -2783,11 +2785,11 @@ bool actor_path_refresh(long actor_index, bool new_destination, path_state *cach
                 {
                     long second_ignore = -1;
                     firing_position_ref reference = FP_REF_NONE;
-                    if (orders->m_destination_type == 3)
+                    if (orders->m_destination_type == _destination_firing_position)
                     {
                         reference = orders->m_firing_position;
                     }
-                    else if (orders->m_destination_type == 4)
+                    else if (orders->m_destination_type == _destination_prop)
                     {
                         long object_index = datum_get<prop_ref_datum>(prop_ref_data, orders->m_prop.prop_index)->object_index;
                         long parent_index = NONE;
@@ -2820,7 +2822,7 @@ bool actor_path_refresh(long actor_index, bool new_destination, path_state *cach
                         actor_path_input_new(actor_index, &input);
                         if (orders->m_ignore_target_object_index != -1)
                             input.ignore_target_object_index = orders->m_ignore_target_object_index;
-                        if (actor->danger_zone.danger_type > 0 && actor->danger_zone.attached_to_us == 0)
+                        if (actor->danger_zone.danger_type > _actor_danger_zone_none && actor->danger_zone.attached_to_us == 0)
                         {
                             input.attractor_valid = true;
                             input.obstacle_avoid_attractor = true;
@@ -2845,7 +2847,7 @@ bool actor_path_refresh(long actor_index, bool new_destination, path_state *cach
                                 actor_check_player_in_front(actor_index, (path_state *)scratch_state);
                                 trivial = scratch_state->closest_distance == 0.0f;
                             }
-                            else if (actor->path.obstacle_on_goal != 0 && orders->m_destination_type == 3)
+                            else if (actor->path.obstacle_on_goal != 0 && orders->m_destination_type == _destination_firing_position)
                             {
                                 actor_discard_firing_position(actor_index, orders->m_firing_position, false);
                             }
@@ -2876,14 +2878,14 @@ bool actor_path_refresh(long actor_index, bool new_destination, path_state *cach
             }
             if (result)
             {
-                actor->path_status = 1;
+                actor->path_status = _path_status_executing;
                 actor->isolation_count = 0;
             }
             else
             {
                 actor_datum *failed = datum_get<actor_datum>(actor_data, actor_index);
                 failed->path.valid = false;
-                failed->path_status = 3;
+                failed->path_status = _path_status_failed;
                 failed->path_failure_count++;
             }
         }
@@ -2891,7 +2893,7 @@ bool actor_path_refresh(long actor_index, bool new_destination, path_state *cach
     if (new_destination)
     {
         bool set_flag = false;
-        if (result && !actor->berserk && actor_executing_layer(actor_index, 27) == -1)
+        if (result && !actor->berserk && actor_executing_layer(actor_index, _melee_charge_behavior) == -1)
         {
             character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
             if (movement != 0)
@@ -2911,7 +2913,7 @@ bool actor_path_refresh(long actor_index, bool new_destination, path_state *cach
     }
     switch (orders->m_destination_type)
     {
-    case 3:
+    case _destination_firing_position:
         if (new_destination)
         {
             const firing_position_ref *reference = &orders->m_firing_position;
@@ -2922,7 +2924,7 @@ bool actor_path_refresh(long actor_index, bool new_destination, path_state *cach
             }
         }
         break;
-    case 4:
+    case _destination_prop:
         if (result == 0 || trivial)
             actor_perception_unreachable(actor_index, orders->m_firing_position.value, result == 0, true);
         break;
@@ -3015,7 +3017,7 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
     bool small_jump = false;
     bool boosted = false;
     bool forced_boost = false;
-    short jump_level = 3;
+    short jump_level = _character_jump_crouch;
     real_point3d destination_position;
     float max_speed;
 
@@ -3129,7 +3131,7 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
         }
         if (!success)
         {
-            if (!forced_boost || (jump_level <= 4 && valid_jump_flags))
+            if (!forced_boost || (jump_level <= _character_jump_stand && valid_jump_flags))
             {
                 success = projectile_aim_ballistic(max_speed, actor_get_gravity_scale(actor_index), &actor->position.body_position, &destination_position,
                     &minimum_speed, 0, 0, true, &aim_vector, 0, 0, 0, &vertical_velocity, &horizontal_velocity);
@@ -3180,14 +3182,14 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
             if (success)
             {
                 long motor_program = mover_get_motor_program(actor->unit_index);
-                if (motor_program == 5)
+                if (motor_program == _motor_program_biped_perch)
                 {
                     csmemset(&motor_request, 0, sizeof(motor_request));
                     motor_request.type = _action_perch_jump;
                     motor_request.perch_jump.target_point = destination_position;
                     success = action_submit(actor->unit_index, &motor_request);
                 }
-                else if (actor->type == 24)
+                else if (actor->type == _actor_guardian)
                 {
                     csmemset(&guardian_request, 0, sizeof(guardian_request));
                     float gravity_scale = 1.0f;
@@ -3199,7 +3201,7 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
                     guardian_request.phase.time = gravity_scale;
                     success = action_submit(actor->unit_index, &guardian_request);
                 }
-                else if (hint && hint->type == 6 && !boosted)
+                else if (hint && hint->type == _hint_type_wall_jump && !boosted)
                 {
                     csmemset(&destination_request, 0, sizeof(destination_request));
                     real_vector3d normal = *global_up3d;
@@ -3238,7 +3240,7 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
                         actor->order_jump_alignment_vector = aim_vector.xy;
                     }
                 }
-                else if (!TEST_BIT(actor->flags, _actor_control_persistent_movement_override_valid_bit) && motor_program == 0)
+                else if (!TEST_BIT(actor->flags, _actor_control_persistent_movement_override_valid_bit) && motor_program == _motor_program_biped_ground)
                 {
                     real_vector3d direction;
                     vector_from_points3d(&actor->position.body_position, &destination_position, &direction);
@@ -3418,29 +3420,29 @@ bool actor_move_find_evasion_direction(long actor_index, real_vector3d *target_v
         {
         case 0:
             cross_product3d(up, alignment_vector, &direction);
-            animation = 54;
+            animation = _string_id_global__evade_left;
             component = 1;
             break;
         case 1:
             cross_product3d(alignment_vector, up, &direction);
-            animation = 55;
+            animation = _string_id_global__evade_right;
             component = 1;
             break;
         case 2:
             direction = *alignment_vector;
-            animation = 56;
+            animation = _string_id_global__evade_front;
             component = 0;
             break;
         case 3:
             scale_vector3d(alignment_vector, -1.0f, &direction);
-            animation = 57;
+            animation = _string_id_global__evade_back;
             component = 0;
             break;
         }
         float score = 1.0f - fabsf(target_vector->i * direction.i + (target_vector->j * direction.j + target_vector->k * direction.k))
             + 0.5f * _real_random_range(TLS_RANDOM_SEED, NULL, NULL, 0, 0.0f, 1.0f);
         float distance;
-        if (score > best_score && motor_animation_get_range(evading_actor->unit_index, 226, animation, component, true, &distance, 0, 0, 0))
+        if (score > best_score && motor_animation_get_range(evading_actor->unit_index, _string_id_global__current, animation, component, true, &distance, 0, 0, 0))
         {
             distance = fabsf(distance) + radius + 0.1f;
             bool blocked;
@@ -3514,7 +3516,7 @@ e_movement_result actor_move_calculate_climbing_movement(
                     movement_result = _movement_complete;
                     handled = true;
                 }
-                if (!handled && actor->destination_orders.m_destination_type == 3 && !actor->destination_orders.ground_destination() &&
+                if (!handled && actor->destination_orders.m_destination_type == _destination_firing_position && !actor->destination_orders.ground_destination() &&
                     !actor->flying && TEST_BIT(movement_properties->flags, _character_movement_has_flying_mode))
                 {
                     action_submit(actor->unit_index, _action_takeoff);

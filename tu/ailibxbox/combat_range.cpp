@@ -37,6 +37,7 @@
 #include "objects/object_header_access.h"
 #include "memory/datum_index.h"
 #include "units/unit_seat_flags.h"
+#include "ai/actor_firing_position.h"
 
 // @address 0x12d0c8 combat_range_get_actor_weapon_bounds
 // @address 0x12d8e0 ?add_actor@c_combat_range@@QAAXJ@Z
@@ -117,7 +118,7 @@ bool combat_range_get_actor_weapon_bounds(long actor_index, float *range_min, fl
     }
     if (best)
         result = actor_get_weapon_bounds(actor_index, best, range_min, range_max, firing_range_max);
-    if (!result && ::actor_get_standing(actor_index) == 3) {
+    if (!result && ::actor_get_standing(actor_index) == _actor_standing_leader) {
         if (range_min)
             *range_min = 3.0f;
         if (range_max)
@@ -170,7 +171,7 @@ __forceinline void c_combat_range::get_constraints(short standing, float *constr
 {
     float constraint_maximum = k_real_max;
     float constraint_minimum = 0.0f;
-    if (standing == 3 && m_leader_constraints_valid) {
+    if (standing == _actor_standing_leader && m_leader_constraints_valid) {
         constraint_minimum = m_leader_constraints_min;
         constraint_maximum = m_leader_constraints_max;
     } else if (m_constraints_valid) {
@@ -201,7 +202,7 @@ void c_combat_range::add_actor(long actor_index)
 {
     character_general_properties *properties = (character_general_properties *)character_definition_general_properties_get(
         ((actor_datum *)(combat_range_actor_data->data + (actor_index & 0xffff) * 0xa8c))->character_index);
-    if (::actor_get_standing(actor_index) == 3) {
+    if (::actor_get_standing(actor_index) == _actor_standing_leader) {
         m_leader_index = actor_index;
         return;
     }
@@ -244,10 +245,10 @@ bool c_combat_range::place_actor(long actor_index)
         float range_scale = 1.0f;
         if (m_follower_count > 0 && actor->root_vehicle_index == -1 && (!properties || !(properties->flags & FLAG(_character_general_leader_independent_bit)))) {
             switch (standing) {
-            case 0:
+            case _actor_standing_none:
                 break;
-            case 1:
-            case 2:
+            case _actor_standing_follower:
+            case _actor_standing_peer:
                 if (m_leader_index != -1) {
                     float weapon_range = k_combat_range_leader_distance;
                     if (properties && properties->combat_max_dist_from_leader > 0.0f)
@@ -266,7 +267,7 @@ bool c_combat_range::place_actor(long actor_index)
             default: {
                 float follower_minimum;
                 float follower_maximum;
-                get_constraints(1, &follower_minimum, &follower_maximum);
+                get_constraints(_actor_standing_follower, &follower_minimum, &follower_maximum);
                 minimum = m_max_leader_dist + MAX(m_follower_min_range, follower_minimum);
                 range_scale = k_leader_combat_range_scale[0];
                 ideal_scale = k_leader_ideal_fraction[0];
@@ -280,14 +281,14 @@ bool c_combat_range::place_actor(long actor_index)
         float weapon_minimum = m_weapon_range_min;
         minimum = MAX(leader_minimum, MAX(minimum, weapon_minimum));
         float maximum_range = range_scale * spread + minimum;
-        if (standing != 3 && minimum < weapon_minimum)
+        if (standing != _actor_standing_leader && minimum < weapon_minimum)
             minimum = weapon_minimum;
         float overflow = maximum_range - leader_maximum;
         if (overflow > 0.0f) {
             minimum -= overflow;
             maximum_range -= overflow;
         }
-        if (standing != 3 && minimum < weapon_minimum) {
+        if (standing != _actor_standing_leader && minimum < weapon_minimum) {
             float ratio = MAX(k_max_combat_range_scale, 1.0f - (weapon_minimum - minimum) / (maximum_range - minimum));
             minimum = (1.0f - ratio) * (maximum_range - minimum) + minimum;
             range_scale = ratio;
@@ -330,7 +331,7 @@ bool c_combat_range::set_constraints_from_task(short objective_index, short task
         float leader_minimum = 3.4028234663852886e+38f;
         float leader_maximum = 0.0f;
         if (m_leader_index != -1)
-            leader_ready = datum_get<actor_datum>(combat_range_actor_data, m_leader_index)->goal_status == 3;
+            leader_ready = datum_get<actor_datum>(combat_range_actor_data, m_leader_index)->goal_status == _actor_goal_achieved;
         for (short area_index = 0; area_index < task->areas.count; ++area_index) {
             s_area_reference *area = (s_area_reference *)task->areas.address + area_index;
             if (leader_ready && !(area->flags & 1))

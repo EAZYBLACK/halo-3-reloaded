@@ -160,10 +160,10 @@ bool biped_climb_update_turning(long biped_index, s_animation_control_data *anim
     c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
     biped_definition *definition = TAG_GET('bipd', biped_definition, unit->object.definition_index);
     unsigned char action = unit->biped.physics.m_mode;
-    if (action != 3)
+    if (action != c_character_physics_component::_mode_dead)
     {
         result = true;
-        if (action != 6 && action != 5)
+        if (action != c_character_physics_component::_mode_melee && action != c_character_physics_component::_mode_climbing)
         {
             real_vector3d axis_tmp;
             biped_climb_cross_product3d(&unit->object.up, &unit->unit.facing_vector, &axis_tmp);
@@ -231,7 +231,7 @@ e_motor_program biped_climb_move(long biped_index, c_motor_request *new_program_
     e_motor_program result = _motor_program_none;
     s_character_physics_move_output_datum output;
     motor_system_biped_move(biped_index, false, false, false, true, &output);
-    if (unit->biped.physics.m_mode == 1)
+    if (unit->biped.physics.m_mode == c_character_physics_component::_mode_ground)
     {
         if (biped_climb_ground_plane_k(unit) > 0.71f)
         {
@@ -336,7 +336,7 @@ extern "C" e_motor_result climbing_ping_task_submit(long biped_index, const c_mo
     real_matrix4x3 original_matrix;
     bool saved_orientation = false;
     biped_datum *unit = biped_climb_biped_get(biped_index);
-    if (request->m_ping.ping_type >= 3)
+    if (request->m_ping.ping_type >= _unit_ping_death_soft)
     {
         unit->biped.m_flags.set(_biped_request_immediate_ragdoll_bit, true);
         unit->biped.m_flags.set(_biped_request_immediate_dead_airborne_bit, true);
@@ -347,7 +347,7 @@ extern "C" e_motor_result climbing_ping_task_submit(long biped_index, const c_mo
         saved_orientation = true;
     }
     e_motor_result result = g_ping_task.submit(biped_index, request);
-    if (result == _motor_persistent && request->m_ping.ping_type >= 3 && saved_orientation)
+    if (result == _motor_persistent && request->m_ping.ping_type >= _unit_ping_death_soft && saved_orientation)
     {
         object_datum *object = &biped_climb_biped_get(biped_index)->object;
         const biped_definition *definition = TAG_GET('bipd', const biped_definition, object->definition_index);

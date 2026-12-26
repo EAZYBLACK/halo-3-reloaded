@@ -248,22 +248,22 @@ bool giant_build_locomotion_cycle(long giant_index, s_giant_locomotion_cycle *lo
 {
     unit_datum *giant = (unit_datum *)object_get_and_verify_type(giant_index, NONE);
     bool result = false;
-    long state = _string_id_global__move_front, right = 838, left = 837;
+    long state = _string_id_global__move_front, right = _string_id_global__move_front_turn_right_45, left = _string_id_global__move_front_turn_left_45;
     float movement = 0.0f, turning = 0.0f;
-    long primary = _string_id_global__turn_right_45, secondary = 838;
+    long primary = _string_id_global__turn_right_45, secondary = _string_id_global__move_front_turn_right_45;
     float forward_amount = MAX(fabsf(giant->unit.throttle.i), 0.0f);
     float side_amount = MAX(fabsf(giant->unit.throttle.j), 0.0f);
     if (forward_amount >= side_amount)
     {
         movement = forward_amount;
-        if (giant->unit.throttle.i >= 0.0f) { state = _string_id_global__move_front; right = 838; left = 837; }
-        else { state = _string_id_global__move_back; right = 840; left = 839; }
+        if (giant->unit.throttle.i >= 0.0f) { state = _string_id_global__move_front; right = _string_id_global__move_front_turn_right_45; left = _string_id_global__move_front_turn_left_45; }
+        else { state = _string_id_global__move_back; right = _string_id_global__move_back_turn_right_45; left = _string_id_global__move_back_turn_left_45; }
     }
     else
     {
         movement = side_amount;
-        if (giant->unit.throttle.j <= 0.0f) { state = _string_id_global__move_right; right = 844; left = 843; }
-        else { state = _string_id_global__move_left; right = 842; left = 841; }
+        if (giant->unit.throttle.j <= 0.0f) { state = _string_id_global__move_right; right = _string_id_global__move_right_turn_right_45; left = _string_id_global__move_right_turn_left_45; }
+        else { state = _string_id_global__move_left; right = _string_id_global__move_left_turn_right_45; left = _string_id_global__move_left_turn_left_45; }
     }
     real_vector2d forward = { giant->object.forward.i, giant->object.forward.j };
     real_vector2d aiming = { giant->unit.desired_facing_vector.i, giant->unit.desired_facing_vector.j };
@@ -301,7 +301,7 @@ bool giant_build_locomotion_cycle(long giant_index, s_giant_locomotion_cycle *lo
         locomotion_cycle->primary_blend = secondary;
         locomotion_cycle->animation_flags = (FLAG(_stop_current_animation) | FLAG(_disable_analog_blending) | FLAG(_disable_transitions));
         locomotion_cycle->playback_flags = 31;
-        locomotion_cycle->secondary_blend = 834;
+        locomotion_cycle->secondary_blend = _string_id_global__stationary_march;
         result = true;
     }
     return result;
@@ -330,7 +330,7 @@ extern "C" void giant_update_buckle_animation_frame(
 
 static __forceinline short giant_scarab_game_difficulty_level_get()
 {
-    return tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_difficulty : 1;
+    return tls_game_globals()->options.game_mode == _game_mode_campaign ? tls_game_globals()->options.campaign_difficulty : _campaign_difficulty_level_normal;
 }
 
 static __forceinline giant_buckle_parameters *giant_scarab_get_variant(long object_index)
@@ -364,7 +364,7 @@ bool giant_update_buckling_state(long giant_index, s_animation_control_data *ani
         bool settled = fabsf(variant->buckle_gravity_scale) >= 0.0001f;
         if (state_name == variant->buckle_animation)
         {
-            short difficulty = PIN(giant_scarab_game_difficulty_level_get(), 0, 3);
+            short difficulty = PIN(giant_scarab_game_difficulty_level_get(), _campaign_difficulty_level_easy, _campaign_difficulty_level_impossible);
             float buckle_duration = variant->buckle_lower_time;
             float rise_duration = variant->buckle_raise_time;
             float buckled_duration = variant->buckle_pause_time[difficulty];

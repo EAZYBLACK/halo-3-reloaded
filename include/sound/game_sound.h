@@ -83,6 +83,15 @@ void object_impulse_playing_in_channel(long, long, long, void *);
 inline void scripted_looping_sound_reset_internal(long definition_index, long sound_index);
 extern "C" bool are_sound_attachments_equivalent(const s_sound_attachment_data *lhs_attachment, const s_sound_attachment_data *rhs_attachment);
 
+enum e_sound_class_ducker
+{
+    _sound_class_ducker_none = -1,
+    _sound_class_ducker_cutscene,
+    _sound_class_ducker_scripted_dialog,
+    _sound_class_ducker_cortana_gravemind,
+    k_number_of_sound_class_duckers
+};
+
 #if defined(_XBOX) && !defined(__clang__)
 extern const s_sound_tracker k_object_impulse_sound_trackers[]; // both share one base address in the shipped code
 #define g_object_sound_tracker k_object_impulse_sound_trackers[0]

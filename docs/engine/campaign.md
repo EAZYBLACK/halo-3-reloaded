@@ -4,19 +4,19 @@
 
 ## Getting onto the scheduler
 
-1. System 76 registers [`hs_initialize_for_new_map`](../../tu/blamlibxbox/game.cpp#L756). Its [`hs_initialize_for_new_map`](../../tu/blamlibxbox/hs.cpp#L2314) overload can connect scenario syntax nodes, postprocess compiled syntax and verify AI scripts. It initializes object lists and calls [`hs_runtime_initialize_for_new_map`](../../tu/blamlibxbox/hs_runtime.cpp#L1885).
+1. System 76 registers [`hs_initialize_for_new_map`](../../tu/blamlibxbox/game.cpp#L750). Its [`hs_initialize_for_new_map`](../../tu/blamlibxbox/hs.cpp#L2314) overload can connect scenario syntax nodes, postprocess compiled syntax and verify AI scripts. It initializes object lists and calls [`hs_runtime_initialize_for_new_map`](../../tu/blamlibxbox/hs_runtime.cpp#L1885).
 2. The runtime validates thread arrays and marks itself initialized. With a scenario present, it creates a temporary global initializer thread, evaluates each global root, reconciles writes and deletes that thread before creating scenario threads. A script event during loading can come from this temporary thread.
 3. [`hs_runtime_initialize_threads`](../../tu/blamlibxbox/hs_runtime.cpp#L1238) selects scenario script types 0, 1 and 2 on the non-predicted path. When `game_is_predicted()` is true, it selects **only type 1**. [`hs_thread_new`](../../tu/blamlibxbox/hs_runtime.cpp#L253) allocates from the deterministic array. Type 1 starts dormant at `sleep_until = -2`. The other two start at zero. `PD_SCRIPT` records the allocation attempt and success, not each execution of the body.
-4. The [system table](lifecycle.md) is one route into this code. The game engine can also dispose and [`hs_runtime_initialize_for_new_map`](../../tu/blamlibxbox/game_engine.cpp#L3721) again before object creation. Seeing two sets of thread creations does not by itself prove duplicate execution.
+4. The [system table](lifecycle.md) is one route into this code. The game engine can also dispose and [`hs_runtime_initialize_for_new_map`](../../tu/blamlibxbox/game_engine.cpp#L3722) again before object creation. Seeing two sets of thread creations does not by itself prove duplicate execution.
 
 ## Order inside a tick
 
-[`game_tick`](../../tu/blamlibxbox/game.cpp#L2234) builds an update, records it for films and applies the before-game phase. Bit 0 of `update.flags` gates the following ordered subsequence.
+[`game_tick`](../../tu/blamlibxbox/game.cpp#L2228) builds an update, records it for films and applies the before-game phase. Bit 0 of `update.flags` gates the following ordered subsequence.
 
 | Phase | Relevant operations |
 | --- | --- |
 | Before scripting | Player pre-update, deterministic seed pulse, AI, recorded animations, game engine and results |
-| Scripting | [`hs_runtime_update`](../../tu/blamlibxbox/game.cpp#L2281) followed by visibility and water ripple updates |
+| Scripting | [`hs_runtime_update`](../../tu/blamlibxbox/game.cpp#L2275) followed by visibility and water ripple updates |
 | Objects and physics | Activation regions, object update, acceleration flush, proxy update, Havok step, proxy movement, object movement and post-update |
 | Later in the tick | Player post-update, game loss, save processing, cinematic update and scripted camera tick |
 
@@ -37,7 +37,7 @@ For a value that changes between a call and its destination, trace the [actual a
 
 `python -B port/tools/hs_index.py --find 42` returns the zero-based slot, evaluator, source line, relay policy, return type, formal arguments, flags and definition line. The tool follows actual pointer array order. The definition suffix is not the slot number. The parser checks the current C++ initializer format and seven evaluator source files. It does not infer the original scenario command spelling or resolve arbitrary C++ macros.
 
-At the baseline, 1,465 slots reference 917 distinct named evaluator bodies plus one null entry. Slot 3 (`cond`) has a zero evaluator. Its reachability from compiled syntax remains unknown. Of the named entries, 493 slots share [`main_noop_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L12263), which immediately returns zero. Another 27 share [`hs_print_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L13769), which evaluates arguments before returning zero. Neither count establishes missing retail functionality.
+At the baseline, 1,465 slots reference 917 distinct named evaluator bodies plus one null entry. Slot 3 (`cond`) has a zero evaluator. Its reachability from compiled syntax remains unknown. Of the named entries, 493 slots share [`main_noop_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L12265), which immediately returns zero. Another 27 share [`hs_print_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L13771), which evaluates arguments before returning zero. Neither count establishes missing retail functionality.
 
 Use the [script name lookup](script-names.md) to go from public command to opcode or from an evaluator to its script spellings. Preserve the opcode in traces. Four pairs of abort commands have identical public names and argument types but write to different places.
 
@@ -58,10 +58,10 @@ Global assignments have a [separate relay filter](script-globals.md). For a miss
 
 The [offline checkpoint test](../../port/tools/tests/campaign_decisions.py) supplies a simulated clock and safe or unsafe answers. In an ordinary save the player iteration sets [`body_vitality`](../../tu/blamlibxbox/game_save.cpp#L281) to 1 and clears [`body_stun_ticks`](../../tu/blamlibxbox/game_save.cpp#L282) only for a valid unit below 1. A state 4 save takes the [`director_reset`](../../tu/blamlibxbox/game_save.cpp#L267) branch and skips those writes. The fixture observes the call through a stand-in. See [timing and test limits](gameplay-reviews.md#checkpoint-timing-and-player-health).
 
-Slots 800 and 801 call [`cinematic_start`](../../tu/blamlibxbox/cinematics.cpp#L327) and [`cinematic_stop`](../../tu/blamlibxbox/cinematics.cpp#L350). Start inhibits player input, disables AI dialogue, marks the cinematic active and selects camera mode 5. Stop re-enables input and dialogue, clears the cinematic flags and selects mode 1. A [zone switch](lifecycle.md) provides another stop path. The later [`cinematic_update`](../../tu/blamlibxbox/cinematics.cpp#L1426) includes subtitle timing.
+Slots 800 and 801 call [`cinematic_start`](../../tu/blamlibxbox/cinematics.cpp#L330) and [`cinematic_stop`](../../tu/blamlibxbox/cinematics.cpp#L353). Start inhibits player input, disables AI dialogue, marks the cinematic active and selects camera mode 5. Stop re-enables input and dialogue, clears the cinematic flags and selects mode 1. A [zone switch](lifecycle.md) provides another stop path. The later [`cinematic_update`](../../tu/blamlibxbox/cinematics.cpp#L1429) includes subtitle timing.
 
-Slot 914 queries save safety. Slots 917, 919, 920 and 1251 request states 1 (safe), 2 (no timeout), 3 (immediate) and 4 (cinematic skip). [`hs_function_game_save`](../../tu/blamlibxbox/hs_function.cpp#L1105) only raises the request priority and resets its counters on an increase. Slot 918 clears the request.
+Slot 914 queries save safety. Slots 917, 919, 920 and 1251 request states 1 (safe), 2 (no timeout), 3 (immediate) and 4 (cinematic skip). [`hs_function_game_save`](../../tu/blamlibxbox/hs_function.cpp#L1107) only raises the request priority and resets its counters on an increase. Slot 918 clears the request.
 
 [`game_save_update`](../../tu/blamlibxbox/game_save.cpp#L197) processes only state 4 during a cinematic. Outside one, positive requests are active. Immediate requests cancel when the game is lost. Ordinary requests need three consecutive successful safety checks, with a countdown reset to the tick equivalent of 0.33 seconds between checks. State 1 can time out after eight seconds. State 2 bypasses that timeout. A pending request can outlive a cinematic. The timer uses the original request time.
 
-`PD_CHECKPOINT` records the save or cancellation decision before [`main_save_map`](../../tu/blamlibxbox/game_save.cpp#L287). [`save_map`](../../tu/blamlibxbox/game_save.cpp#L193) is the flag set by this helper. [`main_loop_process_global_state_changes`](../../tu/blamlibxbox/main.cpp#L3345) checks zone and scenario changes before consuming the flag. It calls [`game_state_save`](../../tu/blamlibxbox/main.cpp#L3439) only while a game is in progress, then clears the request. The separate shutdown flag gates save-and-exit. A save decision alone does not establish that a persistent write finished or that a checkpoint can be reopened.
+`PD_CHECKPOINT` records the save or cancellation decision before [`main_save_map`](../../tu/blamlibxbox/game_save.cpp#L287). [`save_map`](../../tu/blamlibxbox/game_save.cpp#L193) is the flag set by this helper. [`main_loop_process_global_state_changes`](../../tu/blamlibxbox/main.cpp#L3346) checks zone and scenario changes before consuming the flag. It calls [`game_state_save`](../../tu/blamlibxbox/main.cpp#L3440) only while a game is in progress, then clears the request. The separate shutdown flag gates save-and-exit. A save decision alone does not establish that a persistent write finished or that a checkpoint can be reopened.

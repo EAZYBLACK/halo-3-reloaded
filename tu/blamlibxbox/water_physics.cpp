@@ -498,7 +498,7 @@ bool water_physics_model_new(long object_index, s_water_physics_model *water_phy
         (_object_definition *)tag_get('obje', object->definition_index);
     if (object->havok_component_index != -1)
     {
-        if ((unsigned char)definition->water_density_type != 6)
+        if ((unsigned char)definition->water_density_type != _water_density_type_none)
         {
             c_havok_component *component = datum_get_typed<c_havok_component>(g_havok_component_data, object->havok_component_index);
             water_physics_model->rigid_bodies.resize(water_physics_model_rigid_body_count(component, true));
@@ -681,7 +681,7 @@ bool water_physics_update(long object_index)
     bool static_object = (object->physics_flags >> _object_at_rest_bit) & 1;
     bool destroyed = TEST_BIT(object->damage_flags, _object_dead_bit);
     bool in_water = false;
-    if (globals && (unsigned char)definition->water_density_type != 6)
+    if (globals && (unsigned char)definition->water_density_type != _water_density_type_none)
     {
         bool update = false;
         // match: 0xee5b0: zero-bit rotate preserves 32-bit GPR value
@@ -699,7 +699,7 @@ bool water_physics_update(long object_index)
         {
             c_havok_component *component = datum_get_typed<c_havok_component>(g_havok_component_data, object->havok_component_index);
             bool apply_drag = ((1 << header->object_type) & _object_mask_unit) != 0;
-            long sweetener_size = PIN((unsigned char)definition->sweetener_size, 0, 2);
+            long sweetener_size = PIN((unsigned char)definition->sweetener_size, _small_sweetener, _large_sweetener);
             bool completely_submerged = true;
             float zero = 0.0f;
             float maximum_velocity = 0.0f;
@@ -859,14 +859,14 @@ bool water_physics_update(long object_index)
                 c_impact::s_contact_description contact;
                 real_point3d center_of_mass;
                 object_get_center_of_mass(object_index, &center_of_mass);
-                impact_initialize_contact_description(&contact, 3, false, object_index, 0, model.material_type, -1, -1, material_type,
+                impact_initialize_contact_description(&contact, c_impact::_type_water, false, object_index, 0, model.material_type, -1, -1, material_type,
                     &center_of_mass, &global_identity4x3->up, -1, 0);
                 if (component->find_impact_which_includes_contact(&contact, false) == -1)
                 {
                     float score = c_impact::calculate_score(&contact.world_space_position, c_impact::_state_contact);
                     if (component->make_space_for_new_impact(score, contact.rigid_body_index_a))
                     {
-                        long impact_index = impact_new(&contact, 1);
+                        long impact_index = impact_new(&contact, c_impact::_state_contact);
                         component->add_impact(impact_index);
                         datum_get_typed<c_impact>(TLS_IMPACT_DATA, impact_index)->m_reference_count++;
                     }
@@ -926,7 +926,7 @@ extern "C" unsigned char water_physcis_model_sphere_should_create_rippple(
     const s_water_physics_model *model, long object_index, float depth, float velocity, long serialized_sphere_index, long sphere_count)
 {
     const _object_definition *definition = water_physics_object_definition_get(object_index);
-    unsigned long type = PIN((unsigned char)definition->sweetener_size, 0, 2);
+    unsigned long type = PIN((unsigned char)definition->sweetener_size, _small_sweetener, _large_sweetener);
     bool result = false;
     if (depth < k_water_ripple_depth_limits[type])
     {

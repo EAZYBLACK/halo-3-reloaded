@@ -39,6 +39,7 @@
 #include "visibility/visibility_collection.h"
 #include "visibility/visibility_globals.h"
 #include "effects/light_volume_allocator_globals.h"
+#include "effects/contrail_system.h"
 // @address 0x1201f94 g_beam_system_data
 __declspec(thread) s_data_array *g_beam_system_data;
 // @address 0x1202018 g_beam_data
@@ -276,8 +277,8 @@ void c_beam_system::query_effect(float delta_time)
     if (!(delta_time <= 0.0f))
         effect_update_beam_system(this, delta_time);
     unsigned long status = effect_get_event_status(m_effect_index, m_event_block_index, m_event_counter, &m_age);
-    if (status >= 1) {
-        if (status != 1)
+    if (status >= _event_dormant) {
+        if (status != _event_dormant)
             set_should_live(false);
         else
             m_flags &= ~(FLAG(_beam_system_should_frame_advance_bit) | FLAG(_beam_system_should_render_bit));
@@ -314,7 +315,7 @@ extern "C" void beam_system_submit(c_beam_system *system, long first_person_user
     bool user_bit = (system->m_first_person_user_mask & (1 << first_person_user_index)) != 0;
     if ((mode == 1 && !user_bit) || (mode == 2 && user_bit))
         visible = false;
-    if (pass != 1)
+    if (pass != _effect_pass_transparent)
         visible = false;
     if (visible)
     {

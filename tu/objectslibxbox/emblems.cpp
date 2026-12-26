@@ -51,8 +51,8 @@ static __forceinline bool emblems_test(const unsigned char *flags, long bit) {
 bool emblem_set_render_constants_from_user_interface(const s_emblem_info *__restrict info) {
     g_user_interface_emblem_info = *info;
     bool background = !emblems_test(&info->emblem_info_flags, _emblem_info_flag_alternate_foreground_channel_off);
-    bool primary = emblems_test(&info->emblem_info_flags, 1);
-    bool secondary = emblems_test(&info->emblem_info_flags, 2);
+    bool primary = emblems_test(&info->emblem_info_flags, _emblem_info_flag_flip_foreground);
+    bool secondary = emblems_test(&info->emblem_info_flags, _emblem_info_flag_flip_background);
     fRGBA color;
     color = fRGBA(emblems_player_color(info->background_color_index), background ? 1.0f : 0.0f);
     real_vector4d background_constant;
@@ -74,10 +74,10 @@ bool emblem_set_render_constants_from_user_interface(const s_emblem_info *__rest
 extern "C" void emblem_draw_screen_quad(void *loading_screen, const real_point2d *position, const real_point2d *anchor, D3DTexture *texture, float scale)
 {
     c_rasterizer::get_device()->SetTexture(0, texture);
-    if (g_rasterizer_sampler_filter_modes[0] != 2)
+    if (g_rasterizer_sampler_filter_modes[0] != c_rasterizer::_sampler_filter_bilinear)
     {
-        g_rasterizer_sampler_filter_modes[0] = 2;
-        rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, 2, 2);
+        g_rasterizer_sampler_filter_modes[0] = c_rasterizer::_sampler_filter_bilinear;
+        rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, c_rasterizer::_sampler_filter_bilinear, c_rasterizer::_sampler_filter_bilinear);
     }
     c_rasterizer::set_sampler_address_mode(
         0, c_rasterizer::_sampler_address_border, c_rasterizer::_sampler_address_border, c_rasterizer::_sampler_address_clamp);

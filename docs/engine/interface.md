@@ -56,11 +56,11 @@ To find what a menu option does, search for its name in the function that ends i
 
 ## Words on screen
 
-Text can hold two kinds of blanks. Special characters stand for things such as a button or the map name ([`user_interface_parse_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L531)). Tags in angle brackets belong to one screen or to all of them ([`c_user_interface_text_parse_manager::register_parser`](../../tu/interfacelibxbox/user_interface_text_parser.cpp#L93)). Both are filled in again each time the text is drawn, so a countdown or a name inside a sentence stays right without rebuilding the screen.
+Text can hold two kinds of blanks. Special characters stand for things such as a button or the map name ([`user_interface_parse_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L532)). Tags in angle brackets belong to one screen or to all of them ([`c_user_interface_text_parse_manager::register_parser`](../../tu/interfacelibxbox/user_interface_text_parser.cpp#L93)). Both are filled in again each time the text is drawn, so a countdown or a name inside a sentence stays right without rebuilding the screen.
 
 ## The lobby
 
-All five lobbies share [`c_gui_screen_pregame_lobby::update`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L1183). The menus read the shared settings of the party. Only the matchmaking lobby also shows downloaded data: the description of the playlist, the number of players and the world map. Every change goes through [`user_interface_squad_set_multiplayer_map_internal`](../../tu/interfacelibxbox/user_interface_session.cpp#L1632) and its neighbours, and only the leader can make one.
+All five lobbies share [`c_gui_screen_pregame_lobby::update`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L1183). The menus read the shared settings of the party. Only the matchmaking lobby also shows downloaded data: the description of the playlist, the number of players and the world map. Every change goes through [`user_interface_squad_set_multiplayer_map_internal`](../../tu/interfacelibxbox/user_interface_session.cpp#L1635) and its neighbours, and only the leader can make one.
 
 - **Setup.** Each mode except the theater remembers its last setup. [`gui_pregame_setup_manager_restore_game_setup_internal`](../../tu/interfacelibxbox/gui_pregame_setup_manager.cpp#L363) puts it back and replaces what no longer exists.
 - **Choosing.** Level, difficulty, map, game type, playlist, film and network all use one two-column chooser, [`c_gui_screen_pregame_selection::set_current_category`](../../tu/interfacelibxbox/gui_screen_pregame_selection.cpp#L742).
@@ -84,9 +84,9 @@ Most control settings reach the game in one place: [`c_player_profile_interface:
 
 ## The in-game display
 
-1. [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4127) gathers the snapshot: weapons, shields, health, zoom, grenades, equipment, vehicle, game type, team, voice and network state.
-2. [`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1606) tests each piece against it: hidden, shown, flashing or a single pulse.
-3. [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2517) places the piece, cuts it into tiles and bends it into the curved shape.
+1. [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4130) gathers the snapshot: weapons, shields, health, zoom, grenades, equipment, vehicle, game type, team, voice and network state.
+2. [`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1609) tests each piece against it: hidden, shown, flashing or a single pulse.
+3. [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2518) places the piece, cuts it into tiles and bends it into the curved shape.
 
 Because the conditions are data, most questions such as "why is this icon not shown" have their answer in the snapshot or the layout and not in code for that icon.
 
@@ -109,15 +109,15 @@ In the last row, something on screen also decides something in the game. [`weapo
 | Why is an option grey or missing? | The part of that screen's file that switches rows off, such as [`c_start_menu_game_campaign::initialize_datasource`](../../tu/interfacelibxbox/start_menu_game_campaign.cpp#L177) |
 | Why can we not start the game? | [`get_start_status_text`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L407) |
 | Where does this error text come from? | [`gui_error_manager_update`](../../tu/interfacelibxbox/user_interface_error_manager.cpp#L328) |
-| Why does a prompt show the wrong button? | [`user_interface_parse_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L531) |
-| Why is a HUD piece not shown? | [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4127) |
+| Why does a prompt show the wrong button? | [`user_interface_parse_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L532) |
+| Why is a HUD piece not shown? | [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4130) |
 | Why did someone not appear on the motion sensor? | [`c_chud_motion_sensor::object_should_be_tracked`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L339), then [`c_chud_motion_sensor::entity_create_blip`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L631) |
 | Why does "pick up" not appear? | [`chud_post_action_response`](../../tu/interfacelibxbox/chud_messaging.cpp#L626) |
 | Why is this armour locked? | [`c_player_profile_interface::get_unlockable_unlocked`](../../tu/interfacelibxbox/c_player_profile.cpp#L675) |
 | Why did a setting not stay? | [`write_player_profile_interface_to_xenon_profile`](../../tu/interfacelibxbox/c_player_profile_storage.cpp#L523) |
 | Why is an upload not moving? | [`online_file_manager_is_running`](../../tu/networkinglibxbox/online_files.cpp#L704) |
-| What decides the pages of a match report? | [`c_gui_screen_carnage_report::setup_pages`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L289) |
-| What decides its top medals? | [`c_gui_top_medals_data::initialize`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L1000) |
+| What decides the pages of a match report? | [`c_gui_screen_carnage_report::setup_pages`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L290) |
+| What decides its top medals? | [`c_gui_top_medals_data::initialize`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L1001) |
 
 ## Names that mislead
 
@@ -131,7 +131,7 @@ In the last row, something on screen also decides something in the game. [`weapo
 These parts exist but do nothing useful in this version:
 
 - An [overhead map](interface-reviews.md#an-overhead-map-that-was-never-finished) that is only cleared, and a [caption display](interface-reviews.md#an-unused-caption-display) that can only print test lines.
-- Text blanks that always give the same answer: [`parse_hud_quantity_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L369) says 42, and [`parse_matchmaking_game_countdown_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L338) says ":00".
+- Text blanks that always give the same answer: [`parse_hud_quantity_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L370) says 42, and [`parse_matchmaking_game_countdown_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L339) says ":00".
 - Locks and notices of the public test versions.
 - Three switches for saving films automatically. They are stored, and nothing else in this source reads them.
 - A debug display for campaign scoring and a table of made-up test rows.

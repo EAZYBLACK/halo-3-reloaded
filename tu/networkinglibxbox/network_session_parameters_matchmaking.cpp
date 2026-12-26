@@ -13,6 +13,8 @@
 #include "math/integer_math.h"
 #include "networking/session/network_session_parameters_matchmaking.h"
 #include "game/multiplayer_game_hopper_download_storage.h"
+#include "networking/logic/life_cycle/life_cycle_matchmaking_progress.h"
+#include "networking/logic/logic_matchmaking_seeker.h"
 
 
 struct s_game_context;
@@ -258,7 +260,7 @@ bool matchmaking_progress_decode_searching_for_match(c_bitstream *bitstream, s_r
     searching->search_queries_submitted = bitstream->read_integer("search_queries_submitted", 6);
     bool success = true;
     success = success && !bitstream->error_occurred();
-    success = success && searching->search_stage >= 0 && searching->search_stage <= 3;
+    success = success && searching->search_stage >= 0 && searching->search_stage <= _matchmaking_search_stage_desparation;
     success = success && searching->searching_skill_min >= 1 && searching->searching_skill_min <= 50;
     success = success && searching->searching_skill_max >= 1 && searching->searching_skill_max <= 50;
     return success;
@@ -288,7 +290,7 @@ void matchmaking_progress_encode_function(c_bitstream *bitstream, const void *up
     const s_matchmaking_search_variant *criteria = (const s_matchmaking_search_variant *)update_message;
     bitstream->write_integer("progress-type", criteria->progress_type, 3);
     switch (criteria->progress_type) {
-    case 1:
+    case _life_cycle_matchmaking_progress_searching_for_match:
         bitstream->write_integer("search_stage", criteria->basic.search_stage, 2);
         bitstream->write_integer("searching_skill_min", criteria->basic.searching_skill_min, 6);
         bitstream->write_integer("searching_skill_max", criteria->basic.searching_skill_max, 6);
@@ -296,12 +298,12 @@ void matchmaking_progress_encode_function(c_bitstream *bitstream, const void *up
         bitstream->write_integer("potential_session_count", criteria->basic.potential_session_count, 6);
         bitstream->write_integer("search_queries_submitted", criteria->basic.search_queries_submitted, 6);
         break;
-    case 2:
+    case _life_cycle_matchmaking_progress_assembling_match:
         bitstream->write_integer("give_up_timer_seconds", criteria->mixed.give_up_timer_seconds, 10);
         bitstream->write_integer("give_up_timer_maximum_seconds", criteria->mixed.give_up_timer_maximum_seconds, 10);
         bitstream->write_integer("qos_listener_data_replies_sent", criteria->mixed.qos_listener_data_replies_sent, 8);
         break;
-    case 4:
+    case _life_cycle_matchmaking_progress_configuring_match:
         bitstream->write_integer("state", criteria->ranked.state, 3);
         bitstream->write_integer("map_load_progress_percentage", criteria->ranked.map_load_progress_percentage, 7);
         bitstream->write_integer("countdown_timer", criteria->ranked.countdown_timer, 10);
@@ -310,7 +312,7 @@ void matchmaking_progress_encode_function(c_bitstream *bitstream, const void *up
         bitstream->write_integer("game_map_index", criteria->ranked.current_game_map_index, 2);
         bitstream->write_bool("load_failure_encountered", criteria->ranked.encountered_load_failure);
         break;
-    case 5:
+    case _life_cycle_matchmaking_progress_post_match:
         bitstream->write_bool("countdown_running", criteria->flagged.countdown_running);
         bitstream->write_integer("countdown", criteria->flagged.countdown, 10);
         break;

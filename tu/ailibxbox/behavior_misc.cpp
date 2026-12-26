@@ -1,5 +1,6 @@
 // ailibxbox/behavior_misc.obj: from the records 0xc2938 0x56fa20 0x56fa58 0x56fcf0 0x56fd38 0x56fe58 0x56fea8 0x56ff70 0x5701b8
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "ai/behavior_info.h"
 #include "ai/pathfinding_collision.h"
 #include "ai/character_behavior_properties.h"
@@ -45,6 +46,7 @@
 #include "memory/data.h"
 #include "objects/object_header.h"
 #include "memory/datum_index.h"
+#include "motor/mover_action_state.h"
 
 struct s_blind_panic_timer_state : public c_behavior_state
 {
@@ -105,7 +107,7 @@ short behavior_blind_panic_next(long actor_index, c_behavior_state *data, c_beha
             while (child_index != -1)
             {
                 unit_datum *child = OBJECT_GET(child_index, unit_datum, _object_mask_all);
-                if (child->object.object_type == 5)
+                if (child->object.object_type == _object_type_projectile)
                 {
                     has_equipment = true;
                     break;
@@ -125,7 +127,7 @@ void behavior_blind_panic_control(long actor_index, c_behavior_state *data)
     c_blind_panic_data *blind_panic_state = (c_blind_panic_data *)data;
 
     actor->override_movement_direction_vector_as_point = blind_panic_state->direction;
-    actor->override_movement_type = 145;
+    actor->override_movement_type = _actor_movement_type_panic;
     actor->override_movement_direction = true;
 }
 
@@ -173,12 +175,12 @@ bool behavior_plan_grenade_throw(long actor_index, const c_ai_point3d *grenade_t
         long unit_index = actor->unit_index;
         if (unit_index != -1)
         {
-            if (behavior_misc_unit_get_motor_program(unit_index) == 0 || behavior_misc_unit_get_motor_program(unit_index) == 7)
+            if (behavior_misc_unit_get_motor_program(unit_index) == _motor_program_biped_ground || behavior_misc_unit_get_motor_program(unit_index) == _motor_program_biped_climb)
                 used_default_mode_reference = &used_default_mode;
         }
         real_point3d target_position;
         ai_point_get_position(grenade_target, &target_position);
-        if (motor_animation_validate_animation(unit_index, 226, 34, used_default_mode_reference))
+        if (motor_animation_validate_animation(unit_index, _string_id_global__current, _string_id_global__throw_grenade, used_default_mode_reference))
         {
             real_vector3d direction;
             vector_from_points3d(&actor->position.body_position, &target_position, &direction);
@@ -233,7 +235,7 @@ bool behavior_try_to_throw_grenade(long actor_index)
             unit_datum *mover_unit = (unit_datum *)headers[datum_index_to_absolute_index(actor->unit_index)].datum;
             long mover_type = *(long *)((char *)mover_unit + mover_unit->unit.motor_state_offset);
             bool variable_camera_up = false;
-            if (mover_type == 7 || mover_type == 8)
+            if (mover_type == _motor_program_biped_climb || mover_type == _motor_program_biped_leap)
                 variable_camera_up = true;
             const real_vector3d *up = variable_camera_up ? &unit->object.up : &global_identity4x3->up;
             real_vector3d side;
@@ -267,7 +269,7 @@ static __forceinline c_character_physics_component::e_mode behavior_misc_actor_g
     if (unit_index != -1)
     {
         const s_object_header *header = object_header_get(unit_index);
-        if (header->object_type == 0)
+        if (header->object_type == _object_type_biped)
             mode = ((biped_datum *)header->datum)->biped.physics.get_mode();
     }
     return mode;
@@ -373,14 +375,14 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *new_data)
     if (fabs(lateral) >= (hint_radius + obstacle->object.bounding_sphere_radius) * 0.6f)
         return -1;
 
-    if (unit->object.object_type == 0)
+    if (unit->object.object_type == _object_type_biped)
         distance -= ((biped_definition *)tag_get('bipd', unit->object.definition_index))->physics.collision_radius;
     distance -= obstacle->object.bounding_sphere_radius;
     if (dot_product3d(&direction, &facing) <= 0.95f)
         return -1;
 
     bool found = false;
-    short mode = 0;
+    short mode = _action_smash_forward;
     float distance1 = 0.0f;
     float distance2 = 0.0f;
     c_sector_ref sector;
@@ -391,14 +393,14 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *new_data)
 
     if (smash_obstacle_test_direction(path->ignorable_object_index, &point.m_point, &left, sector, &distance1) && lateral > 0.0f)
     {
-        mode = 1;
+        mode = _action_smash_left;
         found = true;
     }
     if (!found)
     {
         if (smash_obstacle_test_direction(path->ignorable_object_index, &point.m_point, &right, sector, &distance2) && lateral < 0.0f)
         {
-            mode = 2;
+            mode = _action_smash_right;
             found = true;
         }
     }
@@ -410,13 +412,13 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *new_data)
             distance1 += lateral;
             distance2 -= lateral;
             if (distance1 > distance2)
-                mode = 1;
+                mode = _action_smash_left;
             else
-                mode = 2;
+                mode = _action_smash_right;
         }
         else
         {
-            mode = 0;
+            mode = _action_smash_forward;
         }
         found = true;
     }
@@ -425,12 +427,12 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *new_data)
         long animation;
         switch (mode)
         {
-        case 0:
-        case 1:
-            animation = 275;
+        case _action_smash_forward:
+        case _action_smash_left:
+            animation = _string_id_global__smash_left;
             break;
-        case 2:
-            animation = 276;
+        case _action_smash_right:
+            animation = _string_id_global__smash_right;
             break;
         }
 
@@ -439,7 +441,7 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *new_data)
         short total_ticks;
         short key_ticks;
         bool in_range;
-        if (motor_animation_get_range(actor->unit_index, 226, animation, 0, true, &total_frames, &total_ticks, &key_frame, &key_ticks))
+        if (motor_animation_get_range(actor->unit_index, _string_id_global__current, animation, 0, true, &total_frames, &total_ticks, &key_frame, &key_ticks))
             in_range = distance < key_frame * 1.33f;
         else
             in_range = distance < 0.4f;

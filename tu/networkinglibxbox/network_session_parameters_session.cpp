@@ -33,6 +33,8 @@
 // block. Returns whether the game was active.
 
 #include "networking/network_time_access.h"
+#include "networking/logic/network_join.h"
+#include "networking/transport/transport_platform_types.h"
 // @address 0x8e64d8 network_time_globals
 
 struct s_network_session_remote_join_decode
@@ -115,13 +117,13 @@ bool remote_join_data_decode_function(c_bitstream *bitstream, void *update_messa
     join->result = bitstream->read_integer("join-result", 5);
     join->public_slots = bitstream->read_bool("join-to-public-slots");
 
-    success = success && join->state >= 0 && join->state < 7;
+    success = success && join->state >= 0 && join->state < k_join_remote_state_count;
     success = success && join->from >= 0 && join->from < 2;
     success = success && join->to >= 0 && join->to < 2;
-    success = success && join->result >= 0 && join->result < 20;
-    success = success && join->result >= 0 && join->result < 20;
-    success = success && join->platform >= 0 && join->platform < 2;
-    success = success && join->session_class >= 0 && join->session_class < 3;
+    success = success && join->result >= 0 && join->result < k_life_cycle_join_result_count;
+    success = success && join->result >= 0 && join->result < k_life_cycle_join_result_count;
+    success = success && join->platform >= 0 && join->platform < k_transport_platform_count;
+    success = success && join->session_class >= 0 && join->session_class < k_network_session_class_count;
     success = success && !bitstream->error_occurred();
     return success;
 }
@@ -226,7 +228,7 @@ bool session_mode_decode_function(c_bitstream *bitstream, void *update_message, 
     session_mode->session_mode = (e_network_session_mode)bitstream->read_integer("session-mode", 5);
     session_mode->session_mode_timestamp = bitstream->read_integer("session-mode-timestamp", 32);
     success = success && !bitstream->error_occurred();
-    success = success && session_mode->session_mode > 0 && session_mode->session_mode < k_network_session_mode_count;
+    success = success && session_mode->session_mode > _network_session_mode_none && session_mode->session_mode < k_network_session_mode_count;
     success = success && session_mode->session_mode_sequence_number >= 0;
     return success;
 }

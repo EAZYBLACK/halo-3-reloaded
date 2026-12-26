@@ -29,9 +29,9 @@ They are all listed in [`start_thread`](../../tu/blamlibxbox/threads.cpp#L285). 
 
 ## Loading a map
 
-1. [`main_loading_get_action`](../../tu/blamlibxbox/loading.cpp#L102) decides what to fetch next. It does that before you ask: the main shared file, the menu, the opening mission if it is set to start, the shared campaign file, then the likely next map.
+1. [`main_loading_get_action`](../../tu/blamlibxbox/loading.cpp#L103) decides what to fetch next. It does that before you ask: the main shared file, the menu, the opening mission if it is set to start, the shared campaign file, then the likely next map.
 2. On the console [`cache_file_copy_do_action`](../../tu/blamlibxbox/cache_files_windows.cpp#L1420) copies the map from the disc to the hard drive. The beginning of the file is written last, so half a copy never counts.
-3. [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L872) checks the beginning, the build and the size. It then reads the definitions to a fixed place and checks Bungie's signature over them.
+3. [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L865) checks the beginning, the build and the size. It then reads the definitions to a fixed place and checks Bungie's signature over them.
 4. Every system prepares itself for the map ([in this order](lifecycle.md)).
 5. The first part of the map asks for its resources, and the loading screen stays until they are there.
 
@@ -43,7 +43,7 @@ A map holds far more than fits in memory.
 
 | Order | Step | Start at |
 | --- | --- | --- |
-| 1 | Which parts of the map are active, and what do they need? | [`cache_file_tag_resource_runtime_manager_idle`](../../tu/blamlibxbox/cache_file_tag_resource_runtime.cpp#L3261) |
+| 1 | Which parts of the map are active, and what do they need? | [`cache_file_tag_resource_runtime_manager_idle`](../../tu/blamlibxbox/cache_file_tag_resource_runtime.cpp#L3263) |
 | 2 | Mark what is needed. The rest may go, but stays while there is room | [`adopt_necessary_resources`](../../tu/blamlibxbox/tag_resource_cache_control.cpp#L453) |
 | 3 | Read the next page and check it | [`tag_resource_page_datum_validate_buffer`](../../tu/blamlibxbox/tag_resource_cache_paging.cpp#L558) |
 | 4 | Make room if needed: what was used longest ago goes first | [`lruv_cache_find_hole`](../../tu/blamlibxbox/lruv_cache.cpp#L308) |
@@ -55,7 +55,7 @@ Many resources have a coarse part that is required and a finer part that is opti
 
 | Kind | Used for | Start at |
 | --- | --- | --- |
-| Layers | Everything large. Taken off layer by layer | [`_physical_memory_malloc`](../../tu/blamlibxbox/physical_memory_map.cpp#L47) |
+| Layers | Everything large. Taken off layer by layer | [`_physical_memory_malloc`](../../tu/blamlibxbox/physical_memory_map.cpp#L48) |
 | Numbered lists | Players, objects, effects and almost everything else | [`datum_new`](../../tu/blamlibxbox/data.cpp#L73) |
 | Tidy box | The changing data of objects. Can be pushed together | [`memory_pool_compact`](../../tu/blamlibxbox/memory_pool.cpp#L226) |
 | Stores | Resources, sounds, letters. Always full, the oldest goes | [`lruv_cache_find_hole`](../../tu/blamlibxbox/lruv_cache.cpp#L308) |
@@ -89,9 +89,9 @@ This is the original code for the console. The PC version has its own crash repo
 
 | Question | Start at |
 | --- | --- |
-| Why does this map not load? | [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L872) |
+| Why does this map not load? | [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L865) |
 | Why is this texture blurred? | [`populate_access_cache`](../../tu/blamlibxbox/tag_resource_cache_address_cache.cpp#L89) |
-| Why does the game stop for a moment in a new area? | [`cache_file_tag_resource_runtime_manager_idle`](../../tu/blamlibxbox/cache_file_tag_resource_runtime.cpp#L3261), then [`async_work_function`](../../tu/blamlibxbox/async.cpp#L216) |
+| Why does the game stop for a moment in a new area? | [`cache_file_tag_resource_runtime_manager_idle`](../../tu/blamlibxbox/cache_file_tag_resource_runtime.cpp#L3263), then [`async_work_function`](../../tu/blamlibxbox/async.cpp#L216) |
 | Why was nothing created? | [`datum_new`](../../tu/blamlibxbox/data.cpp#L73): the list may be full |
 | Is this save from a version that fits? | [`shell_build_string_is_compatible`](../../tu/blamlibxbox/shell.cpp#L40) |
 | Why is a letter missing? | [`font_package_get`](../../tu/blamlibxbox/font_cache.cpp#L654) |

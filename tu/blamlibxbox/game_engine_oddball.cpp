@@ -57,6 +57,7 @@
 #include "game/player_in_game_iterator.h"
 #include "simulation/game_interface/simulation_game_engine_oddball.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "game/game_simulation_types.h"
 
 // @address 0x8e6420 ?oddball_variant@@3PAVc_game_engine_oddball_variant@@A
 #if !defined(_XBOX) || defined(__clang__)
@@ -102,7 +103,7 @@ bool c_oddball_engine::enable_tied_leader_messages() const
 namespace {
 static __forceinline bool player_has_ball(long player_index)
 {
-    return game_engine_get_carried_multiplayer_weapon_index(player_index, 2) != -1;
+    return game_engine_get_carried_multiplayer_weapon_index(player_index, _weapon_multiplayer_type_oddball_ball) != -1;
 }
 }
 
@@ -116,7 +117,7 @@ void c_oddball_engine::get_score_string(long score, c_static_wchar_string<256> *
 bool c_oddball_engine::initialize_for_new_map() const
 {
     game_options *options = &((game_globals_storage *)tls_game_globals())->options;
-    c_game_variant *variant = (options->game_mode == 2) ? &options->multiplayer_variant : 0;
+    c_game_variant *variant = (options->game_mode == _game_mode_multiplayer) ? &options->multiplayer_variant : 0;
     variant->get_active_variant()->can_be_cast_to(_game_engine_type_oddball, (const void **)&oddball_variant);
     memset(get_oddball_globals(), 0, sizeof(s_oddball_globals));
     oddball_reset_all();
@@ -155,7 +156,7 @@ void c_oddball_engine::get_hud_interface_state(long player_index, game_engine_in
 // @address 0x2fdac8 ?apply_game_engine_traits_for_player@c_oddball_engine@@UBAXJPAVc_player_traits@@@Z
 void c_oddball_engine::apply_game_engine_traits_for_player(long player_index, c_player_traits *player_traits) const
 {
-    if (game_engine_get_carried_multiplayer_weapon_index(player_index, 2) != -1)
+    if (game_engine_get_carried_multiplayer_weapon_index(player_index, _weapon_multiplayer_type_oddball_ball) != -1)
         player_traits->set((const c_player_traits *)oddball_variant->get_carrier_traits(), false);
 }
 
@@ -180,7 +181,7 @@ bool c_oddball_engine::should_auto_pickup_weapon(long player_index, long weapon_
         if (weapon_index != -1)
         {
             weapon_datum *weapon = OBJECT_GET(weapon_index, weapon_datum, _object_mask_weapon);
-            result = TAG_GET('weap', weapon_definition, weapon->definition_index)->multiplayer_weapon_type == 2;
+            result = TAG_GET('weap', weapon_definition, weapon->definition_index)->multiplayer_weapon_type == _weapon_multiplayer_type_oddball_ball;
         }
     }
     return result;
@@ -237,15 +238,15 @@ float c_oddball_engine::compute_object_function(long object_index, long function
 void c_oddball_engine::emit_game_start_event(long player_index) const
 {
     bool predicted = false;
-    if ((((game_globals_storage *)tls_game_globals())->options.game_simulation == 4))
+    if ((((game_globals_storage *)tls_game_globals())->options.game_simulation == _game_simulation_distributed_client))
         predicted = true;
     if (predicted == 0)
     {
         s_game_engine_event_data e;
-        e.event = 0;
+        e.event = _game_engine_oddball_event_game_start;
         e.event_quantity = 0;
         e.audience_player_index = player_index;
-        e.event_type = 4;
+        e.event_type = _game_engine_event_type_oddball;
         e.event_identifier = -1;
         e.cause_player_index = -1;
         e.cause_team_index = -1;
@@ -265,7 +266,7 @@ void c_oddball_engine::multiplayer_weapon_picked_up(long picked_weapon_index, lo
     s_game_engine_event_data e;
     is_predicted = 0;
     ball_slot = OBJECT_GET(picked_weapon_index, weapon_datum, _object_mask_weapon)->multiplayer_weapon_identifier;
-    if (((game_globals_storage *)tls_game_globals())->options.game_simulation == 4)
+    if (((game_globals_storage *)tls_game_globals())->options.game_simulation == _game_simulation_distributed_client)
         is_predicted = true;
     if (is_predicted) return;
     if (((unsigned int)ball_slot > 4)) return;
@@ -273,7 +274,7 @@ void c_oddball_engine::multiplayer_weapon_picked_up(long picked_weapon_index, lo
     if ((unit_index == -1)) return;
     picker_unit = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     if ((picker_unit->unit.player_index == -1)) return;
-    e.event_type = 4; e.event = 2;
+    e.event_type = _game_engine_event_type_oddball; e.event = _game_engine_oddball_event_ball_picked_up;
     e.event_identifier = -1;
     e.audience_player_index = -1;
     e.cause_player_index = -1;
@@ -300,7 +301,7 @@ void c_oddball_engine::multiplayer_weapon_dropped(long dropped_weapon_index, lon
     s_game_engine_event_data drop_event;
     is_predicted = 0;
     ball_slot = OBJECT_GET(dropped_weapon_index, weapon_datum, _object_mask_weapon)->multiplayer_weapon_identifier;
-    if (((game_globals_storage *)tls_game_globals())->options.game_simulation == 4)
+    if (((game_globals_storage *)tls_game_globals())->options.game_simulation == _game_simulation_distributed_client)
         is_predicted = true;
     if (is_predicted) return;
     if (((unsigned int)ball_slot > 4)) return;
@@ -314,10 +315,10 @@ void c_oddball_engine::multiplayer_weapon_dropped(long dropped_weapon_index, lon
     drop_event.event_identifier = -1;
     drop_event.audience_player_index = -1;
     drop_event.effect_player_index = -1;
-    drop_event.event_type = 4;
+    drop_event.event_type = _game_engine_event_type_oddball;
     drop_event.effect_team_index = -1;
     drop_event.territory_index = -1;
-    drop_event.event = 3;
+    drop_event.event = _game_engine_oddball_event_ball_dropped;
     drop_event.event_quantity = 0;
     cause_player = unit_object->unit.player_index;
     index = datum_index_to_absolute_index(cause_player);
@@ -344,9 +345,9 @@ void c_oddball_engine::submit_nav_points(long user_index, long named_player_inde
             navpoint.navpoint_identifier = index;
             navpoint.alpha = 1.0f;
             navpoint.flags = (FLAG(_chud_navpoint_draw_offscreen_bit) | FLAG(_chud_navpoint_show_on_motion_sensor_bit));
-            navpoint.arrow_type = 2;
-            navpoint.icon_type = 7;
-            navpoint.color_type = 1;
+            navpoint.arrow_type = _chud_navpoint_arrow_type_objective;
+            navpoint.icon_type = _chud_navpoint_icon_type_skull;
+            navpoint.color_type = _chud_navpoint_color_type_neutral;
             navpoint.navpoint_text[0] = 0;
             item_datum *object = oddball_nav_object_get(index);
             if (object->inventory_state) unit_get_head_position(object->inventory_unit_index, &navpoint.position_worldspace);
@@ -371,11 +372,11 @@ bool c_oddball_engine::build_player_nav_point(long user_index, long target_playe
     s_chud_navpoint *navpoint) const
 {
     bool result = c_game_engine::build_player_nav_point(user_index, target_player_index, named_player_index, name_only, navpoint);
-    if (result && game_engine_get_carried_multiplayer_weapon_index(target_player_index, 2) != -1)
+    if (result && game_engine_get_carried_multiplayer_weapon_index(target_player_index, _weapon_multiplayer_type_oddball_ball) != -1)
     {
-        navpoint->icon_type = 7;
+        navpoint->icon_type = _chud_navpoint_icon_type_skull;
         if (navpoint->arrow_type == -1)
-            navpoint->arrow_type = 1;
+            navpoint->arrow_type = _chud_navpoint_arrow_type_enemy;
         navpoint->flags |= FLAG(_chud_navpoint_draw_offscreen_bit);
     }
     return result;
@@ -577,14 +578,14 @@ void c_oddball_engine::player_killed_player(
     game_engine_player_killed_player((void *)this, killing_player_index, killing_object_index, dead_player_index, friendly_fire, special_kill_flags, consecutive_kill_count);
     if (kill_points && !friendly_fire && killing_player_index != -1 && killing_player_index != dead_player_index)
         game_engine_adjust_player_score(killing_player_index, kill_points);
-    if (game_engine_get_carried_multiplayer_weapon_index(dead_player_index, 2) != -1 && !friendly_fire && killing_player_index != -1 && killing_player_index != dead_player_index)
+    if (game_engine_get_carried_multiplayer_weapon_index(dead_player_index, _weapon_multiplayer_type_oddball_ball) != -1 && !friendly_fire && killing_player_index != -1 && killing_player_index != dead_player_index)
     {
         long team = game_engine_has_teams() ? ((player_datum *)tls_player_data()->data)[absolute_index].configuration.host.team_index : -1;
         game_results_statistic_increment(absolute_index, (e_game_team)team, _game_results_statistic_oddball_ball_carrier_kills, 1);
         if (carrier_kill_points)
             game_engine_adjust_player_score(killing_player_index, carrier_kill_points);
     }
-    if (killing_player_index != -1 && !friendly_fire && killing_player_index != dead_player_index && game_engine_get_carried_multiplayer_weapon_index(killing_player_index, 2) != -1 &&
+    if (killing_player_index != -1 && !friendly_fire && killing_player_index != dead_player_index && game_engine_get_carried_multiplayer_weapon_index(killing_player_index, _weapon_multiplayer_type_oddball_ball) != -1 &&
         ((((unsigned long)special_kill_flags & 1) != 0) || (unsigned char)(((unsigned long)special_kill_flags >> _game_engine_special_kill_assassination_bit) & 1) != 0))
     {
         long team = game_engine_has_teams() ? ((player_datum *)tls_player_data()->data)[absolute_index].configuration.host.team_index : -1;
@@ -610,15 +611,15 @@ extern "C" void oddball_update_score(long carrying_player_index)
     long score_to_win = game_engine_get_score_to_win_round();
     long event_index = -1;
     if (score_to_win > 10 && score_to_win - new_score == 10)
-        event_index = 6;
+        event_index = _game_engine_oddball_event_10_points_remaining;
     if (score_to_win > 25 && score_to_win - new_score == 25)
-        event_index = 7;
+        event_index = _game_engine_oddball_event_25_points_remaining;
     if (score_to_win > 50 && score_to_win - new_score == 50)
-        event_index = 8;
+        event_index = _game_engine_oddball_event_50_points_remaining;
     else if (event_index == -1)
         return;
     s_game_engine_event_data event;
-    event.event_type = 4;
+    event.event_type = _game_engine_event_type_oddball;
     event.event = event_index;
     event.event_identifier = -1;
     event.audience_player_index = -1;
@@ -663,8 +664,8 @@ void oddball_update_ball(long ball_index)
                 event.cause_player_index = -1;
                 event.cause_team_index = -1;
                 event.effect_player_index = -1;
-                event.event_type = 4;
-                event.event = 4;
+                event.event_type = _game_engine_event_type_oddball;
+                event.event = _game_engine_oddball_event_ball_reset;
                 event.effect_team_index = -1;
                 event.event_quantity = 0;
                 event.territory_index = -1;
@@ -779,7 +780,7 @@ bool oddball_find_ball_spawn_position(long ball_index, real_point3d *point, long
 void oddball_reset_all(void)
 {
     bool predicted = false;
-    if (((game_globals_storage *)tls_game_globals())->options.game_simulation == 4)
+    if (((game_globals_storage *)tls_game_globals())->options.game_simulation == _game_simulation_distributed_client)
         predicted = true;
     if (predicted == 0) {
         game_engine_multiplayer_weapons_delete_all();
@@ -796,7 +797,7 @@ void oddball_reset_all(void)
 static __forceinline bool oddball_game_is_predicted()
 {
     bool result = false;
-    if (((game_globals_storage *)tls_game_globals())->options.game_simulation == 4)
+    if (((game_globals_storage *)tls_game_globals())->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -854,7 +855,7 @@ void oddball_create_ball(long ball_index)
                 game_engine_multiplayer_weapon_register(object_index, (short)ball_index);
                 object_attach_to_marker(parent_index, _string_id_game_engine__spawn, object_index, _string_id_game_engine__spawn);
                 s_game_engine_event_data event;
-                event.event_type = 4; event.event = 1;
+                event.event_type = _game_engine_event_type_oddball; event.event = _game_engine_oddball_event_ball_spawned;
                 event.event_identifier = -1; event.audience_player_index = -1; event.cause_player_index = -1; event.cause_team_index = -1;
                 event.effect_player_index = -1; event.effect_team_index = -1; event.event_quantity = 0; event.territory_index = -1;
                 game_engine_send_event(&event);

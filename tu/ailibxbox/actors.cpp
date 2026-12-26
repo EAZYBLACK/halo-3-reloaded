@@ -1,4 +1,5 @@
 // ailibxbox/actors.obj: from the records 0xa8bf0 0xad7f0 0xadb80 0xadd38 0xae510 0xb00a8 0xb16f8 0xb3780 0xb4560 0xb4838 0xb7eb8 0xbbee0 0xbf208 0xcb738 0xcb8a8 0x11ba70 0x11e510 0x1d7550 0x4fd620 0x4fd728 0x4fd748 0x4fdf70 0x4fe198 0x4fe3f8 0x4fe5d8 0x4fe958 0x4febd0 0x4ff018 0x4ff158 0x4ff238 0x5001c8 0x5002b8 0x500580 0x5006f0 0x500860 0x5008b8 0x500ab8 0x500c58 0x500d78 0x501020 0x501138 0x5015f0 0x5016d0 0x501738 0x5018a0 0x501c08 0x501e30 0x502128 0x5025c8 0x502650 0x502798 0x502d80 0x502e70 0x502f20 0x503010 0x503060 0x503138 0x503288 0x5035b8 0x503700 0x503800 0x503918 0x503a60 0x503b98 0x503d08 0x504330 0x5044d8 0x504c30 0x504cd0 0x504ee8 0x505078 0x505120 0x505198 0x5051f0 0x505260 0x5052d0 0x5054d0 0x505670 0x505778 0x505818 0x505838 0x5058d8 0x5059b8 0x54eb88 0x5695a8
+#include "tag_files/string_ids.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/campaign_gameplay.h"
 #endif
@@ -174,6 +175,7 @@
 #include "units/unit_seat_flags.h"
 #include "game/game_skull_types.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "ai/dialogue_event_types.h"
 // @address 0x1202040 g_actor_firing_position_hash
 __declspec(thread) s_hash_table *g_actor_firing_position_hash;
 // @address 0x120200c g_ai_reference_frame_data
@@ -340,7 +342,7 @@ long actor_get_weapon(long actor_index)
 bool actor_is_blind(unsigned short actor_index)
 {
   actor_datum *actor = &((actor_datum *)actor_data->data)[actor_index];
-  bool result = actor->blind || !actor->active || actor->state_mode == 1;
+  bool result = actor->blind || !actor->active || actor->state_mode == _actor_mode_asleep;
   if (!result && actor->squad_index != -1) {
     squad_datum *squad = datum_get<squad_datum>(squad_data, actor->squad_index);
     bool squad_result = squad->flags & FLAG(_squad_runtime_blind_bit);
@@ -376,11 +378,11 @@ bool actor_in_combat(long actor_index)
   bool result = true;
   if (!actor->active)
     result = false;
-  else if (actor->situation.highest_prop_class <= 3)
+  else if (actor->situation.highest_prop_class <= _prop_class_disregarded_orphan)
     result = false;
   else if (actor->ticks_since_enemy_engaged > game_seconds_integer_to_ticks(20))
     result = false;
-  else if (actor_executing(actor_index, 82))
+  else if (actor_executing(actor_index, _retreat_behavior))
     result = false;
   return result;
 }
@@ -498,7 +500,7 @@ bool actor_attacking_target(long actor_index, real_vector3d *__restrict attack_v
 {
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
   bool result = false;
-  if (inl_target_get_prop_class(actor) > 7 && actor_executing(actor_index, 25) && actor->current_fire_target_type > 0) {
+  if (inl_target_get_prop_class(actor) > _prop_class_visible_enemy && actor_executing(actor_index, _engage_behavior) && actor->current_fire_target_type > _actor_fire_target_none) {
     *attack_vector = actor->current_fire_target_aim_vector;
     result = magnitude_squared3d(attack_vector) > 0.0f;
   }
@@ -579,7 +581,7 @@ static __forceinline void actors_swarm_set_team(long swarm_index, short team)
   while (object_index != -1) {
     creature_datum *creature = (creature_datum *)object_get(object_index);
     swarm_creature_state *link = 0;
-    if (creature->creature.ai_state_type == 0)
+    if (creature->creature.ai_state_type == _ai_creature_state_swarm)
       link = (swarm_creature_state *)((char *)creature + creature->creature.ai_state_storage.offset);
     if (link == 0)
       break;
@@ -975,7 +977,7 @@ void actor_break(long actor_index, bool broken)
 {
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
   if (broken)
-    ::stimulus_register(actor_index, _stimulus_broken, 1, 3);
+    ::stimulus_register(actor_index, _stimulus_broken, 1, _desire_important);
   actor->broken = broken;
 }
 
@@ -1000,9 +1002,9 @@ actor_datum *actor_nearby_actors_iterator_next(actor_nearby_actors_iterator *ite
     clump_datum *clump;
     while ((clump = actors_clump_iterator_next(&iterator->clump_iter)) != 0) {
       switch (iterator->type) {
-      case 0: valid = !::game_team_is_enemy((e_game_team)clump->team_index, (e_game_team)iterator->team_index); break;
-      case 1: valid = ::game_team_is_enemy((e_game_team)clump->team_index, (e_game_team)iterator->team_index); break;
-      case 2: valid = true; break;
+      case _actor_nearby_actors_friends: valid = !::game_team_is_enemy((e_game_team)clump->team_index, (e_game_team)iterator->team_index); break;
+      case _actor_nearby_actors_enemies: valid = ::game_team_is_enemy((e_game_team)clump->team_index, (e_game_team)iterator->team_index); break;
+      case _actor_nearby_actors_all: valid = true; break;
       }
       if (valid && distance3d(&iterator->origin, &clump->position) < clump->membership_radius + iterator->distance) {
         iterator->clump_index = iterator->clump_iter.index;
@@ -1134,7 +1136,7 @@ bool actor_set_active_camo(long actor_index, bool camo)
     if (camo) {
       biped_datum *unit = (biped_datum *)object_get(actor->unit_index);
       if ((_rotl(unit->unit.unit_flags, 32 - _unit_active_camouflaged_bit) & 1) == 0)
-        actor_dialogue_event(actor_index, 98, -1, 0);
+        actor_dialogue_event(actor_index, _dialogue_stealth, -1, 0);
       unit_active_camouflage_enable(actor->unit_index, 4.0f, false);
     } else {
       unit_active_camouflage_disable(actor->unit_index, 4.0f);
@@ -1189,13 +1191,13 @@ bool actor_runtime_within_structure_bsp(long actor_index)
 
 short actor_get_standing(long actor_index)
 {
-  short result = 0;
+  short result = _actor_standing_none;
   long reference = datum_get<actor_datum>(actor_data, actor_index)->squad_index;
   if (reference != -1) {
     long other = squad_get_leader((short)reference);
     if (other != -1) {
       if (actor_index == other) {
-        result = 3;
+        result = _actor_standing_leader;
       } else {
         short a = ::actor_get_rank(other);
         short b = ::actor_get_rank(actor_index);
@@ -1211,7 +1213,7 @@ short actor_get_standing(long actor_index)
 bool actor_has_followers(long actor_index)
 {
     bool result = false;
-    if (::actor_get_standing(actor_index) == 3) {
+    if (::actor_get_standing(actor_index) == _actor_standing_leader) {
         squad_datum *squad = datum_get<squad_datum>(squad_data, datum_get<actor_datum>(actor_data, actor_index)->squad_index);
         unsigned short objective_index = (unsigned short)squad->objective_index;
         unsigned short task_index = (unsigned short)squad->task_index;
@@ -1245,9 +1247,9 @@ static __forceinline void actors_path_clear(long actor_index)
   actor->path.valid = 0;
   actor->path.ignorable_object_index = -1;
   actor->path.ignorable_object_flags.clear();
-  actor->path_error_stage = 0;
+  actor->path_error_stage = _path_error_stage_none;
   actor->path_error_num_thresholds = 0;
-  actor->path_status = 0;
+  actor->path_status = _path_status_undefined;
   actor->destination_orders.clear();
 }
 
@@ -1258,7 +1260,7 @@ static __forceinline void actors_swarm_flush_prop(long swarm_index, long prop_in
   while (creature_index != -1)
   {
     creature_datum *object = (creature_datum *)object_get(creature_index);
-    if (object->creature.ai_state_type != 0)
+    if (object->creature.ai_state_type != _ai_creature_state_swarm)
       break;
     swarm_creature_state *link = (swarm_creature_state *)((char *)object + object->creature.ai_state_storage.offset);
     if (!link)
@@ -1277,7 +1279,7 @@ static __forceinline void actors_swarm_flush_structure_indices(long swarm_index)
   while (creature_index != -1)
   {
     creature_datum *object = (creature_datum *)object_get(creature_index);
-    if (object->creature.ai_state_type != 0)
+    if (object->creature.ai_state_type != _ai_creature_state_swarm)
       break;
     swarm_creature_state *link = (swarm_creature_state *)((char *)object + object->creature.ai_state_storage.offset);
     if (!link)
@@ -1327,19 +1329,19 @@ void actor_flush_prop(long actor_index, long prop_index)
   {
     b7 = true;
     actor->danger_zone.pref_index = -1;
-    actor->danger_zone.danger_type = 0;
+    actor->danger_zone.danger_type = _actor_danger_zone_none;
   }
-  if (actor->current_fire_target_type == 1 && actor->current_fire_target_prop_index == prop_index)
+  if (actor->current_fire_target_type == _actor_fire_target_prop && actor->current_fire_target_prop_index == prop_index)
   {
     actor->current_fire_target_prop_index = -1;
-    actor->current_fire_target_type = 0;
+    actor->current_fire_target_type = _actor_fire_target_none;
   }
   if (actor->grenade_current_prop_index == prop_index)
     actor->grenade_current_prop_index = -1;
   if (actor->surprise_prop_index == prop_index)
     actor->surprise_prop_index = -1;
 
-  if (actor->destination_orders.m_destination_type == 4 && actor->destination_orders.m_prop.prop_index == prop_index)
+  if (actor->destination_orders.m_destination_type == _destination_prop && actor->destination_orders.m_prop.prop_index == prop_index)
   {
     actors_path_clear(actor_index);
   }
@@ -1357,7 +1359,7 @@ void actor_flush_prop(long actor_index, long prop_index)
       while (v != -1)
       {
         creature_datum *o = (creature_datum *)object_get(v);
-        if (o->creature.ai_state_type != 0)
+        if (o->creature.ai_state_type != _ai_creature_state_swarm)
           break;
         swarm_creature_state *p = (swarm_creature_state *)((char *)o + o->creature.ai_state_storage.offset);
         if (!p)
@@ -1385,7 +1387,7 @@ void actor_flush_prop(long actor_index, long prop_index)
 
       if ((k == 1 && s->input.object_index == prop_index) || (k == 2 && b4) || (k == 7 && b7))
       {
-        s->input.type = 0;
+        s->input.type = _behavior_input_undefined;
         s->input.object_index = -1;
       }
 
@@ -1412,7 +1414,7 @@ void actor_flush_position_indices(long actor_index, bool dynamic_only)
     }
   }
 
-  if (actor->destination_orders.m_destination_type == 3)
+  if (actor->destination_orders.m_destination_type == _destination_firing_position)
   {
     if (!(unsigned char)dynamic_only
       || ((actor->destination_orders.m_firing_position.source_index & 0x8000) != 0
@@ -1463,7 +1465,7 @@ static __forceinline void s_flush_swarm_indices(long index) {
   long unit = datum_get<swarm_datum>(g_swarm_data, index)->first_swarm_creature_index;
   while (unit != -1) {
     creature_datum *object = (creature_datum *)object_get(unit);
-    if (object->creature.ai_state_type != 0) break;
+    if (object->creature.ai_state_type != _ai_creature_state_swarm) break;
     swarm_creature_state *data = (swarm_creature_state *)((char *)object + object->creature.ai_state_storage.offset);
     if (!data) break;
     unit = data->next_swarm_creature_index;
@@ -1510,9 +1512,9 @@ static __forceinline prop_view *s_flush_prop_view_get(const prop_ref_datum *ref)
 }
 static __forceinline void s_flush_prop_view_reset_search(prop_view *view)
 {
-    view->location.type = 0;
+    view->location.type = _pursuit_location_target;
     view->orphan_inspection_ticks = 0;
-    view->orphan_visibility = 0;
+    view->orphan_visibility = _actor_perception_none;
     view->flags &= ~FLAG(_actor_view_tried_to_presearch_bit);
     view->flags &= ~FLAG(_actor_view_abandoned_search_bit);
     view->flags &= ~FLAG(_actor_view_abandoned_search_restricted_bit);
@@ -1539,7 +1541,7 @@ void actor_flush_structure_indices(long actor_index)
  actor->pathfinding_location_valid=false;
  actor->sector_ref.clear();
  actors_path_clear(actor_index);
- if(actor->destination_orders.m_destination_type==1)actors_path_clear(actor_index);
+ if(actor->destination_orders.m_destination_type==_destination_raw_location)actors_path_clear(actor_index);
  if(actor->swarm&&actor->swarm_index!=-1)s_flush_swarm_indices(actor->swarm_index);
  for(short layer=0;layer<=actor->leaf_layer;layer++){
   Behavior *behavior=static_cast<Behavior *>(s_flush_behavior_get(actor,layer));
@@ -1551,7 +1553,7 @@ void actor_flush_structure_indices(long actor_index)
  while((ref=actor_prop_ref_iterator_next(&it))!=0){
   prop_state *state=s_flush_prop_state_get(ref);prop_view *view=s_flush_prop_view_get(ref);
   location_invalidate(&state->body_location);state->pathfinding_sector_ref.clear();
-  if(view&&view->location.type==1)s_flush_prop_view_reset_search(view);
+  if(view&&view->location.type==_pursuit_location_position)s_flush_prop_view_reset_search(view);
  }
 }
 
@@ -1593,7 +1595,7 @@ void actor_broken_update(long actor_index)
         task_broken = _rotl((unsigned short)g_tasks_records[(short)(entry->first_task_record_index + squad->task_index)].flags.get_unsafe(), 32 - _task_record_broken_bit) & 1;
       }
     }
-    if (task_broken == 0 && actor->situation.highest_prop_class < 9)
+    if (task_broken == 0 && actor->situation.highest_prop_class < _prop_class_potentially_dangerous_enemy)
       actor_break(actor_index, false);
   }
 }
@@ -1613,10 +1615,10 @@ void actor_cover_update(long actor_index)
     actor_set_covered(actor_index, false);
     return;
   }
-  if (actor->target_prop_index != -1 && target_get_prop_class(actor) < 7)
+  if (actor->target_prop_index != -1 && target_get_prop_class(actor) < _prop_class_visible_enemy)
     return;
   bool path_busy = false;
-  if (actor->path.valid != 0 && actor->path_status == 1)
+  if (actor->path.valid != 0 && actor->path_status == _path_status_executing)
     path_busy = true;
   if (path_busy != 0)
     return;
@@ -1657,7 +1659,7 @@ static __forceinline bool ai_vehicle_ready_for_lockdown(long vehicle_index, e_ga
 void actor_vehicle_update(long actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-  if (actor->type == 15)
+  if (actor->type == _actor_mounted_weapon)
     return;
   if (actor->recent_vehicle_index != -1) {
     short ticks = (short)(actor->recent_vehicle_exit_ticks - 1);
@@ -1682,7 +1684,7 @@ void actor_vehicle_update(long actor_index)
       actor->attachment_failure_ticks = 0;
     else if (actor->attachment_failure_ticks > actors_vehicle_seconds_to_ticks(5.0f))
       actor_attach_to_vehicle(actor_index, -1, false);
-    else if (actor->root_vehicle_index == -1 && actor->player_index_interested_unsigned == 0xffff && actor->combat_status <= 4)
+    else if (actor->root_vehicle_index == -1 && actor->player_index_interested_unsigned == 0xffff && actor->combat_status <= _actor_combat_status_uninspected)
       actor->attachment_failure_ticks++;
     else
       actor->attachment_failure_ticks = 0;
@@ -1691,24 +1693,24 @@ void actor_vehicle_update(long actor_index)
     return;
   bool desirable = ai_vehicle_desirable(actor_index, actor->attached_vehicle_index, false, true);
   if (!desirable) {
-    if (actor->attachment_status > 2) {
-      actor->attachment_status = 2;
+    if (actor->attachment_status > _vehicle_attachment_recent) {
+      actor->attachment_status = _vehicle_attachment_recent;
       actor->attachment_recent_ticks = 0;
       actor->vehicle_flags &= ~FLAG(_vehicle_memory_scripted_entry_bit);
-    } else if (actor->attachment_status < 2) {
+    } else if (actor->attachment_status < _vehicle_attachment_recent) {
       actor_attach_to_vehicle(actor_index, -1, false);
     }
   } else if (ai_vehicle_enterable(actor_index, actor->attached_vehicle_index, 0.0f, false)) {
-    if (actor->attachment_status == 4) {
-      actor->attachment_status = 3;
+    if (actor->attachment_status == _vehicle_attachment_inaccessible) {
+      actor->attachment_status = _vehicle_attachment_locked;
       actor->attachment_locked_ticks = 0;
       actor->vehicle_flags &= ~FLAG(_vehicle_memory_attach_failed_bit);
     }
-  } else if (actor->attachment_status == 3) {
-    actor->attachment_status = 4;
+  } else if (actor->attachment_status == _vehicle_attachment_locked) {
+    actor->attachment_status = _vehicle_attachment_inaccessible;
   }
   switch (actor->attachment_status) {
-  case 1:
+  case _vehicle_attachment_pending:
     ai_vehicle_choose_seat(actor_index);
     if (actor->attachment_pending_ticks > 0) {
       short ticks = (short)(actor->attachment_pending_ticks - 1);
@@ -1725,7 +1727,7 @@ void actor_vehicle_update(long actor_index)
       actor->vehicle_flags |= FLAG(_vehicle_memory_attach_failed_bit);
     }
     break;
-  case 2:
+  case _vehicle_attachment_recent:
     if (++actor->attachment_recent_ticks >= actors_vehicle_seconds_to_ticks(k_vehicle_seat_timeout_seconds)) {
       actor_attach_to_vehicle(actor_index, -1, false);
       return;
@@ -1744,15 +1746,15 @@ void actor_vehicle_update(long actor_index)
       }
       if (seat_chosen && actor->attachment_recent_ticks >= attach_ticks) {
         actor_handle_seat_attach(actor_index, actor->attached_seat_unit_index, actor->attached_seat_index_unsigned);
-        actor->attachment_status = 3;
+        actor->attachment_status = _vehicle_attachment_locked;
         actor->attachment_locked_ticks = 0;
         return;
       }
     }
     break;
-  case 3:
+  case _vehicle_attachment_locked:
     if (!ai_unit_seat_allowed(actor_index, actor->attached_seat_unit_index, actor->attached_seat_index_unsigned, (e_game_team)actor->team_index)) {
-      actor->attachment_status = 2;
+      actor->attachment_status = _vehicle_attachment_recent;
       actor->attachment_recent_ticks = 0;
       actor->vehicle_flags &= ~FLAG(_vehicle_memory_scripted_entry_bit);
     }
@@ -1760,7 +1762,7 @@ void actor_vehicle_update(long actor_index)
       real_point3d origin;
       real_point3d *vehicle_origin = &origin;
       object_get_origin(actor->attached_vehicle_index, vehicle_origin);
-      if (distance_squared3d(&actor->position.body_position, &origin) > 25.0f || actor_executing_layer(actor_index, 102) == -1)
+      if (distance_squared3d(&actor->position.body_position, &origin) > 25.0f || actor_executing_layer(actor_index, _enter_vehicle_behavior) == -1)
         actor->attachment_locked_ticks++;
       if (actor->attachment_locked_ticks >= actors_vehicle_seconds_to_ticks(k_vehicle_enter_timeout_seconds)) {
         actor_attach_to_vehicle(actor_index, -1, false);
@@ -1782,12 +1784,12 @@ bool actor_vehicle_charge_allowed(long actor_index)
   if (actor->squad_index != -1) {
     squad_datum *squad = datum_get<squad_datum>(squad_data, actor->squad_index);
     if (::squad_valid_task((squad_datum *)(const s_variant_reference *)squad)) {
-      short attitude = 0;
+      short attitude = _style_attitude_normal;
       style_definition *style = actor_get_task_style(actor_index);
       if (style)
         attitude = style->attitude;
       switch (attitude) {
-      case 0: {
+      case _style_attitude_normal: {
         long vehicle_definition = object_get(actor->root_vehicle_index)->definition;
         character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, vehicle_definition);
         short maximum_count = 0x7fff;
@@ -1799,7 +1801,7 @@ bool actor_vehicle_charge_allowed(long actor_index)
         actor_datum *other;
         while ((other = task_actor_iterator_next(&iterator)) != 0) {
           if (other->root_vehicle_index != -1
-            && (actor_executing(iterator.actor_index, 109) || actor_executing(iterator.actor_index, 111))
+            && (actor_executing(iterator.actor_index, _vehicle_charge_behavior) || actor_executing(iterator.actor_index, _vehicle_cover_behavior))
             && object_get(other->root_vehicle_index)->definition == vehicle_definition)
             count++;
         }
@@ -1807,7 +1809,7 @@ bool actor_vehicle_charge_allowed(long actor_index)
           result = false;
         break;
       }
-      case 1:
+      case _style_attitude_timid:
         result = false;
         break;
       }
@@ -1826,7 +1828,7 @@ short actor_get_enemies_in_sphere(long actor_index, const real_point3d *point, f
   while (count < 16 && prop_ref_index != -1) {
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
     prop_ref_index = prop_ref->actor_next_prop_ref_index;
-    if (prop_ref->type == 1) {
+    if (prop_ref->type == _prop_type_enemy) {
       object_datum *object = object_get(prop_ref->object_index);
       real_point3d center = object->bounding_sphere_center;
       if (point_in_sphere(point, &center, object->bounding_sphere_radius + radius))
@@ -1946,9 +1948,9 @@ static __forceinline long actors_create_internal_inline(long unit_index, long sw
       if (squad && !squad->team_index && actor->team_index)
         squad->team_index = (char)actor->team_index;
       if (initially_asleep)
-        actor->state_mode = 0;
+        actor->state_mode = _actor_mode_braindead;
       else
-        actor->state_mode = 3;
+        actor->state_mode = _actor_mode_alert;
       actor_input_update(actor_index);
       if (!actors_location_valid(&actor->position.body_location)) {
         bool mission_critical = actors_unit_is_mission_critical(unit_index);
@@ -2024,7 +2026,7 @@ unsigned char actor_switch_bsp(long actor_index)
       prop_view *view = s_flush_prop_view_get(ref);
       actors_switch_ai_find_location(&state->body_position, &state->body_location);
       state->pathfinding_sector_ref.clear();
-      if (view && view->location.type == 1)
+      if (view && view->location.type == _pursuit_location_position)
         s_flush_prop_view_reset_search(view);
     }
   }
@@ -2071,7 +2073,7 @@ void actor_suppress_combat_update(long actor_index)
     if (squad_index != -1) {
       squad_datum *squad = datum_get<squad_datum>(squad_data, squad_index);
       if ((unsigned char)::squad_valid_task((squad_datum *)(const s_variant_reference *)squad) != 0) {
-        if (actor->situation.highest_prop_class >= 11 && (_rotl(objective_get_task(squad->objective_index, squad->task_index)->flags, 32 - _task_suppress_combat_bit) & 1) == 0) {
+        if (actor->situation.highest_prop_class >= _prop_class_attacking_enemy && (_rotl(objective_get_task(squad->objective_index, squad->task_index)->flags, 32 - _task_suppress_combat_bit) & 1) == 0) {
           objective_task_request_engage(squad->objective_index, squad->task_index, true);
           allow_combat = true;
         } else {
@@ -2107,7 +2109,7 @@ void actor_handle_change_internal(long actor_index, bool suppress_combat, bool a
   } else {
     actor->arrived = false;
   }
-  if (!suppress_combat || actor->combat_status <= 4)
+  if (!suppress_combat || actor->combat_status <= _actor_combat_status_uninspected)
     actor->suppress_combat = suppress_combat;
 #if defined(_XBOX) && !defined(__clang__)
   // match: 0x51ed28: the float loads through the constant-pool base register the function already holds
@@ -2150,20 +2152,20 @@ void actor_update_goal_status(long actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
   long squad_index = actor->squad_index;
-  actor->goal_status = 0;
+  actor->goal_status = _actor_goal_unknown;
   actor->current_position_is_goal = false;
   if (squad_index != -1)
   {
     squad_area_iterator iterator;
     squad_area_iterator_new(&iterator, (short)squad_index, actor_get_area_flags(actor_index), actor_get_desired_area_type(actor_index), true,
         (e_pureform)actor_pureform_get_firing_point_selection_form(actor_index));
-    if (iterator.iterator_type == 2 && iterator.goal_points_only)
+    if (iterator.iterator_type == _squad_area_iterator_zone_set && iterator.goal_points_only)
     {
-      actor->goal_status = 2;
+      actor->goal_status = _actor_goal_en_route;
     }
     else
     {
-      actor->goal_status = 1;
+      actor->goal_status = _actor_goal_no_goal;
     }
   }
 }
@@ -2207,7 +2209,7 @@ static __forceinline bool actors_input_variable_camera_up(long index)
 {
   bool result = false;
   long program = actors_input_motor_program(index);
-  if (program == 7 || program == 8)
+  if (program == _motor_program_biped_climb || program == _motor_program_biped_leap)
     result = true;
   return result;
 }
@@ -2256,8 +2258,8 @@ void actor_input_update(long actor_index)
     unit_get_body_position(actor->unit_index, &body_position);
     s_water_physics_test_sphere_result water_result;
     actor->underwater = water_physics_test_sphere(true, &body_position, 0.0f, &water_result);
-    actor->flying = (general_properties->flags & FLAG(_character_general_flying_bit)) || (unit_type == 0 && actors_input_unit_get(actor->unit_index)->biped.physics.m_mode == 2);
-    actor->climbing = parent_index == -1 && actors_input_motor_program(actor->unit_index) == 7;
+    actor->flying = (general_properties->flags & FLAG(_character_general_flying_bit)) || (unit_type == _object_type_biped && actors_input_unit_get(actor->unit_index)->biped.physics.m_mode == c_character_physics_component::_mode_flying);
+    actor->climbing = parent_index == -1 && actors_input_motor_program(actor->unit_index) == _motor_program_biped_climb;
     long vehicle_index = -1;
     long old_vehicle_index = actor->root_vehicle_index;
     actor->driver = false;
@@ -2265,12 +2267,12 @@ void actor_input_update(long actor_index)
     actor->gunner = false;
     actor->boarding = false;
     actor->root_vehicle_index = -1;
-    actor->vehicle_driver_type = 0;
+    actor->vehicle_driver_type = _actor_vehicle_driver_none;
     actor->gunning_unit_index = -1;
     actor->carrying_player = false;
-    if (parent && parent->object.object_type == 1)
+    if (parent && parent->object.object_type == _object_type_vehicle)
       vehicle_index = parent_index;
-    else if (unit->object.object_type == 1)
+    else if (unit->object.object_type == _object_type_vehicle)
       vehicle_index = actor->unit_index;
     if (vehicle_index != -1) {
       long root_vehicle_index = ai_get_root_vehicle(vehicle_index);
@@ -2281,13 +2283,13 @@ void actor_input_update(long actor_index)
         vehicle_definition *definition = actors_input_definition_get(vehicle->object.definition);
         if (vehicle_type != _vehicle_type_turret) {
           actor->driver = true;
-          actor->vehicle_driver_type = 1;
+          actor->vehicle_driver_type = _actor_vehicle_driver_unknown;
           if (actors_input_test_flag(definition->flags, _vehicle_ai_driver_enable_bit)) {
             if (actors_input_test_flag(definition->flags, _vehicle_ai_driver_flying_bit)) {
               actor->flying = true;
-              actor->vehicle_driver_type = actors_input_test_flag(definition->flags, _vehicle_ai_driver_nondirectional_bit) ? 2 : 4;
+              actor->vehicle_driver_type = actors_input_test_flag(definition->flags, _vehicle_ai_driver_nondirectional_bit) ? _actor_vehicle_driver_nondirectional_flying : _actor_vehicle_driver_directional_flying;
             } else {
-              actor->vehicle_driver_type = actors_input_test_flag(definition->flags, _vehicle_ai_driver_nondirectional_bit) ? 3 : 5;
+              actor->vehicle_driver_type = actors_input_test_flag(definition->flags, _vehicle_ai_driver_nondirectional_bit) ? _actor_vehicle_driver_nondirectional_ground : _actor_vehicle_driver_directional_ground;
             }
           }
         }
@@ -2338,7 +2340,7 @@ void actor_input_update(long actor_index)
       actor->pathfinding_location_valid = false;
     }
     bool airborne = false;
-    if (unit->object.object_type == 0 && actor->root_vehicle_index == -1 && motor_system_in_airborne_state(actor->unit_index))
+    if (unit->object.object_type == _object_type_biped && actor->root_vehicle_index == -1 && motor_system_in_airborne_state(actor->unit_index))
       airborne = true;
     if (actor->in_midair && !airborne)
       actors_input_set_gravity_scale(actor->unit_index, 1.0f);
@@ -2356,7 +2358,7 @@ void actor_input_update(long actor_index)
     if (actor->gunner) {
       biped_datum *gunned_unit = actors_input_unit_get(actor->gunning_unit_index);
       bool use_facing_vector = false;
-      if (object_header_get(actor->gunning_unit_index)->object_type == 1) {
+      if (object_header_get(actor->gunning_unit_index)->object_type == _object_type_vehicle) {
         vehicle_definition *definition = actors_input_definition_get(gunned_unit->object.definition);
         use_facing_vector = (definition->flags & (1UL << _vehicle_ai_weapon_cannot_rotate_bit)) != 0;
       }
@@ -2447,7 +2449,7 @@ void actor_unit_control(long actor_index)
   // An actor spawned while all 16 control slots were occupied still runs on the host.
   // Claim a freed slot on its next control update without recreating its network object.
   if (sim_index == -1 && unit->unit.player_index == -1 && unit->unit.actor_index == actor_index &&
-      game_globals->options.game_mode == 1 && game_globals->options.game_simulation == 5 &&
+      game_globals->options.game_mode == _game_mode_campaign && game_globals->options.game_simulation == _game_simulation_distributed_server &&
       !simulation_globals_get()->simulation_aborted) {
     c_simulation_world *world = simulation_globals_get()->world;
     if (world && world->m_world_type == _simulation_world_type_distributed_authority) {
@@ -2466,9 +2468,9 @@ void actor_unit_control(long actor_index)
       return;
     c_simulation_world *world = simulation_globals_get()->world;
     long world_type = world->m_world_type;
-    if (world_type == 0)
+    if (world_type == _simulation_world_type_none)
       return;
-    bool valid = world_type != 4 && world_type != 6 && world_type != 8;
+    bool valid = world_type != _simulation_world_type_synchronous_game_client && world_type != _simulation_world_type_synchronous_playback_client && world_type != _simulation_world_type_distributed_client;
     if (!valid)
       return;
     {
@@ -2508,8 +2510,8 @@ static __forceinline void actors_freeze_unit_control(long unit_index)
 {
   unit_control_data control;
   unit_control_clear((unit_control_data *)&control);
-  control.animation_seat = 137;
-  control.aiming_speed = 1;
+  control.animation_seat = _string_id_global__patrol;
+  control.aiming_speed = _unit_aiming_speed_casual;
   object_get_orientation(unit_index, &control.facing_vector, 0);
   actors_unit_get_aiming_vector(unit_index, &control.aiming_vector);
   actors_unit_get_looking_vector(unit_index, &control.looking_vector);
@@ -2665,7 +2667,7 @@ void actor_delete(long actor_index, bool died)
     long unit_index = actor->unit_index;
     if (unit_index != -1) {
       object_datum *object = object_get(unit_index);
-      if (object->object_type == 0)
+      if (object->object_type == _object_type_biped)
         ((biped_datum *)object)->biped.character_definition_index = actor->character_index;
     }
     actor_datum *unit_actor = actors8_actor_from_offset(actor_offset);
@@ -2690,7 +2692,7 @@ static __forceinline void actors_set_attention_to_object(actor_datum *actor, lon
   if (actor->glance_priority <= 2) {
     short &attention_ticks = actor->glance_timer;
     attention_ticks = (short)game_seconds_to_ticks_round(2.0f);
-    actor->glance_direction.direction_type = 7;
+    actor->glance_direction.direction_type = _ai_direction_object;
     actor->glance_direction.object_index = object_index;
     actor->glance_priority = 2;
   }
@@ -2714,7 +2716,7 @@ extern "C" void actor_handle_get_attention(long actor_index, long object_index)
 
 static __forceinline bool actors_weapon_ammo_reduced()
 {
-    unsigned long flags = game_globals->options.game_mode == 1 ? game_globals->options.campaign_active_primary_skulls : 0;
+    unsigned long flags = game_globals->options.game_mode == _game_mode_campaign ? game_globals->options.campaign_active_primary_skulls : 0;
     return (flags & (1UL << _campaign_skull_primary_famine)) != 0;
 }
 // @address 0x518238 actor_customize_weapon
@@ -2747,9 +2749,9 @@ void actor_customize_unit(
     if (vitality) {
         game_globals_storage *globals = game_globals;
         long game_mode = globals->options.game_mode;
-        short difficulty = game_mode == 1 ? globals->options.campaign_difficulty : 1;
-        if (difficulty != 2) {
-            if (difficulty != 3) {
+        short difficulty = game_mode == _game_mode_campaign ? globals->options.campaign_difficulty : _campaign_difficulty_level_normal;
+        if (difficulty != _campaign_difficulty_level_hard) {
+            if (difficulty != _campaign_difficulty_level_impossible) {
                 body_vitality = vitality->body_vitality;
                 shield_vitality = vitality->shield_vitality;
             } else {
@@ -2769,7 +2771,7 @@ void actor_customize_unit(
                 shield_vitality = vitality->shield_vitality;
             }
         }
-        unsigned long skull_flags = game_mode == 1 ? globals->options.campaign_active_primary_skulls : 0;
+        unsigned long skull_flags = game_mode == _game_mode_campaign ? globals->options.campaign_active_primary_skulls : 0;
         if ((_rotl(skull_flags, 32 - _campaign_skull_primary_mythic) & 1) != 0) {
             body_vitality *= 2.0f;
             shield_vitality *= 2.0f;
@@ -2840,7 +2842,7 @@ static __forceinline void actors_unit_persistent_control(long unit_index, long t
 }
 static __forceinline bool actors_grenades_kept()
 {
-    unsigned long flags = game_globals->options.game_mode == 1 ? game_globals->options.campaign_active_primary_skulls : 0;
+    unsigned long flags = game_globals->options.game_mode == _game_mode_campaign ? game_globals->options.campaign_active_primary_skulls : 0;
     return (flags & (1UL << _campaign_skull_primary_catch)) != 0;
 }
 static __forceinline void actors_clump_notify_death(long clump_index)
@@ -2866,7 +2868,7 @@ void actor_died(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     character_weapon_properties *weapon_properties = actor_weapon_properties_get(actor_index);
-    if (actor->state_mode == 4 && actor->combat_status >= 3 && actor->unit_index != -1)
+    if (actor->state_mode == _actor_mode_combat && actor->combat_status >= _actor_combat_status_active && actor->unit_index != -1)
     {
         long unit_index = actors_actor_unit_index(actor).value;
         biped_datum *unit = OBJECT_GET(unit_index, biped_datum, NONE);
@@ -2875,7 +2877,7 @@ void actor_died(long actor_index)
              actors_actor_slot_weapon(actor, true) != -1))
         {
             float chance = weapon_properties ? PIN(weapon_properties->death_wildfire_chance, 0.1f, 0.6f) : 0.1f;
-            if (actor->berserk || (actor->current_fire_target_type > 0 && actor->current_fire_target_distance < 3.0f))
+            if (actor->berserk || (actor->current_fire_target_type > _actor_fire_target_none && actor->current_fire_target_distance < 3.0f))
             {
                 float boosted_chance = chance * 4.0f;
                 if (boosted_chance > 0.6f)
@@ -2984,7 +2986,7 @@ static __forceinline bool actors_path_executing(long actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
   bool executing = false;
-  if (actor->path.valid && actor->path_status == 1)
+  if (actor->path.valid && actor->path_status == _path_status_executing)
     executing = true;
   return executing;
 }
@@ -2997,7 +2999,7 @@ void actor_handle_deleted_object(long actor_index, long deleted_object_index)
     actor->root_vehicle_index = -1;
     actor->driver = false;
     actor->passenger = false;
-    actor->vehicle_driver_type = 0;
+    actor->vehicle_driver_type = _actor_vehicle_driver_none;
   }
   if (actor->gunning_unit_index == deleted_object_index)
   {
@@ -3007,7 +3009,7 @@ void actor_handle_deleted_object(long actor_index, long deleted_object_index)
   if (actor->danger_zone.object_index == deleted_object_index)
   {
     actor->danger_zone.object_index = -1;
-    actor->danger_zone.danger_type = 0;
+    actor->danger_zone.danger_type = _actor_danger_zone_none;
   }
   if (actor->path.ignorable_object_index == deleted_object_index)
   {
@@ -3061,7 +3063,7 @@ void actor_berserk_update(long actor_index)
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
   if (actor->berserk)
   {
-    if (actor->combat_status >= 5 && actor->target_prop_index != -1 && !pref_unreachable(actor->target_prop_index))
+    if (actor->combat_status >= _actor_combat_status_definite && actor->target_prop_index != -1 && !pref_unreachable(actor->target_prop_index))
     {
       character_charge_properties *charge = character_definition_charge_multi_properties_get(actor_index);
       if (charge)
@@ -3120,7 +3122,7 @@ void actor_memory_update(long actor_index)
     if (actor->chorus_vocalization_delay_ticks == 0)
     {
       if (actor->chorus_vocalization_index != -1)
-        actors_actor_vocalize(actor, actor->chorus_vocalization_index, 2);
+        actors_actor_vocalize(actor, actor->chorus_vocalization_index, _dialogue_priority_idle);
       actor->chorus_vocalization_index = -1;
       actor->chorus_vocalization_delay_ticks = -1;
       actor->chorus_pitch_range_index = 0;
@@ -3135,7 +3137,7 @@ static __forceinline void actors_swarm_kill(long swarm_index, bool killed_by_pla
   while (object_index != -1) {
     creature_datum *creature = (creature_datum *)object_get(object_index);
     swarm_creature_state *link = 0;
-    if (creature->creature.ai_state_type == 0)
+    if (creature->creature.ai_state_type == _ai_creature_state_swarm)
       link = (swarm_creature_state *)((char *)creature + creature->creature.ai_state_storage.offset);
     if (link == 0)
       break;
@@ -3244,7 +3246,7 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
                     prop_index, -1, -1);
       prop_ref_datum *prop_ref = &((prop_ref_datum *)((prop_ref_datum *)prop_ref_data->data))[(unsigned short)prop_index];
       prop_datum *prop = actor_damage_prop_get(prop_ref->prop_index);
-      if (prop_ref->status < 1)
+      if (prop_ref->status < _prop_status_acknowledged)
       {
         prop_index = -1;
       }
@@ -3303,13 +3305,13 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
       {
         ai_sound_data sound;
         sound.type = 0;
-        sound.volume = 1;
+        sound.volume = _ai_sound_volume_medium;
         ai_information_data information = {0};
         information.information_type = _ai_information_target_knowledge;
         information.pref_index = -1;
         information.target_knowledge.object_index = aggressor_unit_index;
         sound.comm = information;
-        handle_sound(actor_index, unit_index, 0, true, &sound);
+        handle_sound(actor_index, unit_index, _recipients_clump, true, &sound);
       }
       dialogue_emotion(actor_index, 7, (short)game_seconds_integer_to_ticks(2));
     }
@@ -3330,7 +3332,7 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
         do
         {
           object_datum *obj = object_get(child);
-          if (obj->object_type == 5)
+          if (obj->object_type == _object_type_projectile)
           {
             projectile_definition *def = TAG_GET('proj', projectile_definition, obj->definition);
             if (actors_input_test_flag(def->targeting_flags, _projectile_super_combining_explosion_bit))
@@ -3347,7 +3349,7 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
         } while (child != -1);
       }
       if (count >= threshold)
-        stimulus_register(actor_index, _stimulus_super_detonation, 1, 3);
+        stimulus_register(actor_index, _stimulus_super_detonation, 1, _desire_important);
     }
   }
 }
@@ -3425,7 +3427,7 @@ void actors_update()
         do {
             if (actor->erase_next_tick) {
                 actor_erase(iterator.index, false);
-            } else if ((short)actor->state_mode > 0) {
+            } else if ((short)actor->state_mode > _actor_mode_braindead) {
                 long actor_index = iterator.index;
                 global_updating_actor_index = actor_index;
                 if (actor_general_update(actor_index))
@@ -3439,7 +3441,7 @@ void actors_update()
     actor = actor_iterator_next(&iterator);
     if (actor != 0) {
         do {
-            if ((short)actor->state_mode > 0)
+            if ((short)actor->state_mode > _actor_mode_braindead)
                 actor_update(iterator.index);
             actor = actor_iterator_next(&iterator);
         } while (actor != 0);
@@ -3449,7 +3451,7 @@ void actors_update()
     if (actor != 0) {
         do {
             long actor_index = iterator.index;
-            if ((short)actor->state_mode <= 0 || !actor->active)
+            if ((short)actor->state_mode <= _actor_mode_braindead || !actor->active)
                 cs_actor_update(actor_index);
             if (!actor->active && actor->inactive_erase_time != -1 && actor->inactive_erase_time > TLS_GAME_TIME_GLOBALS->time)
                 actor_erase(actor_index, false);
@@ -3526,7 +3528,7 @@ extern "C" long actor_spawn_death_character(
                 while (creature_index != -1)
                 {
                     creature_datum *creature = (creature_datum *)object_get(creature_index);
-                    swarm_creature_state *link = creature->creature.ai_state_type == 0
+                    swarm_creature_state *link = creature->creature.ai_state_type == _ai_creature_state_swarm
                         ? (swarm_creature_state *)((char *)creature + creature->creature.ai_state_storage.offset) : 0;
                     creature_accelerate(creature_index, &linear_velocity);
                     if (!link)
@@ -3545,7 +3547,7 @@ static __forceinline void actors_new_clear_layer(actor_datum *actor, short layer
     c_behavior_state *state = (c_behavior_state *)(actor->behavior_state_data + actor->behavior_state_offsets[layer]);
     state->behavior_index = -1;
     state->activation_time = -1;
-    state->child_status = 0;
+    state->child_status = _behavior_status_undefined;
     actor->behavior_state_offsets[layer] = -1;
 }
 static __forceinline invitation_data *actors_new_get_invitation(long actor_index, short invitation_index)
@@ -3647,14 +3649,14 @@ long actor_new(long character_definition_index)
             actor->current_position_index = FP_REF_NONE;
             actor->search_areas_available = false;
             actor->current_position_is_goal = false;
-            actor->goal_status = 0;
+            actor->goal_status = _actor_goal_unknown;
             actor->dynamic_firing_set_index = -1;
             actor->dynamic_firing_set_support_object_index = -1;
             actor->dynamic_firing_set_support_object_inaccessible_ticks = -1;
             actor->proxy_valid = false;
             actor_clear_discarded_firing_positions(actor_index, false);
-            actor->state_mode = 3;
-            actor->combat_status = 1;
+            actor->state_mode = _actor_mode_alert;
+            actor->combat_status = _actor_combat_status_idle;
             actor->combat_status_timer = 0;
             actor->searching = false;
             actor->berserk = false;
@@ -3701,7 +3703,7 @@ long actor_new(long character_definition_index)
             actor->driver = false;
             actor->gunner = false;
             actor->passenger = false;
-            actor->vehicle_driver_type = 0;
+            actor->vehicle_driver_type = _actor_vehicle_driver_none;
             actor->movement_disallowed = false;
             actors_new_reset_activity(actor_index);
             actor->tracking_projectile_start_time = -1;
@@ -3717,7 +3719,7 @@ long actor_new(long character_definition_index)
             actor->flags |= FLAG(_actor_control_aiming_succeeded_bit);
             actor->flags |= FLAG(_actor_control_intend_to_move_bit);
             actor->weapon_flags = 0;
-            actor->fire_state = 1;
+            actor->fire_state = _actor_fire_state_holding;
             actor->fire_state_timer = 0;
             actor->last_burst_start_time = -1;
             actor->burst_distance = 0.0f;
@@ -3805,7 +3807,7 @@ long actor_new(long character_definition_index)
             actor->attached_vehicle_index = -1;
             actor->attached_seat_index = -1;
             actor->attached_seat_unit_index = -1;
-            actor->attachment_status = 0;
+            actor->attachment_status = _vehicle_attachment_none;
             actor->attachment_failure_ticks = 0;
             actor->attachment_locked_ticks = 0;
             actor->attachment_pending_ticks = -1;
@@ -3868,7 +3870,7 @@ static __forceinline void actor_clear_output(long actor_index)
     actor->output_analog_secondary_trigger = 0.0f;
     actor->output_throttle = *global_zero_vector3d;
     actor->output_animation_impulse = -1;
-    actor->output_movement_type = 138;
+    actor->output_movement_type = _actor_movement_type_combat;
 }
 
 
@@ -3986,7 +3988,7 @@ static __forceinline real_point3d *actors_place_origin(real_point3d *(*const &ge
     action_request *request)
 {
     request->type = _action_perch;
-    request->perch.perch_type = 0;
+    request->perch.perch_type = _perch_state_center;
     return get(index, &request->perch.point);
 }
 static unsigned long *actors_place_random_seed_address()
@@ -4046,7 +4048,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                     if (((biped_datum *)object_get(unit_index))->unit.actor_index != -1) unit_index = -1;
                 } else {
                     unit_index = actors_place_object_new_from_scenario(
-                        12, starting_location->giant_index, (s_scenario_object_datum *)giant, &scenario->giant_palette, false, false);
+                        _object_type_giant, starting_location->giant_index, (s_scenario_object_datum *)giant, &scenario->giant_palette, false, false);
                 }
             } else if (starting_location->biped_index != -1) {
                 scenario *scenario = global_scenario;
@@ -4108,8 +4110,8 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                         }
                     }
                     if (tilted) {
-                        if (movement->flags & (1 << _character_movement_perch)) { movement_mode = 2; force_airborne = true; }
-                        else if (movement->flags & (1 << _character_movement_climb)) movement_mode = 1;
+                        if (movement->flags & (1 << _character_movement_perch)) { movement_mode = _actor_starting_movement_flying; force_airborne = true; }
+                        else if (movement->flags & (1 << _character_movement_climb)) movement_mode = _actor_starting_movement_climb;
                     }
                 }
             }
@@ -4206,9 +4208,9 @@ long actor_place(long character_definition_index, short squad_index, short fire_
             }
             if (actor->unit_index != -1) {
                 switch (movement_mode) {
-                case 1:
+                case _actor_starting_movement_climb:
                     actors_place_motor(unit_index, _motor_program_biped_climb);
-                    if (object_header_get(unit_index)->object_type == 0) {
+                    if (object_header_get(unit_index)->object_type == _object_type_biped) {
                         biped_datum *unit = (biped_datum *)object_get(unit_index);
                         real_point3d position;
                         real_vector3d forward, up;
@@ -4218,7 +4220,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                         object_set_position_direct(unit_index, &position, &forward, &up, 0, false);
                     }
                     break;
-                case 2:
+                case _actor_starting_movement_flying:
                     character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
                     if (movement && (movement->flags & (1 << _character_movement_has_flying_mode))) {
                         actors_place_motor(unit_index, _motor_program_biped_flying);
@@ -4264,16 +4266,16 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                 for (short i = 0; i < entry->equipment_use_count; ++i) {
                     character_equipment_usage *drop = &entry->equipment_use[i];
                     float chance;
-                    long difficulty = (short)(actors_place_game_mode(game_globals) == 1 ? game_globals->options.campaign_difficulty : 1);
+                    long difficulty = (short)(actors_place_game_mode(game_globals) == _game_mode_campaign ? game_globals->options.campaign_difficulty : _campaign_difficulty_level_normal);
                     switch (difficulty) {
-                    case 0:
-                    case 1:
+                    case _campaign_difficulty_level_easy:
+                    case _campaign_difficulty_level_normal:
                         chance = drop->normal_skip_fraction;
                         break;
-                    case 2:
+                    case _campaign_difficulty_level_hard:
                         chance = (drop->legendary_skip_fraction + drop->normal_skip_fraction) * 0.5f;
                         break;
-                    case 3:
+                    case _campaign_difficulty_level_impossible:
                         chance = drop->legendary_skip_fraction;
                         break;
                     default:
@@ -4286,7 +4288,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
             }
             if (actor->unit_index != -1 && (starting_location->flags & FLAG(_actor_starting_location_initially_hidden_bit))) object_set_hidden(actor->unit_index, true);
             if (actor->unit_index != -1 && (general->flags & (1 << _character_general_hero_bit))) actor_set_mission_critical(actor_index, character_definition_index);
-            if (actor->unit_index != -1 && actor->shield_vitality > 0.0f && actor_test_movement_type(actor_index, 139)) actor->armored = true;
+            if (actor->unit_index != -1 && actor->shield_vitality > 0.0f && actor_test_movement_type(actor_index, _actor_movement_type_armored)) actor->armored = true;
             if (unit_index != -1) simulation_action_actor_create(unit_index);
         } else {
             if (unit_index != -1) object_delete(unit_index);

@@ -81,8 +81,8 @@ static __forceinline const game_options *watcher_game_options_get()
 {
     return &tls_game_globals()->options;
 }
-static __forceinline bool watcher_game_is_campaign() { return watcher_game_options_get()->game_mode == 1; }
-static __forceinline bool watcher_game_is_multiplayer() { return watcher_game_options_get()->game_mode == 2; }
+static __forceinline bool watcher_game_is_campaign() { return watcher_game_options_get()->game_mode == _game_mode_campaign; }
+static __forceinline bool watcher_game_is_multiplayer() { return watcher_game_options_get()->game_mode == _game_mode_multiplayer; }
 static __forceinline bool watcher_network_initialized() { return network_globals.initialized; }
 static __forceinline bool watcher_get_observer(c_network_observer **observer)
 {
@@ -102,7 +102,7 @@ static __forceinline bool watcher_network_life_cycle_game_is_in_progress()
     if (globals->initialized)
     {
         long state = globals->manager.get_current_state();
-        if (state == 3 || state == 15)
+        if (state == _life_cycle_state_in_game || state == _life_cycle_state_in_match)
             result = true;
     }
     return result;
@@ -744,18 +744,18 @@ bool c_simulation_watcher::setup_view(long machine_index, const s_network_sessio
             long view_type;
             switch (m_world->get_world_type())
             {
-            case _network_session_state_peer_join_abort:
-            case _network_session_state_peer_leaving:
+            case _simulation_world_type_synchronous_game_authority:
+            case _simulation_world_type_synchronous_playback_authority:
                 view_type = _simulation_view_type_synchronous_to_remote_client;
                 break;
-            case _network_session_state_host_disband:
+            case _simulation_world_type_distributed_authority:
                 view_type = _simulation_view_type_distributed_to_remote_client;
                 break;
-            case _network_session_state_peer_established:
-            case _network_session_state_host_established:
+            case _simulation_world_type_synchronous_game_client:
+            case _simulation_world_type_synchronous_playback_client:
                 view_type = _simulation_view_type_synchronous_to_remote_authority;
                 break;
-            case _network_session_state_host_handoff:
+            case _simulation_world_type_distributed_client:
                 view_type = _simulation_view_type_distributed_to_remote_authority;
                 break;
             default:
@@ -806,7 +806,7 @@ void c_simulation_watcher::apply_machines_to_players()
             if (!player_machine_exists)
             {
                 simulation_player_update update;
-                update.update_type = 0;
+                update.update_type = _simulation_player_update_type_left_game;
                 update.player_index = player_index;
                 update.player_identifier = player->identifier;
                 simulation_player_collection_apply_update(&m_player_collection, &update);
@@ -982,7 +982,7 @@ bool c_simulation_watcher::maintain_connection()
 static __forceinline void simulation_player_update_generate_left_game(
     simulation_player_update *player_update, s_player_collection *players, long player_index, const s_player_identifier *player_identifier)
 {
-    player_update->update_type = 0;
+    player_update->update_type = _simulation_player_update_type_left_game;
     player_update->player_index = player_index;
     player_update->player_identifier = *player_identifier;
     simulation_player_collection_apply_update(players, player_update);
@@ -991,7 +991,7 @@ static __forceinline void simulation_player_update_generate_left_game(
 static __forceinline void simulation_player_update_generate_swap(
     simulation_player_update *player_update, s_player_collection *players, long player_index, long swap_player_index)
 {
-    player_update->update_type = 1;
+    player_update->update_type = _simulation_player_update_type_swap;
     player_update->player_index = player_index;
     if (TEST_BIT(players->player_valid_mask, player_index))
     {
@@ -1019,7 +1019,7 @@ static __forceinline void simulation_player_update_generate_remove(simulation_pl
     s_player_collection *players, long player_index)
 {
     const s_player_collection_player *collection_player = &players->players[player_index];
-    player_update->update_type = 2;
+    player_update->update_type = _simulation_player_update_type_remove;
     player_update->player_index = player_index;
     player_update->player_identifier = collection_player->identifier;
     simulation_player_collection_apply_update(players, player_update);
@@ -1029,7 +1029,7 @@ static __forceinline void simulation_player_update_generate_add(simulation_playe
     long player_index, const s_player_identifier *player_identifier, const s_machine_identifier *machine_identifier,
     long machine_user_index, long machine_controller_index, const s_player_configuration *player_data, bool player_joined_in_progress)
 {
-    player_update->update_type = 3;
+    player_update->update_type = _simulation_player_update_type_added;
     player_update->player_index = player_index;
     player_update->player_identifier = *player_identifier;
     player_update->player_left_game = false;
@@ -1046,7 +1046,7 @@ static __forceinline void simulation_player_update_generate_configuration(simula
     const s_player_configuration *player_data)
 {
     const s_player_collection_player *collection_player = &players->players[player_index];
-    player_update->update_type = 4;
+    player_update->update_type = _simulation_player_update_type_configuration;
     player_update->player_index = player_index;
     player_update->player_identifier = *player_identifier;
     memcpy(&player_update->player_data, player_data, sizeof(player_update->player_data));

@@ -33,6 +33,7 @@
 
 #include "networking/network_configuration.h"
 #include "simulation/simulation_entity_types.h"
+#include "game/game_simulation_types.h"
 
 extern "C" {
 }
@@ -46,7 +47,7 @@ static __forceinline const s_simulation_entity_update_configuration *network_con
 static bool campaign_carrier_priority()
 {
     const auto *game = tls_game_globals();
-    return game && game->options.game_mode == 1 && game->options.game_simulation == 5 && !game->options.game_playback;
+    return game && game->options.game_mode == _game_mode_campaign && game->options.game_simulation == _game_simulation_distributed_server && !game->options.game_playback;
 }
 #endif
 

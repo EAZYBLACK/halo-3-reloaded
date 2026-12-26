@@ -185,7 +185,7 @@ bool c_http_post_stream::reset()
 bool c_http_post_stream::verify_nescessary_state_is_set()
 {
     long source_type = m_http_post_source.get_source_type();
-    bool source_is_set = source_type == 2 || source_type == 1;
+    bool source_is_set = source_type == c_http_post_source::_contents_source_file || source_type == c_http_post_source::_contents_source_buffer;
     return (source_is_set & (m_url.length() != 0)) & 1;
 }
 

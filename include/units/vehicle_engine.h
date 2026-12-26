@@ -42,6 +42,15 @@ typedef char vehicle_engine_gears_offset[(offsetof(s_vehicle_engine_definition, 
 typedef char vehicle_engine_shift_sound_offset[(offsetof(s_vehicle_engine_definition, gear_shift_sound) == 0x14) ? 1 : -1];
 #endif
 
+// values of s_vehicle_engine::gear, s_vehicle_engine::desired_gear
+enum e_vehicle_gear
+{
+    _vehicle_gear_none = -2,
+    _vehicle_gear_parking,
+    _vehicle_gear_reverse,
+    _vehicle_gear_1st
+};
+
 // March vehicle_engine_reset clears 20 bytes and initializes gear at 0xc and desired_gear at 0xd.
 // The leading words hold throttle, rpm and load torque, followed by gears and shift timing counters.
 struct s_vehicle_engine

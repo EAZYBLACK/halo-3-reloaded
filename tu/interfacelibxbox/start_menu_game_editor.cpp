@@ -536,7 +536,7 @@ extern "C" void start_menu_game_editor_setup_map_variant_for_write(c_start_menu_
     const c_map_variant *map_variant)
 {
     e_controller_index controller = ((const c_gui_widget *)screen)->get_any_responding_controller();
-    saved_game_item_metadata_initialize(&variant_on_disk->get_metadata(), controller, 10, map_name, map_description,
+    saved_game_item_metadata_initialize(&variant_on_disk->get_metadata(), controller, _saved_game_map_variant, map_name, map_description,
         map_variant_get_unique_id(map_variant), 0xe1f0);
     map_variant->save_to(&variant_on_disk->variant.map_variant);
     variant_on_disk->get_metadata().map_id = map_id;
@@ -620,7 +620,7 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
                         action.properties.game_engine_flags.clear();
                         action.properties.shape = _shape_unused;
                         action.properties.spawn_time_in_seconds = 0;
-                        action.properties.shared_storage = 0;
+                        action.properties.shared_storage = _channel_alpha;
                         action.properties.cached_object_type = _ordinary_object;
                         action.properties.boundary_negative_height = k_real_zero_storage;
                         action.properties.boundary_positive_height = k_real_zero_storage;
@@ -644,9 +644,9 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
         case _string_id_gui_dialog__in_game_change_network_privacy: {
             int mode = user_interface_networking_get_session_advertisement();
             switch (dialog_result_message->get_dialog_result()) {
-            case _gui_dialog_choice_first: mode = 0; break;
-            case _gui_dialog_choice_second: mode = 1; break;
-            case _gui_dialog_choice_third: mode = 2; break;
+            case _gui_dialog_choice_first: mode = _network_advertise_xbox_live_public; break;
+            case _gui_dialog_choice_second: mode = _network_advertise_xbox_live_friends_only; break;
+            case _gui_dialog_choice_third: mode = _network_advertise_xbox_live_invite_only; break;
             }
             user_interface_networking_set_session_advertisement(mode);
             handled = true;
@@ -812,7 +812,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                             action.properties.game_engine_flags.clear();
                             action.properties.shape = _shape_unused;
                             action.properties.spawn_time_in_seconds = 0;
-                            action.properties.shared_storage = 0;
+                            action.properties.shared_storage = _channel_alpha;
                             action.properties.cached_object_type = _ordinary_object;
                             action.properties.boundary_negative_height = k_real_zero_storage;
                             action.properties.boundary_positive_height = k_real_zero_storage;
@@ -870,7 +870,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                         action.properties.game_engine_flags.clear();
                         action.properties.shape = _shape_unused;
                         action.properties.spawn_time_in_seconds = 0;
-                        action.properties.shared_storage = 0;
+                        action.properties.shared_storage = _channel_alpha;
                         action.properties.cached_object_type = _ordinary_object;
                         action.properties.boundary_negative_height = k_real_zero_storage;
                         action.properties.boundary_positive_height = k_real_zero_storage;
@@ -882,17 +882,17 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                         long game_engine;
                         switch (gametype)
                         {
-                        case 5: game_engine = 10; break;
-                        case 1: game_engine = 0; break;
-                        case 2: game_engine = 1; break;
-                        case 9: game_engine = 6; break;
-                        case 4: game_engine = 3; break;
-                        case 6: game_engine = 7; break;
-                        case 3: game_engine = 2; break;
-                        case 8: game_engine = 5; break;
+                        case _game_engine_type_sandbox: game_engine = _game_engine_type_infection; break;
+                        case _game_engine_type_ctf: game_engine = _game_engine_type_none; break;
+                        case _game_engine_type_slayer: game_engine = _game_engine_type_ctf; break;
+                        case _game_engine_type_assault: game_engine = _game_engine_type_vip; break;
+                        case _game_engine_type_king: game_engine = _game_engine_type_oddball; break;
+                        case _game_engine_type_vip: game_engine = _game_engine_type_juggernaut; break;
+                        case _game_engine_type_oddball: game_engine = _game_engine_type_slayer; break;
+                        case _game_engine_type_territories: game_engine = _game_engine_type_sandbox; break;
                         case _game_engine_type_infection: game_engine = _game_engine_type_territories; break;
-                        case 7: game_engine = 4; break;
-                        case 0: game_engine = 10; break;
+                        case _game_engine_type_juggernaut: game_engine = _game_engine_type_king; break;
+                        case _game_engine_type_none: game_engine = _game_engine_type_infection; break;
                         // match: 0x4c4790: unreachable hint omits dead branch check
                         default: __assume(0);
                         }
@@ -913,7 +913,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
         long value = -1;
         if (datasource->get_integer_value(list_item_widget->get_element_handle(), _string_id_global__value, &value))
         {
-            if ((value >= 0 && value < 16) || value == -1)
+            if ((value >= 0 && value < k_maximum_teams) || value == -1)
             {
                 long controller = this->get_any_responding_controller();
                 start_menu_game_multiplayer_change_team(controller, value);
@@ -948,7 +948,7 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
     if (*task_slot == 0)
         return;
     short type = (*task_slot)->get_task_state();
-    unsigned char busy = type == 1 || type == 2 || type == 3;
+    unsigned char busy = type == _overlapped_task_state_starting || type == _overlapped_task_state_pending || type == _overlapped_task_state_completing;
     if (busy)
         return;
     const c_map_variant *variant = start_menu_game_editor_game_variant();
@@ -1105,7 +1105,7 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
                 if (content_catalogue_has_storage_device(catalogue))
                 {
                     e_controller_index controller = ((const c_gui_widget *)screen)->get_any_responding_controller();
-                    if (content_catalogue_verify_name_or_show_error(catalogue, controller, name, 1))
+                    if (content_catalogue_verify_name_or_show_error(catalogue, controller, name, _game_content_map_variant))
                     {
                     ustrnzcpy(screen->m_virtual_keyboard_results_buffer, name, 256);
                     screen->m_create_new_variant_task = saved_game_files_create(screen->m_asynchronous_operation_controller,

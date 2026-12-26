@@ -7,6 +7,16 @@
 #include "game/game_results_team_data_types.h"
 #include "game/game_results_statistics_types.h"
 #include "game/game_variant.h"
+// values of s_game_results_event::type
+enum e_game_results_event_type
+{
+    _game_results_event_type_none = 0,
+    _game_results_event_type_kill,
+    _game_results_event_type_carry,
+    _game_results_event_type_score,
+    k_game_results_event_type_count
+};
+
 struct s_game_results_event {
     union
     {

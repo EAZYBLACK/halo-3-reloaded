@@ -151,6 +151,10 @@ namespace { static __forceinline bool task_has_vehicle_filter(const s_task *task
 #include "hs/hs.h"
 #include "hs/hs_value_types.h"
 #include "ai/objective_task_filters.h"
+#include "ai/actor_types.h"
+#include "ai/behavior.h"
+#include "ai/clump_datum.h"
+#include "ai/dialogue_event_types.h"
 static __forceinline s_objective_datum *objective_record_get_absolute(s_data_array *data,
     long absolute_index) { return &((s_objective_datum *)data->data)[absolute_index]; }
 
@@ -243,11 +247,11 @@ static __forceinline bool objectives_game_team_is_enemy(long team_a, long team_b
 {
     bool result = true;
     long mode = game_globals->options.game_mode;
-    if (mode == 2) {
+    if (mode == _game_mode_multiplayer) {
         result = ::game_engine_team_is_enemy((e_game_team)team_a, (e_game_team)team_b);
     } else if (team_a == team_b) {
         result = false;
-    } else if (team_a != NONE && team_b != NONE && mode == 1 && (unsigned long)team_a <= 15 && (unsigned long)team_b <= 15) {
+    } else if (team_a != NONE && team_b != NONE && mode == _game_mode_campaign && (unsigned long)team_a <= 15 && (unsigned long)team_b <= 15) {
         long bit = team_a * 16 + team_b;
         result = !TEST_BIT(tls_game_allegiance_globals()->friendly_bitvector[bit >> 5], bit & 31);
     }
@@ -258,8 +262,8 @@ static __forceinline bool objectives_game_team_is_enemy(long team_a, long team_b
 extern "C" long objective_task_get_movement(short campaign_team, s_task *task)
 {
     long movement = task->movement_type;
-    if (movement == 0)
-        movement = objectives_game_team_is_enemy(1, campaign_team) ? 2 : 1;
+    if (movement == _task_movement_default)
+        movement = objectives_game_team_is_enemy(_campaign_team_player, campaign_team) ? _task_movement_walk : _task_movement_run;
     return movement;
 }
 
@@ -303,11 +307,11 @@ void task_update_group_state(short objective_index, short task_index)
         record->behavior_state.flags |= FLAG(_group_behavior_combat_started_bit);
     c_clump_behavior_state *group = &record->behavior_state;
     short new_state = group_state_update(group, state_fractions, cumulative_fractions);
-    if (new_state != NONE && (new_state >= group->current_state || record->current_count <= 0 || group->current_state != 1))
+    if (new_state != NONE && (new_state >= group->current_state || record->current_count <= 0 || group->current_state != _group_state_postcombat))
     {
         group->current_state = new_state;
         group->state_timer = task_update_group_state_game_time_get();
-        if (new_state == 0)
+        if (new_state == _group_state_idle)
             group->flags &= ~FLAG(_group_behavior_combat_started_bit);
     }
 }
@@ -321,7 +325,7 @@ void task_update_behaviors(long objective_index, short task_index)
     {
         if (record->flags.test(_task_record_engage_allowed_bit))
         {
-            if (record->behavior_state.current_state <= 1)
+            if (record->behavior_state.current_state <= _group_state_postcombat)
             {
                 record->flags.set(_task_record_engage_allowed_bit, false);
                 record->engage_request_time = NONE;
@@ -349,7 +353,7 @@ void task_update_behaviors(long objective_index, short task_index)
                 record->flags.set(_task_record_engage_allowed_bit, true);
                 unsigned short state = (unsigned short)record->behavior_state.current_state;
                 record->engage_request_time = NONE;
-                if (state == 3)
+                if (state == _group_state_attacking)
                 {
                     long leader = record->leader;
                     actor_datum *actor = datum_get<actor_datum>(actor_data, leader);
@@ -360,11 +364,11 @@ void task_update_behaviors(long objective_index, short task_index)
                         if (dialogue_unit_index != NONE)
                         {
                             c_dialogue_event event(82, dialogue_unit_index, NONE, NONE, NONE, 0);
-                            event.required_state = 0;
+                            event.required_state = _prop_dialogue_state_none;
                             ai_dialogue_event(&event);
                         }
                         if (!motor_animation_busy(actor->unit_index))
-                            ::actor_impulse_submit(leader, 48, 0, 0);
+                            ::actor_impulse_submit(leader, _string_id_global__order_attack, 0, 0);
                     }
                 }
             }
@@ -373,25 +377,25 @@ void task_update_behaviors(long objective_index, short task_index)
         {
             if (record->flags.test(_task_record_search_allowed_bit))
             {
-                if (record->behavior_state.current_state != 2)
+                if (record->behavior_state.current_state != _group_state_searching)
                 {
                     record->flags.set(_task_record_search_allowed_bit, false);
                     record->flags.set(_task_record_search_requested_bit, false);
                 }
             }
-            else if (record->flags.test(_task_record_search_requested_bit) && record->behavior_state.current_state <= 2)
+            else if (record->flags.test(_task_record_search_requested_bit) && record->behavior_state.current_state <= _group_state_searching)
             {
                 record->flags.set(_task_record_search_allowed_bit, true);
                 record->flags.set(_task_record_search_requested_bit, false);
                 long leader = record->leader;
                 long unit_index = datum_get<actor_datum>(actor_data, leader)->unit_index;
                 if (unit_index != NONE && !motor_animation_busy(unit_index))
-                    ::actor_impulse_submit(leader, 47, 0, 0);
+                    ::actor_impulse_submit(leader, _string_id_global__order_search, 0, 0);
             }
         }
 
     }
-    if (record->current_count > 0 || record->behavior_state.current_state > 0)
+    if (record->current_count > 0 || record->behavior_state.current_state > _group_state_idle)
         task_update_group_state((short)objective_index, task_index);
 }
 
@@ -854,7 +858,7 @@ bool decide_tasks_priority_group(short objective_index, short root_task_index, s
         s_task_info *task_info = &info[task_index];
         if (objective_task_test_activation(objective_index, task_index, task_info, true, NULL) && !task_info->broken)
         {
-            if (task->filter_type > 0 && ((unsigned short)task->filter_flags & FLAG(_objective_filter_exclusive_bit)))
+            if (task->filter_type > _objective_filter_none && ((unsigned short)task->filter_flags & FLAG(_objective_filter_exclusive_bit)))
             {
                 s_task_record *record = &g_tasks_records[(short)(
         ((s_objective_datum *)g_objectives_data->data)[(unsigned short)objective_index].first_task_record_index + task_index)];
@@ -1388,7 +1392,7 @@ static __forceinline void objectives_actor_break(long actor_index, bool broken)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (broken)
-        stimulus_register(actor_index, _stimulus_broken, 1, 3);
+        stimulus_register(actor_index, _stimulus_broken, 1, _desire_important);
     actor->broken = broken;
 }
 
@@ -1540,7 +1544,7 @@ void objective_update_leadership(short objective_index, short task_index, short 
         }
         else if (actor_count == 1)
         {
-            stimulus_register(record->leader, _stimulus_leader_abandoned, 1, 3);
+            stimulus_register(record->leader, _stimulus_leader_abandoned, 1, _desire_important);
         }
     }
 }
@@ -1639,10 +1643,10 @@ void objective_task_request_group_grenade(short objective_index, short task_inde
             long unit_index = datum_get<actor_datum>(actor_data, leader)->unit_index;
             if (unit_index != NONE) {
                 if (!motor_animation_busy(unit_index)) {
-                    ::actor_impulse_submit(leader, 48, 0, 0);
+                    ::actor_impulse_submit(leader, _string_id_global__order_attack, 0, 0);
                     requested = true;
                 }
-                actor_dialogue_event(leader, 14, NONE, 0);
+                actor_dialogue_event(leader, _dialogue_throwing_grenade_all, NONE, 0);
             }
             if (requested) record->group_grenade_time = ((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->time;
         }
@@ -1806,12 +1810,12 @@ void finalize_task_change(long squad_index)
         actor_datum *current_actor = datum_get<actor_datum>(actor_data, iterator.index);
         if (task_frozen)
         {
-            current_actor->state_mode = 0;
+            current_actor->state_mode = _actor_mode_braindead;
             actor_freeze(iterator.index);
         }
-        else if (current_actor->state_mode == 0)
+        else if (current_actor->state_mode == _actor_mode_braindead)
         {
-            current_actor->state_mode = 3;
+            current_actor->state_mode = _actor_mode_alert;
         }
         actor = squad_actor_iterator_next(&iterator);
     }
@@ -2001,7 +2005,7 @@ bool objective_task_is_vehicle_task(long objective_index, long task_index)
     bool result = false;
     if (objective_index != -1 && task_index != -1) {
         s_task *task = objective_get_task((short)objective_index, (short)task_index);
-        result = task->filter_type >= 34 && task->filter_type <= 46 && task_has_vehicle_filter(task);
+        result = task->filter_type >= _objective_filter_vehicle && task->filter_type <= _objective_filter_mongoose && task_has_vehicle_filter(task);
     }
     return result;
 }
@@ -2142,8 +2146,8 @@ extern "C" bool test_vehicle_filter(long squad_index,s_task *task,void *task_inf
  while((actor=::squad_actor_iterator_next(&iterator))!=0) {
   bool match=false;
   long vehicle=-1;
-  if(actor->attached_vehicle_index!=-1 && actor->attachment_status>=2) vehicle=actor->attached_vehicle_index;
-  if(vehicle==-1 && actor->type==15 && actor->unit_index!=-1) vehicle=object_get_root_object(actor->unit_index);
+  if(actor->attached_vehicle_index!=-1 && actor->attachment_status>=_vehicle_attachment_recent) vehicle=actor->attached_vehicle_index;
+  if(vehicle==-1 && actor->type==_actor_mounted_weapon && actor->unit_index!=-1) vehicle=object_get_root_object(actor->unit_index);
   if(vehicle==-1) {
    if(already_part_this_task) match=actor->squad_limbo;
   } else {
@@ -2225,22 +2229,22 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
    result=squad->current_strength_fraction<0.75f;
    break;
   case _objective_filter_team_human:
-   result=squad->team_index==2;
+   result=squad->team_index==_campaign_team_human;
    break;
   case _objective_filter_team_covenant:
-   result=squad->team_index==3;
+   result=squad->team_index==_campaign_team_covenant;
    break;
   case _objective_filter_team_flood:
-   result=squad->team_index==4;
+   result=squad->team_index==_campaign_team_flood;
    break;
   case _objective_filter_team_sentinel:
-   result=squad->team_index==5;
+   result=squad->team_index==_campaign_team_sentinel;
    break;
   case _objective_filter_team_heretic:
-   result=squad->team_index==6;
+   result=squad->team_index==_campaign_team_heretic;
    break;
   case _objective_filter_team_prophet:
-   result=squad->team_index==7;
+   result=squad->team_index==_campaign_team_prophet;
    break;
   default: {
    bool break_on_match=false;
@@ -2270,45 +2274,45 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
       break_on_match=true;
       break;
      case _objective_filter_elite:
-      match=actor->type==0;
+      match=actor->type==_actor_elite;
       break;
      case _objective_filter_jackal:
-      match=(short)actor->type==1;
+      match=(short)actor->type==_actor_jackal;
       break;
      case _objective_filter_grunt:
-      match=(short)actor->type==2;
+      match=(short)actor->type==_actor_grunt;
       break;
      case _objective_filter_hunter:
-      match=(short)actor->type==3;
+      match=(short)actor->type==_actor_hunter;
       break;
      case _objective_filter_marine:
-      match=(short)actor->type==7;
+      match=(short)actor->type==_actor_marine;
       break;
      case _objective_filter_combat_form:
-      match=(short)actor->type==9;
+      match=(short)actor->type==_actor_combat_form;
       break;
      case _objective_filter_carrier_form:
-      match=(short)actor->type==11;
+      match=(short)actor->type==_actor_carrier_form;
       break;
      case _objective_filter_sentinel:
-      match=(short)actor->type==13;
+      match=(short)actor->type==_actor_sentinel;
       break;
      case _objective_filter_brute:
-      match=(short)actor->type==16;
+      match=(short)actor->type==_actor_brute;
       break;
      case _objective_filter_prophet:
-      match=(short)actor->type==17;
+      match=(short)actor->type==_actor_prophet;
       break;
      case _objective_filter_bugger:
-      match=(short)actor->type==18;
+      match=(short)actor->type==_actor_bugger;
       break;
      case _objective_filter_pureform: {
       short actor_type=(short)actor->type;
-      match=actor_type==20 || actor_type==21 || actor_type==22;
+      match=actor_type==_actor_pureform_stealth || actor_type==_actor_pureform_tank || actor_type==_actor_pureform_ranged;
       break;
      }
      case _objective_filter_guardian:
-      match=(short)actor->type==24;
+      match=(short)actor->type==_actor_guardian;
       break;
      case _objective_filter_sniper: {
       long weapon=actor_get_weapon(iterator.index);
@@ -2483,10 +2487,10 @@ static __forceinline bool objectives_task_flag_test(s_task *task,long bit) { ret
 static __forceinline short objectives_game_difficulty_level_get()
 {
     long difficulty;
-    if (game_globals->options.game_mode == 1)
+    if (game_globals->options.game_mode == _game_mode_campaign)
         difficulty = game_globals->options.campaign_difficulty;
     else
-        difficulty = 1;
+        difficulty = _campaign_difficulty_level_normal;
     return (short)difficulty;
 }
 
@@ -2690,7 +2694,7 @@ void task_record_new(short objective_index, short task_index)
  record->body_count=0;
  record->lifetime_count=0;
  record->current_count=0;
- rfS0->current_state=0;
+ rfS0->current_state=_group_state_idle;
  rfS0->flags=0;
  rfS0->state_timer=objective_game_time_get();
  record->flags.clear();

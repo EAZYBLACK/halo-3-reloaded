@@ -227,7 +227,7 @@ void vehicle_impulse_process_animation(
     const render_model_definition *effect = (const render_model_definition *)tag_get(0, model->render_model_index);
 
     if (refresh)
-        record->m_turn_animation_id = manager->find_parallel_impulse_animation_id(226, 226, 124);
+        record->m_turn_animation_id = manager->find_parallel_impulse_animation_id(_string_id_global__current, _string_id_global__current, _string_id_global__steering);
     if (record->m_turn_animation_id.valid() && manager->setup_animation_channel_by_index(channel, record->m_turn_animation_id, 0))
         vehicle_impulse_channel_node_preprocess_callback(object_index, effect, channel, record->m_turn_animation_position, 0.0f, 1.0f, user);
 }
@@ -241,7 +241,7 @@ void vehicle_handle_deleted_object(long vehicle_object_index, long deleted_objec
   
   vehicle_object = vehicles_get(vehicle_object_index);
   vehicle_kind = vehicle_get_type((long)vehicle_object_index);
-  if (((vehicle_kind == 5) && ((bool)(vehicle_object->vehicle.flags >> _vehicle_auto_turret_bit & 1))) &&
+  if (((vehicle_kind == _vehicle_type_turret) && ((bool)(vehicle_object->vehicle.flags >> _vehicle_auto_turret_bit & 1))) &&
      (vehicle_object->vehicle.type_component.get_type_turret()->m_auto_turret.m_target_index == deleted_object_index)) {
     vehicle_object->vehicle.type_component.get_type_turret()->m_auto_turret.m_target_index = 0xffffffff;
   }
@@ -477,14 +477,14 @@ void vehicle_place(long vehicle_index, s_scenario_vehicle *scenario_vehicle)
     vehicle->vehicle.m_flags.set((e_vehicle_flags)_vehicle_scenario_placed_bit, true);
     if (scenario_vehicle->unit.flags & FLAG(_scenario_unit_closed_bit))
     {
-        if (motor_animation_set_mode_weapons_and_state(vehicle_index, 1, 226, 226, 97, 0.0f, 0, k_animation_playback_once_flags, false))
+        if (motor_animation_set_mode_weapons_and_state(vehicle_index, _string_id_global__default, _string_id_global__current, _string_id_global__current, _string_id_global__closing, 0.0f, 0, k_animation_playback_once_flags, false))
         {
             c_animation_manager *animation = (c_animation_manager *)((char *)vehicle + vehicle->object.animation.offset);
             animation->set_state_position_to_last_frame();
         }
         else
         {
-            motor_animation_set_mode_weapons_and_state(vehicle_index, 1, 226, 226, 12, 0.0f, 0, k_animation_playback_looping_flags, false);
+            motor_animation_set_mode_weapons_and_state(vehicle_index, _string_id_global__default, _string_id_global__current, _string_id_global__current, _string_id_global__idle, 0.0f, 0, k_animation_playback_looping_flags, false);
         }
         object_compute_node_matrices(vehicle_index);
     }
@@ -501,7 +501,7 @@ void vehicle_reset(long vehicle_index)
     vehicle->vehicle.m_flags.clear();
     vehicle->vehicle.upside_down_on_ground_ticks = 0;
     vehicle->vehicle.airborne_ticks = 0;
-    vehicle->vehicle.upending_type = 0;
+    vehicle->vehicle.upending_type = _vehicle_not_upending;
     vehicle->vehicle.upending_ticks = 0;
     vehicle->vehicle.on_ground_ticks = 0;
     vehicle->unit.boost_time = 0.0f;
@@ -768,10 +768,10 @@ void vehicle_process_animation_channels(long object_index, vehicles_animation_ca
     {
         vehicle->vehicle.last_known_animation_graph_index = graph_index;
         refresh = true;
-        vehicle->vehicle.impulse_ids[0] = manager->find_parallel_impulse_animation_id(226, 226, 124);
-        vehicle->vehicle.impulse_ids[1] = manager->find_parallel_impulse_animation_id(226, 226, 125);
-        vehicle->vehicle.impulse_ids[2] = manager->find_parallel_impulse_animation_id(226, 226, 126);
-        vehicle->vehicle.impulse_ids[3] = manager->find_parallel_impulse_animation_id(226, 226, 127);
+        vehicle->vehicle.impulse_ids[0] = manager->find_parallel_impulse_animation_id(_string_id_global__current, _string_id_global__current, _string_id_global__steering);
+        vehicle->vehicle.impulse_ids[1] = manager->find_parallel_impulse_animation_id(_string_id_global__current, _string_id_global__current, _string_id_global__roll);
+        vehicle->vehicle.impulse_ids[2] = manager->find_parallel_impulse_animation_id(_string_id_global__current, _string_id_global__current, _string_id_global__throttle);
+        vehicle->vehicle.impulse_ids[3] = manager->find_parallel_impulse_animation_id(_string_id_global__current, _string_id_global__current, _string_id_global__velocity);
         for (long index = 0; index < 3; ++index)
         {
             short id[2];

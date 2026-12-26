@@ -195,12 +195,12 @@ void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, lon
     game_globals_storage *game_globals = tls_game_globals();
     terminal_definition *definition = (terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
     long campaign_difficulty;
-    if (game_globals->options.game_mode == 1)
+    if (game_globals->options.game_mode == _game_mode_campaign)
         campaign_difficulty = game_globals->options.campaign_difficulty;
     else
-        campaign_difficulty = 1;
+        campaign_difficulty = _campaign_difficulty_level_normal;
     short difficulty = (short)campaign_difficulty;
-    if (difficulty >= 0 && difficulty < 4)
+    if (difficulty >= 0 && difficulty < k_campaign_difficulty_levels_count)
         string_list = definition->settings[difficulty].error_strings.index;
 
     if (terminal->m_error_window_complete && string_list != -1)
@@ -340,7 +340,7 @@ static __forceinline long gui_terminal_impulse_sound_new(long sound_index, float
 {
     s_game_sound_impulse_internal_parameters parameters;
     parameters.valid_overrides = 0;
-    parameters.source.volume_type_value = 0;
+    parameters.source.volume_type_value = _sound_volume_sphere;
     parameters.source.flags = 0;
     parameters.source.spatialization = 0;
     parameters.source.scale = scale;
@@ -497,20 +497,20 @@ extern "C" bool gui_screen_terminal_test_screen_index(c_gui_screen_terminal *ter
             game_globals_storage *game_globals = tls_game_globals();
             terminal_definition *definition = (terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
             long campaign_difficulty;
-            if (game_globals->options.game_mode == 1) {
+            if (game_globals->options.game_mode == _game_mode_campaign) {
                 campaign_difficulty = game_globals->options.campaign_difficulty;
             } else {
-                campaign_difficulty = 1;
+                campaign_difficulty = _campaign_difficulty_level_normal;
             }
             short difficulty = (short)campaign_difficulty;
-            if (difficulty >= 0 && difficulty < 4) {
+            if (difficulty >= 0 && difficulty < k_campaign_difficulty_levels_count) {
                 terminal_difficulty_setting *entry = &definition->settings[difficulty];
                 long string_list;
                 switch (state) {
-                case 1:
+                case c_gui_screen_terminal::_dummy:
                     string_list = entry->dummy_strings.index;
                     break;
-                case 3:
+                case c_gui_screen_terminal::_story:
                     string_list = entry->story_strings.index;
                     break;
                 default:
@@ -553,13 +553,13 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
         if (selected_index >= k_gui_screen_terminals_string_counts[terminal->m_state]) break;
         game_globals = tls_game_globals();
         definition = (terminal_definition *)tag_get('term', object_get(terminal->m_terminal_index)->definition_index);
-        if (game_globals->options.game_mode == 1) {
+        if (game_globals->options.game_mode == _game_mode_campaign) {
             campaign_difficulty = game_globals->options.campaign_difficulty;
         } else {
-            campaign_difficulty = 1;
+            campaign_difficulty = _campaign_difficulty_level_normal;
         }
         difficulty = (short)campaign_difficulty;
-        if (difficulty < 0 || difficulty >= 4) break;
+        if (difficulty < 0 || difficulty >= k_campaign_difficulty_levels_count) break;
         entry = &definition->settings[difficulty];
         switch (terminal->m_state) {
         case c_gui_screen_terminal::_dummy:
@@ -664,12 +664,12 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
     definition = (terminal_definition *)global_tag_instances[
         DATUM_INDEX_TO_ABSOLUTE_INDEX(((s_object_header *)object_header_data->data)[
             DATUM_INDEX_TO_ABSOLUTE_INDEX(terminal->m_terminal_index)].datum->definition_index)].definition;
-    if (game_globals->options.game_mode == 1)
+    if (game_globals->options.game_mode == _game_mode_campaign)
         campaign_difficulty = game_globals->options.campaign_difficulty;
     else
-        campaign_difficulty = 1;
+        campaign_difficulty = _campaign_difficulty_level_normal;
     difficulty = (short)campaign_difficulty;
-    if (difficulty >= 0 && difficulty < 4)
+    if (difficulty >= 0 && difficulty < k_campaign_difficulty_levels_count)
         display = &definition->settings[difficulty];
     terminal->m_state = state;
     terminal->m_screen_index = 0;
@@ -679,19 +679,19 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
     show_progress = false;
     show_icons = false;
     switch (state) {
-    case 2:
+    case c_gui_screen_terminal::_error:
         terminal->m_error_window_complete = 0;
         show_progress = true;
         terminal->m_error_page_index = 0;
         terminal->m_reset_scroll_timer = 1;
         terminal->m_error_line_index = -1;
         break;
-    case 1:
-    case 3:
+    case c_gui_screen_terminal::_dummy:
+    case c_gui_screen_terminal::_story:
         show_icons = true;
         terminal->m_prescreen_delay_ticks = (short)(long)((float)tls_game_time_globals()->tick_rate + k_gui_screen_terminals_rounding_bias);
         // fall through
-    case 0:
+    case c_gui_screen_terminal::_clear:
         show_text = false;
         break;
     default:
@@ -700,11 +700,11 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
     }
     child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text, _string_id_gui__main);
     child->set_visible(show_text);
-    if (state != 2) {
+    if (state != c_gui_screen_terminal::_error) {
         child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap, _string_id_gui__start_icon);
         icon_flags = 0;
         if (show_icons && display) {
-            if (state == 1)
+            if (state == c_gui_screen_terminal::_dummy)
                 icon_flags = display->dummy_content_flags;
             else
                 icon_flags = display->story_content_flags;
@@ -717,7 +717,7 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
                 child->set_visible(((1 << i) & (short)icon_flags) != 0);
         }
         unmasked = (short)icon_flags;
-        if (state != 1)
+        if (state != c_gui_screen_terminal::_dummy)
             unmasked = icon_flags & 0x3f8;
         icon_mask = (short)unmasked;
         for (i = 0; i < 10; i++) {
@@ -744,19 +744,19 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
         return;
     image_widget = (c_gui_custom_bitmap_widget *)child;
     image_index = -1;
-    if (state == 1) {
+    if (state == c_gui_screen_terminal::_dummy) {
         image_id = display->dummy_image_frame_index;
         if (image_id == 0xffff)
             child->set_visible(false);
         else
             image_index = (short)image_id;
-    } else if (state == 3) {
+    } else if (state == c_gui_screen_terminal::_story) {
         image_id = display->story_image_frame_index;
         if (image_id == 0xffff)
             child->set_visible(false);
         else
             image_index = (short)image_id;
-    } else if (state != 2) {
+    } else if (state != c_gui_screen_terminal::_error) {
         child->set_visible(false);
     }
     if (image_index >= 0 && image_index < 8) {
@@ -809,7 +809,7 @@ void c_gui_screen_terminal::update(unsigned long current_milliseconds)
 {
     if (m_reset)
     {
-        gui_screen_terminal_set_state(this, 0);
+        gui_screen_terminal_set_state(this, _clear);
         m_reset = 0;
         m_played_untranslation = 0;
         c_gui_widget *widget = this->get_child_widget(_gui_bitmap, _string_id_gui__start_icon);

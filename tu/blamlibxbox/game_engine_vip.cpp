@@ -49,6 +49,7 @@
 #include "objects/object_header_access.h"
 #include "math/random_math_range.h"
 #include "simulation/game_interface/simulation_game_engine_vip.h"
+#include "game/game_simulation_types.h"
 #include <stdlib.h>
 #include <new>
 #include <math.h>
@@ -127,7 +128,7 @@ static __forceinline bool vip_game_is_predicted()
 {
     game_globals_storage *globals = tls_game_globals();
     bool result = false;
-    if (globals->options.game_simulation == 4)
+    if (globals->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -243,7 +244,7 @@ e_game_team c_vip_engine::get_defending_team_index() const
 static __forceinline const c_game_variant *game_engine_vip_current_variant()
 {
     game_options *options = &tls_game_globals()->options;
-    return options->game_mode == 2 ? &options->multiplayer_variant : 0;
+    return options->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
 }
 // @address 0x300ee8 ?initialize_for_new_map@c_vip_engine@@UBA_NXZ
 bool c_vip_engine::initialize_for_new_map() const
@@ -311,10 +312,10 @@ bool c_vip_engine::initialize_for_new_round() const
                 event.audience_player_index = -1;
                 event.cause_player_index = -1;
                 event.effect_player_index = -1;
-                event.event_type = 7;
+                event.event_type = _game_engine_event_type_vip;
                 event.effect_team_index = -1;
                 event.territory_index = -1;
-                event.event = 4;
+                event.event = _game_engine_vip_event_side_switch;
                 event.event_quantity = 0;
                 event.cause_team_index = tls_game_engine_globals()->vip().defending_team_index;
                 game_engine_send_event(&event);
@@ -337,11 +338,11 @@ void c_vip_engine::emit_game_start_event(long player_index) const
 {
     if (!vip_game_is_predicted()) {
         s_game_engine_event_data event;
-        event.event = 0;
+        event.event = _game_engine_vip_event_game_start;
         event.event_quantity = 0;
         event.audience_player_index = player_index;
         event.event_identifier = -1;
-        event.event_type = 7;
+        event.event_type = _game_engine_event_type_vip;
         event.cause_player_index = -1;
         event.cause_team_index = -1;
         event.effect_player_index = -1;
@@ -350,12 +351,12 @@ void c_vip_engine::emit_game_start_event(long player_index) const
         game_engine_send_event(&event);
         if (vip_variant->get_single_vip() && game_engine_get_round() == 0) {
             event.cause_team_index = -1;
-            event.event_type = 7;
+            event.event_type = _game_engine_event_type_vip;
             event.event_identifier = -1;
             event.cause_player_index = -1;
             event.effect_player_index = -1;
             event.effect_team_index = -1;
-            event.event = 4;
+            event.event = _game_engine_vip_event_side_switch;
             event.event_quantity = 0;
             event.territory_index = -1;
             event.audience_player_index = player_index;
@@ -452,7 +453,7 @@ void c_vip_engine::player_about_to_spawn(long player_index) const
 // 0x2ec260
 static __forceinline void game_engine_vip_initialize_event(s_game_engine_event_data *event, long subtype)
 {
-    event->event_type = 7;
+    event->event_type = _game_engine_event_type_vip;
     event->event = subtype;
     event->event_identifier = NONE;
     event->audience_player_index = NONE;
@@ -493,7 +494,7 @@ void c_vip_engine::player_update(long player_index) const
                         game_engine_adjust_player_score(player_index, vip_variant->get_destination_arrival_points());
                         zone->team_visited(vip_team);
                         s_game_engine_event_data event;
-                        game_engine_vip_initialize_event(&event, 5);
+                        game_engine_vip_initialize_event(&event, _game_engine_vip_event_reached_destination_area);
                         event.cause_player_index = player_index;
                         event.cause_team_index = (e_game_team)player_get(player_index)->configuration.host.team_index;
                         game_engine_send_event(&event);
@@ -531,8 +532,8 @@ void c_vip_engine::player_just_spawned(long player_index) const
     if (player_index == NONE)
         return;
     s_game_engine_event_data event;
-    event.event_type = 7;
-    event.event = 1;
+    event.event_type = _game_engine_event_type_vip;
+    event.event = _game_engine_vip_event_new_vip;
     event.event_identifier = -1;
     event.audience_player_index = -1;
     event.cause_player_index = player_index;
@@ -555,8 +556,8 @@ void c_vip_engine::submit_nav_points(long user_index, long named_player_index) c
         s_chud_navpoint navpoint;
         navpoint.flags = (FLAG(_chud_navpoint_draw_offscreen_bit) | FLAG(_chud_navpoint_show_on_motion_sensor_bit));
         navpoint.navpoint_text[0] = 0;
-        navpoint.arrow_type = 2;
-        navpoint.icon_type = 4;
+        navpoint.arrow_type = _chud_navpoint_arrow_type_objective;
+        navpoint.icon_type = _chud_navpoint_icon_type_destination;
         navpoint.color_type = !player_is_vip(player_index, 0);
         navpoint.navpoint_identifier = 0;
         navpoint.alpha = 1.0f;
@@ -571,9 +572,9 @@ bool c_vip_engine::build_player_nav_point(long user_index, long target_player_in
 {
     bool result = c_game_engine::build_player_nav_point(user_index, target_player_index, named_player_index, name_only, navpoint);
     if (result && player_is_vip(target_player_index, 0)) {
-        navpoint->icon_type = 9;
+        navpoint->icon_type = _chud_navpoint_icon_type_vip;
         if (navpoint->arrow_type == NONE)
-            navpoint->arrow_type = 1;
+            navpoint->arrow_type = _chud_navpoint_arrow_type_enemy;
         navpoint->flags |= FLAG(_chud_navpoint_draw_offscreen_bit);
         navpoint->flags |= FLAG(_chud_navpoint_show_on_motion_sensor_bit);
     }
@@ -617,7 +618,7 @@ void c_vip_engine::update() const
     }
     long zero = 0;
     bool predicted = zero;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         predicted = true;
     if (predicted)
         return;
@@ -803,8 +804,8 @@ extern "C" void select_zones(unsigned char play_event)
     if (!game_engine_in_round())
         return;
     s_game_engine_event_data event;
-    event.event_type = 7;
-    event.event = 6;
+    event.event_type = _game_engine_event_type_vip;
+    event.event = _game_engine_vip_event_destination_area_moved;
     event.event_identifier = -1;
     event.audience_player_index = -1;
     event.cause_player_index = -1;
@@ -985,7 +986,7 @@ extern "C" void multiplayer_object_submit_boundary(const s_multiplayer_object_bo
                         primitive->parameters[2] = (float)fabs(b2);
                         primitive->parameters[0] = b0;
                         primitive->parameters[1] = b1;
-                        primitive_type = 2;
+                        primitive_type = _implicit_type_box;
                         primitive->parameters[3] = (float)fabs(b3);
                     }
                     else
@@ -999,7 +1000,7 @@ extern "C" void multiplayer_object_submit_boundary(const s_multiplayer_object_bo
                         primitive->parameters[1] = (float)fabs(b2);
                         primitive->parameters[0] = b0;
                         primitive->parameters[2] = (float)fabs(b3);
-                        primitive_type = 0;
+                        primitive_type = _implicit_type_cylinder;
                     }
                 }
                 else
@@ -1009,7 +1010,7 @@ extern "C" void multiplayer_object_submit_boundary(const s_multiplayer_object_bo
                     if (!primitive)
                         return;
                     primitive->parameters[0] = b0;
-                    primitive_type = 1;
+                    primitive_type = _implicit_type_sphere;
                 }
                 primitive->type = primitive_type;
             }
@@ -1066,7 +1067,7 @@ void c_vip_engine::player_killed_player(long killing_player_index, long killing_
         {
             e_multiplayer_team_designator vip_team = team_designator;
             s_game_engine_event_data event;
-            game_engine_vip_initialize_event(&event, 3);
+            game_engine_vip_initialize_event(&event, _game_engine_vip_event_vip_died);
             event.effect_player_index = dead_player_index;
             event.effect_team_index = tls_game_engine_globals()->team_designator_to_team_index[vip_team];
             end_round = vip_variant->get_should_end_round_on_vip_death();
@@ -1074,7 +1075,7 @@ void c_vip_engine::player_killed_player(long killing_player_index, long killing_
             {
                 if (!friendly_fire)
                 {
-                    event.event = 2;
+                    event.event = _game_engine_vip_event_vip_killed;
                     event.cause_player_index = killing_player_index;
                     game_engine_adjust_player_score(killing_player_index, vip_variant->get_takedown_points());
                     game_engine_vip_increment_statistic(killing_player_index, _game_results_statistic_vip_takedowns);
@@ -1096,9 +1097,9 @@ void c_vip_engine::player_killed_player(long killing_player_index, long killing_
             if (!variant->get_should_end_round_on_vip_death())
             {
                 unsigned long selection = variant->get_vip_selection();
-                if (selection == 0)
+                if (selection == c_game_engine_vip_variant::_vip_selection_random)
                     randomly_choose_vip(vip_team);
-                else if (selection == 1 || (selection == 2 && dead_player_index != killing_player_index && killing_player_index != NONE && !friendly_fire))
+                else if (selection == c_game_engine_vip_variant::_vip_selection_next_respawn || (selection == c_game_engine_vip_variant::_vip_selection_next_kill && dead_player_index != killing_player_index && killing_player_index != NONE && !friendly_fire))
                     set_team_vip(vip_team, NONE);
             }
         }

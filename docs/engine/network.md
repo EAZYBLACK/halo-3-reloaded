@@ -15,7 +15,7 @@ A **machine** is one copy of the game and can have up to four players. The **hos
 
 ## One frame
 
-[`network_receive`](../../tu/networkinglibxbox/network_globals.cpp#L251) reads all packets. The game then takes a step. [`network_send`](../../tu/networkinglibxbox/network_globals.cpp#L275) updates the sessions and sends new packets. [`network_update`](../../tu/networkinglibxbox/network_globals.cpp#L523) does the slower work: life cycle, matchmaking, downloads, bans, statistics and voice. Other machines apply what they received at the start of their next step, so even a perfect connection adds some delay.
+[`network_receive`](../../tu/networkinglibxbox/network_globals.cpp#L252) reads all packets. The game then takes a step. [`network_send`](../../tu/networkinglibxbox/network_globals.cpp#L276) updates the sessions and sends new packets. [`network_update`](../../tu/networkinglibxbox/network_globals.cpp#L524) does the slower work: life cycle, matchmaking, downloads, bans, statistics and voice. Other machines apply what they received at the start of their next step, so even a perfect connection adds some delay.
 
 ## What is in a packet
 
@@ -26,7 +26,7 @@ A connection between two machines is one channel. When a packet arrives or is lo
 | Header | Packet number and which packets arrived | The next packet reports again |
 | Messages | Joining, settings, stages, synchronous steps | Sent again, in order, until confirmed: [`c_network_message_queue::handle_fragment`](../../tu/networkinglibxbox/network_message_queue.cpp#L536) |
 | Events | Shots, damage effects, medals | Sent again until delivered or too old: [`c_replication_event_manager_view::mark_packet_delivered`](../../tu/networkinglibxbox/replication_event_manager_view.cpp#L355) |
-| Objects | Position, health, weapon, score | The newest value is sent, not the old one: [`c_replication_entity_manager_view::notify_packet_retired`](../../tu/networkinglibxbox/replication_entity_manager_view.cpp#L595) |
+| Objects | Position, health, weapon, score | The newest value is sent, not the old one: [`c_replication_entity_manager_view::notify_packet_retired`](../../tu/networkinglibxbox/replication_entity_manager_view.cpp#L604) |
 | Controls | Aim, movement, buttons | Replaced by newer controls |
 
 [`c_network_connection::get_packet_event`](../../tu/networkinglibxbox/network_connection.cpp#L403) decides that a packet is lost: when it is too old, or when enough later ones were confirmed.
@@ -35,9 +35,9 @@ Messages come first, so a burst of them leaves less room for shots and positions
 
 ## How much and how often
 
-[`c_network_observer::channel_should_send_packet`](../../tu/networkinglibxbox/network_observer.cpp#L1986) decides when each machine gets its next packet and how large it may be. It starts from what [`network_bandwidth_update`](../../tu/networkinglibxbox/network_bandwidth.cpp#L36) learned in earlier matches and tests upwards: send more for a while, and keep the increase only if the ping stays level. When the line is congested, every machine gets less, and the affected ones lose most.
+[`c_network_observer::channel_should_send_packet`](../../tu/networkinglibxbox/network_observer.cpp#L1985) decides when each machine gets its next packet and how large it may be. It starts from what [`network_bandwidth_update`](../../tu/networkinglibxbox/network_bandwidth.cpp#L36) learned in earlier matches and tests upwards: send more for a while, and keep the increase only if the ping stays level. When the line is congested, every machine gets less, and the affected ones lose most.
 
-Inside that size, [`c_replication_scheduler::write_to_packet`](../../tu/networkinglibxbox/replication_scheduler.cpp#L88) fills the packet. It sorts everything the events, objects and controls would like to send into one list and tries the 256 most important. [`simulation_calculate_entity_update_priority`](../../tu/networkinglibxbox/simulation_priority.cpp#L97) rates an object by two things:
+Inside that size, [`c_replication_scheduler::write_to_packet`](../../tu/networkinglibxbox/replication_scheduler.cpp#L88) fills the packet. It sorts everything the events, objects and controls would like to send into one list and tries the 256 most important. [`simulation_calculate_entity_update_priority`](../../tu/networkinglibxbox/simulation_priority.cpp#L98) rates an object by two things:
 
 - **Relevance.** Full for the player's own body. For other objects it falls with distance, the same in every direction. A character or vehicle in the middle of a zoomed-in view stays high, however far away it is. Some short events, such as the mark of a shot, follow another rule: full near the player or at the point of aim, and nothing behind the player unless it is close.
 - **Waiting time.** An object that has waited longer than its limit goes to the top, so nothing is forgotten.
@@ -56,7 +56,7 @@ This is why a distant fight looks rougher than a close one on the same connectio
 | If two machines disagree | The game is reported as out of sync and stops | The host's version replaces the other |
 | Joining a running game | The whole game state is copied | Objects are created one by one |
 
-[`c_simulation_watcher::setup_view`](../../tu/networkinglibxbox/simulation_watcher.cpp#L732) opens the link of the right kind for each machine, and [`c_simulation_view::handle_remote_establishment`](../../tu/networkinglibxbox/simulation_view.cpp#L410) takes it through its steps. The map must be identical in both.
+[`c_simulation_watcher::setup_view`](../../tu/networkinglibxbox/simulation_watcher.cpp#L732) opens the link of the right kind for each machine, and [`c_simulation_view::handle_remote_establishment`](../../tu/networkinglibxbox/simulation_view.cpp#L414) takes it through its steps. The map must be identical in both.
 
 The synchronous kind compares a random number after each step. That finds a disagreement but does not say what caused it.
 
@@ -86,7 +86,7 @@ The game keeps three sessions: the **squad** (the lobby), the **group** (everyon
 
 - **Members.** Up to 16 machines and 16 players. [`c_network_session_membership::build_membership_update`](../../tu/networkinglibxbox/network_session_membership.cpp#L1061) sends only changes, with a checksum. A machine whose list does not match leaves and starts its own session.
 - **Settings.** [`c_network_session_parameters::register_parameters`](../../tu/networkinglibxbox/network_session_parameters.cpp#L842) lists all 47, and who may ask to change each: anyone, only the leader, or only the host. Large ones, such as the game type and the Forge map, travel in pieces of 128 bytes and count only when complete.
-- **Joining.** [`c_network_session::can_accept_join_request`](../../tu/networkinglibxbox/network_session.cpp#L1857) checks that this machine is the host, then privacy, each player and room. [`network_join_queue_update`](../../tu/networkinglibxbox/network_join.cpp#L868) looks after the line: up to 31 requests wait, and one more makes the least suitable leave.
+- **Joining.** [`c_network_session::can_accept_join_request`](../../tu/networkinglibxbox/network_session.cpp#L1858) checks that this machine is the host, then privacy, each player and room. [`network_join_queue_update`](../../tu/networkinglibxbox/network_join.cpp#L868) looks after the line: up to 31 requests wait, and one more makes the least suitable leave.
 
 ### When the host leaves
 
@@ -100,10 +100,10 @@ Every machine is in one of 18 states, run by [`c_life_cycle_state_manager::updat
 
 | State | What happens |
 | --- | --- |
-| Lobby | The leader's machine counts down ([`c_life_cycle_state_handler_pre_game::leader_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L247)). The host stops the count or starts the game at zero ([`c_life_cycle_state_handler_pre_game::host_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L274)). Maps already load in the background |
+| Lobby | The leader's machine counts down ([`c_life_cycle_state_handler_pre_game::leader_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L248)). The host stops the count or starts the game at zero ([`c_life_cycle_state_handler_pre_game::host_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L275)). Maps already load in the background |
 | Starting | [`c_life_cycle_state_handler_start_game::update`](../../tu/networkinglibxbox/life_cycle_handler_start_game.cpp#L198) fixes the player list, then the host, then the random seed and rules version |
-| In game | [`life_cycle_state_handler_in_game_begin_load_map`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L469) turns the settings into the game's options |
-| Results | [`c_life_cycle_state_handler_end_game_write_stats::update`](../../tu/networkinglibxbox/life_cycle_handler_end_game_write_stats.cpp#L204) writes and sends the results. The host waits at most 30 seconds |
+| In game | [`life_cycle_state_handler_in_game_begin_load_map`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L470) turns the settings into the game's options |
+| Results | [`c_life_cycle_state_handler_end_game_write_stats::update`](../../tu/networkinglibxbox/life_cycle_handler_end_game_write_stats.cpp#L205) writes and sends the results. The host waits at most 30 seconds |
 | Leaving | [`c_life_cycle_state_handler_leaving::update`](../../tu/networkinglibxbox/life_cycle_handler_leaving.cpp#L48) closes the session or changes squad |
 
 Matchmaking has eleven states:
@@ -119,14 +119,14 @@ The weights and limits come from the downloaded network configuration and the pl
 
 ## Voice
 
-Voice shares the game's packets. [`c_voice_observer::update`](../../tu/networkinglibxbox/voice_observer.cpp#L1065) decides who may hear whom: teammates in the headset, and anyone within 9.5 units from where the speaker stands. [`c_voice_routing::get_voice_route_by_peer_mask`](../../tu/networkinglibxbox/voice_routing.cpp#L163) sends to as many machines as the connection allows and passes the rest through one chosen machine, the repeater.
+Voice shares the game's packets. [`c_voice_observer::update`](../../tu/networkinglibxbox/voice_observer.cpp#L1069) decides who may hear whom: teammates in the headset, and anyone within 9.5 units from where the speaker stands. [`c_voice_routing::get_voice_route_by_peer_mask`](../../tu/networkinglibxbox/voice_routing.cpp#L164) sends to as many machines as the connection allows and passes the rest through one chosen machine, the repeater.
 
 ## Online services
 
 | Need | How it works | Start at |
 | --- | --- | --- |
 | Playlists, settings, messages | The server's list gives each file's hash. A file is downloaded only when no copy with that hash is on disk | [`c_http_buffer_downloader::update`](../../tu/networkinglibxbox/network_http_buffer_downloader.cpp#L60) |
-| Bans, highest skill, access | One file per player and one per machine | [`network_banhammer_update_controllers`](../../tu/networkinglibxbox/network_banhammer.cpp#L711) |
+| Bans, highest skill, access | One file per player and one per machine | [`network_banhammer_update_controllers`](../../tu/networkinglibxbox/network_banhammer.cpp#L707) |
 | EXP and skill | Read before a match, written after it | [`network_leaderboard_write_stats_internal`](../../tu/networkinglibxbox/network_leaderboard.cpp#L1232) |
 | Match reports | One upload at a time. The server must answer `DONE` | [`network_webstats_submit_buffer`](../../tu/networkinglibxbox/network_webstats.cpp#L107) |
 | File Share | One transfer at a time at the main menu. Continues after a restart | [`c_online_file_manager::update`](../../tu/networkinglibxbox/online_files.cpp#L712) |
@@ -140,17 +140,17 @@ On PC, the port supplies the layer below these files: `port/sdk/online`, `port/s
 
 | Question | Start at |
 | --- | --- |
-| Why can this player not join? | [`c_network_session::can_accept_join_request`](../../tu/networkinglibxbox/network_session.cpp#L1857), then the reason in [`network_join_queue_update`](../../tu/networkinglibxbox/network_join.cpp#L868) |
+| Why can this player not join? | [`c_network_session::can_accept_join_request`](../../tu/networkinglibxbox/network_session.cpp#L1858), then the reason in [`network_join_queue_update`](../../tu/networkinglibxbox/network_join.cpp#L868) |
 | Why was a connection closed? | The reason in [`c_network_message_connect_closed::encode`](../../tu/networkinglibxbox/network_messages_connect.cpp#L59) |
-| Why was a player dropped from the game but not the lobby? | [`c_simulation_view::kill_view`](../../tu/networkinglibxbox/simulation_view.cpp#L731) |
+| Why was a player dropped from the game but not the lobby? | [`c_simulation_view::kill_view`](../../tu/networkinglibxbox/simulation_view.cpp#L735) |
 | Why did this machine become host? | [`network_session_host_compute_peer_score`](../../tu/networkinglibxbox/network_session_host.cpp#L80) |
-| Why is that player jumping about? | [Position corrections](position-corrections.md), then [`simulation_calculate_entity_update_priority`](../../tu/networkinglibxbox/simulation_priority.cpp#L97) |
+| Why is that player jumping about? | [Position corrections](position-corrections.md), then [`simulation_calculate_entity_update_priority`](../../tu/networkinglibxbox/simulation_priority.cpp#L98) |
 | Why did a hit not count? | [Shots and the host](shot-registration.md) |
-| Why is an object missing on one machine? | [`simulation_entity_type_from_object_creation`](../../tu/networkinglibxbox/simulation_game_entities.cpp#L115), then its state in [`c_replication_entity_manager_view::build_outgoing_requests`](../../tu/networkinglibxbox/replication_entity_manager_view.cpp#L701) |
+| Why is an object missing on one machine? | [`simulation_entity_type_from_object_creation`](../../tu/networkinglibxbox/simulation_game_entities.cpp#L115), then its state in [`c_replication_entity_manager_view::build_outgoing_requests`](../../tu/networkinglibxbox/replication_entity_manager_view.cpp#L710) |
 | Why is a mode's timer or flag state wrong? | [What is sent for each game mode](network-reviews.md#what-is-sent-for-each-game-mode) |
 | Why does the search take so long? | [`c_matchmaking_quality::submit_to_webstats`](../../tu/networkinglibxbox/life_cycle_matchmaking_quality.cpp#L24) records the time in each step |
 | Why did a co-op game stop with "out of sync"? | [`simulation_update_encode`](../../tu/networkinglibxbox/simulation_encoding.cpp#L766) holds the compared number |
-| Why does a playlist change not arrive? | [`c_network_storage_manifest::get_entry_state`](../../tu/networkinglibxbox/network_storage_manifest.cpp#L27), refreshed every 15 minutes |
+| Why does a playlist change not arrive? | [`c_network_storage_manifest::get_entry_state`](../../tu/networkinglibxbox/network_storage_manifest.cpp#L28), refreshed every 15 minutes |
 | Why can I not hear somebody? | [`c_voice_availability::update_local_outgoing_player_masks`](../../tu/networkinglibxbox/voice_availability.cpp#L73) |
 
 ## Oddities of the original game
@@ -160,11 +160,11 @@ These look like mistakes, but the console game does exactly the same, so they be
 - [`network_session_update_team_indices`](../../tu/networkinglibxbox/network_session_interface.cpp#L2156) reads the entry before its list when a player has no team wish.
 - [`network_join_flush_join_queue`](../../tu/networkinglibxbox/network_join.cpp#L1036) tells only the first party in the line that it was cleared, once for each party.
 - [`c_network_session_membership::remove_peer`](../../tu/networkinglibxbox/network_session_membership.cpp#L184) gives leadership to the machine that joined last, where the one waiting longest might be expected.
-- [`voice_xenon_remote_stop`](../../tu/networkinglibxbox/voice_xenon.cpp#L937) calls the function that starts a remote speaker.
+- [`voice_xenon_remote_stop`](../../tu/networkinglibxbox/voice_xenon.cpp#L938) calls the function that starts a remote speaker.
 - [`network_storage_queue_update`](../../tu/networkinglibxbox/network_storage_queue.cpp#L191) no longer transfers anything, although the older storage items still hand it work.
 - [`c_simulation_oddball_engine_globals_definition::entity_update_encode`](../../tu/networkinglibxbox/simulation_game_engine_oddball.cpp#L101) sends the place where a ball appears only if that place is within 0.0001 of the middle of the world. The reader takes "not sent" to mean the middle, so the test is the wrong way round.
 - [`c_life_cycle_state_handler_matchmaking_find_match::update_joining`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_find_match.cpp#L264) measures the wait for answers from a value that is already an elapsed time, so the wait counts as over at once.
-- [`c_life_cycle_state_handler_end_game_write_stats::update`](../../tu/networkinglibxbox/life_cycle_handler_end_game_write_stats.cpp#L204) ends its 30-second wait after a custom game by reading a mark that only matchmade games set. By that check the host itself has not finished, so it would leave its own session instead of removing the slow machine.
+- [`c_life_cycle_state_handler_end_game_write_stats::update`](../../tu/networkinglibxbox/life_cycle_handler_end_game_write_stats.cpp#L205) ends its 30-second wait after a custom game by reading a mark that only matchmade games set. By that check the host itself has not finished, so it would leave its own session instead of removing the slow machine.
 
 ## Evidence limits
 

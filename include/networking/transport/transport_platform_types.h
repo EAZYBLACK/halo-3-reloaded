@@ -4,7 +4,10 @@
 // The platform a session's secure transport runs on; transport_secure_key_create asks XNet for a key only on Xenon.
 enum e_transport_platform
 {
-    _transport_platform_xenon = 0,
+    k_transport_platform_none = -1,
+    _transport_platform_xenon,
+    _transport_platform_windows,
+    k_transport_platform_count
 };
 
 // transport_secure_connection_status: XNetGetConnectStatus's idle/pending/connected/lost, or unknown when the

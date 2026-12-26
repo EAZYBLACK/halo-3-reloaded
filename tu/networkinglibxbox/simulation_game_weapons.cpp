@@ -6,6 +6,7 @@
 #endif
 // networkinglibxbox/simulation_game_weapons.obj: from the records 0x435e00 0x437a60 0x437a70 0x437ac8 0x437ad8 0x437ae8 0x437af8 0x437b08 0x437b18 0x437b20 0x437b30 0x437b40 0x437b50 0x437b60 0x437b70 0x437b80 0x437b90 0x437b98 0x437ba8 0x437c40 0x437cb8 0x437eb8 0x437f08 0x437fa8 0x4381b0 0x438220 0x438278 0x4382f0 0x438360 0x438508 0x4386a0 0x438738 0x438740 0x4387e0 0x438840 0x438a80 0x438da8 0x438e60 0x439388 0x4393e8 0x439430 0x439490 0x4397a0 0x439800 0x4398c8 0x4399b0 0x439a10 0x439a78 0x439b58 0x439bb8 0x439c30 0x439d38 0x43a0b0 0x43a0b8 0x43a118 0x43a168 0x43a1d8 0x43a428 0x43a480 0x43a4f8 0x43a748 0x5bec98 0x709f88 0x70c880
 // @flags /TP /O2 /Oc
+#include "game/game_simulation_types.h"
 #include "simulation/game_interface/simulation_game_weapons.h"
 #include "simulation/simulation_queue_event_types.h"
 #include "networking/simulation/simulation_entity_definition.h"
@@ -85,6 +86,7 @@
 #include "interface/user_interface_messages.h"
 #include "networking/session/network_session_parameters_base.h"
 #include "game/game_engine_base_variant.h"
+#include "game/game_engine_assault.h"
 union real_point3d;
 union real_rectangle3d;
 struct s_player_predicted_aim_assist;
@@ -312,7 +314,7 @@ unsigned long c_simulation_weapon_entity_definition::handle_object_update(long w
     weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
     unsigned long result = c_simulation_item_entity_definition::handle_object_update(
         weapon_index, update_mask & 0x3ffff, sizeof(s_simulation_item_state_data), state_data);
-    if (simulation_game_weapons_multiplayer_type(weapon_index) != 0)
+    if (simulation_game_weapons_multiplayer_type(weapon_index) != _weapon_multiplayer_type_none)
     {
         if (update_mask & FLAG(_simulation_weapon_update_multiplayer_flags_bit))
         {
@@ -401,7 +403,7 @@ void c_simulation_weapon_entity_definition::apply_object_update(long weapon_inde
             state_data);
     if ((update_mask & FLAG(_simulation_weapon_update_multiplayer_flags_bit)) || (update_mask & FLAG(_simulation_weapon_update_multiplayer_weapon_identifier_bit)))
     {
-        if (simulation_game_weapons_multiplayer_type(weapon_index) != 0)
+        if (simulation_game_weapons_multiplayer_type(weapon_index) != _weapon_multiplayer_type_none)
         {
             if (update_mask & FLAG(_simulation_weapon_update_multiplayer_flags_bit))
             {
@@ -788,17 +790,17 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long referenc
                 {
                     if (!data->interrupt)
                     {
-                        simulation_game_weapons_interrupt_action(unit_index, 60);
-                        simulation_game_weapons_interrupt_action(unit_index, 56);
-                        simulation_game_weapons_interrupt_action(unit_index, 57);
+                        simulation_game_weapons_interrupt_action(unit_index, _action_melee_player);
+                        simulation_game_weapons_interrupt_action(unit_index, _action_grenade);
+                        simulation_game_weapons_interrupt_action(unit_index, _action_equipment);
                     }
                     if (data->reload_primary)
                     {
                         long weapon_index = simulation_game_weapons_unit_weapon(unit_index, 0);
                         if (data->interrupt)
                         {
-                            simulation_game_weapons_interrupt_action(unit_index, 61);
-                            simulation_game_weapons_interrupt_action(unit_index, 62);
+                            simulation_game_weapons_interrupt_action(unit_index, _action_primary_weapon_primary_reload);
+                            simulation_game_weapons_interrupt_action(unit_index, _action_primary_weapon_secondary_reload);
                             if (weapon_index != -1)
                                 weapon_stop_reload(weapon_index, false);
                         }
@@ -807,7 +809,7 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long referenc
                             if (weapon_index != -1 && !weapon_reloading(weapon_index, 0, NULL))
                             {
                                 weapon_reset(weapon_index);
-                                weapon_set_state(weapon_index, 0, true);
+                                weapon_set_state(weapon_index, _weapon_state_idle, true);
                             }
                             action_submit(unit_index, _action_primary_weapon_primary_reload);
                         }
@@ -817,8 +819,8 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long referenc
                         long weapon_index = simulation_game_weapons_unit_weapon(unit_index, 1);
                         if (data->interrupt)
                         {
-                            simulation_game_weapons_interrupt_action(unit_index, 61);
-                            simulation_game_weapons_interrupt_action(unit_index, 62);
+                            simulation_game_weapons_interrupt_action(unit_index, _action_primary_weapon_primary_reload);
+                            simulation_game_weapons_interrupt_action(unit_index, _action_primary_weapon_secondary_reload);
                             if (weapon_index != -1)
                                 weapon_stop_reload(weapon_index, false);
                         }
@@ -827,7 +829,7 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long referenc
                             if (weapon_index != -1 && !weapon_reloading(weapon_index, 1, NULL))
                             {
                                 weapon_reset(weapon_index);
-                                weapon_set_state(weapon_index, 0, true);
+                                weapon_set_state(weapon_index, _weapon_state_idle, true);
                             }
                             action_submit(unit_index, _action_secondary_weapon_primary_reload);
                         }
@@ -998,9 +1000,9 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long referenc
 #if !defined(_XBOX) || defined(__clang__)
     // Local rack children have different handles. Resolve the current interaction
     // on the host, then apply all ordinary weapon, mode and distance checks below.
-    if (unit_index != NONE && tls_game_globals()->options.game_mode == 1 &&
-        tls_game_globals()->options.game_simulation == 5 &&
-        (weapon_index == NONE || object_header_get(weapon_index)->object_type != 2) &&
+    if (unit_index != NONE && tls_game_globals()->options.game_mode == _game_mode_campaign &&
+        tls_game_globals()->options.game_simulation == _game_simulation_distributed_server &&
+        (weapon_index == NONE || object_header_get(weapon_index)->object_type != _object_type_weapon) &&
         (FLAG(object_header_get(unit_index)->object_type) & _object_mask_unit)) {
         const unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         if (unit->unit.player_index == NONE || player_get(unit->unit.player_index)->unit_index != unit_index)
@@ -1028,7 +1030,7 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long referenc
             item_datum *weapon = (item_datum *)object_get_and_verify_type(weapon_index, FLAG(_object_type_weapon));
             weapon_definition *definition = (weapon_definition *)tag_get('weap', weapon->object.definition_index);
             bool dead = (unit->object.damage_flags >> _object_dead_bit) & 1;
-            if (!dead && weapon->ignore_object_index != unit_index && weapon->inventory_state == 0)
+            if (!dead && weapon->ignore_object_index != unit_index && weapon->inventory_state == _item_inventory_state_free)
             {
                 if (memcmp(&unit->unit.current_weapon_set, &data->current_weapon_set, sizeof(s_unit_weapon_set)) == 0)
                 {
@@ -1063,8 +1065,8 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long referenc
                         bool must_be_readied = readied_or_support
                             && unit->object.parent_object_index == NONE;
                         if (data->current_weapon_set.weapon_indices[primary ? 1 : 0] != NONE)
-                            weapon_class = 486;
-                        if (unit_animation_test_weapon(unit_index, 226, weapon_class, definition->weapon_name, must_be_readied))
+                            weapon_class = _string_id_global__dual;
+                        if (unit_animation_test_weapon(unit_index, _string_id_global__current, weapon_class, definition->weapon_name, must_be_readied))
                         {
                             if (distance_squared3d(&unit->object.bounding_sphere_center, &weapon->object.bounding_sphere_center) < 2.0f * 2.0f)
                             {
@@ -1120,7 +1122,7 @@ bool c_simulation_weapon_effect_event_definition::event_payload_decode(long payl
     decoded_effect_type = packet->read_integer("weapon-effect-type", 1);
     data->effect_type = decoded_effect_type;
     ::simulation_read_quantized_position(packet, &data->position, 12, 0);
-    return (unsigned long)data->effect_type < 2;
+    return (unsigned long)data->effect_type < k_simulation_weapon_effect_type_count;
 }
 
 // 0x43a428
@@ -1300,7 +1302,7 @@ bool c_simulation_weapon_effect_event_definition::apply_game_event(long referenc
     if (*gamestate_indices != -1)
     {
         long weapon_index = simulation_gamestate_entity_get_object_index(*gamestate_indices);
-        if (weapon_index != -1 && simulation_game_weapons_multiplayer_type(weapon_index) == 1)
+        if (weapon_index != -1 && simulation_game_weapons_multiplayer_type(weapon_index) == _weapon_multiplayer_type_ctf_flag)
         {
             s_simulation_weapon_effect_event_data const *data = (s_simulation_weapon_effect_event_data const *)payload;
             s_multiplayer_globals_definition *multiplayer_globals =
@@ -1310,10 +1312,10 @@ bool c_simulation_weapon_effect_event_definition::apply_game_event(long referenc
             long effect_index = -1;
             switch (data->effect_type)
             {
-            case 0:
+            case _simulation_weapon_effect_type_bomb_explode:
                 effect_index = runtime_data->bomb_explode_effect.index;
                 break;
-            case 1:
+            case _simulation_weapon_effect_type_bomb_defuse:
                 effect_index = runtime_data->bomb_defuse_effect.index;
                 break;
             default:
@@ -1525,7 +1527,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                     if (!weapon_fire_data->generated_from_host_live_fire)
                     {
                         bool predicted = false;
-                        if (tls_game_globals()->options.game_simulation == 4)
+                        if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
                             predicted = true;
                         long shots = 0;
                         long recovery_ticks = -1;
@@ -1554,7 +1556,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                     if (!fired) PD_ADD(PM_QUEUE_REJECTIONS, 1);
                     PD_EVENT(PD_REPLICATION, fired, weapon_fire_data->generated_from_host_live_fire,
                              predicted_fire_count, weapon_fire_data->predicted_projectile_fire_data_count);
-                    if (evidence_player != -1 && tls_game_globals()->options.game_mode == 2 &&
+                    if (evidence_player != -1 && tls_game_globals()->options.game_mode == _game_mode_multiplayer &&
                         hit_evidence::port_hit_player(evidence_player))
                     {
                         const auto &opts = tls_game_globals()->options;

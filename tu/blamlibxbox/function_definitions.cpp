@@ -244,14 +244,14 @@ inline float c_multi_part_function_compact::evaluate(float input) const
     {
         switch (part->type)
         {
-        case 4:
+        case c_function_definition::_function_type_linear:
             if (input <= part->domain_max)
             {
                 result = ((const c_linear_function_compact *)&part[1])->evaluate(input);
                 found = true;
             }
             break;
-        case 7:
+        case c_function_definition::_function_type_spline:
             if (input <= part->domain_max)
             {
                 result = ((const c_spline_function_compact *)&part[1])->evaluate(input);
@@ -313,30 +313,30 @@ unsigned long c_function_definition::map_to_color_range_legacy(float normalized_
     if (m_data.address != 0 && m_data.size > 0)
     {
         const s_function_definition_internal *definition = (const s_function_definition_internal *)(const void *)m_data.address;
-        if (definition->m_function_type == 1 && (!(definition->m_flags & FLAG(_function_flag_range_bit)) || definition->m_color_graph_type <= 1))
+        if (definition->m_function_type == 1 && (!(definition->m_flags & FLAG(_function_flag_range_bit)) || definition->m_color_graph_type <= _function_color_graph_type_one_color))
             result = definition->m_colors[0];
         else
         {
             float fraction = MIN(MAX(normalized_output, 0.0f), 1.0f);
             switch (definition->m_color_graph_type)
             {
-            case 0:
+            case _function_color_graph_type_scalar:
                 {
                     unsigned char channel = (unsigned char)(long)(fraction * 255.0f + 0.5f);
                     result = 0xff000000 | (channel << 16) | (channel << 8) | channel;
                 }
                 break;
-            case 1:
+            case _function_color_graph_type_one_color:
                 result = definition->m_colors[0];
                 break;
-            case 2:
+            case _function_color_graph_type_two_color:
                 {
                     unsigned long lower = definition->m_colors[0];
                     unsigned long upper = definition->m_colors[3];
                     result = function_definitions_blend_pixel32s(fraction, lower, upper);
                 }
                 break;
-            case 3:
+            case _function_color_graph_type_three_color:
                 {
                     fraction *= 2.0f;
                     long index = (long)((float)floor(fraction) + 0.5f);
@@ -360,7 +360,7 @@ unsigned long c_function_definition::map_to_color_range_legacy(float normalized_
                     result = function_definitions_blend_pixel32s(fraction, lower, upper);
                 }
                 break;
-            case 4:
+            case _function_color_graph_type_four_color:
                 {
                     fraction *= 3.0f;
                     long index = (long)((float)floor(fraction) + 0.5f);

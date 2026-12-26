@@ -1,6 +1,18 @@
 #ifndef ITEMS_PROJECTILES_H
 #define ITEMS_PROJECTILES_H
 
+enum e_projectile_material_responses
+{
+    _projectile_response_detonate = 0,
+    _projectile_response_fizzle,
+    _projectile_response_overpenetrate,
+    _projectile_response_attach,
+    _projectile_response_bounce,
+    _projectile_response_bounce_dud,
+    _projectile_response_fizzle_ricochet,
+    k_projectile_material_responses_count
+};
+
 // Functions defined in tu/objectslibxbox/projectiles.cpp.
 
 union real_point3d;

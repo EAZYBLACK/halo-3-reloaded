@@ -94,7 +94,7 @@ bool parse_xml_look_sensitivity(void *widget, wchar_t *buffer, long buffer_lengt
 {
     unsigned int controller_index = ((c_gui_widget *)widget)->get_any_responding_controller();
     bool success = false;
-    if (controller_index <= 3 && ((c_controller_interface *)&g_controller_globals.controller[controller_index])->in_use())
+    if (controller_index <= _controller3 && ((c_controller_interface *)&g_controller_globals.controller[controller_index])->in_use())
     {
         g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
         c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
@@ -113,7 +113,7 @@ bool parse_xml_look_centering(void *widget, wchar_t *buffer, long buffer_length)
 {
     unsigned int controller_index = ((c_gui_widget *)widget)->get_any_responding_controller();
     bool success = false;
-    if (controller_index <= 3 && ((c_controller_interface *)&g_controller_globals.controller[controller_index])->in_use())
+    if (controller_index <= _controller3 && ((c_controller_interface *)&g_controller_globals.controller[controller_index])->in_use())
     {
         g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
         c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
@@ -444,7 +444,7 @@ extern "C" void gui_start_menu_hq_screenshots_update_screenshots_list(c_gui_star
         gui_start_menu_hq_screenshots_update_screenshot_preview_images(screen);
         if (list && data)
         {
-            for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)list, 5); item;
+            for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)list, _gui_list_item); item;
                 item = gui_widget_get_next_list_item_widget(item, true))
             {
                 long value;
@@ -528,7 +528,7 @@ bool c_gui_start_menu_hq_screenshots::handle_list_item_chosen(
             if (queue != 0)
             {
                 state = queue->m_screenshots_handler_task;
-                if (state == 0 || state == 1 || state == 2)
+                if (state == _screenshots_handler_task_none || state == _screenshots_handler_task_enumerate || state == _screenshots_handler_task_load)
                 {
                     if (gui_list_widget_try_and_get_child_list_item_widget_by_element_handle((c_gui_list_widget *)list_widget,
                             ((c_gui_list_widget *)list_widget)->get_focused_element_handle()) != 0)
@@ -538,7 +538,7 @@ bool c_gui_start_menu_hq_screenshots::handle_list_item_chosen(
                         slot = 0;
                         if (element >= 0 && element < queue->m_saved_screenshot_count)
                             slot = &queue->m_saved_screenshots[element];
-                        if (!slot->get_corrupt() && (slot->m_list_item_index != -1 || state != 0))
+                        if (!slot->get_corrupt() && (slot->m_list_item_index != -1 || state != _screenshots_handler_task_none))
                         {
                             if (slot->m_list_item_index == -1)
                             {
@@ -584,7 +584,7 @@ template<class T> class c_robust_pointer;
 // @address 0x4ceb98 gui_start_menu_hq_screenshots_update_screenshot_preview_images
 extern "C" void gui_start_menu_hq_screenshots_update_screenshot_preview_images(c_gui_start_menu_hq_screenshots *screen)
 {
-    if (!gui_widget_get_first_child_widget_by_type(screen, 8) && screen->m_screenshots_handler)
+    if (!gui_widget_get_first_child_widget_by_type(screen, _gui_screen) && screen->m_screenshots_handler)
     {
         c_gui_list_widget *list = static_cast<c_gui_list_widget *>(
             screen->get_child_widget(_gui_list, _string_id_gui__screenshots_list));
@@ -595,7 +595,7 @@ extern "C" void gui_start_menu_hq_screenshots_update_screenshot_preview_images(c
             screen->m_previous_scroll_position = scroll_position;
             c_gui_widget *item;
             if (forwards)
-                item = gui_widget_get_first_child_widget_by_type(list, 5);
+                item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item);
             else
             {
                 c_gui_widget *child = list->get_children();
@@ -738,7 +738,7 @@ void c_gui_start_menu_hq_screenshots::update(unsigned long current_milliseconds)
     {
         long count = m_screenshots_handler->m_saved_screenshot_count;
         bool more_items = item->get_element_handle() < count;
-        gui_screen_widget_load_display_group_by_name(this, 1, more_items ? _string_id_gui__button_key_a_select_b_done_x_options : _string_id_gui__button_key_default);
+        gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_button_key, more_items ? _string_id_gui__button_key_a_select_b_done_x_options : _string_id_gui__button_key_default);
     }
     if (button_key)
         button_key->set_visible(!busy && has_items);
@@ -1125,7 +1125,7 @@ bool c_start_menu_settings::handle_list_item_chosen(
             }
         }
     }
-    bool mode = active && session->options.game_mode == 3;
+    bool mode = active && session->options.game_mode == _game_mode_ui_shell;
     if (list_name == _string_id_gui__sidebar)
     {
         long choice = -1;
@@ -1146,7 +1146,7 @@ bool c_start_menu_settings::handle_list_item_chosen(
 
 static __forceinline bool start_menu_settings_request_type_is_passive(short type)
 {
-    return type == 1 || type == 2 || type == 3;
+    return type == _overlapped_task_state_starting || type == _overlapped_task_state_pending || type == _overlapped_task_state_completing;
 }
 
 __forceinline void c_start_menu_settings_appearance::cancel_service_tag_request()
@@ -1260,7 +1260,7 @@ bool c_start_menu_settings_appearance::handle_list_item_chosen(
             }
         }
     }
-    bool mode = active && session->options.game_mode == 3;
+    bool mode = active && session->options.game_mode == _game_mode_ui_shell;
     if (list_name == _string_id_gui__sidebar)
     {
         long choice = -1;

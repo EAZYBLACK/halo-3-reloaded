@@ -10,6 +10,17 @@ union real_rgb_color;
 class c_function_definition
 {
 public:
+    // values of s_function_definition_internal::m_color_graph_type
+    enum e_color_graph_type
+    {
+        _function_color_graph_type_scalar = 0,
+        _function_color_graph_type_one_color,
+        _function_color_graph_type_two_color,
+        _function_color_graph_type_three_color,
+        _function_color_graph_type_four_color,
+        k_function_color_graph_type_count
+    };
+
     enum e_function_type
     {
         _function_type_identity = 0,

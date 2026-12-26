@@ -36,10 +36,10 @@ void c_havok_memory_pool::allocate_chunk_batch(void **blocks, int count, int siz
 {
   c_havok_memory_pool *self = this;
   for (int allocation_index = 0; allocation_index < count; allocation_index++) {
-    blocks[allocation_index] = self->allocate_chunk(size, (phys_memory_class)0);
+    blocks[allocation_index] = self->allocate_chunk(size, PHYS_MEM_ROOT);
     if (blocks[allocation_index] == 0) {
       for (int next_index = allocation_index - 1; next_index >= 0; next_index--) {
-        self->free_chunk(blocks[next_index], size, (phys_memory_class)0);
+        self->free_chunk(blocks[next_index], size, PHYS_MEM_ROOT);
         blocks[next_index] = 0;
       }
       return;
@@ -51,7 +51,7 @@ void c_havok_memory_pool::free_chunk_batch(void **blocks, int count, int size)
 {
   c_havok_memory_pool *self = this;
   for (int allocation_index = 0; allocation_index < count; allocation_index++)
-    self->free_chunk(blocks[allocation_index], size, (phys_memory_class)0);
+    self->free_chunk(blocks[allocation_index], size, PHYS_MEM_ROOT);
 }
 
 static __forceinline long havok_startup_pool_allocation_end(const long &start, unsigned long count)

@@ -72,8 +72,8 @@ public:
     __forceinline long get_sound_channel_count() const { return sound_channel_count; }
     __forceinline void signal_complete()
     {
-        if (state == 3)
-            state = 1;
+        if (state == _sound_source_starving)
+            state = _sound_source_stopping;
         flags |= 1 << _platform_sound_source_bypass_global_effects_bit;
     }
     __forceinline void dispose()
@@ -112,7 +112,7 @@ public:
 
     __forceinline void flush()
     {
-        if (state != 0)
+        if (state != _sound_source_idle)
         {
             while (!update_stopped_status(true))
                 ;
@@ -125,7 +125,7 @@ public:
 
     __forceinline void prepare_for_unpause()
     {
-        if (state == 1)
+        if (state == _sound_source_stopping)
         {
             while (!update_stopped_status(true))
                 ;
@@ -135,7 +135,7 @@ public:
 
     __forceinline bool initialize(const XAUDIOSOURCEVOICEINIT *init, c_platform_source_packet_controller *packet_controller, long type, long channels)
     {
-        state = 0;
+        state = _sound_source_idle;
         sample_offset = 0;
         remaining = type;
         controller = packet_controller;
@@ -190,7 +190,7 @@ public:
         for (long index = 0; index < source_count; index++)
         {
             c_platform_source_datum *source = &sources[index];
-            sound_status->available_sources.set(index, source->state == 0);
+            sound_status->available_sources.set(index, source->state == _sound_source_idle);
         }
         for (long index = 0; index < 5; index++)
         {

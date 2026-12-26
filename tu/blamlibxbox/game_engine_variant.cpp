@@ -45,7 +45,7 @@ struct s_tag_defined_variant_entry { long name_index; long description_index; };
 
 bool game_engine_variant_is_valid(const c_game_variant *variant)
 {
-    if (main_game_globals.game_loaded_status == 2)
+    if (main_game_globals.game_loaded_status == _game_loaded_status_map_loaded)
     {
         c_game_variant local;
         game_variant_copy_from_unsafe(&local, variant);
@@ -238,7 +238,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type gam
         case 1:
             if (variant_index >= 0 && variant_index < settings->slayer_definitions.count) {
                 const void *definition = (const char *)settings->slayer_definitions.address + variant_index * 80;
-                char *storage = game_engine_variant_begin_built_in(game_variant, 2);
+                char *storage = game_engine_variant_begin_built_in(game_variant, _game_engine_type_slayer);
                 ((c_game_engine_slayer_variant *)storage)->set((const s_game_engine_slayer_variant_definition *)definition);
                 result = true;
             }
@@ -246,7 +246,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type gam
         case 2:
             if (variant_index >= 0 && variant_index < settings->oddball_definitions.count) {
                 const void *definition = (const char *)settings->oddball_definitions.address + variant_index * 80;
-                char *storage = game_engine_variant_begin_built_in(game_variant, 3);
+                char *storage = game_engine_variant_begin_built_in(game_variant, _game_engine_type_oddball);
                 ((c_game_engine_oddball_variant *)storage)->set((const s_game_engine_oddball_variant_definition *)definition);
                 result = true;
             }
@@ -254,7 +254,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type gam
         case 0:
             if (variant_index >= 0 && variant_index < settings->ctf_definitions.count) {
                 const void *definition = (const char *)settings->ctf_definitions.address + variant_index * 80;
-                char *storage = game_engine_variant_begin_built_in(game_variant, 1);
+                char *storage = game_engine_variant_begin_built_in(game_variant, _game_engine_type_ctf);
                 ((c_game_engine_ctf_variant *)storage)->set((const s_game_engine_ctf_variant_definition *)definition);
                 result = true;
             }
@@ -262,7 +262,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type gam
         case 8:
             if (variant_index >= 0 && variant_index < settings->assault_definitions.count) {
                 const void *definition = (const char *)settings->assault_definitions.address + variant_index * 88;
-                char *storage = game_engine_variant_begin_built_in(game_variant, 9);
+                char *storage = game_engine_variant_begin_built_in(game_variant, _game_engine_type_assault);
                 ((c_game_engine_assault_variant *)storage)->set((const s_game_engine_assault_variant_definition *)definition);
                 result = true;
             }
@@ -270,7 +270,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type gam
         case 9:
             if (variant_index >= 0 && variant_index < settings->infection_definitions.count) {
                 const void *definition = (const char *)settings->infection_definitions.address + variant_index * 92;
-                char *storage = game_engine_variant_begin_built_in(game_variant, 10);
+                char *storage = game_engine_variant_begin_built_in(game_variant, _game_engine_type_infection);
                 ((c_game_engine_infection_variant *)storage)->set((const s_game_engine_infection_variant_definition *)definition);
                 result = true;
             }
@@ -278,7 +278,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type gam
         case 3:
             if (variant_index >= 0 && variant_index < settings->king_definitions.count) {
                 const void *definition = (const char *)settings->king_definitions.address + variant_index * 76;
-                char *storage = game_engine_variant_begin_built_in(game_variant, 4);
+                char *storage = game_engine_variant_begin_built_in(game_variant, _game_engine_type_king);
                 ((c_game_engine_king_variant *)storage)->set((const s_game_engine_king_variant_definition *)definition);
                 result = true;
             }
@@ -286,7 +286,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type gam
         case 4:
             if (variant_index >= 0 && variant_index < settings->sandbox_definitions.count) {
                 const void *definition = (const char *)settings->sandbox_definitions.address + variant_index * 68;
-                char *storage = game_engine_variant_begin_built_in(game_variant, 5);
+                char *storage = game_engine_variant_begin_built_in(game_variant, _game_engine_type_sandbox);
                 ((c_game_engine_sandbox_variant *)storage)->set((const s_game_engine_sandbox_variant_definition *)definition);
                 result = true;
             }
@@ -294,7 +294,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type gam
         case 7:
             if (variant_index >= 0 && variant_index < settings->territories_definitions.count) {
                 const void *definition = (const char *)settings->territories_definitions.address + variant_index * 76;
-                char *storage = game_engine_variant_begin_built_in(game_variant, 8);
+                char *storage = game_engine_variant_begin_built_in(game_variant, _game_engine_type_territories);
                 ((c_game_engine_territories_variant *)storage)->set((const s_game_engine_territories_variant_definition *)definition);
                 result = true;
             }
@@ -302,7 +302,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type gam
         case 5:
             if (variant_index >= 0 && variant_index < settings->vip_definitions.count) {
                 const void *definition = (const char *)settings->vip_definitions.address + variant_index * 92;
-                char *storage = game_engine_variant_begin_built_in(game_variant, 6);
+                char *storage = game_engine_variant_begin_built_in(game_variant, _game_engine_type_vip);
                 ((c_game_engine_vip_variant *)storage)->set((const s_game_engine_vip_variant_definition *)definition);
                 result = true;
             }
@@ -310,7 +310,7 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type gam
         case 6:
             if (variant_index >= 0 && variant_index < settings->juggernaut_definitions.count) {
                 const void *definition = (const char *)settings->juggernaut_definitions.address + variant_index * 84;
-                char *storage = game_engine_variant_begin_built_in(game_variant, 7);
+                char *storage = game_engine_variant_begin_built_in(game_variant, _game_engine_type_juggernaut);
                 ((c_game_engine_juggernaut_variant *)storage)->set((const s_game_engine_juggernaut_variant_definition *)definition);
                 result = true;
             }

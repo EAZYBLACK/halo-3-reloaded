@@ -42,7 +42,7 @@ void network_bandwidth_update(void)
     tracking = true;
   if (!game_in_progress_inline()) {
     restricted = network_bandwidth_globals.in_game;
-  } else if (tls_game_globals()->options.game_mode != 3) {
+  } else if (tls_game_globals()->options.game_mode != _game_mode_ui_shell) {
     restricted = true;
   }
   c_network_observer *observer = network_bandwidth_globals.observer;

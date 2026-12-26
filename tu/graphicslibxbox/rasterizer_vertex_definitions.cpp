@@ -50,18 +50,18 @@ static __forceinline unsigned char vertex_type_size(signed char type)
 {
   unsigned char size;
   switch (type) {
-  case 2:
+  case _rasterizer_vertex_format_real_vector3d:
     size = 12;
     break;
-  case 3:
+  case _rasterizer_vertex_format_real_vector4d:
     size = 16;
     break;
-  case 0:
-  case 4:
-  case 5:
-  case 6:
-  case 7:
-  case 9:
+  case _rasterizer_vertex_format_real:
+  case _rasterizer_vertex_format_byte_vector4d:
+  case _rasterizer_vertex_format_byte_vector4d_normalized:
+  case _rasterizer_vertex_format_byte_argb_color:
+  case _rasterizer_vertex_format_short_vector2d:
+  case _rasterizer_vertex_format_short_vector2d_normalized:
   case _rasterizer_vertex_format_word_vector2d_normalized:
   case _rasterizer_vertex_format_10_11_11:
   case _rasterizer_vertex_format_10_11_11_normalized:
@@ -69,8 +69,8 @@ static __forceinline unsigned char vertex_type_size(signed char type)
   case _rasterizer_vertex_format_10_10_10_normalized:
     size = 4;
     break;
-  case 1:
-  case 8:
+  case _rasterizer_vertex_format_real_vector2d:
+  case _rasterizer_vertex_format_short_vector4d:
   case _rasterizer_vertex_format_short_vector4d_normalized:
   case _rasterizer_vertex_format_word_vector4d_normalized:
   case _rasterizer_vertex_format_real16_vector4d:
@@ -91,7 +91,7 @@ unsigned char rasterizer_vertex_get_stride_from_declaration(const rasterizer_ver
     long size;
     if (register_mapping->attribute >= 0)
       size = vertex_type_size(register_mapping->format);
-    else if (register_mapping->attribute == -2)
+    else if (register_mapping->attribute == _rasterizer_vertex_attribute_skip_bytes)
       size = register_mapping->format;
     else
       size = 0;

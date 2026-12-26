@@ -7,6 +7,54 @@
 #include "ai/sector_ref.h"
 #include "math/real_math_types.h"
 
+enum
+{
+    _search_allowed_none = 0,
+    _search_allowed_all,
+    _search_allowed_trackers,
+    k_search_allowed
+};
+
+enum
+{
+    _desire_none = 0,
+    _desire_possible,
+    _desire_interesting,
+    _desire_important,
+    _desire_very_important,
+    _desire_critical,
+    _desire_absolutely_criticial,
+    _desire_always,
+    k_desire_count
+};
+
+// values of s_behavior_input::type
+enum e_behavior_input_types
+{
+    _behavior_input_undefined = 0,
+    _behavior_input_destination,
+    _behavior_input_direction,
+    _behavior_input_target,
+    _behavior_input_impulse,
+    _behavior_input_activity,
+    k_behavior_input_types
+};
+
+// values of s_behavior_input::subtype
+enum e_behavior_input_subtype
+{
+    _behavior_input_subtype_object = 0,
+    _behavior_input_subtype_prop,
+    _behavior_input_subtype_target,
+    _behavior_input_subtype_raw_location,
+    _behavior_input_subtype_vector,
+    _behavior_input_subtype_value,
+    _behavior_input_subtype_movement,
+    _behavior_input_subtype_danger,
+    _behavior_input_subtype_enum,
+    _behavior_input_subtype_activity
+};
+
 // The impulse that pushed this behavior (+0x0c). Its object index is read by actor_flush_prop and
 // actor_handle_deleted_object; behavior_go_to_perform keeps a pointer to it and reads the point and sector.
 struct s_behavior_input
@@ -20,6 +68,16 @@ struct s_behavior_input
         c_ai_point3d point;
     };
     c_sector_ref sector_ref;
+};
+
+// values of c_behavior_state::child_status
+enum
+{
+    _behavior_status_undefined = 0,
+    _behavior_status_executing,
+    _behavior_status_finished,
+    _behavior_status_failed,
+    NUMBER_OF_BEHAVIOR_STATUS
 };
 
 // One layer of an actor's behavior stack (ai\behavior.h; the March 2007 debug build asserts from
@@ -73,6 +131,16 @@ typedef char deploy_turret_state_scripted_cs_index_offset[(offsetof(c_deploy_tur
 
 struct s_behavior_arguments { short short_val0; short short_val1; float real_val0; };
 
+// values of child_entry::check_type
+enum
+{
+    _check_type_always = 0,
+    _check_type_timer,
+    _check_type_once,
+    _check_type_stimulus,
+    k_check_type_count
+};
+
 struct child_entry
 {
     unsigned short behavior_index;
@@ -88,6 +156,16 @@ struct child_entry
     s_behavior_arguments static_args;
     child_entry *next;
     short type;
+};
+
+// values of custom_child_entry::type
+enum
+{
+    _custom_entry_type_pre = 0,
+    _custom_entry_type_before,
+    _custom_entry_type_replace,
+    _custom_entry_type_after,
+    _custom_entry_type_post
 };
 
 struct custom_child_entry { short type; short behavior_index; child_entry entry; };

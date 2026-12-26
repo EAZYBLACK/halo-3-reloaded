@@ -61,6 +61,17 @@ enum
     _cs_command_blocking_bit
 };
 
+// values of cs_command::atom_modifier
+enum
+{
+    _ai_atom_move_direction_modifier_forward = 0,
+    _ai_atom_move_direction_modifier_left,
+    _ai_atom_move_direction_modifier_right,
+    _ai_atom_move_direction_modifier_backward,
+    _ai_atom_move_direction_modifier_most_convenient,
+    NUMBER_OF_AI_ATOM_MOVE_DIRECTION_MODIFIERS
+};
+
 // One atom command. March 2007 debug cs_initialize_command: 44 bytes, atom_type stored as a byte at +0 (the
 // asserts name command->atom_type), bit 0 of +1 set and bit 1 set to the active argument, +2 set to NONE.
 struct cs_command
@@ -94,6 +105,16 @@ enum
     _simple_control_jump_targeted_bit,
     _simple_control_executing_behavior,
     _simple_control_point_destination
+};
+
+// values of s_atom_control::status
+enum
+{
+    _cs_none = -1,
+    _cs_finished,
+    _cs_failed,
+    _cs_executing,
+    NUM_CS_RETURN_VALUES
 };
 
 // The running state of one atom. cs_command_start stores the command's atom type at +0 and the start result at

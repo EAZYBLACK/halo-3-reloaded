@@ -1,5 +1,6 @@
 // blamlibxbox/first_person_camera.obj: from the records 0x9a590 0x12af98 0x12b9d0 0x2026e8
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "game/player_control_globals.h"
 #include "game/player_control_types.h"
 #include "memory/datum_index.h"
@@ -62,7 +63,7 @@ void first_person_camera_deterministic(long unit_index, real_point3d *position, 
             unit_seat *seat = &definition->seats[unit->unit.parent_seat_index];
             object_marker marker;
             if ((unsigned char)(((unsigned long)seat->flags >> _unit_seat_slave_first_person_camera_bit) & 1) != 0 &&
-                internal_object_get_markers_by_string_id(unit->object.parent_object_index, 202, &marker, 1, false) != 0)
+                internal_object_get_markers_by_string_id(unit->object.parent_object_index, _string_id_global__primary_trigger, &marker, 1, false) != 0)
             {
                 *position = marker.matrix.position;
                 *forward = marker.matrix.forward;
@@ -120,7 +121,7 @@ void first_person_camera_for_unit_and_vector(long unit_index, const real_vector3
                 if ((unsigned char)(((unsigned long)seat->flags >> _unit_seat_slave_first_person_camera_bit) & 1) != 0)
                 {
                     object_marker marker;
-                    if (internal_object_get_markers_by_string_id(parent_index, 202, &marker, 1, false) != 0)
+                    if (internal_object_get_markers_by_string_id(parent_index, _string_id_global__primary_trigger, &marker, 1, false) != 0)
                     {
                         result->focus_position = marker.matrix.position;
                         result->forward = marker.matrix.forward;

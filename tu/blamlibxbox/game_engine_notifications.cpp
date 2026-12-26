@@ -1,6 +1,7 @@
 // blamlibxbox/game_engine_notifications.obj: from the records 0x1116e8 0x275610 0x2757a8 0x275870 0x275a98 0x2768d0 0x276ba8 0x276cc0 0x276f88 0x276fe8 0x277148 0x277308 0x2773e0 0x2774c0 0x2775c8 0x2776f0 0x277890 0x277930 0x277a28 0x277b90 0x35cc78 0x275968
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "game/game_engine_notifications.h"
 #include "memory/tls_globals.h"
 #include "game/game_engine_kill_flags_types.h"
@@ -63,6 +64,7 @@
 #include "networking/simulation/simulation_game_engine_globals.h"
 #include "simulation/game_interface/simulation_game_engine_player_types.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "game/game_simulation_types.h"
 
 // @address 0x33bfc global_invalid_dead_point
 
@@ -89,7 +91,7 @@ struct s_data_array;
 static __forceinline bool notifications_game_is_predicted(void)
 {
     bool result = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -123,7 +125,7 @@ static __forceinline bool notifications_area_set_contains(c_area_set<c_teleporte
 extern "C" void game_engine_unit_exited_vehicle(long unit_index, long vehicle_index)
 {
     unit_datum *unit = (unit_datum *)datum_get<s_object_header>(tls_object_header_data(), unit_index)->datum;
-    if (tls_game_globals()->options.game_mode == 2 && !notifications_game_is_predicted()) {
+    if (tls_game_globals()->options.game_mode == _game_mode_multiplayer && !notifications_game_is_predicted()) {
         long player_index = unit->unit.player_index;
         if (player_index != -1 && action_executing(unit_index, _action_vehicle_ejection)) {
             player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), player_index);
@@ -141,7 +143,7 @@ void game_engine_player_nearby_item(long player_index, long item_index)
         item_datum *item = (item_datum *)datum_get<s_object_header>(tls_object_header_data(), item_index)->datum;
         if ((1 << item->object.object_type) & _object_mask_weapon) {
             weapon_definition *definition = (weapon_definition *)global_tag_instances[datum_index_to_absolute_index(item->object.definition_index)].definition;
-            if (definition->multiplayer_weapon_type != 0) {
+            if (definition->multiplayer_weapon_type != _weapon_multiplayer_type_none) {
                 c_game_engine *engine = (c_game_engine *)current_game_engine();
                 engine->player_nearby_multiplayer_weapon(player_index, item_index);
                 return;
@@ -324,7 +326,7 @@ struct s_player_datum;
 static __forceinline const c_game_variant *notifications_current_game_variant(void)
 {
     const game_options *options = &tls_game_globals()->options;
-    return options->game_mode == 2 ? &options->multiplayer_variant : 0;
+    return options->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
 }
 
 static __forceinline long notifications_inherit_respawn_ticks(long player_index, long ticks, long earliest_ticks)
@@ -414,8 +416,8 @@ void game_engine_player_changed_teams(long player_index, e_game_team old_team_in
         if (!notifications_game_is_predicted() && game_time_get() > 1)
         {
             s_game_engine_event_data event;
-            event.event_type = 0;
-            event.event = 24;
+            event.event_type = _game_engine_event_type_general;
+            event.event = _game_engine_general_event_player_switched_team;
             event.event_identifier = -1;
             event.audience_player_index = -1;
             event.cause_player_index = -1;
@@ -452,8 +454,8 @@ void game_engine_player_rejoined(long player_index)
         if (!notifications_game_is_predicted())
         {
             s_game_engine_event_data event;
-            event.event_type = 0;
-            event.event = 25;
+            event.event_type = _game_engine_event_type_general;
+            event.event = _game_engine_general_event_player_rejoined;
             event.event_identifier = -1;
             event.audience_player_index = -1;
             event.cause_player_index = -1;
@@ -597,7 +599,7 @@ void item_update_player_inventory(long item_index)
 {
     weapon_datum *weapon = inventory_object_get(item_index);
     bool owned_by_player = false;
-    if (weapon->item.inventory_state != 0)
+    if (weapon->item.inventory_state != _item_inventory_state_free)
         owned_by_player = ((unit_datum *)inventory_object_get(weapon->item.inventory_unit_index))->unit.player_index != -1;
     if (owned_by_player)
         weapon->item.inventory_flags |= FLAG(_item_belongs_to_player_bit);
@@ -648,7 +650,7 @@ void game_engine_player_left(long player_index)
         }
         game_engine_get()->player_left(player_index);
         s_game_engine_event_data event;
-        notifications_event_initialize(0, 11, &event);
+        notifications_event_initialize(_game_engine_event_type_general, _game_engine_general_event_player_quit, &event);
         event.cause_player_index = player_index;
         event.cause_team_index = notification_prepare_player_get(player_index)->configuration.host.team;
         game_engine_handle_event(&event, false);
@@ -662,13 +664,13 @@ void game_engine_unit_entered_vehicle(long unit_index, long vehicle_index)
 {
     game_globals_storage *globals = tls_game_globals();
     unit_datum *unit = (unit_datum *)datum_get<s_object_header>(tls_object_header_data(), unit_index)->datum;
-    if (globals->options.game_mode == 2 && !notifications_game_is_predicted()) {
+    if (globals->options.game_mode == _game_mode_multiplayer && !notifications_game_is_predicted()) {
         if (unit->unit.player_index != -1 && unit->unit.parent_seat_index != -1) {
             item_datum *vehicle = (item_datum *)datum_get<s_object_header>(tls_object_header_data(), vehicle_index)->datum;
             unit_definition *definition = (unit_definition *)global_tag_instances[datum_index_to_absolute_index(vehicle->object.definition_index)].definition;
             if ((bool)(_rotl(definition->seats[unit->unit.parent_seat_index].flags, 32 - _unit_seat_boarding_bit) & 1)) {
                 s_game_engine_event_data event;
-                notifications_event_initialize(0, 45, &event);
+                notifications_event_initialize(_game_engine_event_type_general, _game_engine_general_event_boarded_vehicle, &event);
                 notifications_event_set_cause(unit->unit.player_index, &event);
                 game_engine_send_event(&event);
                 long player_index = unit->unit.player_index;
@@ -716,7 +718,7 @@ void game_engine_player_added(long player_index)
         if (!notifications_game_is_predicted() && notifications_game_ticks_to_seconds(game_time_get()) > 1.0f)
         {
             s_game_engine_event_data event;
-            notifications_event_initialize(0, 12, &event);
+            notifications_event_initialize(_game_engine_event_type_general, _game_engine_general_event_player_joined, &event);
             notifications_event_set_cause(player_index, &event);
             game_engine_send_event(&event);
         }
@@ -856,14 +858,14 @@ extern "C" void game_engine_player_killed(long killing_player_index,
     long damage_type = damage_reporting_info >> 2;
     long damage_flags = damage_reporting_info & 3;
     long damage_class = 0;
-    if ((unsigned long)damage_type <= 60)
+    if ((unsigned long)damage_type <= _damage_reporting_type_elephant_turret)
         damage_class = ((const long *)g_game_results_damage_type_descriptions)[damage_type];
     long message = -1;
     c_flags<e_game_engine_kill_flags, long, 24> kill_flags;
     kill_flags.clear();
     victim_player->time_of_death = notifications_kill_elapsed();
     notifications_kill_apply_penalties(killing_player_index, dead_player_index, victim_player);
-    if (tls_game_globals()->options.game_mode == 2 &&
+    if (tls_game_globals()->options.game_mode == _game_mode_multiplayer &&
         !notifications_game_is_predicted() &&
         game_engine_in_round() &&
         victim_player->remaining_lives != -1)
@@ -877,19 +879,19 @@ extern "C" void game_engine_player_killed(long killing_player_index,
         simulation_action_game_engine_player_update(victim_absolute_index, FLAG(_simulation_game_engine_player_update_lives_remaining_bit));
     }
     game_engine_setup_player_for_respawn(dead_player_index);
-    if (damage_type != 58)
+    if (damage_type != _damage_reporting_type_teleporter)
     {
         if (victim_player->flags & FLAG(_player_left_game_bit))
-            message = 11;
+            message = _game_engine_general_event_player_quit;
         else if (killing_player_index == -1)
         {
-            if (damage_type == 1) message = 35;
-            else if (damage_type != 33) message = 13;
+            if (damage_type == _damage_reporting_type_falling_damage) message = _game_engine_general_event_killed_by_falling;
+            else if (damage_type != _damage_reporting_type_bomb_explosion) message = _game_engine_general_event_killed_by_unknown;
         }
         else if (killing_player_index == dead_player_index)
-            message = damage_type == 1 ? 35 : 1;
+            message = damage_type == _damage_reporting_type_falling_damage ? _game_engine_general_event_killed_by_falling : _game_engine_general_event_suicide;
         else if (friendly_fire)
-            message = 2;
+            message = _game_engine_general_event_kill_teammate;
         else
         {
             if (damage_class == 3)
@@ -897,30 +899,30 @@ extern "C" void game_engine_player_killed(long killing_player_index,
                 kill_flags.set(_game_engine_special_kill_melee_bit, true);
                 if (damage_flags == 2)
                 {
-                    message = 44;
+                    message = _game_engine_general_event_kill_stealth_melee;
                     kill_flags.set(_game_engine_special_kill_assassination_bit, true);
                 }
                 else
-                    message = 37;
+                    message = _game_engine_general_event_kill_melee;
             }
-            else if (damage_type == 2 || damage_flags == 3)
+            else if (damage_type == _damage_reporting_type_collision_damage || damage_flags == 3)
             {
-                message = 36;
+                message = _game_engine_general_event_kill_collision;
                 kill_flags.set(_game_engine_special_kill_collision_bit, true);
             }
             else if (damage_class == 4 && damage_flags == 2)
             {
-                message = 42;
+                message = _game_engine_general_event_kill_sticky_grenade;
                 kill_flags.set(_game_engine_special_kill_sticky_grenade_bit, true);
             }
-            else if (damage_flags == 1 && (damage_type == 14 || damage_type == 15))
-                message = 43;
-            else if (damage_type == 23 || damage_type == 30)
-                message = 55;
-            else if (damage_type == 21)
-                message = 54;
+            else if (damage_flags == 1 && (damage_type == _damage_reporting_type_sniper_rifle || damage_type == _damage_reporting_type_beam_rifle))
+                message = _game_engine_general_event_kill_sniper;
+            else if (damage_type == _damage_reporting_type_flame_thrower || damage_type == _damage_reporting_type_firebomb_grenade)
+                message = _game_engine_general_event_kill_flame;
+            else if (damage_type == _damage_reporting_type_spartan_laser)
+                message = _game_engine_general_event_kill_spartanlaser;
             else
-                message = 0;
+                message = _game_engine_general_event_kill;
             kill_flags.set(_game_engine_special_kill_headshot_bit, damage_flags == 1);
             if (!game_engine_are_players_tied() && game_engine_get_player_place(dead_player_index) == 0)
                 kill_flags.set(_game_engine_special_kill_leader_killed_bit, true);
@@ -1011,30 +1013,30 @@ extern "C" void game_engine_player_killed(long killing_player_index,
         {
             s_object_header *headers = ((s_object_header *)tls_object_header_data()->data);
             s_object_header *unit_header = &headers[datum_index_to_absolute_index(victim_player->unit_index)];
-            if (unit_header->object_type == 0)
+            if (unit_header->object_type == _object_type_biped)
             {
                 unit_datum *unit = (unit_datum *)unit_header->datum;
                 long weapon_index = notifications_kill_inventory_weapon(unit, unit->unit.current_weapon_index);
                 if (weapon_index != -1)
                 {
                     s_object_header *weapon_header = &headers[datum_index_to_absolute_index(weapon_index)];
-                    if (weapon_header->object_type == 2)
+                    if (weapon_header->object_type == _object_type_weapon)
                     {
                         weapon_definition *definition =
                             (weapon_definition *)global_tag_instances[datum_index_to_absolute_index(weapon_header->datum->definition_index)]
                                 .definition;
                         bool action = notifications_kill_unit_is_action(unit_header);
-                        if (definition->weapon_class_name == 0x306 && action && damage_type != 25)
+                        if (definition->weapon_class_name == _string_id_global__sword && action && damage_type != _damage_reporting_type_energy_blade)
                         { ::game_engine_award_medal(_game_results_medal_shotgun_kill_sword,
                             absolute_killer,
                             killing_player_index,
                             dead_player_index,
-                            (int *)((int *)&kill_flags)); message = 50; }
+                            (int *)((int *)&kill_flags)); message = _game_engine_general_event_shotgun_kill_sword; }
                     }
                 }
             }
         }
-        if (damage_type == 2 || damage_flags == 3)
+        if (damage_type == _damage_reporting_type_collision_damage || damage_flags == 3)
             ::game_engine_award_medal(_game_results_medal_vehicle_impact_kill, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         if (damage_class == 4 && damage_flags == 2)
             ::game_engine_award_medal(_game_results_medal_stickygrenade_kill, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
@@ -1042,7 +1044,7 @@ extern "C" void game_engine_player_killed(long killing_player_index,
         if (killer_player->unit_index == -1)
         {
             if ((float)killer_player->dead_timer * game_tick_length() > k_kill_notification_airborne_time && killer_did_death_blow)
-            { ::game_engine_award_medal(_game_results_medal_deadplayer_kill, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags)); message = 51; }
+            { ::game_engine_award_medal(_game_results_medal_deadplayer_kill, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags)); message = _game_engine_general_event_kill_deadplayer; }
         }
         else if (game_engine_has_teams())
         {
@@ -1077,7 +1079,7 @@ extern "C" void game_engine_player_killed(long killing_player_index,
                                 if (!notifications_game_is_predicted())
                                 {
                                     s_game_engine_event_data event;
-                                    notifications_event_initialize(0, 56, &event);
+                                    notifications_event_initialize(_game_engine_event_type_general, _game_engine_general_event_driver_assist_gunner, &event);
                                     notifications_event_set_cause(driver->unit.player_index, &event);
                                     event.effect_player_index = killing_player_index;
                                     event.effect_team_index = (e_game_team)notifications_kill_player_get(killing_player_index)->configuration.host.team;
@@ -1102,7 +1104,7 @@ extern "C" void game_engine_player_killed(long killing_player_index,
     if (!notifications_game_is_predicted() && message != -1)
     {
         s_game_engine_event_data event;
-        notifications_event_initialize(0, message, &event);
+        notifications_event_initialize(_game_engine_event_type_general, message, &event);
         if (killing_player_index != -1)
             notifications_event_set_cause(killing_player_index, &event);
         notifications_kill_event_effect(dead_player_index, &event);

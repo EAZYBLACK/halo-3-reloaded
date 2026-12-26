@@ -54,7 +54,7 @@ public:
     }
     __forceinline void set_initial_juggernaut(e_juggernaut_initial_juggernaut_settings initial_juggernaut)
     {
-        if ((unsigned long)initial_juggernaut <= 2)
+        if ((unsigned long)initial_juggernaut <= _juggernaut_initial_juggernaut_first_death)
             m_initial_juggernaut.m_storage = (unsigned char)initial_juggernaut;
         else
             m_initial_juggernaut.m_storage = _juggernaut_initial_juggernaut_random;
@@ -66,7 +66,7 @@ public:
     }
     __forceinline void set_next_juggernaut(e_juggernaut_next_juggernaut_settings next_juggernaut)
     {
-        if ((unsigned long)next_juggernaut <= 3)
+        if ((unsigned long)next_juggernaut <= _juggernaut_next_juggernaut_random)
             m_next_juggernaut.m_storage = (unsigned char)next_juggernaut;
         else
             m_next_juggernaut.m_storage = _juggernaut_next_juggernaut_kill;
@@ -75,7 +75,7 @@ public:
     __forceinline e_juggernaut_zone_movement_settings get_zone_movement() const { return (e_juggernaut_zone_movement_settings)m_zone_movement.m_storage; }
     __forceinline void set_zone_movement(e_juggernaut_zone_movement_settings zone_movement)
     {
-        if ((unsigned long)zone_movement <= 10)
+        if ((unsigned long)zone_movement <= _juggernaut_zone_movement_on_switch)
             m_zone_movement.m_storage = (unsigned char)zone_movement;
         else
             m_zone_movement.m_storage = _juggernaut_zone_movement_off;
@@ -84,7 +84,7 @@ public:
     __forceinline e_juggernaut_zone_order_settings get_zone_order() const { return (e_juggernaut_zone_order_settings)m_zone_order.m_storage; }
     __forceinline void set_zone_order(e_juggernaut_zone_order_settings zone_order)
     {
-        if ((unsigned long)zone_order <= 1)
+        if ((unsigned long)zone_order <= _juggernaut_zone_order_sequence)
             m_zone_order.m_storage = (unsigned char)zone_order;
         else
             m_zone_order.m_storage = _juggernaut_zone_order_sequence;

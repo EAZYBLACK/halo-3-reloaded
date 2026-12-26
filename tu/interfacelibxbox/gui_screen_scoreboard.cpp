@@ -273,9 +273,9 @@ int c_gui_scoreboard_data::scoreboard_sort_proc(const void *a, const void *b)
  const c_gui_scoreboard_data::s_player_row *player_b = (const c_gui_scoreboard_data::s_player_row *)b;
  bool has_teams = game_engine_has_teams();
  bool a_valid;
- if (has_teams && player_a->team_index >= 0 && player_a->team_index < 8) a_valid = true; else a_valid = false;
+ if (has_teams && player_a->team_index >= 0 && player_a->team_index < k_multiplayer_team_count) a_valid = true; else a_valid = false;
  bool b_valid;
- if (has_teams && player_b->team_index >= 0 && player_b->team_index < 8) b_valid = true; else b_valid = false;
+ if (has_teams && player_b->team_index >= 0 && player_b->team_index < k_multiplayer_team_count) b_valid = true; else b_valid = false;
  long a_team;
  long b_team;
  if (player_a->player_row_type == _player_row_type_team_bar && player_b->player_row_type == _player_row_type_team_bar) {
@@ -358,7 +358,7 @@ void c_gui_screen_scoreboard::post_initialize()
  if (globals && globals->game_in_progress && !globals->initializing && globals->map_active)
   in_progress = true;
  if (in_progress) {
-  if (globals->options.game_mode == 2)
+  if (globals->options.game_mode == _game_mode_multiplayer)
    set_scoreboard_mode((e_scoreboard_mode)(((unsigned char)game_is_playback() != 0) + 1));
   else
    set_scoreboard_mode(_scoreboard_mode_session);
@@ -393,8 +393,8 @@ void c_gui_screen_scoreboard::translate_widget_recursive(c_gui_widget *gui_widge
 }
 
 extern "C" bool gui_screen_scoreboard_should_show_score(long mode) {
- bool campaign = mode == 1 || mode == 2;
- bool starting_up = campaign && game_in_progress() && tls_game_globals()->options.game_mode == 2;
+ bool campaign = mode == c_gui_screen_scoreboard::_scoreboard_mode_game || mode == c_gui_screen_scoreboard::_scoreboard_mode_game_film;
+ bool starting_up = campaign && game_in_progress() && tls_game_globals()->options.game_mode == _game_mode_multiplayer;
  return starting_up;
 }
 
@@ -424,7 +424,7 @@ float c_gui_screen_scoreboard::m_any_controller_scoreboard_alpha;
 extern "C" void gui_screen_scoreboard_update_scoreboard_alpha(int controller_index)
 {
  float value = 0.0f;
- if ((controller_index >= 0 && controller_index < 4) || controller_index == k_any_controller) {
+ if ((controller_index >= 0 && controller_index < k_number_of_controllers) || controller_index == k_any_controller) {
   c_gui_screen_scoreboard *screen = c_gui_screen_scoreboard::get_scoreboard_screen((e_controller_index)controller_index);
   if (screen != 0) {
    c_gui_widget *widget = ((c_gui_widget *)screen)->get_child_widget(_gui_text, _string_id_global__title);
@@ -650,7 +650,7 @@ static __forceinline c_game_variant *gui_screen_scoreboard_get_multiplayer_varia
 {
     c_game_variant *variant = 0;
     game_options *options = gui_screen_scoreboard_get_options();
-    if (options->game_mode == 2)
+    if (options->game_mode == _game_mode_multiplayer)
         variant = &options->multiplayer_variant;
     return variant;
 }
@@ -658,7 +658,7 @@ static __forceinline s_scoreboard_round_limit gui_screen_scoreboard_current_roun
 {
     game_options *options = gui_screen_scoreboard_get_options();
     c_game_variant *variant = &options->multiplayer_variant;
-    if (options->game_mode != 2)
+    if (options->game_mode != _game_mode_multiplayer)
         variant = 0;
     s_scoreboard_round_limit rounds = { variant->round_limit };
     return rounds;
@@ -672,7 +672,7 @@ static __forceinline bool gui_screen_scoreboard_has_multiple_rounds()
 extern "C" bool gui_screen_scoreboard_should_show_round_score(c_gui_screen_scoreboard *screen, e_controller_index controller, long mode)
 {
     bool show = gui_screen_scoreboard_has_multiple_rounds() && gui_screen_scoreboard_should_show_score(mode);
-    if ((unsigned long)controller <= 3) {
+    if ((unsigned long)controller <= _controller3) {
         short user_index = g_controller_globals.controller[controller].m_user_index;
         if (user_index != -1) {
             long window_count = 0;
@@ -687,7 +687,7 @@ extern "C" bool gui_screen_scoreboard_should_show_round_score(c_gui_screen_score
 
 static __forceinline long gui_screen_scoreboard_voice_session()
 {
-    long session = 0;
+    long session = _network_session_type_none;
     if (g_voice_interface_globals.initialized)
         session = g_voice_interface_globals.matchmaking_state;
     return session;
@@ -849,12 +849,12 @@ void c_gui_screen_scoreboard::update_player_list()
             c_gui_widget *voice = item->get_child_widget(_gui_bitmap, _string_id_gui__ring_of_light);
             c_gui_widget *rank = item->get_child_widget(_gui_bitmap, _string_id_gui__connectivity_rating);
             c_gui_widget *party = item->get_child_widget(_gui_bitmap, _string_id_gui__player_emblem);
-            c_gui_widget *player_color = item->get_child_widget(_gui_bitmap, 69);
+            c_gui_widget *player_color = item->get_child_widget(_gui_bitmap, _string_id_global__dead);
             c_gui_widget *base_color = item->get_child_widget(_gui_bitmap, _string_id_gui__base_color);
             c_gui_widget *unknown = item->get_child_widget(_gui_bitmap, _string_id_gui__observer);
             c_gui_widget *team_color = item->get_child_widget(_gui_bitmap, _string_id_gui__team_bar);
             long element = item->get_element_handle();
-            long row_type = 0;
+            long row_type = c_gui_scoreboard_data::_player_row_type_player;
             long voice_frame = -1;
             long voice_state = c_gui_scoreboard_data::_voice_state_none;
             long rank_frame = -1;
@@ -869,8 +869,8 @@ void c_gui_screen_scoreboard::update_player_list()
                 data->get_integer_value(element, _string_id_gui__team_color, &team) &&
                 data->get_integer_value(element, _string_id_global__dead, &in_party) &&
                 data->get_integer_value(element, _string_id_global__left, &alternate_state)) {
-                bool player_row = row_type == 0;
-                bool team_row = row_type == 1;
+                bool player_row = row_type == c_gui_scoreboard_data::_player_row_type_player;
+                bool team_row = row_type == c_gui_scoreboard_data::_player_row_type_team_bar;
                 long state = voice_state;
                 bool is_party = in_party != 0;
                 item->set_enabled(player_row);
@@ -895,19 +895,19 @@ void c_gui_screen_scoreboard::update_player_list()
                 rank->set_visible(rank_frame != -1);
                 long last_frame = gui_screen_scoreboard_frame_count(((c_gui_bitmap_widget *)rank)->m_definition.bitmap_reference_index) - 1;
                 gui_screen_scoreboard_set_frame(rank, scoreboard_minimum(rank_frame, last_frame));
-                if (state == 2) {
+                if (state == c_gui_scoreboard_data::_voice_state_talking) {
                     voice->set_visible(true);
                     gui_screen_scoreboard_set_frame(voice, 5);
-                } else if (state == 3) {
+                } else if (state == c_gui_scoreboard_data::_voice_state_away_in_private_chat) {
                     voice->set_visible(true);
                     gui_screen_scoreboard_set_frame(voice, 6);
                 } else if (voice_frame != -1) {
                     voice->set_visible(true);
                     gui_screen_scoreboard_set_frame(voice, voice_frame);
-                } else if (state == 1) {
+                } else if (state == c_gui_scoreboard_data::_voice_state_has_voice) {
                     voice->set_visible(true);
                     gui_screen_scoreboard_set_frame(voice, 4);
-                } else if (state == 4) {
+                } else if (state == c_gui_scoreboard_data::_voice_state_muted) {
                     voice->set_visible(true);
                     gui_screen_scoreboard_set_frame(voice, 7);
                 } else {
@@ -1002,7 +1002,7 @@ bool c_gui_screen_scoreboard::handle_controller_input_message(const c_controller
 c_gui_scoreboard_data::e_voice_talking_state c_gui_scoreboard_data::get_voice_for_player(long session_player_index)
 {
     e_voice_talking_state state = _voice_state_none;
-    if (gui_screen_scoreboard_voice_session() == 1 || gui_screen_scoreboard_voice_session() == 2) {
+    if (gui_screen_scoreboard_voice_session() == _network_session_type_squad || gui_screen_scoreboard_voice_session() == _network_session_type_group) {
         bool audible;
         {
             c_gui_scoreboard_data *self = this;
@@ -1112,7 +1112,7 @@ static __forceinline s_game_engine_globals *scoreboard_game_engine_globals()
 
 static __forceinline bool scoreboard_session_established(const c_network_session *session)
 {
-    return (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+    return (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
 }
 
 static __forceinline bool scoreboard_get_interactive_session(c_network_session **session)
@@ -1153,7 +1153,7 @@ static __forceinline int scoreboard_team_out_of_range(long team_index)
 {
     if (team_index < 0)
         return 1;
-    if (team_index >= 8)
+    if (team_index >= k_multiplayer_team_count)
         return 1;
     return 0;
 }
@@ -1375,7 +1375,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool use_session, bool in
 void c_gui_scoreboard_data::update()
 {
     long mode = m_current_scoreboard_mode;
-    if (mode == 1 || mode == 2)
+    if (mode == c_gui_screen_scoreboard::_scoreboard_mode_game || mode == c_gui_screen_scoreboard::_scoreboard_mode_game_film)
         update_for_scoreboard_mode(false, gui_screen_scoreboard_should_show_score(mode));
     else if (mode == c_gui_screen_scoreboard::_scoreboard_mode_session || mode == c_gui_screen_scoreboard::_scoreboard_mode_session_film)
         update_for_scoreboard_mode(true, false);
@@ -1399,9 +1399,9 @@ void c_gui_screen_scoreboard::update(unsigned long current_milliseconds)
     update_button_key();
 
     if (gui_screen_scoreboard_should_show_round_score(this, get_driving_controller(), m_current_scoreboard_mode))
-        gui_screen_widget_load_display_group_by_name(this, 0, _string_id_gui__round_score);
+        gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_default, _string_id_gui__round_score);
     else
-        gui_screen_widget_load_display_group_by_name(this, 0, _string_id_gui__score);
+        gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_default, _string_id_gui__score);
 
     c_gui_widget *list = get_child_widget(_gui_list, _string_id_gui__scoreboard);
     if (list && !list->within_focus_chain())
@@ -1414,9 +1414,9 @@ void c_gui_screen_scoreboard::update(unsigned long current_milliseconds)
 
     long text_id;
     long mode = m_current_scoreboard_mode;
-    if (mode == 1)
+    if (mode == _scoreboard_mode_game)
         text_id = _string_id_gui__game;
-    else if (mode == 2)
+    else if (mode == _scoreboard_mode_game_film)
         text_id = gui_screen_scoreboard_get_is_interactive(this) ? _string_id_gui__game_film : _string_id_gui__game;
     else if (mode == _scoreboard_mode_session)
         text_id = _string_id_gui__session;
@@ -1437,7 +1437,7 @@ static __forceinline bool gui_screen_scoreboard_guest_account(unsigned __int64 x
 
 static __forceinline bool scoreboard_session_mode(long mode)
 {
-    return mode == 1 || mode == c_gui_screen_scoreboard::_scoreboard_mode_session ||
+    return mode == c_gui_screen_scoreboard::_scoreboard_mode_game || mode == c_gui_screen_scoreboard::_scoreboard_mode_session ||
         mode == c_gui_screen_scoreboard::_scoreboard_mode_session_film;
 }
 
@@ -1451,17 +1451,17 @@ void c_gui_screen_scoreboard::update_button_key()
         default_button_key = _string_id_gui__button_key_empty;
         switch (pause_reason) {
         case 1:
-            gui_screen_widget_load_display_group_by_name(screen, 1, _string_id_gui__scoreboard_busy_start_game);
+            gui_screen_widget_load_display_group_by_name(screen, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__scoreboard_busy_start_game);
             return;
         case 3:
-            gui_screen_widget_load_display_group_by_name(screen, 1, _string_id_gui__scoreboard_busy_selecting_new_host);
+            gui_screen_widget_load_display_group_by_name(screen, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__scoreboard_busy_selecting_new_host);
             return;
         case 4:
-            gui_screen_widget_load_display_group_by_name(screen, 1, _string_id_gui__scoreboard_busy_connecting_new_host);
+            gui_screen_widget_load_display_group_by_name(screen, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__scoreboard_busy_connecting_new_host);
             return;
         case 2:
         case 5:
-            gui_screen_widget_load_display_group_by_name(screen, 1, _string_id_gui__scoreboard_busy_end_game);
+            gui_screen_widget_load_display_group_by_name(screen, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__scoreboard_busy_end_game);
             return;
         default:
             break;
@@ -1493,32 +1493,32 @@ void c_gui_screen_scoreboard::update_button_key()
                     const s_player_identifier *destination = user_interface_session_get_player_identifier(session_player_index);
                     if (VALID_INDEX(controller, 4) && source && destination) {
                         if (same_player || guest || local_player)
-                            gui_screen_widget_load_display_group_by_name(screen, 1, _string_id_gui__button_key_a_select);
+                            gui_screen_widget_load_display_group_by_name(screen, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__button_key_a_select);
                         else if (voice_get_mute(local_player_index, session_player_index))
-                            gui_screen_widget_load_display_group_by_name(screen, 1, _string_id_gui__button_key_x_unmute_a_select);
+                            gui_screen_widget_load_display_group_by_name(screen, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__button_key_x_unmute_a_select);
                         else
-                            gui_screen_widget_load_display_group_by_name(screen, 1, _string_id_gui__button_key_x_mute_a_select);
+                            gui_screen_widget_load_display_group_by_name(screen, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__button_key_x_mute_a_select);
                     } else {
-                        gui_screen_widget_load_display_group_by_name(screen, 1, _string_id_gui__button_key_empty);
+                        gui_screen_widget_load_display_group_by_name(screen, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__button_key_empty);
                     }
                     updated = true;
                 } else {
                     if (xuid != 0 && !guest && VALID_INDEX(controller, 4) &&
                         ((c_controller_interface *)&g_controller_globals.controller[controller])->is_signed_in_to_machine())
-                        gui_screen_widget_load_display_group_by_name(screen, 1, _string_id_gui__button_key_a_select);
+                        gui_screen_widget_load_display_group_by_name(screen, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__button_key_a_select);
                     else
-                        gui_screen_widget_load_display_group_by_name(screen, 1, _string_id_gui__button_key_empty);
+                        gui_screen_widget_load_display_group_by_name(screen, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__button_key_empty);
                     updated = true;
                 }
             }
             if (!updated)
-                gui_screen_widget_load_display_group_by_name(screen, 1, _string_id_gui__button_key_empty);
+                gui_screen_widget_load_display_group_by_name(screen, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__button_key_empty);
         }
         return;
     } else {
         default_button_key = _string_id_global__back;
     }
-    gui_screen_widget_load_display_group_by_name(screen, 1, default_button_key);
+    gui_screen_widget_load_display_group_by_name(screen, c_gui_screen_widget::_display_group_type_button_key, default_button_key);
 }
 
 typedef char scoreboard_row_value_offset[(offsetof(c_gui_scoreboard_data::s_player_row, local_controller_index) == 0xf8) ? 1 : -1];

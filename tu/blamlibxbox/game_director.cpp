@@ -65,6 +65,7 @@ enum e_seat_state;
 #include "interface/user_interface_window_manager.h"
 #include "camera/saved_film_director_storage.h"
 #include "units/unit_seat_flags.h"
+#include "game/game_simulation_types.h"
 // @address 0x120205c g_director_camera_scripted
 enum { k_scoreboard_multiplayer_animation = 30, k_scoreboard_cooperative_animation = 31 };
 
@@ -96,7 +97,7 @@ enum e_director_perspective director_game_desired_perspective(long unit_index, e
     if((bool)((s->flags>>_unit_seat_has_third_person_camera_bit)&1)) perspective=_director_perspective_third_person;
    }
    if(special_seat && mover_is_in_entering_state(unit_index)) *((long *)seat_state)=1;
-   else if(special_seat && (animation_state==85 || animation_state==1190)) *((long *)seat_state)=3;
+   else if(special_seat && (animation_state==_string_id_global__exit || animation_state==_string_id_global__exit_and_detach)) *((long *)seat_state)=3;
    else *((long *)seat_state)=2;
   }
   short slot=((unit_datum *)object_get(unit_index))->unit.current_weapon_index;
@@ -118,14 +119,14 @@ c_gui_screen_widget *try_and_get_camera_list_screen_for_window(e_window_index wi
 }
 }
 
-static __forceinline bool game_director_is_multiplayer() { return tls_game_globals()->options.game_mode==2; }
+static __forceinline bool game_director_is_multiplayer() { return tls_game_globals()->options.game_mode==_game_mode_multiplayer; }
 static __forceinline bool game_director_is_networked()
 {
     bool result = false;
     switch (tls_game_globals()->options.game_simulation)
     {
-    case 4:
-    case 5:
+    case _game_simulation_distributed_client:
+    case _game_simulation_distributed_server:
         result = true;
         break;
     }
@@ -134,7 +135,7 @@ static __forceinline bool game_director_is_networked()
 static __forceinline bool game_director_is_predicted()
 {
     bool result = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -235,7 +236,7 @@ extern "C" void director_player_switch_gui_button_pressed(c_director *director)
 // @address 0x212820 director_player_switch_gui_create_or_update
 extern "C" void director_player_switch_gui_create_or_update(c_director *director)
 {
-    if (tls_game_globals()->options.game_mode != 2 && tls_game_globals()->game_lost != 0) {
+    if (tls_game_globals()->options.game_mode != _game_mode_multiplayer && tls_game_globals()->game_lost != 0) {
         director->player_switch_gui_destroy();
         return;
     }
@@ -389,7 +390,7 @@ void c_game_director::update(float dt)
     if (player_index != -1)
         game_engine_is_player_in_edit_mode(player_index, 0, 0);
 
-    if (!*g_director_camera_scripted && tls_game_globals()->options.game_mode != 3)
+    if (!*g_director_camera_scripted && tls_game_globals()->options.game_mode != _game_mode_ui_shell)
     {
 
         if (unit_index == -1)

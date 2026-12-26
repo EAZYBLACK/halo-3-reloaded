@@ -39,7 +39,7 @@ int g_antialiasing_mode;
 // @address 0x74cd3a g_using_albedo_sampler
 bool g_using_albedo_sampler = true;
 // @address 0x8545f0 g_rasterizer_surface_groups
-c_render_surface_group g_rasterizer_surface_groups[68];
+c_render_surface_group g_rasterizer_surface_groups[c_rasterizer::k_number_of_surfaces];
 }
 
 
@@ -98,17 +98,17 @@ c_render_surface *c_render_surface_group::get_specialized_surface(c_rasterizer::
         index = c_rasterizer::g_screen_resolution;
     if (slot->m_group_desc.specialization_flags & _specialization_tiled_surface) {
         int variant = c_rasterizer::g_tiling_configuration;
-        if (!(D3DDevice_GetDeviceState(c_rasterizer::get_device()) & 1) && (variant == 1 || variant == 2))
-            variant = 0;
+        if (!(D3DDevice_GetDeviceState(c_rasterizer::get_device()) & 1) && (variant == c_rasterizer::_tiling_config_1152x640_2xmsaa_2_tiles || variant == c_rasterizer::_tiling_config_1152x640_4xmsaa_4_tiles))
+            variant = c_rasterizer::_tiling_config_1152x640_nomsaa;
         switch (g_antialiasing_mode) {
         case 1:
-            variant = 3;
+            variant = c_rasterizer::_tiling_config_1152x320_2xmsaa;
             break;
         case 2:
-            variant = 4;
+            variant = c_rasterizer::_tiling_config_576x320_4xmsaa;
             break;
         case 3:
-            variant = 5;
+            variant = c_rasterizer::_tiling_config_864x320_2xmsaa;
             break;
         }
         index = index * 6 + variant;
@@ -117,15 +117,15 @@ c_render_surface *c_render_surface_group::get_specialized_surface(c_rasterizer::
         index *= 4;
         switch (surface_context) {
         case c_rasterizer::_surface_accum_HDR:
-        case c_rasterizer::_surface_accum_HDR_secondary:
-            if (c_rasterizer::g_HDR_alpha_blend && c_rasterizer::g_HDR_render_mode == 2)
+        case c_rasterizer::_surface_post_HDR:
+            if (c_rasterizer::g_HDR_alpha_blend && c_rasterizer::g_HDR_render_mode == c_rasterizer::_render_mode_gamma2)
                 index += 3;
             else
                 index += c_rasterizer::g_HDR_render_mode;
             break;
         case c_rasterizer::_surface_accum_LDR:
-        case c_rasterizer::_surface_accum_LDR_secondary:
-            if (c_rasterizer::g_HDR_alpha_blend && c_rasterizer::g_LDR_render_mode == 2)
+        case c_rasterizer::_surface_post_LDR:
+            if (c_rasterizer::g_HDR_alpha_blend && c_rasterizer::g_LDR_render_mode == c_rasterizer::_render_mode_gamma2)
                 index += 3;
             else
                 index += c_rasterizer::g_LDR_render_mode;
@@ -178,11 +178,11 @@ bool c_rasterizer::lock_surface_as_texture(e_surface surface, unsigned long flag
 // @address 0x17cd98 rasterizer_setup_targets_simple
 extern "C" void rasterizer_setup_targets_simple(void)
 {
-    c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
-    c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)13);
-    c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
-    c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)0);
-    c_rasterizer::set_render_target(3, (c_rasterizer::e_surface)0);
+    c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_depth_stencil);
+    c_rasterizer::set_render_target(0, c_rasterizer::_surface_accum_LDR);
+    c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
+    c_rasterizer::set_render_target(2, c_rasterizer::_surface_none);
+    c_rasterizer::set_render_target(3, c_rasterizer::_surface_none);
 }
 
 // @address 0x17d2b0 ?get_surface_height@c_rasterizer@@SAJW4e_surface@1@@Z
@@ -275,9 +275,9 @@ void c_rasterizer::set_aliased_surface_as_texture(long sampler_index, e_surface 
 // @address 0x2b6008 ?init_bloom_accumulate@c_screenshot_render_engine@@CAXK@Z
 void c_screenshot_render_engine::init_bloom_accumulate(unsigned long color)
 {
-    c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)30);
+    c_rasterizer::set_render_target(0, c_rasterizer::_surface_aux_small);
     c_rasterizer::clear(c_rasterizer::_clear_target, color, 1.0f, 0);
-    c_rasterizer::resolve_surface((c_rasterizer::e_surface)30, 0, 0, 0, 0);
+    c_rasterizer::resolve_surface(c_rasterizer::_surface_aux_small, 0, 0, 0, 0);
 }
 
 long c_render_surface_group::release()
@@ -295,7 +295,7 @@ long c_render_surface_group::release()
       resource = (unsigned int *)surface->resource;
       if (resource != 0) {
         if ((*resource & 0x100000) == 0) {
-          if (surface->description.m_texture_alias_surface == 0) {
+          if (surface->description.m_texture_alias_surface == c_rasterizer::_surface_none) {
             XPhysicalFree((void *)(size_t)(resource[8] & 0xfffff000));
           }
           RtlFreeHeap(GetProcessHeap(),0,resource);
@@ -372,8 +372,8 @@ extern "C" void rasterizer_set_depth_stencil_surface_direct(D3DSurface *surface)
 // @address 0x467370 rasterizer_set_back_buffer_render_target
 extern "C" void rasterizer_set_back_buffer_render_target(long, long)
 {
-    c_rasterizer::g_color_surfaces[0] = (c_rasterizer::e_surface)1;
-    c_render_surface *render_surface = c_render_surfaces_interface::get_render_surface((c_rasterizer::e_surface)1);
+    c_rasterizer::g_color_surfaces[0] = c_rasterizer::_surface_display;
+    c_render_surface *render_surface = c_render_surfaces_interface::get_render_surface(c_rasterizer::_surface_display);
     D3DSurface *resolve_surface = render_surface->resolve;
     if (resolve_surface)
         c_rasterizer::get_device()->SetRenderTarget(0, resolve_surface);
@@ -622,32 +622,33 @@ extern "C" void player_view_depth_of_field_source_extents(const rectangle2d *win
 
 // PC (port/GAME-CHANGES.md, "Custom resolutions"): the surfaces g_surface_group_descriptions gives in pixels of
 // the 360's 1152x640 frame although they are the screen's, at the size the game renders at (the same sizes at 1152x640):
-//   5, 6     the scene depth's 4x multisampled views (576x320, 432x320) over the 1x depth buffer's logical target: a 4x pixel is
-//            2x2 samples, so half of 1152x640 (and 3/8 x 1/2) of the render size;
-//   53, 54   the depth the scope screens' scene texture is resolved through (and its A8R8G8B8 header), 320x192: the
-//            full-screen view's depth-of-field region (half its quarter-screen centre, cropped to 9:5) 32-pixel aligned;
-//   55       that scene texture, 288x160: the region itself.
-// The shadow map (2) and the water ripple surfaces (56, 57: 800x800) are not the screen's.
+//   depth_stencil_tron_edram(_8x3)  the scene depth's 4x multisampled views (576x320, 432x320) over the 1x depth buffer's
+//            logical target: a 4x pixel is 2x2 samples, so half of 1152x640 (and 3/8 x 1/2) of the render size;
+//   depth_camera_depth, _stencil    the depth the scope screens' texture is resolved through (and its A8R8G8B8 header),
+//            320x192: the full-screen view's depth-of-field region (half its quarter-screen centre, cropped to 9:5)
+//            32-pixel aligned;
+//   depth_camera                    that texture, 288x160: the region itself.
+// The shadow map and the water ripple surfaces (800x800) are not the screen's.
 static __forceinline void rasterizer_render_targets_screen_size(long surface, s_surface_description *description)
 {
     const long width = c_rasterizer::render_globals.k_render_resolution_x;
     const long height = c_rasterizer::render_globals.k_render_resolution_y;
     switch (surface)
     {
-    case 2:
+    case c_rasterizer::_surface_shadow_1:
         description->m_texture_width = description->m_texture_height = description->surface_width = description->surface_height =
             c_rasterizer::render_globals.k_shadow_resolution;
         break;
-    case 5:
-    case 6:
+    case c_rasterizer::_surface_depth_stencil_tron_edram:
+    case c_rasterizer::_surface_depth_stencil_tron_edram_8x3:
         description->m_texture_width = rasterizer_render_targets_scale_length(description->m_texture_width, width, 1152);
         description->m_texture_height = rasterizer_render_targets_scale_length(description->m_texture_height, height, 640);
         description->surface_width = rasterizer_render_targets_scale_length(description->surface_width, width, 1152);
         description->surface_height = rasterizer_render_targets_scale_length(description->surface_height, height, 640);
         break;
-    case 53:
-    case 54:
-    case 55:
+    case c_rasterizer::_surface_depth_camera_depth:
+    case c_rasterizer::_surface_depth_camera_stencil:
+    case c_rasterizer::_surface_depth_camera:
     {
         rectangle2d window_bounds;
         window_bounds.x0 = 0;
@@ -659,8 +660,8 @@ static __forceinline void rasterizer_render_targets_screen_size(long surface, s_
         long resolve_width, resolve_height, region_width, region_height;
         player_view_depth_of_field_source_extents(&window_bounds, &title_safe_bounds, &resolve_width, &resolve_height,
             &region_width, &region_height);
-        description->m_texture_width = description->surface_width = surface == 55 ? region_width : resolve_width;
-        description->m_texture_height = description->surface_height = surface == 55 ? region_height : resolve_height;
+        description->m_texture_width = description->surface_width = surface == c_rasterizer::_surface_depth_camera ? region_width : resolve_width;
+        description->m_texture_height = description->surface_height = surface == c_rasterizer::_surface_depth_camera ? region_height : resolve_height;
         break;
     }
     }
@@ -690,7 +691,7 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
     description->m_base_hierarchical_z_EDRAM_tile_offset = group_description->surface_HiZ_offset;
     long index = surface_index;
     long view = 0;
-    long tiling_configuration = 0;
+    long tiling_configuration = c_rasterizer::_tiling_config_1152x640_nomsaa;
     long level = 0;
     const long flags = group_description->specialization_flags;
     if (flags & _specialization_splitscreen_res)
@@ -713,11 +714,11 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
 #if !defined(_XBOX) || defined(__clang__)
         float screen_width = (float)c_rasterizer::render_globals.k_render_resolution_x;
         float screen_height = (float)c_rasterizer::render_globals.k_render_resolution_y;
-        if (surface >= 30 && surface <= 41 && screen_height > 640.0f)
+        if (surface >= c_rasterizer::_surface_aux_small && surface <= c_rasterizer::_surface_aux_mini_8_x_3_half_height && screen_height > 640.0f)
         {
-            // PC port (from Summer's halo-3 v0.11.3): the bloom and auto-exposure pyramid (30..41) stays at the
+            // PC port (from Summer's halo-3 v0.11.3): the bloom and auto-exposure pyramid (small to mini) stays at the
             // Xbox 360's 640p height (the aspect kept), so bloom spread and the exposure metering match retail at any
-            // resolution. 26..29 stay at the full W/4 x H/4 for the anti-aliased bloom extraction.
+            // resolution. The star ones stay at the full W/4 x H/4 for the anti-aliased bloom extraction.
             screen_width = screen_width * (640.0f / screen_height);
             screen_height = 640.0f;
         }
@@ -734,7 +735,7 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
     {
         rasterizer_render_targets_screen_size(surface, description);
     }
-    if (surface == 4 || surface == 52)
+    if (surface == c_rasterizer::_surface_depth_stencil_multisample || surface == c_rasterizer::_surface_distortion)
     {
         switch (level)
         {
@@ -786,7 +787,7 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
     }
     if (flags & _specialization_tiled_surface)
     {
-        const s_rasterizer_tiling_settings *tiling_settings = rasterizer_xenon_main_get_tiling_settings(0, tiling_configuration);
+        const s_rasterizer_tiling_settings *tiling_settings = rasterizer_xenon_main_get_tiling_settings(c_rasterizer::_screen_resolution_1152x640, tiling_configuration);
         description->surface_width = tiling_settings->k_tiling_resolution_x;
         description->surface_height = tiling_settings->k_tiling_resolution_y;
         description->m_texture_width = tiling_settings->k_render_resolution_x;
@@ -880,7 +881,7 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
             description.m_texture_width = rasterizer_render_targets_scaled_size(group->m_group_desc.m_texture_width_param, 1152.0f);
             description.m_texture_height = rasterizer_render_targets_scaled_size(group->m_group_desc.m_texture_height_param, 640.0f);
         }
-        if (surface == 4 || surface == 52)
+        if (surface == c_rasterizer::_surface_depth_stencil_multisample || surface == c_rasterizer::_surface_distortion)
         {
             switch (level)
             {

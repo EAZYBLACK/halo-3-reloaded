@@ -84,7 +84,7 @@ void c_dead_camera::set_target(long target)
 	this->m_orientation.pitch = pitch;
 	this->m_killer_object_index = -1;
 	long dead_unit_index = this->m_target_object_index;
-	if (dead_unit_index != -1 && tls_game_globals()->options.game_mode == 2)
+	if (dead_unit_index != -1 && tls_game_globals()->options.game_mode == _game_mode_multiplayer)
 	{
 		if (((1 << object_header_get(dead_unit_index)->object_type) & _object_mask_unit) != 0)
 		{

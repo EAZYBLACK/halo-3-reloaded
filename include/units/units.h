@@ -1,6 +1,24 @@
 #ifndef UNITS_UNITS_H
 #define UNITS_UNITS_H
 
+enum e_unit_melee_type
+{
+    _unit_melee_default = 0,
+    _unit_melee_landing,
+    _unit_melee_flurry,
+    k_unit_melee_type_count
+};
+
+// values of s_simulation_unit_throw_initiate_event_data::grenade_definition_index, s_simulation_unit_throw_release_event_data::grenade_type, unit_definition::grenade_type
+enum
+{
+    _unit_grenade_human_fragmentation = 0,
+    _unit_grenade_covenant_plasma,
+    _unit_grenade_brute_claymore,
+    _unit_grenade_firebomb,
+    k_unit_grenade_types_count
+};
+
 // bits of unit_notify_of_tracking_or_locking::flags
 enum
 {

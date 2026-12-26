@@ -223,7 +223,7 @@ bool c_gui_game_variant_selected_item::get_file_path(char *path, long maximum_ch
 bool c_gui_game_variant_category_datasource::initialize(long name)
 {
     m_name = name;
-    c_gui_data *global_datasource = interface_get_global_datasource(502);
+    c_gui_data *global_datasource = interface_get_global_datasource(_string_id_global__game_variant);
     m_game_engine_count = 0;
     if (global_datasource)
     {
@@ -243,9 +243,9 @@ bool c_gui_game_variant_category_datasource::initialize(long name)
             m_game_variants[m_game_engine_count].sort_order = -1;
             ++m_game_engine_count;
         }
-        for (long game_engine_type = 0; game_engine_type < 11; ++game_engine_type)
+        for (long game_engine_type = 0; game_engine_type < k_number_of_game_engine_types; ++game_engine_type)
         {
-            if (game_engine_type != 0 && game_engine_type != 5)
+            if (game_engine_type != _game_engine_type_none && game_engine_type != _game_engine_type_sandbox)
                 add_game_engine(global_datasource, (e_game_engine_type)game_engine_type);
         }
         qsort(categories, m_game_engine_count, sizeof(s_game_variant_category), game_variant_category_sort_proc);

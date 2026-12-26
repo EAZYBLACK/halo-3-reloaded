@@ -72,7 +72,7 @@ enum e_network_join_online_title_flags { _network_join_online_title_flag_none = 
 
 static __forceinline bool network_join_session_established(const c_network_session *session)
 {
-  return (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+  return (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
 }
 static __forceinline bool network_join_session_disconnected(const c_network_session *session)
 {
@@ -355,7 +355,7 @@ void network_join_update()
     }
     case _join_local_state_joining_squad:
       if (network_join_session_disconnected(target_session)) {
-        data->local_join_result = (unsigned long)target_session->m_join_refuse_reason <= 30
+        data->local_join_result = (unsigned long)target_session->m_join_refuse_reason <= _network_join_refuse_reason_user_content_not_permitted
           ? network_join_map_refuse_reason_to_join_result(true, 0, target_session->m_join_refuse_reason) : _life_cycle_join_result_generic_error;
         data->local_join_state = _join_local_state_none;
       } else if (target_session->ready_for_remote_peers_to_join()) {
@@ -451,7 +451,7 @@ void network_join_update()
             network_join_flush_our_join_from_join_queue(&active_join_data->host_secure_address, active_join_data->join_nonce);
           if (network_join_session_disconnected(destination_session)) {
             data->timeout_start_time = 0;
-            new_join_result = (unsigned long)destination_session->m_join_refuse_reason <= 30
+            new_join_result = (unsigned long)destination_session->m_join_refuse_reason <= _network_join_refuse_reason_user_content_not_permitted
               ? network_join_map_refuse_reason_to_join_result(
                     false, (const c_network_session *)source_session, destination_session->m_join_refuse_reason)
                   : _life_cycle_join_result_generic_error;
@@ -490,7 +490,7 @@ void network_join_update()
           if (active_join_data->join_nonce != 0)
             network_join_flush_our_join_from_join_queue(&active_join_data->host_secure_address, active_join_data->join_nonce);
           if (network_join_session_disconnected(destination_session)) {
-            new_join_result = (unsigned long)destination_session->m_join_refuse_reason <= 30
+            new_join_result = (unsigned long)destination_session->m_join_refuse_reason <= _network_join_refuse_reason_user_content_not_permitted
               ? network_join_map_refuse_reason_to_join_result(
                     false, (const c_network_session *)source_session, destination_session->m_join_refuse_reason)
                   : _life_cycle_join_result_generic_error;
@@ -628,7 +628,7 @@ extern "C" unsigned char network_join_is_busy(void)
 static __forceinline const c_storage_device *network_join_storage_device_get(unsigned long controller_index)
 {
   const c_storage_device *result = 0;
-  if (controller_index <= 3)
+  if (controller_index <= _controller3)
     result = &content_catalogues().user_storage_devices[controller_index];
   return result;
 }
@@ -779,8 +779,8 @@ extern "C" long network_join_map_refuse_reason_to_join_result(bool joining_group
   long result;
   switch (reason) {
   case _network_join_refuse_reason_tried_to_join_self:
-  case 6:
-  case 8:
+  case _network_join_refuse_reason_session_not_joinable:
+  case _network_join_refuse_resason_no_split_screen_on_alpha:
   case _network_join_refuse_reason_address_invalid:
   case _network_join_refuse_reason_address_decode_failed:
   case _network_join_refuse_reason_too_many_observers:
@@ -790,7 +790,7 @@ extern "C" long network_join_map_refuse_reason_to_join_result(bool joining_group
   case _network_join_refuse_reason_player_add_pending:
   case _network_join_refuse_reason_player_add_failed:
   case _network_join_refuse_reason_holding_in_queue:
-  result = 2;
+  result = _life_cycle_join_result_generic_error;
   break;
   // match: 0x41dab0: unreachable hint omits dead branch check
   default: __assume(0);
@@ -805,15 +805,15 @@ extern "C" long network_join_map_refuse_reason_to_join_result(bool joining_group
         nat_type = peer_nat_type > nat_type ? peer_nat_type : nat_type;
       }
       switch (nat_type) {
-      case _online_nat_type_moderate: result = 14; break;
-      case _online_nat_type_strict: result = 15; break;
-      default: result = 13; break;
+      case _online_nat_type_moderate: result = _life_cycle_join_result_unable_to_connect_party_moderate_nat; break;
+      case _online_nat_type_strict: result = _life_cycle_join_result_unable_to_connect_party_strict_nat; break;
+      default: result = _life_cycle_join_result_unable_to_connect_party_open_nat; break;
       }
     } else {
       switch (online_get_nat_type()) {
-      case _online_nat_type_moderate: result = 11; break;
-      case _online_nat_type_strict: result = 12; break;
-      default: result = 10; break;
+      case _online_nat_type_moderate: result = _life_cycle_join_result_unable_to_connect_moderate_nat; break;
+      case _online_nat_type_strict: result = _life_cycle_join_result_unable_to_connect_strict_nat; break;
+      default: result = _life_cycle_join_result_unable_to_connect_open_nat; break;
       }
     }
     break;
@@ -822,17 +822,17 @@ extern "C" long network_join_map_refuse_reason_to_join_result(bool joining_group
   case _network_join_refuse_reason_session_boot:
   case _network_join_refuse_reason_abort_successful:
   case _network_join_refuse_reason_abort_ignored:
-  case _network_join_refuse_reason_host_timed_out: result = 7; break;
-  case _network_join_refuse_reason_peer_version_too_low: result = 8; break;
-  case _network_join_refuse_reason_host_version_too_low: result = 9; break;
-  case 4: case _network_join_refuse_reason_session_disbanded: case _network_join_refuse_reason_rejected: result = 3; break;
-  case 5: result = 5; break;
-  case _network_join_refuse_reason_session_full: result = 4; break;
-  case _network_join_refuse_reason_in_matchmaking: result = 6; break;
-  case _network_join_refuse_reason_player_not_online_enabled: result = 16; break;
-  case _network_join_refuse_reason_user_content_not_permitted: result = 19; break;
-  case _network_join_refuse_reason_film_in_progress: result = 17; break;
-  case _network_join_refuse_reason_campaign_in_progress: result = 18; break;
+  case _network_join_refuse_reason_host_timed_out: result = _life_cycle_join_result_host_timed_out; break;
+  case _network_join_refuse_reason_peer_version_too_low: result = _life_cycle_join_result_peer_version_too_low; break;
+  case _network_join_refuse_reason_host_version_too_low: result = _life_cycle_join_result_host_version_too_low; break;
+  case _network_join_refuse_reason_session_not_found: case _network_join_refuse_reason_session_disbanded: case _network_join_refuse_reason_rejected: result = _life_cycle_join_result_failed_to_find_session; break;
+  case _network_join_refuse_reason_session_privacy: result = _life_cycle_join_result_game_not_open; break;
+  case _network_join_refuse_reason_session_full: result = _life_cycle_join_result_not_enough_space; break;
+  case _network_join_refuse_reason_in_matchmaking: result = _life_cycle_join_result_target_is_matchmaking; break;
+  case _network_join_refuse_reason_player_not_online_enabled: result = _life_cycle_join_result_player_not_online_enabled; break;
+  case _network_join_refuse_reason_user_content_not_permitted: result = _life_cycle_join_result_user_content_not_permitted; break;
+  case _network_join_refuse_reason_film_in_progress: result = _life_cycle_join_result_target_has_film_in_progress; break;
+  case _network_join_refuse_reason_campaign_in_progress: result = _life_cycle_join_result_target_has_campaign; break;
   }
   return result;
 }
@@ -1079,7 +1079,7 @@ void network_join_flush_our_join_from_join_queue(const s_transport_secure_addres
 
 static __forceinline bool network_join_process_session_transition(long state)
 {
-  return state == 8 || state == 7 || state == 9;
+  return state == _network_session_state_host_handoff || state == _network_session_state_host_disband || state == _network_session_state_host_reestablish;
 }
 // @address 0x41dec8 ?network_join_process_joins_from_queue@@YA_NXZ
 bool network_join_process_joins_from_queue()

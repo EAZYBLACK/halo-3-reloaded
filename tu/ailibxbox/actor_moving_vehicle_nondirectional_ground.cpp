@@ -61,7 +61,7 @@ void stationary_steering_control(long actor_index, long unit_index, real_vector3
         if (normalize3d(&direction) == 0.0f)
             direction = actor->facing_vector;
     }
-    else if (!(actor->aim_type >= 3 &&
+    else if (!(actor->aim_type >= _aim_type_facing &&
         actor->aim_direction.get(actor_index, _ai_direction_mode_alignment, NULL, &direction, NULL, NULL)))
     {
         direction = actor->facing_vector;
@@ -91,7 +91,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
         actor->hovering_turn.last_yaw_angle = actor->hovering_turn.current_yaw_angle;
         actor->hovering_turn.last_throttle_scale = old_speed;
     }
-    if (object->object.object_type == 1 && object->vehicle.airborne_ticks != 0)
+    if (object->object.object_type == _object_type_vehicle && object->vehicle.airborne_ticks != 0)
     {
         desired_flag12 = true;
         actor->flags = flags & ~FLAG(_actor_control_moving_bit);
@@ -182,7 +182,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                     {
                         desired = actor->destination_orders.m_destination_facing;
                     }
-                    else if (!(actor->aim_type >= 3 &&
+                    else if (!(actor->aim_type >= _aim_type_facing &&
                         actor->aim_direction.get(actor_index, _ai_direction_mode_alignment, NULL, &desired, NULL, NULL)))
                     {
                         desired = facing_vec;
@@ -196,7 +196,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 }
                 actor_datum *path_actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
                 bool on_path = false;
-                if (path_actor->path.valid && path_actor->path_status == 1)
+                if (path_actor->path.valid && path_actor->path_status == _path_status_executing)
                     on_path = true;
                 if (on_path)
                 {

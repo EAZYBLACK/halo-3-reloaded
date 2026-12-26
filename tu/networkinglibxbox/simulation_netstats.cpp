@@ -142,7 +142,7 @@ void record_runtime()
         return;
     }
     const auto &options = tls_game_globals()->options;
-    const int epoch = options.game_mode == 2 ? recording : 0;
+    const int epoch = options.game_mode == _game_mode_multiplayer ? recording : 0;
     if (!epoch && !port_diag_enabled()) {
         w.active = false;
         return;
@@ -229,7 +229,7 @@ const c_simulation_world *netstats_world()
     const c_simulation_world *world = (const c_simulation_world *)g_simulation_globals.world;
     if (world->m_world_type == _simulation_world_type_none || world->is_local() || !world->is_active())
         return 0;
-    if (tls_game_globals()->options.game_mode != 1) // campaign co-op only
+    if (tls_game_globals()->options.game_mode != _game_mode_campaign) // campaign co-op only
         return 0;
     return world;
 }
@@ -237,7 +237,7 @@ const c_simulation_world *netstats_world()
 const char *object_kind(long object_index)
 {
     long type = object_get_type(object_index);
-    return type == 0 ? "biped" : type == 1 ? "vehicle" : "object";
+    return type == _object_type_biped ? "biped" : type == _object_type_vehicle ? "vehicle" : "object";
 }
 
 void add_corrections(s_corrections *to, const s_corrections *from)
@@ -631,8 +631,8 @@ void simulation_netstats_update()
         // A game that stops without its map being disposed of (the connection was lost) still gets its summary.
         if (g_netstats.active && (!g_simulation_globals.initialized || g_simulation_globals.simulation_aborted)) {
             long reason = g_simulation_globals.simulation_aborted ? g_simulation_globals.simulation_aborted_reason : -1;
-            netstats_end(reason == -1 ? "stopped" : reason == 0 ? "game ended" : reason == 1 ? "left the game" :
-                reason == 5 ? "error" : reason == 6 ? "connection lost" : "stopped");
+            netstats_end(reason == -1 ? "stopped" : reason == _simulation_abort_reason_exiting_in_game ? "game ended" : reason == _simulation_abort_reason_exiting_in_match ? "left the game" :
+                reason == _simulation_abort_reason_fatal_error ? "error" : reason == _simulation_abort_reason_lost_connection ? "connection lost" : "stopped");
         }
         return;
     }

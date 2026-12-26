@@ -181,9 +181,9 @@ static __forceinline void cl_engine_actor_path_clear(long actor_index)
     actor->path.valid = 0;
     actor->path.ignorable_object_index = -1;
     actor->path.ignorable_object_flags.clear();
-    actor->path_error_stage = 0;
+    actor->path_error_stage = _path_error_stage_none;
     actor->path_error_num_thresholds = 0;
-    actor->path_status = 0;
+    actor->path_status = _path_status_undefined;
     actor->destination_orders.clear();
 }
 }
@@ -223,12 +223,12 @@ short cs_helper(long actor_index,short mask,cl_engine_command_function function,
             cs_command *cmd=&s->command[0];
             creature_datum *c;
             while((c=swarm_creature_iterator_next(&iter))!=0) {
-                swarm_creature_state *state=c->creature.ai_state_type==0?(swarm_creature_state *)object_header_block_get(c,
+                swarm_creature_state *state=c->creature.ai_state_type==_ai_creature_state_swarm?(swarm_creature_state *)object_header_block_get(c,
                     &c->creature.ai_state_storage):0;
                 if(state) {
                     state->obey.status=function(actor_index,iter.creature_index,cmd,&state->obey,script_index);
-                    if(state->obey.status==1) success++;
-                    else if(state->obey.status==0) failure++;
+                    if(state->obey.status==_cs_failed) success++;
+                    else if(state->obey.status==_cs_finished) failure++;
                     total++;
                 }
             }
@@ -264,9 +264,9 @@ short cs_control_clear(long actor_index,long object_index,cs_command *command,s_
 short cs_command_start(long actor_index,long object_index,cs_command *command,s_atom_control *control,long cs_index)
 {
     s_atom_definition *definition = g_atom_definitions[command->atom_type];
-    short result=1;
+    short result=_cs_failed;
     if(!datum_get<actor_datum>(tls_actor_data(), actor_index)->swarm || g_atom_info[command->atom_type].swarms_allowed) {
-        if(control->status==2)
+        if(control->status==_cs_executing)
             cs_command_end(actor_index,object_index,0,control,cs_index);
         long *words=(long *)control;
         for(long i=0;i<9;i++)
@@ -275,9 +275,9 @@ short cs_command_start(long actor_index,long object_index,cs_command *command,s_
         control->status=-1;
         control->atom_type=command->atom_type;
         if(definition->start)
-            result=definition->start(actor_index,object_index,command,control,cs_index)?2:1;
+            result=definition->start(actor_index,object_index,command,control,cs_index)?_cs_executing:_cs_failed;
         else
-            result=2;
+            result=_cs_executing;
         control->status=result;
     }
     return result;
@@ -287,10 +287,10 @@ short cs_command_start(long actor_index,long object_index,cs_command *command,s_
 short cs_command_end(long actor_index, long object_index, cs_command *dont_use_me_command, s_atom_control *control, long cs_index)
 {
     short type = control->atom_type;
-    if (type >= 0 && type < 29 && g_atom_definitions[type]->end != 0) {
+    if (type >= 0 && type < k_ai_atom_count && g_atom_definitions[type]->end != 0) {
         g_atom_definitions[type]->end(actor_index, object_index, control, cs_index);
     }
-    control->status = 0;
+    control->status = _cs_finished;
     return 0;
 }
 
@@ -410,7 +410,7 @@ long command_script_new(long actor_index, long script_index, long thread_index)
             script->abort_on_damage = false;
             script->abort_on_alert = false;
             script->abort_on_combat_status = false;
-            script->abort_on_combat_status_level = 0;
+            script->abort_on_combat_status_level = _actor_combat_status_asleep;
             script->abort_on_vehicle_exit = false;
             script->next_cs = -1;
             script->shoot_at_target = false;
@@ -432,7 +432,7 @@ long command_script_new(long actor_index, long script_index, long thread_index)
             script->enable_dialogue = false;
             script->suppress_activity_termination = false;
             script->suppress_global_dialogue = false;
-            script->forced_combat_status = 0;
+            script->forced_combat_status = _actor_combat_status_asleep;
             script->style_index_valid = false;
             script->action_animation_impulse = -1;
             script->animation_mode = -1;
@@ -441,7 +441,7 @@ long command_script_new(long actor_index, long script_index, long thread_index)
             script->approach_pending = false;
             script->approach_object_index = -1;
             script->approach_within_range = false;
-            script->type = 0;
+            script->type = _cs_type_default;
             for (short index = 0; index < 3; index++) {
                 command_script_command_clear(&script->command[index]);
                 command_script_control_clear(-1, -1, 0, &script->control[index], command_script_index);
@@ -458,7 +458,7 @@ long command_script_new(long actor_index, long script_index, long thread_index)
 cs_command *cs_initialize_command(long cs_index, short atom_type, bool blocking)
 {
   cs_command *result = 0;
-  if (atom_type >= 0 && atom_type < 29) {
+  if (atom_type >= 0 && atom_type < k_ai_atom_count) {
     result = &datum_get<command_script_datum>(tls_command_script_data(), cs_index)->command[g_atom_info[atom_type].atom_channel];
     memset(result, 0, sizeof(*result));
     result->atom_modifier = -1;
@@ -492,19 +492,19 @@ extern "C" void cs_remove_command_script(long actor_index, long cs_index)
         hs_thread *thread = hs_thread_get(member->thread_index);
         if (ai_index_get_actor(thread->ai_index) == actor_index)
             thread->ai_index = 0;
-        if (thread->type == 4 || member->reserve_mandatory)
+        if (thread->type == _hs_thread_type_command_script || member->reserve_mandatory)
             cs_abort_thread(member->thread_index);
     }
 
     if (member->script_initiated_posture != 0 && owner->unit_index != -1 &&
-        cl_engine_object_variant_int(object_get(owner->unit_index)) == 9)
+        cl_engine_object_variant_int(object_get(owner->unit_index)) == _motor_program_biped_posture)
     {
         actor_exit_posture(actor_index);
     }
     else if (member->script_initiated_custom_animation != 0)
     {
         long object_index = owner->unit_index;
-        if (object_index != -1 && cl_engine_object_variant_int(object_get(object_index)) == 11)
+        if (object_index != -1 && cl_engine_object_variant_int(object_get(object_index)) == _motor_program_unit_custom_animation)
             action_submit(object_index, _action_stop_custom_animation);
     }
 
@@ -635,10 +635,10 @@ long cs_reserve(long actor_index, long thread_index, bool mandatory, short prior
 short cs_command_update(long actor_index,long object_index,cs_command *command,s_atom_control *control,long cs_index)
 {
     short result=control->status;
-    if(control->status==2) {
-        if(command->atom_type>=0 && command->atom_type<29 && g_atom_definitions[command->atom_type]->update) {
+    if(control->status==_cs_executing) {
+        if(command->atom_type>=0 && command->atom_type<k_ai_atom_count && g_atom_definitions[command->atom_type]->update) {
             result=g_atom_definitions[command->atom_type]->update(actor_index,object_index,command,control,cs_index);
-            if(result!=2) {
+            if(result!=_cs_executing) {
                 cs_command_end(actor_index,object_index,command,control,cs_index);
                 control->status=result;
             }
@@ -657,12 +657,12 @@ void cs_handle_deleted_object(long actor_index, long deleted_object_index)
     while (index != -1)
     {
         command_script_datum *script = command_script_get(index);
-        if (script->look_at_target && script->look_target.type == 1 && script->look_target.index == deleted_object_index)
+        if (script->look_at_target && script->look_target.type == _cs_target_specification_object && script->look_target.index == deleted_object_index)
         {
             script->look_at_target = false;
             script->look_target.index = -1;
         }
-        if (script->aim_at_target && script->aim_target.type == 1 && script->aim_target.index == deleted_object_index)
+        if (script->aim_at_target && script->aim_target.type == _cs_target_specification_object && script->aim_target.index == deleted_object_index)
         {
             script->aim_at_target = false;
             script->aim_target.index = -1;
@@ -671,7 +671,7 @@ void cs_handle_deleted_object(long actor_index, long deleted_object_index)
         for (short atom_index = 0; atom_index < atom_count; atom_index++)
         {
             signed char type = script->command[atom_index].atom_type;
-            if (type >= 0 && type < 29)
+            if (type >= 0 && type < k_ai_atom_count)
             {
                 s_atom_definition *definition = g_atom_definitions[type];
                 if (definition->handle_deleted_object != 0)
@@ -782,7 +782,7 @@ void cs_actor_update(long actor_index)
                 if (actor->active != 0)
                 {
                     bool abort = false;
-                    if (actor->combat_status >= 2 && ((thread->ai_flags & FLAG(_hs_thread_ai_abort_on_alert_bit)) != 0 || script->abort_on_alert))
+                    if (actor->combat_status >= _actor_combat_status_alert && ((thread->ai_flags & FLAG(_hs_thread_ai_abort_on_alert_bit)) != 0 || script->abort_on_alert))
                     {
                         remove = true;
                         abort = true;
@@ -796,7 +796,7 @@ void cs_actor_update(long actor_index)
                     else if (((thread->ai_flags & FLAG(_hs_thread_ai_abort_on_combat_status_bit)) != 0 && ((signed char)thread->ai_data >= 0
                         && (signed char)thread->ai_data < 10 && actor->combat_status >= (signed char)thread->ai_data))
                         || (script->abort_on_combat_status && (script->abort_on_combat_status_level >= 0
-                            && script->abort_on_combat_status_level < 10 && actor->combat_status >= script->abort_on_combat_status_level)))
+                            && script->abort_on_combat_status_level < NUMBER_OF_ACTOR_COMBAT_STATUS_LEVELS && actor->combat_status >= script->abort_on_combat_status_level)))
                     {
                         remove = true;
                         abort = true;
@@ -1299,32 +1299,32 @@ void cs_apply_persistent_state(long actor_index)
         bool aim_locked = false;
         bool look_locked = false;
         if (actor->first_command_script_index == actor->commands_active_list) {
-            aim_locked = actor->look_type >= 2;
-            look_locked = actor->aim_type >= 2;
+            aim_locked = actor->look_type >= _look_type_default;
+            look_locked = actor->aim_type >= _aim_type_default;
         }
         if (!aim_locked) {
             if (script->look_at_target) {
                 bool found = false;
                 switch ((short)script->look_target.type) {
-                case 1:
-                    actor->look_type = 2;
+                case _cs_target_specification_object:
+                    actor->look_type = _look_type_default;
                     actor->look_direction.to_object(script->look_target.index);
                     found = true;
                     break;
-                case 2:
+                case _cs_target_specification_point:
                     if (valid_point_ref(script->look_target.index)) {
                         cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((script->look_target.index >> 16) & 0xffff)->point_data,
                             script->look_target.index & 0xffff, cs_point);
                         real_point3d position;
                         ai_point_get_position(&point->position, &position);
-                        actor->look_type = 2;
+                        actor->look_type = _look_type_default;
                         actor->look_direction.to_point(&position);
                         found = true;
                     }
                     break;
                 }
                 if (!found) {
-                    actor->look_type = 2;
+                    actor->look_type = _look_type_default;
                     actor->look_direction.to_vector(&actor->facing_vector);
                 }
             }
@@ -1334,20 +1334,20 @@ void cs_apply_persistent_state(long actor_index)
                 if (script->face_at_target) {
                     bool found = false;
                     switch ((short)script->aim_target.type) {
-                    case 1:
+                    case _cs_target_specification_object:
                         if (object_try_and_get_and_verify_type(script->aim_target.index, (unsigned long)-1)) {
-                            actor->aim_type = 3;
+                            actor->aim_type = _aim_type_facing;
                             actor->aim_direction.to_object(script->aim_target.index);
                             found = true;
                         }
                         break;
-                    case 2:
+                    case _cs_target_specification_point:
                         if (valid_point_ref(script->aim_target.index)) {
                             cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((script->aim_target.index >> 16) & 0xffff)->point_data,
                                 script->aim_target.index & 0xffff, cs_point);
                             real_point3d position;
                             ai_point_get_position(&point->position, &position);
-                            actor->aim_type = 3;
+                            actor->aim_type = _aim_type_facing;
                             actor->aim_direction.to_point(&position);
                             found = true;
                         }
@@ -1356,22 +1356,22 @@ void cs_apply_persistent_state(long actor_index)
                     if (found)
                         actor->move_face_exactly = script->face_exactly;
                 } else if (!script->enable_looking) {
-                    actor->aim_type = 2;
+                    actor->aim_type = _aim_type_default;
                     actor->aim_direction.to_movement();
                 } else if (script->enable_targeting) {
-                    actor->aim_type = 4;
+                    actor->aim_type = _aim_type_facing_fixed;
                     actor->aim_direction.to_target();
                 } else {
-                    actor->aim_type = 2;
+                    actor->aim_type = _aim_type_default;
                     actor->aim_direction.to_danger();
                 }
             } else {
                 bool found = false;
                 c_ai_point3d destination;
                 switch ((short)script->aim_target.type) {
-                case 1:
+                case _cs_target_specification_object:
                     if (object_try_and_get_and_verify_type(script->aim_target.index, (unsigned long)-1)) {
-                        actor->aim_type = 4;
+                        actor->aim_type = _aim_type_facing_fixed;
                         actor->aim_direction.to_object(script->aim_target.index);
                         real_point3d center_of_mass;
                         ai_get_center_of_mass(script->aim_target.index, &center_of_mass);
@@ -1379,13 +1379,13 @@ void cs_apply_persistent_state(long actor_index)
                         found = true;
                     }
                     break;
-                case 2:
+                case _cs_target_specification_point:
                     if (valid_point_ref(script->aim_target.index)) {
                         cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((script->aim_target.index >> 16) & 0xffff)->point_data,
                             script->aim_target.index & 0xffff, cs_point);
                         real_point3d position;
                         ai_point_get_position(&point->position, &position);
-                        actor->aim_type = 4;
+                        actor->aim_type = _aim_type_facing_fixed;
                         actor->aim_direction.to_point(&position);
                         destination = point->position;
                         found = true;
@@ -1400,7 +1400,7 @@ void cs_apply_persistent_state(long actor_index)
                         actor->override_firing_restrictions = true;
                     }
                 } else {
-                    actor->aim_type = 2;
+                    actor->aim_type = _aim_type_default;
                     actor->aim_direction.to_movement();
                 }
                 actor->move_face_exactly = script->face_exactly;

@@ -311,12 +311,12 @@ static __forceinline D3DTexture *rasterizer_xenon_main_get_d3d_texture(c_render_
 
 static __forceinline void rasterizer_xenon_main_reset_gprs()
 {
-    if (g_rasterizer_gpr_allocation != 0)
+    if (g_rasterizer_gpr_allocation != c_rasterizer::_gpr_default_d3d)
     {
         (*rasterizer_shader_gpr_get_globals())[0] = 0;
         (*rasterizer_shader_gpr_get_globals())[1] = 0;
         c_rasterizer::get_device()->SetShaderGPRAllocation(0, 0, 0);
-        g_rasterizer_gpr_allocation = 0;
+        g_rasterizer_gpr_allocation = c_rasterizer::_gpr_default_d3d;
         unsigned long flags;
         c_rasterizer::get_device()->GetShaderGPRAllocation(&flags, &(*rasterizer_shader_gpr_get_globals())[0], &(*rasterizer_shader_gpr_get_globals())[1]);
     }
@@ -370,7 +370,7 @@ void c_rasterizer::set_DAC_LUT_curve()
     if (!same)
     {
         g_last_LUT_control = g_LUT_control;
-        c_render_surface *surface = g_rasterizer_surface_groups[1].get_specialized_surface((c_rasterizer::e_surface)1);
+        c_render_surface *surface = g_rasterizer_surface_groups[c_rasterizer::_surface_display].get_specialized_surface(c_rasterizer::_surface_display);
         unsigned int format = surface->description.m_texture_format & 63;
         if (format == 6)
         {
@@ -563,7 +563,7 @@ bool c_rasterizer::initialize_device(bool, bool)
     rasterizer_xenon_main_initialize_screen_size();
 #endif
     g_rasterizer_direct3d = Direct3DCreate9(D3D_SDK_VERSION);
-    rasterizer_globals.presentation_interval = 0;
+    rasterizer_globals.presentation_interval = _presentation_interval_default;
     D3DPRESENT_PARAMETERS parameters;
     get_presentation_parameters((presentation_parameters *)&parameters);
     if (SUCCEEDED(Direct3D_CreateDevice(0, D3DDEVTYPE_HAL, NULL, 0, &parameters, &g_device)))
@@ -574,12 +574,12 @@ bool c_rasterizer::initialize_device(bool, bool)
         success = true;
         g_d3d_resource_allocator_device = g_device;
         begin_high_quality_blend();
-        if (g_rasterizer_gpr_allocation != 1)
+        if (g_rasterizer_gpr_allocation != _gpr_default)
         {
             (*rasterizer_shader_gpr_get_globals())[0] = 48;
             (*rasterizer_shader_gpr_get_globals())[1] = 80;
             g_device->SetShaderGPRAllocation(0, 48, 80);
-            g_rasterizer_gpr_allocation = 1;
+            g_rasterizer_gpr_allocation = _gpr_default;
         }
     }
     Direct3D_CreateDevice(0, D3DDEVTYPE_COMMAND_BUFFER, NULL, D3DCREATE_NO_SHADER_PATCHING, NULL, &g_command_buffer_device);
@@ -600,27 +600,27 @@ c_rasterizer::e_gpr_allocation c_rasterizer::set_gprs_allocation(e_gpr_allocatio
     // match: 0x15c260: value range assumption guides branch lowering
     __assume((unsigned long)allocation <= 5);
     switch (allocation) {
-    case 0:
+    case _gpr_default_d3d:
         (*rasterizer_shader_gpr_get_globals())[0] = 0;
         (*rasterizer_shader_gpr_get_globals())[1] = 0;
         break;
-    case 1:
+    case _gpr_default:
         (*rasterizer_shader_gpr_get_globals())[0] = 48;
         (*rasterizer_shader_gpr_get_globals())[1] = 80;
         break;
-    case 2:
+    case _gpr_max_to_pixel_shader:
         (*rasterizer_shader_gpr_get_globals())[0] = c_rasterizer::g_max_vs_gprs;
         (*rasterizer_shader_gpr_get_globals())[1] = 128 - (*rasterizer_shader_gpr_get_globals())[0];
         break;
-    case 3:
+    case _gpr_max_to_vertex_shader:
         (*rasterizer_shader_gpr_get_globals())[0] = 128 - c_rasterizer::g_max_ps_gprs;
         (*rasterizer_shader_gpr_get_globals())[1] = c_rasterizer::g_max_ps_gprs;
         break;
-    case 4:
+    case _gpr_all_to_vertex_shader:
         (*rasterizer_shader_gpr_get_globals())[0] = 112;
         (*rasterizer_shader_gpr_get_globals())[1] = 16;
         break;
-    case 5:
+    case _gpr_decorator_allocation:
         (*rasterizer_shader_gpr_get_globals())[0] = 75;
         (*rasterizer_shader_gpr_get_globals())[1] = 53;
         break;
@@ -629,7 +629,7 @@ c_rasterizer::e_gpr_allocation c_rasterizer::set_gprs_allocation(e_gpr_allocatio
     }
     c_rasterizer::g_device->SetShaderGPRAllocation(0, (*rasterizer_shader_gpr_get_globals())[0], (*rasterizer_shader_gpr_get_globals())[1]);
     g_rasterizer_gpr_allocation = allocation;
-    if (allocation == 0) {
+    if (allocation == _gpr_default_d3d) {
         unsigned long flags;
         c_rasterizer::g_device->GetShaderGPRAllocation(&flags, &(*rasterizer_shader_gpr_get_globals())[0], &(*rasterizer_shader_gpr_get_globals())[1]);
     }
@@ -662,7 +662,7 @@ extern "C" bool rasterizer_dump_display_to_dds(const char *file_name, bool downs
         scratch.error = 0;
         if (file_reference_create_from_path(&file, file_name, false) && ::file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &scratch.error))
         {
-            c_render_surface *render_surface = rasterizer_xenon_main_get_render_surface((c_rasterizer::e_surface)1);
+            c_render_surface *render_surface = rasterizer_xenon_main_get_render_surface(c_rasterizer::_surface_display);
             D3DTexture *texture = rasterizer_xenon_main_get_d3d_texture(render_surface);
             long scale = downsample ? 2 : 1;
             long scale_squared = scale * scale;
@@ -1055,7 +1055,7 @@ void c_rasterizer::update_tiling_configuration()
     }
     long configuration = c_rasterizer::g_tiling_configuration_debug;
     if (g_rasterizer_in_ui_shell)
-        configuration = 2;
+        configuration = _tiling_config_1152x640_4xmsaa_4_tiles;
     if (c_rasterizer::g_tiling_configuration != configuration)
     {
         c_rasterizer::g_tiling_configuration = (c_rasterizer::e_tiling_configuration)PIN(configuration, 0, 2);
@@ -1141,7 +1141,7 @@ void c_rasterizer::begin_tiling()
         c_rasterizer::g_tiling_configuration)->k_tiling_rectangles;
         c_rasterizer::g_device->BeginTiling(1, tile_count, rects, &clear_color, 1.0f, 0);
 #ifdef HALO3_64BIT
-        if (g_rasterizer_in_ui_shell && g_tiling_configuration == 2 && tile_count == 4)
+        if (g_rasterizer_in_ui_shell && g_tiling_configuration == _tiling_config_1152x640_4xmsaa_4_tiles && tile_count == 4)
             rasterizer_tag_shell_surfaces();
 #endif
         real_vector4d scale;
@@ -1168,8 +1168,8 @@ void c_rasterizer::begin_tiling()
     {
         real_vector4d offset = { 0.0f };
         c_rasterizer::g_device->SetPixelShaderConstantF(108, offset.n, 1);
-        float width = (float)rasterizer_xenon_main_get_render_surface((c_rasterizer::e_surface)19)->description.m_texture_width;
-        float height = (float)rasterizer_xenon_main_get_render_surface((c_rasterizer::e_surface)19)->description.m_texture_height;
+        float width = (float)rasterizer_xenon_main_get_render_surface(c_rasterizer::_surface_normal)->description.m_texture_width;
+        float height = (float)rasterizer_xenon_main_get_render_surface(c_rasterizer::_surface_normal)->description.m_texture_height;
         real_vector4d scale;
         scale.x = 1.0f / width;
         scale.y = 1.0f / height;
@@ -1192,7 +1192,7 @@ void c_rasterizer::end_tiling()
 
 // @address 0x75a25c g_rasterizer_gpr_allocation
 extern "C" {
-long g_rasterizer_gpr_allocation = 6;
+long g_rasterizer_gpr_allocation = c_rasterizer::_gpr_count;
 }
 extern "C" {
 // @address 0x74ce7b g_force_buffer_2_frames

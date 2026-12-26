@@ -51,7 +51,7 @@ void __tls_set_g_objectives_allocator(void *new_address)
 // @address 0x4ace00 ?primary_objectives_string_id_from_index@@YAJJ@Z
 long primary_objectives_string_id_from_index(long index)
 {
-    long result = 0;
+    long result = _string_id_empty_string;
     switch (index) {
     case 0:
         result = _string_id_gui__primary_objective_1;
@@ -90,7 +90,7 @@ long primary_objectives_string_id_from_index(long index)
 // @address 0x4acef0 ?secondary_objectives_string_id_from_index@@YAJJ@Z
 long secondary_objectives_string_id_from_index(long index)
 {
-    long result = 0;
+    long result = _string_id_empty_string;
     switch (index) {
     case 0:
         result = _string_id_gui__secondary_objective_1;
@@ -174,16 +174,16 @@ void user_interface_build_secondary_objectives_text(c_static_wchar_string<256> *
             if ((unsigned long)index <= 9)
             {
                 int state = g_objectives->secondary_objective_states[index];
-                if (state != 0)
+                if (state != _objective_state_hidden)
                 {
                     c_static_wchar_string<256> line;
                     line.clear();
-                    if (state == 2)
+                    if (state == _objective_state_shown)
                     {
                         wchar_t s[3] = { 0x2610, 32, 0 };
                         objective_text->append(s);
                     }
-                    else if (state == 1)
+                    else if (state == _objective_state_unavailable)
                     {
                         wchar_t s[3] = { 0x2717, 32, 0 };
                         objective_text->append(s);
@@ -229,16 +229,16 @@ void user_interface_build_primary_objectives_text(c_static_wchar_string<256> *ob
             if ((unsigned long)index <= 9)
             {
                 int state = g_objectives->primary_objective_states[index];
-                if (state != 0)
+                if (state != _objective_state_hidden)
                 {
                     c_static_wchar_string<256> line;
                     line.clear();
-                    if (state == 2)
+                    if (state == _objective_state_shown)
                     {
                         wchar_t s[3] = { 0x2610, 32, 0 };
                         objective_text->append(s);
                     }
-                    else if (state == 1)
+                    else if (state == _objective_state_unavailable)
                     {
                         wchar_t s[3] = { 0x2717, 32, 0 };
                         objective_text->append(s);

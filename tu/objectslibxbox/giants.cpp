@@ -492,7 +492,7 @@ bool giant_find_ground_point(long giant_index, union real_point3d const *foot_po
 
 static __forceinline short giants_game_difficulty_level_get(void)
 {
-    return game_globals->options.game_mode == 1 ? game_globals->options.campaign_difficulty : 1;
+    return game_globals->options.game_mode == _game_mode_campaign ? game_globals->options.campaign_difficulty : _campaign_difficulty_level_normal;
 }
 
 // 0x35f948: the giant's variant scale: by difficulty while its state is 2, or its mixing board slider's move while it is 3
@@ -628,7 +628,7 @@ float compute_score_of_buckle_angles(const s_buckling_workspace *__restrict work
 // @address 0x376ae8 giant_get_variant_animation_state
 extern "C" long giant_get_variant_animation_state(long giant_index)
 {
-    long value = 845;
+    long value = _string_id_global__buckle;
     giant_datum *giant = OBJECT_GET(giant_index, giant_datum, _object_mask_giant);
     const giant_definition *definition = (const giant_definition *)tag_get(0, giant->object.definition_index);
     // match: 0x376ae8: tag definition is non-null, folding the variant check below

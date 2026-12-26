@@ -12,6 +12,18 @@ struct s_player_motion;
 struct s_player_prediction;
 class c_simulation_world;
 
+// values of c_simulation_player::m_player_type
+enum
+{
+    _simulation_player_type_local_authoritative = 0,
+    _simulation_player_type_local_predicted,
+    _simulation_player_type_local_zombie,
+    _simulation_player_type_remote_synchronous,
+    _simulation_player_type_remote_predicted,
+    _simulation_player_type_remote_replicated,
+    k_simulation_player_type_count
+};
+
 class c_simulation_player
 {
 public:
@@ -33,7 +45,7 @@ public:
     // March 824fd010, 82500bb8 and 82507098, assertions stripped.
     bool exists() const { return m_player_index != -1; }
     // March 824fd060, assertions stripped.
-    bool is_predictive() const { return m_player_type == 4; }
+    bool is_predictive() const { return m_player_type == _simulation_player_type_remote_predicted; }
     bool active() const { return m_active; }
     bool pending_deletion() const { return m_pending_deletion; }
     long get_player_index() const { return m_player_datum_index; }

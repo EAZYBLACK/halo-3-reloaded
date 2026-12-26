@@ -3,6 +3,14 @@
 
 #include "ai/clump_importance_types.h"
 
+enum
+{
+    _clump_postcombat_neutral = 0,
+    _clump_postcombat_won,
+    _clump_postcombat_lost,
+    k_clump_postcombat_types
+};
+
 struct clump_actor_iterator
 {
     long index;

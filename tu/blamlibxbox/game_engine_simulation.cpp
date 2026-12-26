@@ -53,24 +53,11 @@
 #include "networking/simulation/simulation_game_engine_globals.h"
 #include "objects/object_iterator.h"
 #include "simulation/game_interface/simulation_game_engine_player_types.h"
+#include "game/game_simulation_types.h"
 typedef char game_engine_simulation_sound_permutation_size_check[(sizeof(s_multiplayer_event_sound_response_definition) == 0xc8) ? 1 : -1];
 typedef char multiplayer_event_response_size_check[(sizeof(s_multiplayer_event_response_definition) == 0x104) ? 1 : -1];
 typedef char multiplayer_event_response_sound_offset_check[(offsetof(s_multiplayer_event_response_definition, sounds) == 0x34) ? 1 : -1];
 
-enum e_game_engine_event_response_category
-{
-    _game_engine_event_type_general = 0,
-    _game_engine_event_type_flavor = 1,
-    _game_engine_event_type_slayer = 2,
-    _game_engine_event_type_ctf = 3,
-    _game_engine_event_type_oddball = 4,
-    _game_engine_event_type_king = 6,
-    _game_engine_event_type_vip = 7,
-    _game_engine_event_type_juggernaut = 8,
-    _game_engine_event_type_territories = 9,
-    _game_engine_event_type_assault = 10,
-    _game_engine_event_type_infection = 11,
-};
 
 struct s_game_engine_simulation_wchar_string
 {
@@ -93,7 +80,7 @@ struct s_game_engine_globals;
 static __forceinline c_game_engine *active_engine_for_gamestate(void)
 {
   c_game_engine *result;
-  if (tls_game_engine_globals()->game_engine_index >= 1 && tls_game_engine_globals()->game_engine_index <= 10)
+  if (tls_game_engine_globals()->game_engine_index >= _game_engine_type_ctf && tls_game_engine_globals()->game_engine_index <= _game_engine_type_infection)
     result = game_engines[tls_game_engine_globals()->game_engine_index];
   else
     result = 0;
@@ -208,7 +195,7 @@ static __forceinline long game_engine_simulation_time_get(void)
 static __forceinline bool game_engine_simulation_is_predicted(void)
 {
     bool result = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -257,7 +244,7 @@ void game_engine_promote_to_simulation_authority(void)
     active_engine_for_gamestate()->promote_to_simulation_authority();
 
     long engine_state = tls_game_engine_globals()->current_state;
-    if (engine_state != 0) {
+    if (engine_state != _game_engine_state_invalid) {
         bool predicted = game_engine_simulation_is_predicted();
         if (!predicted)
             tls_game_engine_globals()->desired_state = engine_state;
@@ -331,7 +318,7 @@ extern "C" void game_engine_handle_event(const s_game_engine_event_data *event_d
     bool persistent = false;
     if (game_engine_simulation_is_predicted())
         globals->game_engine_event_identifier = event_data->event_identifier;
-    if (event_data->event == 12 || event_data->event == 25)
+    if (event_data->event == _game_engine_general_event_player_joined || event_data->event == _game_engine_general_event_player_rejoined)
         persistent = true;
     game_engine_simulation_queued_event_clear(&queued->flags.m_storage);
     game_engine_simulation_queued_event_set(&queued->flags.m_storage, _game_engine_queued_event_valid_bit, true);
@@ -483,19 +470,19 @@ s_multiplayer_event_response_definition *find_event_response(long player_index, 
         if (response->event == event_data->event && response->audience == audience) {
             bool valid = true;
             switch (response->required_input) {
-            case 1: valid = valid && event_data->cause_player_index != -1; break;
-            case 2: valid = valid && event_data->cause_team_index != -1; break;
-            case 3: valid = valid && event_data->effect_player_index != -1; break;
-            case 4: valid = valid && event_data->effect_team_index != -1; break;
+            case _game_engine_event_input_cause_player: valid = valid && event_data->cause_player_index != -1; break;
+            case _game_engine_event_input_cause_team: valid = valid && event_data->cause_team_index != -1; break;
+            case _game_engine_event_input_effect_player: valid = valid && event_data->effect_player_index != -1; break;
+            case _game_engine_event_input_effect_team: valid = valid && event_data->effect_team_index != -1; break;
             }
             switch (response->excluded_input) {
-            case 1: valid = valid && event_data->cause_player_index != player_index; break;
-            case 2:
+            case _game_engine_event_input_cause_player: valid = valid && event_data->cause_player_index != player_index; break;
+            case _game_engine_event_input_cause_team:
                 valid = valid && event_data->cause_team_index
                     != datum_get<player_datum>(tls_player_data(), player_index)->configuration.host.team_index;
                 break;
-            case 3: valid = valid && event_data->effect_player_index != player_index; break;
-            case 4:
+            case _game_engine_event_input_effect_player: valid = valid && event_data->effect_player_index != player_index; break;
+            case _game_engine_event_input_effect_team:
                 valid = valid && event_data->effect_team_index
                     != datum_get<player_datum>(tls_player_data(), player_index)->configuration.host.team_index;
                 break;
@@ -613,7 +600,7 @@ static __forceinline long game_engine_simulation_seconds_to_ticks_round(float se
 extern "C" void player_submit_event_response_sounds(long player_index, const s_game_engine_event_data *event_data, s_multiplayer_event_response_definition *response_definition)
 {
     bool localized = (response_definition->sound_flags & 1) != 0;
-    long language = localized ? get_current_language() : 0;
+    long language = localized ? get_current_language() : _language_english;
     long sound = response_definition->sounds[language].index;
     long delay = response_definition->announcer_sound_delay_in_seconds == 0.0f ? 0 : game_engine_simulation_seconds_to_ticks_round(response_definition->announcer_sound_delay_in_seconds);
     if (response_definition->sound_permutation_count > 0) {

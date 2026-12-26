@@ -258,8 +258,8 @@ unsigned long c_simulation_device_entity_definition::handle_object_update(long d
 // @address 0x452228 ?apply_game_event@c_simulation_device_touch_event_definition@@UAA_NJPBJJPBX@Z
 bool c_simulation_device_touch_event_definition::apply_game_event(long reference_gamestate_count, const long *gamestate_indices, long payload_size, const void *payload)
 {
-    long device_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], 0x190);
-    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], 0x1003);
+    long device_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], _object_mask_device);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], _object_mask_unit);
     if (device_index != -1 && unit_index != -1) {
         object_datum *unit = (object_datum *)object_get_and_verify_type(unit_index, NONE);
         bool dead = ((unit->damage_flags >> _object_dead_bit) & 1) != 0;
@@ -309,7 +309,7 @@ bool gear_predicted_position(long object_index, const _device_datum *device, rea
     if (!game_simulation::game_is_predicted() || object_header_get(object_index)->object_type != _object_type_machine)
         return false;
     const machine_definition *definition = (const machine_definition *)tag_get('mach', device->definition_index);
-    if (definition->type != 2)
+    if (definition->type != _machine_gear)
         return false;
     // machine_update's speed: the powered and depowered speeds blended by the power
     const real speed = device->power * definition->powered_position_transition_time +

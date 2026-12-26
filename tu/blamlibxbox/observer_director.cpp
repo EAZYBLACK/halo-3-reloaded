@@ -64,6 +64,7 @@
 #include "saved_games/saved_film_recording_types.h"
 #include "interface/user_interface_window_manager.h"
 #include "tag_files/string_ids.h"
+#include "game/game_simulation_types.h"
 struct s_director_vec3i;
 // @address 0x2a5628 can_switch_to_first_person
 
@@ -106,7 +107,7 @@ bool director_in_free_camera_mode(const c_observer_director *director)
 // @address 0x2a5500 ?should_draw_hud@c_observer_director@@UBA_NXZ
 bool c_observer_director::should_draw_hud() const
 {
-    return m_show_hud_state != 2 && !director_in_free_camera_mode(this);
+    return m_show_hud_state != _observer_director_show_hud_state_both_off && !director_in_free_camera_mode(this);
 }
 
 // @address 0x2a5548 ?should_draw_hud_saved_film@c_observer_director@@UBA_NXZ
@@ -114,7 +115,7 @@ bool c_observer_director::should_draw_hud_saved_film() const
 {
     bool result = false;
     if (!saved_film_manager_film_is_ended(0))
-        result = m_show_hud_state == 0;
+        result = m_show_hud_state == _observer_director_show_hud_state_both_on;
     return result;
 }
 
@@ -164,7 +165,7 @@ c_observer_director::c_observer_director(long user_index) : c_director(user_inde
 {
     set_camera_mode(_camera_mode_first_person, 0.0f);
     m_current_camera_mode_index = 0;
-    m_show_hud_state = 0;
+    m_show_hud_state = _observer_director_show_hud_state_both_on;
     m_desired_camera_mode = _camera_mode_first_person;
     m_ever_had_target = false;
 }
@@ -198,15 +199,15 @@ extern "C" void observer_director_update_game_changing_cameras(c_observer_direct
     long camera_mode = director->get_camera()->get_type();
     unit_datum *object = (unit_datum *)object_try_and_get_and_verify_type(
         director->get_camera()->get_target(), _object_mask_unit);
-    if (object && object->unit.player_index != -1 && camera_mode != 7 && camera_mode != 6) {
+    if (object && object->unit.player_index != -1 && camera_mode != _camera_mode_authored && camera_mode != _camera_mode_scripted) {
         player_datum *player = datum_get<player_datum>(player_data, object->unit.player_index);
         long unit_index = observer3_player_unit(player);
         long seat_state[4];
         long perspective = ((long)::director_game_desired_perspective(unit_index, (e_seat_state *)seat_state));
-        if (director->m_desired_camera_mode == _camera_mode_first_person && perspective == 1) {
+        if (director->m_desired_camera_mode == _camera_mode_first_person && perspective == _director_perspective_third_person) {
             if (observer3_unit_desires_third_person(unit_index))
                 director->set_camera_mode(_camera_mode_following, g_camera_globals.game_director_enter_vehicle_transition_time);
-        } else if (director->m_desired_camera_mode == _camera_mode_first_person && perspective == 0 && can_switch_to_first_person(unit_index)) {
+        } else if (director->m_desired_camera_mode == _camera_mode_first_person && perspective == _director_perspective_first_person && can_switch_to_first_person(unit_index)) {
             director->set_camera_mode(_camera_mode_first_person, g_camera_globals.game_director_enter_vehicle_transition_time);
         }
     }
@@ -221,7 +222,7 @@ static __forceinline s_object_header *observer_director_object_header(long objec
 // @address 0x2a47a8 game_director_get_dead_desired_camera_mode
 extern "C" long game_director_get_dead_desired_camera_mode(long target_object_index, long user_index)
 {
-    long result = 4;
+    long result = _camera_mode_dead;
     if (user_index != -1)
     {
         c_director *user = tls_director_globals()->directors[user_index].get_director();
@@ -254,7 +255,7 @@ extern "C" long game_director_get_dead_desired_camera_mode(long target_object_in
                         active = (float)(game_time_globals->time - last_active_time) >=
                             (float)game_time_globals->tick_rate * g_camera_globals.dead_camera_time_in_seconds;
                 }
-                if (!active && tls_game_globals()->options.game_mode != 1)
+                if (!active && tls_game_globals()->options.game_mode != _game_mode_campaign)
                 {
                     long controller_index = controller_index_from_user_index(user_index);
                     if (controller_index != -1)
@@ -276,13 +277,13 @@ extern "C" long game_director_get_dead_desired_camera_mode(long target_object_in
                 }
             }
             if (active)
-                result = 1;
+                result = _camera_mode_orbiting;
         }
         else if (user->get_camera()->get_type() == _camera_mode_orbiting)
         {
-            result = 1;
+            result = _camera_mode_orbiting;
             if (flagged)
-                result = 4;
+                result = _camera_mode_dead;
         }
     }
     return result;
@@ -310,7 +311,7 @@ extern "C" void observer_director_check_for_teleport(c_observer_director *direct
     scenario_location_from_point(&location, &position);
     bool outside = location.cluster_reference.bsp_index == -1;
     bool volume_clear = scenario_position_inside_safe_zone(&position) == 0;
-    if (tls_game_globals()->options.game_mode == 1 && !outside)
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign && !outside)
     {
         s_game_cluster_bit_vectors pvs;
         players_compute_combined_pvs(&pvs, false, 0);
@@ -405,7 +406,7 @@ extern "C" void get_good_near_object_camera_position(int best_unit_index, real_p
     float scale = object->bounding_sphere_radius;
     const real_matrix4x3 *root_node = (const real_matrix4x3 *)((char *)object + object->node_matrices_offset);
     real_vector3d forward = root_node->forward;
-    if (header->object_type == 0)
+    if (header->object_type == _object_type_biped)
         forward = ((unit_datum *)object)->unit.looking_vector;
     forward.k *= 0.3f;
     normalize3d(&forward);
@@ -523,7 +524,7 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
                 if (collision_test_vector(flags, false, &g_observer_globals->observers[m_user_index].result.position, &offset, -1, -1, -1, &collision)) {
                     if (collision.object_index != -1) {
                         s_object_header *header = observer_director_object_header(collision.object_index);
-                        if (header->object_type == 0) {
+                        if (header->object_type == _object_type_biped) {
                             long player_index = ((unit_datum *)header->object)->unit.player_index;
                             if (player_index != -1) {
                                 director_set_watched_player(this, player_index);
@@ -618,7 +619,7 @@ void c_observer_director::update(float dt)
                 m_desired_camera_mode = _camera_mode_following;
                 set_camera_mode(_camera_mode_following, 0.0f);
             }
-            use_secondary = m_show_hud_state == 0;
+            use_secondary = m_show_hud_state == _observer_director_show_hud_state_both_on;
         }
         if (use_secondary)
             director_player_switch_gui_create_or_update(this);
@@ -635,7 +636,7 @@ void c_observer_director::update(float dt)
         if (!director_in_free_camera_mode(this) && mode != _camera_mode_dead)
             m_show_hud_state = (m_show_hud_state + 1) % 3;
         else
-            m_show_hud_state = m_show_hud_state == 0 ? 2 : 0;
+            m_show_hud_state = m_show_hud_state == _observer_director_show_hud_state_both_on ? _observer_director_show_hud_state_both_off : _observer_director_show_hud_state_both_on;
     }
     long camera_type = ((c_camera *)m_camera_storage)->get_type();
     c_camera *camera = (c_camera *)m_camera_storage;
@@ -643,7 +644,7 @@ void c_observer_director::update(float dt)
     {
         long target = camera->get_target();
         if (target != -1 &&
-            game_director_get_dead_desired_camera_mode(target, m_user_index) == 1 &&
+            game_director_get_dead_desired_camera_mode(target, m_user_index) == _camera_mode_orbiting &&
             set_camera_mode(_camera_mode_orbiting, 0.0f))
         {
             camera->set_target(target);
@@ -707,7 +708,7 @@ void c_observer_director::update(float dt)
             if (coop_player->unit_index == -1 && coop_player->dead_unit_index == -1)
             {
                 bool survival = false;
-                if (tls_game_globals()->options.game_simulation == 4)
+                if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
                     survival = true;
                 if (survival && game_is_playback() && (coop_player->flags & FLAG(_player_initial_spawn_bit)) == 0 && game_engine_is_sandbox())
                     check_coop = false;

@@ -48,7 +48,7 @@
 #include "saved_games/saved_game_files.h"
 #include "tag_files/file_reference.h"
 #include "tag_files/string_ids.h"
-#include "saved_games/saved_game_file_category_types.h"
+#include "saved_games/metadata_file_type.h"
 #include "saved_games/saved_game_item_metadata.h"
 
 #include "interface/gui_selected_items_saved_film_externs.h"
@@ -157,7 +157,7 @@ bool c_gui_saved_film_selected_item::get_film_details(game_options *options, lon
         work.builtin_success.value = 0;
         work.builtin_complete.value = 0;
         file_location_get_full_path(reference->location, reference->path, work.file_path, sizeof(work.file_path));
-        int task = async_read_entire_file(work.file_path, &work.film, sizeof(work.film), 0, 8, 5, &work.builtin_success, &work.builtin_complete);
+        int task = async_read_entire_file(work.file_path, &work.film, sizeof(work.film), 0, _async_category_saved_games, _async_priority_important_non_blocking, &work.builtin_success, &work.builtin_complete);
         if (task != -1) {
             internal_async_yield_until_done(&work.builtin_complete, simple_yield_function, 0, 0, 0, 0);
             if (work.builtin_success.peek() == 1) {
@@ -202,19 +202,19 @@ bool c_gui_saved_film_category_datasource::initialize(long datasource_name)
   
   m_name = datasource_name;
   c_gui_saved_film_category_datasource *ds = this;
-  ds->add_category(_string_id_gui__recent_films, _string_id_gui__recent_films_description, _saved_film_category_recent_films, 0);
+  ds->add_category(_string_id_gui__recent_films, _string_id_gui__recent_films_description, _saved_film_category_recent_films, c_gui_selected_item::_special_item_type_recent);
   if (g_utility_drive_mounted) {
-    ds->add_category(_string_id_gui__file_share_owner, _string_id_gui__file_share_owner_description, _saved_film_category_none, 1);
+    ds->add_category(_string_id_gui__file_share_owner, _string_id_gui__file_share_owner_description, _saved_film_category_none, c_gui_selected_item::_special_item_type_my_file_share);
   }
   internal_beta = get_alpha_is_internal_beta();
   if (internal_beta == '\0') {
-    ds->add_category(_string_id_gui__film_clip, _string_id_gui__film_clip_description, _saved_film_category_film_clips, 2);
-    ds->add_category(_string_id_gui__campaign_film, _string_id_gui__campaign_film_description, _saved_film_category_campaign, 2);
+    ds->add_category(_string_id_gui__film_clip, _string_id_gui__film_clip_description, _saved_film_category_film_clips, c_gui_selected_item::_special_item_type_category);
+    ds->add_category(_string_id_gui__campaign_film, _string_id_gui__campaign_film_description, _saved_film_category_campaign, c_gui_selected_item::_special_item_type_category);
   }
-  ds->add_category(_string_id_gui__multiplayer_film, _string_id_gui__multiplayer_film_description, _saved_film_category_multiplayer, 2);
+  ds->add_category(_string_id_gui__multiplayer_film, _string_id_gui__multiplayer_film_description, _saved_film_category_multiplayer, c_gui_selected_item::_special_item_type_category);
   internal_beta = get_alpha_is_internal_beta();
   if (internal_beta == '\0') {
-    ds->add_category(_string_id_gui__editor_film, _string_id_gui__editor_film_description, _saved_film_category_editor, 2);
+    ds->add_category(_string_id_gui__editor_film, _string_id_gui__editor_film_description, _saved_film_category_editor, c_gui_selected_item::_special_item_type_category);
   }
   return 1;
 }
@@ -264,9 +264,9 @@ bool c_gui_saved_film_category_datasource::get_integer_value(long element_handle
         {
             result = true;
             long category_mode = m_saved_films[element_handle].special_item_type;
-            if (category_mode == 0)
+            if (category_mode == c_gui_selected_item::_special_item_type_recent)
                 *value_address = 0;
-            else if (category_mode == 1)
+            else if (category_mode == c_gui_selected_item::_special_item_type_my_file_share)
                 result = *value_address = 1;
             else
                 *value_address = m_saved_films[element_handle].category;
@@ -368,8 +368,8 @@ bool c_gui_saved_film_subitem_datasource::get_integer_value(long element_handle,
             c_gui_saved_film_selected_item *item = &this->m_saved_films[element_handle];
             s_ui_saved_game_item_metadata metadata;
             long file_type = ((const s_ui_saved_game_item_metadata *)item->get_metadata(&metadata))->file_type;
-            if (file_type != 11) {
-                if (file_type == 12) {
+            if (file_type != _saved_game_film) {
+                if (file_type == _saved_game_film_clip) {
                     *value = 1;
                     valid = true;
                 }
@@ -383,8 +383,8 @@ bool c_gui_saved_film_subitem_datasource::get_integer_value(long element_handle,
             c_gui_saved_film_selected_item *item = &this->m_saved_films[element_handle];
             s_ui_saved_game_item_metadata metadata;
             long file_type = ((const s_ui_saved_game_item_metadata *)item->get_metadata(&metadata))->file_type;
-            if (file_type != 11) {
-                if (file_type == 12) {
+            if (file_type != _saved_game_film) {
+                if (file_type == _saved_game_film_clip) {
                     *value = 4;
                     valid = true;
                 }
@@ -526,16 +526,16 @@ bool gui_saved_film_subitem_datasource_film_matches_category(const c_gui_saved_f
     case _saved_film_category_recent_films:
         return true;
     case _saved_film_category_film_clips:
-        return s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type) == _saved_game_file_category_clip;
+        return s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type) == _metadata_file_type_film_clip;
     case _saved_film_category_campaign:
-        return s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type) == _saved_game_file_category_film
+        return s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type) == _metadata_file_type_film
             && metadata->campaign_id != -1;
     case _saved_film_category_editor:
-        return s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type) == _saved_game_file_category_film
+        return s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type) == _metadata_file_type_film
             && metadata->campaign_id == -1 && metadata->game_engine_index == _game_engine_type_sandbox;
     case _saved_film_category_multiplayer:
     default:
-        return s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type) == _saved_game_file_category_film
+        return s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type) == _metadata_file_type_film
             && metadata->campaign_id == -1 && metadata->game_engine_index != _game_engine_type_sandbox;
     }
 }

@@ -24,7 +24,7 @@ extern "C" {
 // @address 0x75cc4c g_object_types_with_deleted_object_handlers_mask
 unsigned long g_object_types_with_deleted_object_handlers_mask = 0xFFFFFFFF;
 // @address 0x75d040 g_object_types_with_deleted_player_handlers_mask
-unsigned long g_object_types_with_deleted_player_handlers_mask = 0xFFFFFFFF;
+unsigned long g_object_types_with_deleted_player_handlers_mask = _object_mask_all;
 // @address 0x75d51c unit_vehicle_enter_animation_names
 // 660-663 are entering-state string ids with no string_ids.h names yet.
 long unit_vehicle_enter_animation_names[5] = { _string_id_global__enter, 660, 661, 662, 663 };
@@ -452,7 +452,7 @@ object_type_definition *object_type_definitions[14] = {
 
 static __forceinline long object_type_from_group_tag(unsigned long group_tag) {
  long result = -1;
- for (long type = 0; type < 14; type++) {
+ for (long type = 0; type < k_object_types_count; type++) {
   object_type_definition *definition = object_type_definition_get((e_object_type)type);
   if (definition->group_tag == group_tag) { result = type; break; }
  }
@@ -465,7 +465,7 @@ static __forceinline long object_type_from_definition_index(long definition_inde
 static __forceinline unsigned long object_types_flag(long bit) { return 1UL << bit; }
 void object_types_initialize() {
  object_type_definition **link = &first_object_type_definition;
- for (long type = 0; type < 14; type++) {
+ for (long type = 0; type < k_object_types_count; type++) {
   object_type_definition *definition = object_type_definition_get((e_object_type)type);
   *link = definition;
   link = &definition->next;
@@ -485,7 +485,7 @@ void object_types_initialize() {
  }
  g_object_types_with_deleted_object_handlers_mask = 0;
  g_object_types_with_deleted_player_handlers_mask = 0;
- for (long type = 0; type < 14; type++) {
+ for (long type = 0; type < k_object_types_count; type++) {
   object_type_definition *definition = object_type_definition_get((e_object_type)type);
   if (definition->handle_deleted_object)
       g_object_types_with_deleted_object_handlers_mask |= object_types_flag(type);
@@ -504,11 +504,11 @@ void object_types_initialize() {
    }
   }
  }
- for (long type = 0; type < 14; type++) {
+ for (long type = 0; type < k_object_types_count; type++) {
   object_type_definition *definition = object_type_definition_get((e_object_type)type);
   unsigned long bit = object_types_flag(type);
   definition->deleted_object_notification_mask = 0;
-  for (long other = 0; other < 14; other++) {
+  for (long other = 0; other < k_object_types_count; other++) {
    if (object_type_definition_get((e_object_type)other)->deleted_object_type_mask & bit) definition->deleted_object_notification_mask |= object_types_flag(other);
   }
  }

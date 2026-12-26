@@ -67,6 +67,7 @@ struct ID3DXBuffer
 // @address 0x5c9b50 D3DXGetImageInfoFromFileInMemory
 
 #include "rasterizer/xenon/xg_texture.h"
+#include "bitmaps/bitmap_formats.h"
 
 // @address 0x4f9090 saved_film_take_screenshot_start_screenshot
 extern "C" void saved_film_take_screenshot_start_screenshot(void)
@@ -81,7 +82,7 @@ extern "C" void saved_film_take_screenshot_start_screenshot(void)
 
     internal_critical_section_enter(k_gui_custom_bitmap_storage_xenon_critical_section);
 
-    unsigned long format = c_rasterizer::bitmap_format_to_hardware_format(11, false, false, false);
+    unsigned long format = c_rasterizer::bitmap_format_to_hardware_format(_bitmap_format_a8r8g8b8, false, false, false);
 
     storage.m_use_compressed_format = false;
 
@@ -120,7 +121,7 @@ bool c_gui_custom_bitmap_storage_item::initialize(long width, long height, bool 
     m_use_compressed_format = use_compressed_format;
 
     bitmap_2d_initialize(&m_bitmap_data, (short)width, (short)height, 0, (short)format, 48, 1, 0);
-    m_bitmap_data.curve = 3;
+    m_bitmap_data.curve = _bitmap_curve_linear;
 
     unsigned int texture_size = XGSetTextureHeader((short)m_bitmap_data.width, (short)m_bitmap_data.height, 1, 4, hardware_format, 1, 0, -1, 0,
         m_texture_header, 0, 0);

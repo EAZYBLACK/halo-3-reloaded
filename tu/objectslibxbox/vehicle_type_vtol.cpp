@@ -194,8 +194,8 @@ void c_vehicle_type_vtol::process_animation_channels(long vehicle_index,
     render_model_definition *render_model = TAG_GET('mode', render_model_definition, model->render_model_index);
     c_animation_manager *manager = (c_animation_manager *)((char *)object + object->animation.offset);
     if (find_animations) {
-        animation_ids[0] = manager->find_parallel_impulse_animation_id(226, 226, 90);
-        animation_ids[1] = manager->find_parallel_impulse_animation_id(226, 226, 91);
+        animation_ids[0] = manager->find_parallel_impulse_animation_id(_string_id_global__current, _string_id_global__current, _string_id_global__l_lift_aim);
+        animation_ids[1] = manager->find_parallel_impulse_animation_id(_string_id_global__current, _string_id_global__current, _string_id_global__r_lift_aim);
     }
     if (animation_ids[0].valid() && manager->setup_animation_channel_by_index(channel, animation_ids[0], 0))
         vehicle_impulse_channel_node_preprocess_callback(vehicle_index, render_model, channel, -lift_i, -lift_j, 1.0f, user);

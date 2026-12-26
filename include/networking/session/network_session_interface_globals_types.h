@@ -23,6 +23,18 @@ struct s_network_session_interface_cache {   // (&session_interface_globals) + 2
   bool observer_allowed[3];
   long maximum_team_count[3];
 };
+// values of s_network_session_interface_map_load::load_status
+enum e_map_load_status
+{
+    _map_load_status_none = 0,
+    _map_load_status_loading,
+    _map_load_status_not_allowed_to_skip_cinematic_start_max = 1,
+    _map_load_status_loaded_but_not_prefetched,
+    _map_load_status_loaded,
+    _map_load_status_failed_to_load,
+    k_map_load_status_count
+};
+
 struct s_network_session_interface_map_load {
   long scenario_type;
   char scenario_path[128];

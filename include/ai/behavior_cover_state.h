@@ -18,6 +18,15 @@ enum
     _cover_flags_target_not_visible_bit
 };
 
+// values of c_cover_state_data::cover_face_state
+enum
+{
+    _cover_face_target = 0,
+    _cover_face_movement,
+    _cover_face_alignment,
+    k_cover_face_count
+};
+
 // Cover control, destination testing and next-state selection share this payload.
 class c_cover_state_data : public c_behavior_state
 {

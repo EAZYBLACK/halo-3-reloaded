@@ -63,6 +63,7 @@
 #include "physics/character_physics_capsule_types.h"
 #include "physics/character_physics_shape_types.h"
 #include "networking/replication/replication_event.h"
+#include "game/game_simulation_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/simulation_netstats.h"
 #endif
@@ -163,7 +164,7 @@ bool object_is_dead_or_dying_biped(long object_index)
     {
         biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, _object_mask_biped);
         if ((simulation_game_internal_damage_flag_test(biped) && !motor_system_in_airborne_state(object_index)) ||
-            ::unit_is_dying(object_index) || biped->unit.special_death_type != 0)
+            ::unit_is_dying(object_index) || biped->unit.special_death_type != _object_damage_aftermath_special_damage_type_none)
             result = true;
     }
     return result;
@@ -358,7 +359,7 @@ void simulation_warp_object(long object_index, const real_point3d *position, con
 
     if (position)
     {
-        bool is_biped = object_header_get(object_index)->object_type == 0;
+        bool is_biped = object_header_get(object_index)->object_type == _object_type_biped;
         bool far_away = distance_squared3d(&object->object.relative_position, position) > 1.0f;
         bool has_parent = object->object.parent_object_index != -1;
         bool predicted = simulation_game_internal_query_local_predictive_control(object_index);
@@ -400,7 +401,7 @@ void simulation_warp_object(long object_index, const real_point3d *position, con
         motor_system_submit(object_index, &request);
     }
 
-    if (object_header_get(object_index)->object_type == 1)
+    if (object_header_get(object_index)->object_type == _object_type_vehicle)
     {
         long game_time = tls_game_time_globals()->time;
         const real_vector3d *zero_vector = global_zero_vector3d;
@@ -452,9 +453,9 @@ void simulation_apply_position_update(long object_index, long update_context, lo
 #endif
     switch (update_result)
     {
-    case 0:
+    case _position_update_result_ignore:
         break;
-    case 3:
+    case _position_update_result_velocity_adjustment:
     {
         bool update_linear = linear_velocity != 0;
         bool update_angular = angular_velocity != 0;
@@ -472,7 +473,7 @@ void simulation_apply_position_update(long object_index, long update_context, lo
             if (update_linear)
             {
                 real_vector3d delta = simulation_game_internal_vector_from_points(linear_velocity, &current_linear);
-                if (update_context == 2 && !(magnitude_squared3d(&delta) > 0.06f) && !::game_engine_is_object_being_edited(object_index, (long *)(0)))
+                if (update_context == _position_update_context_predicted && !(magnitude_squared3d(&delta) > 0.06f) && !::game_engine_is_object_being_edited(object_index, (long *)(0)))
                     update_linear = false;
                 else
                     current_linear = *linear_velocity;
@@ -480,7 +481,7 @@ void simulation_apply_position_update(long object_index, long update_context, lo
             if (update_angular)
             {
                 real_vector3d delta = simulation_game_internal_vector_from_points(angular_velocity, &current_angular);
-                if (update_context == 2 && !(magnitude_squared3d(&delta) > 0.01f) && !::game_engine_is_object_being_edited(object_index, (long *)(0)))
+                if (update_context == _position_update_context_predicted && !(magnitude_squared3d(&delta) > 0.01f) && !::game_engine_is_object_being_edited(object_index, (long *)(0)))
                     update_angular = false;
                 else
                     current_angular = *angular_velocity;
@@ -492,17 +493,17 @@ void simulation_apply_position_update(long object_index, long update_context, lo
         }
         break;
     }
-    case 1:
+    case _position_update_result_warp:
         simulation_warp_object(object_index, position, forward, up, linear_velocity, angular_velocity);
         break;
-    case 2:
+    case _position_update_result_warp_preserve_facing:
         simulation_warp_object(object_index, position, 0, 0, linear_velocity, angular_velocity);
         break;
     default:
         // match: 0x424e48: unreachable hint omits dead branch check
         __assume(0);
     }
-    if (update_result != 0 && ::game_engine_is_object_being_edited(object_index, (long *)(0)))
+    if (update_result != _position_update_result_ignore && ::game_engine_is_object_being_edited(object_index, (long *)(0)))
     {
         unit_datum *object = simulation_game_internal_object_datum(object_index);
         if ((unsigned short)object->object.map_variant_index != 0xffff)
@@ -520,7 +521,7 @@ void simulation_apply_position_update(long object_index, long update_context, lo
         }
     }
     bool simulation_mode_4 = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         simulation_mode_4 = true;
     if (simulation_mode_4 && position)
     {
@@ -533,7 +534,7 @@ void simulation_apply_position_update(long object_index, long update_context, lo
 static __forceinline bool simulation_game_internal_is_predicted()
 {
     bool result = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }

@@ -62,7 +62,7 @@ void c_start_menu_pane_screen_widget::update(unsigned long current_milliseconds)
         c_gui_data *source = list->get_data();
         long value = -1;
         if (source && source->get_string_id_value(list->get_focused_element_handle(), _string_id_gui__display_group, &value))
-            gui_screen_widget_load_display_group_by_name(this, 0, value);
+            gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_default, value);
     }
     if (m_automatic_button_key != -1) {
         c_gui_group_widget *button_key_group = m_current_display_group_widgets[_display_group_type_button_key];
@@ -84,7 +84,7 @@ void c_start_menu_pane_screen_widget::update(unsigned long current_milliseconds)
         else
             shown = get_initial_button_key_name();
         if (button_key_group && button_key_group->get_name() != shown)
-            gui_screen_widget_load_display_group_by_name(this, 1, shown);
+            gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_button_key, shown);
     }
     c_gui_screen_widget::update(current_milliseconds);
 }
@@ -139,13 +139,13 @@ bool c_start_menu_pane_screen_widget::controller_event_should_go_to_parent(const
 #else
                     if (child && ((c_start_menu_pane_screen_widget *)child)->controller_event_should_go_to_parent(message))
 #endif
-                        handle = parent->m_breadcrumbs.count() == 1 && (event == 2 || event == 4);
+                        handle = parent->m_breadcrumbs.count() == 1 && (event == _event_type_tab_left || event == _event_type_tab_right);
                 }
                 result = handle;
                 // match: 0x502718: && true forces clrlwi normalization of this |= step (bare form feeds cntlzw/rlwinm into or without it).
                 result |= component == _controller_component_button_start && true;
                 // match: 0x502718: && true forces clrlwi normalization of this |= step (bare form feeds cntlzw/rlwinm into or without it).
-                result |= component == 1 && true;
+                result |= component == _controller_component_button_b && true;
             }
         }
     }

@@ -871,7 +871,7 @@ bool c_simulation_projectile_attached_event_definition::apply_game_event(
 {
     const s_simulation_projectile_attached_event_data *data = (const s_simulation_projectile_attached_event_data *)payload;
     bool result = false;
-    long projectile_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], 32);
+    long projectile_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], _object_mask_projectile);
     long parent_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], -1);
     if (projectile_index != -1) {
         const s_location *location = (const s_location *)data->location;

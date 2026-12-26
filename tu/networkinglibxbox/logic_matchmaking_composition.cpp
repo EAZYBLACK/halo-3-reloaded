@@ -216,14 +216,14 @@ extern "C" long network_session_matchmaking_composition_build_local_properties(
 extern "C" int multiplayer_game_hopper_game_set_load_status(void)
 {
     int result;
-    result = 0;
+    result = _network_file_load_none;
     if (multiplayer_game_hopper_globals.game_set_failed != 0) {
-        result = 3;
+        result = _network_files_load_error;
     } else if (multiplayer_game_hopper_globals.game_set_valid != 0) {
-        result = 2;
+        result = _network_files_load_complete;
     } else {
         if (multiplayer_game_hopper_globals.game_set_downloader.get_download_status() == _http_download_status_pending) {
-            result = 1;
+            result = _network_file_load_in_progress;
         }
     }
     return result;
@@ -614,7 +614,7 @@ static __forceinline bool logic_matchmaking_composition_target_session_valid(
     if (valid)
     {
         long load_status = multiplayer_game_hopper_game_set_load_status();
-        valid = load_status == 2;
+        valid = load_status == _network_files_load_complete;
         if (!valid) result = _network_session_matchmaking_composition_build_result_session_no_game_set;
     }
     if (!valid) *result_out = result;
@@ -646,7 +646,7 @@ static __forceinline e_network_session_matchmaking_composition_build_result logi
 static __forceinline e_network_session_matchmaking_composition_build_result logic_matchmaking_composition_target_build_peers(
     const c_network_session_membership *membership, s_network_session_matchmaking_composition *composition)
 {
-    long maximum_nat_type = 0;
+    long maximum_nat_type = _online_nat_type_unknown;
     for (long peer_index = (membership)->get_first_peer(); peer_index != -1;
         peer_index = (membership)->get_next_peer(peer_index))
     {

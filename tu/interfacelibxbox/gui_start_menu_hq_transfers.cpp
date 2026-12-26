@@ -293,7 +293,7 @@ c_gui_bitmap_widget *c_gui_start_menu_hq_transfers::create_bitmap_widget(const s
 
 static __forceinline bool gui_start_menu_hq_transfers_is_in_progress(long state)
 {
-    return state == 1 || state == 2 || state == 3 || state == 4;
+    return state == _queued_work_item_status_state_upload_queued || state == _queued_work_item_status_state_upload_compressing || state == _queued_work_item_status_state_upload_compressed || state == _queued_work_item_status_state_upload_uploading;
 }
 static __forceinline void gui_start_menu_hq_transfers_set_child_flag(c_gui_widget *w, e_gui_widget_type type, long name, bool value)
 {

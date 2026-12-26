@@ -29,12 +29,6 @@ enum
     _build_sprite_v_mirror_bit = 2,
 };
 
-enum
-{
-    _build_sprite_normal = 0,
-    _build_sprite_parallel,
-    _build_sprite_perpendicular,
-};
 
 
 // match: 0x47e7d8: inline sampler update preserves the device-state call sequence.
@@ -44,7 +38,7 @@ static __forceinline void render_sprite_set_sampler_filter_mode(long sampler, c_
     {
         if (VALID_INDEX(sampler, NUMBEROF(g_rasterizer_sampler_filter_modes)))
             g_rasterizer_sampler_filter_modes[sampler] = mode;
-        if ((unsigned long)mode <= 7)
+        if ((unsigned long)mode <= c_rasterizer::_sampler_filter_lightprobe_texture_array)
             rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), sampler, mode, mode);
     }
 }

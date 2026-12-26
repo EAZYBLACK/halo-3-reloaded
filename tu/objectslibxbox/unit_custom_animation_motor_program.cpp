@@ -1,6 +1,7 @@
 // objectslibxbox/unit_custom_animation_motor_program.obj: from the records 0x390f60 0x3911f8 0x391248 0x391410 0x391488 0x391540 0x391e00 0x391ee0 0x3915b0
 // @flags /TP /O2 /Oc
 // @address 0x3a7330 ?unit_custom_animation_stop_animation_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
+#include "tag_files/string_ids.h"
 #include "physics/character_physics_input.h"
 #include "animations/animation_control_data.h"
 #include "math/matrix_math_types.h"
@@ -133,7 +134,7 @@ e_motor_result unit_custom_animation_play_animation_submit(long unit_index, cons
     object_set_in_limbo(unit_index, false);
     object_activate(unit_index);
    }
-   else if (request->m_custom_animation.alignment_and_position_valid != 0 && unit_custom_animation_object_type_get(unit_index) == 0)
+   else if (request->m_custom_animation.alignment_and_position_valid != 0 && unit_custom_animation_object_type_get(unit_index) == _object_type_biped)
    {
     biped_enter_posture_physics(unit_index, &request->m_custom_animation.position, &request->m_custom_animation.alignment);
    }
@@ -175,7 +176,7 @@ extern "C" bool unit_custom_animation_play_animation_finished(long unit_index, c
   {
    interrupted = true;
    manager->m_flags |= FLAG(_animation_manager_pause_animation);
-   if (unit_custom_animation_object_type_get(unit_index) == 0)
+   if (unit_custom_animation_object_type_get(unit_index) == _object_type_biped)
    {
     const real_vector3d *zero_vector = global_zero_vector3d;
     unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_all);
@@ -238,8 +239,8 @@ e_motor_result unit_custom_animation_stop_animation_submit(long unit_index,const
 e_motor_result unit_custom_animation_death_ping_submit(long unit_index, const c_motor_request *request)
 {
  e_motor_result result = _motor_failed;
- if (unit_custom_animation_object_type_get(unit_index) == 0) {
-  if (request->m_ping.ping_type >= 3) {
+ if (unit_custom_animation_object_type_get(unit_index) == _object_type_biped) {
+  if (request->m_ping.ping_type >= _unit_ping_death_soft) {
    if (motor_task_allow(unit_index, request->m_action, _motor_resource_mask_all)) {
     unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object_get(unit_index), &datum->unit.motor_state);
@@ -275,7 +276,7 @@ e_motor_program unit_custom_animation_move(long unit_index, c_motor_request *new
  e_motor_program program = _motor_program_none;
  unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
  c_unit_custom_animation_state *state = (c_unit_custom_animation_state *)object_header_block_get(object_get(unit_index), &datum->unit.motor_state);
- if (datum->object.object_type == 0) {
+ if (datum->object.object_type == _object_type_biped) {
   s_character_physics_move_output_datum output;
   motor_system_biped_move(unit_index, false, false, false, false, &output);
  }
@@ -291,7 +292,7 @@ e_motor_program unit_custom_animation_move(long unit_index, c_motor_request *new
 bool unit_custom_animation_update(long unit_index, s_animation_control_data *animation_control_data)
 {
     unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
-    if (unit_custom_animation_object_type_get(unit_index) == 0 && datum->object.havok_component_index != -1 && datum->object.parent_object_index == -1)
+    if (unit_custom_animation_object_type_get(unit_index) == _object_type_biped && datum->object.havok_component_index != -1 && datum->object.parent_object_index == -1)
     {
         s_character_physics_update_input_datum input;
         s_character_physics_update_output_datum output;
@@ -301,7 +302,7 @@ bool unit_custom_animation_update(long unit_index, s_animation_control_data *ani
             motor_system_biped_physics_postupdate_moving(unit_index, &input, &output, &result);
         }
     }
-    if (unit_custom_animation_object_type_get(unit_index) == 12)
+    if (unit_custom_animation_object_type_get(unit_index) == _object_type_giant)
         giant_handle_motor_update(unit_index, false);
     object_set_requires_motion(unit_index);
     return true;
@@ -414,13 +415,13 @@ void unit_custom_animation_deactivate(long unit_index)
         custom_animation->flags &= ~(FLAG(_unit_animation_custom_bit) | FLAG(_unit_animation_reattach_after_custom_animation_bit));
         custom_animation->custom_animation_object_index = -1;
         object_set_always_active(unit_index, false);
-        bool frozen = datum->object.object_type == 0 && motor->animate_to_death != 0;
+        bool frozen = datum->object.object_type == _object_type_biped && motor->animate_to_death != 0;
         if (frozen)
             object_freeze_node_orientations(unit_index, true);
         unit_custom_animation_restore_graph(unit_index);
         bool dual_wielding = unit_custom_animation_unit_is_dual_wielding(unit_index);
-        long weapon_class = 226;
-        long weapon_type = 226;
+        long weapon_class = _string_id_global__current;
+        long weapon_type = _string_id_global__current;
         if (datum->unit.current_weapon_indices[0] != -1)
         {
             long weapon_index = datum->unit.weapon_object_indices[datum->unit.current_weapon_indices[0]];
@@ -428,7 +429,7 @@ void unit_custom_animation_deactivate(long unit_index)
             {
                 weapon_datum *weapon = OBJECT_GET(weapon_index, weapon_datum, _object_mask_weapon);
                 const weapon_definition *definition = (const weapon_definition *)unit_custom_animation_tag_get(weapon->definition_index);
-                weapon_class = dual_wielding ? 486 : definition->weapon_class_name;
+                weapon_class = dual_wielding ? _string_id_global__dual : definition->weapon_class_name;
                 weapon_type = definition->weapon_name;
             }
         }
@@ -436,23 +437,23 @@ void unit_custom_animation_deactivate(long unit_index)
         long mode;
         if (frozen)
         {
-            state = 79;
-            mode = 138;
+            state = _string_id_global__airborne_dead;
+            mode = _string_id_global__combat;
         }
         else
         {
-            state = 12;
-            mode = motor_animation_test_mode_and_impulse(unit_index, 137, weapon_class, weapon_type, 12) ? 137 : 138;
+            state = _string_id_global__idle;
+            mode = motor_animation_test_mode_and_impulse(unit_index, _string_id_global__patrol, weapon_class, weapon_type, _string_id_global__idle) ? _string_id_global__patrol : _string_id_global__combat;
         }
         animation->m_flags &= ~FLAG(_animation_manager_pause_animation);
-        if (datum->object.object_type == 0 && ((biped_datum *)datum)->biped.physics.m_mode == 4)
+        if (datum->object.object_type == _object_type_biped && ((biped_datum *)datum)->biped.physics.m_mode == c_character_physics_component::_mode_posture)
         {
             motor_animation_posture_exit_end(unit_index, mode, weapon_class, weapon_type, state);
         }
         else
         {
             motor_animation_set_mode_weapons_and_state(unit_index, mode, weapon_class, weapon_type, state, 0.0f, FLAG(_allow_default_state), k_animation_playback_looping_flags, true);
-            long node_index = animation->find_node(459);
+            long node_index = animation->find_node(_string_id_global__origin_marker);
             if (node_index != -1)
             {
                 const real_matrix4x3 *node_matrix = unit_custom_animation_object_get_node_matrix(unit_index, (short)node_index);
@@ -525,7 +526,7 @@ void unit_custom_animation_deactivate(long unit_index)
                     object_reconnect_to_physics(unit_index);
                 }
             }
-            if (datum->object.object_type == 12)
+            if (datum->object.object_type == _object_type_giant)
                 giant_handle_motor_update(unit_index, false);
         }
         if (datum->unit.current_weapon_indices[1] != -1)
@@ -535,7 +536,7 @@ void unit_custom_animation_deactivate(long unit_index)
             {
                 weapon_datum *weapon = OBJECT_GET(weapon_index, weapon_datum, _object_mask_weapon);
                 const weapon_definition *definition = (const weapon_definition *)unit_custom_animation_tag_get(weapon->definition_index);
-                long secondary_class = dual_wielding ? 486 : definition->weapon_class_name;
+                long secondary_class = dual_wielding ? _string_id_global__dual : definition->weapon_class_name;
                 unit_animation_set_weapon(unit_index, secondary_class, definition->weapon_name, false);
             }
         }

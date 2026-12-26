@@ -9,6 +9,13 @@
 #include "math/real_math_types.h"
 #include "objects/cluster_reference.h"
 
+// values of pursuit_location::type
+enum
+{
+    _pursuit_location_target = 0,
+    _pursuit_location_position
+};
+
 // Where a character is looking for someone it has lost sight of.
 struct pursuit_location
 {
@@ -36,6 +43,28 @@ struct joint_vehicle_flip_data {
 };
 
 typedef char joint_vehicle_flip_size[(sizeof(joint_vehicle_flip_data) == 0x18) ? 1 : -1];
+
+// values of joint_state_datum::formation_type
+enum
+{
+    _formation_type_1x_column = 0,
+    _formation_type_2x_column,
+    _formation_type_3x_column,
+    _formation_type_4x_column,
+    _formation_type_wall,
+    _formation_type_wedge,
+    k_formation_type_count
+};
+
+// values of joint_state_datum::status, c_joint_behavior_data::jstatus
+enum
+{
+    _joint_status_pending = 0,
+    _joint_status_started,
+    _joint_status_finished,
+    _joint_status_cancelled,
+    k_joint_status_count
+};
 
 struct joint_state_datum {
     union { long header; struct { short identifier; short datum_padding; }; };

@@ -130,7 +130,7 @@ void input_update_gamepads_rumble(void)
 bool input_get_gamepad_raw_sticks(short controller_index, point2d sticks[2])
 {
     memset(sticks, 0, 2 * sizeof(sticks[0]));
-    if (controller_index < 0 || controller_index >= 4 || !input_globals.gamepad_connected[controller_index] ||
+    if (controller_index < 0 || controller_index >= k_number_of_controllers || !input_globals.gamepad_connected[controller_index] ||
         input_globals.suppressed)
         return false;
     input_xinput_raw_sticks(controller_index, sticks);

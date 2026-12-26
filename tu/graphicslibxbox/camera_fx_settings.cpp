@@ -71,7 +71,7 @@ void c_camera_fx_settings::s_real_exposure_parameter::calculate_new_value(c_expo
         long pitch = 0;
         float measured = 0.0f;
         if (exposure.m_previous_render_target_index != -1) {
-            c_rasterizer::e_surface surface = (c_rasterizer::e_surface)(exposure.m_previous_render_target_index + 42);
+            c_rasterizer::e_surface surface = (c_rasterizer::e_surface)(exposure.m_previous_render_target_index + c_rasterizer::_surface_aux_exposure_0);
             c_rasterizer::lock_surface_as_texture(surface, 16, &pixels, &pitch);
             measured = -half_to_real(*(unsigned short *)pixels);
             camera_fx_settings_unlock_surface(surface);

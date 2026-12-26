@@ -588,7 +588,7 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
     case _string_id_gui__object_properties_list:
     {
         if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_global__name, &property_name) &&
-            property_name != -1 && property_name != 0 && list_item_widget->get_enabled())
+            property_name != -1 && property_name != _string_id_empty_string && list_item_widget->get_enabled())
         {
             gui_widget_get_parent_list(list_item_widget)->invoke_submenu(_string_id_gui__common_spinner, property_name, false);
             c_gui_widget *list = get_child_widget(_gui_list, _string_id_gui__common_spinner);

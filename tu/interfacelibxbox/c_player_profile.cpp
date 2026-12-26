@@ -142,8 +142,8 @@ typedef char profile_brightness_offset[
 static __forceinline int current_player_model_choice(c_player_profile_interface *profile)
 {
     unsigned int mode = profile->m_appearance.player_model_choice;
-    if (2 <= mode) {
-        mode = 0;
+    if (k_player_model_choice_count <= mode) {
+        mode = _player_model_choice_spartan;
     }
     return mode;
 }
@@ -205,7 +205,7 @@ void c_player_profile_interface::set_joystick_preset(e_joystick_presets preset, 
 
 void c_player_profile_interface::set_look_sensitivity(e_look_sensitivity sensitivity, bool set_by_user)
 {
-    if (sensitivity < 10) {
+    if (sensitivity < k_number_of_look_sensitivity_settings) {
         dirty_or(set_by_user && sensitivity != m_controls.look_sensitivity);
         m_controls.look_sensitivity = sensitivity;
     }
@@ -381,11 +381,11 @@ void c_player_profile_interface::get_player_appearance(s_player_appearance *play
     player_appearance->change_color_index[1] = (signed char)m_appearance.secondary_change_color;
     player_appearance->change_color_index[2] = (signed char)m_appearance.tertiary_change_color;
     unsigned int model = m_appearance.player_model_choice;
-    if (model >= 2)
-        model = 0;
+    if (model >= k_player_model_choice_count)
+        model = _player_model_choice_spartan;
     player_appearance->player_model_choice = (signed char)model;
     player_appearance->emblem_info = get_emblem_info();
-    int choice = 0;
+    int choice = _player_model_choice_spartan;
     do {
         int index = 0;
         do {
@@ -393,7 +393,7 @@ void c_player_profile_interface::get_player_appearance(s_player_appearance *play
             index++;
         } while (index < 4);
         choice++;
-    } while (choice < 2);
+    } while (choice < k_player_model_choice_count);
     if (network_squad_session_get_session_class() == _network_session_class_xbox_live)
         ustrnzcpy_inline(player_appearance->service_tag, m_appearance.service_tag, 4);
     else
@@ -455,7 +455,7 @@ char c_player_profile_interface::get_model_customization_selection(e_player_mode
 {
     char result = 0;
     s_multiplayer_customized_model_character *model_character = get_multiplayer_customized_model_character(player_model_choice);
-    if (model_character && player_model_choice >= 0 && (unsigned long)player_model_choice < 2 && area_index >= 0 && area_index < model_character->customized_areas.count()) {
+    if (model_character && player_model_choice >= 0 && (unsigned long)player_model_choice < k_player_model_choice_count && area_index >= 0 && area_index < model_character->customized_areas.count()) {
         s_multiplayer_customized_model_region *selection = &((s_multiplayer_customized_model_region *)model_character->customized_areas.address)[area_index];
         if (m_appearance.model_area_selections[player_model_choice][area_index] >= 0 &&
             m_appearance.model_area_selections[player_model_choice][area_index] < selection->permutations.count()) {
@@ -480,7 +480,7 @@ char c_player_profile_interface::get_model_customization_selection(e_player_mode
 void c_player_profile_interface::set_model_customization_selection(e_player_model_choice player_model_choice, long area_index, char selection_index, bool set_by_user)
 {
     s_multiplayer_customized_model_character *model_character = get_multiplayer_customized_model_character(player_model_choice);
-    if (model_character && player_model_choice >= 0 && (unsigned long)player_model_choice < 2 && area_index >= 0 && area_index < model_character->customized_areas.count()) {
+    if (model_character && player_model_choice >= 0 && (unsigned long)player_model_choice < k_player_model_choice_count && area_index >= 0 && area_index < model_character->customized_areas.count()) {
         s_multiplayer_customized_model_region *selection = &((s_multiplayer_customized_model_region *)model_character->customized_areas.address)[area_index];
         if (selection_index >= 0 && selection_index < selection->permutations.count()) {
             dirty_or(set_by_user && m_appearance.model_area_selections[player_model_choice][area_index] != selection_index);
@@ -583,7 +583,7 @@ void c_player_profile_interface::set_voice_mute_setting(e_voice_mute_setting set
 // 0x47ddd8
 void c_player_profile_interface::set_voice_output_setting(e_voice_output_setting setting, bool set_by_user)
 {
-    if (setting < 2) {
+    if (setting < k_voice_output_setting_count) {
         dirty_or(set_by_user && setting != voice.output_setting);
         voice.output_setting = setting;
     }
@@ -601,7 +601,7 @@ void c_player_profile_interface::set_voice_matchmaking_setting(int setting, bool
 // 0x47dea8: stores value (below 5) into the thread globals under their lock and marks them dirty
 extern "C" void player_profile_set_global_value(long value)
 {
-    if (value < 5) {
+    if (value < k_number_of_display_brightness_settings) {
         if (!global_preferences_should_use_defaults()) {
             c_global_preferences_scope_lock lock;
             s_global_preferences_internals_type *globals = thread_global_preferences;
@@ -710,7 +710,7 @@ bool c_player_profile_interface::get_unlockable_unlocked(long unlockable_name, l
         unlocked = get_skulls_found_count() >= 13 || c_player_profile_unlock_all_hidden_unlockables();
         break;
     case _string_id_gui__completed_030_heroic_or_legendary: {
-        short level = levels_get_campaign_level_index(1, 3030);
+        short level = levels_get_campaign_level_index(_campaign_id_default, 3030);
         unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_hard)
             || get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_impossible)
             || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_hard)
@@ -719,14 +719,14 @@ bool c_player_profile_interface::get_unlockable_unlocked(long unlockable_name, l
         break;
     }
     case _string_id_gui__completed_030_legendary: {
-        short level = levels_get_campaign_level_index(1, 3030);
+        short level = levels_get_campaign_level_index(_campaign_id_default, 3030);
         unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_impossible)
             || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_impossible)
             || c_player_profile_unlock_all_hidden_unlockables();
         break;
     }
     case _string_id_gui__completed_070_heroic_or_legendary: {
-        short level = levels_get_campaign_level_index(1, 3070);
+        short level = levels_get_campaign_level_index(_campaign_id_default, 3070);
         unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_hard)
             || get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_impossible)
             || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_hard)
@@ -735,14 +735,14 @@ bool c_player_profile_interface::get_unlockable_unlocked(long unlockable_name, l
         break;
     }
     case _string_id_gui__completed_070_legendary: {
-        short level = levels_get_campaign_level_index(1, 3070);
+        short level = levels_get_campaign_level_index(_campaign_id_default, 3070);
         unlocked = get_map_completed_at_difficulty_level_inline(0, level, _campaign_difficulty_level_impossible)
             || get_map_completed_at_difficulty_level_inline(1, level, _campaign_difficulty_level_impossible)
             || c_player_profile_unlock_all_hidden_unlockables();
         break;
     }
     default:
-        unlocked = (unlockable_name != -1 && unlockable_name != 0
+        unlocked = (unlockable_name != -1 && unlockable_name != _string_id_empty_string
                 && c_player_profile_gamer_has_achievement_by_name((e_controller_index)m_controller_index, unlockable_name))
             || c_player_profile_unlock_all_hidden_unlockables();
         // TU2 (12070): permutation 4 of the elite's regions 1 and 2 is always unlocked.
@@ -813,11 +813,11 @@ void c_player_profile_interface::initialize_to_default_settings()
     set_button_preset_inline(_button_preset_standard, false);
     set_joystick_preset_inline(_joystick_preset_standard, false);
     set_look_sensitivity_inline((e_look_sensitivity)2, false);
-    set_camera_attached_horizontal_inline(0, false);
-    set_camera_panning_inline(0, false);
-    set_camera_look_sensitivity_inline(1, false);
-    set_camera_flying_movement_inline(1, false);
-    set_camera_flying_thrust_inline(1, false);
+    set_camera_attached_horizontal_inline(_camera_attached_horizontal_normal, false);
+    set_camera_panning_inline(_camera_panning_hold_to_pan, false);
+    set_camera_look_sensitivity_inline(_camera_look_sensitivity_normal, false);
+    set_camera_flying_movement_inline(_camera_flying_movement_normal, false);
+    set_camera_flying_thrust_inline(_camera_flying_thrust_normal, false);
     set_campaign_difficulty_inline((e_campaign_difficulty_level)_campaign_difficulty_level_normal, false);
     set_last_campaign_played_absolute_index(-1, false);
     set_last_campaign_map_played_absolute_index(-1, false);
@@ -850,7 +850,7 @@ void c_player_profile_interface::initialize_to_default_settings()
     m_appearance.service_tag_failed_verification = false;
     set_voice_mute_setting_inline(_voice_mute_setting_off, false);
     set_voice_output_setting_inline(_voice_output_setting_proximity_speakers_team_headset, false);
-    set_voice_matchmaking_setting_inline(0, false);
+    set_voice_matchmaking_setting_inline(_voice_matchmaking_setting_everyone, false);
     set_voice_mask(_voice_mask_none, false);
     set_film_auto_save_campaign(true, false);
     set_film_auto_save_multiplayer(true, false);
@@ -978,35 +978,35 @@ void c_player_profile_interface::propagate_settings()
     settings.flying_camera_thrust = setting30_values[m_camera.flying_thrust];
     switch (m_controls.button_preset) {
     case _button_preset_south_paw:
-        settings.preferences.control_to_gamepad_button_mapping[7] = 1;
-        settings.preferences.control_to_gamepad_button_mapping[8] = 0;
-        settings.preferences.control_to_gamepad_button_mapping[9] = 1;
+        settings.preferences.control_to_gamepad_button_mapping[7] = _gamepad_analog_button_right_trigger;
+        settings.preferences.control_to_gamepad_button_mapping[8] = _gamepad_analog_button_left_trigger;
+        settings.preferences.control_to_gamepad_button_mapping[9] = _gamepad_analog_button_right_trigger;
         break;
     case _button_preset_boxer:
-        settings.preferences.control_to_gamepad_button_mapping[5] = 0;
-        settings.preferences.control_to_gamepad_button_mapping[7] = 11;
+        settings.preferences.control_to_gamepad_button_mapping[5] = _gamepad_analog_button_left_trigger;
+        settings.preferences.control_to_gamepad_button_mapping[7] = _gamepad_binary_button_b;
         break;
     case _button_preset_green_thumb:
-        settings.preferences.control_to_gamepad_button_mapping[5] = 9;
-        settings.preferences.control_to_gamepad_button_mapping[14] = 11;
+        settings.preferences.control_to_gamepad_button_mapping[5] = _gamepad_binary_button_right_thumb;
+        settings.preferences.control_to_gamepad_button_mapping[14] = _gamepad_binary_button_b;
         break;
     case _button_preset_professional:
-        settings.preferences.control_to_gamepad_button_mapping[5] = 15;
-        settings.preferences.control_to_gamepad_button_mapping[3] = 11;
-        settings.preferences.control_to_gamepad_button_mapping[0] = 14;
-        settings.preferences.control_to_gamepad_button_mapping[1] = 10;
-        settings.preferences.control_to_gamepad_button_mapping[10] = 15;
-        settings.preferences.control_to_gamepad_button_mapping[4] = 10;
+        settings.preferences.control_to_gamepad_button_mapping[5] = _gamepad_binary_button_right_bumper;
+        settings.preferences.control_to_gamepad_button_mapping[3] = _gamepad_binary_button_b;
+        settings.preferences.control_to_gamepad_button_mapping[0] = _gamepad_binary_button_left_bumper;
+        settings.preferences.control_to_gamepad_button_mapping[1] = _gamepad_binary_button_a;
+        settings.preferences.control_to_gamepad_button_mapping[10] = _gamepad_binary_button_right_bumper;
+        settings.preferences.control_to_gamepad_button_mapping[4] = _gamepad_binary_button_a;
         break;
     case _button_preset_walkie_talkie:
-        settings.preferences.control_to_gamepad_button_mapping[1] = 12;
-        settings.preferences.control_to_gamepad_button_mapping[4] = 12;
-        settings.preferences.control_to_gamepad_button_mapping[3] = 11;
-        settings.preferences.control_to_gamepad_button_mapping[5] = 15;
-        settings.preferences.control_to_gamepad_button_mapping[10] = 15;
-        settings.preferences.control_to_gamepad_button_mapping[26] = 14;
-        settings.preferences.control_to_gamepad_button_mapping[17] = 14;
-        settings.preferences.control_to_gamepad_button_mapping[6] = 2;
+        settings.preferences.control_to_gamepad_button_mapping[1] = _gamepad_binary_button_x;
+        settings.preferences.control_to_gamepad_button_mapping[4] = _gamepad_binary_button_x;
+        settings.preferences.control_to_gamepad_button_mapping[3] = _gamepad_binary_button_b;
+        settings.preferences.control_to_gamepad_button_mapping[5] = _gamepad_binary_button_right_bumper;
+        settings.preferences.control_to_gamepad_button_mapping[10] = _gamepad_binary_button_right_bumper;
+        settings.preferences.control_to_gamepad_button_mapping[26] = _gamepad_binary_button_left_bumper;
+        settings.preferences.control_to_gamepad_button_mapping[17] = _gamepad_binary_button_left_bumper;
+        settings.preferences.control_to_gamepad_button_mapping[6] = _gamepad_binary_button_dpad_up;
         break;
     }
     settings.preferences.invert_look = (m_flags & FLAG(_look_inverted_bit)) != 0;

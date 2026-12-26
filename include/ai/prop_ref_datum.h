@@ -7,6 +7,53 @@
 
 enum e_prop_ref_flags;
 
+// values of prop_ref_datum::perception, prop_view::orphan_visibility, prop_view::ineffability
+enum
+{
+    _actor_perception_none = 0,
+    _actor_perception_partial,
+    _actor_perception_full,
+    _actor_perception_unmistakable,
+    NUMBER_OF_ACTOR_PERCEPTION_TYPES
+};
+
+// values of prop_ref_datum::type, prop_datum::type, temp_prop::type
+enum
+{
+    _prop_type_unused = 0,
+    _prop_type_enemy,
+    _prop_type_friend,
+    _prop_type_danger_zone,
+    _prop_type_vehicle,
+    _prop_type_neutral_body,
+    _prop_type_enemy_body,
+    _prop_type_friend_body,
+    _prop_type_interesting_object,
+    k_prop_type_count
+};
+
+// values of prop_ref_datum::status, prop_datum::status
+enum
+{
+    _prop_status_unacknowledged = 0,
+    _prop_status_acknowledged,
+    _prop_status_becoming_orphaned,
+    _prop_status_orphan,
+    _prop_status_becoming_acknowledged,
+    NUMBER_OF_PROP_STATES
+};
+
+// values of prop_ref_datum::line_of_sight, firing_position::line_of_sight, prop_view::line_of_sight
+enum
+{
+    _ai_line_of_sight_clear = 0,
+    _ai_line_of_sight_occluded,
+    _ai_line_of_sight_from_cover,
+    _ai_line_of_sight_to_cover,
+    _ai_line_of_sight_obstructed,
+    NUMBER_OF_AI_LINE_OF_SIGHTS
+};
+
 struct prop_ref_datum {
     short identifier;                             // (datum salt)
     signed char type;

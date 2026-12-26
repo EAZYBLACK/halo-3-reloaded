@@ -223,7 +223,7 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
     {
         const s_message_of_the_day *motd;
         long motd_status = m_motd_downloader.get_data(&motd, 0);
-        if (motd_status == 2 && motd != 0)
+        if (motd_status == _http_download_status_succeeded && motd != 0)
         {
             unsigned long text_size = network_blf_payload_unsigned_long(motd->message_text_length);
             char motd_text[512];
@@ -259,11 +259,11 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
             m_image_downloader.set_url(&url);
         }
         long image_status = m_image_downloader.get_data(&image_data, &image_size);
-        if (image_status == 2 && image_data != 0)
+        if (image_status == _http_download_status_succeeded && image_data != 0)
         {
             if (!m_image_applied)
             {
-                gui_custom_bitmap_widget_load_from_buffer(image_widget, true, image_data, image_size, 0);
+                gui_custom_bitmap_widget_load_from_buffer(image_widget, true, image_data, image_size, _custom_bitmap_desired_aspect_ratio_stretch_to_fit);
                 image_widget->start_animation_at_time(_custom_animation0, 0xffffffff, true);
                 m_image_applied = true;
             }
@@ -272,11 +272,11 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
         {
             m_image_applied = false;
         }
-        bool loading = (image_status == 1 || image_widget->m_async_task_id != -1) ? true : false;
+        bool loading = (image_status == _http_download_status_pending || image_widget->m_async_task_id != -1) ? true : false;
         c_gui_widget *spinner = get_child_widget(_gui_group, _string_id_gui__in_progress);
         if (spinner != 0)
             spinner->set_visible(loading);
-        bool failed = (image_status == 3 || image_status == 4) ? true : false;
+        bool failed = (image_status == _http_download_status_failed || image_status == _http_download_status_failed_file_not_found) ? true : false;
         c_gui_widget *busy = get_child_widget(_gui_bitmap, _string_id_gui__file_share_bungie);
         if (busy != 0)
             busy->set_visible(failed);
@@ -374,14 +374,14 @@ static __forceinline long service_record_get_player_class(const s_player_profile
 {
     long result = 0;
     if (profile->highest_skill != -1 && !g_network_configuration_globals.last_download_failed && g_network_configuration_globals.has_downloaded_network_configuration) {
-        if (profile->global_rank >= 7 && profile->highest_skill >= g_network_configuration.skill_for_rank[7])
+        if (profile->global_rank >= _experience_rank_lieutenant && profile->highest_skill >= g_network_configuration.skill_for_rank[7])
             result = 4;
-        else if (profile->global_rank >= 5)
+        else if (profile->global_rank >= _experience_rank_sergeant)
             result = 3;
         else if (profile->experience_base >= g_network_configuration.basic_training_completion_minimum_experience
             || profile->games_completed >= g_network_configuration.basic_training_completion_minimum_games_completed)
             result = 2;
-        else if (profile->global_rank >= 1 || profile->games_completed > 0)
+        else if (profile->global_rank >= _experience_rank_recruit || profile->games_completed > 0)
             result = 1;
     }
     return result;
@@ -417,7 +417,7 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
         long rank_image = -1;
         e_experience_rank rank = dynamic_identity->experience_rank;
         e_experience_grade grade = dynamic_identity->experience_grade;
-        if (static_cast<unsigned long>(rank) <= 13 && static_cast<unsigned long>(grade) <= 3)
+        if (static_cast<unsigned long>(rank) <= _experience_rank_general && static_cast<unsigned long>(grade) <= _experience_grade_four)
             rank_image = g_experience_rank_icon_element_handles[rank][grade];
         rank_bitmap->set_sprite_frame(rank_image);
     }

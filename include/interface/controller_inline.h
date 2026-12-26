@@ -18,7 +18,7 @@ static __forceinline e_controller_index first_controller()
 static __forceinline e_controller_index next_controller(e_controller_index controller_index)
 {
     e_controller_index result = k_no_controller;
-    if (controller_index >= 0 && controller_index < 3)
+    if (controller_index >= 0 && controller_index < _controller3)
         result = (e_controller_index)(controller_index + 1);
     return result;
 }

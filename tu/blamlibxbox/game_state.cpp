@@ -156,6 +156,8 @@ typedef char game_state_cache_hash_offset[
 #include "saved_games/game_state_header_types.h"
 #include "game/game_state_procs_types.h"
 #include "game/game_skull_types.h"
+#include "game/game_simulation_types.h"
+#include "saved_games/game_state_compression_types.h"
 // 0x19b970
 
 extern "C" {
@@ -338,7 +340,7 @@ static long game_state_count_options_players(const game_options *options)
 
 static bool game_state_is_local_saveable_campaign(const game_options *options)
 {
-    if (!options || options->game_mode != 1 || options->game_playback)
+    if (!options || options->game_mode != _game_mode_campaign || options->game_playback)
         return false;
     if (game_is_playback() || game_is_predicted())
         return false;
@@ -467,7 +469,7 @@ void game_state_save()
     game_state_globals.pending = game_state_globals.active;
     game_state_globals.index = (game_state_globals.index + 1) % game_state_globals.size;
     game_state_call_before_save_procs(FLAG(_defer_writing_signature_bit));
-    if (g_game_state_async_file_state.storage_mode != 1)
+    if (g_game_state_async_file_state.storage_mode != _game_state_storage_memory)
     {
         game_state_write_to_file(game_state_globals.index);
     }
@@ -483,7 +485,7 @@ void game_state_save()
     game_state_call_after_save_procs(FLAG(_defer_writing_signature_bit));
     game_state_globals.active = true;
     memcpy(&game_state_globals.headers[game_state_globals.index], game_state_globals.current_state, sizeof(game_state_globals.headers[0]));
-    if (g_game_state_async_file_state.storage_mode == 1)
+    if (g_game_state_async_file_state.storage_mode == _game_state_storage_memory)
     {
         if (g_game_state_checkpoint_autosave_armed
             && g_game_state_async_file_state.memory_save_valid
@@ -521,7 +523,7 @@ void game_state_prepare_for_revert()
         game_state_globals.active = true;
         game_state_globals.pending = false;
         game_state_globals.index = (game_state_globals.index + 1) % game_state_globals.size;
-        if (g_game_state_async_file_state.storage_mode != 1 && game_state_globals.size > 1)
+        if (g_game_state_async_file_state.storage_mode != _game_state_storage_memory && game_state_globals.size > 1)
             g_game_state_autosave_rollback_pending = true;
         return;
     }
@@ -543,7 +545,7 @@ extern "C" void game_state_save_core(const char *name)
     long authoritative = true;
     game_globals_storage *globals = tls_game_globals();
     signed char simulation = globals->options.game_simulation;
-    if (simulation == 2 || simulation == 4)
+    if (simulation == _game_simulation_synchronous_client || simulation == _game_simulation_distributed_client)
         authoritative = false;
     unsigned char simulation_allowed = (unsigned char)authoritative;
     if (!simulation_allowed)
@@ -598,12 +600,12 @@ no_simulation:
 bool game_state_header_valid_for_saving(const game_state_header *header)
 {
     bool valid = true;
-    valid &= header->options.game_mode == 1;
+    valid &= header->options.game_mode == _game_mode_campaign;
     valid &= header->options.language >= 0 && header->options.language < k_language_count;
     valid &= levels_get_campaign_level_index(header->options.campaign_id, header->options.map_id) != -1;
-    valid &= header->options.campaign_difficulty >= 0 && header->options.campaign_difficulty < 4;
+    valid &= header->options.campaign_difficulty >= 0 && header->options.campaign_difficulty < k_campaign_difficulty_levels_count;
     valid &= header->options.campaign_insertion_point >= 0 && header->options.campaign_insertion_point < 4;
-    valid &= header->options.campaign_metagame_scoring >= 0 && header->options.campaign_metagame_scoring < 3;
+    valid &= header->options.campaign_metagame_scoring >= 0 && header->options.campaign_metagame_scoring < k_metagame_scoring_count;
     return valid;
 }
 
@@ -820,7 +822,7 @@ extern "C" bool game_state_compressor_game_state_get_compressed_from_buffer(s_ga
 {
     bool result = false;
     e_zlib_compression_level compression_level;
-    if (flags >= 1)
+    if (flags >= _game_state_compression_level_best)
         compression_level = k_zlib_compression_best;
     else
     {
@@ -883,7 +885,7 @@ extern "C" unsigned char game_state_compressor_game_state_decompress_buffer(s_ga
         bool in_progress = false;
         if (game && game->game_in_progress && !game->initializing && game->map_active)
             in_progress = true;
-        if (in_progress && game_is_playback() && game->options.game_mode == 2)
+        if (in_progress && game_is_playback() && game->options.game_mode == _game_mode_multiplayer)
             saved_film_history_notify_initial_gamestate_loaded();
         tls_game_globals()->options.game_playback = (short)saved_state;
         tls_game_globals()->options.record_saved_film = false;
@@ -921,12 +923,12 @@ static __forceinline s_game_state_memory_mapping *game_state_memory_mapping()
 
 static __forceinline bool game_state_save_type_uses_mapping(long save_type)
 {
-    return save_type == 4 || save_type == 5 || save_type == 6;
+    return save_type == _map_memory_configuration_campaign || save_type == _map_memory_configuration_campaign_saved_film || save_type == _map_memory_configuration_campaign_epilogue;
 }
 
 static __forceinline bool game_state_save_type_loads_from_mapping(long save_type)
 {
-    return save_type == 3 || save_type == 5;
+    return save_type == _map_memory_configuration_multiplayer_saved_film || save_type == _map_memory_configuration_campaign_saved_film;
 }
 
 void c_game_state_saving_optional_cache_callback::get_memory_configuration(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *memory_configuration)
@@ -1291,7 +1293,7 @@ extern "C" void game_state_close_save_files(void)
 {
     g_optional_cache_globals.cache_users[_optional_cache_user_game_state_saving].callback = 0;
     g_optional_cache_globals.cache_users[_optional_cache_user_game_state_loading].callback = 0;
-    if (g_game_state_async_file_state.storage_mode != 1)
+    if (g_game_state_async_file_state.storage_mode != _game_state_storage_memory)
     {
         c_synchronized_long done(0);
         for (short i = 0; (unsigned short)i < 2; i++)
@@ -1422,7 +1424,7 @@ extern "C" void saved_film_manager_notify_gamestate_decompression_after_load_pro
 {
     game_globals_storage *game_globals = tls_game_globals();
     if (game_in_progress_inline() && game_is_playback()) {
-        if (game_globals->options.game_mode == 1)
+        if (game_globals->options.game_mode == _game_mode_campaign)
             game_state_save();
         long lock = ::tag_resources_lock_game();
         if (game_is_playback())
@@ -1450,7 +1452,7 @@ extern "C" void saved_film_manager_notify_gamestate_decompression_after_load_pro
 static __forceinline unsigned char game_state_saved_file_valid(long index)
 {
     unsigned char valid;
-    if (g_game_state_async_file_state.storage_mode != 1) {
+    if (g_game_state_async_file_state.storage_mode != _game_state_storage_memory) {
         if (g_game_state_async_file_state.async_save_address != 0)
             game_state_wait_for_async_save(g_game_state_async_file_state.async_save_address);
         valid = g_game_state_async_file_state.slot_valid[index];
@@ -1482,7 +1484,7 @@ void game_state_revert(unsigned long flags)
             if (!second)
                 load_flags = base & ~32u;
             bool loaded;
-            if (g_game_state_async_file_state.storage_mode != 1) {
+            if (g_game_state_async_file_state.storage_mode != _game_state_storage_memory) {
                 loaded = game_state_read_from_file(game_state_globals.index, load_flags);
             } else {
                 bool success = false;
@@ -1576,9 +1578,9 @@ extern "C" unsigned char game_state_header_prepare_to_load(game_state_header *he
             (*network_life_cycle_globals_get()).life_cycle_state_handler_in_game.get_flags().bits |= FLAG(_life_cycle_state_handler_in_game_core_load_pending);
         network_life_cycle_end();
     }
-    header->options.game_simulation = 1;
-    header->options.game_playback = 0;
-    game_state_current_header()->options.game_simulation = 1;
+    header->options.game_simulation = _game_simulation_local;
+    header->options.game_playback = _game_playback_none;
+    game_state_current_header()->options.game_simulation = _game_simulation_local;
     game_globals_storage *game = tls_game_globals();
     if (!(game_in_progress_inline() &&
           game_options_match(&game->options, &header->options))) {
@@ -1782,7 +1784,7 @@ extern "C" void main_game_change_update()
                 if (tls_game_globals() != 0 && game_state_is_local_saveable_campaign(&tls_game_globals()->options))
                     game_state_delete_campaign_session_autosave(&tls_game_globals()->options);
                 bool advanced_to_next_level = false;
-                if (game_in_progress() && tls_game_globals()->options.game_mode == 1)
+                if (game_in_progress() && tls_game_globals()->options.game_mode == _game_mode_campaign)
                     advanced_to_next_level = main_game_goto_next_level();
                 if (advanced_to_next_level == false) {
                     bool session_is_established = false;
@@ -1794,13 +1796,13 @@ extern "C" void main_game_change_update()
                         long session_state = (*network_life_cycle_globals_get()).manager.m_active_squad_session->m_local_state;
                         // match: 0x948a8: value range assumption guides branch lowering
                         __assume(session_state >= 0 && session_state < 16);
-                        if (session_state != 0) {
+                        if (session_state != _network_session_state_none) {
                             session = (*network_life_cycle_globals_get()).manager.m_active_squad_session;
                             has_session = true;
                         }
                     }
                     if (has_session) {
-                        in_range = (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+                        in_range = (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
                         if (in_range) {
                             session_is_established = true;
                             bool membership_has_local_leader = false;
@@ -1811,7 +1813,7 @@ extern "C" void main_game_change_update()
                         }
                     }
                     if (!session_is_established || local_peer_is_leader) {
-                        if (!game_in_progress() || tls_game_globals()->options.game_mode != 3)
+                        if (!game_in_progress() || tls_game_globals()->options.game_mode != _game_mode_ui_shell)
                             simulation_abort_immediate(_simulation_abort_reason_failed_to_find_next_level);
                         if (user_interface_reset_networking_to_pregame() == false)
                             main_menu_launch();
@@ -1823,7 +1825,7 @@ extern "C" void main_game_change_update()
     }
     if (main_game_globals.map_change_pending) {
         if (main_game_globals.map_change_pending_unload) {
-            if (main_game_globals.game_loaded_status != 6)
+            if (main_game_globals.game_loaded_status != _game_loaded_status_pregame)
                 main_game_change_immediate(0);
         } else {
             main_game_change_immediate(&main_game_globals.pending_game_options);
@@ -1901,12 +1903,12 @@ void game_state_shell_initialize(void)
 
     if (g_utility_drive_mounted != 0)
     {
-        g_game_state_async_file_state.storage_mode = 2;
+        g_game_state_async_file_state.storage_mode = _game_state_storage_file;
         game_state_create_or_open_file();
     }
     else
     {
-        g_game_state_async_file_state.storage_mode = 1;
+        g_game_state_async_file_state.storage_mode = _game_state_storage_memory;
         g_game_state_async_file_state.memory_save_address = _physical_memory_malloc(_memory_stage_game_initialize, 0, k_game_state_file_size, 0, 0, -1);
     }
     g_optional_cache_globals.cache_users[_optional_cache_user_game_state_saving].callback = &g_game_state_saving_optional_cache_callback;

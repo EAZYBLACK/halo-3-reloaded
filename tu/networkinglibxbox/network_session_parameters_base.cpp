@@ -17,7 +17,7 @@ struct s_transport_secure_identifier;
 #include "networking/online/online_managed_session_types.h"
 static __forceinline bool state_is_active(c_network_session const *session)
 {
-  return (unsigned int)session->current_local_state() >= 4 && (unsigned int)session->current_local_state() < 10;
+  return (unsigned int)session->current_local_state() >= _network_session_state_peer_established && (unsigned int)session->current_local_state() < _network_session_state_election;
 }
 
 bool c_network_session_parameter_base::set_allowed() const

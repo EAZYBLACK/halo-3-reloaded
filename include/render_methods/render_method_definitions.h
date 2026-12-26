@@ -18,6 +18,27 @@ struct s_render_method_postprocess_texture
     unsigned short texture_transform_overlay_index;
 };
 
+// values of s_render_method_animated_parameter::m_parameter_type
+enum e_render_method_animated_parameter_type
+{
+    _render_method_animated_parameter_type_value = 0,
+    _render_method_animated_parameter_type_color,
+    _render_method_animated_parameter_type_scale_uniform,
+    _render_method_animated_parameter_type_scale_x,
+    _render_method_animated_parameter_type_scale_y,
+    _render_method_animated_parameter_type_translation_x,
+    _render_method_animated_parameter_type_translation_y,
+    _render_method_animated_parameter_type_frame_index,
+    _render_method_animated_parameter_type_alpha,
+    k_number_of_render_method_animated_parameter_types,
+    _render_method_animated_parameter_type_bitmap_address_mode,
+    _render_method_animated_parameter_type_bitmap_address_mode_x,
+    _render_method_animated_parameter_type_bitmap_address_mode_y,
+    _render_method_animated_parameter_type_bitmap_filter_mode,
+    _render_method_animated_parameter_type_bitmap_extern_mode,
+    k_number_of_render_method_animated_parameter_types_for_render_method_interface
+};
+
 struct s_render_method_animated_parameter
 {
     int m_parameter_type;
@@ -53,6 +74,16 @@ enum e_entry_point
     _entry_point_water_shading,
     _entry_point_dynamic_lighting_cinematic,
     k_number_of_entry_points
+};
+
+// values of s_render_method_routing_info::extern_type, s_extern_description::type
+enum e_extern_volatility_level
+{
+    _extern_volatile_per_node = 0,
+    _extern_volatile_per_shader,
+    _extern_volatile_per_bsp,
+    _extern_volatile_per_view,
+    k_max_extern_volatile
 };
 
 struct s_render_method_routing_info

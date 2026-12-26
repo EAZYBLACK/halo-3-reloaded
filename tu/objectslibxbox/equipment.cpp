@@ -232,14 +232,14 @@ bool equipment_new(long equipment_index, object_placement_data *, bool *)
     float fraction = equipment_active_fraction(equipment_index);
     long state;
     if (fraction == 0.0f)
-        state = 12;
+        state = _string_id_global__idle;
     else
-        state = 0x293;
+        state = _string_id_global__emitting;
     datum = (equipment_datum *)object_get_and_verify_type(equipment_index, NONE);
     equipment = (s_equipment_datum *)datum;
     if ((unsigned short)equipment->item.object.animation.offset != 0xffff) {
         c_animation_manager *manager = (c_animation_manager *)((char *)datum + (short)equipment->item.object.animation.offset);
-        manager->set_goal(226, 226, 226, state, FLAG(_allow_default_state) | FLAG(_ignore_weapon), k_animation_playback_looping_flags);
+        manager->set_goal(_string_id_global__current, _string_id_global__current, _string_id_global__current, state, FLAG(_allow_default_state) | FLAG(_ignore_weapon), k_animation_playback_looping_flags);
     }
     return true;
 }
@@ -282,7 +282,7 @@ extern "C" unsigned char equipment_activate(long equipment_index, long owner_uni
             if (type != _equipment_type_none)
             {
                 float one = 1.0f;
-                long action_kind = 57;
+                long action_kind = _action_equipment;
                 const real_vector3d *zero_vector = global_zero_vector3d;
                 do
                 {
@@ -403,14 +403,14 @@ void equipment_update(long equipment_index, long owner_unit_index)
                 which++;
                 switch (type)
                 {
-                case 0: break;
-                case 1: break;
-                case 2: break;
-                case 3: break;
-                case 4: break;
-                case 5: break;
-                case 6: break;
-                case 7:
+                case _equipment_type_super_shield: break;
+                case _equipment_type_multiplayer_powerup: break;
+                case _equipment_type_spawner: break;
+                case _equipment_type_proximity_mine: break;
+                case _equipment_type_motion_tracker_noise: break;
+                case _equipment_type_showme: break;
+                case _equipment_type_invisibility_mode: break;
+                case _equipment_type_invincibility:
                 {
                     equipment_definition *definition = (equipment_definition *)tag_get(0, equipment->item.object.definition_index);
                     s_equipment_type_invincibility *invincibility = (s_equipment_type_invincibility *)definition->equipment_types[7].address;
@@ -459,7 +459,7 @@ void equipment_update(long equipment_index, long owner_unit_index)
                     }
                     break;
                 }
-                case 8: break;
+                case _equipment_type_treeoflife: break;
                 // match: 0xf5430: unreachable hint omits dead branch check
                 default: __assume(0); break;
                 }
@@ -503,16 +503,16 @@ static __forceinline bool equipment_begin_animation_state(long equipment_index, 
     bool result = false;
     if ((unsigned short)equipment->item.object.animation.offset != 0xffff)
         result = ((c_animation_manager *)((char *)equipment + (short)equipment->item.object.animation.offset))
-                     ->set_goal(226, 226, 226, state_name, goal_flags, playback_flags);
+                     ->set_goal(_string_id_global__current, _string_id_global__current, _string_id_global__current, state_name, goal_flags, playback_flags);
     return result;
 }
 
 static __forceinline bool equipment_animation_state_is_idle(long state)
 {
     bool result = false;
-    if (state == 12)
+    if (state == _string_id_global__idle)
         result = true;
-    else if (state == 659)
+    else if (state == _string_id_global__emitting)
         result = true;
     return result;
 }
@@ -561,7 +561,7 @@ bool equipment_update(long equipment_index)
         {
             c_animation_manager *manager = object_get_animation_manager(equipment);
             long current_state = manager->get_state_name();
-            long state = fraction == 0.0f ? 12 : 659;
+            long state = fraction == 0.0f ? _string_id_global__idle : _string_id_global__emitting;
             animation_updated = manager->update_state_animation(object_animation_callback, equipment_index, 0, NULL, NULL);
             if (!animation_updated || equipment_state_playback_complete(manager) ||
                 current_state != state && equipment_animation_state_is_idle(current_state))
@@ -685,7 +685,7 @@ bool equipment_update(long equipment_index)
                     if (object_index != -1 && object_index != equipment_index)
                     {
                         s_object_header *header = object_header_get(object_index);
-                        if (header->object_type == 0)
+                        if (header->object_type == _object_type_biped)
                         {
                             object_datum *biped = (object_datum *)header->datum;
                             biped->shield_stun_ticks = 0;
@@ -741,7 +741,7 @@ extern "C" void terminal_start(long terminal_index)
     if (definition->activation_sound.index != -1)
         scripted_sound_new_internal(definition->activation_sound.index, terminal_index, 1.0f, k_equipment_zero_gain, k_equipment_zero_gain, -1, NULL);
 
-    if (tls_game_globals()->options.game_mode == 1 && players_get_active_and_in_game_count(true) > 1 && object->reader_unit_index != -1)
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign && players_get_active_and_in_game_count(true) > 1 && object->reader_unit_index != -1)
     {
         real_point3d position;
         unit_get_camera_position(object->reader_unit_index, &position);

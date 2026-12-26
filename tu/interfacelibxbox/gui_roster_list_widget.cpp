@@ -139,7 +139,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                     selectable_item_count++;
 
                 for (c_gui_widget *child = list_item->get_children(); child; child = child->get_next())
-                    gui_widget_set_use_alternate_ambient_state(child, voice == 1);
+                    gui_widget_set_use_alternate_ambient_state(child, voice == c_gui_roster_data::_voice_state_has_voice);
 
                 list_item->set_enabled(player_present);
                 searching_bitmap->set_visible(player_searching);
@@ -150,8 +150,8 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                 joining_text->set_visible(player_joining);
                 empty_bitmap->set_visible(player_empty);
                 empty_text->set_visible(player_empty);
-                voice_bitmap->set_visible(voice == 2 || voice == 3 || voice == 4);
-                voice_talking_bitmap->set_visible(voice == 3 || voice == 4);
+                voice_bitmap->set_visible(voice == c_gui_roster_data::_voice_state_talking || voice == c_gui_roster_data::_voice_state_away_in_private_chat || voice == c_gui_roster_data::_voice_state_muted);
+                voice_talking_bitmap->set_visible(voice == c_gui_roster_data::_voice_state_away_in_private_chat || voice == c_gui_roster_data::_voice_state_muted);
 
                 if (TEST_BIT(rank_flags, 2))
                     rank_frame = 3;
@@ -208,11 +208,11 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                         player_bitmap_3->m_definition.flags &= ~FLAG(s_bitmap_widget_definition::_render_as_au2_rank_tray);
                 }
 
-                if (voice == 2)
+                if (voice == c_gui_roster_data::_voice_state_talking)
                     voice_bitmap->set_sprite_frame(0);
-                else if (voice == 3)
+                else if (voice == c_gui_roster_data::_voice_state_away_in_private_chat)
                     voice_bitmap->set_sprite_frame(1);
-                else if (voice == 4)
+                else if (voice == c_gui_roster_data::_voice_state_muted)
                     voice_bitmap->set_sprite_frame(2);
 
                 if (status == 2)

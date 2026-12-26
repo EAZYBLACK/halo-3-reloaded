@@ -1,6 +1,7 @@
 // blamlibxbox/aiming_channel.obj: from the records 0xdbb78 0xdbca0 0x290098
 // @flags /TP /O2 /Oc
 
+#include "tag_files/string_ids.h"
 #include "tag_files/tag_types.h"
 // @address 0x313388 ?initialize@c_facial_animation_channel@@QAAXXZ
 #include "cseries/cseries.h"
@@ -109,7 +110,7 @@ static __forceinline c_animation_id aiming_channel_find_facial_animation_overlay
 {
     const c_model_animation_graph *graph = (const c_model_animation_graph *)
         global_tag_instances[datum_index_to_absolute_index(manager->m_graph_tag_index)].definition;
-    return graph->find_animation(0x3d1);
+    return graph->find_animation(_string_id_global__facial_animation_overlay);
 }
 
 // @address 0x2a1548 ?reset_facial_animation_channels@c_animation_manager@@QAAXXZ
@@ -128,7 +129,7 @@ void c_animation_manager::reset_facial_animation_channels()
         return;
 
     c_base_channel_settings settings;
-    settings.m_impulse_name = 0x3d0;
+    settings.m_impulse_name = _string_id_global__facial_animation_base;
     settings.m_graph_index = this->m_graph_tag_index;
     settings.m_primary_animation_id = aiming_channel_find_facial_animation_overlay(this);
     settings.m_playback_flags.clear();
@@ -138,8 +139,8 @@ void c_animation_manager::reset_facial_animation_channels()
     if (settings.m_graph_index != -1 && settings.m_primary_animation_id.valid()) {
         const c_model_animation_graph *definition = (const c_model_animation_graph *)
             global_tag_instances[datum_index_to_absolute_index(this->m_graph_tag_index)].definition;
-        c_animation_id animation_1 = definition->find_animation(0x4a2);
-        c_animation_id animation_0 = definition->find_animation(0x3d0);
+        c_animation_id animation_1 = definition->find_animation(_string_id_global__facial_animation_cinematic_base);
+        c_animation_id animation_0 = definition->find_animation(_string_id_global__facial_animation_base);
 
         component->initialize_inline();
         if (component->call_setup_channel_base(&settings)) {

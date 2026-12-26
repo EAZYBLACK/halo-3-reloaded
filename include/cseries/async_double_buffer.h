@@ -101,9 +101,9 @@ __forceinline bool c_async_double_buffer::handle_write_state()
     if (usable)
     {
         unsigned long current_state = state;
-        if (current_state >= 1)
+        if (current_state >= _async_buffer_file_access_read)
         {
-            if (current_state != 1)
+            if (current_state != _async_buffer_file_access_read)
             {
                 if (current_buffer != 1)
                 {
@@ -135,9 +135,9 @@ __forceinline bool c_async_double_buffer::handle_write_state(const c_interlocked
     if (usable)
     {
         unsigned long current_state = state;
-        if (current_state >= 1)
+        if (current_state >= _async_buffer_file_access_read)
         {
-            if (current_state != 1)
+            if (current_state != _async_buffer_file_access_read)
             {
                 if (current_buffer != 1)
                 {

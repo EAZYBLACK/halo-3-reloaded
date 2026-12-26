@@ -9,6 +9,7 @@
 
 #include "cseries/cseries.h"
 #include "rasterizer/rasterizer_LUT_control.h"
+#include "main/game_preferences_setting_types.h"
 
 struct _D3DGAMMARAMP
 {
@@ -64,7 +65,7 @@ float get_linear_buffer_value_from_7e3(long index, long maximum, float brightnes
 
 void c_rasterizer_LUT_control::compute_LUT(_D3DGAMMARAMP &ramp)
 {
-    m_display_brightness = PIN(m_display_brightness, 0, k_gamma_setting_count - 1);
+    m_display_brightness = PIN(m_display_brightness, _display_brightness_lower, k_gamma_setting_count - 1);
     float (*get_linear_buffer_value)(long, long, float) = 0;
     switch (m_buffer_gamma_curve)
     {

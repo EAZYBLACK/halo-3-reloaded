@@ -1,5 +1,6 @@
 // ailibxbox/actor_moving_ground.obj: from the records 0xc5240 0x56db00 0x56df90
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "ai/pathfinding_collision.h"
 #include "ai/character_behavior_properties.h"
 #include "ai/actor_type_flood_types.h"
@@ -73,6 +74,8 @@ enum e_deceleration_obstacle_results;
 #include "ai/firing_position_definition.h"
 #include "motor/mover_inline.h"
 #include "ai/actor_behavior_state.h"
+#include "ai/actor_types.h"
+#include "ai/dialogue_event_types.h"
 
 long actor_ground_path_step_movement(long actor_index, const real_vector3d *movement_vector, float distance)
 {
@@ -361,11 +364,11 @@ static __forceinline float actor_ground_obstacle_projection(const real_vector3d 
 static __forceinline long actor_get_combat_movement_type(long actor_index)
 {
     actor_datum *actor = actor_ground_calc_actor_get(actor_index);
-    long result = 138;
+    long result = _actor_movement_type_combat;
     if (actor->protecting > 0)
-        result = 140;
+        result = _actor_movement_type_protected;
     else if (actor->armored)
-        result = 139;
+        result = _actor_movement_type_armored;
     return result;
 }
 
@@ -478,7 +481,7 @@ e_movement_result actor_move_calculate_ground_movement(
     if (result == _movement_ongoing && movement_props != 0 && !motor_animation_busy(actor->unit_index) && actor_path_executing(actor_index)) {
         bool handled = false;
         long motor_program = mover_get_motor_program(actor->unit_index);
-        if (motor_program == 6 || motor_program == 9) {
+        if (motor_program == _motor_program_biped_bunker || motor_program == _motor_program_biped_posture) {
             actor_exit_posture(actor_index);
             handled = true;
         }
@@ -487,7 +490,7 @@ e_movement_result actor_move_calculate_ground_movement(
             actor->flags &= ~(1 << _actor_control_moving_bit);
             handled = true;
         }
-        if (!handled && current_step->type == -1 && motor_program == 5) {
+        if (!handled && current_step->type == -1 && motor_program == _motor_program_biped_perch) {
             character_general_properties *general_props = character_definition_general_properties_get(actor->character_index);
             if (!TEST_BIT(movement_props->flags, _character_movement_has_flying_mode) && (general_props == 0 || !TEST_BIT(general_props->flags, _character_general_flying_bit))) {
                 actor_exit_posture(actor_index);
@@ -497,7 +500,7 @@ e_movement_result actor_move_calculate_ground_movement(
         }
     }
 
-    if (!actor->arrived && actor_path_executing(actor_index) && actor->destination_orders.m_destination_type == 3 && TEST_BIT(actor->flags, _actor_control_moving_forced_by_aiming_bit)) {
+    if (!actor->arrived && actor_path_executing(actor_index) && actor->destination_orders.m_destination_type == _destination_firing_position && TEST_BIT(actor->flags, _actor_control_moving_forced_by_aiming_bit)) {
         float min_distance = 5.0f;
         bool far_enough = false;
         if (!TEST_BIT(actor->flags, _actor_control_turn_and_run_to_arrive_bit)) {
@@ -529,11 +532,11 @@ e_movement_result actor_move_calculate_ground_movement(
     }
 
     long movement_type = actor_get_movement_type(actor_index);
-    if (movement_type == 145 && actor->root_vehicle_index == -1) {
+    if (movement_type == _actor_movement_type_panic && actor->root_vehicle_index == -1) {
         long anim_mode;
         long anim_state;
-        if (motor_animation_get_mode_and_state(actor->unit_index, &anim_mode, &anim_state) && anim_mode != 145) {
-            bool has_weapon = unit_animation_test_weapon(actor->unit_index, 145, 226, 226, false);
+        if (motor_animation_get_mode_and_state(actor->unit_index, &anim_mode, &anim_state) && anim_mode != _string_id_global__flee) {
+            bool has_weapon = unit_animation_test_weapon(actor->unit_index, _string_id_global__flee, _string_id_global__current, _string_id_global__current, false);
             if (!has_weapon) {
                 unit_datum *unit_obj = (unit_datum *)object_get_and_verify_type(actor->unit_index, _object_mask_unit);
                 signed char weapon_slot = unit_obj->unit.current_weapon_index;
@@ -566,7 +569,7 @@ e_movement_result actor_move_calculate_ground_movement(
         if (actor->movement_disallowed) {
             result = _movement_failed;
             actor->flags &= ~(1 << _actor_control_moving_bit);
-            if (actor->type != 15 && actor->gunning_unit_index == -1 && actor->root_vehicle_index != -1) {
+            if (actor->type != _actor_mounted_weapon && actor->gunning_unit_index == -1 && actor->root_vehicle_index != -1) {
                 actor->flags &= ~(1 << _actor_control_free_facing_vector_bit);
             } else {
                 actor->flags |= (1 << _actor_control_free_facing_vector_bit);
@@ -576,7 +579,7 @@ e_movement_result actor_move_calculate_ground_movement(
             actor->flags &= ~(1 << _actor_control_free_facing_vector_bit);
         } else {
             s_object_header *header = object_header_get(actor->unit_index);
-            if (header->object_type == 0 && ((biped_datum *)header->datum)->biped.physics.m_mode == 4) {
+            if (header->object_type == _object_type_biped && ((biped_datum *)header->datum)->biped.physics.m_mode == c_character_physics_component::_mode_posture) {
                 actor->flags &= ~(1 << _actor_control_moving_bit);
                 actor->flags &= ~(1 << _actor_control_free_facing_vector_bit);
                 result = _movement_failed;
@@ -591,7 +594,7 @@ e_movement_result actor_move_calculate_ground_movement(
     }
 
     if (result == _movement_ongoing) {
-        if ((actor->output_movement_type != 138 && actor->output_movement_type != 139 && actor->output_movement_type != 140) ||
+        if ((actor->output_movement_type != _actor_movement_type_combat && actor->output_movement_type != _actor_movement_type_armored && actor->output_movement_type != _actor_movement_type_protected) ||
             (movement_props != 0 && TEST_BIT(movement_props->flags, _character_movement_disallow_sidestep))) {
             actor->flags &= ~(1 << _actor_control_moving_forced_by_aiming_bit);
         }
@@ -657,22 +660,22 @@ e_movement_result actor_move_calculate_ground_movement(
     *desired_facing_vector = facing_vector;
     *desired_throttle = throttle_vector;
 
-    if (actor->output_movement_type == 138 || actor->output_movement_type == 139 || actor->output_movement_type == 140) {
+    if (actor->output_movement_type == _actor_movement_type_combat || actor->output_movement_type == _actor_movement_type_armored || actor->output_movement_type == _actor_movement_type_protected) {
         short next_hint_step = actor_get_next_hint_step(actor_index);
         if (next_hint_step != -1) {
             path_step *step = &movement->steps[next_hint_step];
             if ((step->type == 1 || step->type == 6 || step->type == 5) &&
                 actor_path_distance_remaining(actor_index, next_hint_step) < 1.0f &&
-                actor->aim_type < 4) {
+                actor->aim_type < _aim_type_facing_fixed) {
                 real_vector3d step_vector;
                 if (actor_path_step_get_vector(actor_index, next_hint_step, &step_vector) && normalize3d(&step_vector) > 0.0f) {
-                    actor->aim_type = 4;
+                    actor->aim_type = _aim_type_facing_fixed;
                     actor->aim_direction.to_vector(&step_vector);
                     actor->moving_forced_aim_direction = step_vector;
                     actor->flags |= (1 << _actor_control_moving_forced_by_aiming_bit);
                     real_point3d step_point;
                     ai_point_get_position(&step->point, &step_point);
-                    actor->look_type = 2;
+                    actor->look_type = _look_type_default;
                     actor->look_direction.to_point(&step_point);
                 }
             }
@@ -838,7 +841,7 @@ e_movement_result actor_move_calculate_ground_movement(
             }
         }
         if (!actor->order_jump && TEST_BIT(actor->flags, _actor_control_moving_bit) &&
-            actor->path.ignorable_object_index == -1 && actor->combat_status >= 3 &&
+            actor->path.ignorable_object_index == -1 && actor->combat_status >= _actor_combat_status_active &&
             game_time_get() - actor->last_hop_time > actor_ground_game_seconds_integer_to_ticks(3)) {
             real_point3d jump_point;
             if (TEST_BIT(movement_props->flags, _character_movement_path_end_hop) && actor->allow_path_jump) {
@@ -877,7 +880,7 @@ e_movement_result actor_move_calculate_ground_movement(
                 submitted = action_submit(actor->unit_index, &request);
             }
             if (submitted) {
-                actor_dialogue_event(actor_index, 49, -1, 0);
+                actor_dialogue_event(actor_index, _dialogue_leap, -1, 0);
             } else {
                 actor_ground_calc_actor_get(actor_index)->output_control_flags |= FLAG(_unit_control_jump_bit);
             }

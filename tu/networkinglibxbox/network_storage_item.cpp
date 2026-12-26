@@ -37,7 +37,7 @@ bool c_network_storage_item_interface::begin_download(
             m_queue_id = network_storage_queue_download_item(this, m_buffer, m_buffer_size);
             if (m_queue_id != -1) {
                 m_current_action = 1;
-                if (m_type != 4) {
+                if (m_type != _network_storage_item_temp_buffer) {
                     m_state_flags = (unsigned short)(m_state_flags & ~FLAG(_network_storage_item_state_ready_bit));
                 }
                 result = true;

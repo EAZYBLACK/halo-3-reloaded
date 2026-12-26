@@ -131,7 +131,7 @@ bool c_gui_difficulty_category_datasource::initialize(long name)
 {
     c_static_wchar_string<1024> difficulty_title;
     c_static_wchar_string<1024> difficulty_description;
-    long difficulty = 0;
+    long difficulty = _campaign_difficulty_level_easy;
     m_name = name;
     m_difficulty_count = 0;
     do
@@ -146,7 +146,7 @@ bool c_gui_difficulty_category_datasource::initialize(long name)
                 c_gui_selected_item::_special_item_type_none);
         }
         difficulty = difficulty + 1;
-    } while (difficulty < 4);
+    } while (difficulty < k_campaign_difficulty_levels_count);
     return 1;
 }
 

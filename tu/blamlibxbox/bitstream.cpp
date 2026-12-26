@@ -48,7 +48,7 @@ void c_bitstream::begin_writing(long data_size_alignment, long bitstream_debug_m
         m_data_size_alignment = data_size_alignment;
         break;
     }
-    m_state = 1;
+    m_state = _bitstream_state_write;
     m_bitstream_data.current_memory_bit_position = 0;
     m_bitstream_data.current_stream_bit_position = 0;
     m_position_stack_depth = 0;
@@ -89,7 +89,7 @@ void c_bitstream::finish_writing(long *bits_wasted)
     m_data_max = m_data + m_data_size_bytes;
     if (m_data_size_bytes % m_data_size_alignment)
         m_data_size_bytes = m_data_size_bytes - m_data_size_bytes % m_data_size_alignment + m_data_size_alignment;
-    m_state = 2;
+    m_state = _bitstream_state_write_finished;
 }
 
 static __forceinline unsigned int bitstream_ustrnlen(const unsigned short *string, unsigned int size)

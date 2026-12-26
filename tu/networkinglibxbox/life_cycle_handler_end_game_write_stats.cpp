@@ -53,6 +53,7 @@
 #include "networking/network_configuration.h"
 #include "networking/network_configuration_types.h"
 #include "networking/online/managed_session_status_flags.h"
+#include "networking/logic/life_cycle/life_cycle_handler_matchmaking_arbitration.h"
 // @address 0x3fbbf0 ?update_for_state_transition@c_life_cycle_state_handler_end_game_write_stats@@UAA?AW4e_life_cycle_state_transition_type@@XZ
 // @address 0x3fbc98 ?enter@c_life_cycle_state_handler_end_game_write_stats@@UAAXPAVc_life_cycle_state_handler@@JPAX@Z
 // @address 0x3fbd50 ?exit@c_life_cycle_state_handler_end_game_write_stats@@UAAXPAVc_life_cycle_state_handler@@@Z
@@ -110,7 +111,7 @@ void c_life_cycle_state_handler_end_game_write_stats::enter(c_life_cycle_state_h
     if (from_handler->get_state() != _life_cycle_state_in_game)
         m_flags.set(_end_game_write_stats_bypassed_bit, true);
     m_end_game_write_stats_start_time = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
-    network_group_session_set_disable_host_election(0);
+    network_group_session_set_disable_host_election(_network_session_closed_not_closed);
     if (g_network_join_data.join_queue_mode != _network_join_open_to_join_squad)
         network_join_flush_join_queue();
     g_network_join_data.join_queue_mode = _network_join_open_to_join_squad;
@@ -163,7 +164,7 @@ void c_life_cycle_state_handler_end_game_write_stats::update_write_stats() {
     c_network_session *session = manager->get_active_squad_session();
     if (!m_flags.test(_end_game_write_stats_write_initiated_bit)) {
         int status = network_leaderboard_get_write_status();
-        if (status == 1) {
+        if (status == _network_leaderboard_write_in_progress) {
             if (!m_flags.test(_end_game_write_stats_write_blocked_bit)) m_flags.set(_end_game_write_stats_write_blocked_bit, true);
         } else {
             const c_game_results *final_game_results = game_results_get_final_results();
@@ -175,8 +176,8 @@ void c_life_cycle_state_handler_end_game_write_stats::update_write_stats() {
     if (m_flags.test(_end_game_write_stats_write_initiated_bit) && !m_flags.test(_end_game_write_stats_write_completed_bit)) {
         int status = network_leaderboard_get_write_status();
         switch (status) {
-        case 1: break;
-        case 2: m_flags.set(_end_game_write_stats_write_completed_bit, true); break;
+        case _network_leaderboard_write_in_progress: break;
+        case _network_leaderboard_write_completed: m_flags.set(_end_game_write_stats_write_completed_bit, true); break;
         default: m_flags.set(_end_game_write_stats_write_completed_bit, true); break;
         }
     }

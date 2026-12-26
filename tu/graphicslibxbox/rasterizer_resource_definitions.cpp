@@ -273,9 +273,9 @@ bool c_vertex_declaration_table::initialize_vertex_declarations() {
  bool success=true;
  if(c_rasterizer::get_device()) {
   for(long type=0;type<22;type++) {
-   for(long lighting=0;lighting<4;lighting++) {
-    for(long transfer=0;transfer<4;transfer++) {
-     if(lighting!=0 && transfer==3) {g_rasterizer_vertex_declarations[type][lighting][transfer]=0;continue;}
+   for(long lighting=0;lighting<k_number_of_lighting_vertex_types;lighting++) {
+    for(long transfer=0;transfer<k_number_of_transfer_vertex_types;transfer++) {
+     if(lighting!=_lighting_vertex_none && transfer==_transfer_prt_quadratic) {g_rasterizer_vertex_declarations[type][lighting][transfer]=0;continue;}
      D3DVERTEXELEMENT9 elements[64]; memset(elements,0,sizeof(elements));
      concat_decl(elements, base_vertex_decls[type],
          lighting_vertex_decls[lighting], transfer_vertex_decls[transfer]);

@@ -204,22 +204,22 @@ void c_game_engine_juggernaut_variant::set(const s_game_engine_juggernaut_varian
         score_to_win_round = 15;
     m_score_to_win_round = score_to_win_round;
     long initial_juggernaut = definition->initial_juggernaut;
-    if ((unsigned long)initial_juggernaut <= 2)
+    if ((unsigned long)initial_juggernaut <= _juggernaut_initial_juggernaut_first_death)
         m_initial_juggernaut.m_storage = (unsigned char)initial_juggernaut;
     else
         m_initial_juggernaut.m_storage = _juggernaut_initial_juggernaut_random;
     long next_juggernaut = definition->next_juggernaut;
-    if ((unsigned long)next_juggernaut <= 3)
+    if ((unsigned long)next_juggernaut <= _juggernaut_next_juggernaut_random)
         m_next_juggernaut.m_storage = (unsigned char)next_juggernaut;
     else
         m_next_juggernaut.m_storage = _juggernaut_next_juggernaut_kill;
     long zone_movement = definition->zone_movement;
-    if ((unsigned long)zone_movement <= 10)
+    if ((unsigned long)zone_movement <= _juggernaut_zone_movement_on_switch)
         m_zone_movement.m_storage = (unsigned char)zone_movement;
     else
         m_zone_movement.m_storage = _juggernaut_zone_movement_off;
     long zone_order = definition->zone_order;
-    if ((unsigned long)zone_order <= 1)
+    if ((unsigned long)zone_order <= _juggernaut_zone_order_sequence)
         m_zone_order.m_storage = (unsigned char)zone_order;
     else
         m_zone_order.m_storage = _juggernaut_zone_order_sequence;
@@ -319,7 +319,7 @@ void c_game_engine_assault_variant::decode(c_bitstream *packet)
     set_game_type(packet->read_integer("assault-game-type", 2));
     set_respawn(packet->read_integer("assault-respawn", 3));
     unsigned long enemy_bomb_waypoint = packet->read_integer("assault-enemy-bomb-waypoint", 3);
-    if (enemy_bomb_waypoint <= 3)
+    if (enemy_bomb_waypoint <= _assault_enemy_bomb_waypoint_always)
         m_enemy_bomb_waypoint = (e_assault_enemy_bomb_waypoint_settings)(short)enemy_bomb_waypoint;
     else
         m_enemy_bomb_waypoint = _assault_enemy_bomb_waypoint_when_not_carried_by_enemy;

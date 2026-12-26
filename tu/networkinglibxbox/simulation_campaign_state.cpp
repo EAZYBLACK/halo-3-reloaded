@@ -247,11 +247,11 @@ unsigned long relay_flags(short function_index)
 bool campaign_state_simulation_is(long simulation_type)
 {
     const game_globals_storage *globals = tls_game_globals();
-    return globals && globals->options.game_mode == 1 && globals->options.game_playback == 0 &&
+    return globals && globals->options.game_mode == _game_mode_campaign && globals->options.game_playback == _game_playback_none &&
         globals->options.game_simulation == simulation_type;
 }
-bool campaign_state_is_host() { return campaign_state_simulation_is(5); }
-bool campaign_state_is_client() { return campaign_state_simulation_is(4); }
+bool campaign_state_is_host() { return campaign_state_simulation_is(_game_simulation_distributed_server); }
+bool campaign_state_is_client() { return campaign_state_simulation_is(_game_simulation_distributed_client); }
 
 c_simulation_world *campaign_state_world()
 {

@@ -488,7 +488,7 @@ extern "C" bool gui_screen_widget_handle_controller_alt_stick_attempt(c_gui_scre
     c_gui_widget *widget = screen->m_suppress_focus ? 0 : (c_gui_widget *)screen->m_current_focused_widget;
     for (; widget != 0; widget = widget->m_parent.get_value())
     {
-        c_gui_model_widget *model = (c_gui_model_widget *)gui_widget_get_first_child_widget_by_type(widget, 2);
+        c_gui_model_widget *model = (c_gui_model_widget *)gui_widget_get_first_child_widget_by_type(widget, _gui_model);
         if (model != 0)
         {
             float x = 0.0f;
@@ -579,7 +579,7 @@ void c_gui_screen_widget::transfer_focus_without_animations(c_gui_widget *new_fo
 
 static __forceinline c_gui_widget *c_gui_screen_widget_next_list_item(c_gui_widget *item)
 {
-    c_gui_widget *next = gui_widget_get_next_widget_of_type(item, 5);
+    c_gui_widget *next = gui_widget_get_next_widget_of_type(item, _gui_list_item);
     if (next != 0 && next->get_element_handle() == -1)
         next = 0;
     return next;
@@ -610,7 +610,7 @@ void c_gui_screen_widget::transfer_focus_to_list(class c_gui_list_widget * list_
         index++;
     list_widget->set_focused_item_index(index, false);
     long focused = (list_widget)->get_focused_element_handle();
-    for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)list_widget, 5); item != 0; item = c_gui_screen_widget_next_list_item(item))
+    for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)list_widget, _gui_list_item); item != 0; item = c_gui_screen_widget_next_list_item(item))
     {
         if (focused == item->get_element_handle())
         {
@@ -659,7 +659,7 @@ bool c_gui_screen_widget::get_string_by_string_id(long string_identifier, c_stat
     }
 #endif
     bool result = false;
-    if (string_identifier != 0 && string_identifier != -1 && m_definition.string_list_tag_reference_index != -1)
+    if (string_identifier != _string_id_empty_string && string_identifier != -1 && m_definition.string_list_tag_reference_index != -1)
     {
         string_list_get_interface_string(m_definition.string_list_tag_reference_index, string_identifier, buffer);
         result = true;
@@ -852,7 +852,7 @@ c_gui_group_widget *c_gui_screen_widget::load_display_group(const s_runtime_scre
 static __forceinline long c_gui_screen_widget_find_display_group_index(c_gui_screen_widget *screen, long type, long name)
 {
     long result = -1;
-    if (type == 0)
+    if (type == c_gui_screen_widget::_display_group_type_default)
     {
         for (long i = 0; i < screen->m_definition.group_blocks.count; i++)
         {
@@ -864,7 +864,7 @@ static __forceinline long c_gui_screen_widget_find_display_group_index(c_gui_scr
             }
         }
     }
-    else if (type == 1)
+    else if (type == c_gui_screen_widget::_display_group_type_button_key)
     {
         for (long i = 0; i < screen->m_definition.button_key_blocks.count; i++)
         {
@@ -1105,7 +1105,7 @@ void c_start_menu_settings_camera::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
     unsigned int controller = get_any_responding_controller();
-    if (controller <= 3 && ((c_controller_interface *)&controller_globals().controller[controller])->in_use()) {
+    if (controller <= _controller3 && ((c_controller_interface *)&controller_globals().controller[controller])->in_use()) {
         long index = -1;
         c_gui_data *widget = get_data(_string_id_gui__sidebar_items, &index);
         if (widget != 0) {
@@ -1278,7 +1278,7 @@ void c_start_menu_settings_display::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
     unsigned int controller = get_any_responding_controller();
-    if (controller <= 3 && ((c_controller_interface *)&controller_globals().controller[controller])->in_use()) {
+    if (controller <= _controller3 && ((c_controller_interface *)&controller_globals().controller[controller])->in_use()) {
         long index = -1;
         c_gui_data *widget = get_data(_string_id_gui__sidebar_items, &index);
         if (widget != 0) {
@@ -1378,7 +1378,7 @@ extern "C" c_gui_widget *gui_screen_widget_find_list_item(c_gui_widget *widget)
         c_gui_data *data = (list)->get_data();
         if (data != 0)
         {
-            c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, 5);
+            c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item);
             if (item != 0)
             {
                 do

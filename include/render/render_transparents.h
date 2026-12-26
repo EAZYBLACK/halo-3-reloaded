@@ -9,6 +9,14 @@
 #include "render/render_objects.h"
 #include "render/render_texture_camera.h"
 
+enum e_transparent_sort_method
+{
+    _transparent_sort_method_bsp = 0,
+    _transparent_sort_method_point_qsort,
+    _transparent_sort_method_point_plane_qsort,
+    k_number_of_transparent_sort_method
+};
+
 // Functions defined in tu/graphicslibxbox/render_transparents.cpp that other units call.
 
 

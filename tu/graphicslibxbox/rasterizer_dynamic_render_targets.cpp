@@ -267,7 +267,7 @@ void c_dynamic_render_targets::allocate_global_temporary_buffers() {
     g_rasterizer_albedo_texture = rasterizer_dynamic_render_targets_allocate_albedo();
     g_rasterizer_accumulation_texture = g_rasterizer_albedo_texture;
     g_rasterizer_normal_texture = c_rasterizer_texture_ref::allocate(384, 384, 1, 0x1a200187, 0, false, _bitmap_type_2d, true,
-        (void *)(uintptr_t)(g_rasterizer_surface_groups[14].surfaces->resource->words[8] & ~4095));
+        (void *)(uintptr_t)(g_rasterizer_surface_groups[c_rasterizer::_surface_accum_HDR].surfaces->resource->words[8] & ~4095));
     D3DSURFACE_PARAMETERS parameters;
     parameters.Base = 0; parameters.ColorExpBias = 0; parameters.HierarchicalZBase = 0;
     long hr = c_rasterizer::get_device()->CreateDepthStencilSurface(
@@ -294,9 +294,9 @@ extern "C" void set_texture_proc_render_cortana()
             c_rasterizer::set_sampler_texture(0, texture_ref);
             c_rasterizer::set_sampler_address_mode(
                 0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-            if (g_rasterizer_sampler_filter_modes[0] != 1) {
-                g_rasterizer_sampler_filter_modes[0] = 1;
-                rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, 1, 1);
+            if (g_rasterizer_sampler_filter_modes[0] != c_rasterizer::_sampler_filter_point) {
+                g_rasterizer_sampler_filter_modes[0] = c_rasterizer::_sampler_filter_point;
+                rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, c_rasterizer::_sampler_filter_point, c_rasterizer::_sampler_filter_point);
             }
         }
     }

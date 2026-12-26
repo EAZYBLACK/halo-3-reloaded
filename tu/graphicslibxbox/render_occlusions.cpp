@@ -50,11 +50,11 @@ __declspec(align(8)) s_oriented_bounding_box c_occlusion_view::x_projection_boun
 // @address 0x18eb70 rasterizer_setup_targets_shadow_generate
 void rasterizer_setup_targets_shadow_generate(long clear_targets, long resolve_width, long resolve_height)
 {
-    c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)2);
-    c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
-    c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
-    c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)0);
-    c_rasterizer::set_render_target(3, (c_rasterizer::e_surface)0);
+    c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_shadow_1);
+    c_rasterizer::set_render_target(0, c_rasterizer::_surface_none);
+    c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
+    c_rasterizer::set_render_target(2, c_rasterizer::_surface_none);
+    c_rasterizer::set_render_target(3, c_rasterizer::_surface_none);
     g_render_method_submit_cache = k_default_render_method_submit_cache;
     D3DDevice_SetPixelShader(c_rasterizer::get_device(), 0);
     c_rasterizer::end_high_quality_blend();
@@ -155,7 +155,7 @@ void c_occlusion_view::render(const real_point3d *main_camera_position)
     c_view::begin(this);
     rasterizer_setup_targets_shadow_generate(1, c_rasterizer::render_globals.k_shadow_resolution, c_rasterizer::render_globals.k_shadow_resolution);
     render_occlusions();
-    c_rasterizer::resolve_surface((c_rasterizer::e_surface)2, 4, 0, 0, 0);
+    c_rasterizer::resolve_surface(c_rasterizer::_surface_shadow_1, 4, 0, 0, 0);
     c_view::end();
     c_rasterizer::clear_sampler_textures(0xffff);
     render_occlusions_pop_object_marker();

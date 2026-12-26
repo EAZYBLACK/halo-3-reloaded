@@ -205,7 +205,7 @@ void user_interface_update(float shell_seconds_elapsed)
         }
         g_window_manager.update(milliseconds);
         gui_error_manager_update(&g_gui_error_manager, milliseconds);
-        if (g_gui_pregame_setup_manager.get_pending_setup()->game_mode != -1 && game_in_progress() && tls_game_globals()->options.game_mode == 3)
+        if (g_gui_pregame_setup_manager.get_pending_setup()->game_mode != -1 && game_in_progress() && tls_game_globals()->options.game_mode == _game_mode_ui_shell)
         {
             gui_pregame_setup_manager_restore_game_setup_internal(&g_gui_pregame_setup_manager, g_gui_pregame_setup_manager.get_pending_setup());
             g_gui_pregame_setup_manager.get_pending_setup()->game_mode = -1;
@@ -224,14 +224,14 @@ void user_interface_update(float shell_seconds_elapsed)
         if (attract_mode_should_start())
             attract_mode_start();
         g_user_interface_globals.music_manager.update();
-        if (tls_game_globals()->options.game_mode == 3)
+        if (tls_game_globals()->options.game_mode == _game_mode_ui_shell)
         {
             __lwsync();
             _InterlockedExchange(&clock->last_fancy_render_time.value, milliseconds);
         }
         do
         {
-            if (tls_game_globals()->options.game_mode == 3)
+            if (tls_game_globals()->options.game_mode == _game_mode_ui_shell)
             {
                 if (player_count_changed)
                     user_interface_update_toast_position();
@@ -240,7 +240,7 @@ void user_interface_update(float shell_seconds_elapsed)
                 if (network_life_cycle_squad_session_get_ui_game_mode() != _gui_game_setup_mode_campaign)
                     break;
             }
-            else if (tls_game_globals()->options.game_mode != 1)
+            else if (tls_game_globals()->options.game_mode != _game_mode_campaign)
                 break;
             if (!clock->campaign_custom_music_warning_shown && bink_is_idle_and_drive_empty())
             {
@@ -328,18 +328,18 @@ void c_user_interface_main_menu_music::update()
   update_game_shell_music_state();
   int value = m_game_shell_music_state;
   if (!g_should_music_be_playing)
-    value = 0;
+    value = _music_state_stopped;
   bool flags_set = bink_globals.initialized && bink_globals.playing;
   if (flags_set)
-    value = 0;
+    value = _music_state_stopped;
   if (g_user_interface_globals.user_interface_shutdown_start_time != -1)
-    value = 0;
+    value = _music_state_stopped;
   bool locked = render_is_load_recently_complete();
   if (locked)
-    value = 0;
+    value = _music_state_stopped;
   c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__alpha_legal);
   if (screen != 0)
-    value = 0;
+    value = _music_state_stopped;
   m_next_music_state = value;
   change_state_update();
 }
@@ -420,7 +420,7 @@ void c_user_interface_main_menu_music::update_game_shell_music_state()
 
 bool get_alpha_is_locked_down(void)
 {
-    return g_user_interface_is_alpha != 0 && (g_network_configuration.alpha_ui_level == 0 || g_eula_accepted == 0);
+    return g_user_interface_is_alpha != 0 && (g_network_configuration.alpha_ui_level == _alpha_ui_level_locked || g_eula_accepted == 0);
 }
 
 
@@ -495,7 +495,7 @@ extern "C" bool attract_mode_should_start(void)
     bool game_active = false;
     if (game != 0 && game->game_in_progress && !game->initializing && game->map_active)
         game_active = true;
-    bool in_main_menu = game_active && game->options.game_mode == 3;
+    bool in_main_menu = game_active && game->options.game_mode == _game_mode_ui_shell;
     if (in_main_menu) {
         bool copy_idle = true;
         if (cache_files_copy_in_progress_internal(0))
@@ -549,7 +549,7 @@ static __forceinline bool user_interface_unit_cinematic_in_progress()
 
 static __forceinline long user_interface_unit_pick_index()
 {
-  if (tls_game_globals()->options.game_mode != 3) {
+  if (tls_game_globals()->options.game_mode != _game_mode_ui_shell) {
     if (user_interface_unit_cinematic_in_progress())
       return 2;
     if (tls_player_mapping_globals()->active_output_user_count > 1)
@@ -579,13 +579,13 @@ extern "C" void user_interface_get_projection_plane_distances(float *near_clip_p
 extern "C" bool get_alpha_is_external_beta(void)
 {
   long mode = g_network_configuration.alpha_ui_level;
-  return g_user_interface_is_alpha && (mode == 0 || mode == 3 || !g_eula_accepted);
+  return g_user_interface_is_alpha && (mode == _alpha_ui_level_locked || mode == _alpha_ui_level_external_beta || !g_eula_accepted);
 }
 
 bool get_alpha_is_internal_beta(void)
 {
   long mode = g_network_configuration.alpha_ui_level;
-  return g_user_interface_is_alpha && (mode == 0 || mode == 3 || mode == 2 || !g_eula_accepted);
+  return g_user_interface_is_alpha && (mode == _alpha_ui_level_locked || mode == _alpha_ui_level_external_beta || mode == _alpha_ui_level_internal_beta || !g_eula_accepted);
 }
 
 inline bool get_is_alpha_version() { return g_user_interface_is_alpha; }
@@ -668,7 +668,7 @@ void user_interface_initialize_for_new_map(void)
     int clock_value;
     g_message_globals.initialize_for_new_map();
     g_gui_error_manager.initialize_for_new_map();
-    if (tls_game_globals()->options.game_mode == 3) {
+    if (tls_game_globals()->options.game_mode == _game_mode_ui_shell) {
         g_gui_custom_bitmap_storage_manager.m_d3dx_scratch_buffer_length = 0xa00000;
         g_gui_custom_bitmap_storage_manager.m_d3dx_scratch_buffer = user_interface_malloc_tracked(0xa00000, 0, 0);
     }
@@ -687,7 +687,7 @@ void user_interface_initialize_for_new_map(void)
     user_interface_initialize_global_datasources();
     user_interface_detect_blue_disk();
     user_interface_update_toast_position();
-    if (tls_game_globals()->options.game_mode == 2)
+    if (tls_game_globals()->options.game_mode == _game_mode_multiplayer)
         network_banhammer_check_manifest_for_file_hash(cache_files_get_header()->signature);
     user_interface_networking_globals.start_game_when_ready = 0;
     content_catalogue_initialize_for_new_map();

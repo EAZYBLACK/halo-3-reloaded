@@ -65,11 +65,11 @@ bool game_team_is_enemy(e_game_team our_team, e_game_team other_team)
   bool result = true;
   int mode = tls_game_globals()->options.game_mode;
 
-  if (mode == 2) {
+  if (mode == _game_mode_multiplayer) {
     result = game_engine_team_is_enemy(our_team, other_team);
   } else if (our_team == other_team) {
     result = false;
-  } else if (our_team != -1 && other_team != -1 && mode == 1 &&
+  } else if (our_team != -1 && other_team != -1 && mode == _game_mode_campaign &&
       (unsigned int)our_team <= 15 && (unsigned int)other_team <= 15) {
     int bit = (int)our_team * 16 + (int)other_team;
     result = (tls_game_allegiance_globals()->friendly_bitvector[bit >> 5] & (1 << (bit & 31))) == 0;
@@ -81,12 +81,12 @@ bool game_team_is_ally(e_game_team our_team, e_game_team other_team)
 {
     bool result = false;
     long mode = tls_game_globals()->options.game_mode;
-    if (mode == 2) {
+    if (mode == _game_mode_multiplayer) {
         result = !game_engine_team_is_enemy(our_team, other_team);
     } else if (our_team == -1 || other_team == -1) {
         result = false;
     } else {
-        if (mode == 1) {
+        if (mode == _game_mode_campaign) {
             if ((unsigned long)our_team <= 15 && (unsigned long)other_team <= 15) {
                 long bit = (long)our_team * 16 + (long)other_team;
                 result = (tls_game_allegiance_globals()->ally_bitvector[bit >> 5] & (mode << (bit & 31))) != 0;
@@ -133,10 +133,10 @@ extern "C" long game_get_player_team(long player_index)
         player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), player_index);
         if (player) {
             long mode = tls_game_globals()->options.game_mode;
-            if (mode == 1) {
+            if (mode == _game_mode_campaign) {
                 if (player->unit_index != -1)
                     result = ((unit_datum *)object_get_and_verify_type(player->unit_index, _object_mask_unit))->unit.team_index;
-            } else if (mode == 2) {
+            } else if (mode == _game_mode_multiplayer) {
                 result = player->configuration.host.team_index;
             }
         }
@@ -148,7 +148,7 @@ bool game_team_is_traitor(e_game_team our_team, e_game_team other_team)
 {
   bool result = false;
   if (our_team != -1 && other_team != -1 && our_team != other_team &&
-      tls_game_globals()->options.game_mode == 1 && (unsigned int)our_team <= 15 && (unsigned int)other_team <= 15) {
+      tls_game_globals()->options.game_mode == _game_mode_campaign && (unsigned int)our_team <= 15 && (unsigned int)other_team <= 15) {
     result = bit_vector_test(tls_game_allegiance_globals()->ally_bitvector, our_team * 16 + other_team) &&
       !bit_vector_test(tls_game_allegiance_globals()->friendly_bitvector, our_team * 16 + other_team);
   }

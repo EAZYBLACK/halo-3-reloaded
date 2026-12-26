@@ -121,7 +121,7 @@ float ai_dialogue_queue_unit_vocalization_weight(long unit_index, short vocaliza
         long now = dialogue_queue_time_get();
         long end_time = (long)((float)now + 0.5f);
         short extra_ticks = (short)(long)((float)tls_game_time_globals()->tick_rate + 0.5f);
-        if (dialogue->current.priority > 0 && now + dialogue->sound_timer > end_time) {
+        if (dialogue->current.priority > _dialogue_priority_none && now + dialogue->sound_timer > end_time) {
             weight = 0.5f;
         } else {
             while (record_index != -1) {
@@ -151,7 +151,7 @@ extern "C" void queued_vocalization_push_back(s_vocalization_record *queued, s_v
         s_dialogue_vocalization *vocalization = (s_dialogue_vocalization *)tag_block_get_element_with_size(
             &dialogue_definitions->vocalizations, record->vocalization_index, sizeof(s_dialogue_vocalization));
 
-        if (queued->started && queued->speaker_unit_index == record->speaker_unit_index && record->priority < 11)
+        if (queued->started && queued->speaker_unit_index == record->speaker_unit_index && record->priority < _dialogue_priority_react)
         {
             push_back = true;
         }
@@ -227,7 +227,7 @@ static __forceinline long dialogue_queue_seconds_to_ticks_round(float seconds)
 static __forceinline bool dialogue_queue_retry(long index)
 {
     bool result = false;
-    if (vocalization_record_get(index)->ai_packet.information_data.information_type != 0)
+    if (vocalization_record_get(index)->ai_packet.information_data.information_type != _ai_information_none)
         result = true;
     return result;
 }
@@ -257,7 +257,7 @@ extern "C" bool dialogue_still_desirable(ai_dialogue_definitions *dialogue_globa
             else if (record->required_dialogue_state &&
                 (a->clump_index == -1 || dialogue_queue_clump_get(a->clump_index)->dialogue_state != record->required_dialogue_state))
                 result = false;
-            else if (record->ai_packet.dialogue_index >= 0 && record->ai_packet.dialogue_index < 112 && record->ai_packet.listener_object_index != -1)
+            else if (record->ai_packet.dialogue_index >= 0 && record->ai_packet.dialogue_index < k_dialogue_type_count && record->ai_packet.listener_object_index != -1)
             {
                 switch (record->ai_packet.dialogue_index)
                 {
@@ -369,7 +369,7 @@ void ai_dialogue_queue_vocalization_interrupted(long unit_index, long record_ind
     unsigned char retry = record->notified;
     if (retry == 0)
     {
-        if (record->ai_packet.information_data.information_type != 0)
+        if (record->ai_packet.information_data.information_type != _ai_information_none)
             retry = 1;
         if (retry != 0 && tls_actor_globals()->ai_initialized_for_map)
             ai_dialogue_notify(record->speaker_unit_index, -1, -1, &record->ai_packet);
@@ -502,7 +502,7 @@ static __forceinline bool ai_dialogue_queue_add_record(short team, long index)
 static __forceinline short ai_dialogue_queue_team_get(short team)
 {
     short result;
-    if (team == 1 || game_team_is_ally((e_game_team)team, _campaign_team_player))
+    if (team == _campaign_team_player || game_team_is_ally((e_game_team)team, _campaign_team_player))
         result = 0;
     else
         result = 1;

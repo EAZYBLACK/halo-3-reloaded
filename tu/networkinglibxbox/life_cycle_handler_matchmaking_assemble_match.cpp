@@ -121,7 +121,7 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::get_gather_party_pro
     {
         long seconds = network_time_since(m_gather_start_time) / 1000;
         const c_network_session_parameters *parameters = group->get_session_parameters();
-        long preference = 0;
+        long preference = _matchmaking_search_preference_none;
         if (parameters->m_parameters.matchmaking_search_preference.get_allowed())
             preference = *parameters->m_parameters.matchmaking_search_preference.get();
         network_matchmaking_build_gather_party_properties(&composition.session_properties, seconds, preference, gather_party_properties_out);
@@ -198,7 +198,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::enter(c_life_cycle_s
         current_join_mode != _network_join_queue_joins_to_group)
         network_join_flush_join_queue();
     g_network_join_data.join_queue_mode = _network_join_process_queued_group_joins;
-    network_group_session_set_disable_host_election(3);
+    network_group_session_set_disable_host_election(_network_session_closed_matchmaking);
     return;
 }
 
@@ -312,7 +312,7 @@ static __forceinline bool assemble_match_parameters_updated(c_network_session_pa
 static __forceinline void assemble_match_set_join_mode(long mode)
 {
     s_networking_join_data *join = &g_network_join_data;
-    if (join->join_queue_mode != mode && !(mode == 3 && join->join_queue_mode == _network_join_queue_joins_to_group))
+    if (join->join_queue_mode != mode && !(mode == _network_join_process_queued_group_joins && join->join_queue_mode == _network_join_queue_joins_to_group))
         network_join_flush_join_queue();
     join->join_queue_mode = (e_network_join_queue_mode)mode;
 }
@@ -451,7 +451,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
                 if (!(m_flag_bits.test(_matchmaking_assemble_match_ready_to_start_bit)))
                 {
                     if (!ready_to_start())
-                        assemble_match_set_join_mode(3);
+                        assemble_match_set_join_mode(_network_join_process_queued_group_joins);
                     else
                     {
                         m_ready_to_start_time = network_time_get();
@@ -466,7 +466,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
                     {
                         if (!(m_flag_bits.test(_matchmaking_assemble_match_ready_to_lockdown_bit)) && ready_to_lockdown())
                         {
-                            assemble_match_set_join_mode(4);
+                            assemble_match_set_join_mode(_network_join_queue_closed_while_in_match);
 #if !defined(_XBOX) || defined(__clang__)
                             if (!pick_games())
                             {
@@ -643,7 +643,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::get_progress(s_life_
             const e_matchmaking_search_preference *search_preference = squad_parameters->m_parameters.matchmaking_search_preference.get();
             const s_replicated_life_cycle_matchmaking_progress_search_criteria *search_criteria =
                 squad_parameters->m_parameters.matchmaking_progress_search_criteria.get();
-            progress_out->type = 2;
+            progress_out->type = _life_cycle_matchmaking_progress_assembling_match;
             progress_out->assemble = progress->assembling;
             progress_out->replicated_search_criteria = *search_criteria;
             progress_out->search_preference = *search_preference;

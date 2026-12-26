@@ -12,6 +12,18 @@
 #include <stddef.h>
 #include <new>
 
+// values of s_crate_rigid_body_definition::motion_type
+enum e_rigid_body_motion_type
+{
+    _rigid_body_motion_type_sphere = 0,
+    _rigid_body_motion_type_stabilized_sphere,
+    _rigid_body_motion_type_box,
+    _rigid_body_motion_type_stabilized_box,
+    _rigid_body_motion_type_keyframed,
+    _rigid_body_motion_fixed,
+    k_rigid_body_motion_type_count
+};
+
 enum e_rigid_body_size
 {
     _rigid_body_size_default = 0,

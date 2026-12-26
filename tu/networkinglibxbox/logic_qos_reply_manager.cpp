@@ -237,8 +237,8 @@ static __forceinline void logic_qos_reply_manager_status_initialize(s_network_sq
     long compatible_version = k_network_compatible_version;
     status->header.compatible_version = compatible_version;
     status->header.network_protocol_version = 7;
-    status->header.executable_type = 5;
-    status->header.network_platform = 0;
+    status->header.executable_type = _network_executable_type_release;
+    status->header.network_platform = _transport_platform_xenon;
     status->header.executable_version = 12070;
     status->session_mode = _network_session_qos_status_data_none;
 }

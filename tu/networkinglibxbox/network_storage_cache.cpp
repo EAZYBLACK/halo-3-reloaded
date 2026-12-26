@@ -155,7 +155,7 @@ extern "C" void network_storage_cache_update(c_network_storage_cache *cache)
   char *out=index->entries;
   *count=0;
   for(unsigned int i=0;i<128;i++) {
-   if(cache->m_storage.entries[i].state==1 || cache->m_storage.entries[i].state==3) {
+   if(cache->m_storage.entries[i].state==s_network_storage_cache_entry::_state_ready || cache->m_storage.entries[i].state==s_network_storage_cache_entry::_state_writing) {
     (*count)++;
     memcpy(out,&cache->m_storage.entries[i].cache_key,
         sizeof(cache->m_storage.entries[i].cache_key) + sizeof(cache->m_storage.entries[i].hash)
@@ -171,21 +171,21 @@ extern "C" void network_storage_cache_update(c_network_storage_cache *cache)
  }
  for(unsigned int i=0;i<128;i++) {
   s_network_storage_cache_entry *entry=&cache->m_storage.entries[i];
-  if(entry->state==2 && network_storage_cache_synchronized_get(&entry->io_done)) {
+  if(entry->state==s_network_storage_cache_entry::_state_reading && network_storage_cache_synchronized_get(&entry->io_done)) {
    if(network_storage_cache_synchronized_get(&entry->io_success)) {
     bool ok=security_validate_hash(entry->read_buffer,entry->file_size,true,&entry->hash,0);
     entry->read_buffer=0;
     entry->state=ok!=0;
    } else {
-    entry->state=0;
+    entry->state=s_network_storage_cache_entry::_state_invalid;
     entry->read_buffer=0;
    }
    entry->task_id=-1;
-  } else if(entry->state==3 && network_storage_cache_synchronized_get(&entry->io_done)) {
+  } else if(entry->state==s_network_storage_cache_entry::_state_writing && network_storage_cache_synchronized_get(&entry->io_done)) {
    entry->task_id=-1;
    entry->state=network_storage_cache_synchronized_get(&entry->io_success)!=0;
-  } else if(entry->state==4 && network_storage_cache_synchronized_get(&entry->io_done)) {
-   entry->state=0;
+  } else if(entry->state==s_network_storage_cache_entry::_state_deleting && network_storage_cache_synchronized_get(&entry->io_done)) {
+   entry->state=s_network_storage_cache_entry::_state_invalid;
    entry->task_id=-1;
   }
  }
@@ -203,7 +203,7 @@ bool c_network_storage_cache::add_buffer(
    result=true;
   } else {
    for(unsigned int i=0;i<128;i++) {
-    if(m_storage.entries[i].state==0) {
+    if(m_storage.entries[i].state==s_network_storage_cache_entry::_state_invalid) {
      index=i;
      break;
     }
@@ -224,7 +224,7 @@ bool c_network_storage_cache::add_buffer(
    m_next_token++;
    m_storage.entries[index].task_id=async_write_buffer_to_file(path, buffer, buffer_size, _async_category_background_copy, _async_priority_blocking_generic,
        (void *)5, &m_storage.entries[index].io_success, &m_storage.entries[index].io_done);
-   m_storage.entries[index].state=3;
+   m_storage.entries[index].state=s_network_storage_cache_entry::_state_writing;
    if(m_storage.entries[index].task_id!=-1) {
     if(task_token) *task_token=m_storage.entries[index].memory_token;
     result=true;
@@ -267,7 +267,7 @@ bool c_network_storage_cache::begin_get_buffer(const s_network_storage_cache_key
             {
                 m_storage.entries[index].read_buffer = buffer;
                 result = true;
-                m_storage.entries[index].state = 2;
+                m_storage.entries[index].state = s_network_storage_cache_entry::_state_reading;
                 GetSystemTimeAsFileTime(&m_storage.entries[index].file_time);
             }
         }
@@ -346,7 +346,7 @@ bool c_network_storage_cache::remove(const s_network_storage_cache_key *cache_ke
             m_storage.entries[index].task_id = network_storage_cache_async_delete_file(path, false, _async_priority_important_non_blocking,
         &m_storage.entries[index].io_success, &m_storage.entries[index].io_done);
             if (m_storage.entries[index].task_id != -1)
-                m_storage.entries[index].state = 4;
+                m_storage.entries[index].state = s_network_storage_cache_entry::_state_deleting;
             result = true;
             m_storage.m_dirty = result;
         }
@@ -358,7 +358,7 @@ long c_network_storage_cache::contains_internal(const s_network_storage_cache_ke
  long result=-1;
  c_static_string<80> key_string(cache_key->value);
  for(unsigned int i=0;i<128;i++) {
-  if(m_storage.entries[i].state==1 && key_string.is_equal(m_storage.entries[i].cache_key.value)) {
+  if(m_storage.entries[i].state==s_network_storage_cache_entry::_state_ready && key_string.is_equal(m_storage.entries[i].cache_key.value)) {
    if(!hash || memcmp(&m_storage.entries[i].hash,hash,sizeof(*hash))==0) result=i;
   }
  }
@@ -371,12 +371,12 @@ void c_network_storage_cache::cancel_io_internal(long task_index)
     {
         internal_async_yield_until_done(&m_storage.entries[task_index].io_done, simple_yield_function, true, false, 0, 0);
         m_storage.entries[task_index].task_id = -1;
-        if (m_storage.entries[task_index].state == 2)
+        if (m_storage.entries[task_index].state == s_network_storage_cache_entry::_state_reading)
         {
             m_storage.entries[task_index].read_buffer = NULL;
         }
     }
-    m_storage.entries[task_index].state = 0;
+    m_storage.entries[task_index].state = s_network_storage_cache_entry::_state_invalid;
 }
 
 // @address 0x41c4f8 ?append_print@c_static_string41@@QAAPBDPBDZZ
@@ -438,7 +438,7 @@ bool c_network_storage_cache::resize_cache(long new_file_size)
             result = ::file_delete(&file);
             if (!result)
                 break;
-            m_storage.entries[oldest_index].state = 0;
+            m_storage.entries[oldest_index].state = s_network_storage_cache_entry::_state_invalid;
         }
     } while (total_size > m_max_cache_size);
     return result;
@@ -493,7 +493,7 @@ bool c_network_storage_cache::read_cache_entries()
                     result = true;
                     for (long i = 0; i < count; i++)
                     {
-                        m_storage.entries[i].state = 0;
+                        m_storage.entries[i].state = s_network_storage_cache_entry::_state_invalid;
                         if (!file_read(&file, 148, true, &m_storage.entries[i].cache_key))
                         {
                             result = false;
@@ -506,7 +506,7 @@ bool c_network_storage_cache::read_cache_entries()
                             result = false;
                             break;
                         }
-                        m_storage.entries[i].state = 1;
+                        m_storage.entries[i].state = s_network_storage_cache_entry::_state_ready;
                     }
                 }
             }
@@ -564,7 +564,7 @@ bool c_network_storage_cache::initialize(long max_cache_size)
     c_network_storage_cache_add_buffer_scope_lock lock;
     for (long i = 0; i < 128; i++) {
         m_storage.entries[i].task_id = -1;
-        m_storage.entries[i].state = 0;
+        m_storage.entries[i].state = s_network_storage_cache_entry::_state_invalid;
     }
     bool result = g_utility_drive_mounted;
     m_max_cache_size = 0x3200000;

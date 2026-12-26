@@ -696,10 +696,10 @@ extern "C" void rasterizer_device_set_sampler_filter_modes(D3DDevice *device, lo
         device->SetSamplerState(sampler, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
         device->SetSamplerState(sampler, D3DSAMP_MIPFILTER, D3DTEXF_POINT);
         break;
-    case 3:
-    case 4:
-    case 5:
-    case 6:
+    case c_rasterizer::_sampler_filter_anisotropic_1:
+    case c_rasterizer::_sampler_filter_anisotropic_2:
+    case c_rasterizer::_sampler_filter_anisotropic_3:
+    case c_rasterizer::_sampler_filter_anisotropic_4:
         device->SetSamplerState(sampler, D3DSAMP_MINFILTER, D3DTEXF_ANISOTROPIC);
         device->SetSamplerState(sampler, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
         device->SetSamplerState(sampler, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
@@ -710,7 +710,7 @@ extern "C" void rasterizer_device_set_sampler_filter_modes(D3DDevice *device, lo
         device->SetSamplerState(sampler, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
         device->SetSamplerState(sampler, D3DSAMP_MIPFILTER, D3DTEXF_POINT);
         break;
-    case 7:
+    case c_rasterizer::_sampler_filter_lightprobe_texture_array:
         device->SetSamplerState(sampler, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
         device->SetSamplerState(sampler, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
         device->SetSamplerState(sampler, D3DSAMP_MIPFILTER, D3DTEXF_POINT);
@@ -727,7 +727,7 @@ void c_rasterizer::set_sampler_filter_mode(long sampler, e_sampler_filter_mode f
   if (g_rasterizer_sampler_filter_modes[sampler] != filter_mode) {
     if (sampler >= 0 && (unsigned long)sampler < 26)
       g_rasterizer_sampler_filter_modes[sampler] = filter_mode;
-    if ((unsigned long)filter_mode <= 7)
+    if ((unsigned long)filter_mode <= _sampler_filter_lightprobe_texture_array)
       rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), sampler, filter_mode, filter_mode);
   }
 }
@@ -765,8 +765,8 @@ static __forceinline void rasterizer_states_set_z_buffer_off()
     union { float as_float; unsigned long as_dword; } depth_bias = { g_zero };
     if (g_rasterizer_use_floating_point_z_buffer)
         scale = -1.0f;
-    if (g_rasterizer_current_z_buffer_mode != 2 || g_rasterizer_use_floating_point_z_buffer != g_rasterizer_current_z_buffer_floating_point) {
-        g_rasterizer_current_z_buffer_mode = 2;
+    if (g_rasterizer_current_z_buffer_mode != c_rasterizer::_z_buffer_mode_off || g_rasterizer_use_floating_point_z_buffer != g_rasterizer_current_z_buffer_floating_point) {
+        g_rasterizer_current_z_buffer_mode = c_rasterizer::_z_buffer_mode_off;
         g_rasterizer_current_z_buffer_floating_point = g_rasterizer_use_floating_point_z_buffer;
         D3DDevice_SetRenderState_ZEnable(c_rasterizer::get_device(), 0);
         slope_scale_bias.as_float *= scale;

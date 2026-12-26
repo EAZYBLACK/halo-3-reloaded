@@ -66,6 +66,15 @@ struct s_voice_controller_state {
     unsigned short muted_players;
 };
 struct s_voice_player_speaker_state { IXAudioVoice *voice; bool enabled; };
+// values of s_voice_interface_globals::repeater_use
+enum e_voice_repeater_usage
+{
+    _voice_repeater_usage_none = 0,
+    _voice_repeater_usage_preferred,
+    _voice_repeater_usage_forced,
+    k_voice_repeater_usage_count
+};
+
 struct s_voice_interface_globals
 {
     long repeater_peer_index;

@@ -34,18 +34,55 @@ enum e_vertex_type
 enum e_transfer_vector_vertex_types
 {
     _transfer_vertex_none = 0,
+    _transfer_prt_ambient_only,
+    _transfer_prt_linear,
+    _transfer_prt_quadratic,
+    k_number_of_transfer_vertex_types
 };
 
 enum e_rasterizer_vertex_format
 {
-    _rasterizer_vertex_format_short_vector4d_normalized = 10,
-    _rasterizer_vertex_format_word_vector2d_normalized = 11,
-    _rasterizer_vertex_format_word_vector4d_normalized = 12,
-    _rasterizer_vertex_format_10_11_11 = 13,
-    _rasterizer_vertex_format_10_11_11_normalized = 14,
-    _rasterizer_vertex_format_real16_vector2d = 15,
-    _rasterizer_vertex_format_real16_vector4d = 16,
-    _rasterizer_vertex_format_10_10_10_normalized = 17
+    _rasterizer_vertex_format_real = 0,
+    _rasterizer_vertex_format_real_vector2d,
+    _rasterizer_vertex_format_real_vector3d,
+    _rasterizer_vertex_format_real_vector4d,
+    _rasterizer_vertex_format_byte_vector4d,
+    _rasterizer_vertex_format_byte_vector4d_normalized,
+    _rasterizer_vertex_format_byte_argb_color,
+    _rasterizer_vertex_format_short_vector2d,
+    _rasterizer_vertex_format_short_vector4d,
+    _rasterizer_vertex_format_short_vector2d_normalized,
+    _rasterizer_vertex_format_short_vector4d_normalized,
+    _rasterizer_vertex_format_word_vector2d_normalized,
+    _rasterizer_vertex_format_word_vector4d_normalized,
+    _rasterizer_vertex_format_10_11_11,
+    _rasterizer_vertex_format_10_11_11_normalized,
+    _rasterizer_vertex_format_real16_vector2d,
+    _rasterizer_vertex_format_real16_vector4d,
+    _rasterizer_vertex_format_10_10_10_normalized,
+    k_number_of_rasterizer_vertex_formats
+};
+
+// values of rasterizer_vertex_register_mapping::attribute
+enum e_rasterizer_vertex_attribute
+{
+    _rasterizer_vertex_attribute_skip_bytes = -2,
+    _rasterizer_vertex_attribute_terminator,
+    _rasterizer_vertex_attribute_position,
+    _rasterizer_vertex_attribute_node_indices,
+    _rasterizer_vertex_attribute_node_weights,
+    _rasterizer_vertex_attribute_texcoord,
+    _rasterizer_vertex_attribute_normal,
+    _rasterizer_vertex_attribute_binormal,
+    _rasterizer_vertex_attribute_tangent,
+    _rasterizer_vertex_attribute_secondary_texcoord,
+    _rasterizer_vertex_attribute_color,
+    _rasterizer_vertex_attribute_vert_color,
+    _rasterizer_vertex_attribute_billboard_offset,
+    _rasterizer_vertex_attribute_billboard_axis,
+    _rasterizer_vertex_attribute_pca_cluster_id,
+    _rasterizer_vertex_attribute_pca_weights,
+    NUMBER_OF_RASTERIZER_VERTEX_ATTRIBUTES
 };
 
 // One vertex attribute of a declaration. An attribute of -1 ends the declaration; -2 is padding whose

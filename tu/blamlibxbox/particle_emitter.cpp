@@ -505,7 +505,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *particle_st
         particle->m_position.z = interpolated_point.z + particle->m_position.z;
         matrix3x3_transform_vector(&emitter->m_matrix.rotation, &particle->m_velocity, &particle->m_velocity);
 
-        if (emitter_def->get_emission_shape() == 8)
+        if (emitter_def->get_emission_shape() == c_particle_emitter_definition::_emission_shape_debris)
         {
             collision_result collision;
             real_point3d collision_point;

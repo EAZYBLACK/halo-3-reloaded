@@ -396,29 +396,29 @@ void c_matchmaking_seeker::build_online_query_from_query(const s_matchmaking_ses
     ++online_query_out->context_count;
     online_query_out->property_count = 0;
     online_query_out->properties[online_query_out->property_count].id = _online_property_id_hopper_identifier;
-    online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(30);
+    online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_hopper_identifier);
     online_query_out->properties[online_query_out->property_count].value_as_long = hopper_identifier;
     ++online_query_out->property_count;
     online_query_out->properties[online_query_out->property_count].id = _online_property_id_min_skill_level;
-    online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(58);
+    online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_min_skill_level);
     online_query_out->properties[online_query_out->property_count].value_as_long = query->min_skill_level;
     ++online_query_out->property_count;
     online_query_out->properties[online_query_out->property_count].id = _online_property_id_max_skill_level;
-    online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(59);
+    online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_max_skill_level);
     online_query_out->properties[online_query_out->property_count].value_as_long = query->max_skill_level;
     ++online_query_out->property_count;
     online_query_out->properties[online_query_out->property_count].id = _online_property_id_mixed_skill_restricted;
-    online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(40);
+    online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_mixed_skill_restricted);
     online_query_out->properties[online_query_out->property_count].value_as_long = query->mixed_skill_party != 0;
     ++online_query_out->property_count;
     online_query_out->properties[online_query_out->property_count].id = _online_property_id_nat_type;
-    online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(50);
+    online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_nat_type);
     online_query_out->properties[online_query_out->property_count].value_as_long = query->nat_type;
     ++online_query_out->property_count;
     if (query->party_size > 8)
     {
         online_query_out->properties[online_query_out->property_count].id = _online_property_id_joinable_party_size_9;
-        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(49);
+        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_joinable_party_size_9);
     }
     else
     {
@@ -431,61 +431,61 @@ void c_matchmaking_seeker::build_online_query_from_query(const s_matchmaking_ses
     if (!(bool)(_rotl(query->query_flags.m_storage, 32 - _matchmaking_session_search_query_session_of_quitters_excluded) & 1))
     {
         online_query_out->properties[online_query_out->property_count].id = _online_property_id_session_of_quitters;
-        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(36);
+        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_session_of_quitters);
         online_query_out->properties[online_query_out->property_count].value_as_long = query->session_of_quitters != 0;
         ++online_query_out->property_count;
     }
     if (!(bool)(_rotl(query->query_flags.m_storage, 32 - _matchmaking_session_search_query_language_excluded) & 1))
     {
         online_query_out->properties[online_query_out->property_count].id = _online_property_id_language_override;
-        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(37);
+        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_language_override);
         online_query_out->properties[online_query_out->property_count].value_as_long = query->language;
         ++online_query_out->property_count;
     }
     if (!(bool)(_rotl(query->query_flags.m_storage, 32 - _matchmaking_session_search_query_gamer_zone_excluded) & 1))
     {
         online_query_out->properties[online_query_out->property_count].id = _online_property_id_gamerzone_override;
-        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(38);
+        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_gamerzone_override);
         online_query_out->properties[online_query_out->property_count].value_as_long = query->gamer_zone;
         ++online_query_out->property_count;
     }
     if (!(bool)(_rotl(query->query_flags.m_storage, 32 - _matchmaking_session_search_query_gamer_region_excluded) & 1))
     {
         online_query_out->properties[online_query_out->property_count].id = _online_property_id_country_code_override;
-        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(39);
+        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_country_code_override);
         online_query_out->properties[online_query_out->property_count].value_as_long = query->gamer_region;
         ++online_query_out->property_count;
     }
     if (!(bool)(query->query_flags.m_storage & FLAG(_matchmaking_session_search_query_average_skill_excluded)))
     {
         online_query_out->properties[online_query_out->property_count].id = _online_property_id_min_average_skill_level;
-        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(52);
+        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_min_average_skill_level);
         online_query_out->properties[online_query_out->property_count].value_as_long = query->min_average_skill_level;
         ++online_query_out->property_count;
         online_query_out->properties[online_query_out->property_count].id = _online_property_id_max_average_skill_level;
-        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(53);
+        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_max_average_skill_level);
         online_query_out->properties[online_query_out->property_count].value_as_long = query->max_average_skill_level;
         ++online_query_out->property_count;
     }
     if (!(bool)(_rotl(query->query_flags.m_storage, 32 - _matchmaking_session_search_query_average_experience_excluded) & 1))
     {
         online_query_out->properties[online_query_out->property_count].id = _online_property_id_min_average_experience_rating;
-        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(54);
+        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_min_average_experience_rating);
         online_query_out->properties[online_query_out->property_count].value_as_long = query->min_average_experience_rating;
         ++online_query_out->property_count;
         online_query_out->properties[online_query_out->property_count].id = _online_property_id_max_average_experience_rating;
-        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(55);
+        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_max_average_experience_rating);
         online_query_out->properties[online_query_out->property_count].value_as_long = query->max_average_experience_rating;
         ++online_query_out->property_count;
     }
     if (!(bool)(_rotl(query->query_flags.m_storage, 32 - _matchmaking_session_search_query_average_mu_excluded) & 1))
     {
         online_query_out->properties[online_query_out->property_count].id = _online_property_id_min_average_mu;
-        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(56);
+        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_min_average_mu);
         online_query_out->properties[online_query_out->property_count].value_as_real = query->average_mu_min;
         ++online_query_out->property_count;
         online_query_out->properties[online_query_out->property_count].id = _online_property_id_max_average_mu;
-        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(57);
+        online_query_out->properties[online_query_out->property_count].type = logic_matchmaking_seeker_get_property_data_type(_online_property_id_max_average_mu);
         online_query_out->properties[online_query_out->property_count].value_as_real = query->average_mu_max;
         ++online_query_out->property_count;
     }

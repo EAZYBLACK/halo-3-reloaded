@@ -51,6 +51,20 @@ static __forceinline void pathfinding_object_initialize(c_pathfinding_object *pa
 }
 
 
+enum
+{
+    _pathfinding_object_type_none = -1,
+    _pathfinding_object_type_environment,
+    _pathfinding_object_type_scenery,
+    _pathfinding_object_type_machine,
+    _pathfinding_object_type_crate,
+    _pathfinding_object_type_giant,
+    _pathfinding_object_type_poop,
+    _pathfinding_object_type_volume,
+    _pathfinding_object_type_polygon,
+    k_pathfinding_object_type_count
+};
+
 long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *pathfinding_objects, long, bool)
 {
     short total = 0;
@@ -63,7 +77,7 @@ long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *p
             if (total >= 4000) {
                 break;
             }
-            pathfinding_object_initialize(&pathfinding_objects[total], 2, per_type, 0);
+            pathfinding_object_initialize(&pathfinding_objects[total], _pathfinding_object_type_machine, per_type, 0);
             total = (short)(total + 1);
             per_type = (short)(per_type + 1);
         } while (per_type < scenario->machines.count);
@@ -92,7 +106,7 @@ long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *p
             if (total >= 4000) {
                 break;
             }
-            pathfinding_object_initialize(&pathfinding_objects[total], 3, per_type, 0);
+            pathfinding_object_initialize(&pathfinding_objects[total], _pathfinding_object_type_crate, per_type, 0);
             total = (short)(total + 1);
             per_type = (short)(per_type + 1);
         } while (per_type < scenario->crates.count);
@@ -125,7 +139,7 @@ long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *p
             if (total >= 4000) {
                 break;
             }
-            pathfinding_object_initialize(&pathfinding_objects[total], 4, per_type, 0);
+            pathfinding_object_initialize(&pathfinding_objects[total], _pathfinding_object_type_giant, per_type, 0);
             total = (short)(total + 1);
             per_type = (short)(per_type + 1);
         } while (per_type < scenario->giants.count);
@@ -170,7 +184,7 @@ static __forceinline s_scenario_object_datum *sector_environment_objects_find_sc
 {
     s_scenario_object_datum *result = 0;
     long source = identifier->m_source;
-    if (source == 1 || source == 0) {
+    if (source == _object_source_editor || source == _object_source_structure_object) {
         if (object_type_definitions[identifier->m_type]->placement_tag_block_offset != -1) {
             long datum_size = 0;
             s_tag_block *datums = sector_environment_objects_identifier_scenario_datums(identifier->m_type, &datum_size);

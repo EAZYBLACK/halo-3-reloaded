@@ -92,7 +92,7 @@ struct s_tag_resource_paging_async_header
 struct s_tag_resource_async_io_marker : c_asynchronous_io_marker
 {
     long get_io_status() const { long result = ((const c_interlocked_long *)&io_status)->peek(); __lwsync(); return result; }
-    bool request_completed() const { return get_io_status() == 2 && (unsigned long)internal[0] != 259; }
+    bool request_completed() const { return get_io_status() == _asynchronous_io_in_progress && (unsigned long)internal[0] != 259; }
 };
 struct s_tag_resource_cache_file_async_read_datum : s_tag_resource_paging_async_header, s_tag_resource_async_io_marker
 {
@@ -215,7 +215,7 @@ extern "C" void io_result_update_from_page(c_io_result *out_result, c_tag_resour
   s_tag_resource_page_datum *p = resource_page.m_resource_datum;
   bool b1 = (p->m_flags & FLAG(_tag_resource_page_failed_checksum_bit)) != 0 || (p->m_flags & FLAG(_tag_resource_page_failed_to_read_bit)) != 0;
   if (b1) {
-   bool b2 = p->m_reservation >= 3;
+   bool b2 = p->m_reservation >= _tag_resource_page_necessary;
    if (b2) {
     out_result->set_fail_boat();
     if ((p->m_flags & FLAG(_tag_resource_page_failed_to_read_bit)) != 0) {
@@ -312,7 +312,7 @@ extern "C" void tag_resource_page_table_advance_to_next_unread_allocated_pending
                 s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(cursor->m_resource_page_data, cursor->m_pending_state.get_index());
                 if (cursor->m_prefetching_can_run || !page_should_actually_prefetch(page))
                 {
-                    if (page->m_state < 2)
+                    if (page->m_state < _tag_resource_page_state_read_in_progress)
                     {
                         if (page->m_reservation == _tag_resource_page_pending || page_should_actually_prefetch(page))
                             break;
@@ -354,7 +354,7 @@ static __forceinline bool page_is_potentially_active(const s_tag_resource_page_d
 }
 static __forceinline bool page_is_necessary(const s_tag_resource_page_datum *page)
 {
-    return page->m_reservation >= 3;
+    return page->m_reservation >= _tag_resource_page_necessary;
 }
 static __forceinline bool page_is_always_locked(const s_tag_resource_page_datum *page)
 {
@@ -462,11 +462,11 @@ extern "C" void tag_resource_page_table_flush_page_data_no_notification(c_tag_re
     }
     long old_state = ((s_tag_resource_page_datum *)table->m_resource_page_data->data)[index].m_state;
     ((s_tag_resource_page_datum *)table->m_resource_page_data->data)[index].m_state = _tag_resource_page_state_unready;
-    if (old_state > 0)
+    if (old_state > _tag_resource_page_state_unready)
     {
-        if (old_state >= 4)
+        if (old_state >= _tag_resource_page_state_pinned)
             table->m_pinned_pages_flags.set(index, false);
-        if (old_state >= 3)
+        if (old_state >= _tag_resource_page_state_valid)
             table->m_ready_pages_flags.set(index, false);
     }
 }
@@ -1279,7 +1279,7 @@ bool c_eslib_cache_file_decompressor::begin(c_basic_buffer<void> output_buffer)
 #if !defined(_XBOX) || defined(__clang__)
     // begin_decompression keeps the decompressor even if this fails.
     // A zero result would make finish wait for a fiber that cannot run.
-    compression_result = 0;
+    compression_result = _inflate_status_more_input_or_room;
     inflate->mSSD.mStatus = 0;
     if (!inflate->mSSD.init(BInflate::inflate_main_func, inflate, 0, 0x8000, 0x20000, 0))
     {
@@ -1298,7 +1298,7 @@ bool c_eslib_cache_file_decompressor::decompress_buffer(c_basic_buffer<void> inp
     char *decompressed_start = (char *)m_buffer_left.m_address;
     c_basic_buffer<void> input_left = input_buffer;
     int &result = compression_result;
-    if (result == 0 && input_buffer.m_size != 0)
+    if (result == _inflate_status_more_input_or_room && input_buffer.m_size != 0)
     {
         BInflate *inflate = &m_inflate;
         do
@@ -1313,7 +1313,7 @@ bool c_eslib_cache_file_decompressor::decompress_buffer(c_basic_buffer<void> inp
             unsigned long size_left = m_buffer_left.m_size - output_size;
             m_buffer_left.m_address = next;
             m_buffer_left.m_size = size_left;
-        } while (result == 0 && input_left.m_size != 0);
+        } while (result == _inflate_status_more_input_or_room && input_left.m_size != 0);
     }
     if (out_decompressed_buffer && result >= 0)
     {
@@ -1329,7 +1329,7 @@ bool c_eslib_cache_file_decompressor::finish(c_basic_buffer<void> *out_decompres
 {
     int &result = compression_result;
     char *decompressed_start = (char *)m_buffer_left.m_address;
-    if (result == 0)
+    if (result == _inflate_status_more_input_or_room)
     {
         BInflate *inflate = &m_inflate;
         do
@@ -1842,7 +1842,7 @@ bool c_tag_resource_page_table::load_required_pages(c_tag_resource_page_table_io
                 int progress_bytes = m_total_bytes;
                 if (loading_globals.visible)
                 {
-                    loading_globals.stage = 2;
+                    loading_globals.stage = _basic_loading_phase_resource_load;
                     loading_basic_progress_update_size(progress_bytes);
                 }
                 progress_new("loading resources (blocking)");

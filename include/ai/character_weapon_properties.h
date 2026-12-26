@@ -25,6 +25,25 @@ enum
     _character_weapon_use_extended_safe_to_save_range_bit
 };
 
+// values of character_weapon_properties::special_fire_situation
+enum
+{
+    _actor_special_fire_situation_never = 0,
+    _actor_special_fire_situation_enemy_visible,
+    _actor_special_fire_situation_enemy_out_of_sight,
+    _actor_special_fire_situation_strafing,
+    NUMBER_OF_ACTOR_SPECIAL_FIRE_SITUATIONS
+};
+
+// values of character_weapon_properties::special_fire_mode
+enum
+{
+    _actor_special_fire_mode_none = 0,
+    _actor_special_fire_mode_overcharge,
+    _actor_special_fire_mode_secondary,
+    NUMBER_OF_ACTOR_SPECIAL_FIRE_MODES
+};
+
 struct character_weapon_properties
 {
     unsigned long flags;

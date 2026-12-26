@@ -1,6 +1,14 @@
 #ifndef RENDER_RENDER_SPRITE_H
 #define RENDER_RENDER_SPRITE_H
 
+enum
+{
+    _build_sprite_normal = 0,
+    _build_sprite_parallel,
+    _build_sprite_perpendicular,
+    k_number_of_build_sprite_orientations
+};
+
 // Functions defined in tu/graphicslibxbox/render_sprite.cpp that other units call.
 
 union real_argb_color;

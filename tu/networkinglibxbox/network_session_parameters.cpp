@@ -1003,8 +1003,8 @@ void c_network_session_parameters::update()
 {
     c_network_session *m_session = this->m_session;
     long state = m_session->m_local_state;
-    bool in_game = (unsigned long)m_session->m_local_state >= 4 && (unsigned long)m_session->m_local_state < 10;
-    if (in_game && state != 9) {
+    bool in_game = (unsigned long)m_session->m_local_state >= _network_session_state_peer_established && (unsigned long)m_session->m_local_state < _network_session_state_election;
+    if (in_game && state != _network_session_state_host_reestablish) {
         if (m_session->is_host())
             check_to_send_updates();
         else
@@ -3012,7 +3012,7 @@ extern "C" bool network_session_parameters_decode_update_message(c_bitstream *bi
  bitstream->read_raw_data("updated-parameters", &update_message->updated_parameters, 64);
  unsigned char *parameter_payload=update_message->payload;
  long parameter_total_size=0;
- for(long parameter_type=0;parameter_type<47;parameter_type++) {
+ for(long parameter_type=0;parameter_type<k_network_session_parameter_type_count;parameter_type++) {
   if(update_message->updated_parameters & (1ui64<<parameter_type)) {
    long parameter_update_size=g_network_session_parameter_type_collection->get_update_size(parameter_type);
    long parameter_update_storage_size=parameter_update_size+sizeof(void*);
@@ -3141,7 +3141,7 @@ extern "C" bool network_session_parameters_decode_change_request_message(c_bitst
  bitstream->read_raw_data("change-request-parameters", &request_message->change_request_parameters,64);
  unsigned char *payload=request_message->payload;
  long storage_size=0;
- for(long type=0;type<47;++type){
+ for(long type=0;type<k_network_session_parameter_type_count;++type){
  if(request_message->change_request_parameters & (1ui64<<type)){
  long size=g_network_session_parameter_type_collection->get_change_request_size(type);
  success=success && g_network_session_parameter_type_collection->decode_change_request(type,bitstream,payload,size);
@@ -3165,7 +3165,7 @@ void c_network_session_parameters::check_to_send_updates()
         if (port_is_virtual_bot_address(&membership->get_peer(peer_index)->secure_address))
             continue;
 #endif
-        bool connected = membership->get_peer(peer_index)->peer_connection_state >= 4;
+        bool connected = membership->get_peer(peer_index)->peer_connection_state >= _network_session_peer_state_connected;
         if (!connected)
             continue;
         if (membership->get_peer_needs_reestablishment(peer_index))

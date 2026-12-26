@@ -59,7 +59,7 @@ void c_vehicle_type_human_tank::compute_tread_speeds(long vehicle_index, float *
     vehicle_datum *vehicle = human_tank_vehicle_get(vehicle_index);
     const s_vehicle_human_tank_definition *definition = human_tank_get_definition(vehicle->object.definition_index);
     float wheel_speed = human_tank_engine_get_wheel_ground_speed(&m_engine, &definition->engine);
-    float tread_speed = m_engine.gear == 0 ? definition->reverse_differential.maximum_forward_speed : definition->forward_differential.maximum_forward_speed;
+    float tread_speed = m_engine.gear == _vehicle_gear_reverse ? definition->reverse_differential.maximum_forward_speed : definition->forward_differential.maximum_forward_speed;
     float maximum_speed = tread_speed > 0.001f ? tread_speed : 0.001f;
     float turn = m_differential / maximum_speed;
     float speed = wheel_speed < 0.0f ? -wheel_speed : wheel_speed;
@@ -90,8 +90,8 @@ bool c_vehicle_type_human_tank::compute_function_value(long vehicle_index, long 
         *magnitude = *magnitude * vehicle_engine_get_rpm_function_scale(&m_engine);
         break;
     case _string_id_global__tread_grind:
-        if (m_engine.gear != -2 && m_engine.gear != -1) {
-            float tread_speed = m_engine.gear == 0 ? definition->reverse_differential.maximum_forward_speed : definition->forward_differential.maximum_forward_speed;
+        if (m_engine.gear != _vehicle_gear_none && m_engine.gear != -1) {
+            float tread_speed = m_engine.gear == _vehicle_gear_reverse ? definition->reverse_differential.maximum_forward_speed : definition->forward_differential.maximum_forward_speed;
             *magnitude = human_tank_safe_divide(fabsf(m_differential), fabsf(tread_speed));
             *magnitude = 0.5f * (*magnitude + human_tank_safe_divide(m_engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity));
         }
@@ -171,7 +171,7 @@ static inline real_vector3d *human_tank_control_get_throttle(long vehicle_index,
 // @address 0x385738 ?update_control@c_vehicle_type_human_tank@@QAAXJ@Z
 void c_vehicle_type_human_tank::update_control(long vehicle_index)
 {
-    bool reverse = m_engine.gear == 0;
+    bool reverse = m_engine.gear == _vehicle_gear_reverse;
     vehicle_datum *vehicle = (vehicle_datum *)human_tank_vehicle_get(vehicle_index);
     real_vector3d throttle;
     human_tank_control_get_throttle(vehicle_index, &throttle);

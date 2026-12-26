@@ -61,6 +61,14 @@ struct c_replication_entity_packet_record {
     __forceinline c_replication_entity_packet_record() : m_packet_sequence_number(-1), m_status_list(0), m_update_list(0), m_packet_next(0) {}
     __forceinline static void *operator new(size_t size) { return network_shared_memory_globals.heap->allocate(size); }
 };
+// values of c_replication_entity_status_record::type
+enum e_replication_entity_status_type
+{
+    _replication_entity_status_type_unknown = 0,
+    _replication_entity_status_type_creation,
+    _replication_entity_status_type_deletion
+};
+
 struct c_replication_entity_status_record {
     long entity_index;
     long type;
@@ -70,10 +78,11 @@ struct c_replication_entity_status_record {
 };
 enum e_replication_entity_request_type
 {
-    _replication_entity_packet_code_done,
+    _replication_entity_packet_code_done = 0,
     _replication_entity_packet_code_creation,
     _replication_entity_packet_code_deletion,
-    _replication_entity_packet_code_update
+    _replication_entity_packet_code_update,
+    k_replication_entity_packet_code_count
 };
 static __forceinline void unlink_entity_update(c_replication_entity_packet_record *packets,
     c_replication_entity_packet_record *packet, long entity_index, c_replication_entity_update_record *update)
@@ -258,7 +267,7 @@ bool c_replication_entity_manager_view::write_creation_to_packet(
             record->packet_next = (c_replication_entity_status_record *)m_outgoing_packet->m_status_list;
             m_outgoing_packet->m_status_list = record;
             record->entity_index = entity_index;
-            record->type = 1;
+            record->type = _replication_entity_status_type_creation;
         } else {
             m_fatal_error = true;
         }
@@ -285,7 +294,7 @@ bool c_replication_entity_manager_view::write_deletion_to_packet(long request_id
     packet->write_value_internal((unsigned long)entity_index >> 28, 4);
     if (packet->get_space_left_in_bits() >= must_leave_space_bits) {
         packet->pop_position(false);
-        push_status_record(entity_index, 2);
+        push_status_record(entity_index, _replication_entity_status_type_deletion);
         set_state(entity_index, _replication_entity_view_state_deleting);
         success = true;
     } else packet->pop_position(true);
@@ -383,7 +392,7 @@ e_network_read_result c_replication_entity_manager_view::read_from_packet(
     while (result == _network_read_result_ok) {
         unsigned long code = packet->read_integer("code", 3);
         long entity_count;
-        if (code < 4) entity_count = code != 0;
+        if (code < k_replication_entity_packet_code_count) entity_count = code != _replication_entity_packet_code_done;
         else result = _network_read_result_corrupt;
         if (result == _network_read_result_ok && count >= maximum_number_of_requests && entity_count > 0)
             result = _network_read_result_corrupt;
@@ -399,13 +408,13 @@ e_network_read_result c_replication_entity_manager_view::read_from_packet(
         data.entity_index = entity_index;
         long absolute_index = entity_index & 1023;
         switch (code) {
-        case 1:
+        case _replication_entity_packet_code_creation:
             result = m_entity_manager->get_client()->c_simulation_entity_database::read_creation_from_packet(
                 entity_index, &data.entity_creation_type, &data.entity_update_mask, 8, &block_count, blocks, packet);
             break;
-        case 2:
+        case _replication_entity_packet_code_deletion:
             break;
-        case 3: {
+        case _replication_entity_packet_code_update: {
             if (m_entity_data[absolute_index].entity_index == entity_index && (unsigned short)m_entity_data[absolute_index].state == _replication_entity_view_state_active) {
                 result = m_entity_manager->get_client()->c_simulation_entity_database::read_update_from_packet(
                     entity_index, &data.entity_update_mask, 8, &block_count, blocks, packet);
@@ -546,11 +555,11 @@ void c_replication_entity_manager_view::set_state(long entity_index, e_replicati
     if (state == old_state)
         return;
     s_replication_entity_data *element = &manager->m_entity_manager->m_entity_data[index];
-    if (old_state == 1) {
+    if (old_state == _replication_entity_view_state_ready) {
         manager->m_statistics.creations_pending--;
         { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->m_valid_entity_mask[word_index] &= ~((unsigned __int64)1 <<
             bit_index); }
-    } else if (old_state == 3) {
+    } else if (old_state == _replication_entity_view_state_active) {
         if (element->deletion_mask & (1 << manager->m_view_index)) {
             manager->m_statistics.deletions_pending--;
             { unsigned long word_index = index >> 6; unsigned long bit_index = index & 63; manager->m_valid_entity_mask[word_index] &= ~((unsigned __int64)1
@@ -637,7 +646,7 @@ void c_replication_entity_manager_view::notify_packet_retired(long outgoing_pack
         long status_type = status->type;
         long status_entity_index = status->entity_index;
         s_replication_entity_data *status_entity = m_entity_manager->get_entity(status_entity_index);
-        if (status_type == 1) {
+        if (status_type == _replication_entity_status_type_creation) {
             if (!delivered) {
                 if (((1 << m_view_index) & status_entity->deletion_mask) != 0)
                     set_state(status_entity_index, _replication_entity_view_state_active);

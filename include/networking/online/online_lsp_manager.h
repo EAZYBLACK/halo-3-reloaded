@@ -17,6 +17,14 @@
 class c_online_lsp_manager
 {
 public:
+    // values of c_online_lsp_manager::s_lsp_connection::client_state
+    enum e_client_state
+    {
+        _client_state_none = 0,
+        _client_state_connecting,
+        _client_state_connected
+    };
+
     c_online_lsp_manager();
     static c_online_lsp_manager *get();
     void update();
@@ -47,7 +55,7 @@ private:
     };
     __forceinline void clear_client(long client_index)
     {
-        m_current_clients[client_index].client_state = 0;
+        m_current_clients[client_index].client_state = _client_state_none;
         m_current_clients[client_index].service_type = -1;
         m_current_clients[client_index].connection_token = -1;
         m_current_clients[client_index].client_description.clear();
@@ -57,7 +65,7 @@ private:
         long slot_index = -1;
         for (long client_index = 0; client_index < 16; client_index++)
         {
-            if (m_current_clients[client_index].client_state != 0 && m_current_clients[client_index].connection_token == connection_token)
+            if (m_current_clients[client_index].client_state != _client_state_none && m_current_clients[client_index].connection_token == connection_token)
             {
                 slot_index = client_index;
                 break;

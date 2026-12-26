@@ -36,6 +36,7 @@
 #include "main/levels_globals.h"
 #include "game/game_engine_team_inline.h"
 #include "networking/simulation/simulation_game_engine_globals.h"
+#include "game/game_simulation_types.h"
 
 
 bool game_engine_has_teams(void)
@@ -48,7 +49,7 @@ bool game_engine_has_teams(void)
 bool game_engine_is_team_active(enum e_game_team team_index)
 {
     bool result = false;
-    if (game_engine_has_teams() && ((unsigned int)team_index) <= 7) {
+    if (game_engine_has_teams() && ((unsigned int)team_index) <= _multiplayer_team_last) {
         result = (tls_game_engine_globals()->active_teams & (1 << ((unsigned int)team_index))) != 0;
     }
     return result;
@@ -57,13 +58,13 @@ bool game_engine_is_team_active(enum e_game_team team_index)
 // @address 0x2893e0 game_engine_is_team_ever_active
 extern "C" bool game_engine_is_team_ever_active(unsigned int team_index)
 {
-    return game_engine_has_teams() && team_index <= 7 && (tls_game_engine_globals()->ever_active_teams & (1 << team_index)) != 0;
+    return game_engine_has_teams() && team_index <= _multiplayer_team_last && (tls_game_engine_globals()->ever_active_teams & (1 << team_index)) != 0;
 }
 
 bool game_engine_team_is_enemy(e_game_team our_team, e_game_team other_team)
 {
     bool result = false;
-    if (tls_game_engine_globals()->game_engine_index >= 1 && tls_game_engine_globals()->game_engine_index <= 10) {
+    if (tls_game_engine_globals()->game_engine_index >= _game_engine_type_ctf && tls_game_engine_globals()->game_engine_index <= _game_engine_type_infection) {
         c_game_engine *engine = game_engines[tls_game_engine_globals()->game_engine_index];
         if (engine)
             result = engine->team_is_enemy(our_team, other_team);
@@ -75,7 +76,7 @@ namespace {
 static __forceinline bool game_engine_is_team_designator_valid(e_multiplayer_team_designator team_designator)
 {
     bool result = false;
-    if (team_designator >= 0 && team_designator < 9)
+    if (team_designator >= 0 && team_designator < _multiplayer_team_designator_invalid)
         result = (tls_game_engine_globals()->valid_team_designators & (1 << team_designator)) != 0;
     return result;
 }
@@ -101,8 +102,8 @@ e_multiplayer_team_designator game_engine_team_index_to_team_designator(e_game_t
             game_engine_team_designator_to_team_index((e_multiplayer_team_designator)designator) == team_index)
             break;
     }
-    if (designator == 9)
-        designator = 8;
+    if (designator == _multiplayer_team_designator_invalid)
+        designator = _multiplayer_team_designator_neutral;
     return (e_multiplayer_team_designator)designator;
 }
 e_game_team game_engine_next_active_team(e_game_team input_team_index)
@@ -172,7 +173,7 @@ extern "C" int game_engine_teams_get_number_of_players_alive(int team_index)
     bool valid;
     int count = 0;
     if (game_engine_has_teams()) {
-        if ((unsigned int)team_index > 7 ||
+        if ((unsigned int)team_index > _multiplayer_team_last ||
             (valid = true, (tls_game_engine_globals()->valid_teams & 1 << team_index) == 0)) {
             valid = false;
         }
@@ -275,7 +276,7 @@ void game_engine_build_initial_teams()
 
 static __forceinline const c_game_engine *game_engine_team_inline_current_engine(void)
 {
-    if (tls_game_engine_globals()->game_engine_index >= 1 && tls_game_engine_globals()->game_engine_index <= 10)
+    if (tls_game_engine_globals()->game_engine_index >= _game_engine_type_ctf && tls_game_engine_globals()->game_engine_index <= _game_engine_type_infection)
         return game_engines[tls_game_engine_globals()->game_engine_index];
     return 0;
 }
@@ -353,7 +354,7 @@ static __forceinline int game_engine_team_game_engine_index_out_of_range(int ind
 void game_engine_build_teams(void)
 {
     bool simulation_is_predicted = false;
-    if (game_options_get()->game_simulation == 4)
+    if (game_options_get()->game_simulation == _game_simulation_distributed_client)
         simulation_is_predicted = true;
     if (!simulation_is_predicted) {
         s_game_engine_globals *globals = tls_game_engine_globals();

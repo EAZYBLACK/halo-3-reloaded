@@ -21,6 +21,37 @@ enum
     _actor_view_last_new_position_valid_bit
 };
 
+// values of prop_view::quantized_facing
+enum
+{
+    _prop_facing_direct = 0,
+    _prop_facing_nearby,
+    _prop_facing_central,
+    _prop_facing_peripheral,
+    _prop_facing_behind,
+    NUMBER_OF_PROP_FACINGS
+};
+
+// values of prop_view::prop_class, actor_situation::highest_prop_class, prop_datum::prop_class
+enum
+{
+    _prop_class_none = 0,
+    _prop_class_dead_enemy,
+    _prop_class_non_attacking_enemy,
+    _prop_class_disregarded_orphan,
+    _prop_class_inspected_orphan,
+    _prop_class_uninspected_orphan,
+    _prop_class_certain_orphan,
+    _prop_class_visible_enemy,
+    _prop_class_nearby_enemy,
+    _prop_class_potentially_dangerous_enemy,
+    _prop_class_dangerous_enemy,
+    _prop_class_attacking_enemy,
+    _prop_class_very_close_enemy,
+    _prop_class_damaging_enemy,
+    NUMBER_OF_PROP_CLASSES
+};
+
 // Per-actor perception, pursuit and orphan tracking for a prop.
 struct prop_view {
     short flags;

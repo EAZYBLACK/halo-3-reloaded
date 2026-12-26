@@ -127,14 +127,14 @@ void c_main_menu_screen_widget::post_initialize()
             break;
         }
     }
-    long mode = 1;
+    long mode = _alpha_ui_level_main;
     if (g_user_interface_is_alpha) {
         mode = g_network_configuration.alpha_ui_level;
         bool eula_accepted = false;
         if (g_eula_accepted)
             eula_accepted = true;
         if (!eula_accepted)
-            mode = 0;
+            mode = _alpha_ui_level_locked;
     }
     this->m_last_ui_lockdown_level = mode;
     main_menu_screen_widget_compute_active_players(this, this->m_last_active_players);
@@ -173,7 +173,7 @@ void c_main_menu_screen_widget::post_initialize()
 static __forceinline long gui_screen_main_menu_signed_in_count()
 {
     long active_count = 0;
-    for (long controller_index = 0; controller_index < 4; controller_index++) {
+    for (long controller_index = 0; controller_index < k_number_of_controllers; controller_index++) {
         if (controller_in_use(controller_get((e_controller_index)controller_index)))
             active_count++;
     }
@@ -183,7 +183,7 @@ static __forceinline long gui_screen_main_menu_signed_in_count()
 static unsigned long gui_screen_main_menu_persistent_mask(void)
 {
     unsigned long mask = 0;
-    for (long controller_index = 0; controller_index < 4; controller_index++) {
+    for (long controller_index = 0; controller_index < k_number_of_controllers; controller_index++) {
         if (saved_game_files_controller_can_persist(controller_index))
             mask |= (1ul << controller_index);
     }
@@ -273,7 +273,7 @@ void c_main_menu_screen_widget::set_list_elements()
     // TU2 (12070) 0x4c0590: skipped on the alternate title (Mythic).
     c_gui_widget *child = g_user_interface_is_alternate_title ? 0 : this->get_child_widget(_gui_list, _string_id_gui__main_menu);
     if (child) {
-        c_gui_widget *target = gui_widget_get_first_child_widget_by_type(child, 5);
+        c_gui_widget *target = gui_widget_get_first_child_widget_by_type(child, _gui_list_item);
         if (target) {
             long signed_in_count = gui_screen_main_menu_signed_in_count();
             gui_widget_set_use_alternate_ambient_state(target, !has_storage && signed_in_count > 1);
@@ -362,16 +362,16 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
         }
     }
     gui_screen_widget_load_display_group_by_name(
-        this, 1, ::online_is_connected_to_live() ? _string_id_gui__main_menu_online : _string_id_gui__main_menu_offline);
+        this, c_gui_screen_widget::_display_group_type_button_key, ::online_is_connected_to_live() ? _string_id_gui__main_menu_online : _string_id_gui__main_menu_offline);
 
-    long mode = 1;
+    long mode = _alpha_ui_level_main;
     if (g_user_interface_is_alpha) {
         mode = g_network_configuration.alpha_ui_level;
         bool eula_accepted = false;
         if (g_eula_accepted)
             eula_accepted = true;
         if (!eula_accepted)
-            mode = 0;
+            mode = _alpha_ui_level_locked;
     }
     if (this->m_last_ui_lockdown_level != mode)
         dirty = true;
@@ -387,7 +387,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
     if (this->m_content_enumeration_active && !g_user_interface_is_alternate_title) { // TU2 (12070) 0x4c0820: not on Mythic
         c_gui_widget *child = this->get_child_widget(_gui_list, _string_id_gui__main_menu);
         if (child) {
-            c_gui_widget *target = gui_widget_get_first_child_widget_by_type(child, 5);
+            c_gui_widget *target = gui_widget_get_first_child_widget_by_type(child, _gui_list_item);
             if (target)
                 gui_widget_set_use_alternate_ambient_state(target, 1);
         }

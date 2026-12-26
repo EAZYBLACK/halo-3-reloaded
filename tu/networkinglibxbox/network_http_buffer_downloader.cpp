@@ -73,10 +73,10 @@ void c_http_buffer_downloader::update()
             if (m_url.m_cachable_type != c_url_string::_cachable_type_no)
             {
                 c_network_storage_manifest *manifest = (c_network_storage_manifest *)network_storage_manifest_get();
-                long state = 4;
+                long state = c_network_storage_manifest::_entry_state_no_manifest;
                 if (manifest != 0)
                     state = manifest->get_entry_state(&key);
-                if (state == 4)
+                if (state == c_network_storage_manifest::_entry_state_no_manifest)
                 {
                     cache_unavailable = true;
                 }
@@ -84,12 +84,12 @@ void c_http_buffer_downloader::update()
                 {
                     have_hash = true;
                 }
-                else if (state == 1 || state == 2)
+                else if (state == c_network_storage_manifest::_entry_state_tracked || state == c_network_storage_manifest::_entry_state_untracked_success)
                 {
                     if (network_storage_manifest_get_hash((c_network_storage_manifest *)manifest, &key, &m_hash))
                         have_hash = true;
                 }
-                else if (state == 3)
+                else if (state == c_network_storage_manifest::_entry_state_untracked_file_not_found)
                 {
                     if (m_next_retry_milliseconds == -1 || now > m_next_retry_milliseconds)
                     {
@@ -271,9 +271,9 @@ void c_http_buffer_downloader::update_cache_retrieve()
         if (index != -1)
         {
             long state = network_http_buffer_downloader_cache_entries()[index].state;
-            if (state != 0)
+            if (state != s_network_storage_cache_entry::_state_invalid)
             {
-                if (state == 1 || state == 3)
+                if (state == s_network_storage_cache_entry::_state_ready || state == s_network_storage_cache_entry::_state_writing)
                     data_ready = network_http_buffer_downloader_synchronized_get(&network_http_buffer_downloader_cache_entries()[index].io_success) != 0;
                 handled = true;
             }
@@ -307,9 +307,9 @@ void c_http_buffer_downloader::update_cache_submit()
         if (index != -1)
         {
             long state = network_http_buffer_downloader_cache_entries()[index].state;
-            if (state != 0)
+            if (state != s_network_storage_cache_entry::_state_invalid)
             {
-                if (state == 1 || state == 2)
+                if (state == s_network_storage_cache_entry::_state_ready || state == s_network_storage_cache_entry::_state_reading)
                     in_flight = true;
                 handled = true;
             }
@@ -379,7 +379,7 @@ bool c_http_buffer_downloader::does_cache_entry_need_to_be_updated(const s_netwo
     if (manifest != 0 && m_use_specified_hash == 0 && m_url.m_cachable_type != c_url_string::_cachable_type_no)
     {
         long state = manifest->get_entry_state(cache_key);
-        if (state == 1)
+        if (state == c_network_storage_manifest::_entry_state_tracked)
         {
             if (m_internal_status == c_http_buffer_downloader::_internal_status_succeeded)
             {
@@ -407,7 +407,7 @@ bool c_http_buffer_downloader::does_cache_entry_need_to_be_updated(const s_netwo
                 }
             }
         }
-        else if (state == 0)
+        else if (state == c_network_storage_manifest::_entry_state_none)
         {
             if (m_url.m_cachable_type == c_url_string::_cachable_type_on_success)
                 result = m_internal_status == c_http_buffer_downloader::_internal_status_succeeded;

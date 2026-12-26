@@ -7,6 +7,22 @@
 
 class c_online_rich_presence_manager {
 public:
+    enum e_context_value_presence_setting_multiplayer_game_engine
+    {
+        _context_value_presence_setting_multiplayer_game_engine_none = -1,
+        _context_value_presence_setting_multiplayer_game_engine_no_game_engine,
+        _context_value_presence_setting_multiplayer_game_engine_ctf,
+        _context_value_presence_setting_multiplayer_game_engine_slayer,
+        _context_value_presence_setting_multiplayer_game_engine_oddball,
+        _context_value_presence_setting_multiplayer_game_engine_king,
+        _context_value_presence_setting_multiplayer_game_engine_sandbox,
+        _context_value_presence_setting_multiplayer_game_engine_vip,
+        _context_value_presence_setting_multiplayer_game_engine_juggernaut,
+        _context_value_presence_setting_multiplayer_game_engine_territories,
+        _context_value_presence_setting_multiplayer_game_engine_assault,
+        _context_value_presence_setting_multiplayer_game_engine_infection
+    };
+
     // values of c_online_rich_presence_manager::s_context_values::setting_campaign_difficulty
     enum e_context_value_presence_setting_campaign_difficulty
     {

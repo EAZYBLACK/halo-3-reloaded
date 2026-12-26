@@ -10,6 +10,7 @@ physical_globals physical_memory_globals;
 
 #include "cseries/xdk_memory.h"
 #include "cseries/cseries.h"
+#include "memory/physical_memory_map.h"
 // @address 0x59fed0 XPhysicalProtect
 // @address 0x59fe40 XPhysicalAlloc
 // @address 0x5b46e8 XMemGetPageSize
@@ -34,7 +35,7 @@ void physical_memory_resize_region_initialize(void) {
 void physical_memory_stage_pop(long stage) {
     c_basic_buffer<void> old_buffer = physical_memory_current_stage_buffer();
     --physical_memory_globals.current_stage;
-    if (stage != 6) {
+    if (stage != _memory_stage_resize_locked) {
         c_basic_buffer<void> new_buffer = physical_memory_current_stage_buffer();
         if ((unsigned long)(physical_memory_globals.current_stage - 3) <= 2) {
             if (physical_memory_globals.listener) {

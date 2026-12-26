@@ -39,6 +39,18 @@ enum e_bitmap_flags
     _bitmap_hardware_format_is_tracked_externally_bit
 };
 
+// values of bitmap_data::curve
+enum e_bitmap_curve
+{
+    _bitmap_curve_unknown = 0,
+    _bitmap_curve_xrgb_gamma2,
+    _bitmap_curve_gamma2,
+    _bitmap_curve_linear,
+    _bitmap_curve_offset_log,
+    _bitmap_curve_srgb_gamma22,
+    k_bitmap_curve_count
+};
+
 // 48-byte bitmap descriptor shared by the tag and rasterizer.
 struct bitmap_data
 {

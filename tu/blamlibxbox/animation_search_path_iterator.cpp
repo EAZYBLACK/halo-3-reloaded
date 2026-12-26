@@ -1,10 +1,9 @@
 // blamlibxbox/animation_search_path_iterator.obj: from the records 0xe8a20
 // @flags /TP /O2 /Oc
 
+#include "tag_files/string_ids.h"
 #include "cseries/cseries.h"
 #include "animations/animation_search_path_iterator.h"
-
-static const long k_string_id_none = 200;
 
 // @address 0xf8878 ?get_next_weapon_type@c_animation_search_path_iterator@@QAAPBVc_weapon_type@@PAJ00@Z
 const c_weapon_type *c_animation_search_path_iterator::get_next_weapon_type(
@@ -19,8 +18,8 @@ const c_weapon_type *c_animation_search_path_iterator::get_next_weapon_type(
             bool skip = false;
             if (TEST_BIT(state, _animation_mode_bit))
             {
-                if (m_desired_mode_name != k_string_id_none)
-                    *result_mode = k_string_id_none;
+                if (m_desired_mode_name != _string_id_global__any)
+                    *result_mode = _string_id_global__any;
                 else
                     skip = true;
             }
@@ -42,8 +41,8 @@ const c_weapon_type *c_animation_search_path_iterator::get_next_weapon_type(
                 bool skip = false;
                 if (TEST_BIT(state, _weapon_class_bit))
                 {
-                    if (m_desired_weapon_class != k_string_id_none)
-                        *result_weapon_class = k_string_id_none;
+                    if (m_desired_weapon_class != _string_id_global__any)
+                        *result_weapon_class = _string_id_global__any;
                     else
                         skip = true;
                 }
@@ -60,8 +59,8 @@ const c_weapon_type *c_animation_search_path_iterator::get_next_weapon_type(
                 bool skip = false;
                 if (TEST_BIT(state, _weapon_name_bit))
                 {
-                    if (m_desired_weapon_type != k_string_id_none)
-                        *result_weapon_type = k_string_id_none;
+                    if (m_desired_weapon_type != _string_id_global__any)
+                        *result_weapon_type = _string_id_global__any;
                     else
                         skip = true;
                 }

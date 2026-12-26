@@ -15,6 +15,25 @@ enum
     _unit_action_suppress_weapon_ready_bit
 };
 
+// values of s_action_state::throw_state
+enum
+{
+    _throw_idle = 0,
+    _throw_wind_up,
+    _throw_in_hand,
+    _throw_ending,
+    k_throw_state_count
+};
+
+// values of s_action_state::smash_type, action_request::smash_direction
+enum
+{
+    _action_smash_forward = 0,
+    _action_smash_left,
+    _action_smash_right,
+    k_action_smash_direction_count
+};
+
 // What a character remembers about the actions it is carrying out (mover_datum::action), cleared by mover_new.
 struct s_action_state
 {

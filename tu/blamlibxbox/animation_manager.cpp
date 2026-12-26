@@ -149,6 +149,14 @@ struct s_channel_limits {
  float negative_pitch_delta; float positive_pitch_delta; short negative_pitch_frame_count; short positive_pitch_frame_count;
 };
 
+// values of object_overlay_iterator::mode
+enum
+{
+    _object_overlay_mode_frame = 0,
+    _object_overlay_mode_scale,
+    NUMBER_OF_OBJECT_OVERLAY_MODES
+};
+
 struct object_overlay_iterator {
  __forceinline object_overlay_iterator() : object_function_reference(0), mode(-1), subgraph(-1) {}
  c_animation_id animation_id;
@@ -318,30 +326,30 @@ void c_animation_manager::internal_determine_goal_state(long input_mode_name, lo
     filtered_result->weapon_type = input_weapon_type_name;
     filtered_result->state = input_state_name;
 
-    if ((input_mode_name == _string_id_global__current && (filtered_result->mode = m_goal_settings.mode) == -1) || filtered_result->mode == 1)
-        filtered_result->mode = 0x8a;
+    if ((input_mode_name == _string_id_global__current && (filtered_result->mode = m_goal_settings.mode) == -1) || filtered_result->mode == _string_id_global__default)
+        filtered_result->mode = _string_id_global__combat;
 
     if (input_weapon_class_name == _string_id_global__current)
         filtered_result->weapon_class = m_goal_settings.weapon_class;
-    if (filtered_result->weapon_class == 1 || filtered_result->weapon_class == -1)
-        filtered_result->weapon_class = 0x87;
+    if (filtered_result->weapon_class == _string_id_global__default || filtered_result->weapon_class == -1)
+        filtered_result->weapon_class = _string_id_global__unarmed;
 
     if (input_weapon_type_name == _string_id_global__current)
         filtered_result->weapon_type = m_goal_settings.weapon_type;
-    if (filtered_result->weapon_type == 1 || filtered_result->weapon_type == -1)
-        filtered_result->weapon_type = 200;
+    if (filtered_result->weapon_type == _string_id_global__default || filtered_result->weapon_type == -1)
+        filtered_result->weapon_type = _string_id_global__any;
 
     int label = filtered_result->weapon_class;
     label_remap *remap = (label_remap *)find_named_block_entry_with_size(&((const c_model_animation_graph *)tag_get(0,
         m_graph_tag_index))->m_weapon_block, filtered_result->weapon_type, sizeof(label_remap));
-    if (remap && remap->replacement != -1 && remap->replacement != 200 && label != 0x1e6)
+    if (remap && remap->replacement != -1 && remap->replacement != _string_id_global__any && label != _string_id_global__dual)
         label = remap->replacement;
     filtered_result->weapon_class = label;
 
     if (input_state_name == _string_id_global__current && (filtered_result->state = m_goal_settings.state) == -1)
-        filtered_result->state = 12;
-    if (filtered_result->state == 1)
-        filtered_result->state = 12;
+        filtered_result->state = _string_id_global__idle;
+    if (filtered_result->state == _string_id_global__default)
+        filtered_result->state = _string_id_global__idle;
 }
 
 // @address 0xecbd0 ?get_current_settings@c_animation_manager@@QBAXPAUs_animation_state_change_settings@@@Z
@@ -696,9 +704,9 @@ bool c_animation_manager::setup_animation_channel_by_parallel_impulse(
     c_animation_channel *anim_channel, long weapon_class_name, long weapon_type_name, long impulse_name, unsigned long playback_flags) const
 {
  bool result = false;
- if (weapon_class_name == 226 || weapon_class_name == -1)
+ if (weapon_class_name == _string_id_global__current || weapon_class_name == -1)
   weapon_class_name = m_goal_settings.weapon_class;
- if (weapon_type_name == 226 || weapon_type_name == -1)
+ if (weapon_type_name == _string_id_global__current || weapon_type_name == -1)
   weapon_type_name = m_goal_settings.weapon_type;
  if (m_graph_tag_index != -1)
  {
@@ -726,18 +734,18 @@ bool c_animation_manager::setup_auxilary_channel(c_auxilary_channel *auxiliary_c
     playback_flags) const
 {
  bool result = false;
- if (weapon_class_name == 226 || weapon_class_name == -1)
+ if (weapon_class_name == _string_id_global__current || weapon_class_name == -1)
   weapon_class_name = m_goal_settings.weapon_class;
- if (weapon_type_name == 226 || weapon_type_name == -1)
+ if (weapon_type_name == _string_id_global__current || weapon_type_name == -1)
   weapon_type_name = m_goal_settings.weapon_type;
  if (m_graph_tag_index != -1)
  {
   c_animation_id animation = animation_manager_get_graph(this)->find_overlay(m_goal_settings.mode, weapon_class_name, weapon_type_name, impulse_name, 0, 0, 0);
-  char location = 2;
+  char location = _animation_graph_overlay;
   if (!animation.valid())
   {
    animation = find_state_animation_id(weapon_class_name, weapon_type_name, impulse_name);
-   location = 1;
+   location = _animation_graph_action;
   }
   c_compact_auxilary_channel_settings settings;
   settings.m_graph_index = m_graph_tag_index;
@@ -825,7 +833,7 @@ bool c_animation_manager::reset_graph(long graph_tag_index, long model_tag_index
   m_transition_channel.reset();
   if (m_mixing_board_definition_index != -1)
    reset_mixing_board();
-  set_goal(1, 1, 1, 1, 0xb17, k_animation_playback_looping_flags);
+  set_goal(_string_id_global__default, _string_id_global__default, _string_id_global__default, _string_id_global__default, 0xb17, k_animation_playback_looping_flags);
   m_animation_node_interpolator.disable();
   m_animation_node_interpolator.m_interpolation_type = 1;
   m_internal_flags = 0;
@@ -855,8 +863,8 @@ c_animation_id c_animation_manager::locate_new_animation_id_on_graph_change(
  if (old_animation_id.valid())
  {
   const c_model_animation_graph *graph = animation_manager_get_graph(this);
-  weapon_class_name = weapon_class_name != 226 ? weapon_class_name : m_goal_settings.weapon_class;
-  weapon_type_name = weapon_type_name != 226 ? weapon_type_name : m_goal_settings.weapon_type;
+  weapon_class_name = weapon_class_name != _string_id_global__current ? weapon_class_name : m_goal_settings.weapon_class;
+  weapon_type_name = weapon_type_name != _string_id_global__current ? weapon_type_name : m_goal_settings.weapon_type;
   switch (graph_location)
   {
   case _animation_graph_action:
@@ -983,9 +991,9 @@ extern "C" const c_model_animation *animation_manager_find_impulse_or_state_anim
 c_animation_id c_animation_manager::find_impulse_or_state_animation_id(long weapon_class_name, long weapon_type_name, long search_name) const
 {
  c_animation_id animation;
- if (weapon_class_name == 226 || weapon_class_name == -1)
+ if (weapon_class_name == _string_id_global__current || weapon_class_name == -1)
   weapon_class_name = m_goal_settings.weapon_class;
- if (weapon_type_name == 226 || weapon_type_name == -1)
+ if (weapon_type_name == _string_id_global__current || weapon_type_name == -1)
   weapon_type_name = m_goal_settings.weapon_type;
  animation = find_parallel_impulse_animation_id(weapon_class_name, weapon_type_name, search_name);
  if (!animation.valid())
@@ -1054,7 +1062,7 @@ bool c_animation_manager::setup_animation_channel_by_death_or_damage(c_animation
     short desired_direction, short desired_region, short *actual_direction, short *actual_region) const
 {
  bool result = false;
- if (mode_name == 226)
+ if (mode_name == _string_id_global__current)
   mode_name = m_goal_settings.mode;
  c_animation_id animation = find_death_or_damage_animation_id(mode_name, damage_type, desired_direction, desired_region, actual_direction, actual_region);
  if (animation.valid())
@@ -1106,14 +1114,14 @@ bool animation_manager_current_mode_contains_acceleration_screen(const c_animati
 {
  const c_model_animation_graph *definition = (const c_model_animation_graph *)tag_get(0, manager->m_graph_tag_index);
  c_animation_id animation = definition->find_overlay(
-     manager->m_goal_settings.mode, manager->m_goal_settings.weapon_class, manager->m_goal_settings.weapon_type, 81, 0, 0, 0);
+     manager->m_goal_settings.mode, manager->m_goal_settings.weapon_class, manager->m_goal_settings.weapon_type, _string_id_global__acc_front_back, 0, 0, 0);
  if (!animation.valid())
  {
   animation = definition->find_overlay(manager->m_goal_settings.mode, manager->m_goal_settings.weapon_class, manager->m_goal_settings.weapon_type,
-      82, 0, 0, 0);
+      _string_id_global__acc_left_right, 0, 0, 0);
   if (!animation.valid())
    animation = definition->find_overlay(manager->m_goal_settings.mode, manager->m_goal_settings.weapon_class, manager->m_goal_settings.weapon_type,
-       83, 0, 0, 0);
+       _string_id_global__acc_up_down, 0, 0, 0);
  }
  return animation.valid();
 }
@@ -1160,11 +1168,11 @@ extern "C" short *find_acceleration_axis_animation(short *__restrict out, const 
  out[1] = -1;
  int action;
  if (mode == 1)
-  action = 82;
+  action = _string_id_global__acc_left_right;
  else if (mode == 0)
-  action = 81;
+  action = _string_id_global__acc_front_back;
  else if (mode == 2)
-  action = 83;
+  action = _string_id_global__acc_up_down;
  else
   return out;
  c_animation_id found = definition->find_overlay(request->m_goal_settings.mode, request->m_goal_settings.weapon_class,
@@ -1179,7 +1187,7 @@ extern "C" short *find_acceleration_axis_animation(short *__restrict out, const 
 // @address 0x2a0338 ?set_custom_goal@c_animation_manager@@QAA_NVc_animation_id@@J@Z
 bool c_animation_manager::set_custom_goal(c_animation_id animation_id, long flags)
 {
- set_goal(226, 226, 226, 182, FLAG(_animation_not_required), k_animation_playback_once_flags);
+ set_goal(_string_id_global__current, _string_id_global__current, _string_id_global__current, _string_id_global__user_animation, FLAG(_animation_not_required), k_animation_playback_once_flags);
  bool result = animation_manager_setup_animation_channel_by_index(this, &m_state_channel, animation_id, flags);
  if (result)
   m_transition_channel.reset();
@@ -1211,7 +1219,7 @@ bool c_animation_manager::find_goal(long mode_name, long weapon_class_name, long
     c_animation_id animation_id;
     s_animation_goal_settings filtered_settings;
     s_animation_goal_settings actual_settings;
-    internal_validate_goal_state(mode_name, 226, 226, state_name, 0, &filtered_settings,
+    internal_validate_goal_state(mode_name, _string_id_global__current, _string_id_global__current, state_name, 0, &filtered_settings,
         &actual_settings, &animation_id);
     return animation_id.valid();
 }
@@ -1620,39 +1628,39 @@ bool c_animation_manager::internal_validate_goal_state(long input_mode_name, lon
         valid = true;
     } else {
         if (flags & FLAG(_allow_default_state)) {
-            *animation_id = graph->find_action(filtered_settings->mode, filtered_settings->weapon_class, filtered_settings->weapon_type, 12,
+            *animation_id = graph->find_action(filtered_settings->mode, filtered_settings->weapon_class, filtered_settings->weapon_type, _string_id_global__idle,
                 &actual_settings->mode, &actual_settings->weapon_class, &actual_settings->weapon_type);
             if (animation_id->valid()) {
-                actual_settings->state = 12;
+                actual_settings->state = _string_id_global__idle;
                 valid = true;
             }
         }
         if (!animation_id->valid() && (flags & FLAG(_animation_not_required))) {
             if (animation_manager_find_weapon_type(graph, filtered_settings->mode, filtered_settings->weapon_class, filtered_settings->weapon_type)) {
                 valid = true;
-            } else if (animation_manager_find_weapon_type(graph, filtered_settings->mode, filtered_settings->weapon_class, 200)) {
+            } else if (animation_manager_find_weapon_type(graph, filtered_settings->mode, filtered_settings->weapon_class, _string_id_global__any)) {
                 valid = true;
-                actual_settings->weapon_type = 200;
-            } else if (animation_manager_find_weapon_type(graph, filtered_settings->mode, 200, filtered_settings->weapon_type)) {
+                actual_settings->weapon_type = _string_id_global__any;
+            } else if (animation_manager_find_weapon_type(graph, filtered_settings->mode, _string_id_global__any, filtered_settings->weapon_type)) {
                 valid = true;
-                actual_settings->weapon_class = 200;
-            } else if (animation_manager_find_weapon_type(graph, filtered_settings->mode, 200, 200)) {
+                actual_settings->weapon_class = _string_id_global__any;
+            } else if (animation_manager_find_weapon_type(graph, filtered_settings->mode, _string_id_global__any, _string_id_global__any)) {
                 valid = true;
-                actual_settings->weapon_class = 200;
-                actual_settings->weapon_type = 200;
-            } else if (animation_manager_find_weapon_type(graph, 200, 200, 200)) {
+                actual_settings->weapon_class = _string_id_global__any;
+                actual_settings->weapon_type = _string_id_global__any;
+            } else if (animation_manager_find_weapon_type(graph, _string_id_global__any, _string_id_global__any, _string_id_global__any)) {
                 valid = true;
-                actual_settings->mode = 200;
-                actual_settings->weapon_class = 200;
-                actual_settings->weapon_type = 200;
+                actual_settings->mode = _string_id_global__any;
+                actual_settings->weapon_class = _string_id_global__any;
+                actual_settings->weapon_type = _string_id_global__any;
             }
         }
     }
-    if (!valid && input_state_name == 182 && (flags & FLAG(_animation_not_required))) {
-        actual_settings->mode = 138;
-        actual_settings->weapon_class = 200;
-        actual_settings->weapon_type = 200;
-        actual_settings->state = 182;
+    if (!valid && input_state_name == _string_id_global__user_animation && (flags & FLAG(_animation_not_required))) {
+        actual_settings->mode = _string_id_global__combat;
+        actual_settings->weapon_class = _string_id_global__any;
+        actual_settings->weapon_type = _string_id_global__any;
+        actual_settings->state = _string_id_global__user_animation;
         valid = true;
     }
     return valid;
@@ -1825,7 +1833,7 @@ extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant)
         if (properties && (properties->game_engine_symmetric_placement == _game_engine_disregard_symmetry_for_placement || (properties->game_engine_symmetric_placement == _game_engine_asymmetric_placement && !asymmetric) || (properties->game_engine_symmetric_placement == _game_engine_symmetric_placement && !symmetric))) {
           object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) |
               FLAG(_map_variant_scenario_object_removed))) | (FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit)));
-          object->multiplayer_game_object_properties.team_affiliation = static_cast<e_variant_team_designator>(_multiplayer_team_designator_neutral);
+          object->multiplayer_game_object_properties.team_affiliation = _map_variant_team_designator_neutral;
           object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, true);
           object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, true);
           if (properties->game_engine_symmetric_placement != _game_engine_disregard_symmetry_for_placement) {
@@ -1938,7 +1946,7 @@ for (long index = first; index < scenario_count; index++) {
         if (properties && (properties->game_engine_symmetric_placement == _game_engine_disregard_symmetry_for_placement || (properties->game_engine_symmetric_placement == _game_engine_asymmetric_placement && !asymmetric) || (properties->game_engine_symmetric_placement == _game_engine_symmetric_placement && !symmetric))) {
           object->flags.set_unsafe((object->flags.get_unsafe() & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit) |
               FLAG(_map_variant_scenario_object_removed))) | (FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_scenario_object_bit)));
-          object->multiplayer_game_object_properties.team_affiliation = static_cast<e_variant_team_designator>(_multiplayer_team_designator_neutral);
+          object->multiplayer_game_object_properties.team_affiliation = _map_variant_team_designator_neutral;
           object->multiplayer_game_object_properties.flags.set(_map_variant_symmetric_placement, true);
           object->multiplayer_game_object_properties.flags.set(_map_variant_asymmetric_placement, true);
           if (properties->game_engine_symmetric_placement != _game_engine_disregard_symmetry_for_placement) {
@@ -2000,15 +2008,15 @@ bool c_animation_manager::setup_aiming_channel(c_aiming_channel *aiming_channel,
     playback_flags) const
 {
  bool result = false;
- if (weapon_class_name == 226 || weapon_class_name == -1)
+ if (weapon_class_name == _string_id_global__current || weapon_class_name == -1)
   weapon_class_name = m_goal_settings.weapon_class;
- if (weapon_type_name == 226 || weapon_type_name == -1)
+ if (weapon_type_name == _string_id_global__current || weapon_type_name == -1)
   weapon_type_name = m_goal_settings.weapon_type;
  if (m_graph_tag_index != -1)
  {
   c_animation_id animation = animation_manager_get_graph(this)->find_overlay(m_goal_settings.mode, weapon_class_name, weapon_type_name, impulse_name, 0, 0, 0);
   const bool use_angles = true;
-  char location = 2;
+  char location = _animation_graph_overlay;
   if (!animation.valid())
   {
    animation = find_state_animation_id(weapon_class_name, weapon_type_name, impulse_name);
@@ -2098,10 +2106,10 @@ void object_apply_function_overlay_node_orientations(long function_object_index,
    float magnitude;
    bool deterministic;
    object_get_function_value(function_object_index, iterator.object_function_reference, animation_manager->m_graph_tag_index, &magnitude, &deterministic);
-   if (iterator.mode == 0) {
+   if (iterator.mode == _object_overlay_mode_frame) {
     (&channel)->set_frame_position((float)(animation->get_frame_count() - 1) * magnitude);
     channel.apply_weighted_node_orientations(render_model, 1.0f, node_mask, node_orientations_count, node_orientations, 0, function_object_index);
-   } else if (iterator.mode == 1) {
+   } else if (iterator.mode == _object_overlay_mode_scale) {
     unsigned long ticks = game_time_globals->time + function_object_index;
     float rfT0 = game_time_globals->tick_length;
     float frame = (float)fmod((double)((float)ticks * rfT0 * 0.033333335f), (double)animation->get_frame_count());
@@ -2141,7 +2149,7 @@ extern "C" void process_weapon_ik(long unit_index, long weapon_index, long node_
    target.marker_name = -1;
    target.attach_to_marker_name = -1;
    target.index = -1;
-   target.pass = 0;
+   target.pass = ik_point_iterator::_source_mode_and_weapon;
    target.mode_name = -1;
    target.weapon_class_name = -1;
    process_all_ik_points(unit_index, weapon_index, -1, false, weight, manager, &target, node_matrices_count, node_matrices);
@@ -2152,7 +2160,7 @@ extern "C" void process_weapon_ik(long unit_index, long weapon_index, long node_
 
 static __forceinline bool animation_manager_locomotion_state(long state)
 {
- return state == 21 || state == 22 || state == 23 || state == 24;
+ return state == _string_id_global__move_front || state == _string_id_global__move_back || state == _string_id_global__move_left || state == _string_id_global__move_right;
 }
 
 // @address 0xf90f0 animation_manager_update_analog_movement_from_throttle
@@ -2172,10 +2180,10 @@ extern "C" bool animation_manager_update_analog_movement_from_throttle(
 }
 __forceinline void s_animation_state_change_settings::clear()
 {
-    goal.mode = 1;
-    goal.weapon_class = 200;
-    goal.weapon_type = 200;
-    goal.state = 12;
+    goal.mode = _string_id_global__default;
+    goal.weapon_class = _string_id_global__any;
+    goal.weapon_type = _string_id_global__any;
+    goal.state = _string_id_global__idle;
     transition.clear();
     state.clear();
     flags.clear();

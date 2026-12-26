@@ -44,6 +44,15 @@ struct device_definition : _object_definition
     float automatic_activation_radius;
 };
 
+// values of machine_definition::type
+enum
+{
+    _machine_door = 0,
+    _machine_platform,
+    _machine_gear,
+    NUMBER_OF_MACHINE_TYPES
+};
+
 // Machine tag layout shared by reference-frame and device-machine code.
 struct machine_definition : device_definition
 {
@@ -60,6 +69,16 @@ typedef char machine_definition_type_offset[(offsetof(machine_definition, type) 
 typedef char machine_definition_flags_offset[(offsetof(machine_definition, flags) == 0x192) ? 1 : -1];
 typedef char machine_definition_door_occlusion_lower_bound_offset[(offsetof(machine_definition, door_occlusion_lower_bound) == 0x198) ? 1 : -1];
 typedef char machine_definition_door_occlusion_upper_bound_offset[(offsetof(machine_definition, door_occlusion_upper_bound) == 0x19c) ? 1 : -1];
+
+// values of control_definition::type
+enum
+{
+    _control_toggle_switch = 0,
+    _control_on_button,
+    _control_off_button,
+    _control_call_button,
+    NUMBER_OF_CONTROL_TYPES
+};
 
 struct control_definition : device_definition
 {

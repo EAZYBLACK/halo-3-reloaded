@@ -6,6 +6,7 @@
 #include <cstring>
 #include <new>
 #include "items/weapon_definition_flags.h"
+#include "items/weapon_barrel_prediction_types.h"
 #include "objects/object_type_enums.h"
 
 namespace shot_delivery {

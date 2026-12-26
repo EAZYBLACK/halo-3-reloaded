@@ -18,6 +18,16 @@ enum
     _instanced_geometry_decal_spacing_bit
 };
 
+// values of structure_instanced_geometry_instance::lightmapping_policy
+enum e_sampling_instance_lightmap_policy
+{
+    _instanced_geometry_lightmapping_policy_per_pixel_separate_bitmap = 0,
+    _instanced_geometry_lightmapping_policy_per_vertex,
+    _instanced_geometry_lightmapping_policy_single_probe,
+    _instanced_geometry_lightmapping_policy_per_pixel_shared_bitmap,
+    k_instanced_geometry_lightmapping_policy_count
+};
+
 // Instance placements store the transform and world bounds;
 // render_structure supplies the flags and cubemap; visibility supplies the fade limits.
 struct structure_instanced_geometry_instance

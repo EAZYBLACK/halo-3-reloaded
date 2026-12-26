@@ -7,6 +7,8 @@ import subprocess
 import sys
 import tempfile
 
+import engine_names
+
 root = Path(__file__).resolve().parents[3]
 main = (root / "tu/blamlibxbox/main.cpp").read_text(encoding="utf-8")
 time = (root / "tu/blamlibxbox/main_time.cpp").read_text(encoding="utf-8")
@@ -194,8 +196,10 @@ int main(int argc, char **)
 }
 """
 with tempfile.TemporaryDirectory() as directory:
-    exe = Path(directory) / "input_wait.exe"
-    subprocess.run(["clang++", "-std=c++17", "-O1", "-fms-extensions", "-Wall", "-Wextra", "-Werror",
-                    "-Wno-unused-function", "-Wno-unused-variable", "-x", "c++", "-", "-o", exe],
-                   input=fixture, text=True, check=True)
+    code = Path(directory) / "input_wait.cpp"
+    code.write_text(fixture, encoding="utf-8")
+    exe = code.with_suffix(".exe")
+    command = ["clang++", "-std=c++17", "-O1", "-fms-extensions", "-Wall", "-Wextra", "-Werror",
+               "-Wno-unused-function", "-Wno-unused-variable", code]
+    subprocess.run([*command, *engine_names.arguments(command, directory), "-o", exe], check=True)
     subprocess.run([exe, *sys.argv[1:]], check=True)

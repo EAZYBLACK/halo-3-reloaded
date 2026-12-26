@@ -396,7 +396,7 @@ extern "C" void particle_play_attachments(const c_particle *particle, long type,
                         particle->spawn_sound(entry, event_info);
                     } else {
                         particle_spawn_material_effect((c_particle *)particle, (s_particle_attachment *)entry,
-                            (s_particle_impact_effect *)event_info, !(bool)((def->flags >> 4) & 1) ? -1 : 0);
+                            (s_particle_impact_effect *)event_info, !(bool)((def->flags >> 4) & 1) ? -1 : _small_sweetener);
                     }
                 } else {
                     const real_point3d *position;

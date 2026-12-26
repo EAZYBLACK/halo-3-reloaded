@@ -19,7 +19,14 @@ enum e_assault_respawn_settings
     _assault_respawn_on_any_detonation,
     k_number_of_assault_respawn_settings
 };
-enum e_assault_enemy_bomb_waypoint_settings { _assault_enemy_bomb_waypoint_when_not_carried_by_enemy = 1 };
+enum e_assault_enemy_bomb_waypoint_settings
+{
+    _assault_enemy_bomb_waypoint_never = 0,
+    _assault_enemy_bomb_waypoint_when_not_carried_by_enemy,
+    _assault_enemy_bomb_waypoint_when_armed,
+    _assault_enemy_bomb_waypoint_always,
+    k_number_of_assault_enemy_bomb_waypoint_settings
+};
 struct s_game_engine_assault_variant_definition;
 
 class c_game_engine_assault_variant : public c_game_engine_base_variant
@@ -53,7 +60,7 @@ public:
     __forceinline void set_respawn(long value) { if (value >= 0 && value < k_number_of_assault_respawn_settings) m_respawn = (e_assault_respawn_settings)value; else m_respawn = _assault_respawn_disabled; }
     __forceinline void set_enemy_bomb_waypoint(long value)
     {
-        if ((unsigned long)value > 3)
+        if ((unsigned long)value > _assault_enemy_bomb_waypoint_always)
             value = _assault_enemy_bomb_waypoint_when_not_carried_by_enemy;
         m_enemy_bomb_waypoint = (e_assault_enemy_bomb_waypoint_settings)value;
     }

@@ -67,6 +67,7 @@ enum { k_number_of_users = 4 };
 #include "interface/user_interface_text_character_types.h"
 #include "cseries/maximum.h"
 #include "game/game_globals_inline.h"
+#include "networking/online/online_nat_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "../../port/sdk/input/kbm_glyph.h"
 
@@ -306,7 +307,7 @@ void parse_controller_display_name_string(long, e_utf32 character, c_static_wcha
 void parse_player_profile_name_string(long, e_utf32 character, c_static_wchar_string<1024> *text)
 {
     c_static_wchar_string<16> gamertag;
-    long controller_index = 0;
+    long controller_index = _controller0;
     switch (character) {
     case _unicode_private_use_player0_gamertag: break;
     case _unicode_private_use_player1_gamertag: controller_index = _controller1; break;
@@ -832,12 +833,12 @@ void parse_controller_stick_string(long user_index, e_utf32 character, c_static_
     {
         switch (preferences.preferences.joystick_controls)
         {
-        case 0:
-        case 2:
+        case _joystick_preset_standard:
+        case _joystick_preset_legacy:
             label[0] = _unicode_private_font_icon_left_stick;
             break;
-        case 1:
-        case 3:
+        case _joystick_preset_south_paw:
+        case _joystick_preset_legacy_south_paw:
             label[0] = _unicode_private_font_icon_right_stick;
             break;
         }
@@ -846,12 +847,12 @@ void parse_controller_stick_string(long user_index, e_utf32 character, c_static_
     {
         switch (preferences.preferences.joystick_controls)
         {
-        case 0:
-        case 2:
+        case _joystick_preset_standard:
+        case _joystick_preset_legacy:
             label[0] = _unicode_private_font_icon_right_stick;
             break;
-        case 1:
-        case 3:
+        case _joystick_preset_south_paw:
+        case _joystick_preset_legacy_south_paw:
             label[0] = _unicode_private_font_icon_left_stick;
             break;
         }
@@ -963,7 +964,7 @@ void network_leaderboard_add_users()
 // @address 0x4aae08 ?parse_live_service_qos_string@@YAXJW4e_utf32@@PAV?$c_static_wchar_string@$0EAA@@@@Z
 void parse_live_service_qos_string(long, e_utf32 character, c_static_wchar_string<1024> *text)
 {
-    long value = 0;
+    long value = _online_nat_type_unknown;
     long nat_type, bandwidth, flags;
     s_network_quality_data quality;
     float bandwidth_kilobytes = 0.0f;
@@ -988,7 +989,7 @@ void parse_live_service_qos_string(long, e_utf32 character, c_static_wchar_strin
 
 static __forceinline void user_interface_text_set_font(c_draw_string *draw, long font)
 {
-    long clamped = (font > 0 ? font : 0) < 10 ? (font > 0 ? font : 0) : 10;
+    long clamped = (font > _terminal_font ? font : _terminal_font) < _main_menu_font ? (font > _terminal_font ? font : _terminal_font) : _main_menu_font;
     draw->m_font_id = (e_font_id)clamped;
     draw->m_styled_font_header = font_get_header(clamped);
 }

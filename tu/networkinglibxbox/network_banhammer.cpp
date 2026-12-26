@@ -74,6 +74,8 @@
 #include "networking/session/network_session_parameters.h"
 #include "saved_games/saved_game_files_globals.h"
 #include "tag_files/string_ids.h"
+#include "networking/logic/storage/network_http_request_queue.h"
+#include "networking/online/online_lsp_service_type.h"
 // @address 0x92308 ?print@?$c_static_string@$0BAA@@@QAAPBDPBDZZ
 #if defined(_XBOX) && !defined(__clang__)
 // @address 0x8e64d8 banhammer_network_time_globals
@@ -98,12 +100,6 @@ union s_banhammer_identifier_bytes
 
 
 
-enum e_network_banhammer_download_state
-{
-    _network_banhammer_download_idle = 0,
-    _network_banhammer_download_pending = 1,
-    _network_banhammer_download_complete = 2
-};
 
 // ==================== 0x401828 network_banhammer_update_controllers ====================
 struct s_files_user_auto_download_queue_item
@@ -230,7 +226,7 @@ bool network_banhammer_initialize()
 e_hopper_load_status network_banhammer_loaded_for_controller(e_controller_index controller_index, bool *refreshing_out)
 {
     s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
-    long status = 0;
+    long status = _hopper_load_status_none;
     if (TEST_BIT(controller->flags, _network_banhammer_controller_valid_bit))
     {
         bool loaded = true;
@@ -240,11 +236,11 @@ e_hopper_load_status network_banhammer_loaded_for_controller(e_controller_index 
             loaded = loaded && TEST_BIT(controller->flags, _network_banhammer_controller_bans_have_been_presented_bit);
         if (!loaded)
         {
-            status = TEST_BIT(g_network_banhammer_globals.flags, _network_banhammer_had_load_error_bit) ? 3 : 1;
+            status = TEST_BIT(g_network_banhammer_globals.flags, _network_banhammer_had_load_error_bit) ? _hopper_load_status_failed : _hopper_load_status_loading;
         }
         else
         {
-            status = 2;
+            status = _hopper_load_status_loaded;
             g_network_banhammer_globals.flags &= ~FLAG(_network_banhammer_had_load_error_bit);
         }
     }
@@ -601,8 +597,8 @@ extern "C" void online_url_make_matchmaking_user(c_url_string *url, unsigned __i
 {
     create_identifier_url_base(url, "/storage/user/%1X/%1X/%02X/%016I64X/", xuid);
     url->get_url_string()->append("user.bin");
-    url->set_service_type(1);
-    url->set_request_type(0);
+    url->set_service_type(_online_lsp_service_type_user_files);
+    url->set_request_type(_network_http_request_queue_type_required);
 }
 
 
@@ -621,7 +617,7 @@ extern "C" void online_service_record_manager_update(c_online_service_record_man
 {
     if (download->m_current_service_record_xuid != 0)
     {
-        if (download->m_last_download_status == _network_banhammer_download_idle || download->m_last_download_status == _network_banhammer_download_pending)
+        if (download->m_last_download_status == _http_download_status_none || download->m_last_download_status == _http_download_status_pending)
         {
             c_url_string url;
             const char *data = 0;
@@ -629,7 +625,7 @@ extern "C" void online_service_record_manager_update(c_online_service_record_man
             online_url_make_matchmaking_user(&url, download->m_current_service_record_xuid);
             download->downloader.set_url(&url);
             long state = download->downloader.get_data(&data, &size);
-            if (state == _network_banhammer_download_complete && data != 0 && download->m_last_download_status != _network_banhammer_download_complete)
+            if (state == _http_download_status_succeeded && data != 0 && download->m_last_download_status != _http_download_status_succeeded)
             {
                 download->current_service_record.m_buffer = data;
                 download->current_service_record.m_buffer_length = size;
@@ -1059,9 +1055,9 @@ void network_banhammer_update_machine(void)
    online_url_make_matchmaking_machine(&url,machine);
    globals->machine_downloader.set_url(&url);
    long status=globals->machine_downloader.get_data(&data,&size);
-   if (status==4 || status==2) {
+   if (status==_http_download_status_failed_file_not_found || status==_http_download_status_succeeded) {
     unsigned long ban_flags=0,ban_types=0;
-    if (status!=4 && status==2) {
+    if (status!=_http_download_status_failed_file_not_found && status==_http_download_status_succeeded) {
      s_files_user_banhammer *chunk=(s_files_user_banhammer *)network_blf_buffer_reader_find_chunk(data,size,0x66756268,1,_blf_file_authentication_type_none,0);
      if (chunk && chunk->ban_count>=0 && (unsigned long)chunk->ban_count<=32) {
       __int64 now=0; _time64(&now);
@@ -1095,7 +1091,7 @@ void network_banhammer_update_machine(void)
     for (e_controller_index i = _controller0; i != -1; i = next_controller(i))
         user_interface_controller_update_network_properties((e_controller_index)i);
     globals->machine_file_download_time=network_time_get(); globals->flags=(globals->flags & 0xf3)|FLAG(_network_banhammer_machine_file_ready_bit);
-   } else if (status!=1) globals->flags |= FLAG(_network_banhammer_had_load_error_bit);
+   } else if (status!=_http_download_status_pending) globals->flags |= FLAG(_network_banhammer_had_load_error_bit);
   }
  }
  if (globals->flags & FLAG(_network_banhammer_machine_file_upload_bit)) {
@@ -1116,7 +1112,7 @@ void network_banhammer_update_machine(void)
    globals->machine_uploader.set_extra_headers(headers);
    globals->machine_uploader.update();
    long status=downloader->get_download_status();
-   if (status==2 || status==3 || status==4) globals->flags &= ~FLAG(_network_banhammer_machine_file_upload_bit);
+   if (status==_http_download_status_succeeded || status==_http_download_status_failed || status==_http_download_status_failed_file_not_found) globals->flags &= ~FLAG(_network_banhammer_machine_file_upload_bit);
   }
  }
 }

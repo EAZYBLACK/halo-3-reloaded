@@ -1,6 +1,15 @@
 #ifndef AI_AI_SCRIPT_H
 #define AI_AI_SCRIPT_H
 
+enum
+{
+    _ai_count_living = 0,
+    _ai_count_swarm,
+    _ai_count_nonswarm,
+    _ai_count_in_vehicle,
+    NUMBER_OF_AI_COUNT_TYPES
+};
+
 // Functions defined in tu/ailibxbox/ai_script.cpp.
 
 struct actor_datum;

@@ -354,7 +354,7 @@ extern "C" e_async_completion levels_dvd_enumeration_callback(s_levels_enumerati
 static __forceinline bool autosave_queue_catalogue_busy(const c_content_catalogue *catalogue)
 {
     short state = (short)catalogue->m_enumeration_task.get_task_state();
-    return state == 1 || state == 2 || state == 3;
+    return state == _overlapped_task_state_starting || state == _overlapped_task_state_pending || state == _overlapped_task_state_completing;
 }
 
 static __forceinline long autosave_queue_next_controller_index(long controller_index)
@@ -872,7 +872,7 @@ extern "C" bool saved_game_files_filename_match(long game_file_type, const s_fil
     }
     else if (game_file_type == k_saved_game_file_type_any)
     {
-        for (long file_type = 0; file_type < 14; file_type++)
+        for (long file_type = 0; file_type < k_saved_game_file_type_count; file_type++)
         {
             extension_matches = strncmp(extension.text.get_string(),
                 saved_game_filename_extension_by_game_file_type((e_saved_game_file_type)file_type, true), 256) == 0;
@@ -882,7 +882,7 @@ extern "C" bool saved_game_files_filename_match(long game_file_type, const s_fil
     }
     else if (game_file_type == k_saved_game_file_type_any_game_variant)
     {
-        for (long file_type = 1; file_type <= 9; file_type++)
+        for (long file_type = 1; file_type <= _saved_game_variant_vip; file_type++)
         {
             extension_matches = strncmp(extension.text.get_string(),
                 saved_game_filename_extension_by_game_file_type((e_saved_game_file_type)file_type, true), 256) == 0;
@@ -929,7 +929,7 @@ void c_gui_saved_film_subitem_datasource::dispose()
 static __forceinline bool autosave_queue_find_saved_game_variants(s_saved_game_item_enumeration_data *items, long maximum_count, long *out_count)
 {
     long count = 0;
-    bool result = enumerate_synchronously(0, items, 0, maximum_count, &count, 0);
+    bool result = enumerate_synchronously(_autosave_queue_type_game_variant, items, 0, maximum_count, &count, 0);
     *out_count = count;
     return result;
 }
@@ -1098,7 +1098,7 @@ extern "C" void autosave_queue_initialize_for_new_map()
 
     game_globals_storage *game = tls_game_globals();
     bool game_active = game != 0 && (game->initializing != 0 || game->map_active != 0);
-    if (!game_active || game->options.game_mode == 3 || main_game_globals.map_reset_in_progress != 0)
+    if (!game_active || game->options.game_mode == _game_mode_ui_shell || main_game_globals.map_reset_in_progress != 0)
     {
         return;
     }
@@ -1125,7 +1125,7 @@ extern "C" void autosave_queue_initialize_for_new_map()
     }
 
     game = tls_game_globals();
-    if (game->options.game_mode == 2 && (unsigned char)game_engine_is_sandbox() == 0)
+    if (game->options.game_mode == _game_mode_multiplayer && (unsigned char)game_engine_is_sandbox() == 0)
     {
         free_up_autosave_space(_autosave_queue_type_game_variant);
         autosave_queue_save_current_game_variant_to_queue();
@@ -1141,7 +1141,7 @@ extern "C" bool enumerate_synchronously(
     *out_autosave_items_count = 0;
 
     long total;
-    if (autosave_queue_type >= 1u)
+    if ((unsigned long)autosave_queue_type >= _autosave_queue_type_map_variant)
     {
         if (autosave_queue_type != _autosave_queue_type_map_variant)
         {

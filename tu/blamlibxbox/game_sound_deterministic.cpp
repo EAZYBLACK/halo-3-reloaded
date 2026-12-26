@@ -90,11 +90,11 @@ extern "C" void game_sound_deterministic_dispose(void)
 namespace {
 static __forceinline bool game_sound_deterministic_is_campaign()
 {
-  return tls_game_globals()->options.game_mode == 1;
+  return tls_game_globals()->options.game_mode == _game_mode_campaign;
 }
 static __forceinline bool game_sound_deterministic_is_multiplayer()
 {
-  return tls_game_globals()->options.game_mode == 2;
+  return tls_game_globals()->options.game_mode == _game_mode_multiplayer;
 }
 static __forceinline void game_sound_deterministic_clear_flags(s_game_sound_deterministic_globals *globals)
 {
@@ -187,7 +187,7 @@ void game_sound_deterministic_pick_permutation(
             else
               last &= ~(1 << i);
           }
-          bool flavor = first_flag != -1 ? game_secondary_skull_is_active(4) : false;
+          bool flavor = first_flag != -1 ? game_secondary_skull_is_active(_campaign_skull_secondary_IWHBYD) : false;
           out_deterministic_permutation->permutation_index = (signed char)::sound_definition_next_permutation_deterministic(
               (s_cache_file_sound_definition *)definition, 0, (short)last,
               (unsigned long *)(&available), (unsigned long *)(tls_random_seed()), (bool *)(exhausted_permutations), flavor);

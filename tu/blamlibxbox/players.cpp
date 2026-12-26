@@ -1,5 +1,6 @@
 #if !defined(_XBOX) || defined(__clang__)
 #if !defined(_XBOX) || defined(__clang__)
+#include "tag_files/string_ids.h"
 #include "networking/campaign_gameplay.h"
 #endif
 #include "main/port_diagnostics.h"
@@ -224,6 +225,7 @@
 #include "motor/state_change_flag_bits_types.h"
 #include "simulation/game_interface/simulation_game_engine_player_types.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "simulation/simulation_world_types.h"
 
 
 // @address 0xa91c8 ?player_build_aiming_vector_from_facing@@YAXJPBTreal_euler_angles2d@@PATreal_vector3d@@@Z
@@ -597,7 +599,7 @@ int players_get_active_user_count(void)
 long player_get_user_from_controller(long controller_index)
 {
     long user_index = 4;
-    if (game_globals->options.game_mode != 3 && player_mapping_globals->active_output_user_count > 0 && controller_index != NONE && controller_index != 255) {
+    if (game_globals->options.game_mode != _game_mode_ui_shell && player_mapping_globals->active_output_user_count > 0 && controller_index != NONE && controller_index != 255) {
         user_index = controller_globals().in_use_controller_game_window_indices[controller_index];
         if (user_index < 0 || user_index >= players_get_active_user_count())
             user_index = 4;
@@ -615,7 +617,7 @@ bool player_function_get_function_value(long player_index, long field, float *va
         player_datum *player = &((player_datum *)player_data->data)[(unsigned short)player_index];
         found = true;
         switch (field - 0x274) {
-        case 0: result = game_globals->options.game_mode == 2 ? 1.0f : 0.0f; break;
+        case 0: result = game_globals->options.game_mode == _game_mode_multiplayer ? 1.0f : 0.0f; break;
         case 1: result = (float)player->configuration.client.appearance.emblem_info.foreground_emblem_index; break;
         case 2: result = (float)player->configuration.client.appearance.emblem_info.background_emblem_index; break;
         case 3: result = (player->configuration.client.appearance.emblem_info.emblem_info_flags & FLAG(_emblem_info_flag_alternate_foreground_channel_off)) ? 0.0f : 1.0f; break;
@@ -774,7 +776,7 @@ void players_initialize_for_new_map(void)
         globals->zone_set_switch_player_index = NONE;
         globals->zone_set_switch_previous_zone_set_index = NONE;
         globals->pseudo_killed_unit_index = NONE;
-        globals->respawn_failure_reason = 0;
+        globals->respawn_failure_reason = _player_respawn_failure_none;
         s_data_array *data = player_data;
         data->valid = true;
         data_delete_all(data);
@@ -798,7 +800,7 @@ void player_copy_object_appearance(long player_index, long object_index)
 {
     player_datum *player = player_get(player_index);
     object_datum *object = object_get(object_index);
-    if (TEST_BIT(0x1003, object->object_type))
+    if (TEST_BIT(_object_mask_unit, object->object_type))
         ((unit_datum *)object)->unit.team_index = (e_game_team)player->configuration.host.team_index;
     long team = game_is_multiplayer() ? (game_engine_has_teams() ? player->configuration.host.team_index : NONE) : 0;
     real_rgb_color colors[4];
@@ -888,7 +890,7 @@ namespace {
 static __forceinline bool players_campaign_death_disabled()
 {
     unsigned long flags;
-    if (game_globals->options.game_mode == 1)
+    if (game_globals->options.game_mode == _game_mode_campaign)
         flags = game_globals->options.campaign_active_primary_skulls;
     else
         flags = 0;
@@ -905,7 +907,7 @@ void player_find_player_character_unit_and_variant_info(long player_index, long 
         s_game_globals_player_representation *element = &((s_game_globals_player_representation *)((s_game_globals *)global_game_globals)->player_representation.address)[character];
         definition = element->third_person_unit.index;
         variant = element->third_person_unit_variant;
-        if (game_globals->options.game_mode == 1 && character == 4 && player_get(player_index)->campaign_player_slot == 2)
+        if (game_globals->options.game_mode == _game_mode_campaign && character == _player_character_type_elite_coop && player_get(player_index)->campaign_player_slot == 2)
             variant = 1;
     }
     if (out_unit_definition_index != 0)
@@ -1392,7 +1394,7 @@ static __forceinline bool motor_system_in_contact_with_ground(long object_index)
 {
     bool result = false;
     object_datum *object = object_get(object_index);
-    if (object->object_type == 0)
+    if (object->object_type == _object_type_biped)
         result = !TEST_BIT(((biped_datum *)object)->biped.physics.m_flags, c_character_physics_component::_no_contact_with_ground_bit);
     return result;
 }
@@ -1433,12 +1435,12 @@ bool players_any_are_in_the_air(long *dangerous_object_index)
                 return true;
             }
             if (unit->parent_object_index == NONE) {
-                if (unit->object_type == 0) {
+                if (unit->object_type == _object_type_biped) {
                     if (motor_system_in_airborne_state(player->unit_index) || !motor_system_in_contact_with_ground(player->unit_index)) {
                         *dangerous_object_index = player->unit_index;
                         return true;
                     }
-                } else if (unit->object_type == 1 && ((vehicle_datum *)unit)->vehicle.airborne_ticks) {
+                } else if (unit->object_type == _object_type_vehicle && ((vehicle_datum *)unit)->vehicle.airborne_ticks) {
                     *dangerous_object_index = player->unit_index;
                     return true;
                 }
@@ -1872,7 +1874,7 @@ void c_game_engine::submit_nav_points(long user_index, long named_player_index) 
 
 static __forceinline short players_game_engine_index_get(void)
 {
-    short game_engine_index = 0;
+    short game_engine_index = _game_engine_type_none;
     const c_game_variant *variant = current_game_variant();
     if (variant)
         game_engine_index = (short)variant->game_engine_index;
@@ -1896,7 +1898,7 @@ static __forceinline const c_game_engine *current_game_engine_inline(void)
     long game_engine_index = game_engine_globals->game_engine_index;
     if (game_engine_index < 1)
         return 0;
-    if (game_engine_index > 10)
+    if (game_engine_index > _game_engine_type_infection)
         return 0;
     return game_engines[game_engine_index];
 }
@@ -1904,8 +1906,8 @@ static __forceinline const c_game_engine *current_game_engine_inline(void)
 bool game_engine_is_player_in_edit_mode(long player_index, long *edited_object_index, long *object_under_cursor)
 {
     bool result = false;
-    if (player_index != NONE && current_game_engine_inline() && game_globals->options.game_mode == 2 &&
-        !game_engine_player_is_awaiting_respawn(player_index) && players_game_engine_index_get() == 5)
+    if (player_index != NONE && current_game_engine_inline() && game_globals->options.game_mode == _game_mode_multiplayer &&
+        !game_engine_player_is_awaiting_respawn(player_index) && players_game_engine_index_get() == _game_engine_type_sandbox)
     {
         result = player_in_edit_mode(player_index);
         if (result && edited_object_index)
@@ -1959,7 +1961,7 @@ void player_set_unit_index(long player_index, long unit_index)
     unit_dialogue_setup(unit_index, player->configuration.client.appearance.flags & FLAG(_female_voice_bit));
     if (current_game_engine() != 0)
         next->object.shield_vitality = player->player_traits.m_shield_vitality.get_maximum_shield_vitality();
-    if (game_globals->options.game_mode == 2) {
+    if (game_globals->options.game_mode == _game_mode_multiplayer) {
         player->melee_suppression_timer = 2;
         player->grenade_suppression_timer = 2;
     }
@@ -2385,10 +2387,10 @@ void player_set_configuration(long player_index, const s_player_configuration *c
     if (game_mode == 1)
         configuration.host.team_index = game_mode;
     signed char mode = configuration.client.appearance.player_model_choice;
-    mode = (mode > 0 ? mode : 0) < 2 ? (mode > 0 ? mode : 0) : 2;
+    mode = (mode > _player_model_choice_spartan ? mode : _player_model_choice_spartan) < k_player_model_choice_count ? (mode > _player_model_choice_spartan ? mode : _player_model_choice_spartan) : 2;
     configuration.client.appearance.player_model_choice = mode;
     signed char model = configuration.client.campaign_difficulty_completed;
-    if (model >= 0 && model < 9)
+    if (model >= 0 && model < k_campaign_progress_complete_count)
         configuration.client.campaign_difficulty_completed = _campaign_progress_none;
     game_engine_player_prepare_to_change_team(player_index, configuration.host.team_index);
     player->configuration = configuration;
@@ -2407,11 +2409,11 @@ unsigned char player_handle_interaction_press(long player_index, const s_player_
     player_datum *player = player_get(player_index);
     if (interaction->type == _player_interaction_flip_vehicle && ::player_interaction_exists(player_index, _object_mask_vehicle, interaction)) {
         unsigned char predicted = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             predicted = true;
         if (predicted) {
             long unit_index = player->unit_index;
-            if (simulation_query_local_predictive_control(unit_index, 0)) {
+            if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_motion)) {
                 long references[2];
                 references[1] = unit_index;
                 references[0] = interaction->object_index;
@@ -2450,11 +2452,11 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
         if (!::player_interaction_exists(player_index, _object_mask_device, interaction))
             break;
         bool predicted = result;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             predicted = true;
         if (predicted) {
             long unit_index = player->unit_index;
-            if (simulation_query_local_predictive_control(unit_index, 0)) {
+            if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_motion)) {
                 long references[2];
                 references[1] = unit_index;
                 references[0] = interaction->object_index;
@@ -2488,11 +2490,11 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
             }
             if (can_enter) {
                 bool predicted = result;
-                if (game_globals->options.game_simulation == 4)
+                if (game_globals->options.game_simulation == _game_simulation_distributed_client)
                     predicted = true;
                 if (predicted) {
                     long unit_index = player->unit_index;
-                    if (simulation_query_local_predictive_control(unit_index, 0)) {
+                    if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_motion)) {
                         long references[2];
                         references[0] = unit_index;
                         references[1] = interaction->object_index;
@@ -2513,7 +2515,7 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
             } else if (evict_seat != -1) {
                 object_datum *occupant = object_get(evict_seat);
                 bool predicted = result;
-                if (game_globals->options.game_simulation == 4)
+                if (game_globals->options.game_simulation == _game_simulation_distributed_client)
                     predicted = true;
                 if (!predicted) {
                     if (((unit_datum *)occupant)->unit.actor_index != -1)
@@ -2551,7 +2553,7 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
         if (!::player_interaction_exists(player_index, _object_mask_biped, interaction))
             break;
         bool predicted = result;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             predicted = true;
         if (predicted)
             break;
@@ -2569,10 +2571,10 @@ bool player_handle_interaction_held(long player_index, const s_player_interactio
         if (!unit_can_pickup_equipment(unit_index, object_index))
             break;
         bool predicted = result;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             predicted = true;
         if (predicted) {
-            if (simulation_query_local_predictive_control(unit_index, 1)) {
+            if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_weapon)) {
                 long references[2];
                 references[0] = unit_index;
                 references[1] = object_index;
@@ -2661,11 +2663,21 @@ extern "C" bool player_evaluate_interaction(long player_index, const s_player_in
     }
     if (result) {
         current_interaction->interaction = *interaction;
-        if (simulation_query_local_predictive_control(player->unit_index, 1))
+        if (simulation_query_local_predictive_control(player->unit_index, _simulation_query_control_weapon))
             simulation_request_object_refresh(interaction->object_index);
     }
     return result;
 }
+
+enum
+{
+    _unit_nearby_seat_result_none = 0,
+    _unit_nearby_seat_result_occupied_by_friend,
+    _unit_nearby_seat_result_banned_entry,
+    _unit_nearby_seat_result_empty,
+    _unit_nearby_seat_result_boarding,
+    k_unit_nearby_seat_results_count
+};
 
 // @address 0x1ed2b8 player_consider_unit_interaction
 extern "C" bool player_consider_unit_interaction(long player_index, long unit_index, s_player_action_context *context)
@@ -2677,7 +2689,7 @@ extern "C" bool player_consider_unit_interaction(long player_index, long unit_in
         && (object_get_type(unit_index) != _object_type_vehicle || !vehicle_is_flipped(unit_index))
         && !TEST_BIT(player->flags, _player_vehicle_entrance_ban_bit))
     {
-        short seat_type = 0;
+        short seat_type = _unit_nearby_seat_result_none;
         long vehicle_index = NONE;
         short seat_index = NONE;
         {
@@ -2685,16 +2697,16 @@ extern "C" bool player_consider_unit_interaction(long player_index, long unit_in
             float distance = 3.4028234663852886e38f;
             unit_consider_nearby_seats(player->unit_index, unit_index, &vehicle_index, &seat_index, &seat_type, &distance, &exit);
         }
-        if (seat_type != 0)
+        if (seat_type != _unit_nearby_seat_result_none)
         {
             s_player_interaction interaction;
             memset(&interaction, 0, sizeof(interaction));
             switch (seat_type)
             {
-            case 3: interaction.type = _player_interaction_enter_vehicle; break;
-            case 1: interaction.type = _player_interaction_evict_from_vehicle; break;
-            case 4: interaction.type = _player_interaction_board_vehicle; break;
-            case 2: interaction.type = _player_interaction_banned_vehicle_entrance; break;
+            case _unit_nearby_seat_result_empty: interaction.type = _player_interaction_enter_vehicle; break;
+            case _unit_nearby_seat_result_occupied_by_friend: interaction.type = _player_interaction_evict_from_vehicle; break;
+            case _unit_nearby_seat_result_boarding: interaction.type = _player_interaction_board_vehicle; break;
+            case _unit_nearby_seat_result_banned_entry: interaction.type = _player_interaction_banned_vehicle_entrance; break;
             }
             interaction.object_index = vehicle_index;
             interaction.seat_index = seat_index;
@@ -2781,7 +2793,7 @@ extern "C" bool player_consider_device_interaction(long player_index, long devic
 static __forceinline unit_datum *players_camera_object_get(long index,long mask){return (unit_datum *)object_get(index);}
 static __forceinline long players_camera_current_weapon(long index)
 {
-    unit_datum *u = players_camera_object_get(index, 8195);
+    unit_datum *u = players_camera_object_get(index, _object_mask_unit);
     long result = -1;
     if (u->unit.current_weapon_index != -1)
         result = u->unit.weapon_object_indices[u->unit.current_weapon_index];
@@ -2790,10 +2802,10 @@ static __forceinline long players_camera_current_weapon(long index)
 void unit_get_camera_info(long unit_index,s_unit_camera_info *camera_info){
  camera_info->unit_index=unit_index;camera_info->seat_index=-1;camera_info->unit_camera=0;camera_info->support_weapon_index=-1;
  if(unit_index!=-1){
-  unit_datum *u=players_camera_object_get(unit_index,8195);
+  unit_datum *u=players_camera_object_get(unit_index,_object_mask_unit);
   unit_get_camera_position(unit_index,&camera_info->unit_origin);
   if(u->unit.parent_seat_index!=-1){
-   unit_datum *parent=players_camera_object_get(u->object.parent_object_index,8195);
+   unit_datum *parent=players_camera_object_get(u->object.parent_object_index,_object_mask_unit);
    unit_definition *definition=(unit_definition*)tag_get('unit',parent->object.definition_index);
    unit_seat *seat=&definition->seats[u->unit.parent_seat_index];
    camera_info->unit_index=u->object.parent_object_index;camera_info->unit_camera=&seat->camera;camera_info->seat_index=u->unit.parent_seat_index;
@@ -2802,7 +2814,7 @@ void unit_get_camera_info(long unit_index,s_unit_camera_info *camera_info){
   long weapon=players_camera_current_weapon(camera_info->unit_index);
   if (weapon != -1)
   {
-      unit_datum *w = players_camera_object_get(weapon, 4);
+      unit_datum *w = players_camera_object_get(weapon, _object_mask_weapon);
       weapon_definition *definition = (weapon_definition *)tag_get('weap', w->object.definition_index);
       if ((unsigned char)((definition->flags >> _weapon_support_bit) & 1))
           camera_info->support_weapon_index = weapon;
@@ -2886,9 +2898,9 @@ void player_submit_control(long player_index, long unit_index, player_action *ac
     control.secondary_trigger = action->secondary_trigger;
     control.weapon_set = action->desired_weapon_set;
     control.grenade_index = action->desired_grenade_index;
-    control.animation_seat = 138;
+    control.animation_seat = _string_id_global__combat;
     control.zoom_level = action->desired_zoom_level;
-    control.aiming_speed = 0;
+    control.aiming_speed = _unit_aiming_speed_alert;
     memcpy(&control.aim_assist_data, &action->aim_assist_data, sizeof(control.aim_assist_data));
     unsigned long unit_offset = ((unsigned long)unit_index << 4) & 0xffff0UL;
     control.control_flags |= FLAG(_unit_control_lock_facing_to_aiming_bit);
@@ -2987,7 +2999,7 @@ void player_update_invisibility(long player_index)
     if (player->active_camo_activation_time > 0 && !((float)(game_time_globals->time - player->active_camo_activation_time) * game_time_globals->tick_length <
         player->active_camo_duration_seconds))
         disable = true;
-    if (game_globals->options.game_mode == 2 && game_engine_running()) {
+    if (game_globals->options.game_mode == _game_mode_multiplayer && game_engine_running()) {
         player = player_get(player_index); switch (player->player_traits.m_appearance.m_active_camo_setting) {
         case _active_camo_off: disable |= active; break;
         case _active_camo_poor: enable = !active || held; maximum = 0.5f; disable = false; break;
@@ -3057,7 +3069,7 @@ void player_forge_cleanup_on_death(long player_index)
             long x = game_engine_sandbox_get_player_chief_biped_unit_index(player_index);
             if (x != NONE) {
                 bool v = false;
-                if (game_globals->options.game_simulation == 4)
+                if (game_globals->options.game_simulation == _game_simulation_distributed_client)
                     v = true;
                 if (!v)
                     object_delete(x);
@@ -3068,9 +3080,9 @@ void player_forge_cleanup_on_death(long player_index)
 }
 static __forceinline long players12_engine_index_out_of_range(long game_engine_index)
 {
-    if (game_engine_index < 1)
+    if (game_engine_index < _game_engine_type_ctf)
         return 1;
-    if (game_engine_index > 10)
+    if (game_engine_index > _game_engine_type_infection)
         return 1;
     return 0;
 }
@@ -3093,7 +3105,7 @@ extern "C" void player_died(long player_index)
     game_engine_spawn_influencer_record_player_death(player_index);
     player_forge_cleanup_on_death(player_index);
     player_set_unit_index(player_index, NONE);
-    if (game_globals->options.game_mode == 2)
+    if (game_globals->options.game_mode == _game_mode_multiplayer)
     {
         player_datum *same_player = (player_datum *)(player_data->data + offset);
         same_player->powerup_pickup_time[0] = zero;
@@ -3118,13 +3130,13 @@ extern "C" void player_died(long player_index)
     predicted = zero;
     player->last_evicted_vehicle_game_time = zero;
     player->last_evicted_vehicle_index = NONE;
-    if (globals->options.game_simulation == 4)
+    if (globals->options.game_simulation == _game_simulation_distributed_client)
         predicted = 1;
     if ((unsigned char)predicted == 0)
         return;
     const game_options *options = &globals->options;
     const c_game_variant *variant = 0;
-    if (options->game_mode == 2)
+    if (options->game_mode == _game_mode_multiplayer)
         variant = &options->multiplayer_variant;
 #if !defined(_XBOX) || defined(__clang__)
     // A predicted campaign game (networking/campaign_netcode_setting.h) has no multiplayer variant,
@@ -3319,7 +3331,7 @@ void player_positions_initialize_for_new_structure_bsp(unsigned long)
 #if !defined(_XBOX) || defined(__clang__)
                     // Recheck the source after streaming. A stale location or a trigger
                     // boundary alone need not move nearby players in the same active BSP.
-                    if (teleport && game_globals->options.game_mode == 1 &&
+                    if (teleport && game_globals->options.game_mode == _game_mode_campaign &&
                         game_simulation::game_simulation_get() == _game_simulation_distributed_server) {
                         unsigned long bsp = (unsigned char)player_location.cluster_reference.bsp_index;
                         real_point3d source_center;
@@ -3433,7 +3445,7 @@ static __forceinline bool game_initializing_or_map_active()
 typedef char players_game_playback_offset[(offsetof(game_globals_storage, options) + offsetof(game_options, game_playback) == 0x140) ? 1 : -1];
 static __forceinline bool players_game_has_active_structure_bsp()
 {
-    return game_initializing_or_map_active() && (unsigned short)game_globals->options.game_playback != 0;
+    return game_initializing_or_map_active() && (unsigned short)game_globals->options.game_playback != _game_playback_none;
 }
 // @address 0x1e8c90 ?players_set_local_machine@@YAXPBUs_machine_identifier@@@Z
 void players_set_local_machine(const s_machine_identifier *local_machine_identifier)
@@ -3510,7 +3522,7 @@ void players_set_local_machine(const s_machine_identifier *local_machine_identif
 static __forceinline e_controller_index players_remap_next_controller(e_controller_index controller_index)
 {
     e_controller_index result = k_no_controller;
-    if ((unsigned long)controller_index <= 2)
+    if ((unsigned long)controller_index <= _controller2)
         result = (e_controller_index)(controller_index + 1);
     return result;
 }
@@ -4001,7 +4013,7 @@ void player_reset(long player_index, bool initial_creation, bool join_in_progres
         if (iterator.next()) { do {} while (iterator.next()); }
     }
     player->flags = 0;
-    if (initial_creation && !(game_globals->options.game_mode == 1 && join_in_progress))
+    if (initial_creation && !(game_globals->options.game_mode == _game_mode_campaign && join_in_progress))
         player->flags = FLAG(_player_initial_spawn_bit);
     else
         player->flags = 0;
@@ -4057,7 +4069,7 @@ void player_reset(long player_index, bool initial_creation, bool join_in_progres
     for (unsigned long i = 0; i < sizeof(player->shot_info) / sizeof(player->shot_info[0]); ++i)
         player->shot_info[i].shot_id = NONE;
     player->campaign_player_slot = NONE;
-    if (game_globals->options.game_mode == 1) {
+    if (game_globals->options.game_mode == _game_mode_campaign) {
         unsigned long used_slots = 0;
         c_player_in_game_iterator iterator;
         iterator.begin();
@@ -4183,19 +4195,19 @@ bool throw_equipment_update(long unit_index, e_action)
     char counter = ++teleport->throw_ticks;
     switch (state)
     {
-    case 1:
+    case _throw_wind_up:
         if (counter >= 2)
             equipment_throw_move_to_hand(unit_index, 0);
         break;
-    case 2:
+    case _throw_in_hand:
         if (counter >= teleport->throw_full_power_ticks)
             equipment_throw_release(unit_index, 0, 0, false);
         break;
-    case 3:
-        if (!motor_animation_running(unit_index, 35))
+    case _throw_ending:
+        if (!motor_animation_running(unit_index, _string_id_global__throw_equipment))
         {
             equipment_throw_release(unit_index, 1, 0, false);
-            teleport->throw_state = 0;
+            teleport->throw_state = _throw_idle;
             result = false;
         }
         break;
@@ -4231,7 +4243,7 @@ extern "C" void player_examine_nearby_item(long player_index, long item_index)
     float radius_sum = unit->object.bounding_sphere_radius + 0.4f;
     if (distance_squared3d(&unit->object.bounding_sphere_center, &item->object.bounding_sphere_center) >= radius_sum * radius_sum)
         return;
-    if (game_mode == 2 && !unit_can_access_object(player->unit_index, item_index))
+    if (game_mode == _game_mode_multiplayer && !unit_can_access_object(player->unit_index, item_index))
         return;
     long last_weapon = NONE;
     for (long slot_offset = 0; slot_offset < 4; slot_offset++) {
@@ -4260,7 +4272,7 @@ extern "C" void player_examine_nearby_item(long player_index, long item_index)
         long definition_index = type_datum->object.definition_index;
         if (game_get_grenade_type_index_from_item_defintion(definition_index) != NONE) {
             bool can_pickup;
-            if (game_globals->options.game_mode == 2)
+            if (game_globals->options.game_mode == _game_mode_multiplayer)
                 can_pickup = player->player_traits.m_weapons.m_weapon_pickup_setting.get() != _weapon_pickup_disallowed;
             else
                 can_pickup = true;
@@ -4322,7 +4334,7 @@ void player_examine_nearby_objects(long player_index)
         if (unit->parent_object_index == NONE)
         {
             long object_indices[64];
-            long object_count = objects_in_sphere(0, 0x14ce, &unit->location, &unit->bounding_sphere_center,
+            long object_count = objects_in_sphere(0, _object_mask_vehicle | _object_mask_giant | _object_mask_item | _object_mask_scenery | _object_mask_machine | _object_mask_crate, &unit->location, &unit->bounding_sphere_center,
                 unit->bounding_sphere_radius + 0.4f, object_indices, sizeof(object_indices) / sizeof(object_indices[0]));
             for (long index = 0; index < object_count; index++)
             {
@@ -4445,14 +4457,14 @@ bool player_try_to_swap_weapons(long player_index, bool primary_weapon, const s_
             long method = NONE;
             if (primary_weapon) {
                 if (pickup.can_pick_up[0])
-                    method = 3;
+                    method = _unit_add_weapon_as_primary_weapon;
                 else if (pickup.can_swap_for_current[0])
-                    method = 4;
+                    method = _unit_add_weapon_swap_for_primary_weapon;
             } else {
                 if (pickup.can_pick_up[1])
-                    method = 5;
+                    method = _unit_add_weapon_as_secondary_weapon;
                 else if (pickup.can_swap_for_current[1])
-                    method = 6;
+                    method = _unit_add_weapon_swap_for_secondary_weapon;
             }
             if (method != NONE) {
                 if (game_simulation::game_is_predicted()) {
@@ -4566,7 +4578,7 @@ static __forceinline void player_use_equipment(long player_index)
 static __forceinline void simulation_request_unit_exit_vehicle(long unit_index, bool detach)
 {
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
-    if (simulation_query_local_predictive_control(unit_index, 0)) {
+    if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_motion)) {
         long object_indices[2];
         s_exit_vehicle_event event_data;
         object_indices[0] = unit_index;
@@ -4676,7 +4688,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
         if (players_submit_seat_flag(unit->object.parent_object_index, unit->unit.parent_seat_index, _unit_seat_boarding_bit) && !mover_is_in_entering_state(unit_index)) {
             bool exited = false;
             bool predicted = false;
-            if (game_globals->options.game_simulation == 4)
+            if (game_globals->options.game_simulation == _game_simulation_distributed_client)
                 predicted = true;
             if (!predicted)
                 exited = action_submit(unit_index, _action_vehicle_board);
@@ -4690,7 +4702,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
             if (can_exit) {
                 bool success;
                 bool predicted = false;
-                if (game_globals->options.game_simulation == 4)
+                if (game_globals->options.game_simulation == _game_simulation_distributed_client)
                     predicted = true;
                 if (predicted) {
                     simulation_request_unit_exit_vehicle(unit_index, false);
@@ -4773,14 +4785,14 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
             memset(&request, 0, sizeof(request));
             request.type = _action_melee_player;
             if (lunge)
-                request.melee_player.melee_player_type = 2;
+                request.melee_player.melee_player_type = _unit_melee_player_type_dash;
             else
-                request.melee_player.melee_player_type = charged ? 3 : 1;
+                request.melee_player.melee_player_type = charged ? _unit_melee_player_type_lunge_unaimed : _unit_melee_player_type_strike;
             request.melee_player.target_unit_index = request_target_index;
-            if (simulation_query_local_predictive_control(unit_index, 0))
-                request.melee_player.melee_prediction_type = lunge ? 2 : 1;
+            if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_motion))
+                request.melee_player.melee_prediction_type = lunge ? _unit_melee_prediction_remote : _unit_melee_prediction_client;
             else
-                request.melee_player.melee_prediction_type = 0;
+                request.melee_player.melee_prediction_type = _unit_melee_prediction_local;
             if (action_submit(unit_index, (const action_request *)&request) && set_recovery)
                 player->sword_exploit_timer = (unsigned char)players_submit_seconds_to_ticks(1.1f);
         }
@@ -4789,7 +4801,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
         if (TEST_BIT(action->control_flags, _unit_control_melee_attack_bit) && unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE
             && players_submit_seat_flag(unit->object.parent_object_index, unit->unit.parent_seat_index, _unit_seat_allows_exit_and_detach)) {
             bool predicted = false;
-            if (game_globals->options.game_simulation == 4)
+            if (game_globals->options.game_simulation == _game_simulation_distributed_client)
                 predicted = true;
             if (predicted)
                 simulation_request_unit_exit_vehicle(unit_index, true);
@@ -4842,7 +4854,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
         bool hard_ping = false;
         unit_datum *animation_unit = ((unit_datum *)object_get(unit_index));
         c_animation_manager *animation = (c_animation_manager *)((char *)animation_unit + animation_unit->object.animation.offset);
-        if (FLAG_TEST(animation->m_flags, _animation_manager_valid_goals_underway) && animation->m_goal_settings.state == 0x94)
+        if (FLAG_TEST(animation->m_flags, _animation_manager_valid_goals_underway) && animation->m_goal_settings.state == _string_id_global__h_ping)
             hard_ping = true;
         bool interrupted = FLAG_TEST(action_buttons, _unit_control_throw_grenade_bit) | FLAG_TEST(action_buttons, _unit_control_primary_weapon_secondary_trigger_bit) | FLAG_TEST(action_buttons, _unit_control_primary_weapon_primary_trigger_bit)
             | FLAG_TEST(action_buttons, _unit_control_melee_attack_bit) | FLAG_TEST(action_buttons, _unit_control_use_equipment_bit) | FLAG_TEST(action_buttons, _unit_control_crouch_modifier_bit) | hard_ping;
@@ -4855,7 +4867,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
         }
         if (interrupted)
             player->sprint_timer = 0;
-        if (unit->object.object_type != 0 || !motor_system_in_airborne_state(unit_index)) {
+        if (unit->object.object_type != _object_type_biped || !motor_system_in_airborne_state(unit_index)) {
             if (sprinting)
                 player->sprint_timer++;
             else
@@ -4947,7 +4959,7 @@ void player_leave_game_internal(long player_index)
     player->flags &= ~FLAG(_player_active_in_game_bit);
     players_globals->players_in_game_count--;
     game_engine_player_left(player_index);
-    if (game_globals->options.game_mode == 1) {
+    if (game_globals->options.game_mode == _game_mode_campaign) {
         unsigned long ai_count = 4;
         ai_player_state *ai_player = tls_ai_player_states();
         do {
@@ -5020,13 +5032,13 @@ void players_update_before_game(const simulation_update *update)
         player_datum *player = player_iterator.get_datum();
         unsigned long player_flags = player->flags;
         if (!TEST_BIT(player_flags, _player_left_game_bit) && TEST_BIT(player_flags, _player_active_in_game_bit) && player->unit_index == NONE) {
-            if (game_globals->options.game_mode == 2) {
+            if (game_globals->options.game_mode == _game_mode_multiplayer) {
                 long player_index = player_iterator.iterator.index;
                 if (game_is_authoritative() && game_engine_should_spawn_player(player_index)) {
                     multiplayer_player_indices[multiplayer_player_indices_count] = player_index;
                     multiplayer_player_indices_count++;
                 }
-            } else if (game_globals->options.game_mode == 1 && !game_is_predicted() && !TEST_BIT(player_flags, _player_joined_in_progress_bit)) {
+            } else if (game_globals->options.game_mode == _game_mode_campaign && !game_is_predicted() && !TEST_BIT(player_flags, _player_joined_in_progress_bit)) {
                 if (TEST_BIT(player_flags, _player_initial_spawn_bit)) {
                     player_spawn(player_iterator.iterator.index, 0, 0);
                 } else if (game_is_cooperative() && game_coop_allow_respawn()) {
@@ -5066,7 +5078,7 @@ void players_update_before_game(const simulation_update *update)
     }
 
     game_engine_update_player_sitting_out();
-    players_globals->respawn_failure_reason = 0;
+    players_globals->respawn_failure_reason = _player_respawn_failure_none;
     player_iterator.begin(player_data);
     while (player_iterator.next())
         players_coop_update_respawn(player_iterator.iterator.index);
@@ -6575,12 +6587,12 @@ static __forceinline float players_weapon_distance_squared(const real_point3d *a
 static bool weapon_can_be_picked_up_check_for_achievement_oddball_hack(long weapon_index)
 {
     game_globals_storage *globals = tls_game_globals();
-    if (!game_in_progress_inline(globals) || globals->options.game_mode != 2 || globals->options.determinism_version < 4)
+    if (!game_in_progress_inline(globals) || globals->options.game_mode != _game_mode_multiplayer || globals->options.determinism_version < 4)
         return true;
     if (game_engine_is_sandbox())
         return true;
     object_datum *object = object_get(weapon_index);
-    if (weapon_definition_multiplayer_type(weapon_index) != 2 || (unsigned short)object->multiplayer_data_offset == 0xffff)
+    if (weapon_definition_multiplayer_type(weapon_index) != _weapon_multiplayer_type_oddball_ball || (unsigned short)object->multiplayer_data_offset == 0xffff)
         return true;
     return !(*(unsigned short *)((char *)object + (short)object->multiplayer_data_offset) & FLAG(_only_visible_in_editor_bit));
 }
@@ -6591,10 +6603,10 @@ bool player_consider_weapon_interaction(long player_index, long weapon_index, s_
     player_datum *player = player_get(player_index);
     unit_datum *unit = (unit_datum *)object_get(player->unit_index);
     item_datum *weapon = (item_datum *)object_get(weapon_index);
-    bool multiplayer_weapon = weapon_definition_multiplayer_type(weapon_index) != 0;
+    bool multiplayer_weapon = weapon_definition_multiplayer_type(weapon_index) != _weapon_multiplayer_type_none;
     float radius = unit->object.bounding_sphere_radius + (multiplayer_weapon ? 0.1f : 0.0f) + k_player_weapon_pickup_radius;
     bool result = false;
-    if (weapon->inventory_state == 0
+    if (weapon->inventory_state == _item_inventory_state_free
         && weapon->ignore_object_index != player->unit_index
         && players_weapon_distance_squared(&unit->object.bounding_sphere_center, &weapon->object.bounding_sphere_center) < radius * radius
         && !players_object_is_multiplayer_cinematic_object(weapon_index)
@@ -6653,7 +6665,7 @@ static __forceinline bool players_consider_equipment_interaction(const long &pla
     item_datum *equipment = (item_datum *)players_equipment_object_get(object_header_data, equipment_index);
     float radius = unit->object.bounding_sphere_radius + 0.4f;
     bool result = false;
-    if (equipment->inventory_state == 0
+    if (equipment->inventory_state == _item_inventory_state_free
         && equipment->ignore_object_index != player->unit_index
         && players_equipment_distance_squared(&unit->object.bounding_sphere_center, &equipment->object.bounding_sphere_center) < radius * radius
         && unit->unit.equipment_object_index != NONE)
@@ -6796,7 +6808,7 @@ void player_find_action_context(long player_index, s_player_action_context *out_
         {
             float radius = unit->bounding_sphere_radius + 0.5f;
             long object_indices[64];
-            long object_count = objects_in_sphere(0, 0x15df, &unit->location, &unit->bounding_sphere_center,
+            long object_count = objects_in_sphere(0, _object_mask_unit | _object_mask_item | _object_mask_device | _object_mask_scenery | _object_mask_crate, &unit->location, &unit->bounding_sphere_center,
                 radius, object_indices, sizeof(object_indices) / sizeof(object_indices[0]));
             for (long index = 0; index < object_count; index++)
             {
@@ -6915,7 +6927,7 @@ extern "C" void equipment_throw_release(long unit_handle, long premature, const 
 
     players_teleport_get_position(unit_handle, unit_index, seat, &position);
 
-    if (seat && !simulation_query_local_predictive_control(unit_handle, 1) && action->throw_predicted == 0) {
+    if (seat && !simulation_query_local_predictive_control(unit_handle, _simulation_query_control_weapon) && action->throw_predicted == 0) {
         long previous_unit_index = action->throw_object_index;
         if (throw_move_to_hand(unit_handle, seat->spawned_object_definition.index, 0) &&
             previous_unit_index != action->throw_object_index)
@@ -6958,7 +6970,7 @@ extern "C" void equipment_throw_release(long unit_handle, long premature, const 
             unsigned short animation_offset = (unsigned short)new_unit->object.animation.offset;
             if (animation_offset != 0xffff)
                 ((c_animation_manager *)((char *)new_unit + (short)animation_offset))->set_goal(
-                    226, 226, 226, 710, FLAG(_allow_default_state) | FLAG(_ignore_weapon), k_animation_playback_once_flags);
+                    _string_id_global__current, _string_id_global__current, _string_id_global__current, _string_id_global__deploy, FLAG(_allow_default_state) | FLAG(_ignore_weapon), k_animation_playback_once_flags);
         }
         ai_handle_equipment_release(new_object_index, unit_handle);
     }
@@ -7012,7 +7024,7 @@ bool throw_equipment_submit(long unit_index, const action_request *request)
     long weapon_index = players_equipment_weapon_get(unit_index);
     bool result = false;
     bool allowed = false;
-    if (unit->object.object_type == 0) {
+    if (unit->object.object_type == _object_type_biped) {
         bool weapon_blocks = false;
         if (weapon_index != NONE) {
             weapon_datum *weapon = (weapon_datum *)object_get(weapon_index);
@@ -7089,7 +7101,7 @@ bool throw_equipment_submit(long unit_index, const action_request *request)
                     predicted = true;
                 if (predicted && !game_is_playback() && definition_index != NONE) {
                     long controlling_player_index;
-                    if (simulation_query_predictive_event(unit_index, 1, &controlling_player_index)) {
+                    if (simulation_query_predictive_event(unit_index, _simulation_query_control_weapon, &controlling_player_index)) {
                         s_equipment_event event;
                         event.type = 1;
                         event.definition_index = definition_index;
@@ -7165,7 +7177,7 @@ bool player_spawn(long player_index, const real_point3d *optional_desired_spawn_
     bool result = false;
     do {
         switch (game_globals->options.game_mode) {
-        case 1: {
+        case _game_mode_campaign: {
             long previous_unit = (long)players_spawn_word_value<2>((unsigned long)player->failed_teleport_unit_index);
             player->failed_teleport_unit_index = NONE;
             if (previous_unit != NONE) {
@@ -7224,7 +7236,7 @@ bool player_spawn(long player_index, const real_point3d *optional_desired_spawn_
                 placement.creator_team_index = player->configuration.host.team_index;
                 e_game_team team;
                 game_globals_storage *globals = game_globals;
-                if (globals->options.game_mode == 2)
+                if (globals->options.game_mode == _game_mode_multiplayer)
                     team = (e_game_team)(game_engine_has_teams() ? player->configuration.host.team_index : NONE);
                 else
                     team = _campaign_team_default;
@@ -7236,7 +7248,7 @@ bool player_spawn(long player_index, const real_point3d *optional_desired_spawn_
                     placement.change_color_override_mask |= 7;
                     memcpy(placement.change_color_overrides, colors, sizeof(colors));
                 }
-                if (globals->options.game_mode != 1)
+                if (globals->options.game_mode != _game_mode_campaign)
                     model_customization_get_overrides_for_placement(appearance, &placement);
                 if (optional_desired_spawn_location)
                     placement.position = *optional_desired_spawn_location;
@@ -7260,7 +7272,7 @@ bool player_spawn(long player_index, const real_point3d *optional_desired_spawn_
             player_set_facing(player_index, &facing);
             player_increment_control_context(player_index);
             long game_mode = game_globals->options.game_mode;
-            if (game_mode == 2) {
+            if (game_mode == _game_mode_multiplayer) {
                 game_engine_add_starting_equipment(unit_index);
             } else if (!reused) {
                 scenario *scenario_definition = global_scenario;
@@ -7271,7 +7283,7 @@ bool player_spawn(long player_index, const real_point3d *optional_desired_spawn_
                 const long &initial_profile = initial_spawn_flag != 0;
                 long profile_index = initial_profile + alternate_profile;
                 bool armed = false;
-                if (initial_spawn_flag && !alternate_model && game_mode == 1 &&
+                if (initial_spawn_flag && !alternate_model && game_mode == _game_mode_campaign &&
                     players_get_active_and_in_game_count(true) > 1) {
                     for (long index = 0; index < scenario_definition->starting_profiles.count; ++index) {
                         const scenario_starting_profile *profiles =
@@ -7328,7 +7340,7 @@ bool player_spawn(long player_index, const real_point3d *optional_desired_spawn_
             player->recently_spawned_timer = (short)players_spawn_seconds_as_ticks(grace_seconds);
             player->dead_camera_target_player_index = NONE;
             player->recently_spawned_timer_is_initial_spawn = (char)((player->flags >> _player_initial_spawn_bit) & 1);
-            if (game_globals->options.game_mode == 1 && TEST_BIT(player->flags, _player_initial_spawn_bit) &&
+            if (game_globals->options.game_mode == _game_mode_campaign && TEST_BIT(player->flags, _player_initial_spawn_bit) &&
                 player->campaign_player_slot != 0 && player->campaign_player_slot != 1) {
                 c_player_data_iterator<player_datum> iterator;
                 iterator.begin(player_data);
@@ -7343,7 +7355,7 @@ bool player_spawn(long player_index, const real_point3d *optional_desired_spawn_
                     }
                 }
             }
-            if (game_globals->options.game_mode == 1 && game_is_cooperative())
+            if (game_globals->options.game_mode == _game_mode_campaign && game_is_cooperative())
                 player->flags |= FLAG(_player_play_coop_spawn_effect_bit);
             player->flags &= ~FLAG(_player_initial_spawn_bit);
         }
@@ -7411,23 +7423,23 @@ extern "C" void players_coop_update_respawn(long player_index)
     if (player->respawn_in_progress) {
         unsigned long endangered_players = 0;
         if (players_coop_cinematic_in_progress())
-            players_coop_globals_get()->respawn_failure_reason = 2;
+            players_coop_globals_get()->respawn_failure_reason = _player_respawn_failure_cinematic;
         else if (players_coop_globals_get()->scripted_dont_allow_respawning)
-            players_coop_globals_get()->respawn_failure_reason = 3;
+            players_coop_globals_get()->respawn_failure_reason = _player_respawn_failure_scripting;
         else if (!player->respawn_forced) {
             if (player->single_player_respawn_timer > 0)
-                players_coop_globals_get()->respawn_failure_reason = 4;
+                players_coop_globals_get()->respawn_failure_reason = _player_respawn_failure_waiting;
             else if (game_globals->game_lost)
-                players_coop_globals_get()->respawn_failure_reason = 9;
+                players_coop_globals_get()->respawn_failure_reason = _player_respawn_failure_game_lost;
             else if (any_unit_is_dangerous(&dangerous_unit_index))
-                players_coop_globals_get()->respawn_failure_reason = 5;
+                players_coop_globals_get()->respawn_failure_reason = _player_respawn_failure_combat;
             else {
                 actor_endangering_player(true, true, &endangered_players);
                 if (endangered_players && players_coop_all_players_endangered(endangered_players))
-                    players_coop_globals_get()->respawn_failure_reason = 6;
+                    players_coop_globals_get()->respawn_failure_reason = _player_respawn_failure_enemies;
             }
         }
-        if (players_coop_globals_get()->respawn_failure_reason == 0) {
+        if (players_coop_globals_get()->respawn_failure_reason == _player_respawn_failure_none) {
             long unit_index = NONE;
             real_point3d position;
             c_player_data_iterator<player_datum> iterator;
@@ -7445,9 +7457,9 @@ extern "C" void players_coop_update_respawn(long player_index)
                     ultimate_parent_index = parent_index;
                     bool in_air = false;
                     if (ultimate_parent_index == other_player->unit_index) {
-                        if (TEST_BIT(1, object_get_type(other_player->unit_index)))
+                        if (TEST_BIT(_object_mask_biped, object_get_type(other_player->unit_index)))
                             in_air = motor_system_in_airborne_state(other_player->unit_index);
-                    } else if (TEST_BIT(2, object_get_type(ultimate_parent_index))) {
+                    } else if (TEST_BIT(_object_mask_vehicle, object_get_type(ultimate_parent_index))) {
                         vehicle_datum *vehicle = (vehicle_datum *)object_get(ultimate_parent_index);
                         if (players_coop_vehicle_get_type(ultimate_parent_index) != _vehicle_type_turret)
                             in_air = vehicle->vehicle.airborne_ticks > 0;
@@ -7456,7 +7468,7 @@ extern "C" void players_coop_update_respawn(long player_index)
                         unit_index = other_player->unit_index;
                         object_get_center_of_mass(unit_index, &position);
                     } else
-                        players_coop_globals_get()->respawn_failure_reason = 7;
+                        players_coop_globals_get()->respawn_failure_reason = _player_respawn_failure_moving;
                 }
             }
             if (unit_index != NONE && !TEST_BIT(player->flags, _player_left_game_bit) && TEST_BIT(player->flags, _player_active_in_game_bit) &&
@@ -7465,7 +7477,7 @@ extern "C" void players_coop_update_respawn(long player_index)
                 success = success && player_teleport(player_index, unit_index, true, &position);
                 player->flags |= FLAG(_player_play_coop_spawn_effect_bit);
                 if (!success) {
-                    players_coop_globals_get()->respawn_failure_reason = 11;
+                    players_coop_globals_get()->respawn_failure_reason = _player_respawn_failure_can_not_find_valid_location;
                     if (player->unit_index != NONE) {
                         if (!(bool)((object_get(player->unit_index)->flags >> _object_in_limbo_bit) & 1))
                             object_set_in_limbo(player->unit_index, true);
@@ -7476,8 +7488,8 @@ extern "C" void players_coop_update_respawn(long player_index)
                 player->respawn_in_progress = !success;
             }
         }
-    } else if (game_globals->options.game_mode == 1 && players_joined_in_progress_and_waiting_to_respawn())
-        players_coop_globals_get()->respawn_failure_reason = 10;
+    } else if (game_globals->options.game_mode == _game_mode_campaign && players_joined_in_progress_and_waiting_to_respawn())
+        players_coop_globals_get()->respawn_failure_reason = _player_respawn_failure_waiting_for_checkpoint;
 }
 
 t_player_data_allocation g_player_data_allocator;

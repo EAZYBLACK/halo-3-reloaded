@@ -44,6 +44,7 @@
 #include "ai/pathfinding_data.h"
 #include "ai/ai_reference_frame.h"
 #include "math/projection_math.h"
+#include "physics/havok_component_class.h"
 // @address 0x583820 ?obstacles_disc_neighborhood@@YAXPBUobstacles@@MFPAV?$c_static_flags_no_init@$0EA@@@@Z
 // @address 0xd7b00 obstacle_profile_new
 // @address 0xd7bb0 ?obstacle_profile_set_actor@@YAXJPBTreal_point3d@@PBTreal_vector3d@@F_NPAUs_obstacle_profile@@@Z
@@ -122,10 +123,10 @@ extern "C" void obstacle_profile_new(s_obstacle_profile * __restrict profile, co
     profile->movement = (special_movement *)movement;
     profile->projected_max_z = 3.4028234663852886e+38f;
     profile->biped = 0;
-    profile->ignore_size = 0;
-    profile->swipable_size = 0;
-    profile->leapable_size_min = 0;
-    profile->leapable_size_max = 0;
+    profile->ignore_size = _rigid_body_size_default;
+    profile->swipable_size = _rigid_body_size_default;
+    profile->leapable_size_min = _rigid_body_size_default;
+    profile->leapable_size_max = _rigid_body_size_default;
     profile->moving_along_facing = true;
     profile->broadly_moving_along_facing = true;
     profile->in_vehicle = false;
@@ -140,7 +141,7 @@ void obstacle_profile_set_actor(long actor_index, union real_point3d const *dest
     {
         actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
         object_datum *object_data = (object_datum *)object_get_and_verify_type(actor->unit_index, NONE);
-        if (object_data->type == 0)
+        if (object_data->type == _object_type_biped)
         {
             profile->biped = (biped_datum *)object_data;
             if (object_data->parent == -1 && projection_axis == 2 && projection_sign)
@@ -457,7 +458,7 @@ extern "C" void obstacles_get_discs_in_sphere(long actor_index, long flags, shor
         point_copy.z = center->z + 0.05f;
         scenario_location_from_point(&location, &point_copy);
     }
-    short count = objects_in_sphere(1, 0x14cb, &location, center, radius, indices, 0x200);
+    short count = objects_in_sphere(1, _object_mask_pathfinding_obstacle, &location, center, radius, indices, 0x200);
     if (count > 0) {
         short i = 0;
         do {
@@ -589,7 +590,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
         if (actor->root_vehicle_index == -1)
         {
             obstacle_flags |= FLAG(_obstacle_leapable_bit);
-            if (actor->combat_status >= 3 || allow_high_threshold_hints)
+            if (actor->combat_status >= _actor_combat_status_active || allow_high_threshold_hints)
             {
                 obstacle_flags |= FLAG(_obstacle_smashable_bit);
                 if ((state->movement.flags & FLAG(_obstacle_vaultable_bit)) && (state->movement.hint_type_flags & (FLAG(_movement_hint_vault_step_bit) | FLAG(_movement_hint_vault_crouch_bit))))

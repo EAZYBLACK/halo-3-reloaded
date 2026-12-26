@@ -16,7 +16,7 @@ void game_engine_scoring_build_score_list(s_game_engine_score_list *,long,bool);
 long game_engine_scoring_get_player_compound_rank(long,long);
 extern "C" long game_engine_scoring_get_team_compound_rank(long,long);
 
-struct c_gui_screen_scoreboard { enum { _scoreboard_mode_session=3, _scoreboard_mode_session_film=4 }; };
+struct c_gui_screen_scoreboard { enum { _scoreboard_mode_none, _scoreboard_mode_game, _scoreboard_mode_game_film, _scoreboard_mode_session, _scoreboard_mode_session_film }; };
 struct c_gui_scoreboard_data {
     enum { _player_row_type_player, _player_row_type_team_bar };
     struct s_player_row {

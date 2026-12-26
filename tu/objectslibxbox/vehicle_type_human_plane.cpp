@@ -355,8 +355,8 @@ extern "C" void vehicle_create_ground_effects(long vehicle_index, float hover_fr
     if (tag_definition->special_effect.index != -1)
     {
         object_marker markers[16];
-        short first_count = internal_object_get_markers_by_string_id(vehicle_index, 175, markers, 15, false);
-        short second_count = internal_object_get_markers_by_string_id(vehicle_index, 176, &markers[first_count], (short)(16 - first_count), false);
+        short first_count = internal_object_get_markers_by_string_id(vehicle_index, _string_id_global__hover_thrusters, markers, 15, false);
+        short second_count = internal_object_get_markers_by_string_id(vehicle_index, _string_id_global__jet_thrusters, &markers[first_count], (short)(16 - first_count), false);
         if (first_count + second_count > 0)
         {
             short marker_index = 0;

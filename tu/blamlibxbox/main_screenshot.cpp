@@ -205,9 +205,9 @@ void c_screenshot_render_engine::composite_single_tile(long tile_x, long tile_y)
     if (m_depth_of_field)
     {
         c_rasterizer::g_HDR_alpha_blend = false;
-        c_screen_postprocess::copy(51, (c_rasterizer::e_surface)13, (c_rasterizer::e_surface)50, c_rasterizer::_sampler_filter_bilinear,
+        c_screen_postprocess::copy(51, c_rasterizer::_surface_accum_LDR, c_rasterizer::_surface_aux_depth_of_field_high_rez, c_rasterizer::_sampler_filter_bilinear,
             c_rasterizer::_sampler_address_clamp, 1.0f, 1.0f, 1.0f, 1.0f, 0);
-        c_rasterizer::resolve_surface((c_rasterizer::e_surface)50, 0, 0, 0, 0);
+        c_rasterizer::resolve_surface(c_rasterizer::_surface_aux_depth_of_field_high_rez, 0, 0, 0, 0);
         float sigma = main_screenshot_blur_sigma() * 0.25f;
         float sigma_y;
         float sigma_x = sigma * (float)m_screenshot_width / (float)c_rasterizer::render_globals.k_render_resolution_x;
@@ -216,11 +216,11 @@ void c_screenshot_render_engine::composite_single_tile(long tile_x, long tile_y)
         screen_postprocess_gaussian_blur_arbitrary(sigma_x, sigma_y);
 #else
         // match: 0x2b59c8: retains the loads of 50 into r4 and r3 between the stack stores after resolve_surface.
-        screen_postprocess_gaussian_blur_arbitrary(50, 50, sigma_x, sigma_y);
+        screen_postprocess_gaussian_blur_arbitrary(c_rasterizer::_surface_aux_depth_of_field_high_rez, c_rasterizer::_surface_aux_depth_of_field_high_rez, sigma_x, sigma_y);
 #endif
     }
     volatile s_screenshot_globals *globals = screenshot_globals_get();
-    c_rasterizer::e_surface target = (c_rasterizer::e_surface)(globals->raw_HDR ? 9 : 12);
+    c_rasterizer::e_surface target = (c_rasterizer::e_surface)(globals->raw_HDR ? c_rasterizer::_surface_screenshot_composite_16f : c_rasterizer::_surface_screenshot_composite_16i);
     real_rectangle2d bounds;
     float render_width = (float)c_rasterizer::render_globals.k_render_resolution_x;
     float render_height = (float)c_rasterizer::render_globals.k_render_resolution_y;
@@ -246,7 +246,7 @@ void c_screenshot_render_engine::composite_single_tile(long tile_x, long tile_y)
         c_screen_postprocess::x_editable_settings.m_accum = 3;
     long distortion = !globals->raw_HDR && !globals->simple_screenshot && c_screen_postprocess::x_editable_settings.m_tone_curve;
     long shader = m_depth_of_field && !globals->raw_HDR ? 41 : 28;
-    screen_postprocess_postprocess_final_composite(shader, target, (c_rasterizer::e_surface)30, 1.0f, distortion, !globals->raw_HDR, m_depth_of_field,
+    screen_postprocess_postprocess_final_composite(shader, target, c_rasterizer::_surface_aux_small, 1.0f, distortion, !globals->raw_HDR, m_depth_of_field,
         m_view->get_rasterizer_camera()->z_near, m_view->get_rasterizer_camera()->z_far, 0, &bounds, 0);
     if (globals->render_ui && !globals->raw_HDR)
     {
@@ -278,9 +278,9 @@ void c_screenshot_render_engine::composite_single_tile(long tile_x, long tile_y)
     if (!globals->raw_HDR)
     {
         c_screen_postprocess::setup_rasterizer_for_postprocess(false);
-        c_screen_postprocess::copy(42, (c_rasterizer::e_surface)target, (c_rasterizer::e_surface)10, c_rasterizer::_sampler_filter_point,
+        c_screen_postprocess::copy(42, (c_rasterizer::e_surface)target, c_rasterizer::_surface_screenshot_composite_8bit, c_rasterizer::_sampler_filter_point,
             c_rasterizer::_sampler_address_clamp, 0.5128205f, 1.0f, 1.0f, 1.0f, 0);
-        c_rasterizer::resolve_surface((c_rasterizer::e_surface)10, 0, 0, 0, 0);
+        c_rasterizer::resolve_surface(c_rasterizer::_surface_screenshot_composite_8bit, 0, 0, 0, 0);
     }
     c_screen_postprocess::x_editable_settings.m_accum = old_composite_mask;
 }

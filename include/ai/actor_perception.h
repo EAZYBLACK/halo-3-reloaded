@@ -96,7 +96,7 @@ static __forceinline short inl_target_get_prop_class(actor_datum *actor)
 		if (target_view)
 			return target_view->prop_class;
 	}
-	return 0;
+	return _prop_class_none;
 }
 short actor_audibility_at_point(long actor_index, actor_position_data *sense_position, const real_point3d *position,
 	const s_location *location, short sound_volume, float perception_factor, short line_of_sight);

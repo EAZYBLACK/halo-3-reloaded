@@ -201,7 +201,7 @@ void c_gui_bitmap_widget::update_render_state(unsigned long current_milliseconds
         long element_handle = -1;
         c_gui_screen_widget *screen = this->get_parent_screen();
         long data_name = m_definition.value_identifier;
-        if (screen && m_definition.value_override_list != 0 && m_definition.value_override_list != -1)
+        if (screen && m_definition.value_override_list != _string_id_empty_string && m_definition.value_override_list != -1)
         {
             c_gui_widget *list = 0;
             if (m_definition.value_override_list == _string_id_gui__focused_list)
@@ -287,7 +287,7 @@ void c_gui_bitmap_widget::add_definition_fields(const s_bitmap_widget_definition
     if (source_definition->explicit_shader_reference.index != -1 && source_definition->explicit_shader_reference.index != 0)
         dest_definition->explicit_shader_reference_index = source_definition->explicit_shader_reference.index;
     short blend_method = (short)source_definition->render_blend_mode;
-    if (blend_method >= 0 && blend_method < 13 && blend_method != 0)
+    if (blend_method >= 0 && blend_method < c_rasterizer::k_number_of_alpha_blend_modes && blend_method != c_rasterizer::_alpha_blend_opaque)
         dest_definition->render_blend_mode = blend_method;
     if ((short)source_definition->initial_sprite_sequence > 0)
         dest_definition->initial_sprite_sequence = source_definition->initial_sprite_sequence;
@@ -443,7 +443,7 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
 #if !defined(_XBOX) || defined(__clang__)
     // The retail palette is one image. Compress it and its focus ring to the new row pitch.
     // The inactive palette is an unnamed bitmap at depth 10 on the Colors screen.
-    bool inactive = m_name == 0 && m_definition.render_depth_bias == 10 && get_parent_screen() &&
+    bool inactive = m_name == _string_id_empty_string && m_definition.render_depth_bias == 10 && get_parent_screen() &&
         get_parent_screen()->get_name() == _string_id_gui__start_menu_settings_appearance_colors;
     bool palette = m_name == 0x2606 || inactive;
     bool ring = get_parent() && get_parent()->get_type() == _gui_list_item &&

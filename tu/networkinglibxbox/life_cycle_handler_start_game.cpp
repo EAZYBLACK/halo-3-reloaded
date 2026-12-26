@@ -226,7 +226,7 @@ static __forceinline int life_cycle_handler_start_game_out_of_range(long value)
 {
     if (value < 0)
         return 1;
-    if (value >= 12)
+    if (value >= k_language_count)
         return 1;
     return 0;
 }
@@ -260,7 +260,7 @@ void c_life_cycle_state_handler_start_game::enter(c_life_cycle_state_handler *pr
         m_allow_delegation = false;
     if (session->is_host() && parameters->session_mode.get() == _network_session_mode_setup)
         session->get_session_parameters()->clear_parameters_with_mask(0x100ui64);
-    network_group_session_set_disable_host_election(0);
+    network_group_session_set_disable_host_election(_network_session_closed_not_closed);
     life_cycle_handler_start_game_set_join_queue_mode(_network_join_open_to_join_squad);
 }
 #if !defined(_XBOX) || defined(__clang__)
@@ -326,7 +326,7 @@ void c_life_cycle_state_handler_start_game::set_unique_game_parameters()
             // match: 0x3f9c70: the unsigned-long random-seed setter shares this campaign-difficulty COMDAT.
             ((c_generic_network_session_parameter<e_campaign_difficulty_level> *)&parameters->random_seed)
                 ->set((const e_campaign_difficulty_level *)&parameter_value.random_seed);
-            long language = 0;
+            long language = _language_english;
             if (global_scenario != 0)
             {
                 long cache_language = global_game_globals->language;

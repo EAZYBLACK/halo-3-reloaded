@@ -9,6 +9,13 @@ struct animation_aiming_screen_bounds;
 #include "animations/animation_definition_types.h"
 #include "cseries/cseries.h"
 
+enum e_foot_tracking_defaults
+{
+    _foot_tracking_default_off = 0,
+    _foot_tracking_default_on,
+    k_total_foot_tracking_defaults
+};
+
 enum e_foot_tracking_state;
 class ik_point_iterator;
 class c_model_animation_tag_resource_member;

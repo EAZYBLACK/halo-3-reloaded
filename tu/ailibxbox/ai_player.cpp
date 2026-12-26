@@ -1,5 +1,6 @@
 // ailibxbox/ai_player.obj: from the records 0x4fac30 0x4facc0 0x4fad58 0x4fadb8 0x4fae50 0x4fb468 0x4fb688 0x4fb770 0x4fb810 0xa8c90
 // @flags /TP /O2
+#include "objects/object_type_enums.h"
 #include "ai/ai_math_constants.h"
 #include "ai/ai_information_data.h"
 #include "ai/clump_importance_types.h"
@@ -51,6 +52,7 @@
 #include "ai/ai_dialogue.h"
 #include "game/game_engine_get_inline.h"
 #include "objects/object_header_access.h"
+#include "ai/dialogue_event_types.h"
 // @address 0x514b98 ?ai_player_state_get@@YAPAUai_player_state@@J@Z
 // @address 0x514b00 ?ai_player_state_create@@YAXJ@Z
 // @address 0x514a60 ?__tls_set_g_ai_players_allocator@@YAXPAX@Z
@@ -254,7 +256,7 @@ void actor_player_update_vehicle_interest(long actor_index)
                         if (relative_approach > approach)
                             approach = relative_approach;
                     }
-                    if (prop_ref_index != -1 && datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index)->line_of_sight < 1)
+                    if (prop_ref_index != -1 && datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index)->line_of_sight < _ai_line_of_sight_occluded)
                         visible = false;
 
                     if (distance < 15.0f)
@@ -339,7 +341,7 @@ void actor_player_looking_update(long actor_index)
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->player_looking_at_me != 0) {
         if ((actor->player_looking_index) >= 0 && (actor->player_looking_index) < 4 &&
-            actor->combat_status < 8) {
+            actor->combat_status < _actor_combat_status_clear_los) {
             ai_player_state *state = &TLS_AI_PLAYERS[(actor->player_looking_index)];
             long triple = 3 * TLS_GAME_TIME_GLOBALS->tick_rate;
             unsigned short reset = state->ticks_since_shooting;
@@ -367,14 +369,14 @@ void actor_player_looking_update(long actor_index)
                 if (state->player_index == -1)
                     return;
                 if (count == wait_a) {
-                    actor_dialogue_event(actor_index, 85,
+                    actor_dialogue_event(actor_index, _dialogue_player_look,
                         datum_get<player_datum>(player_data,
                             TLS_AI_PLAYERS[actor->player_looking_index].player_index)->unit_index, 0);
                     return;
                 }
                 if (actor->player_looking_ticks != wait_b)
                     return;
-                actor_dialogue_event(actor_index, 86,
+                actor_dialogue_event(actor_index, _dialogue_player_look_longtime,
                     datum_get<player_datum>(player_data,
                         TLS_AI_PLAYERS[actor->player_looking_index].player_index)->unit_index, 0);
                 return;
@@ -433,11 +435,11 @@ static __forceinline bool ai_player_team_is_hostile(e_game_team team_a, e_game_t
 {
     bool result = true;
     long mode = game_globals->options.game_mode;
-    if (mode == 2)
+    if (mode == _game_mode_multiplayer)
         result = ai_player_game_engine_team_is_enemy(team_a, team_b);
     else if (team_a == team_b)
         result = false;
-    else if (team_a != -1 && team_b != -1 && mode == 1 && (unsigned long)team_a <= 15 && (unsigned long)team_b <= 15)
+    else if (team_a != -1 && team_b != -1 && mode == _game_mode_campaign && (unsigned long)team_a <= 15 && (unsigned long)team_b <= 15)
     {
         long bit = (long)team_a * 16 + (long)team_b;
         result = (tls_game_allegiance_globals()->friendly_bitvector[bit >> 5] & (1 << (bit & 31))) == 0;
@@ -547,7 +549,7 @@ extern "C" void ai_player_state_update()
         }
         else
             state->recent_vehicle_ticks = 0;
-        if (unit->unit.parent_seat_index != -1 && object_header_get(unit->object.parent_object_index)->object_type == 1)
+        if (unit->unit.parent_seat_index != -1 && object_header_get(unit->object.parent_object_index)->object_type == _object_type_vehicle)
         {
             vehicle_datum *vehicle = (vehicle_datum *)((s_object_header *)object_header_data->data)[(unsigned short)unit->object.parent_object_index].datum;
             real_vector3d vehicle_forward, up;
@@ -584,7 +586,7 @@ extern "C" void ai_player_state_update()
             long indices[512];
             object_get_location(player->unit_index, &location);
             object_get_origin(player->unit_index, &origin);
-            short count = objects_in_sphere(0, 2, &location, &origin, ai_player_search_radius, indices, 512);
+            short count = objects_in_sphere(0, _object_mask_vehicle, &location, &origin, ai_player_search_radius, indices, 512);
             for (short index = 0; index < count; ++index)
             {
                 long vehicle_index = indices[index];

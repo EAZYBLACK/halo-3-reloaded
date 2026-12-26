@@ -45,6 +45,14 @@ enum e_creature_flags
     _creature_contact_with_ground_bit
 };
 
+// values of _creature_datum::ai_state_type, object_placement_data::ai_state_type
+enum
+{
+    _ai_creature_state_swarm = 0,
+    _ai_creature_state_flock,
+    k_ai_creature_state_type_count
+};
+
 struct _creature_datum {
     object_header_block_reference motor_tasks;                   // (March mover_new: c_motor_task array)
     object_header_block_reference motor_state;                 // (creature_new: c_motor_program_state)

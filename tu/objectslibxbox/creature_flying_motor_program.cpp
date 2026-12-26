@@ -1,5 +1,6 @@
 // objectslibxbox/creature_flying_motor_program.obj: from the records 0x392f98 0x393038 0x3932c8
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "units/motor_enums.h"
 #include "animations/animation_state_change_settings.h"
 #include "physics/character_physics_output.h"
@@ -36,7 +37,7 @@ bool creature_flying_activate(long creature_index)
 {
 	creature_datum *creature = creature_flying_motor_program_get(creature_index);
 	creature->creature.physics.set_mode(c_character_physics_component::_mode_flying);
-	motor_task_set_mode_and_state(creature_index, _motor_task_default, _action_none, 1, 1, 0.0f, _motor_resource_mask_state, FLAG(_allow_default_state), k_animation_playback_looping_flags, false);
+	motor_task_set_mode_and_state(creature_index, _motor_task_default, _action_none, _string_id_global__default, _string_id_global__default, 0.0f, _motor_resource_mask_state, FLAG(_allow_default_state), k_animation_playback_looping_flags, false);
 	creature->creature.flags |= 1 << _creature_airborne_bit;
 	return true;
 }
@@ -65,8 +66,8 @@ bool creature_flying_update(long creature_index, s_animation_control_data *anima
 		creature->creature.physics.set_mode(c_character_physics_component::_mode_dead);
 	if (creature->object.havok_component_index != NONE)
 	{
-		control.mode_desired = 226;
-		control.state_desired = 226;
+		control.mode_desired = _string_id_global__current;
+		control.state_desired = _string_id_global__current;
 		creature_datum *object = creature_flying_motor_program_get(creature_index);
 		bool control_valid = false;
 		bool object_dead = (object->object.damage_flags >> _object_dead_bit) & 1;

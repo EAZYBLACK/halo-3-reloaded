@@ -199,7 +199,7 @@ void c_gui_model_widget::reset_player_appearance()
     if (screen != 0)
     {
         e_controller_index controller_index = ((c_gui_widget *)screen)->get_any_responding_controller();
-        if ((unsigned long)controller_index <= 3)
+        if ((unsigned long)controller_index <= _controller3)
         {
             const c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
             s_player_appearance appearance;
@@ -208,11 +208,11 @@ void c_gui_model_widget::reset_player_appearance()
             appearance.change_color_index[1] = (signed char)profile->m_appearance.secondary_change_color;
             appearance.change_color_index[2] = (signed char)profile->m_appearance.tertiary_change_color;
             unsigned int model = profile->m_appearance.player_model_choice;
-            if (model >= 2)
-                model = 0;
+            if (model >= k_player_model_choice_count)
+                model = _player_model_choice_spartan;
             appearance.player_model_choice = (signed char)model;
             appearance.emblem_info = profile->m_appearance.emblem_info;
-            int choice = 0;
+            int choice = _player_model_choice_spartan;
             do {
                 int index = 0;
                 do {
@@ -220,7 +220,7 @@ void c_gui_model_widget::reset_player_appearance()
                     index++;
                 } while (index < 4);
                 choice++;
-            } while (choice < 2);
+            } while (choice < k_player_model_choice_count);
             ustrnzcpy_inline(appearance.service_tag, profile->get_desired_service_tag(), 4);
             set_player_appearance(&appearance, -1);
         }
@@ -256,11 +256,11 @@ static __forceinline void c_gui_model_widget_set_biped_change_colors(long object
 {
     real_rgb_color colors[4];
     network_get_player_colors(team_index, false, (const c_enum<e_player_color_index, char, -1, 32> *)&appearance->change_color_index[0], colors);
-    if (object_header_get(object_index)->object_type == 0)
+    if (object_header_get(object_index)->object_type == _object_type_biped)
         object_set_base_change_color_by_index(object_index, 0, &colors[0]);
-    if (object_header_get(object_index)->object_type == 0)
+    if (object_header_get(object_index)->object_type == _object_type_biped)
         object_set_base_change_color_by_index(object_index, 1, &colors[1]);
-    if (object_header_get(object_index)->object_type == 0)
+    if (object_header_get(object_index)->object_type == _object_type_biped)
         object_set_base_change_color_by_index(object_index, 2, &colors[2]);
 }
 

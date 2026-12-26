@@ -59,6 +59,16 @@ class c_chud_motion_sensor {
     __forceinline void set_tracking_distance(float tracking_distance) { m_tracking_distance = tracking_distance; }
     void update_user_properties();
 public:
+    // values of c_chud_motion_sensor::s_motion_sensor_blip::blip_shape
+    enum e_blip_shape
+    {
+        _blip_shape_normal = 0,
+        _blip_shape_waypoint_onscreen,
+        _blip_shape_waypoint_offscreen,
+        _blip_shape_ping,
+        k_blip_shape_count
+    };
+
     // bits of c_chud_motion_sensor::m_multiplayertracking_flags
     enum e_multiplayer_tracking_flags
     {

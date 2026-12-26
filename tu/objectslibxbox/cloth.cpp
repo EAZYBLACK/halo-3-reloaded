@@ -198,7 +198,7 @@ bool cloth_get_is_transparent(long cloth_index)
 // @address 0x37e428 ?cloth_render_transparent@@YAXPBXJ@Z
 void cloth_render_transparent(const void *user_data, long cloth_index)
 {
-    cloth_render_opaque(cloth_index, 5);
+    cloth_render_opaque(cloth_index, _entry_point_static_lighting_sh);
 }
 
 // @address 0x37e438 ?cloth_get_sorting_position@@YAXJPATreal_point3d@@PAUs_location@@PAJ@Z
@@ -219,7 +219,7 @@ void cloth_check_for_delete(long cloth_datum_index)
     {
         s_object_header *header = datum_get<s_object_header>(object_header_data, object_index);
         object_datum *object = header->datum;
-        if (header->object_type == 0 && cloth_object_flag_test(object->damage_flags, _object_dead_bit))
+        if (header->object_type == _object_type_biped && cloth_object_flag_test(object->damage_flags, _object_dead_bit))
         {
             if (game_ticks_to_seconds(game_time_globals->time - object->last_motion_time) > 10.0f)
             {

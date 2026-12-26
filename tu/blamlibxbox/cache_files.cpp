@@ -58,6 +58,7 @@
 #include "sound/sound_cache_file_definitions.h"
 #include "objects/object_definitions.h"
 #include "cache/physical_memory_map.h"
+#include "networking/session/network_session_interface_globals_types.h"
 
 // @address 0x11bcb74 g_maps_directory
 const char *g_maps_directory;
@@ -425,9 +426,9 @@ float cache_file_map_progress_helper(e_scenario_type scenario_type, const char *
     long menu_status = cache_files_get_file_status("levels\\ui\\mainmenu\\mainmenu");
     long multiplayer_status = cache_files_get_file_status("levels\\shared\\shared\\shared");
     long campaign_status = cache_files_get_file_status("levels\\shared\\shared\\campaign");
-    if (menu_status == 4) menu_progress = 1.0f;
-    if (multiplayer_status == 4) multiplayer_progress = 1.0f;
-    if (campaign_status == 4) campaign_progress = 1.0f;
+    if (menu_status == _cache_file_failed_to_load) menu_progress = 1.0f;
+    if (multiplayer_status == _cache_file_failed_to_load) multiplayer_progress = 1.0f;
+    if (campaign_status == _cache_file_failed_to_load) campaign_progress = 1.0f;
     if (introduction) campaign_progress = 1.0f;
     total = 0.0f;
     switch (scenario_type)
@@ -467,7 +468,7 @@ float cache_file_map_progress_helper(e_scenario_type scenario_type, const char *
     }
     if (progress_type == _cache_file_progress_completed)
         completed = ((completed > 0.0f ? completed : 0.0f) < 1.0f) ? (completed > 0.0f ? completed : 0.0f) : 1.0f;
-    if (status == 4)
+    if (status == _cache_file_failed_to_load)
         completed = 0.0f;
     return completed;
 }
@@ -480,9 +481,9 @@ extern "C" float main_load_map_loading_progress(int scenario_type, short campaig
     float map_progress = cache_file_map_progress_helper((e_scenario_type)scenario_type, map_name, _cache_file_progress_completed);
     float result = 0.0f;
     long status = main_load_map_status_with_insertion_point(-1, map_name);
-    if ((unsigned long)status >= 2)
+    if ((unsigned long)status >= _map_load_status_loaded_but_not_prefetched)
     {
-        if ((unsigned long)status >= 4)
+        if ((unsigned long)status >= _map_load_status_failed_to_load)
         {
             result = 1.0f;
         }
@@ -578,19 +579,19 @@ extern "C" unsigned long cache_file_get_maximum_size(unsigned long mode)
     unsigned long size = 0;
     switch (mode)
     {
-    case 1:
+    case _scenario_type_multiplayer:
         size = 0x9600000;
         break;
-    case 0:
+    case _scenario_type_solo:
         size = 0x1f400000;
         break;
-    case 2:
+    case _scenario_type_main_menu:
         size = 0x4100000;
         break;
-    case 3:
+    case _scenario_type_multiplayer_shared:
         size = 0xbe00000;
         break;
-    case 4:
+    case _scenario_type_single_player_shared:
         size = 0x22600000;
         break;
     }
@@ -652,7 +653,7 @@ bool cache_file_header_verify(const s_cache_file_header *game_state_header, cons
             }
             if (game_state_header->size >= 0 && game_state_header->size <= 0x7fffffff)
             {
-                if (game_state_header->scenario_type >= 0 && game_state_header->scenario_type < 5)
+                if (game_state_header->scenario_type >= 0 && game_state_header->scenario_type < _scenario_type_sounds_shared)
                 {
                     maximum_size = (long)cache_file_get_maximum_size(game_state_header->scenario_type);
                     if (game_state_header->size > maximum_size)
@@ -832,8 +833,8 @@ static void scenario_tags_apply_sound_fixes(long game_globals_index, long scenar
         if (unit->melee_sound_reference.index == -1)
             continue;
         s_cache_file_sound_definition *melee_sound = (s_cache_file_sound_definition *)tag_get('snd!', unit->melee_sound_reference.index);
-        if (melee_sound->class_index == 42)
-            melee_sound->class_index = 16;
+        if (melee_sound->class_index == _sound_class_no_pad)
+            melee_sound->class_index = _sound_class_effect_unused2;
     }
 }
 
@@ -859,14 +860,6 @@ static bool cache_files_has_scenario_globals(const s_cache_file_tags_header *hea
 }
 #endif
 
-enum e_basic_loading_phase
-{
-    _basic_loading_phase_none = -1,
-    _basic_loading_phase_map_copy,
-    _basic_loading_phase_tag_load,
-    _basic_loading_phase_resource_load,
-    k_basic_loading_phase_count
-};
 
 // @address 0x1b1140 ?scenario_tags_load@@YA_NPBD@Z
 bool scenario_tags_load(const char *scenario_path)

@@ -97,7 +97,7 @@ bool c_dialog_screen_widget_dialog_items_datasource::get_string_id_value(long el
 void c_sandbox_object_menu_screen_widget::update(unsigned long current_milliseconds)
 {
     gui_screen_widget_update(this, current_milliseconds);
-    gui_screen_widget_load_display_group_by_name(this, 0, m_category);
+    gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_default, m_category);
     c_gui_list_widget *list = get_child_list_widget(m_category);
     if (list)
     {
@@ -131,7 +131,7 @@ void c_gui_dialog_screen_widget::update(unsigned long current_milliseconds)
     set_text_widget_string_id(_string_id_global__title, m_title);
     set_text_widget_string_id(_string_id_gui__message, m_message);
     if (button_key_group && button_key_group->m_name != m_button_key)
-        gui_screen_widget_load_display_group_by_name(this, 1, m_button_key);
+        gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_button_key, m_button_key);
     gui_screen_widget_update(this, current_milliseconds);
 }
 
@@ -235,16 +235,16 @@ void c_gui_dialog_screen_widget::dispose()
         switch (m_b_button_action - 2)
         {
         case 0:
-            choice = 0;
+            choice = _gui_dialog_choice_first;
             break;
         case 1:
-            choice = 1;
+            choice = _gui_dialog_choice_second;
             break;
         case 2:
-            choice = 2;
+            choice = _gui_dialog_choice_third;
             break;
         case 3:
-            choice = 3;
+            choice = _gui_dialog_choice_fourth;
             break;
         default:
             // match: 0x4d8ef8: unreachable hint omits dead branch check

@@ -594,7 +594,7 @@ bool cinematic_scripting_object_coop_flags_valid(long cinematic_index, long scen
             (s_scene_object *)tag_block_get_element_with_size(&scene->objects, object_index, sizeof(s_scene_object));
         if (object) {
             long player_count = 0;
-            if (game_globals->options.game_mode == 1) {
+            if (game_globals->options.game_mode == _game_mode_campaign) {
                 player_count = players_get_active_and_in_game_count(true);
             }
             result = ((1 << (player_count - 1)) & object->override_creation_flags) == 0;
@@ -918,7 +918,7 @@ extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_ind
             object_update_visibility_culling(object_index);
         }
         bool invalidate;
-        if (scene->lighting_reset == 2 || (scene->lighting_reset == 0 && scene->objects.count < 100))
+        if (scene->lighting_reset == _scene_reset_object_lighting_reset || (scene->lighting_reset == _scene_reset_object_lighting_default && scene->objects.count < 100))
             invalidate = true;
         else
             invalidate = false;

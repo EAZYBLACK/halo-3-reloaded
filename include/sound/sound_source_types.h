@@ -26,6 +26,15 @@ enum e_sound_source_bit
     _sound_source_long_tail_bit
 };
 
+// values of s_sound_source::volume_type_value, s_sound_source::volume_type
+enum e_sound_volume_type
+{
+    _sound_volume_sphere = 0,
+    _sound_volume_cylinder,
+    _sound_volume_pill,
+    k_number_of_sound_volume_types
+};
+
 // Complete sound source layout, also read by the sound manager's source
 // attenuation and listener-relative position routines. Spatialization packs
 // the two mode nibbles into one byte; an unspatialized source clears both.

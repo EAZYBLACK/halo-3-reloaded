@@ -1,6 +1,7 @@
 // objectslibxbox/biped_airborne_motor_program.obj: from the records 0x385640 0x385780 0x385bc0 0x386188 0x3864b8 0x385fa0
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "math/real_math.h"
 #include "game/game_globals_storage.h"
 #include "tag_files/tag_types.h"
@@ -43,6 +44,7 @@
 #include "physics/collision_test_flags.h"
 #include "physics/collision_test_vector.h"
 #include "units/biped_definitions.h"
+#include "game/game_simulation_types.h"
 // @address 0x39b620 biped_airborne_deactivate
 
 // The airborne program's state in the biped's motor program block (unit.motor_state).
@@ -128,7 +130,7 @@ void biped_airborne_deactivate(long object_index)
 static __forceinline bool biped_airborne_game_is_predicted()
 {
     bool result = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -233,9 +235,9 @@ bool biped_airborne_update(long biped_index, s_animation_control_data *animation
         s_state_changes_requested requested;
         ::motor_animation_build_state_change_settings_from_control_data(biped_index, &control,
             &requested, &settings);
-        if (requested.goal_flags.test(_new_state) && (control.state_desired == 31 || control.state_desired == 988))
+        if (requested.goal_flags.test(_new_state) && (control.state_desired == _string_id_global__airborne || control.state_desired == _string_id_global__airborne_arc))
             settings.interpolation_time = 0.13333334f;
-        if (control.state_desired == 988)
+        if (control.state_desired == _string_id_global__airborne_arc)
             settings.state.m_playback_ratio = motor->current_arc_position;
         result = (0 != motor_task_execute_state_change_settings(biped_index, _motor_task_default, _action_none, &settings, _motor_resource_mask_state, control.state_is_urgent)) | result;
     }
@@ -252,12 +254,12 @@ void biped_falling_danger(long biped_index)
     if (biped->biped.airborne_intentional_ticks != 0)
         biped->biped.airborne_intentional_ticks--;
     if (!biped_airborne_flag_test(biped->biped.flags, _biped_effected_by_phantom_this_tick_bit) &&
-        biped->biped.physics.m_mode == 1 &&
+        biped->biped.physics.m_mode == c_character_physics_component::_mode_ground &&
         biped->biped.airborne_intentional_ticks == 0 &&
         !biped_airborne_flag_test(biped->unit.unit_flags, _unit_no_falling_damage_bit) &&
         !biped_airborne_flag_test(TAG_GET('bipd', const biped_definition, biped->object.definition_index)->flags, _biped_immune_to_falling_damage_bit) &&
         biped->unit.actor_index != -1 &&
-        ((c_animation_manager *)((char *)biped + biped->object.animation.offset))->get_state_name() != 183 &&
+        ((c_animation_manager *)((char *)biped + biped->object.animation.offset))->get_state_name() != _string_id_global__ai_impulse &&
         mover->airborne_ticks > biped_airborne_game_seconds_to_ticks_round(0.5f))
     {
         falling = true;
@@ -311,7 +313,7 @@ void biped_falling_danger(long biped_index)
             (float)biped->biped.last_falling_communication_time + biped_airborne_game_seconds_to_ticks_real(5.0f) < (float)tls_game_time_globals()->time)
         {
             biped->biped.last_falling_communication_time = tls_game_time_globals()->time;
-            ::unit_scream(biped_index, 16, -1, 13, 0, 0);
+            ::unit_scream(biped_index, 16, -1, _dialogue_priority_scream, 0, 0);
         }
     }
 }
@@ -329,10 +331,10 @@ void biped_airborne_update_moving(long biped_index, s_animation_control_data *an
     bool airborne = biped_airborne_flag_test(unit->unit.unit_flags, _unit_crouching_bit);
     c_animation_manager *manager = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
     if (airborne)
-        animation_control_data->mode_desired = 141;
+        animation_control_data->mode_desired = _string_id_global__crouch;
     else
         animation_control_data->mode_desired = unit->unit.desired_animation_seat;
-    if (animation_control_data->mode_desired != 138)
+    if (animation_control_data->mode_desired != _string_id_global__combat)
     {
         c_animation_manager *weapon_data = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
         long weapon_class = weapon_data->get_weapon_class_name();
@@ -345,20 +347,20 @@ void biped_airborne_update_moving(long biped_index, s_animation_control_data *an
             else
                 animation_control_data->mode_desired = unit->unit.desired_animation_seat;
         }
-        if (!tested && animation_control_data->mode_desired != 138 && !motor_animation_test_mode(biped_index, animation_control_data->mode_desired, weapon_class, weapon_type))
-            animation_control_data->mode_desired = 138;
+        if (!tested && animation_control_data->mode_desired != _string_id_global__combat && !motor_animation_test_mode(biped_index, animation_control_data->mode_desired, weapon_class, weapon_type))
+            animation_control_data->mode_desired = _string_id_global__combat;
     }
     if (manager->get_mode_name() == 188)
     {
-        animation_control_data->mode_desired = 138;
-        animation_control_data->state_desired = 31;
+        animation_control_data->mode_desired = _string_id_global__combat;
+        animation_control_data->state_desired = _string_id_global__airborne;
         animation_control_data->state_is_urgent = true;
     }
-    if (manager->get_state_name() == 76 || manager->get_state_name() == 77)
-        animation_control_data->state_desired = 77;
+    if (manager->get_state_name() == _string_id_global__leap_start || manager->get_state_name() == _string_id_global__leap_airborne)
+        animation_control_data->state_desired = _string_id_global__leap_airborne;
     else
-        animation_control_data->state_desired = 31;
-    if ((physics_output->flags & FLAG(s_character_physics_update_output_datum::_mode_failed_bit)) != 0 && unit->biped.physics.m_mode == 6)
+        animation_control_data->state_desired = _string_id_global__airborne;
+    if ((physics_output->flags & FLAG(s_character_physics_update_output_datum::_mode_failed_bit)) != 0 && unit->biped.physics.m_mode == c_character_physics_component::_mode_melee)
     {
         bool enter = true;
         s_action_state *action_state = (s_action_state *)((char *)unit + unit->unit.action_offset);
@@ -368,7 +370,7 @@ void biped_airborne_update_moving(long biped_index, s_animation_control_data *an
         {
             bool running = false;
             biped_datum *current = (biped_datum *)object_header_get(biped_index)->datum;
-            if (current->biped.physics.m_mode == 6 &&
+            if (current->biped.physics.m_mode == c_character_physics_component::_mode_melee &&
                 current->biped.physics.get_mode_melee()->is_running_invisible_crouched_uber_melee())
                 running = true;
             if (running)
@@ -377,9 +379,9 @@ void biped_airborne_update_moving(long biped_index, s_animation_control_data *an
         if (enter)
             biped_enter_default_physics(biped_index);
     }
-    if (animation_control_data->state_desired != 31)
+    if (animation_control_data->state_desired != _string_id_global__airborne)
         return;
-    c_animation_id animation_id = manager->find_state_animation_id(226, 226, 988);
+    c_animation_id animation_id = manager->find_state_animation_id(_string_id_global__current, _string_id_global__current, _string_id_global__airborne_arc);
     if (!animation_id.valid())
         return;
     c_biped_airborne_state *motor = biped_airborne_motor_state_get(unit);
@@ -438,7 +440,7 @@ void biped_airborne_update_moving(long biped_index, s_animation_control_data *an
     animation_control_data->blend_weight[0] = 0.0f;
     animation_control_data->blend_weight[1] = 0.0f;
     animation_control_data->blend_state[0] = -1;
-    animation_control_data->state_desired = 988;
+    animation_control_data->state_desired = _string_id_global__airborne_arc;
     animation_control_data->blend_state[1] = -1;
     animation_control_data->playback_flags = FLAG(_animation_playback_force_subframe_interpolation);
 }

@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 
 from cache_ownership import ENGINE, definitions
+import engine_names
 
 
 def main():
@@ -29,8 +30,9 @@ def main():
             ("clang", [], "modded_storage.c"),
         ]:
             exe = tmp / (source + ".exe")
-            subprocess.run([compiler, *flags, "-O1", "-Wall", "-Wextra", "-Werror",
-                            "-I", tmp, tests / source, "-o", exe], cwd=tmp, check=True)
+            command = [compiler, *flags, "-O1", "-Wall", "-Wextra", "-Werror", "-I", tmp, tests / source]
+            names = engine_names.arguments(command, tmp) if compiler == "clang++" else []
+            subprocess.run([*command, *names, "-o", exe], cwd=tmp, check=True)
             subprocess.run([exe], cwd=tmp, timeout=5, check=True)
 
 

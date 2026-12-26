@@ -349,7 +349,7 @@ void c_start_menu_screen_widget::load_pane_direct(long pane_to_load, e_screen_tr
 
 static __forceinline bool gui_screen_start_menu_get_alpha_is_locked_down()
 {
-    return g_user_interface_is_alpha && (g_network_configuration.alpha_ui_level == 0 || !g_eula_accepted);
+    return g_user_interface_is_alpha && (g_network_configuration.alpha_ui_level == _alpha_ui_level_locked || !g_eula_accepted);
 }
 
 static __forceinline bool game_time_get_paused_inline()
@@ -389,11 +389,11 @@ extern "C" long start_menu_screen_widget_get_current_game_pane_name(void)
         else
         {
             long game_mode = tls_game_globals()->options.game_mode;
-            if (game_mode == 1)
+            if (game_mode == _game_mode_campaign)
                 name = _string_id_gui__start_menu_game_campaign;
             else if (game_engine_is_sandbox())
                 name = _string_id_gui__start_menu_game_editor;
-            else if (game_mode == 2)
+            else if (game_mode == _game_mode_multiplayer)
                 name = _string_id_gui__start_menu_game_multiplayer;
         }
     }
@@ -406,7 +406,7 @@ bool c_start_menu_screen_widget_sidebar_items_datasource::get_string_id_value(lo
 {
     bool result = false;
     if (element_handle != -1 && (value_name == _string_id_gui__target || value_name == _string_id_gui__item)) {
-        if ((unsigned char)game_in_progress() != 0 && tls_game_globals()->options.game_mode == 3) {
+        if ((unsigned char)game_in_progress() != 0 && tls_game_globals()->options.game_mode == _game_mode_ui_shell) {
             switch (element_handle) {
             case _start_menu_sidebar_game:
                 *value = _string_id_gui__start_menu_hq;
@@ -535,7 +535,7 @@ void c_start_menu_screen_widget::initialize()
         state->m_old_film_playback_speed = saved_film_manager_globals.playback_game_speed;
         saved_film_manager_set_playback_game_speed(0.0f);
     }
-    if (tls_game_globals()->options.game_mode == 1)
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign)
         state->m_wants_to_pause_game_time = !(game_is_cooperative() && user_interface_squad_get_machine_count() > 1);
 }
 
@@ -745,13 +745,13 @@ bool c_start_menu_screen_widget::handle_controller_input_message(const c_control
             back_out_current_pane();
         handled = true;
     }
-    else if (gui_screen_start_menu_root_pane(m_is_rooted, m_breadcrumbs.count()) && (event == 2 || event == 4))
+    else if (gui_screen_start_menu_root_pane(m_is_rooted, m_breadcrumbs.count()) && (event == _event_type_tab_left || event == _event_type_tab_right))
     {
         long pane_name = -1;
         c_gui_list_widget *list = (c_gui_list_widget *)gui_widget_get_parent_list(focused);
         long element = ((c_gui_list_widget *)list)->get_focused_element_handle();
         e_screen_transition_type transition;
-        if (event == 4)
+        if (event == _event_type_tab_right)
         {
             c_gui_data *data = ((c_gui_data *)((c_gui_list_widget *)list)->get_data());
             element = data->get_next_element_handle(element);

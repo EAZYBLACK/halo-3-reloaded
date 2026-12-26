@@ -16,6 +16,16 @@ enum e_item_datum_flags
     _item_infinite_supply_bit
 };
 
+// values of item_datum::inventory_state
+enum
+{
+    _item_inventory_state_free = 0,
+    _item_inventory_state_readied,
+    _item_inventory_state_hidden,
+    _item_inventory_state_stowed,
+    k_item_inventory_state_count
+};
+
 struct item_datum {
     object_datum object;
     unsigned char inventory_flags;

@@ -51,6 +51,7 @@
 #include "game/director_perspective_types.h"
 #include "cseries/minimum.h"
 #include "cseries/maximum.h"
+#include "interface/c_player_profile.h"
 struct s_observer_command;
 // @address 0x96ce0 ?get_target@c_camera@@UBAJXZ
 // @address 0x2a7fa0 ?update@c_flying_camera@@UAAXJMPAUs_observer_command@@@Z
@@ -210,11 +211,11 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
         normalize3d(&left);
 
         short scheme = settings.panning;
-        if (scheme == 0)
+        if (scheme == _camera_panning_hold_to_pan)
         {
             m_flags.set(_panning_enabled, input_state->abstract_gamepad_buttons[8].down_amount() == k_flying_camera_one);
         }
-        else if (scheme == 1)
+        else if (scheme == _camera_panning_toggle)
         {
             if (input_state->abstract_gamepad_buttons[8].down_frames() == 1)
             {

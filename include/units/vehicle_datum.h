@@ -23,6 +23,17 @@ enum e_vehicle_flags
     _vehicle_auto_trigger_secondary_bit
 };
 
+// values of _vehicle_datum::upending_type
+enum
+{
+    _vehicle_not_upending = 0,
+    _vehicle_upending_along_back,
+    _vehicle_upending_along_forward,
+    _vehicle_upending_along_left,
+    _vehicle_upending_along_right,
+    NUMBER_OF_VEHICLE_UPENDING_TYPES
+};
+
 struct _vehicle_datum {
     __forceinline c_vehicle_type_alien_fighter *get_alien_fighter()
     {

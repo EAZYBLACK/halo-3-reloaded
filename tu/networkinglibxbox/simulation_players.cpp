@@ -54,8 +54,8 @@ bool c_simulation_player::generate_action(player_action *action, unsigned long *
 {
     bool result = false;
     switch (m_player_type) {
-    case 4:
-    case 5: {
+    case _simulation_player_type_remote_predicted:
+    case _simulation_player_type_remote_replicated: {
         c_simulation_view *view;
         if (simulation_players_is_authority(m_world))
             view = m_world->get_client_view_by_machine_identifier(&m_player_machine_identifier);
@@ -79,7 +79,7 @@ bool c_simulation_player::generate_action(player_action *action, unsigned long *
     default:
         break;
     }
-    if (m_player_type != 2 && m_current_action_time != -1) {
+    if (m_player_type != _simulation_player_type_local_zombie && m_current_action_time != -1) {
         float timeout = g_network_configuration.simulation_action_persist_time;
         if (game_ticks_to_seconds((float)(game_time_get() - m_current_action_time)) < timeout &&
             player_action_valid(&m_current_action))
@@ -96,7 +96,7 @@ bool c_simulation_player::generate_prediction(s_player_prediction *prediction)
 {
     bool result = false;
     long control_index = m_player_index;
-    if (m_player_type == 4)
+    if (m_player_type == _simulation_player_type_remote_predicted)
     {
         c_simulation_view *view = m_world->get_client_view_by_machine_identifier(&m_player_machine_identifier);
         if (view)
@@ -179,14 +179,14 @@ void simulation_player_collection_apply_update(s_player_collection *collection, 
 {
     s_player_collection_player *player = &collection->players[player_update->player_index];
     switch (player_update->update_type) {
-    case 0:
+    case _simulation_player_update_type_left_game:
         player->left_game = true;
         player->left_game_time = game_time_get();
         memset(&player->machine_identifier, 0, sizeof(player->machine_identifier));
         player->user_index = -1;
         player->controller_index = -1;
         break;
-    case 1: {
+    case _simulation_player_update_type_swap: {
         s_player_collection_player *swap_player = &collection->players[player_update->swap_player_index];
         bool player1_valid = (collection->player_valid_mask & (1 << player_update->player_index)) != 0;
         bool player2_valid = (collection->player_valid_mask & (1 << player_update->swap_player_index)) != 0;
@@ -210,13 +210,13 @@ void simulation_player_collection_apply_update(s_player_collection *collection, 
         swap_player->left_game_time = player1_left_game_time;
         break;
     }
-    case 2:
+    case _simulation_player_update_type_remove:
         collection->player_valid_mask &= ~(1 << player_update->player_index);
         memset(&player->identifier, 0, sizeof(player->identifier));
         player->left_game = false;
         player->left_game_time = -1;
         break;
-    case 3:
+    case _simulation_player_update_type_added:
         if (collection->player_valid_mask & (1 << player_update->player_index)) {
             player->left_game = false;
             player->left_game_time = -1;
@@ -233,7 +233,7 @@ void simulation_player_collection_apply_update(s_player_collection *collection, 
         player->controller_index = player_update->controller_index;
         player->configuration_data = player_update->player_data;
         break;
-    case 4:
+    case _simulation_player_update_type_configuration:
         player->configuration_data = player_update->player_data;
         break;
     default:
@@ -399,8 +399,8 @@ bool simulation_player_update_apply_added(const simulation_player_update *player
         options.player_identifier = player_update->player_identifier;
         memcpy(&options.configuration_data, &player_update->player_data, sizeof(options.configuration_data));
         if (game_globals->options.multiplayer_variant.flags & FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit)) {
-            if (options.configuration_data.host.team_index > 0) {
-                if (options.configuration_data.host.team_index >= 7)
+            if (options.configuration_data.host.team_index > _multiplayer_team_first) {
+                if (options.configuration_data.host.team_index >= _multiplayer_team_last)
                     options.configuration_data.host.team_index = _multiplayer_team_last;
             } else {
                 options.configuration_data.host.team_index = _multiplayer_team_first;

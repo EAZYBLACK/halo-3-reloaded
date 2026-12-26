@@ -337,7 +337,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_dialog_re
             m_game_content_type = -1;
             do
             {
-                if ((unsigned long)dialog_result_message->m_dialog_result >= 1)
+                if ((unsigned long)dialog_result_message->m_dialog_result >= _gui_dialog_choice_second)
                 {
                     if ((unsigned long)dialog_result_message->m_dialog_result != _gui_dialog_choice_second)
                         break;
@@ -347,7 +347,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_dialog_re
                         || !get_string_by_string_id(_string_id_gui__edit_file_description_description, &description))
                         break;
                     maximum_length = 128;
-                    pending_state = 3;
+                    pending_state = _preparing_to_upload_state_edit_description;
                 }
                 else
                 {
@@ -357,7 +357,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_dialog_re
                         || !get_string_by_string_id(_string_id_gui__rename_file_description, &description))
                         break;
                     maximum_length = 16;
-                    pending_state = 2;
+                    pending_state = _preparing_to_upload_state_edit_name;
                 }
                 m_game_content_type = item_index;
                 m_keyboard_task->m_controller_index = get_any_responding_controller();
@@ -688,7 +688,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_choose_item_update_r
         {
             volatile long &pending_action = screen->m_preparing_to_upload_state;
             volatile long &task_id = screen->m_async_task_id;
-            pending_action = 0;
+            pending_action = c_gui_start_menu_hq_service_record_file_share_choose_item::_preparing_to_upload_state_none;
             task_id = -1;
             if (screen->m_async_task_success.peek() != 0)
             {

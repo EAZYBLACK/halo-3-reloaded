@@ -29,6 +29,17 @@ typedef char simulation_player_entry_configuration_data_offset[(offsetof(s_playe
 typedef char simulation_player_collection_size[(sizeof(s_player_collection) == 0x1308) ? 1 : -1];
 typedef char simulation_player_collection_players_offset[(offsetof(s_player_collection, players) == 8) ? 1 : -1];
 
+// values of simulation_player_update::update_type
+enum
+{
+    _simulation_player_update_type_left_game = 0,
+    _simulation_player_update_type_swap,
+    _simulation_player_update_type_remove,
+    _simulation_player_update_type_added,
+    _simulation_player_update_type_configuration,
+    k_simulation_player_update_type_count
+};
+
 // Player update exchanged by watcher generation, queueing and encoding.
 struct simulation_player_update
 {

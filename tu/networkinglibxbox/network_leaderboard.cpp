@@ -576,7 +576,7 @@ extern "C" void build_relative_player_scores_from_game_results(
   long current_team_relative_score=leaderboard_game_results->team_count-1;
   for(long relative_place=0;relative_place<leaderboard_game_results->team_count;++relative_place) {
    long tie_count=0;
-   for(long team_index=0;team_index<16U;++team_index) {
+   for(long team_index=0;(unsigned long)team_index<k_maximum_teams;++team_index) {
     if(game_results->teams.team[team_index].exists
       && game_results->teams.team[team_index].standing==relative_place) {
      ++tie_count;
@@ -638,9 +638,9 @@ void network_leaderboard_write_initial_stats(long managed_session_index, unsigne
 
 int network_leaderboard_get_write_status(void)
 {
-  int result = 0;
+  int result = _network_leaderboard_write_status_none;
   if (network_leaderboard_globals.global_write.state == _network_leaderboard_statistic_write_in_progress)
-    result = 1;
+    result = _network_leaderboard_write_in_progress;
   for (int i = 2; i < 18; i += 4) {
     STEP(i - 1)
     STEP(i)
@@ -975,11 +975,11 @@ static __forceinline long network_leaderboard_write_status_from_state(short stat
 {
  long status;
  switch (state) {
- case 0: status=0; break;
- case 1: case 2: case 3: status=1; break;
- case 4: status=2; break;
- case 5: status=3; break;
- default: status=0; break;
+ case _overlapped_task_state_none: status=_network_leaderboard_write_status_none; break;
+ case _overlapped_task_state_starting: case _overlapped_task_state_pending: case _overlapped_task_state_completing: status=_network_leaderboard_write_in_progress; break;
+ case _overlapped_task_state_succeeded: status=_network_leaderboard_write_completed; break;
+ case _overlapped_task_state_failed: status=3; break;
+ default: status=_network_leaderboard_write_status_none; break;
  }
  return status;
 }
@@ -987,9 +987,9 @@ static __forceinline bool network_leaderboard_write_status_is_finished(long stat
 {
  bool finished=false;
  switch (status) {
- case 0: finished=true; break;
- case 1: break;
- case 2: finished=true; break;
+ case _network_leaderboard_write_status_none: finished=true; break;
+ case _network_leaderboard_write_in_progress: break;
+ case _network_leaderboard_write_completed: finished=true; break;
  case 3: finished=true; break;
  default: finished=true; break;
  }
@@ -1084,7 +1084,7 @@ extern "C" void network_leaderboard_clear_user_stats(long user_index, unsigned l
  {
   s_queried_player_statistics *statistics = (s_queried_player_statistics *)(&configuration.client.global_statistics);
   bool equals_one = clear_type == _network_leaderboard_player_stats_clear_global;
-  if (clear_type >= 1) {
+  if (clear_type >= _network_leaderboard_player_stats_clear_global) {
    if (!equals_one)
     memset(statistics, 0, sizeof(s_queried_player_statistics));
    else
@@ -1352,7 +1352,7 @@ void network_leaderboard_update_leaderboards(void)
  bool update = true;
  if (network_life_cycle_in_squad_session_inline(&session)
       && session->session_class() == _network_session_class_xbox_live) {
-  if (session->current_local_state() == 10) {
+  if (session->current_local_state() == _network_session_state_election) {
    update = false;
   } else if (session->established()) {
    const c_network_session_parameters *parameters = session->get_session_parameters();

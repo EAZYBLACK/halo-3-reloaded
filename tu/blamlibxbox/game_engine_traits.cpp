@@ -262,7 +262,7 @@ long c_game_engine_map_override_options::get_weapon_set() const
 
 void c_game_engine_map_override_options::set_weapon_set_absolute_index(short weapon_set_absolute_index)
 {
-    if (weapon_set_absolute_index != -1 && weapon_set_absolute_index != -2 && main_game_globals.game_loaded_status == 2 &&
+    if (weapon_set_absolute_index != -1 && weapon_set_absolute_index != -2 && main_game_globals.game_loaded_status == _game_loaded_status_map_loaded &&
         ::multiplayer_universal_data_weapon_set_try_and_get(weapon_set_absolute_index) == 0)
     {
         m_weapon_set_absolute_index = -1;
@@ -274,7 +274,7 @@ void c_game_engine_map_override_options::set_weapon_set_absolute_index(short wea
 // @address 0x276120 ?set_vehicle_set_absolute_index@c_game_engine_map_override_options@@QAAXF@Z
 void c_game_engine_map_override_options::set_vehicle_set_absolute_index(short vehicle_set_absolute_index)
 {
-    if (vehicle_set_absolute_index == -1 || main_game_globals.game_loaded_status != 2 || multiplayer_universal_data_vehicle_set_try_and_get(vehicle_set_absolute_index)) {
+    if (vehicle_set_absolute_index == -1 || main_game_globals.game_loaded_status != _game_loaded_status_map_loaded || multiplayer_universal_data_vehicle_set_try_and_get(vehicle_set_absolute_index)) {
         m_vehicle_set_absolute_index = vehicle_set_absolute_index;
     } else {
         m_weapon_set_absolute_index = -1;
@@ -328,8 +328,8 @@ void c_game_engine_base_variant::set(const c_game_engine_base_variant *variant)
     m_social_options.set((const s_game_engine_social_options_definition *)&variant->m_social_options);
     game_engine_map_override_options_copy(&m_map_override_options, &variant->m_map_override_options);
     team_scoring_method = variant->m_team_scoring_method;
-    if (!(((unsigned int)team_scoring_method <= 3))) {
-        team_scoring_method = 0;
+    if (!(((unsigned int)team_scoring_method <= _team_scoring_method_custom))) {
+        team_scoring_method = _team_scoring_method_sum;
     }
     m_team_scoring_method = team_scoring_method;
     return;
@@ -473,7 +473,7 @@ void c_game_engine_base_variant::decode(c_bitstream *packet)
     game_engine_traits_set_powerup(&map_override->m_blue_powerup_duration_seconds, packet->read_integer("map-override-blue-powerup-duration", 7), 30);
     game_engine_traits_set_powerup(&map_override->m_yellow_powerup_duration_seconds, packet->read_integer("map-override-yellow-powerup-duration", 7), 30);
     long team_scoring = packet->read_integer("team-scoring-method", 3);
-    if ((unsigned long)team_scoring <= 3)
+    if ((unsigned long)team_scoring <= _team_scoring_method_custom)
         m_team_scoring_method = (short)team_scoring;
     else
         m_team_scoring_method = _team_scoring_method_sum;

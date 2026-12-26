@@ -28,7 +28,13 @@ enum
     _actor_pureform_tank,
     _actor_pureform_ranged,
     _actor_scarab,
-    _actor_guardian
+    _actor_guardian,
+    k_actor_type_count,
+    _actor_type_mask_human = (1 << _actor_marine) | (1 << _actor_crew),
+    _actor_type_mask_covenant = (1 << _actor_elite) | (1 << _actor_jackal) | (1 << _actor_grunt) | (1 << _actor_hunter) | (1 << _actor_brute) | (1 << _actor_prophet) | (1 << _actor_bugger),
+    _actor_type_mask_flood_pureform = (1 << _actor_pureform_stealth) | (1 << _actor_pureform_tank) | (1 << _actor_pureform_ranged),
+    _actor_type_mask_flood = (1 << _actor_combat_form) | (1 << _actor_infection_form) | (1 << _actor_carrier_form) | (1 << _actor_juggernaut) | _actor_type_mask_flood_pureform,
+    _actor_type_mask_sentinel = (1 << _actor_sentinel) | (1 << _actor_guardian)
 };
 
 // Functions defined in tu/ailibxbox/actor_types.cpp that other units call.

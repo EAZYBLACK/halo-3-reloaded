@@ -365,7 +365,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         unit_get_camera_info(following_camera_player_state(user_index)->unit_index, &camera_info);
         angles = following_camera_player_state(user_index)->output.desired_angles;
         object_header_datum *header = object_header_get(m_target_object_index);
-        if (header->object_type == 0)
+        if (header->object_type == _object_type_biped)
         {
             biped_datum *biped = OBJECT_GET(m_target_object_index, biped_datum, _object_mask_unit);
             float scale =
@@ -505,7 +505,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         } while (object_index != -1);
         object_get_center_of_mass(ultimate, &result->safe_position);
         result->flags |= FLAG(_observer_command_has_safe_position_bit);
-        if (game_is_playback() && tls_game_globals()->options.game_mode == 2 && saved_film_manager_globals.playback_game_speed == 1.0f)
+        if (game_is_playback() && tls_game_globals()->options.game_mode == _game_mode_multiplayer && saved_film_manager_globals.playback_game_speed == 1.0f)
         {
             if (m_target_object_index != -1 && ((1 << object_header_get(m_target_object_index)->object_type) & _object_mask_unit) != 0 && !saved_film_director_unit_is_film_recorder(m_target_object_index))
             {

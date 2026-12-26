@@ -1,4 +1,5 @@
 #if !defined(_XBOX) || defined(__clang__)
+#include "tag_files/string_ids.h"
 #include "main/port_diagnostics.h"
 #endif
 // blamlibxbox/player_control.obj: from the records 0x89438 0x98900 0x98a78 0x992b8 0x11a288 0x11a2b8 0x211cf8 0x211d70 0x211e28 0x211ea8 0x214700 0x2147b0 0x215130 0x215358 0x2153b8 0x215458 0x215568 0x216068 0x2166d8 0x216868 0x216970 0x216a40 0x216b08 0x216be8 0x216c80 0x216d90 0x216e40 0x216eb0 0x216f50 0x216f68 0x216f88 0x217028 0x217040 0x217640 0x219400 0x232d10 0x707f40 0x707f50
@@ -345,7 +346,7 @@ void player_control_initialize()
 // @address 0x2227e8 player_control_machinima_available
 extern "C" bool player_control_machinima_available(void)
 {
-    return game_in_progress_inline() && game_globals->options.game_mode != 3 && game_globals->options.game_network_type != 3;
+    return game_in_progress_inline() && game_globals->options.game_mode != _game_mode_ui_shell && game_globals->options.game_network_type != _game_network_type_xbox_live;
 }
 
 struct s_input_abstraction_globals;
@@ -910,7 +911,7 @@ static __forceinline bool player_control_unit_is_hard_pinging(unit_datum *unit)
 {
     bool result = false;
     c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
-    if (flag_test((unsigned long)animation->m_flags, (long)_animation_manager_valid_goals_underway) && animation->m_goal_settings.state == 0x94)
+    if (flag_test((unsigned long)animation->m_flags, (long)_animation_manager_valid_goals_underway) && animation->m_goal_settings.state == _string_id_global__h_ping)
         result = true;
     return result;
 }
@@ -1277,14 +1278,14 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         {
             c_aim_assist_flags aim_assist_flags;
             aim_assist_flags.clear();
-            if ((::game_globals->options.game_mode == 2))
+            if ((::game_globals->options.game_mode == _game_mode_multiplayer))
                 aim_assist_flags.set(_aim_assist_compute_target_lead_vector_bit, true);
             real_vector3d aiming_vector;
             s_player_control_aim_assist_angles aim_angles;
             player_build_aiming_vector_from_facing(player_index, &state->state.desired_angles, &aiming_vector);
             player_aim_assist(input_user_index, aim_assist_flags, &aiming_vector, state->state.desired_zoom_level,
                 (real_euler_angles2d *)&aim_angles, &input->aim_assist_targeting);
-            if ((::game_globals->options.game_mode == 2) && input->aim_assist_targeting.object_index == -1)
+            if ((::game_globals->options.game_mode == _game_mode_multiplayer) && input->aim_assist_targeting.object_index == -1)
             {
                 player_control_aim_assist_clear(&input->aim_assist_targeting);
                 s_aim_assist_targeting_result secondary;

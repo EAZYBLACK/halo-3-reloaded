@@ -53,7 +53,7 @@ static __forceinline bool online_rich_presence_user_is_guest(const short &user_i
     bool guest = false;
     if (user_index >= 0)
     if (user_index < 4)
-        guest = online_presence_user_slot(user_index).state == 2;
+        guest = online_presence_user_slot(user_index).state == _network_session_interface_user_state_zombie;
     return guest;
 }
 static __forceinline bool online_rich_presence_in_squad_session(c_network_session **session)
@@ -76,7 +76,7 @@ void c_online_rich_presence_manager::update()
     if (online_rich_presence_in_squad_session(&session))
         in_session = session != 0 && !session->leaving_session();
     if (in_session) {
-        long state = 0;
+        long state = _life_cycle_state_none;
         if (initialized)
             state = online_presence_life_cycle_globals().manager.m_current_state;
         switch (state) {
@@ -137,7 +137,7 @@ void c_online_rich_presence_manager::update()
     }
     if (GetTickCount() > m_last_change_time + 1000) {
         bool changed = false;
-        long user = 0;
+        long user = _controller0;
         s_context_values *current = m_desired_context_values;
         for (; user < k_number_of_controllers; ++user, ++current)
         {
@@ -198,16 +198,16 @@ void c_online_rich_presence_manager::set_presence_state_to_game()
             if (variant) {
                 switch (variant->game_engine_index) {
                 case _game_engine_type_none: engine = -1; break;
-                case _game_engine_type_ctf: engine = 1; break;
-                case _game_engine_type_slayer: engine = 2; break;
-                case _game_engine_type_oddball: engine = 3; break;
-                case _game_engine_type_king: engine = 4; break;
-                case _game_engine_type_sandbox: engine = 5; break;
-                case _game_engine_type_vip: engine = 6; break;
-                case _game_engine_type_juggernaut: engine = 7; break;
-                case _game_engine_type_territories: engine = 8; break;
-                case _game_engine_type_assault: engine = 9; break;
-                case _game_engine_type_infection: engine = 10; break;
+                case _game_engine_type_ctf: engine = _context_value_presence_setting_multiplayer_game_engine_ctf; break;
+                case _game_engine_type_slayer: engine = _context_value_presence_setting_multiplayer_game_engine_slayer; break;
+                case _game_engine_type_oddball: engine = _context_value_presence_setting_multiplayer_game_engine_oddball; break;
+                case _game_engine_type_king: engine = _context_value_presence_setting_multiplayer_game_engine_king; break;
+                case _game_engine_type_sandbox: engine = _context_value_presence_setting_multiplayer_game_engine_sandbox; break;
+                case _game_engine_type_vip: engine = _context_value_presence_setting_multiplayer_game_engine_vip; break;
+                case _game_engine_type_juggernaut: engine = _context_value_presence_setting_multiplayer_game_engine_juggernaut; break;
+                case _game_engine_type_territories: engine = _context_value_presence_setting_multiplayer_game_engine_territories; break;
+                case _game_engine_type_assault: engine = _context_value_presence_setting_multiplayer_game_engine_assault; break;
+                case _game_engine_type_infection: engine = _context_value_presence_setting_multiplayer_game_engine_infection; break;
                 }
                 context->multiplayer_game_engine = engine;
                 context->presence = _context_value_presence_presence_in_game_customgames;

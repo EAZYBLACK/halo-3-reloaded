@@ -90,9 +90,9 @@ void c_saved_film_director::update(float elapsed_time)
                     {
                         long mode = saved_film_manager_get_snippet_state();
                         long item;
-                        if (mode == 5 || mode == 6)
+                        if (mode == _saved_film_snippet_state_previewing_waiting_for_seek || mode == _saved_film_snippet_state_previewing)
                             item = _string_id_gui__end_preview;
-                        else if (mode == 3 || mode == 1)
+                        else if (mode == _saved_film_snippet_state_recording || mode == _saved_film_snippet_state_recording_waiting_for_seek)
                             item = _string_id_gui__stop_recording;
                         else if (film_finished)
                             item = _string_id_gui__eject;

@@ -443,7 +443,7 @@ bool motor_animation_test_mode(long mover_index, long mode_name, long weapon_cla
 {
     unit_datum *object = (unit_datum *)object_get(mover_index);
     c_animation_manager *manager = (c_animation_manager *)motor_animation_manager_get(object);
-    return manager->find_goal_animation_id(mode_name, weapon_class, weapon_type, 12, FLAG(_allow_default_state)).valid();
+    return manager->find_goal_animation_id(mode_name, weapon_class, weapon_type, _string_id_global__idle, FLAG(_allow_default_state)).valid();
 }
 
 /* 0xe8bf0 */
@@ -571,22 +571,22 @@ bool motor_animation_get_range(long mover_index, long mode_name, long state_name
     const c_model_animation *animation = 0;
     c_animation_id animation_id;
     bool result = false;
-    animation_id = manager->find_goal_animation_id(mode_name, 226, 226, state_name, FLAG(_allow_weapon_change));
+    animation_id = manager->find_goal_animation_id(mode_name, _string_id_global__current, _string_id_global__current, state_name, FLAG(_allow_weapon_change));
     if (animation_id.valid()) {
         animation = motor_animation_manager_get_animation(manager, animation_id);
     } else {
         c_animation_channel channel;
-        if (manager->setup_animation_channel_by_parallel_impulse(&channel, 226, 226, state_name, k_animation_playback_default_flags) && channel.valid()) {
+        if (manager->setup_animation_channel_by_parallel_impulse(&channel, _string_id_global__current, _string_id_global__current, state_name, k_animation_playback_default_flags) && channel.valid()) {
             animation_id = channel.m_animation_id;
             animation = motor_animation_channel_get_animation(&channel);
         }
         animation_channel_initialize_and_disable(&channel);
     }
-    if (!animation && allow_combat_mode && mode_name != 138) {
+    if (!animation && allow_combat_mode && mode_name != _string_id_global__combat) {
         int mode;
         int state;
-        if (!::motor_animation_get_mode_and_state(mover_index, (long *)(&mode), (long *)(&state)) || mode != 138) {
-            animation_id = manager->find_goal_animation_id(138, 226, 226, state_name, FLAG(_allow_weapon_change));
+        if (!::motor_animation_get_mode_and_state(mover_index, (long *)(&mode), (long *)(&state)) || mode != _string_id_global__combat) {
+            animation_id = manager->find_goal_animation_id(_string_id_global__combat, _string_id_global__current, _string_id_global__current, state_name, FLAG(_allow_weapon_change));
             if (animation_id.valid())
                 animation = motor_animation_manager_get_animation(manager, animation_id);
         }
@@ -612,16 +612,16 @@ bool motor_animation_test_mode_and_impulse(long mover_index, long mode_name, lon
 {
     unit_datum *object = (unit_datum *)object_get(mover_index);
     c_animation_manager *manager = motor_animation_manager_get(object);
-    if (mode_name == 226) {
+    if (mode_name == _string_id_global__current) {
         mode_name = manager->m_goal_settings.mode;
         if (mode_name == -1)
-            mode_name = 138;
-    } else if (mode_name == 1) {
-        mode_name = 138;
+            mode_name = _string_id_global__combat;
+    } else if (mode_name == _string_id_global__default) {
+        mode_name = _string_id_global__combat;
     }
-    if (weapon_class_name == 226)
+    if (weapon_class_name == _string_id_global__current)
         weapon_class_name = manager->m_goal_settings.weapon_class;
-    if (weapon_type_name == 226)
+    if (weapon_type_name == _string_id_global__current)
         weapon_type_name = manager->m_goal_settings.weapon_type;
     c_animation_id animation_id = ((const c_model_animation_graph *)tag_get('jmad', manager->m_graph_tag_index))
                                       ->find_overlay(mode_name, weapon_class_name, weapon_type_name, impulse_name, 0, 0, 0);
@@ -639,16 +639,16 @@ static __forceinline bool motor_animation_validate_animation_test_mode_and_impul
     long object_index, long mode, long weapon_class, long weapon_type, long impulse)
 {
     c_animation_manager *manager = (c_animation_manager *)motor_animation_validate_animation_manager_get(object_index);
-    if (mode == 226) {
+    if (mode == _string_id_global__current) {
         mode = manager->m_goal_settings.mode;
         if (mode == NONE)
-            mode = 138;
-    } else if (mode == 1) {
-        mode = 138;
+            mode = _string_id_global__combat;
+    } else if (mode == _string_id_global__default) {
+        mode = _string_id_global__combat;
     }
-    if (weapon_class == 226)
+    if (weapon_class == _string_id_global__current)
         weapon_class = manager->m_goal_settings.weapon_class;
-    if (weapon_type == 226)
+    if (weapon_type == _string_id_global__current)
         weapon_type = manager->m_goal_settings.weapon_type;
     c_animation_id animation_id = ((const c_model_animation_graph *)tag_get('jmad', manager->m_graph_tag_index))
                                       ->find_overlay(mode, weapon_class, weapon_type, impulse, 0, 0, 0);
@@ -667,15 +667,15 @@ bool motor_animation_validate_animation(long mover_index, long mode_name, long s
     bool valid = false;
     if (combat_state_only)
         *combat_state_only = false;
-    if (motor_animation_test_mode_and_impulse(mover_index, mode_name, 226, 226, state_name)) {
+    if (motor_animation_test_mode_and_impulse(mover_index, mode_name, _string_id_global__current, _string_id_global__current, state_name)) {
         valid = true;
-    } else if (motor_animation_validate_animation_test_mode_and_state(mover_index, mode_name, 226, 226, state_name)) {
+    } else if (motor_animation_validate_animation_test_mode_and_state(mover_index, mode_name, _string_id_global__current, _string_id_global__current, state_name)) {
         valid = true;
     } else if (combat_state_only) {
-        if (motor_animation_validate_animation_test_mode_and_impulse(mover_index, 138, 226, 226, state_name)) {
+        if (motor_animation_validate_animation_test_mode_and_impulse(mover_index, _string_id_global__combat, _string_id_global__current, _string_id_global__current, state_name)) {
             valid = true;
             *combat_state_only = true;
-        } else if (motor_animation_validate_animation_test_mode_and_state(mover_index, 138, 226, 226, state_name)) {
+        } else if (motor_animation_validate_animation_test_mode_and_state(mover_index, _string_id_global__combat, _string_id_global__current, _string_id_global__current, state_name)) {
             valid = true;
             *combat_state_only = true;
         }
@@ -802,12 +802,12 @@ void motor_animation_update_impulses_on_mode_change(long mover_index)
         third_block = manager->get_mixing_board_animation_channel(1);
     }
     c_animation_channel *first_block = motor_animation_resource_get_channel(mover_index, _motor_resource_overlay);
-    if (second_block != 0 && !target->update_animation_channel_on_graph_change(second_block, 226, 226)) {
+    if (second_block != 0 && !target->update_animation_channel_on_graph_change(second_block, _string_id_global__current, _string_id_global__current)) {
         c_motor_task *entry = &motor_animation_tasks_get((unit_datum *)object_get(mover_index))->tasks[2];
         if (entry != 0 && motor_task_valid(entry))
             motor_system_interrupted(mover_index, (c_motor_task *)entry, true);
     }
-    if (first_block != 0 && !target->update_animation_channel_on_graph_change(first_block, 226, 226)) {
+    if (first_block != 0 && !target->update_animation_channel_on_graph_change(first_block, _string_id_global__current, _string_id_global__current)) {
         c_motor_task *entry = &motor_animation_tasks_get((unit_datum *)object_get(mover_index))->tasks[1];
         if (entry != 0 && motor_task_valid(entry))
             motor_system_interrupted(mover_index, (c_motor_task *)entry, true);
@@ -816,7 +816,7 @@ void motor_animation_update_impulses_on_mode_change(long mover_index)
         long value = -1;
         if (((1 << object_header_get(mover_index)->object_type) & _object_mask_unit) != 0)
             value = motor_animation_unit_animation_get(object)->weapon_type;
-        if (!target->update_animation_channel_on_graph_change(third_block, 486, value)) {
+        if (!target->update_animation_channel_on_graph_change(third_block, _string_id_global__dual, value)) {
             c_motor_task *entry = &motor_animation_tasks_get((unit_datum *)object_get(mover_index))->tasks[3];
             if (entry != 0 && motor_task_valid(entry))
                 motor_system_interrupted(mover_index, (c_motor_task *)entry, true);
@@ -915,7 +915,7 @@ bool motor_animation_fix_pill(long unit_index, long mode_name, long state_name)
         forward = k_real_math_identity_matrix_storage.forward;
     object_set_position_direct(unit_index, &position, &forward, &k_real_math_identity_matrix_storage.up, 0, false);
     if (mode_name != NONE && state_name != NONE)
-        motor_animation_set_mode_weapons_and_state(unit_index, mode_name, 226, 226, state_name, 0.0f, FLAG(_allow_default_state), k_animation_playback_once_flags, false);
+        motor_animation_set_mode_weapons_and_state(unit_index, mode_name, _string_id_global__current, _string_id_global__current, state_name, 0.0f, FLAG(_allow_default_state), k_animation_playback_once_flags, false);
     long count;
     real_orientation *original = motor_animation_fix_pill_orientation_get(
         unit, &unit->original_node_orientations, sizeof(real_orientation), &count);
@@ -928,11 +928,11 @@ bool motor_animation_fix_pill(long unit_index, long mode_name, long state_name)
 /* 0x356178 */
 long motor_animation_default_ground_mode(long mover_index)
 {
-    long result = 138;
-    if (motor_animation_test_mode(mover_index, 139)) {
+    long result = _string_id_global__combat;
+    if (motor_animation_test_mode(mover_index, _string_id_global__armored)) {
         object_datum *object = (object_datum *)object_header_get(mover_index)->datum;
         if (object->shield_vitality > 0.0f)
-            result = 139;
+            result = _string_id_global__armored;
     }
     return result;
 }
@@ -970,7 +970,7 @@ static __forceinline void motor_animation_posture_quaternion_inverse(real_quater
 void motor_animation_posture_exit_end(long unit_index, long mode_name, long weapon_class, long weapon_type, long state_name)
 {
     biped_datum *object = motor_animation_posture_object_get(unit_index);
-    if (object->object.object_type != 0 || object->biped.physics.m_mode != 4)
+    if (object->object.object_type != _object_type_biped || object->biped.physics.m_mode != c_character_physics_component::_mode_posture)
     {
         motor_animation_set_mode_weapons_and_state(unit_index, mode_name, weapon_class, weapon_type, state_name, 0.0f, FLAG(_allow_default_state), k_animation_playback_once_flags, false);
         if (!object->object.m_physics_flags.test(_object_connected_to_physics_bit))
@@ -993,7 +993,7 @@ void motor_animation_posture_exit_end(long unit_index, long mode_name, long weap
         real_vector3d forward_vec;
         forward_vec = matrix_c.forward;
         forward_vec.k = 0.0f;
-        if (state_name == 79)
+        if (state_name == _string_id_global__airborne_dead)
         {
             _object_definition *object_def =
                 (_object_definition *)tag_get('obje', object->object.definition_index);
@@ -1011,7 +1011,7 @@ void motor_animation_posture_exit_end(long unit_index, long mode_name, long weap
         else if (normalize3d(&forward_vec) > 0.0f)
             object_set_position_direct(unit_index, 0, &forward_vec, &k_real_math_identity_matrix_storage.up, 0, false);
     }
-    if (state_name == 79)
+    if (state_name == _string_id_global__airborne_dead)
     {
         biped_enter_dead_physics(unit_index);
         object_set_position_direct(unit_index, &matrix_a.position, &matrix_a.forward, &matrix_a.up, 0, false);
@@ -1046,14 +1046,14 @@ extern "C" bool motor_animation_set_posture(
             *immediate_ref = true;
     }
 #else
-    result = motor_animation_set_mode_weapons_and_state(unit_index, mode_name, 226, 226, state_entry_name, 0.1f, 0, k_animation_playback_once_flags, false);
+    result = motor_animation_set_mode_weapons_and_state(unit_index, mode_name, _string_id_global__current, _string_id_global__current, state_entry_name, 0.1f, 0, k_animation_playback_once_flags, false);
     if (!result) {
-        result = motor_animation_set_mode_weapons_and_state(unit_index, mode_name, 226, 226, 12, 0.1f, 0, k_animation_playback_looping_flags, false);
+        result = motor_animation_set_mode_weapons_and_state(unit_index, mode_name, _string_id_global__current, _string_id_global__current, _string_id_global__idle, 0.1f, 0, k_animation_playback_looping_flags, false);
         if (result)
             *immediate_ref = true;
     }
 #endif
-    if (result && use_posture_physics && object->object.object_type == 0) {
+    if (result && use_posture_physics && object->object.object_type == _object_type_biped) {
         if (object->object.parent_object_index != NONE)
             object_detach(unit_index);
         real_matrix4x3 original;
@@ -1120,7 +1120,7 @@ void motor_animation_unit_entry_finished(long unit_index, long)
             &regions);
         if (seat->invisible_seat_runtime_region_index < region_count) {
             object_region_information *region = &regions[seat->invisible_seat_runtime_region_index];
-            hidden = region->region_state < 3;
+            hidden = region->region_state < _model_state_major_damage;
         }
         ::object_set_hidden(unit_index, hidden);
     }
@@ -1147,7 +1147,7 @@ static __forceinline c_character_physics_component::e_mode motor_enter_seat_move
 {
     biped_datum *object = motor_enter_seat_object_get(object_index);
     c_character_physics_component::e_mode mode = c_character_physics_component::_mode_none;
-    if (object->object.object_type == 0)
+    if (object->object.object_type == _object_type_biped)
         mode = object->biped.physics.get_mode();
     return mode;
 }
@@ -1198,7 +1198,7 @@ bool motor_task_enter_seat_internal(long unit_index, long parent_unit_index, sho
         biped_datum *unit = motor_enter_seat_object_get(unit_index);
         if (unit->object.parent_object_index == NONE) {
             if (motor_enter_seat_mover_get_physics_mode(unit_index) == c_character_physics_component::_mode_posture)
-                motor_animation_posture_exit_end(unit_index, motor_animation_default_ground_mode(unit_index), 226, 226, 12);
+                motor_animation_posture_exit_end(unit_index, motor_animation_default_ground_mode(unit_index), _string_id_global__current, _string_id_global__current, _string_id_global__idle);
             if (((1 << motor_enter_seat_object_get_type(unit_index)) & _object_mask_biped) != 0 && motor_enter_seat_object_get(unit_index)->biped.physics.is_sentinel_mode())
                 biped_enter_default_physics(unit_index);
             motor_task_interrupt(unit_index, _motor_resource_mask_all, 0);
@@ -1219,7 +1219,7 @@ bool motor_task_enter_seat_internal(long unit_index, long parent_unit_index, sho
             matrix4x3_inverse(&markers.matrix, &inverse);
             real_matrix4x3 multiplied;
             matrix4x3_multiply(&inverse, node_matrix, &multiplied);
-            object_attach_to_marker(parent_unit_index, seat->marker, unit_index, 0);
+            object_attach_to_marker(parent_unit_index, seat->marker, unit_index, _string_id_empty_string);
             unit->unit.parent_seat_index = seat_index;
             simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_parent_vehicle_bit));
             unit_update_driver_and_gunner(parent_unit_index);
@@ -1246,7 +1246,7 @@ bool motor_task_enter_seat_internal(long unit_index, long parent_unit_index, sho
                     for (long i = 0; i < 4; i++) {
                         if (i != hidden_weapon_index) {
                             long item_index = unit->unit.weapon_object_indices[i];
-                            if (item_index != NONE && ((item_datum *)motor_enter_seat_object_get(item_index))->inventory_state == 3)
+                            if (item_index != NONE && ((item_datum *)motor_enter_seat_object_get(item_index))->inventory_state == _item_inventory_state_stowed)
                                 item_hide_inventory(item_index);
                         }
                     }
@@ -1254,8 +1254,8 @@ bool motor_task_enter_seat_internal(long unit_index, long parent_unit_index, sho
                 if (weapon_index == NONE)
                     unit_action_weapon_set_unarmed_animation(unit_index, true);
                 long mode = seat->label;
-                long entrance_state = entrance_animation != NONE ? entrance_animation : 12;
-                motor_animation_set_mode_weapons_and_state(unit_index, mode, 226, 226, entrance_state, 0.0f, FLAG(_allow_default_state), k_animation_playback_once_flags, false);
+                long entrance_state = entrance_animation != NONE ? entrance_animation : _string_id_global__idle;
+                motor_animation_set_mode_weapons_and_state(unit_index, mode, _string_id_global__current, _string_id_global__current, entrance_state, 0.0f, FLAG(_allow_default_state), k_animation_playback_once_flags, false);
             }
             s_motor_enter_seat_node_orientations *orientations =
                 (s_motor_enter_seat_node_orientations *)((char *)unit + unit->object.original_node_orientations.offset);
@@ -1306,7 +1306,7 @@ c_motor_task *motor_task_set_mode_and_state(long mover_index, e_motor_task task_
 {
     c_motor_task *result = 0;
     s_animation_state_change_settings settings;
-    if (motor_animation_recommend_state_change_settings(mover_index, new_mode, 226, 226, new_state, minimum_interpolation_time, flags, playback_flags, force, &settings))
+    if (motor_animation_recommend_state_change_settings(mover_index, new_mode, _string_id_global__current, _string_id_global__current, new_state, minimum_interpolation_time, flags, playback_flags, force, &settings))
         result = motor_task_execute_state_change_settings(mover_index, task_type, action_type, &settings, resource_mask, force);
     return result;
 }
@@ -1337,7 +1337,7 @@ static __forceinline bool motor_animation_start_unit_has_weapons(long object_ind
 static __forceinline unsigned long motor_animation_start_playback_flags(long object_index, long weapon_class, e_unit_weapon_config unit_weapon_config)
 {
     unsigned long flags = k_motor_animation_start_default_flags;
-    if (weapon_class == 486 || (weapon_class == 226 && motor_animation_start_unit_has_weapons(object_index))) {
+    if (weapon_class == _string_id_global__dual || (weapon_class == _string_id_global__current && motor_animation_start_unit_has_weapons(object_index))) {
         if (unit_weapon_config == k_unit_animation_dual_weapon_only || unit_weapon_config == k_unit_animation_secondary_weapon_only)
             flags |= k_motor_animation_start_flag_dual;
         else
@@ -1353,8 +1353,8 @@ c_motor_task *motor_task_start_animation(long mover_index, e_motor_task task_typ
     unit_datum *object = (unit_datum *)(unit_datum *)object_get(mover_index);
     c_animation_manager *manager = (c_animation_manager *)((char *)object + object->object.animation.offset);
     c_animation_manager *block = (c_animation_manager *)manager;
-    long weapon_class = 226;
-    long weapon_type = 226;
+    long weapon_class = _string_id_global__current;
+    long weapon_type = _string_id_global__current;
     c_motor_task *result = 0;
     short retained_resources = 0;
     e_motor_resource resource = (e_motor_resource)((unit_weapon_config == k_unit_animation_secondary_weapon_only) + 2);
@@ -1362,24 +1362,24 @@ c_motor_task *motor_task_start_animation(long mover_index, e_motor_task task_typ
     if ((1 << object_header_get(mover_index)->object_type & _object_mask_unit) != 0) {
         s_motor_animation_start_weapons *weapons = (s_motor_animation_start_weapons *)((char *)object + object->unit.animation_storage.offset);
         if (unit_weapon_config == k_unit_animation_dual_weapon_only || unit_weapon_config == k_unit_animation_secondary_weapon_only) {
-            weapon_class = 486;
+            weapon_class = _string_id_global__dual;
             weapon_type = weapons->weapon_type;
-        } else if (unit_weapon_config == k_unit_animation_primary_weapon_only && block->m_goal_settings.weapon_class == 486) {
+        } else if (unit_weapon_config == k_unit_animation_primary_weapon_only && block->m_goal_settings.weapon_class == _string_id_global__dual) {
             weapon_class = weapons->weapon_class;
-            weapon_type = 226;
+            weapon_type = _string_id_global__current;
         }
     }
     bool can_interpolate_out = channel->animation_allows_interpolation_out();
-    if (mode_name != NONE && mode_name != 226 && mode_name != block->m_goal_settings.mode)
+    if (mode_name != NONE && mode_name != _string_id_global__current && mode_name != block->m_goal_settings.mode)
         retained_resources = (short)(retained_resources | 1);
     else
-        mode_name = 226;
+        mode_name = _string_id_global__current;
     if ((force || motor_task_allow(mover_index, action_type, (short)(reserve_resource_mask | retained_resources | (1 << resource)))) &&
         motor_animation_test_mode_and_impulse(mover_index, mode_name, weapon_class, weapon_type, animation_name))
     {
         short started_resources = 0;
-        if (mode_name != 226) {
-            motor_animation_set_mode_weapons_and_state(mover_index, mode_name, 226, 226, 226, 0.0f, 0, k_motor_animation_start_default_flags, false);
+        if (mode_name != _string_id_global__current) {
+            motor_animation_set_mode_weapons_and_state(mover_index, mode_name, _string_id_global__current, _string_id_global__current, _string_id_global__current, 0.0f, 0, k_motor_animation_start_default_flags, false);
             motor_task_interrupt(mover_index, _motor_resource_mask_state, 0);
         }
         if (manager->setup_animation_channel_by_parallel_impulse(channel, weapon_class, weapon_type, animation_name,
@@ -1396,7 +1396,7 @@ c_motor_task *motor_task_start_animation(long mover_index, e_motor_task task_typ
         short resources = (short)(reserve_resource_mask | 1);
         if ((force || motor_task_allow(mover_index, action_type, resources)) &&
             motor_animation_set_mode_weapons_and_state(
-                mover_index, mode_name, 226, 226, animation_name, interpolation_time, 0, k_motor_animation_start_default_flags, false))
+                mover_index, mode_name, _string_id_global__current, _string_id_global__current, animation_name, interpolation_time, 0, k_motor_animation_start_default_flags, false))
             result = motor_task_new(mover_index, _motor_resource_state, _motor_resource_mask_state, resources, task_type, action_type);
     }
     return result;
@@ -1422,7 +1422,7 @@ bool motor_task_recursive_start_animation(long mover_index, e_motor_task task_ty
     object_datum *object = (object_datum *)object_header_get(mover_index)->datum;
     c_animation_manager *block = (c_animation_manager *)((char *)object + object->animation.offset);
     if (block->m_goal_settings.state != state_name &&
-        motor_task_start_animation(mover_index, task_type, action_type, state_name, 226, k_unit_animation_current_weapon_config, 0, 0.0f, force) != 0)
+        motor_task_start_animation(mover_index, task_type, action_type, state_name, _string_id_global__current, k_unit_animation_current_weapon_config, 0, 0.0f, force) != 0)
     {
         result = true;
         long child_index = object->first_child_object_index;
@@ -1444,7 +1444,7 @@ c_motor_task *motor_task_set_ping(long mover_index, e_motor_task task_type, e_ac
     unit_datum *object = (unit_datum *)object_get(mover_index);
     c_animation_manager *manager = motor_animation_manager_get(object);
     c_motor_task *result = 0;
-    short resources = 0;
+    short resources = _motor_resource_state;
     short interruptions = 0;
     if (motor_task_allow(mover_index, action_type, (short)(1 << motor_resource))) {
         bool played = false;
@@ -1452,8 +1452,8 @@ c_motor_task *motor_task_set_ping(long mover_index, e_motor_task task_type, e_ac
             long change_flags = 2;
             if (damage_impulse_name != NONE)
                 change_flags |= (FLAG(_animation_not_required) | FLAG(_do_not_play_animation));
-            if (motor_animation_set_mode_weapons_and_state(mover_index, mode_name, 226, 226, state_name, 0.0f, change_flags, k_animation_playback_once_flags, false)) {
-                resources = 15;
+            if (motor_animation_set_mode_weapons_and_state(mover_index, mode_name, _string_id_global__current, _string_id_global__current, state_name, 0.0f, change_flags, k_animation_playback_once_flags, false)) {
+                resources = _motor_resource_mask_all;
                 interruptions |= 1;
                 played = true;
             }
@@ -1461,7 +1461,7 @@ c_motor_task *motor_task_set_ping(long mover_index, e_motor_task task_type, e_ac
         c_animation_channel *channel = motor_animation_resource_get_channel(mover_index, motor_resource);
         if (((c_animation_manager *)manager)
                 ->setup_animation_channel_by_death_or_damage(
-                    channel, 226, damage_impulse_name, damage_direction, damage_part, actual_direction, actual_part))
+                    channel, _string_id_global__current, damage_impulse_name, damage_direction, damage_part, actual_direction, actual_part))
         {
             if (((1 << object_header_get(mover_index)->object_type) & _object_mask_unit) && motor_resource == _motor_resource_overlay)
                 motor_animation_unit_animation_get(object)->flag_bits.set(_unit_animation_playing_soft_ping, true);
@@ -1576,13 +1576,13 @@ bool motor_animation_recommend_state_change_settings(long mover_index, long new_
         if (object->unit.player_index != NONE && !enable_player_transitions)
             flags |= FLAG(_disable_transitions);
     }
-    if (new_seat == 226 && new_state == 226 && (playback_flags & FLAG(_animation_playback_allow_random_variation)) == 0 && !manager->state_channel_finished()) {
+    if (new_seat == _string_id_global__current && new_state == _string_id_global__current && (playback_flags & FLAG(_animation_playback_allow_random_variation)) == 0 && !manager->state_channel_finished()) {
         result = true;
         manager->get_current_settings(state_change_settings);
         state_change_settings->interpolation_time = 0.0f;
     } else if (manager->recommend_state_change(new_seat, new_weapon_class, new_weapon_type, new_state, flags, playback_flags, state_change_settings)) {
         result = true;
-        bool force_standard = !((current_mode == new_seat || new_seat == 226) && !force_update);
+        bool force_standard = !((current_mode == new_seat || new_seat == _string_id_global__current) && !force_update);
         state_change_settings->interpolation_time = unit_animation_compute_interpolation_time(false, force_standard, current_state, new_state, minimum_interpolation_time);
     }
     return result;
@@ -1617,8 +1617,8 @@ bool motor_animation_execute_state_change_settings(long mover_index, const s_ani
         if (program == 0 || program->validate_state_change == 0 || program->validate_state_change(mover_index, &desired)) {
             result = manager->execute_state_change(&desired);
             if (result) {
-                bool mode_changed = (old_mode != desired.goal.mode && desired.goal.mode != 226) || force_update;
-                bool state_changed = (old_state != desired.goal.state && desired.goal.state != 226) || force_update;
+                bool mode_changed = (old_mode != desired.goal.mode && desired.goal.mode != _string_id_global__current) || force_update;
+                bool state_changed = (old_state != desired.goal.state && desired.goal.state != _string_id_global__current) || force_update;
                 if (mode_changed) {
                     motor_animation_update_impulses_on_mode_change(mover_index);
                     if (((1 << object_header_get(mover_index)->object_type) & _object_mask_unit) != 0) {
@@ -1698,7 +1698,7 @@ extern "C" void motor_animation_exit_seat_immediate_internal(long unit_index, lo
     long state = NONE;
     if (!vehicle) {
         desired_seat = unit_animation_get_desired_seat(unit_index, false, true);
-        state = (unsigned char)exit_to_standing ? 12 : 31;
+        state = (unsigned char)exit_to_standing ? _string_id_global__idle : _string_id_global__airborne;
     }
     if (!motor_animation_exit_test_bit(motor_animation_exit_unit_get(parent_index)->unit.unit_flags, _unit_doesnt_auto_openclose))
         unit_seat_try_opening(parent_index, seat_index, false, false, true);
@@ -1747,7 +1747,7 @@ extern "C" void motor_animation_exit_seat_immediate_internal(long unit_index, lo
                 for (long i = 0; i < 4; i++) {
                     long weapon_index = unit->unit.weapon_object_indices[i];
                     long last_used_time = unit->unit.weapon_last_used_at_game_time[i];
-                    if (weapon_index != NONE && ((item_datum *)object_header_get(weapon_index)->datum)->inventory_state != 1 &&
+                    if (weapon_index != NONE && ((item_datum *)object_header_get(weapon_index)->datum)->inventory_state != _item_inventory_state_readied &&
                         best_time < last_used_time)
                     {
                         best_time = last_used_time;
@@ -1755,7 +1755,7 @@ extern "C" void motor_animation_exit_seat_immediate_internal(long unit_index, lo
                     }
                 }
                 if (best_weapon != NONE && weapon_can_be_stowed(best_weapon, unit_index) &&
-                    ((item_datum *)object_header_get(best_weapon)->datum)->inventory_state != 3)
+                    ((item_datum *)object_header_get(best_weapon)->datum)->inventory_state != _item_inventory_state_stowed)
                 {
                     item_show_inventory_unattached(best_weapon, unit_index);
                     weapon_stow(best_weapon, unit_index);
@@ -1771,7 +1771,7 @@ extern "C" void motor_animation_exit_seat_immediate_internal(long unit_index, lo
         damage_compute_damage_owner_from_object_index(unit_index, &damage_owner);
         object_set_damage_owner(parent_index, &damage_owner, false);
     }
-    if (unit->object.object_type == 0) {
+    if (unit->object.object_type == _object_type_biped) {
         long vehicle_index = parent_index;
         long object_index = parent_index;
         while (object_index != NONE) {
@@ -1824,12 +1824,12 @@ extern "C" bool motor_animation_exit_seat_internal(long unit_index, long exit_ty
         short seat_index = unit->unit.parent_seat_index;
         if (seat_index != NONE) {
             action_submit(unit_index, _action_secondary_weapon_drop);
-            if (unit->object.object_type == 1) {
+            if (unit->object.object_type == _object_type_vehicle) {
                 motor_animation_exit_seat_immediate(unit_index, 0, 0, false, 0, NULL);
                 result = true;
                 if (exit_completed)
                     *exit_completed = true;
-            } else if (motor_animation_set_mode_weapons_and_state(unit_index, 226, 226, 226, exit_type, 0.0f, FLAG(_allow_default_state), k_animation_playback_once_flags, false)) {
+            } else if (motor_animation_set_mode_weapons_and_state(unit_index, _string_id_global__current, _string_id_global__current, _string_id_global__current, exit_type, 0.0f, FLAG(_allow_default_state), k_animation_playback_once_flags, false)) {
                 ::object_set_hidden(unit_index, false);
                 simulation_action_unit_exit_vehicle(unit_index);
                 game_engine_unit_exited_vehicle(unit_index, parent_index);
@@ -1871,21 +1871,21 @@ bool motor_animation_build_state_change_settings_from_control_data(long mover_in
 {
     unit_datum *object = (unit_datum *)object_get(mover_index);
     c_animation_manager *manager = (c_animation_manager *)((char *)object + object->object.animation.offset);
-    long mode = 226;
-    long state = 226;
+    long mode = _string_id_global__current;
+    long state = _string_id_global__current;
     bool built = false;
     s_animation_state_change_settings current;
     manager->get_current_settings(&current);
     memcpy(state_change_settings, &current, sizeof(current));
-    if (control->mode_desired != NONE && control->mode_desired != 0)
+    if (control->mode_desired != NONE && control->mode_desired != _string_id_empty_string)
         mode = control->mode_desired;
-    if (control->state_desired != NONE && control->state_desired != 0)
+    if (control->state_desired != NONE && control->state_desired != _string_id_empty_string)
         state = control->state_desired;
     if (object->object.parent_object_index == NONE) {
-        if (manager->m_goal_settings.mode == 0x103) {
-            mode = 0x103;
+        if (manager->m_goal_settings.mode == _string_id_global__ui) {
+            mode = _string_id_global__ui;
         } else if ((_rotl(object->object.damage_flags, 32 - _object_dead_bit) & 1) != 0) {
-            mode = 0x8a;
+            mode = _string_id_global__combat;
         } else if ((FLAG(object->object.object_type) & _object_mask_unit) != 0) {
             long unit_mode = motor_animation_unit_view_get((unit_datum *)object_get(mover_index))->desired_mode;
             if (unit_mode != NONE)
@@ -1900,9 +1900,9 @@ bool motor_animation_build_state_change_settings_from_control_data(long mover_in
     bool settings_changed = false;
     bool build = false;
     long current_mode = manager->m_goal_settings.mode;
-    if (mode != current_mode && mode != 226)
+    if (mode != current_mode && mode != _string_id_global__current)
         settings_changed = true;
-    if (state != manager->m_goal_settings.state && state != 226)
+    if (state != manager->m_goal_settings.state && state != _string_id_global__current)
         settings_changed = true;
     if (const bool &playback_complete = state_channel->playback_complete()) {
         settings_changed = true;
@@ -1920,7 +1920,7 @@ bool motor_animation_build_state_change_settings_from_control_data(long mover_in
             && !motor_animation_resource_busy(mover_index, _motor_resource_state)))
         build = true;
     if (build) {
-        if (state == 0x341) {
+        if (state == _string_id_global__pause) {
             if ((unsigned short)state_change_settings->state.m_primary_animation_id.m_index < 0x8000)
                 state_change_settings->state.m_flags.set(k_animation_channel_settings_paused, true);
             if ((unsigned short)state_change_settings->transition.m_primary_animation_id.m_index < 0x8000)
@@ -1932,7 +1932,7 @@ bool motor_animation_build_state_change_settings_from_control_data(long mover_in
                 && !enable_player_transitions)
                 flags |= FLAG(_disable_transitions);
             s_animation_state_change_settings recommended;
-            if (manager->recommend_state_change(mode, 226, 226, state, flags, control->playback_flags, &recommended)) {
+            if (manager->recommend_state_change(mode, _string_id_global__current, _string_id_global__current, state, flags, control->playback_flags, &recommended)) {
                 memcpy(state_change_settings, &recommended, sizeof(recommended));
                 built = true;
             }

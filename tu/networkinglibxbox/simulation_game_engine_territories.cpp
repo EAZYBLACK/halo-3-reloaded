@@ -201,7 +201,7 @@ bool c_simulation_territories_engine_globals_definition::entity_update_decode(bo
         {
             long controller_team = packet->read_integer("territory-controller-index", 4);
             state->territory_controlling_team_designator[territory_index] = controller_team;
-            if (controller_team < 0 || controller_team >= 9)
+            if (controller_team < 0 || controller_team >= _multiplayer_team_designator_invalid)
             {
                 success = false;
             }

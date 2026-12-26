@@ -30,6 +30,16 @@ enum e_projectile_definition_flags
     _projectile_force_overpenetration_on_units_for_great_justice_bit
 };
 
+// values of projectile_definition::detonation_timer_mode
+enum e_detonation_timer_modes
+{
+    _detonation_timer_normal = 0,
+    _detonation_timer_once_bounced,
+    _detonation_timer_when_at_rest,
+    _detonation_timer_once_bounced_anywhere,
+    k_detonation_timer_modes_count
+};
+
 struct projectile_definition {
   _object_definition object;
   union {

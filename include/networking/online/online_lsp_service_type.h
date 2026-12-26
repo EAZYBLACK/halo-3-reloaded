@@ -4,9 +4,13 @@
 enum e_online_lsp_service_type
 {
     online_lsp_service_none = -1,
-    _online_lsp_service_type_mass_storage = 2,
-    _online_lsp_service_type_webstats = 3,
-    online_lsp_service_netdebug = 4
+    _online_lsp_service_type_title_files,
+    _online_lsp_service_type_user_files,
+    _online_lsp_service_type_mass_storage,
+    _online_lsp_service_type_webstats,
+    online_lsp_service_netdebug,
+    _online_lsp_service_type_debug,
+    k_online_lsp_service_type_count
 };
 
 #endif

@@ -14,7 +14,7 @@ Slow jobs such as reading files are given to one worker thread, so that the game
 
 ### Reading and writing files in steps
 
-**Understood** · [`async_compare_tasks`](../../tu/blamlibxbox/async_helpers.cpp#L1391)
+**Understood** · [`async_compare_tasks`](../../tu/blamlibxbox/async_helpers.cpp#L1382)
 
 The jobs themselves: read, write, copy, create, delete, and ask for a size. A copy reads up to 128 KB at a time and uses two buffers, so one can be filled while the other is written. Reads that wait at the same importance are kept in the order in which they lie in their files, so a new one goes in between its neighbours. This saved a DVD drive a lot of moving about.
 
@@ -34,13 +34,13 @@ The requests share one block of memory of a fixed size. Optional stores have sep
 
 ### Which map to fetch next
 
-**Understood** · [`main_loading_get_action`](../../tu/blamlibxbox/loading.cpp#L102)
+**Understood** · [`main_loading_get_action`](../../tu/blamlibxbox/loading.cpp#L103)
 
-While you are in the menu or play, the game prepares what probably comes next. The main shared file comes first, then the menu. Next comes the opening mission if it is the one set to start, then the shared campaign file, and at last the next mission or the chosen map. While matchmaking is searching it names no map. In the same file [`main_load_map_with_insertion_point`](../../tu/blamlibxbox/loading.cpp#L208) loads a map while the loading screen stays on.
+While you are in the menu or play, the game prepares what probably comes next. The main shared file comes first, then the menu. Next comes the opening mission if it is the one set to start, then the shared campaign file, and at last the next mission or the chosen map. While matchmaking is searching it names no map. In the same file [`main_load_map_with_insertion_point`](../../tu/blamlibxbox/loading.cpp#L209) loads a map while the loading screen stays on.
 
 ### Opening a map file
 
-**Understood** · [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L872)
+**Understood** · [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L865)
 
 A map is checked before it is used. The beginning must be correct, the build must be one of those accepted and the size may not be over the limit for that kind of map: about 150 MB for multiplayer and 500 MB for campaign. After that the definitions are read to a fixed place in memory, and Bungie's signature over them is checked. If anything is wrong the map is not used. The game then also clears its note of which version its stored map copies belong to. On PC the setting for modded maps lifts the size limit and the signature check.
 
@@ -64,7 +64,7 @@ Checks a signature with a public key that is inside the program. The key can onl
 
 ### A mixed bag of basics
 
-**Understood** · [`scenario_load`](../../tu/blamlibxbox/cseries.cpp#L525)
+**Understood** · [`scenario_load`](../../tu/blamlibxbox/cseries.cpp#L526)
 
 Mostly small helpers: comparing and printing text, finding the console's language and country, and cleaning up at the end. It also has one step of loading: a map only goes on if its campaign and map numbers are the expected ones.
 
@@ -84,7 +84,7 @@ A small helper that turns "this much of that much" into a percentage and passes 
 
 ### The manager
 
-**Understood** · [`cache_file_tag_resource_runtime_manager_idle`](../../tu/blamlibxbox/cache_file_tag_resource_runtime.cpp#L3261)
+**Understood** · [`cache_file_tag_resource_runtime_manager_idle`](../../tu/blamlibxbox/cache_file_tag_resource_runtime.cpp#L3263)
 
 A map has more textures, models and sounds than fit in memory. This keeps track of which parts of the map are active and which data those parts need. When the active part changes, it brings in what is missing and lets go of what is no longer used.
 
@@ -158,7 +158,7 @@ The same for textures. Two small textures can be packed together into one block 
 
 ### Memory in layers
 
-**Understood** · [`_physical_memory_malloc`](../../tu/blamlibxbox/physical_memory_map.cpp#L47)
+**Understood** · [`_physical_memory_malloc`](../../tu/blamlibxbox/physical_memory_map.cpp#L48)
 
 At the start the game takes nearly all memory and then divides it itself. The memory is used in layers: first what is needed always, on top of that what belongs to the game, then what belongs to the map, and so on. A layer can be taken off in one go. So when a map ends, everything that belonged to it is gone and nothing can be forgotten.
 

@@ -130,20 +130,20 @@ bool gui_screen_take_screenshot_parse_campaign_difficulty(void *context, wchar_t
     short difficulty = tls_game_globals()->options.campaign_difficulty;
     switch (difficulty)
     {
-    case 0:
+    case _campaign_difficulty_level_easy:
         take_screenshot_global_string_get(_string_id_global__easy, &string);
         break;
-    case 1:
-        take_screenshot_global_string_get(173, &string);
+    case _campaign_difficulty_level_normal:
+        take_screenshot_global_string_get(_string_id_global__normal, &string);
         break;
-    case 2:
+    case _campaign_difficulty_level_hard:
         take_screenshot_global_string_get(_string_id_global__heroic, &string);
         break;
-    case 3:
+    case _campaign_difficulty_level_impossible:
         take_screenshot_global_string_get(_string_id_global__legendary, &string);
         break;
     default:
-        take_screenshot_global_string_get(173, &string);
+        take_screenshot_global_string_get(_string_id_global__normal, &string);
         break;
     }
     if (string.length() > 0)
@@ -160,47 +160,47 @@ bool parse_xml_game_engine_type(void *context, wchar_t *buffer, long buffer_leng
     bool result = false;
     c_static_wchar_string<1024> string;
     string.clear();
-    if (tls_game_globals()->options.game_mode == 1)
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign)
     {
         take_screenshot_global_string_get(_string_id_gui__coop, &string);
     }
-    else if (tls_game_globals()->options.game_mode == 2)
+    else if (tls_game_globals()->options.game_mode == _game_mode_multiplayer)
     {
         const c_game_variant *variant = current_game_variant();
         switch (variant->m_game_engine_index)
         {
         case _game_engine_type_ctf:
-            take_screenshot_global_string_get(233, &string);
+            take_screenshot_global_string_get(_string_id_global__capture_the_flag, &string);
             break;
         case _game_engine_type_slayer:
-            take_screenshot_global_string_get(235, &string);
+            take_screenshot_global_string_get(_string_id_global__slayer, &string);
             break;
         case _game_engine_type_oddball:
-            take_screenshot_global_string_get(236, &string);
+            take_screenshot_global_string_get(_string_id_global__oddball, &string);
             break;
         case _game_engine_type_king:
-            take_screenshot_global_string_get(237, &string);
+            take_screenshot_global_string_get(_string_id_global__king_of_the_hill, &string);
             break;
         case _game_engine_type_sandbox:
-            take_screenshot_global_string_get(242, &string);
+            take_screenshot_global_string_get(_string_id_global__sandbox, &string);
             break;
         case _game_engine_type_vip:
-            take_screenshot_global_string_get(239, &string);
+            take_screenshot_global_string_get(_string_id_global__vip, &string);
             break;
         case _game_engine_type_juggernaut:
-            take_screenshot_global_string_get(238, &string);
+            take_screenshot_global_string_get(_string_id_global__juggernaut, &string);
             break;
         case _game_engine_type_territories:
-            take_screenshot_global_string_get(240, &string);
+            take_screenshot_global_string_get(_string_id_global__territories, &string);
             break;
         case _game_engine_type_assault:
-            take_screenshot_global_string_get(234, &string);
+            take_screenshot_global_string_get(_string_id_global__assault, &string);
             break;
         case _game_engine_type_infection:
-            take_screenshot_global_string_get(241, &string);
+            take_screenshot_global_string_get(_string_id_global__infection, &string);
             break;
         default:
-            take_screenshot_global_string_get(249, &string);
+            take_screenshot_global_string_get(_string_id_global__unknown, &string);
             break;
         }
     }
@@ -222,9 +222,9 @@ bool gui_screen_take_screenshot_parse_map_name(void *context, wchar_t *buffer, l
     scenario *sc = global_scenario;
     int map_id;
     s_data_array *data;
-    if ((tls_game_globals()->options.game_mode == 1
+    if ((tls_game_globals()->options.game_mode == _game_mode_campaign
         && (map_id = sc->map_id, data = g_level_globals.campaign_levels, levels_try_and_get_by_map_id(data, map_id, &level))) ||
-        (tls_game_globals()->options.game_mode == 2
+        (tls_game_globals()->options.game_mode == _game_mode_multiplayer
         && (map_id = sc->map_id, data = g_level_globals.multiplayer_levels, levels_try_and_get_by_map_id(data, map_id, &level))))
     {
         string.set(level.name);
@@ -393,7 +393,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
                 c_content_catalogue *catalogue =
                     &content_catalogues().user_catalogues[get_any_responding_controller()];
                 if (content_catalogue_has_storage_device(catalogue)
-                    && content_catalogue_verify_name_or_show_error(catalogue, m_keyboard_task->get_controller_index(), name.m_string, 14))
+                    && content_catalogue_verify_name_or_show_error(catalogue, m_keyboard_task->get_controller_index(), name.m_string, _game_content_saved_screen_shot))
                 {
                     ustrnzcpy(m_screenshot_name, name.m_string, 16);
                     m_state = _take_screenshot_state_open_description;
@@ -596,23 +596,23 @@ void c_saved_film_take_screenshot::get_default_name()
     wchar_t text[1028];
     text[0] = 0;
     bool success = false;
-    long string_id = 0;
+    long string_id = _string_id_empty_string;
     switch (tls_game_globals()->options.game_mode)
     {
-    case 1:
-    case 2:
+    case _game_mode_campaign:
+    case _game_mode_multiplayer:
         string_id = _string_id_gui__default_title_multiplayer;
         break;
-    case 0:
+    case _game_mode_none:
         string_id = _string_id_gui__default_title_campaign;
         break;
-    case 3:
+    case _game_mode_ui_shell:
         string_id = _string_id_gui__default_title_editor;
         break;
     default:
         break;
     }
-    if (string_id != 0)
+    if (string_id != _string_id_empty_string)
     {
         bool overflowed = false;
         memset(m_screenshot_name, 0, sizeof(m_screenshot_name));
@@ -634,23 +634,23 @@ void c_saved_film_take_screenshot::get_default_description()
     wchar_t text[1028];
     text[0] = 0;
     bool overflowed = true;
-    long string_id = 0;
+    long string_id = _string_id_empty_string;
     switch (tls_game_globals()->options.game_mode)
     {
-    case 1:
-    case 2:
+    case _game_mode_campaign:
+    case _game_mode_multiplayer:
         string_id = _string_id_gui__default_description_multiplayer;
         break;
-    case 0:
+    case _game_mode_none:
         string_id = _string_id_gui__default_description_campaign;
         break;
-    case 3:
+    case _game_mode_ui_shell:
         string_id = _string_id_gui__default_description_editor;
         break;
     default:
         break;
     }
-    if (string_id != 0)
+    if (string_id != _string_id_empty_string)
     {
         wchar_t *buffer = m_screenshot_description;
         memset(buffer, 0, sizeof(m_screenshot_description));
@@ -763,7 +763,7 @@ void c_saved_film_snippet_screen::dispose()
         return;
     long string_id;
     long state = saved_film_manager_get_snippet_state();
-    if (state == 5 || state == 6)
+    if (state == _saved_film_snippet_state_previewing_waiting_for_seek || state == _saved_film_snippet_state_previewing)
         string_id = _string_id_gui__end_preview;
     else if (!(saved_film_manager_globals.playback_game_speed <= 0.0f))
         string_id = _string_id_gui__pause_film;

@@ -65,7 +65,7 @@ static __forceinline character_weapon_properties *actor_weapon_properties_get(lo
 short sentinel_enforcer_weapon_control_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->target_prop_index != NONE && actor->fire_state != 2)
+    if (actor->target_prop_index != NONE && actor->fire_state != _actor_fire_state_bursting)
     {
         long unit_index = actor->unit_index;
         prop_ref_datum *target = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
@@ -106,7 +106,7 @@ short sentinel_enforcer_weapon_control_get_impulse(long actor_index, c_behavior_
             weapon_index = 0;
         }
         else if (third_properties && distance >= third_properties->minimum_firing_range &&
-            (actor_executing(actor_index, 49) || majorly_scary))
+            (actor_executing(actor_index, _suppress_behavior) || majorly_scary))
         {
             weapon_index = 1;
         }

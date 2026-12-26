@@ -128,7 +128,7 @@ bool flight_test_points(const real_point3d *point0,const real_point3d *point1,lo
     {
      _machine_datum *object=(_machine_datum *)object_get_and_verify_type(collision.object_index, NONE);
      machine_definition *definition=(machine_definition *)tag_get('mach',object->definition);
-     if(definition->type==0 && object->power>0.0f && !(object->machine_flags.test(_machine_does_not_operate_automatically_bit)))
+     if(definition->type==_machine_door && object->power>0.0f && !(object->machine_flags.test(_machine_does_not_operate_automatically_bit)))
      {
       point=collision.point; point0=&point; first_ignore_object_index=collision.object_index; again=true; result=true;
      }
@@ -533,7 +533,7 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
     short fail_count = (short)(actor->path_error_stage + 1);
     actor->path_error_stage = fail_count;
     if (fail_count > 32)
-      actor->path_error_stage = 0;
+      actor->path_error_stage = _path_error_stage_none;
   }
   return path->valid;
 }

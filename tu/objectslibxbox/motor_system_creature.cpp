@@ -88,17 +88,17 @@ bool motor_system_creature_physics_update(long creature_index, s_character_physi
     else
         object_get_velocities(creature_index, &linear_velocity, 0);
     c_character_physics_component *component = &creature->creature.physics;
-    bool bd3 = test_bit(definition->physics.flags, 3);
-    bool b8 = test_bit(creature->creature.flags, 8);
-    bool b10 = test_bit(creature->creature.flags, 10);
-    bool b5 = test_bit(creature->creature.flags, 5);
-    bool b9 = test_bit(creature->object.physics_flags, 9);
-    bool b7 = test_bit(creature->object.physics_flags, 7);
+    bool climb_any_surface = test_bit(definition->physics.flags, s_character_physics_definition::_climb_any_surface_bit);
+    bool slipping = test_bit(creature->creature.flags, _creature_slipping_bit);
+    bool contact_with_ground = test_bit(creature->creature.flags, _creature_contact_with_ground_bit);
+    bool airborne = test_bit(creature->creature.flags, _creature_airborne_bit);
+    bool at_rest = test_bit(creature->object.physics_flags, _object_at_rest_bit);
+    bool connected_to_physics = test_bit(creature->object.physics_flags, _object_connected_to_physics_bit);
     character_physics_update_input_datum_initialize(creature_index, physics_input, component, &definition->physics,
         creature->object.havok_component_index, animation_manager,
-        1.0f, _havok_group_creatures, b7, false, true, false,
-        b9, b5, b10, b8,
-        false, bd3, false, false, global_gravity_get(), 1.0f,
+        1.0f, _havok_group_creatures, connected_to_physics, false, true, false,
+        at_rest, airborne, contact_with_ground, slipping,
+        false, climb_any_surface, false, false, global_gravity_get(), 1.0f,
         &creature->creature.control_data.throttle, &origin, &creature->object.forward, &creature->object.up,
             &creature->object.forward, &creature->object.forward, &linear_velocity, 0);
     switch (creature->creature.physics.get_mode()) {

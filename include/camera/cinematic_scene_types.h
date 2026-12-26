@@ -100,6 +100,15 @@ struct s_scene_shot {
     TAG_POINTER(s_camera_frame) frames;
     TAG_POINTER(void) frames_definition;
 };
+// values of s_cinematic_scene::lighting_reset
+enum e_scene_reset_object_lighting
+{
+    _scene_reset_object_lighting_default = 0,
+    _scene_reset_object_lighting_dont_reset,
+    _scene_reset_object_lighting_reset,
+    k_scene_reset_object_lighting_count
+};
+
 struct s_cinematic_scene {
     long name;
     char anchor[32];

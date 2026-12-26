@@ -1,5 +1,6 @@
 // objectslibxbox/mover.obj: from the records 0xdc030 0xed230 0x107fd0 0x3532c0 0x353488 0x3534f8 0x353558 0xd65f0
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "math/real_math_types.h"
 #include "animations/animation_id.h"
 #include "units/motor_enums.h"
@@ -56,7 +57,7 @@ bool mover_is_in_entering_state(long mover_index)
                 found = true;
         }
     } else {
-        found = ((c_animation_manager *)object_header_block_get(object, &object->object.animation))->get_state_name() == 84;
+        found = ((c_animation_manager *)object_header_block_get(object, &object->object.animation))->get_state_name() == _string_id_global__enter;
     }
     return found;
 }
@@ -68,7 +69,7 @@ void mover_move(long mover_index)
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->motor_state);
     if (state->m_program_type != _motor_program_none) {
 #ifdef HALO3_64BIT
-        if ((unsigned long)state->m_program_type >= 16)
+        if ((unsigned long)state->m_program_type >= k_motor_program_type_count)
             return;
 #endif
         c_motor_program_definition *program = g_program_definition[state->m_program_type];
@@ -235,7 +236,7 @@ static __forceinline c_animation_channel *mover_update_channel3_get(long object_
     c_animation_channel *channel = 0;
     short count = 0;
     if (type_definition->animation_mixing_board_definition_index != -1)
-        count = (short)g_mixing_board_definition_list[type_definition->animation_mixing_board_definition_index].get_component_type_count(1);
+        count = (short)g_mixing_board_definition_list[type_definition->animation_mixing_board_definition_index].get_component_type_count(_mixing_board_animation_channel);
     if (count > 1)
         channel = ((c_animation_manager *)mover_update_block_get(object_index, &object->object.animation))->get_mixing_board_animation_channel(1);
     return channel;

@@ -207,7 +207,7 @@ void c_life_cycle_state_handler::reset_session_state()
     c_life_cycle_state_manager *holder = get_manager();
     c_network_session *context = holder->m_active_squad_session;
     int state = context->current_local_state();
-    if (state == 0)
+    if (state == _network_session_state_none)
         return;
     if (context->leaving_session())
         return;
@@ -457,7 +457,7 @@ void network_life_cycle_get_matchmaking_progress(s_life_cycle_matchmaking_progre
 {
     e_life_cycle_state state = network_life_cycle_current_state();
     memset(progress_out, 0, sizeof(*progress_out));
-    progress_out->type = 0;
+    progress_out->type = _life_cycle_matchmaking_progress_none;
     if (g_network_life_cycle_globals.manager.current_state_ready_for_state_transition_or_query()) {
         switch (state) {
         case _life_cycle_state_matchmaking_start:
@@ -554,11 +554,11 @@ bool network_life_cycle_create_local_squad(e_network_session_class squad_session
 {
     bool result = false;
     c_network_session *session = g_network_life_cycle_globals.manager.get_active_squad_session();
-    if (session->leaving_session() && session->current_local_state() != 0) {
+    if (session->leaving_session() && session->current_local_state() != _network_session_state_none) {
         session->m_disconnection_policy = _network_session_disconnection_allow;
         session->disconnect();
     }
-    if (session->current_local_state() == 0) {
+    if (session->current_local_state() == _network_session_state_none) {
         c_flags<e_session_creation_flags, unsigned char, 4> creation_flags;
         creation_flags.set(_session_creation_master_bit, true);
         creation_flags.set(_session_creation_uses_presence_bit, squad_session_class == _network_session_class_xbox_live);
@@ -730,26 +730,26 @@ extern "C" bool network_life_cycle_initialize(void *observer, void *session_mana
     globals->manager.m_matchmaking_messaging_session_identifier_valid=false;
     for (long index=0; index<k_transport_secure_identifier_length; ++index) globals->manager.m_matchmaking_messaging_session_identifier.data[index]=0;
     globals->manager.m_matchmaking_messaging_current_cookie=-1;
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_none,0,0,0,0);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_pre_game,1,FLAG(_life_cycle_state_handler_requires_squad_session_bit),0,0);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_start_game,2,FLAG(_life_cycle_state_handler_requires_squad_session_bit),0,0);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_in_game,3,FLAG(_life_cycle_state_handler_requires_squad_session_bit),0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_none,_life_cycle_state_none,0,0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_pre_game,_life_cycle_state_pre_game,FLAG(_life_cycle_state_handler_requires_squad_session_bit),0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_start_game,_life_cycle_state_start_game,FLAG(_life_cycle_state_handler_requires_squad_session_bit),0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_in_game,_life_cycle_state_in_game,FLAG(_life_cycle_state_handler_requires_squad_session_bit),0,0);
     globals->life_cycle_state_handler_in_game.m_game_instance=~0ULL;
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_end_game_write_stats,4,FLAG(_life_cycle_state_handler_requires_squad_session_bit),0,0);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_leaving,5,0,0,0);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_joining,6,FLAG(_life_cycle_state_handler_allows_group_session_bit),0,0);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_start,7,FLAG(_life_cycle_state_handler_requires_squad_session_bit) | FLAG(_life_cycle_state_handler_allows_group_session_bit) | FLAG(_life_cycle_state_handler_live_disconnection_returns_to_pre_game_bit),0x120000000ULL,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_end_game_write_stats,_life_cycle_state_end_game_write_stats,FLAG(_life_cycle_state_handler_requires_squad_session_bit),0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_leaving,_life_cycle_state_leaving,0,0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_joining,_life_cycle_state_joining,FLAG(_life_cycle_state_handler_allows_group_session_bit),0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_start,_life_cycle_state_matchmaking_start,FLAG(_life_cycle_state_handler_requires_squad_session_bit) | FLAG(_life_cycle_state_handler_allows_group_session_bit) | FLAG(_life_cycle_state_handler_live_disconnection_returns_to_pre_game_bit),0x120000000ULL,0);
     globals->life_cycle_state_handler_matchmaking_start.m_last_warning_toast_time=-1;
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_find_match_client,8,FLAG(_life_cycle_state_handler_requires_squad_session_bit) | FLAG(_life_cycle_state_handler_allows_group_session_bit) | FLAG(_life_cycle_state_handler_live_disconnection_returns_to_pre_game_bit),0x520000000ULL,0);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_find_match,9,FLAG(_life_cycle_state_handler_requires_squad_session_bit) | FLAG(_life_cycle_state_handler_allows_group_session_bit) | FLAG(_life_cycle_state_handler_live_disconnection_returns_to_pre_game_bit),0x520000000ULL,0);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_find_and_assemble_match,10,0x2f,0x520000000ULL,0x530002640ULL);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_assemble_match,11,0x2f,0x520000000ULL,0x530002640ULL);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_select_host,13,0x2f,0,0x570002740ULL);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_arbitration,12,0x2f,0,0x570002640ULL);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_prepare_map,14,0x2f,0,0x570002740ULL);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_in_match,15,FLAG(_life_cycle_state_handler_requires_squad_session_bit) | FLAG(_life_cycle_state_handler_requires_group_session_bit) | FLAG(_life_cycle_state_handler_allows_group_session_bit) | FLAG(_life_cycle_state_handler_group_session_disconnect_recreates_group_bit),0,0);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_end_match_write_stats,16,FLAG(_life_cycle_state_handler_requires_squad_session_bit) | FLAG(_life_cycle_state_handler_requires_group_session_bit) | FLAG(_life_cycle_state_handler_allows_group_session_bit) | FLAG(_life_cycle_state_handler_group_session_disconnect_recreates_group_bit),0,0);
-    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_post_match,17,FLAG(_life_cycle_state_handler_requires_squad_session_bit) | FLAG(_life_cycle_state_handler_requires_group_session_bit) | FLAG(_life_cycle_state_handler_allows_group_session_bit) | FLAG(_life_cycle_state_handler_group_session_disconnect_recreates_group_bit),0,0x120000000ULL);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_find_match_client,_life_cycle_state_matchmaking_find_match_client,FLAG(_life_cycle_state_handler_requires_squad_session_bit) | FLAG(_life_cycle_state_handler_allows_group_session_bit) | FLAG(_life_cycle_state_handler_live_disconnection_returns_to_pre_game_bit),0x520000000ULL,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_find_match,_life_cycle_state_matchmaking_find_match,FLAG(_life_cycle_state_handler_requires_squad_session_bit) | FLAG(_life_cycle_state_handler_allows_group_session_bit) | FLAG(_life_cycle_state_handler_live_disconnection_returns_to_pre_game_bit),0x520000000ULL,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_find_and_assemble_match,_life_cycle_state_matchmaking_find_and_assemble_match,0x2f,0x520000000ULL,0x530002640ULL);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_assemble_match,_life_cycle_state_matchmaking_assemble_match,0x2f,0x520000000ULL,0x530002640ULL);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_select_host,_life_cycle_state_matchmaking_select_host,0x2f,0,0x570002740ULL);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_arbitration,_life_cycle_state_matchmaking_arbitration,0x2f,0,0x570002640ULL);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_matchmaking_prepare_map,_life_cycle_state_matchmaking_prepare_map,0x2f,0,0x570002740ULL);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_in_match,_life_cycle_state_in_match,FLAG(_life_cycle_state_handler_requires_squad_session_bit) | FLAG(_life_cycle_state_handler_requires_group_session_bit) | FLAG(_life_cycle_state_handler_allows_group_session_bit) | FLAG(_life_cycle_state_handler_group_session_disconnect_recreates_group_bit),0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_end_match_write_stats,_life_cycle_state_end_match_write_stats,FLAG(_life_cycle_state_handler_requires_squad_session_bit) | FLAG(_life_cycle_state_handler_requires_group_session_bit) | FLAG(_life_cycle_state_handler_allows_group_session_bit) | FLAG(_life_cycle_state_handler_group_session_disconnect_recreates_group_bit),0,0);
+    s_network_life_cycle_globals::initialize_handler(globals,&globals->life_cycle_state_handler_post_match,_life_cycle_state_post_match,FLAG(_life_cycle_state_handler_requires_squad_session_bit) | FLAG(_life_cycle_state_handler_requires_group_session_bit) | FLAG(_life_cycle_state_handler_allows_group_session_bit) | FLAG(_life_cycle_state_handler_group_session_disconnect_recreates_group_bit),0,0x120000000ULL);
     multiplayer_game_hopper_globals.configuration_downloader.set_automatic_retries_enabled(true);
     multiplayer_game_hopper_globals.description_downloader.set_automatic_retries_enabled(true);
     multiplayer_game_hopper_globals.game_set_downloader.set_automatic_retries_enabled(true);

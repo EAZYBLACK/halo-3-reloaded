@@ -295,7 +295,7 @@ void biped_update_mixing_board(long biped_index)
     const c_mixing_board_definition *definition = 0;
     if (animation->m_mixing_board_definition_index <= 2)
         definition = &g_mixing_board_definition_list[animation->m_mixing_board_definition_index];
-    c_aiming_channel *channel = (c_aiming_channel *)((char *)animation + ((c_mixing_board_definition::get_component_size(3) + 44) << 2)
+    c_aiming_channel *channel = (c_aiming_channel *)((char *)animation + ((c_mixing_board_definition::get_component_size(_mixing_board_aiming_channel) + 44) << 2)
         + definition->m_component_data[3].offset);
     if (channel->valid())
     {
@@ -344,7 +344,7 @@ bool biped_compute_function_value(long biped_index, long function_type, long fun
             else
             {
                 bool stunned = false;
-                if (biped->object.object_type == 0)
+                if (biped->object.object_type == _object_type_biped)
                     stunned = (biped->biped.stun_ticks <= 0 ? 0 : -1) & 1;
                 if ((unsigned int)stunned != 0)
                 {
@@ -418,7 +418,7 @@ static __forceinline c_character_physics_component::e_mode bipeds_mover_get_phys
 {
     biped_datum *object = (biped_datum *)object_get_and_verify_type(object_index, _object_mask_mover);
     c_character_physics_component::e_mode mode = c_character_physics_component::_mode_none;
-    if (object->object.object_type == 0)
+    if (object->object.object_type == _object_type_biped)
         mode = object->biped.physics.get_mode();
     return mode;
 }
@@ -429,12 +429,12 @@ bool biped_get_movement_ground_direction(long biped_index, real_point3d *pathfin
     c_character_physics_component::e_mode mode = bipeds_mover_get_physics_mode(biped_index);
     long motor_program = mover_get_motor_program(biped_index);
     bool result = false;
-    if (motor_program == 5)
+    if (motor_program == _motor_program_biped_perch)
     {
         scale_vector3d(&biped->object.forward, -1.0f, direction_out);
         result = true;
     }
-    else if (motor_program == 7)
+    else if (motor_program == _motor_program_biped_climb)
     {
         scale_vector3d(&biped->object.up, -1.0f, direction_out);
         point_from_line3d(pathfinding_point_out, &biped->object.up, 0.05f, pathfinding_point_out);
@@ -673,8 +673,8 @@ void biped_get_melee_target_physics_pill(long biped_index, real_point3d *base, f
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(biped_index, _object_mask_biped);
     ::biped_get_physics_pill_from_definition(biped_index, base, (float *)(height), (float *)(width));
     object_marker marker;
-    if (internal_object_get_markers_by_string_id(biped_index, 158, &marker, 1, false) == 1 ||
-        internal_object_get_markers_by_string_id(biped_index, 157, &marker, 1, false) == 1)
+    if (internal_object_get_markers_by_string_id(biped_index, _string_id_global__autoaim_melee, &marker, 1, false) == 1 ||
+        internal_object_get_markers_by_string_id(biped_index, _string_id_global__head, &marker, 1, false) == 1)
     {
         base->x = marker.matrix.position.x;
         base->y = marker.matrix.position.y;
@@ -1546,7 +1546,7 @@ bool biped_new(long biped_index, object_placement_data *placement, bool *out_of_
     biped_reset(biped_index);
     biped->biped.character_definition_index = NONE;
     biped->biped.death_squad_index = NONE;
-    biped->biped.ai_combat_status = 0;
+    biped->biped.ai_combat_status = _actor_combat_status_asleep;
     if (game_simulation::game_is_distributed())
     {
         if (!::object_header_block_allocate(biped_index, 0x540, 40, 2))
@@ -1633,17 +1633,17 @@ void biped_locate_auxilary_animations(long biped_index)
         long weapon_class = animation->m_goal_settings.weapon_class;
         long weapon_type = animation->m_goal_settings.weapon_type;
         long secondary_weapon_type = root_node->weapon_type;
-        if (weapon_class == 486)
+        if (weapon_class == _string_id_global__dual)
         {
-            animation->setup_auxilary_channel(animation->get_mixing_board_auxilary_channel(5), weapon_class, weapon_type, 641, FLAG(_animation_playback_right_arm_only));
-            animation->setup_auxilary_channel(animation->get_mixing_board_auxilary_channel(6), weapon_class, secondary_weapon_type, 641, FLAG(_animation_playback_left_arm_only));
-            animation->setup_auxilary_channel(animation->get_mixing_board_auxilary_channel(3), weapon_class, weapon_type, 485, FLAG(_animation_playback_right_arm_only));
-            animation->setup_auxilary_channel(animation->get_mixing_board_auxilary_channel(4), weapon_class, secondary_weapon_type, 485, FLAG(_animation_playback_left_arm_only));
+            animation->setup_auxilary_channel(animation->get_mixing_board_auxilary_channel(5), weapon_class, weapon_type, _string_id_global__grip, FLAG(_animation_playback_right_arm_only));
+            animation->setup_auxilary_channel(animation->get_mixing_board_auxilary_channel(6), weapon_class, secondary_weapon_type, _string_id_global__grip, FLAG(_animation_playback_left_arm_only));
+            animation->setup_auxilary_channel(animation->get_mixing_board_auxilary_channel(3), weapon_class, weapon_type, _string_id_global__arm_offsets, FLAG(_animation_playback_right_arm_only));
+            animation->setup_auxilary_channel(animation->get_mixing_board_auxilary_channel(4), weapon_class, secondary_weapon_type, _string_id_global__arm_offsets, FLAG(_animation_playback_left_arm_only));
         }
         else
         {
-            animation->setup_auxilary_channel(animation->get_mixing_board_auxilary_channel(5), weapon_class, weapon_type, 641, FLAG(_animation_playback_right_arm_only));
-            animation->setup_auxilary_channel(animation->get_mixing_board_auxilary_channel(6), weapon_class, weapon_type, 641, FLAG(_animation_playback_left_arm_only));
+            animation->setup_auxilary_channel(animation->get_mixing_board_auxilary_channel(5), weapon_class, weapon_type, _string_id_global__grip, FLAG(_animation_playback_right_arm_only));
+            animation->setup_auxilary_channel(animation->get_mixing_board_auxilary_channel(6), weapon_class, weapon_type, _string_id_global__grip, FLAG(_animation_playback_left_arm_only));
             c_auxilary_channel *channel3 = animation->get_mixing_board_auxilary_channel(3);
             channel3->clear();
             channel3->m_frame_time = 0.0f;
@@ -1651,7 +1651,7 @@ void biped_locate_auxilary_animations(long biped_index)
             channel4->clear();
             channel4->m_frame_time = 0.0f;
         }
-        animation->setup_aiming_channel(animation->get_mixing_board_aiming_channel(4), weapon_class, weapon_type, 1183, 0);
+        animation->setup_aiming_channel(animation->get_mixing_board_aiming_channel(4), weapon_class, weapon_type, _string_id_global__pendulum, 0);
     }
     unit_animation_locate_auxilary_animations(biped_index);
 }
@@ -1851,7 +1851,7 @@ void biped_vehicle_speech(long biped_index, long vehicle_index)
     c_animation_manager *manager = (c_animation_manager *)((char *)biped + biped->object.animation.offset);
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     unit_definition *definition = (unit_definition *)tag_get('vehi', vehicle->object.definition_index);
-    if ((bool)((definition->flags >> _unit_causes_passenger_dialogue_bit) & 1) && biped->unit.actor_index != NONE && manager->get_state_name() != 183
+    if ((bool)((definition->flags >> _unit_causes_passenger_dialogue_bit) & 1) && biped->unit.actor_index != NONE && manager->get_state_name() != _string_id_global__ai_impulse
         && game_time_get() - biped->unit.weapon_control_last_active_time > game_seconds_integer_to_ticks(4)
         && vehicle->vehicle.airborne_ticks > game_seconds_integer_to_ticks(1))
     {
@@ -2048,7 +2048,7 @@ static __forceinline bool bipeds_unit_is_sprinting(long unit_index)
 
 void biped_handle_footfall_events(long biped_index, const s_animation_event_data *animation_event_data)
 {
-    if (animation_event_data->event_type == 0 && object_has_animation_manager(biped_index))
+    if (animation_event_data->event_type == _animation_event_key_frame && object_has_animation_manager(biped_index))
     {
         biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped);
         bool stationary = magnitude_squared3d(&biped->object.translational_velocity) <= 2.25f;
@@ -2293,8 +2293,8 @@ void biped_update_camera(long biped_index)
 
     object_marker marker;
     real_matrix4x3 *node_matrix = object_get_node_matrix(biped_index, 0);
-    if (internal_object_get_markers_by_string_id(biped_index, 204, &marker, 1, false) == 0)
-        internal_object_get_markers_by_string_id(biped_index, 157, &marker, 1, false);
+    if (internal_object_get_markers_by_string_id(biped_index, _string_id_global__fp_body_cam, &marker, 1, false) == 0)
+        internal_object_get_markers_by_string_id(biped_index, _string_id_global__head, &marker, 1, false);
 
     real_vector3d delta;
     vector_from_points3d(&node_matrix->position, &marker.matrix.position, &delta);
@@ -2475,8 +2475,8 @@ void biped_update_moving_turn_constraints(long biped_index)
     {
         object_marker first_marker;
         object_marker second_marker;
-        if (internal_object_get_markers_by_string_id(biped_index, 0x36b, &first_marker, 1, false)
-            && internal_object_get_markers_by_string_id(biped_index, 0x36c, &second_marker, 1, false))
+        if (internal_object_get_markers_by_string_id(biped_index, _string_id_global__left_foot, &first_marker, 1, false)
+            && internal_object_get_markers_by_string_id(biped_index, _string_id_global__right_foot, &second_marker, 1, false))
         {
             real_matrix4x3 world;
             object_get_world_matrix(biped_index, &world);
@@ -2598,9 +2598,9 @@ void biped_adjust_node_matrices(long biped_index, long node_matrices_count, real
 
     bool motion_data = animation->current_state_contains_motion_data() && !(bool)((biped->biped.flags >> _biped_force_ground_fitting_on_bit) & 1);
     object_marker markers[2];
-    if (!internal_object_get_markers_by_string_id(biped_index, 0x36b, &markers[0], 1, false))
+    if (!internal_object_get_markers_by_string_id(biped_index, _string_id_global__left_foot, &markers[0], 1, false))
         return;
-    if (!internal_object_get_markers_by_string_id(biped_index, 0x36c, &markers[1], 1, false))
+    if (!internal_object_get_markers_by_string_id(biped_index, _string_id_global__right_foot, &markers[1], 1, false))
         return;
 
     real_vector3d root_offset = *global_zero_vector3d;
@@ -2922,7 +2922,7 @@ static __forceinline bool bipeds_sight_has_variable_up(long unit_index)
     short offset = object->unit.motor_state.offset;
     long program = *(long *)((char *)object + offset);
     bool result = false;
-    if (program == 7 || program == 8)
+    if (program == _motor_program_biped_climb || program == _motor_program_biped_leap)
         result = true;
     return result;
 }
@@ -2969,28 +2969,28 @@ extern "C" void biped_get_sight_position(long biped_index, short estimate_mode, 
     else if (bipeds_sight_has_variable_up(biped_index))
         camera_up = &biped->object.up;
 
-    if (estimate_mode == 0)
+    if (estimate_mode == _unit_estimate_none)
         object_get_origin(biped_index, sight_position);
     else
         *sight_position = *estimated_body_position;
 
     switch (estimate_mode)
     {
-    case 2:
-    case 5:
+    case _unit_estimate_head_crouching:
+    case _unit_estimate_aiming_crouching:
         crouch_amount = 1.0f;
         break;
-    case 1:
-    case 4:
+    case _unit_estimate_head_standing:
+    case _unit_estimate_aiming_standing:
         crouch_amount = 0.0f;
         break;
-    case 0:
+    case _unit_estimate_none:
         if (bipeds_sight_suppressed_camera(biped_index))
             crouch_amount = 0.0f;
         else
             crouch_amount = biped->unit.crouch_amount;
         break;
-    case 3:
+    case _unit_estimate_gun_position:
         break;
     default:
         // match: 0xaa710: unreachable hint omits dead branch check
@@ -2999,7 +2999,7 @@ extern "C" void biped_get_sight_position(long biped_index, short estimate_mode, 
 
     switch (estimate_mode)
     {
-    case 3:
+    case _unit_estimate_gun_position:
         {
             real_vector3d left = { -desired_facing_vector->j, desired_facing_vector->i, 0.0f };
             bipeds_sight_offset_forward(sight_position, desired_facing_vector, desired_gun_offset->i);
@@ -3007,8 +3007,8 @@ extern "C" void biped_get_sight_position(long biped_index, short estimate_mode, 
             sight_position->z += desired_gun_offset->k;
         }
         break;
-    case 4:
-    case 5:
+    case _unit_estimate_aiming_standing:
+    case _unit_estimate_aiming_crouching:
         {
             real_point3d aim_position;
             if (unit_get_aim_position(biped_index, &aim_position))
@@ -3024,9 +3024,9 @@ extern "C" void biped_get_sight_position(long biped_index, short estimate_mode, 
                 break;
             }
         }
-    case 0:
-    case 1:
-    case 2:
+    case _unit_estimate_none:
+    case _unit_estimate_head_standing:
+    case _unit_estimate_head_crouching:
         camera_height = ((1.0f - crouch_amount) * definition->standing_camera_height +
             definition->crouching_camera_height * crouch_amount) * biped->object.scale;
         break;
@@ -3334,7 +3334,7 @@ template<typename t_type> static __forceinline void bipeds_xchg(t_type *a, t_typ
 static __forceinline bool bipeds_game_is_predicted()
 {
     bool result = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -3385,7 +3385,7 @@ bool biped_update(long biped_index)
             long root_type = object_header_get(root_index)->object_type;
             if (biped->biped.physics.get_mode() == c_character_physics_component::_mode_melee)
                 biped_enter_default_physics(biped_index);
-            if (root_type == 1)
+            if (root_type == _object_type_vehicle)
             {
                 vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(root_index, _object_mask_vehicle);
                 biped_vehicle_speech(biped_index, root_index);

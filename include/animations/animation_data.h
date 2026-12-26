@@ -42,6 +42,16 @@ public:
     long m_compressed_data;
 };
 
+// values of c_animation_data::m_movement_data_type, c_model_animation::frame_info_type
+enum
+{
+    _animation_frame_info_none = 0,
+    _animation_frame_info_xy_translation,
+    _animation_frame_info_xy_translation_yaw_rotation,
+    _animation_frame_info_xyz_translation_yaw_rotation,
+    NUMBER_OF_ANIMATION_FRAME_INFO_TYPES
+};
+
 class c_animation_data
 {
 public:

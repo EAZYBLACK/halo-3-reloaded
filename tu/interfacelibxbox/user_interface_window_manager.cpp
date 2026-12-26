@@ -369,7 +369,7 @@ static __forceinline bool window_game_in_progress()
 }
 static __forceinline bool window_game_is_ui_shell()
 {
-    return tls_game_globals()->options.game_mode == 3;
+    return tls_game_globals()->options.game_mode == _game_mode_ui_shell;
 }
 
 // @address 0x9c7e8 ?get_responding_screen@c_window_manager@@QAAPAVc_gui_screen_widget@@W4e_controller_index@@PAW4e_window_index@@@Z
@@ -552,7 +552,7 @@ static __forceinline e_controller_index window_manager_controller_next_switch(e_
 static __forceinline e_controller_index window_manager_controller_next(e_controller_index index)
 {
     e_controller_index next = k_no_controller;
-    if ((unsigned int)index <= 2)
+    if ((unsigned int)index <= _controller2)
         next = (e_controller_index)(index + 1);
     return next;
 }
@@ -651,7 +651,7 @@ extern "C" void window_manager_play_controller_sound(int override_index, int inp
         return;
     case _event_type_button_press:
         switch (input_component) {
-        case 0:
+        case _controller_component_button_a:
             user_interface_play_sound(_ui_global_sound_effect_button_a, override_index);
             return;
         case _controller_component_button_b:
@@ -677,16 +677,16 @@ extern "C" void window_manager_play_controller_sound(int override_index, int inp
         case _controller_component_button_y:
             user_interface_play_sound(_ui_global_sound_effect_button_y, override_index);
             return;
-        case 5:
+        case _controller_component_button_left_shoulder:
             user_interface_play_sound(_ui_global_sound_effect_button_left_shoulder, override_index);
             return;
-        case 4:
+        case _controller_component_button_right_shoulder:
             user_interface_play_sound(_ui_global_sound_effect_button_right_shoulder, override_index);
             return;
-        case 6:
+        case _controller_component_button_left_trigger:
             user_interface_play_sound(_ui_global_sound_effect_button_left_trigger, override_index);
             return;
-        case 7:
+        case _controller_component_button_right_trigger:
             user_interface_play_sound(_ui_global_sound_effect_button_right_trigger, override_index);
             return;
         default:
@@ -752,7 +752,7 @@ extern "C" void window_manager_update_fade(c_window_manager *state, unsigned lon
     bool muted = window_manager_bink_playback_active() && window_game_is_ui_shell();
     if (!muted)
         gain = 1.0f - state->m_fade_amount;
-    for (short class_index = 0; class_index < 54; ++class_index)
+    for (short class_index = 0; class_index < NUMBER_OF_SOUND_CLASSES; ++class_index)
     {
         if (sound_class_is_valid(class_index))
         {
@@ -838,17 +838,17 @@ c_gui_screen_widget *c_window_manager::get_screen_by_screen_index(long screen_in
 extern "C" void window_manager_begin_transition_out(c_window_manager *window_manager, c_gui_screen_widget *screen, int transition_type)
 {
     if (!screen->transitioning_out()) {
-        if (transition_type != 0) {
+        if (transition_type != _screen_transition_type_none) {
             int bit;
             bit = -1;
             switch (transition_type) {
-            case 0: bit = -1; break;
-            case 1: bit = 6; break;
-            case 2: bit = 8; break;
-            case 4: bit = 13; break;
-            case 3: bit = 12; break;
-            case 5: bit = 33; break;
-            case 6: bit = 35; break;
+            case _screen_transition_type_none: bit = -1; break;
+            case _screen_transition_type_normal: bit = 6; break;
+            case _screen_transition_type_backwards: bit = 8; break;
+            case _screen_transition_type_cycle_next: bit = 13; break;
+            case _screen_transition_type_cycle_previous: bit = 12; break;
+            case _screen_transition_type_custom0: bit = 33; break;
+            case _screen_transition_type_custom1: bit = 35; break;
             }
             screen->start_animation_at_time((e_animation_state)bit, -1, true);
         } else {
@@ -1477,7 +1477,7 @@ __forceinline c_main_menu_screen_widget::c_main_menu_screen_widget(long name) :
 __forceinline c_gui_screen_carnage_report::c_gui_screen_carnage_report(long name) :
     c_gui_screen_widget(name), m_current_page_element_handle(0), m_mvp_index(NONE)
 {
-    if (tls_game_globals()->options.game_mode == 1)
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign)
         m_mode = _mode_campaign;
     else if (user_interface_networking_get_final_game_results())
         m_mode = _mode_multiplayer;
@@ -1785,7 +1785,7 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
         }
         return;
     }
-    bool respond = controller->in_use() && !window_manager_player_slot_in_state(controller->m_user_index, 2);
+    bool respond = controller->in_use() && !window_manager_player_slot_in_state(controller->m_user_index, _network_session_interface_user_state_zombie);
     respond |= screen && screen->get_driving_controller() == event->controller;
     respond |= screen && screen->get_driving_controller() == k_any_controller
         && window_manager_screen_accepts_any_controller(screen->m_name);
@@ -1811,7 +1811,7 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
         long slot_index = 0;
         do
         {
-            if (g_network_session_interface_local_users[slot_index].state >= 3)
+            if (g_network_session_interface_local_users[slot_index].state >= _network_session_interface_user_state_error_online_permissions)
                 in_game = 1;
             slot_index++;
         } while (slot_index < 4);
@@ -1822,8 +1822,8 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
                 network_session_set_player_failure_reason(user_index, reason);
                 return;
             }
-            if (g_network_session_interface_local_users[user_index].state != 1)
-                g_network_session_interface_local_users[user_index].state = 12;
+            if (g_network_session_interface_local_users[user_index].state != _network_session_interface_user_state_exists)
+                g_network_session_interface_local_users[user_index].state = _network_session_interface_user_state_error_not_signed_in;
         }
     }
 }
@@ -1835,13 +1835,13 @@ static __forceinline long window_manager_transition_in_animation_state(long tran
 {
     long animation_state = -1;
     switch (transition_type) {
-    case 0: animation_state = -1; break;
-    case 1: animation_state = 7; break;
-    case 2: animation_state = 9; break;
-    case 4: animation_state = 11; break;
-    case 3: animation_state = 10; break;
-    case 5: animation_state = 32; break;
-    case 6: animation_state = 34; break;
+    case _screen_transition_type_none: animation_state = -1; break;
+    case _screen_transition_type_normal: animation_state = _transition_to_screen; break;
+    case _screen_transition_type_backwards: animation_state = _transition_back_to_screen; break;
+    case _screen_transition_type_cycle_next: animation_state = _cycle_in_next_screen; break;
+    case _screen_transition_type_cycle_previous: animation_state = _cycle_in_previous_screen; break;
+    case _screen_transition_type_custom0: animation_state = _custom_screen_transition_in0; break;
+    case _screen_transition_type_custom1: animation_state = _custom_screen_transition_in1; break;
     }
     return animation_state;
 }
@@ -2111,7 +2111,7 @@ void c_window_manager::update(unsigned long current_ui_milliseconds)
     if (window_manager_game_options_valid())
     {
         location_manager_get()->update();
-        for (long controller_index = 0; controller_index < 4; controller_index++)
+        for (long controller_index = 0; controller_index < k_number_of_controllers; controller_index++)
         {
             if (get_responding_screen((e_controller_index)controller_index, 0))
                 screen_stacks->m_had_ui_frames_ago[controller_index] = 0;

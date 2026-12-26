@@ -81,22 +81,22 @@ bool s_render_method_postprocess_definition::query_texture_transform(
                     float value = evaluate_function(-1, p);
                     switch (p->m_parameter_type)
                     {
-                    case 2:
+                    case _render_method_animated_parameter_type_scale_uniform:
                         local.i = local.j = value;
                         break;
-                    case 3:
+                    case _render_method_animated_parameter_type_scale_x:
                         local.i = value;
                         break;
-                    case 4:
+                    case _render_method_animated_parameter_type_scale_y:
                         local.j = value;
                         break;
-                    case 5:
+                    case _render_method_animated_parameter_type_translation_x:
                         local.k = value;
                         break;
-                    case 6:
+                    case _render_method_animated_parameter_type_translation_y:
                         local.l = value;
                         break;
-                    case 7:
+                    case _render_method_animated_parameter_type_frame_index:
                         if (mipmap != 0 && bitmap_index != 0)
                         {
                             const bitmap_group *group = TAG_GET('bitm', const bitmap_group, *bitmap_index);

@@ -77,7 +77,7 @@ static __forceinline bool game_engine_spawning_object_can_be_used_by_team(s_mult
 {
   long team_designator = multiplayer->team_designator;
   bool team_match;
-  if (team_designator == 8 || engine_team == 8 || team_designator == engine_team)
+  if (team_designator == 8 || engine_team == _multiplayer_team_designator_neutral || team_designator == engine_team)
     team_match = true;
   else
     team_match = false;
@@ -91,14 +91,14 @@ static __forceinline long game_engine_spawning_engine_team_for_player(unsigned l
   if (engine)
     team = engine->get_player_team_designator(player_index);
   else
-    team = 8;
+    team = _multiplayer_team_designator_neutral;
   return team;
 }
 
 static __forceinline c_game_variant *game_engine_spawning_get_variant(game_options *options)
 {
   // match: 0x28cb58: retain the original volatile mode read across game_engine_has_teams.
-  return static_cast<volatile game_options *>(options)->game_mode == 2 ? &options->multiplayer_variant : 0;
+  return static_cast<volatile game_options *>(options)->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
 }
 
 static __forceinline long game_engine_spawning_seconds_to_ticks(long seconds)
@@ -136,7 +136,7 @@ bool game_engine_biped_can_spawn_at_location_unobstructed(long biped_definition_
 {
   bool result = false;
   if (biped_definition_index != -1) {
-    if (tls_game_globals()->options.game_mode == 1) {
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign) {
       result = true;
     } else {
       s_location scenario_location;
@@ -338,12 +338,12 @@ bool game_engine_should_spawn_player(long player_index) {
         player->respawn_timer == game_engine_spawning_seconds_to_ticks(1))
     {
      s_game_engine_event_data event;
-     game_engine_spawning_initialize_event(0,20,&event);
+     game_engine_spawning_initialize_event(_game_engine_event_type_general,_game_engine_general_event_respawn_tick,&event);
      event.cause_player_index=player_index; event.audience_player_index=player_index;
      game_engine_send_event(&event);
     } else if(player->respawn_timer==1) {
      s_game_engine_event_data event;
-     game_engine_spawning_initialize_event(0,21,&event);
+     game_engine_spawning_initialize_event(_game_engine_event_type_general,_game_engine_general_event_respawn_final_tick,&event);
      event.cause_player_index=player_index; event.audience_player_index=player_index;
      game_engine_send_event(&event);
     }

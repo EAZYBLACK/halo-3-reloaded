@@ -274,7 +274,7 @@ bool network_message_synchronous_update_decode(c_bitstream *packet, long message
         game_ready = true;
     if (game_ready || main_game_globals.map_reset_in_progress != 0)
     {
-        if (!(game_is_playback() && game->options.game_mode == 2 && game->active_structure_bsp_mask == 0))
+        if (!(game_is_playback() && game->options.game_mode == _game_mode_multiplayer && game->active_structure_bsp_mask == 0))
         {
             bool success = simulation_update_decode(packet, &message_storage->update);
             unsigned short key_flags = (unsigned short)packet->read_integer("key-flags", 3);

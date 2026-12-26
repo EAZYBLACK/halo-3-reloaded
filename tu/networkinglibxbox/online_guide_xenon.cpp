@@ -160,7 +160,7 @@ void online_guide_update_gamercard_dynamic_actions()
 {
     if (g_online_guide_globals.find_friend_active) {
         long state = g_online_guide_globals.find_friend.get_task_state();
-        if (state == 4) {
+        if (state == _overlapped_task_state_succeeded) {
             bool joinable = false;
             XONLINE_FRIEND friend_info;
             bool found = online_guide_xenon_get_friend(&g_online_guide_globals.find_friend, &friend_info, g_online_guide_globals.xuid);
@@ -178,7 +178,7 @@ void online_guide_update_gamercard_dynamic_actions()
             }
             bool actions = joinable && online_guide_can_join();
             online_guide_set_dynamic_actions(true, actions);
-        } else if (state == 5) {
+        } else if (state == _overlapped_task_state_failed) {
             g_online_guide_globals.find_friend_active = false;
             online_guide_set_dynamic_actions(true, false);
         }
@@ -406,7 +406,7 @@ struct c_static_wchar_string_1024;
 static __forceinline bool online_guide_xenon_alpha_locked_down()
 {
     bool result;
-    if (!g_user_interface_is_alpha || (g_network_configuration.alpha_ui_level != 0 && g_eula_accepted))
+    if (!g_user_interface_is_alpha || (g_network_configuration.alpha_ui_level != _alpha_ui_level_locked && g_eula_accepted))
         result = false;
     else
         result = true;
@@ -426,7 +426,7 @@ static __forceinline bool online_guide_xenon_global_string_get(long string_id, c
 // @address 0x3b41c8 ?online_guide_handle_custom_gamercard@@YAX_N@Z
 void online_guide_handle_custom_gamercard(bool guide_is_open)
 {
-    unsigned long controller = 0;
+    unsigned long controller = _controller0;
     unsigned __int64 xuid = 0;
     if (g_online_guide_globals.find_friend_active)
     {
@@ -705,7 +705,7 @@ bool online_guide_can_join(void)
     bool result = true;
     bool tr10;
     tr10 = game_globals != 0 && (game_globals->initializing || game_globals->map_active);
-    if (tr10 && game_globals->options.game_mode == 1 && g_window_manager.get_screen_by_name(_console_window, _string_id_gui__carnage_report) != 0)
+    if (tr10 && game_globals->options.game_mode == _game_mode_campaign && g_window_manager.get_screen_by_name(_console_window, _string_id_gui__carnage_report) != 0)
         result = false;
     return result;
 }
@@ -782,7 +782,7 @@ extern "C" void online_guide_update_get_service_record(void)
             g_online_service_record_manager.m_last_download_status = _http_download_status_none;
         }
         long state = g_online_service_record_manager.m_last_download_status;
-        if (state == 2)
+        if (state == _http_download_status_succeeded)
         {
             c_online_service_record *session_data = 0;
             if (g_online_service_record_manager.m_current_service_record_xuid == g_online_guide_globals.xuid &&
@@ -810,7 +810,7 @@ extern "C" void online_guide_update_get_service_record(void)
                 screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             }
         }
-        else if (state == 3 || state == 4)
+        else if (state == _http_download_status_failed || state == _http_download_status_failed_file_not_found)
         {
             c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__in_progress);
             if (g_online_guide_globals.service_record_mode == 1)
@@ -841,7 +841,7 @@ struct s_network_squad_status_data;
 static __forceinline bool online_guide_xenon_build_compatible(long build_type, long minimum_build, long maximum_build, long minimum_required)
 {
     bool compatible = true;
-    compatible = compatible && build_type == 5;
+    compatible = compatible && build_type == _network_executable_type_release;
     compatible = compatible && minimum_build >= minimum_required;
     compatible = compatible && maximum_build <= 12070;
     return compatible;
@@ -853,9 +853,9 @@ void online_guide_update_get_game_details(void)
     long old_state = g_online_guide_globals.player_details_pending;
     if (g_online_guide_globals.player_details_pending == 1) {
         long search_status = online_session_search_by_id_get_status();
-        if (search_status == 2 || search_status == 3) {
+        if (search_status == _online_session_search_complete || search_status == _online_session_search_failed) {
             s_online_session_search_results results;
-            if (search_status == 2 &&
+            if (search_status == _online_session_search_complete &&
                 online_session_build_search_result_from_results_buffer(
                     (const char *)online_session_search_globals.session_search_by_id_overlapped_task + 8, &results) &&
                 (long)results.result_count >= 1)
@@ -875,7 +875,7 @@ void online_guide_update_get_game_details(void)
         bool success = false;
         g_online_guide_globals.player_details_pending = 0;
         long target_status = transport_qos_get_target_status(g_online_guide_globals.qos_attempt, 0);
-        if (target_status == 5) {
+        if (target_status == _transport_qos_target_status_succeeded) {
             s_network_squad_status_data status;
             s_transport_qos_result result;
             if (transport_qos_get_result(g_online_guide_globals.qos_attempt, 0, &result) &&

@@ -88,6 +88,7 @@
 #include "effects/effect_deterministic_types.h"
 #include "networking/simulation/simulation_game_engine_globals.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "game/game_simulation_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "../../port/sdk/input/port_input.h"
 
@@ -214,12 +215,12 @@ class c_teleporter_area;
 static __forceinline c_game_variant *game_engine_sandbox_variant_get(void)
 {
   game_options *options = &game_globals->options;
-  return options->game_mode == 2 ? &options->multiplayer_variant : 0;
+  return options->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
 }
 
 static __forceinline short game_engine_sandbox_variant_type(void)
 {
-  short type = 0;
+  short type = _game_engine_type_none;
   c_game_variant *variant = game_engine_sandbox_variant_get();
   if (variant)
     type = (short)variant->game_engine_index;
@@ -229,7 +230,7 @@ static __forceinline short game_engine_sandbox_variant_type(void)
 bool game_engine_is_object_being_edited(long object_index, long * editing_player_index)
 {
   bool result = false;
-  if (current_game_engine_entry() && game_globals->options.game_mode == 2 && game_engine_sandbox_variant_type() == 5) {
+  if (current_game_engine_entry() && game_globals->options.game_mode == _game_mode_multiplayer && game_engine_sandbox_variant_type() == _game_engine_type_sandbox) {
     long index = get_player_who_is_editing_object(object_index);
     result = index != -1;
     if (editing_player_index)
@@ -325,7 +326,7 @@ bool c_map_variant::update_scenario_object_properties(long object_index) const
   s_object_header *headers = ((s_object_header *)object_header_data->data);
   object_datum *object = (object_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
   long type = object->type;
-  bool eligible = type == 6 || type == 10 || type == 1 || type == 2 || type == 3;
+  bool eligible = type == _object_type_scenery || type == _object_type_crate || type == _object_type_vehicle || type == _object_type_weapon || type == _object_type_equipment;
   if (eligible) {
     long start_index = m_object_type_start_index[type];
     if (start_index != -1) {
@@ -347,8 +348,8 @@ bool c_map_variant::update_scenario_object_properties(long object_index) const
 float g_editor_default_object_distance = 5.0f;
 static __forceinline short sandbox_current_game_engine_index()
 {
-  short result = 0;
-  if (game_globals->options.game_mode != 1) {
+  short result = _game_engine_type_none;
+  if (game_globals->options.game_mode != _game_mode_campaign) {
     c_game_variant *variant = game_engine_sandbox_variant_get();
     if (variant)
       result = (short)variant->game_engine_index;
@@ -358,7 +359,7 @@ static __forceinline short sandbox_current_game_engine_index()
 static __forceinline bool sandbox_game_is_playback()
 {
   bool result = false;
-  if (game_globals->options.game_simulation == 4)
+  if (game_globals->options.game_simulation == _game_simulation_distributed_client)
     result = true;
   return result;
 }
@@ -417,13 +418,13 @@ static __forceinline long game_engine_sandbox_variant_object_get_object_index(lo
 }
 void game_engine_sandbox_start_editing_object(long player_index, long map_variant_index)
 {
-    if (sandbox_current_game_engine_index() == 5 && player_index != -1) {
+    if (sandbox_current_game_engine_index() == _game_engine_type_sandbox && player_index != -1) {
         long absolute_player_index = player_index & 0xffff;
         player_datum *player = &((player_datum *)((s_data_array *)player_data)->data)[absolute_player_index];
         long object_index = game_engine_sandbox_variant_object_get_object_index(map_variant_index);
         if (object_index != -1) {
             object_datum *object = object_get(object_index);
-            if (object->type == 1) {
+            if (object->type == _object_type_vehicle) {
                 long child_unit_index = -1;
                 if (vehicle_player_occupant(object_index, &child_unit_index, true) != -1)
                     action_submit(child_unit_index, _action_vehicle_exit);
@@ -454,7 +455,7 @@ void game_engine_sandbox_start_editing_object(long player_index, long map_varian
 // @address 0x27e9f8 ?game_engine_sandbox_stop_editing_object@@YAXJM_N@Z
 void game_engine_sandbox_stop_editing_object(long map_variant_index, float throw_force, bool skip_object_update)
 {
-  if (sandbox_current_game_engine_index() == 5) {
+  if (sandbox_current_game_engine_index() == _game_engine_type_sandbox) {
     s_variant_object_datum variant_object;
     ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.get_variant_object_datum(map_variant_index, &variant_object);
     if (variant_object.object_index != -1) {
@@ -477,7 +478,7 @@ void game_engine_sandbox_stop_editing_object(long map_variant_index, float throw
 unsigned char game_engine_sandbox_is_object_being_tracked(long object_index)
 {
   bool result = false;
-  if (current_game_engine_entry() && game_globals->options.game_mode == 2 && game_engine_sandbox_variant_type() == 5) {
+  if (current_game_engine_entry() && game_globals->options.game_mode == _game_mode_multiplayer && game_engine_sandbox_variant_type() == _game_engine_type_sandbox) {
     s_game_engine_globals *globals = (s_game_engine_globals *)game_engine_globals;
     for (long i = 0; i < globals->sandbox.number_of_tracked_objects; i++) {
       if (globals->sandbox.tracked_edited_objects[i] == object_index) {
@@ -492,7 +493,7 @@ unsigned char game_engine_sandbox_is_object_being_tracked(long object_index)
 // 0x26d7e8
 extern "C" bool game_engine_is_sandbox(void)
 {
-  return current_game_engine_entry() && game_globals->options.game_mode == 2 && game_engine_sandbox_variant_type() == 5;
+  return current_game_engine_entry() && game_globals->options.game_mode == _game_mode_multiplayer && game_engine_sandbox_variant_type() == _game_engine_type_sandbox;
 }
 
 
@@ -544,7 +545,7 @@ void c_sandbox_engine::player_added(long player_index) const
     return;
   player_hump(-1);
   bool active = false;
-  if (game_globals->options.game_simulation == 4)
+  if (game_globals->options.game_simulation == _game_simulation_distributed_client)
     active = true;
   if (active != 0)
     return;
@@ -598,7 +599,7 @@ void c_sandbox_engine::player_delete_object(long player_index, long map_variant_
   if (map_variant_index == -1)
     return;
   bool predicted = false;
-  if (game_globals->options.game_simulation == 4)
+  if (game_globals->options.game_simulation == _game_simulation_distributed_client)
     predicted = true;
   if (predicted == 0) {
     stop_editing_object(map_variant_index);
@@ -630,12 +631,12 @@ void c_sandbox_engine::player_delete_object(long player_index, long map_variant_
   event.boundary_box_length = zero;
   event.boundary_width = zero;
   event.placement_flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
-  event.team_designator = 9;
+  event.team_designator = _multiplayer_team_designator_invalid;
   for (int i = 15; i != 0; i--)
     event.words[15 - i] = 0;
   event.player_index = player_index;
   event.variant_object_index = map_variant_index;
-  event.event_type = 3;
+  event.event_type = _sandbox_event_grab_object;
   simulation_request_player_event((const s_player_editor_request_event_data *)&event);
 }
 
@@ -828,7 +829,7 @@ extern "C" {
 void game_engine_sandbox_compute_budget_total(c_map_variant *state)
 {
   unsigned int tr11 = 0;
-  if (game_globals->options.game_simulation == 4)
+  if (game_globals->options.game_simulation == _game_simulation_distributed_client)
     tr11 = 1;
   if ((tr11 & 255) == 0) {
     float threshold = k_real_zero_storage;
@@ -964,7 +965,7 @@ void sandbox_update_object_position(
   ::object_set_position_direct(object_index, origin, forward,
       up, 0, true);
   bool simulation_mode_4 = false;
-  if (game_globals->options.game_simulation == 4)
+  if (game_globals->options.game_simulation == _game_simulation_distributed_client)
     simulation_mode_4 = true;
   if (!simulation_mode_4)
     ::simulation_action_object_update(object_index, FLAG(_simulation_object_update_position_bit));
@@ -1001,7 +1002,7 @@ void start_tracking_object(int object_index)
 static __forceinline bool game_engine_sandbox_game_simulation_is_4(const game_globals_storage *game_globals)
 {
   bool result = false;
-  if (game_globals->options.game_simulation == 4)
+  if (game_globals->options.game_simulation == _game_simulation_distributed_client)
     result = true;
   return result;
 }
@@ -1054,12 +1055,12 @@ extern "C" void game_engine_sandbox_change_gametype(int player_index, int select
     event.boundary_positive_height = 0.0f;
     event.boundary_box_length = 0.0f;
     event.boundary_width = 0.0f;
-    event.team_designator = 9;
+    event.team_designator = _multiplayer_team_designator_invalid;
     for (int i = 15; i != 0; i--)
       event.words[15 - i] = 0;
     event.player_index = (short)player_index;
     event.edited_object_id = selected_gametype;
-    event.event_type = 4;
+    event.event_type = _sandbox_event_drop_object;
     simulation_request_player_event((const s_player_editor_request_event_data *)&event);
   }
 }
@@ -1103,14 +1104,14 @@ void game_engine_sandbox_update_budget_quotas(long player_index, long object_def
     event.boundary_box_length = 0.0f;
     event.boundary_width = 0.0f;
     event.placement_flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
-    event.team_designator = 9;
+    event.team_designator = _multiplayer_team_designator_invalid;
     for (int i = 15; i != 0; i--)
       event.words[15 - i] = 0;
     event.player_index = (short)player_index;
     event.variant_object_index = object_definition_index;
     event.maximum_count = (unsigned char)new_maximum_count;
     event.minimum_count = (unsigned char)new_minimum_count;
-    event.event_type = 7;
+    event.event_type = _sandbox_event_change_gametype;
     simulation_request_player_event((const s_player_editor_request_event_data *)&event);
   }
 }
@@ -1125,7 +1126,7 @@ void c_sandbox_engine::player_killed_player(long killing_player_index, long kill
   int victim_value;
   game_engine_player_killed_player((void *)this, killing_player_index, killing_object_index, dead_player_index, friendly_fire, special_kill_flags, consecutive_kill_count);
   predicted = false;
-  if (game_globals->options.game_simulation == 4)
+  if (game_globals->options.game_simulation == _game_simulation_distributed_client)
     predicted = true;
   if (predicted != 0)
     return;
@@ -1147,7 +1148,7 @@ extern "C" void game_engine_sandbox_update_variant_object_properties(long player
     const s_variant_multiplayer_object_properties_definition *properties)
 {
   bool predicted = false;
-  if (game_globals->options.game_simulation == 4)
+  if (game_globals->options.game_simulation == _game_simulation_distributed_client)
     predicted = true;
   u_sandbox_datum_event_scratch local;
   if (predicted == 0) {
@@ -1177,13 +1178,13 @@ extern "C" void game_engine_sandbox_update_variant_object_properties(long player
   local.event.boundary_box_length = 0.0f;
   local.event.boundary_width = 0.0f;
   local.event.placement_flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
-  local.event.team_designator = 9;
+  local.event.team_designator = _multiplayer_team_designator_invalid;
   _ReadWriteBarrier();
   for (int i = 15; i != 0; i--)
     local.event.words[15 - i] = 0;
   local.event.player_index = player_index;
   local.event.variant_object_index = map_variant_index;
-  local.event.event_type = 6;
+  local.event.event_type = _sandbox_event_edit_budget;
   int *edst = (int *)&local.event.game_engine_flags;
   memcpy(edst, properties, sizeof(s_variant_multiplayer_object_properties_definition));
   simulation_request_player_event((const s_player_editor_request_event_data *)&local.event);
@@ -1222,7 +1223,7 @@ void game_engine_sandbox_variant_properties_change_enqueue(long player_index, lo
     action.properties.flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
     action.properties.shape = _shape_unused;
     action.properties.spawn_time_in_seconds = 0;
-    action.properties.shared_storage = 0;
+    action.properties.shared_storage = _channel_alpha;
     action.properties.boundary_negative_height = k_real_zero_storage;
     action.properties.cached_object_type = _ordinary_object;
     action.properties.boundary_positive_height = k_real_zero_storage;
@@ -1287,7 +1288,7 @@ extern "C" void map_variant_reset_objects(c_map_variant *map_variant)
     unsigned short game_engine_flags = properties->game_engine_flags.get_unsafe();
     if ((game_engine_flags & k_all_scenario_game_engine_types) == 0)
       continue;
-    if (game_engine_flags != k_all_scenario_game_engine_types && (map_variant->game_engine_subtype == 10 || !((1 << map_variant->game_engine_subtype) & game_engine_flags))) {
+    if (game_engine_flags != k_all_scenario_game_engine_types && (map_variant->game_engine_subtype == k_scenario_game_engine_type_count || !((1 << map_variant->game_engine_subtype) & game_engine_flags))) {
       if (game_engine_sandbox_variant_flag_test(variant_object->flags, _map_variant_object_suspended))
         continue;
       long object_index = variant_object->object_index;
@@ -1311,7 +1312,7 @@ extern "C" void map_variant_reset_objects(c_map_variant *map_variant)
       if (game_engine_sandbox_variant_flag_test(flags, _map_variant_scenario_object_bit))
         map_variant->get_object_scenario_properties(index, &object_type, &scenario_index);
       variant_object->flags.set_unsafe(flags & ~(FLAG(_map_variant_occupied_slot) | FLAG(_map_variant_object_suspended)));
-      map_variant_create_object(map_variant, map_variant->quotas[variant_object->definition_index].object_definition_index, 1, index,
+      map_variant_create_object(map_variant, map_variant->quotas[variant_object->definition_index].object_definition_index, _map_variant_object_created_by_engine, index,
           &variant_object->position, &variant_object->forward, &variant_object->up, scenario_index, object_type, properties, 0);
     }
   }
@@ -1439,7 +1440,7 @@ void player_drop_object(long object_index, float throw_force)
   action.properties.boundary_box_length = k_real_zero_storage;
   action.properties.spawn_time_in_seconds = 0;
   action.properties.boundary_width_or_radius = k_real_zero_storage;
-  action.properties.shared_storage = 0;
+  action.properties.shared_storage = _channel_alpha;
   action.properties.flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
   action.properties.cached_object_type = _ordinary_object;
   action.properties.team_affiliation = _map_variant_team_designator_invalid;
@@ -1638,12 +1639,12 @@ void c_sandbox_engine::player_unlock_object(long player_index, float throw_force
   event.boundary_box_length = zero;
   event.boundary_width = zero;
   event.placement_flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
-  event.team_designator = 9;
+  event.team_designator = _multiplayer_team_designator_invalid;
   for (int i = 15; i != 0; i--)
     event.words[15 - i] = 0;
   event.time = throw_force;
   event.player_index = (short)player_index;
-  event.event_type = 2;
+  event.event_type = _sandbox_event_switch_mode;
   long variant_index = ((s_game_engine_globals *)game_engine_globals)->sandbox.edited_object_ids[datum_index_to_absolute_index(player_index)];
   if (variant_index != -1) {
     long object_index = ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_variant_objects[variant_index].object_index;
@@ -1731,7 +1732,7 @@ void c_sandbox_engine::player_left(long player_index) const
 void c_sandbox_engine::toggle_player_mode(long player_index) const
 {
   bool predicted = false;
-  if (game_globals->options.game_simulation == 4)
+  if (game_globals->options.game_simulation == _game_simulation_distributed_client)
     predicted = true;
   if (predicted == 0) {
     if (player_in_edit_mode(player_index))
@@ -1754,7 +1755,7 @@ void c_sandbox_engine::toggle_player_mode(long player_index) const
     event.boundary_box_length = 0.0f;
     event.boundary_width = 0.0f;
     event.placement_flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
-    event.team_designator = 9;
+    event.team_designator = _multiplayer_team_designator_invalid;
     const object_datum *unit = object_get(unit_index);
     for (int i = 15; i != 0; i--)
       event.words[15 - i] = 0;
@@ -1762,7 +1763,7 @@ void c_sandbox_engine::toggle_player_mode(long player_index) const
       event.words[15 - i] = 0;
     event.player_index = (short)player_index;
     event.flags = !player_in_edit_mode(player_index);
-    event.event_type = 0;
+    event.event_type = _sandbox_event_create_object;
     object_get_origin(unit_index, &event.player_position);
     event.player_forward = unit->forward;
     event.player_up = unit->up;
@@ -1880,13 +1881,13 @@ void c_sandbox_engine::get_hud_interface_state(long player_index, struct game_en
         budget, &((game_engine_interface_state *)interface_state)->budget_spent, &((game_engine_interface_state *)interface_state)->budget_total);
     s_game_engine_globals *sandbox = (s_game_engine_globals *)game_engine_globals;
     if (sandbox->sandbox.edited_object_ids[datum_index_to_absolute_index(player_index)] != -1) {
-      ((game_engine_interface_state *)interface_state)->crosshair_state = 2;
+      ((game_engine_interface_state *)interface_state)->crosshair_state = _sandbox_crosshair_manipulation;
     } else {
       long object_index = -1;
       if (player_index != -1)
         object_index = sandbox->sandbox.object_under_cursor[datum_index_to_absolute_index(player_index)];
       if (object_index == -1) {
-        ((game_engine_interface_state *)interface_state)->crosshair_state = 0;
+        ((game_engine_interface_state *)interface_state)->crosshair_state = _sandbox_crosshair_default;
       } else {
         bool invalid = false;
         object_datum *object = object_get(object_index);
@@ -1908,9 +1909,9 @@ void c_sandbox_engine::get_hud_interface_state(long player_index, struct game_en
           invalid = true;
         long editing_state;
         if (!invalid && get_player_who_is_editing_object(object_index) == -1 && variant_index != -1)
-          editing_state = 1;
+          editing_state = _sandbox_crosshair_active;
         else
-          editing_state = 3;
+          editing_state = _sandbox_crosshair_not_allowed;
         ((game_engine_interface_state *)interface_state)->crosshair_state = editing_state;
       }
     }
@@ -2036,7 +2037,7 @@ extern "C" void game_engine_sandbox_set_object_definition_index(long object_defi
       position = *point;
     if (can_place_object_at(object_definition_index, &position, player_get(player_index)->unit_index)) {
       c_map_variant *map_variant = &((s_game_engine_globals *)game_engine_globals)->runtime_map_variant;
-      long object_index = map_variant_create_object(map_variant, object_definition_index, 0, -1, &position, 0, 0, -1, _object_type_none, 0, 0);
+      long object_index = map_variant_create_object(map_variant, object_definition_index, _map_variant_object_created_by_player, -1, &position, 0, 0, -1, _object_type_none, 0, 0);
       if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (object->map_variant_index != -1) {
@@ -2050,13 +2051,13 @@ extern "C" void game_engine_sandbox_set_object_definition_index(long object_defi
         }
       } else {
         s_game_engine_event_data event_data;
-        game_engine_sandbox_initialize_event(1, 56, &event_data);
+        game_engine_sandbox_initialize_event(_game_engine_event_type_flavor, _game_engine_flavor_forge_theoretical_object_limit_reached, &event_data);
         event_data.cause_player_index = player_index;
         game_engine_send_event(&event_data);
       }
     } else {
       s_game_engine_event_data event_data;
-      game_engine_sandbox_initialize_event(1, 55, &event_data);
+      game_engine_sandbox_initialize_event(_game_engine_event_type_flavor, _game_engine_flavor_forge_cannot_place_object, &event_data);
       event_data.cause_player_index = player_index;
       game_engine_send_event(&event_data);
     }
@@ -2072,11 +2073,11 @@ extern "C" void game_engine_sandbox_set_object_definition_index(long object_defi
     event.boundary_box_length = 0.0f;
     event.boundary_width = 0.0f;
     event.placement_flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
-    event.team_designator = 9;
+    event.team_designator = _multiplayer_team_designator_invalid;
     for (int i = 15; i != 0; i--)
       event.words[15 - i] = 0;
     event.player_index = (short)player_index;
-    event.event_type = 5;
+    event.event_type = _sandbox_event_edit_properties;
     event.variant_object_index = object_definition_index;
     event.position = *point;
     simulation_request_player_event((const s_player_editor_request_event_data *)&event);
@@ -2435,7 +2436,7 @@ void c_sandbox_engine::player_update(long player_index) const
       sandbox_engine_update_live_player(this, player_index);
   }
   bool simulated = false;
-  if (game_globals->options.game_simulation == 4)
+  if (game_globals->options.game_simulation == _game_simulation_distributed_client)
     simulated = true;
   if (simulated == 0 && player_in_edit_mode(player_index)) {
     long object_index = game_engine_sandbox_get_player_chief_biped_unit_index(player_index);
@@ -2448,7 +2449,7 @@ void c_sandbox_engine::player_update(long player_index) const
         child_index = ((object_datum *)headers[datum_index_to_absolute_index(child_index)].datum)->parent_object_index;
       } while (child_index != -1);
       if (root_index != object_index) {
-        if (headers[datum_index_to_absolute_index(root_index)].object_type == 1)
+        if (headers[datum_index_to_absolute_index(root_index)].object_type == _object_type_vehicle)
           action_submit(object_index, _action_vehicle_exit_immediate);
         else
           object_detach(object_index);
@@ -2757,7 +2758,7 @@ void c_sandbox_engine::update_player(long player_index) const
       if ((bool)((object->damage_flags >> _object_dead_bit) & 1))
         valid = false;
       long type = object->type;
-      bool collect = type == 6 || type == 10 || type == 1 || type == 2 || type == 3;
+      bool collect = type == _object_type_scenery || type == _object_type_crate || type == _object_type_vehicle || type == _object_type_weapon || type == _object_type_equipment;
       if (!collect || !valid)
         object_index = -1;
     }

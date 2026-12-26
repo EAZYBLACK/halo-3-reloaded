@@ -331,11 +331,11 @@ c_player_render_camera_iterator::c_player_render_camera_iterator()
     }
     if (m_window_count > 1) {
         if (rasterizer_get_is_widescreen()->fIsWideScreen)
-            m_window_arrangement = 2;
+            m_window_arrangement = _render_player_window_arrangement_multiple_horizontal;
         else
-            m_window_arrangement = 1;
+            m_window_arrangement = _render_player_window_arrangement_multiple_vertical;
     } else {
-        m_window_arrangement = 0;
+        m_window_arrangement = _render_player_window_arrangement_single;
     }
 }
 // @address 0x1509e0 predicted_resources_add_resources_from_first_person_render_model
@@ -1153,7 +1153,7 @@ extern "C" void main_render_draw_loading_screen()
 {
     if (g_thread_owning_device.value != g_registered_thread_index || g_main_render_loading_globals.owner_thread != g_registered_thread_index)
         return;
-    c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)17);
+    c_rasterizer::set_render_target(0, c_rasterizer::_surface_albedo);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
     D3DDevice_Clear(c_rasterizer::get_device(), 0, 0, 1, 0, 1.0f, 0, 0);
     struct s_camera_clip { float near_plane; float far_plane; } clip;
@@ -1505,7 +1505,7 @@ static __forceinline bool main_render_page_is_idle(c_tag_resource_cache_controll
 {
     s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(
         controller->m_resource_page_table->m_page_table->m_resource_page_data, handle);
-    return page->m_state <= 1 && (page->m_flags & FLAG(_tag_resource_page_failed_to_read_bit)) == 0;
+    return page->m_state <= _tag_resource_page_state_ready_to_read && (page->m_flags & FLAG(_tag_resource_page_failed_to_read_bit)) == 0;
 }
 static __forceinline bool main_render_async_available(c_tag_resource_page_table *table)
 {
@@ -1567,7 +1567,7 @@ extern "C" void tag_resource_cache_controller_demand_resource(c_tag_resource_cac
     if (page_handle != -1)
     {
         s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_resource_page_data->data)[(unsigned short)page_handle];
-        if (main_render_page_has_io(page) && page->buffer.m_size > 0 && page->m_state >= 3)
+        if (main_render_page_has_io(page) && page->buffer.m_size > 0 && page->m_state >= _tag_resource_page_state_valid)
         {
             s_lruv_cache *lru = table->m_resource_page_lruv_cache.m_lruv_cache;
             ((s_lruv_cache_block *)((s_data_array *)lru->blocks.block_data)->data)[(unsigned short)page_handle].last_used_frame_index = lru->frame_index;
@@ -1630,12 +1630,12 @@ void main_render_game()
     long &gpr_allocation = g_rasterizer_gpr_allocation;
     long &last_water_interaction = g_last_ripple_add_time;
 #endif
-    if (gpr_allocation != 4)
+    if (gpr_allocation != c_rasterizer::_gpr_all_to_vertex_shader)
     {
         (*rasterizer_shader_gpr_get_globals())[0] = 112;
         (*rasterizer_shader_gpr_get_globals())[1] = 16;
         D3DDevice_SetShaderGPRAllocation(c_rasterizer::get_device(), 0, 112, 16);
-        gpr_allocation = 4;
+        gpr_allocation = c_rasterizer::_gpr_all_to_vertex_shader;
     }
     c_beam_gpu::frame_advance_all(elapsed);
     c_contrail_gpu::spawn_all();

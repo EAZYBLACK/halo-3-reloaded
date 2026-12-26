@@ -42,7 +42,7 @@
 #include "multithreading/synchronized_value.h"
 #include "networking/session/network_session_interface_types.h"
 #include "saved_games/saved_game_files.h"
-#include "saved_games/saved_game_file_category_types.h"
+#include "saved_games/metadata_file_type.h"
 #include "interface/ui_allocation_marker_types.h"
 #include "interface/user_interface_allocation.h"
 #include <new>
@@ -199,7 +199,7 @@ void c_gui_screen_pregame_selection::post_initialize()
     c_gui_screen_widget::post_initialize();
     set_initial_focused_category();
     if (m_selection_type != _gui_selection_type_network_mode) {
-        gui_screen_widget_load_display_group_by_name(this, 1, _string_id_global__a_select_b_cancel);
+        gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_button_key, _string_id_global__a_select_b_cancel);
     }
 }
 
@@ -308,7 +308,7 @@ void c_gui_screen_pregame_selection::update_map_image()
         if (data != 0) {
             long identifier = bitmap->get_value_identifier();
             if (data->get_integer_value((list)->get_focused_element_handle(), identifier, &map_id) && map_id != -1) {
-                long image_type = 1;
+                long image_type = _custom_map_image_type_small;
                 long value = -1;
                 if (data->get_integer_value((list)->get_focused_element_handle(), _string_id_gui__map_image_type, &value)) {
                     image_type = value;
@@ -504,9 +504,9 @@ void c_gui_screen_pregame_selection::begin_selected_item_text_edit(e_controller_
         return;
     }
     c_static_wchar_string<1024> title;
-    long title_id = 0;
+    long title_id = _string_id_empty_string;
     c_static_wchar_string<1024> description;
-    long description_id = 0;
+    long description_id = _string_id_empty_string;
     c_static_wchar_string<128> default_text;
     long maximum_input_characters = 0;
     if (edit_title) {
@@ -728,7 +728,7 @@ void c_gui_screen_pregame_selection::initialize_datasource()
     }
     if (datasource)
     {
-        if (((c_gui_data *)datasource)->initialize(0xfe))
+        if (((c_gui_data *)datasource)->initialize(_string_id_global__category))
             this->m_datasource[this->m_datasource_count++] = (c_gui_data *)datasource;
         else
         {
@@ -903,7 +903,7 @@ extern "C" void gui_screen_pregame_selection_handle_x_button_press_on_autosave_q
         selected_item->get_metadata((s_ui_saved_game_item_metadata *)item_metadata);
         saved_game_item_metadata_set((s_saved_game_item_metadata *)compact_metadata, (const s_ui_saved_game_item_metadata *)item_metadata);
         memset(&desc, 0, sizeof(desc));
-        desc.task.state = 0;
+        desc.task.state = _copy_file_task_state_create_src;
         desc.task.controller_index = controller_index;
         desc.task.source = (s_file_reference *)&g_pregame_selection_file_transfer_storage[1];
         memcpy(&g_pregame_selection_file_transfer_storage[1], &source_file, offsetof(s_file_reference, handle));
@@ -924,8 +924,8 @@ extern "C" void gui_screen_pregame_selection_handle_x_button_press_on_autosave_q
                 (e_saved_game_file_type)((s_saved_game_item_metadata *)compact_metadata)->file_type);
             progress_ui_flags = screen->m_progress_dialog_start_time_milliseconds;
             screen->m_autosave_queue_metadata_file_type = file_category;
-            if (!((file_category == 0))) {
-                if (!((file_category == 2))) {
+            if (!((file_category == _metadata_file_type_film))) {
+                if (!((file_category == _metadata_file_type_map_variant))) {
                     if (!((progress_ui_flags != 0))) {
                         variant_progress_start_time = g_user_interface_globals.m_current_milliseconds.peek();
                         screen->m_progress_dialog_start_time_milliseconds = variant_progress_start_time;
@@ -1072,7 +1072,7 @@ void c_gui_screen_pregame_selection::update(unsigned long current_milliseconds)
             if (source) {
                 long value = -1;
                 if (source->get_string_id_value(0, _string_id_gui__image_name, &value))
-                    gui_screen_widget_load_display_group_by_name(this, 0, value);
+                    gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_default, value);
             }
             list->set_enabled(list_focused);
             other->set_enabled(!focus);

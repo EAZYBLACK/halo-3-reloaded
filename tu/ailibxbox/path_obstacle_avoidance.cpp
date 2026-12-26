@@ -456,7 +456,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
             long prop_ref_index = prop_ref_get_by_object_index(actor_index, object_index, false, _clump_importance_ignore);
             if (prop_ref_index != -1) {
                 prop_ref_datum *prop_ref = obstacle_prop_ref_get(prop_ref_index);
-                if (prop_ref->status < 1)
+                if (prop_ref->status < _prop_status_acknowledged)
                     return false;
             }
         }
@@ -525,7 +525,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
         machine_definition *machine_tag = (machine_definition *)tag_get('mach', object->definition_index);
         if (!(machine_tag->flags & FLAG(_machine_is_pathfinding_obstacle_bit)))
             return false;
-        if ((machine_tag->flags & FLAG(_machine_is_not_pathfinding_obstacle_when_open_bit)) && machine_tag->type == 0) {
+        if ((machine_tag->flags & FLAG(_machine_is_not_pathfinding_obstacle_when_open_bit)) && machine_tag->type == _machine_door) {
             if (machine->position == 1.0f) {
                 door_open = true;
             }
@@ -537,7 +537,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
         break;
     }
     case _object_type_crate:
-        if (havok_component && havok_component->get_maximum_rigid_body_size() <= 1)
+        if (havok_component && havok_component->get_maximum_rigid_body_size() <= _rigid_body_size_tiny)
             return false;
         break;
     case _object_type_equipment:
@@ -555,7 +555,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
     object_ai_properties *ai_properties = 0;
     bool valid = true;
     if (!friendly && (!recent_obstacle || recent_obstacle->successful())) {
-        short size = 0;
+        short size = _rigid_body_size_default;
         if (definition->ai_properties.count > 0) {
             ai_properties = (object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties, 0, sizeof(object_ai_properties));
             if ((ai_properties->flags & FLAG(_object_ai_properties_pathfindable_on_destruction_bit)) && !(object->body_vitality > 0.0f))
@@ -563,9 +563,9 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
             else
                 size = ai_properties->ai_size;
         }
-        if (havok_component && size == 0)
+        if (havok_component && size == _rigid_body_size_default)
             size = (short)havok_component->get_maximum_rigid_body_size();
-        if (valid && size > 0) {
+        if (valid && size > _rigid_body_size_default) {
             if (profile->ignore_size >= size) {
                 valid = false;
                 if (object_type == _object_type_vehicle) {
@@ -578,7 +578,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                 disc_flags.old_set(4, true);
                 ignorable = true;
             }
-            else if (profile->leapable_size_min <= size && profile->leapable_size_max >= size && obstacle_object_get_type(object) != 0) {
+            else if (profile->leapable_size_min <= size && profile->leapable_size_max >= size && obstacle_object_get_type(object) != _object_type_biped) {
                 disc_flags.old_set(5, true);
                 ignorable = true;
             }
@@ -733,7 +733,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                         short flags = disc_flags.get_unsafe();
                         if (!ignorable) {
                             flags |= sphere_flags.get_unsafe();
-                            if (obstacle_object_get_type(object) == 0 &&
+                            if (obstacle_object_get_type(object) == _object_type_biped &&
                                 dot_product3d(&delta, &profile->movement_direction) > 0.0f &&
                                 dot_product3d(&object->translational_velocity, &profile->movement_direction) > 2.0f)
                                 flags |= FLAG(_disc_optional_bit);

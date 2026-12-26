@@ -370,7 +370,7 @@ void antenna_render_proper(antenna_datum *antenna, antenna_definition *definitio
             vector_from_points3d(&previous, &point, &direction);
             float width = antenna_compute_sprite_width_scale(definition, vertex_index, sqrtf(magnitude_squared3d(&direction)));
             if (width > 0.0f)
-                build_sprite(definition->texture.index, 1, vertex->sequence_index, 0, &previous, &direction, 0.0f, width, 0, &vertex->color);
+                build_sprite(definition->texture.index, _build_sprite_parallel, vertex->sequence_index, 0, &previous, &direction, 0.0f, width, 0, &vertex->color);
             previous = point;
         }
     }

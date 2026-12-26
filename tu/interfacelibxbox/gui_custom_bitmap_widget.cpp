@@ -140,7 +140,7 @@ bool c_gui_custom_bitmap_widget::should_render(bool *add_to_render_list)
     unsigned char visible = m_visible;
     if (add_to_render_list)
     {
-        bool is_loading = state == 0 || state == 1 || state == 2;
+        bool is_loading = state == _gui_text || state == _gui_bitmap || state == _gui_model;
         *add_to_render_list = is_loading;
     }
     return visible && m_async_task_id == -1;

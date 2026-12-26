@@ -56,6 +56,17 @@ struct actor_position_data {
     real_vector3d velocity;
 };
 
+// values of actor_danger_zone::danger_type
+enum
+{
+    _actor_danger_zone_none = 0,
+    _actor_danger_zone_suicide,
+    _actor_danger_zone_tracking_projectile,
+    _actor_danger_zone_exploding,
+    _actor_danger_zone_vehicle,
+    NUMBER_OF_ACTOR_DANGER_ZONE_TYPES
+};
+
 // The danger the actor is currently reacting to (actor_datum + 0x4c4), filled by the assess_*_danger functions.
 struct actor_danger_zone {
     short danger_type;
@@ -233,6 +244,375 @@ enum
     _vehicle_memory_need_vehicle_bit = 0,
     _vehicle_memory_attach_failed_bit,
     _vehicle_memory_scripted_entry_bit
+};
+
+// values of actor_datum::path_error_stage, path_error_info::error_stage
+enum
+{
+    _path_error_stage_none = 0,
+    _path_error_stage_first_threshold,
+    _path_error_stage_second_threshold,
+    _path_error_stage_third_threshold,
+    k_path_error_stage_count,
+    k_path_error_max_error_stage = 32
+};
+
+// values of actor_datum::flying_turn_movement_mode
+enum e_nondirectional_flying_movement_mode
+{
+    _movement_mode_none = 0,
+    _movement_mode_stop_and_turn,
+    _movement_mode_move_and_turn,
+    _movement_mode_move_and_turn_independent,
+    k_nondirectional_flying_mode_count
+};
+
+// values of actor_datum::swarm_target_type
+enum
+{
+    _swarm_target_none = 0,
+    _swarm_target_object,
+    _swarm_target_prop,
+    _swarm_target_actor,
+    k_swarm_target_count
+};
+
+// values of actor_datum::path_status, actor_datum::path_status_unsigned
+enum
+{
+    _path_status_undefined = 0,
+    _path_status_executing,
+    _path_status_finished,
+    _path_status_failed,
+    _path_status_pending,
+    k_path_status_count
+};
+
+// values of actor_datum::override_movement_type
+enum
+{
+    NUMBER_OF_ACTOR_MOVEMENT_TYPES = 9,
+    _actor_movement_type_berserk = 51,
+    _actor_movement_type_flaming = 71,
+    _actor_movement_type_asleep = 136,
+    _actor_movement_type_alert,
+    _actor_movement_type_combat,
+    _actor_movement_type_armored,
+    _actor_movement_type_protected,
+    _actor_movement_type_panic = 145,
+    _actor_movement_type_stunned = 186
+};
+
+// values of actor_datum::goal_status
+enum
+{
+    _actor_goal_unknown = 0,
+    _actor_goal_no_goal,
+    _actor_goal_en_route,
+    _actor_goal_achieved,
+    k_actor_goal_count
+};
+
+// values of actor_datum::current_fire_target_type_unsigned, actor_datum::current_fire_target_type, actor_datum::fire_target_type
+enum
+{
+    _actor_fire_target_none = 0,
+    _actor_fire_target_prop,
+    _actor_fire_target_manual_point,
+    NUMBER_OF_ACTOR_FIRE_TARGETS
+};
+
+// values of actor_datum::vehicle_driver_type
+enum
+{
+    _actor_vehicle_driver_none = 0,
+    _actor_vehicle_driver_unknown,
+    _actor_vehicle_driver_nondirectional_flying,
+    _actor_vehicle_driver_nondirectional_ground,
+    _actor_vehicle_driver_directional_flying,
+    _actor_vehicle_driver_directional_ground,
+    NUMBER_OF_ACTOR_VEHICLE_DRIVER_TYPES
+};
+
+// values of actor_datum::surprise_level
+enum
+{
+    _actor_surprise_none = 0,
+    _actor_surprise_unprepared_enemy_close,
+    _actor_surprise_unprepared_damage,
+    NUMBER_OF_ACTOR_SURPRISE_TYPES
+};
+
+// values of actor_datum::state_mode
+enum
+{
+    _actor_mode_braindead = 0,
+    _actor_mode_asleep,
+    _actor_mode_awake,
+    _actor_mode_alert,
+    _actor_mode_combat,
+    _actor_mode_retreat,
+    NUMBER_OF_ACTOR_MODES
+};
+
+// values of actor_datum::look_type
+enum
+{
+    _look_type_none = 0,
+    _look_type_idle,
+    _look_type_default,
+    k_look_type_count
+};
+
+// values of actor_datum::fire_state
+enum
+{
+    _actor_fire_state_none = 0,
+    _actor_fire_state_holding,
+    _actor_fire_state_bursting,
+    _actor_fire_state_pausing,
+    _actor_fire_state_wild,
+    NUMBER_OF_ACTOR_FIRE_STATES
+};
+
+// values of actor_datum::cover_friend_behavior_index
+enum
+{
+    _________BEHAVIOR_GROUPING_GENERAL________ = 0,
+    _root_behavior,
+    _null_behavior,
+    _null_discrete_behavior,
+    _obey_behavior,
+    _guard_behavior,
+    _follow_behavior,
+    _ready_behavior,
+    _smash_obstacle_impulse,
+    _destroy_obstacle_behavior,
+    _perch_behavior,
+    _coverfriend_behavior,
+    _blind_panic_behavior,
+    _combat_behavior,
+    _________BEHAVIOR_GROUPING_BROKEN________,
+    _broken_behavior,
+    _huddle_impulse,
+    _huddle_behavior,
+    _kamikaze_behavior,
+    _broken_kamikaze_impulse,
+    _broken_berserk_impulse,
+    _broken_flee_impulse,
+    _broken_scatter_impulse,
+    _________BEHAVIOR_GROUPING_ENGAGE________,
+    _equipment_impulse,
+    _engage_behavior,
+    _fight_behavior,
+    _melee_charge_behavior,
+    _melee_leaping_charge_behavior,
+    _surprise_behavior,
+    _grenade_impulse,
+    _anti_vehicle_grenade_impulse,
+    _stalk_behavior,
+    _flank_behavior,
+    _berserk_wander_impulse,
+    _stalker_camo_control_impulse,
+    _leader_abandoned_charge_impulse,
+    _unassailable_enemy_grenade_impulse,
+    _perimeter_behavior,
+    _perimeter_timeout_component,
+    _perimeter_spew_component,
+    _________BEHAVIOR_GROUPING_BERSERK________,
+    _shield_depleted_berserk_impulse,
+    _last_man_berserk_impulse,
+    _stuck_with_grenade_berserk_impulse,
+    _________BEHAVIOR_GROUPING_PRESEARCH_______,
+    _presearch_behavior,
+    _presearch_uncover_impulse,
+    _destroy_cover_behavior,
+    _suppress_behavior,
+    _grenade_uncover_impulse,
+    _leap_on_cover_behavior,
+    _________BEHAVIOR_GROUPING_LEADER________,
+    _search_sync_behavior,
+    _engage_sync_behavior,
+    _________BEHAVIOR_GROUPING_SEARCH________,
+    _search_behavior,
+    _uncover_behavior,
+    _investigate_behavior,
+    _pursuit_sync_behavior,
+    _find_pursuit_behavior,
+    _refresh_target_impulse,
+    _sense_target_impulse,
+    _postsearch_behavior,
+    _coverme_investigate_impulse,
+    _________BEHAVIOR_GROUPING_SELF_DEFENSE________,
+    _self_preservation_behavior,
+    _cover_behavior,
+    _cover_peek_behavior,
+    _avoid_behavior,
+    _evasion_impulse,
+    _dive_impulse,
+    _danger_cover_impulse,
+    _danger_crouch_impulse,
+    _proximity_melee_impulse,
+    _proximity_self_preserve_impulse,
+    _unreachable_enemy_self_preservation_impulse,
+    _unassailable_enemy_self_preservation_impulse,
+    _scary_target_self_preservation_impulse,
+    _emerge_behavior,
+    _shield_depleted_cover_impulse,
+    _________BEHAVIOR_GROUPING_RETREAT________,
+    _retreat_behavior,
+    _retreat_grenade_impulse,
+    _flee_behavior,
+    _cower_behavior,
+    _low_shield_retreat_impulse,
+    _scary_target_retreat_impulse,
+    _leader_dead_retreat_impulse,
+    _peer_dead_retreat_impulse,
+    _danger_retreat_impulse,
+    _proximity_retreat_impulse,
+    _charge_when_cornered_impulse,
+    _surprise_retreat_impulse,
+    _overheated_weapon_retreat_impulse,
+    _________BEHAVIOR_GROUPING_AMBUSH________,
+    _ambush_behavior,
+    _coordinated_ambush_behavior,
+    _proximity_ambush_impulse,
+    _vulnerable_enemy_ambush_impulse,
+    _nowhere_to_run_ambush_impulse,
+    _________BEHAVIOR_GROUPING_VEHICLE________,
+    _enter_vehicle_behavior,
+    _vehicle_enter_friendly_impulse,
+    _vehicle_enter_impulse,
+    _vehicle_entry_engage_impulse,
+    _vehicle_board_behavior,
+    _vehicle_fight_behavior,
+    _vehicle_fight_boost_component,
+    _vehicle_charge_behavior,
+    _vehicle_ram_behavior,
+    _vehicle_cover_behavior,
+    _damage_vehicle_cover_impulse,
+    _exposed_rear_cover_impulse,
+    _player_endagered_cover_impulse,
+    _vehicle_avoid_behavior,
+    _vehicle_pickup_behavior,
+    _vehicle_pickup_player_behavior,
+    _vehicle_exit_impulse,
+    _danger_vehicle_exit_impulse,
+    _vehicle_flip_impulse,
+    _vehicle_flip_behavior,
+    _vehicle_turtle_impulse,
+    _vehicle_engage_patrol_impulse,
+    _vehicle_engage_wander_impulse,
+    _________BEHAVIOR_GROUPING_POSTCOMBAT________,
+    _postcombat_behavior,
+    _postpostcombat_behavior,
+    _check_friend_behavior,
+    _shoot_corpse_behavior,
+    _postcombat_approach_behavior,
+    _________BEHAVIOR_GROUPING_ALERT________,
+    _alert_behavior,
+    _________BEHAVIOR_GROUPING_IDLE________,
+    _idle_behavior,
+    _wander_behavior,
+    _flight_wander_behavior,
+    _patrol_behavior,
+    _sleep_behavior,
+    _________BEHAVIOR_GROUPING_BUGGERS________,
+    _bugger_group_uncover_behavior,
+    _________BEHAVIOR_GROUPING_SWARMS________,
+    _swarm_root_behavior,
+    _swarm_attack_behavior,
+    _support_attack_behavior,
+    _infect_impulse,
+    _swarm_scatter_behavior,
+    _________BEHAVIOR_GROUPING_COMBATFORMS________,
+    _combatform_berserk_control_impulse,
+    _flood_eject_parasite_behavior,
+    _________BEHAVIOR_GROUPING_SENTINELS________,
+    _sentinel_enforcer_weapon_control_impulse,
+    _grapple_behavior,
+    _________BEHAVIOR_GROUPING_GUARDIANS________,
+    _surge_behavior,
+    _guardian_proximity_surge_impulse,
+    _guardian_danger_surge_impulse,
+    _guardian_isolation_surge_impulse,
+    _________BEHAVIOR_GROUPING_PUREFORMS________,
+    _pureform_group_morph_impulse,
+    _pureform_arrival_morph_impulse,
+    _pureform_default_form_impulse,
+    _pureform_search_morph_impulse,
+    _pureform_stealth_active_camo_control_impulse,
+    _pureform_stealth_damage_morph_impulse,
+    _pureform_stealth_stalk_behavior,
+    _stalk_thwarted_component,
+    _pureform_stealth_stalk_group_behavior,
+    _pureform_stealth_charge_recover_behavior,
+    _pureform_ranged_proximity_morph_impulse,
+    _pureform_tank_distance_damage_morph_impulse,
+    _pureform_tank_throttle_control_impulse,
+    _pureform_stealth_morph_behavior,
+    _pureform_tank_morph_behavior,
+    _pureform_ranged_morph_behavior,
+    _pureform_ranged_turtle_behavior,
+    _pureform_ranged_uncover_behavior,
+    _________BEHAVIOR_GROUPING_SCARAB________,
+    _scarab_root_behavior,
+    _scarab_cure_isolation_behavior,
+    _scarab_combat_behavior,
+    _scarab_fight_behavior,
+    _scarab_target_lock_impulse,
+    _scarab_search_behavior,
+    _scarab_search_pause_behavior,
+    _________BEHAVIOR_GROUPING_ATOMS________,
+    _go_to_behavior,
+    _________BEHAVIOR_GROUPING_ACTIVITIES___,
+    _activity_behavior,
+    _posture_behavior,
+    _activity_default_behavior,
+    _________BEHAVIOR_GROUPING_SPECIAL________,
+    _formation_behavior,
+    _scared_by_leader_behavior,
+    _stunned_behavior,
+    _cure_isolation_behavior,
+    _deploy_turret_behavior,
+    NUMBER_OF_BEHAVIORS
+};
+
+// values of actor_datum::attachment_status
+enum
+{
+    _vehicle_attachment_none = 0,
+    _vehicle_attachment_pending,
+    _vehicle_attachment_recent,
+    _vehicle_attachment_locked,
+    _vehicle_attachment_inaccessible
+};
+
+// values of actor_datum::aim_type
+enum
+{
+    _aim_type_none = 0,
+    _aim_type_idle,
+    _aim_type_default,
+    _aim_type_facing,
+    _aim_type_facing_fixed,
+    k_aim_type_count
+};
+
+// values of actor_datum::combat_status, command_script_datum::forced_combat_status, command_script_datum::abort_on_combat_status_level
+enum
+{
+    _actor_combat_status_asleep = 0,
+    _actor_combat_status_idle,
+    _actor_combat_status_alert,
+    _actor_combat_status_active,
+    _actor_combat_status_uninspected,
+    _actor_combat_status_definite,
+    _actor_combat_status_certain,
+    _actor_combat_status_visible,
+    _actor_combat_status_clear_los,
+    _actor_combat_status_dangerous,
+    NUMBER_OF_ACTOR_COMBAT_STATUS_LEVELS
 };
 
 // Actor state stored in the actor_data pool.

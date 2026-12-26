@@ -606,8 +606,8 @@ bool c_session_tracker::update_sort_by_desirability()
     s_matchmaking_search_party_properties search_party_properties;
     if (g_network_life_cycle_globals.initialized) {
         int mode = g_network_life_cycle_globals.manager.m_current_state;
-        if (mode != 9) {
-            if (mode == 10) {
+        if (mode != _life_cycle_state_matchmaking_find_match) {
+            if (mode == _life_cycle_state_matchmaking_find_and_assemble_match) {
                 have_search_properties = g_network_life_cycle_globals.life_cycle_state_handler_matchmaking_find_and_assemble_match
                     .get_search_party_properties(&search_party_properties);
             }
@@ -624,11 +624,11 @@ bool c_session_tracker::update_sort_by_desirability()
             get_session_status(i, &session_status);
             int type = (int)session_status.status;
             session->desirability_valid = false;
-            if (type == 2 || type == 3) {
+            if (type == _tracked_session_completed_probe_only_qos || type == _tracked_session_completed_full_qos) {
                 long connection_latency;
                 computed_desirability[0] = 0;
                 connection_latency = 0;
-                if (type == 3) {
+                if (type == _tracked_session_completed_full_qos) {
                     connection_latency = session->qos_result.ping_msec_median;
                 }
                 search_party_properties.connection_latency_ms = connection_latency;

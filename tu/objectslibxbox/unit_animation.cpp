@@ -164,7 +164,7 @@ static __forceinline void unit_animation_link_component_to_slider(const c_animat
     const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(object->m_mixing_board_definition_index);
     long offset = definition->m_component_data[component_type].offset;
     long size = g_mixing_board_component_sizes[component_type];
-    if (component_type == 0) {
+    if (component_type == _mixing_board_slider) {
         c_mixing_board_slider *slider = object->get_mixing_board_slider(component_index);
         slider->m_parent_slider_type = parent_slider_type;
         slider->m_parent_slider_index = (signed char)parent_slider_index;
@@ -321,9 +321,9 @@ void biped_reset_interpolators(long biped_index)
 void biped_setup_mixing_board(c_animation_manager *animation_manager)
 {
     unit_animation_setup_mixing_board(animation_manager);
-    unit_animation_link_component_to_slider(animation_manager, 2, 4, 5, _mixing_board_parent_slider_regular);
-    unit_animation_link_component_to_slider(animation_manager, 2, 6, 5, _mixing_board_parent_slider_regular);
-    unit_animation_link_component_to_slider(animation_manager, 3, 4, 7, _mixing_board_parent_slider_regular);
+    unit_animation_link_component_to_slider(animation_manager, _mixing_board_auxilary_channel, 4, 5, _mixing_board_parent_slider_regular);
+    unit_animation_link_component_to_slider(animation_manager, _mixing_board_auxilary_channel, 6, 5, _mixing_board_parent_slider_regular);
+    unit_animation_link_component_to_slider(animation_manager, _mixing_board_aiming_channel, 4, 7, _mixing_board_parent_slider_regular);
 }
 
 long unit_animation_get_desired_seat(long unit_index, bool, bool)
@@ -369,7 +369,7 @@ static __forceinline void unit_animation_stop_animations(long unit_index)
 static __forceinline c_channel_base *unit_animation_get_component(const c_animation_manager *animation, long type, long index)
 {
     const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(animation->m_mixing_board_definition_index);
-    long size = type == 3 ? g_mixing_board_component_sizes[3] : g_mixing_board_component_sizes[2];
+    long size = type == _mixing_board_aiming_channel ? g_mixing_board_component_sizes[3] : g_mixing_board_component_sizes[2];
     // The mixing board is allocated directly after the manager object.
     const char *mixing_board = (const char *)animation + sizeof(c_animation_manager);
     return (c_channel_base *)(mixing_board + definition->m_component_data[type].offset + index * size);
@@ -413,31 +413,31 @@ void unit_animation_locate_auxilary_animations(long unit_index)
                 case _string_id_global__airborne_open: case _string_id_global__airborne_closed:
                     yaw = _string_id_global__airborne_overlay; break;
         }
-        c_channel_base *yaw_channel = unit_animation_get_component(animation, 3, 0);
+        c_channel_base *yaw_channel = unit_animation_get_component(animation, _mixing_board_aiming_channel, 0);
         animation->setup_aiming_channel((c_aiming_channel *)yaw_channel, weapon_class, weapon_type, yaw, 0);
-        c_channel_base *pitch_channel = unit_animation_get_component(animation, 3, 1);
+        c_channel_base *pitch_channel = unit_animation_get_component(animation, _mixing_board_aiming_channel, 1);
         animation->setup_aiming_channel((c_aiming_channel *)pitch_channel, weapon_class, weapon_type, pitch, 0);
-        c_channel_base *turn_left = unit_animation_get_component(animation, 3, 2);
-        animation->setup_aiming_channel((c_aiming_channel *)turn_left, weapon_class, weapon_type, 87, 0);
-        c_channel_base *turn_right = unit_animation_get_component(animation, 3, 3);
-        animation->setup_aiming_channel((c_aiming_channel *)turn_right, weapon_class, weapon_type, 88, 0);
+        c_channel_base *turn_left = unit_animation_get_component(animation, _mixing_board_aiming_channel, 2);
+        animation->setup_aiming_channel((c_aiming_channel *)turn_left, weapon_class, weapon_type, _string_id_global__look, 0);
+        c_channel_base *turn_right = unit_animation_get_component(animation, _mixing_board_aiming_channel, 3);
+        animation->setup_aiming_channel((c_aiming_channel *)turn_right, weapon_class, weapon_type, _string_id_global__look_weapon_down, 0);
         if (unit_animation_channel_valid(turn_left) || unit_animation_channel_valid(turn_right) ||
-            animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, 87) ||
-                animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, 88))
+            animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, _string_id_global__look) ||
+                animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, _string_id_global__look_weapon_down))
             unit_animation->flags.set(_unit_animation_has_euler_looking_screen_bit, true);
         if (unit_animation_channel_valid(yaw_channel) || unit_animation_channel_valid(pitch_channel) ||
-            animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, 41) ||
-                animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, 43))
+            animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, _string_id_global__aim_still_up) ||
+                animation_manager_find_impulse_or_state_animation(animation, weapon_class, weapon_type, _string_id_global__aim_still_down))
             unit_animation->flags.set(_unit_animation_has_euler_aiming_screen_bit, true);
         bool auxiliary_valid = false;
-        c_channel_base *channel = unit_animation_get_component(animation, 2, 0);
-        animation->setup_auxilary_channel((c_auxilary_channel *)channel, 226, 226, 81, FLAG(_animation_playback_force_subframe_interpolation) | FLAG(_animation_playback_acceleration_screen_bit));
+        c_channel_base *channel = unit_animation_get_component(animation, _mixing_board_auxilary_channel, 0);
+        animation->setup_auxilary_channel((c_auxilary_channel *)channel, _string_id_global__current, _string_id_global__current, _string_id_global__acc_front_back, FLAG(_animation_playback_force_subframe_interpolation) | FLAG(_animation_playback_acceleration_screen_bit));
         if (unit_animation_channel_valid(channel)) auxiliary_valid = true;
-        channel = unit_animation_get_component(animation, 2, 1);
-        animation->setup_auxilary_channel((c_auxilary_channel *)channel, 226, 226, 82, FLAG(_animation_playback_force_subframe_interpolation) | FLAG(_animation_playback_acceleration_screen_bit));
+        channel = unit_animation_get_component(animation, _mixing_board_auxilary_channel, 1);
+        animation->setup_auxilary_channel((c_auxilary_channel *)channel, _string_id_global__current, _string_id_global__current, _string_id_global__acc_left_right, FLAG(_animation_playback_force_subframe_interpolation) | FLAG(_animation_playback_acceleration_screen_bit));
         if (unit_animation_channel_valid(channel)) auxiliary_valid = true;
-        channel = unit_animation_get_component(animation, 2, 2);
-        animation->setup_auxilary_channel((c_auxilary_channel *)channel, 226, 226, 83, FLAG(_animation_playback_force_subframe_interpolation) | FLAG(_animation_playback_acceleration_screen_bit));
+        channel = unit_animation_get_component(animation, _mixing_board_auxilary_channel, 2);
+        animation->setup_auxilary_channel((c_auxilary_channel *)channel, _string_id_global__current, _string_id_global__current, _string_id_global__acc_up_down, FLAG(_animation_playback_force_subframe_interpolation) | FLAG(_animation_playback_acceleration_screen_bit));
         if (unit_animation_channel_valid(channel)) auxiliary_valid = true;
         unit_animation->flags.set(_unit_animation_showing_acceleration_bit, auxiliary_valid);
         unit_animation_locate_constant_overlay(unit_index);
@@ -450,7 +450,7 @@ void unit_animation_locate_constant_overlay(long unit_index)
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
     s_unit_animation *unit_animation = (s_unit_animation *)object_header_block_get(object_get(unit_index), &unit->unit.animation_storage);
     const c_animation_channel *channel = animation->get_mixing_board_animation_channel(2);
-    if (animation->setup_animation_channel_by_parallel_impulse((c_animation_channel *)channel, 226, 226, 491, k_animation_looping_playback_default_flags))
+    if (animation->setup_animation_channel_by_parallel_impulse((c_animation_channel *)channel, _string_id_global__current, _string_id_global__current, _string_id_global__constant_overlay, k_animation_looping_playback_default_flags))
         unit_animation->flags.set(_unit_animation_playing_soft_ping, false);
 }
 
@@ -495,8 +495,8 @@ extern "C" void giant_locate_auxilary_animations(long giant_index)
     {
         long weapon_class = animation->m_goal_settings.weapon_class;
         long weapon_type = animation->m_goal_settings.weapon_type;
-        animation->setup_aiming_channel((c_aiming_channel *)unit_animation_get_component(animation, 3, 0), weapon_class, weapon_type, 41, 0);
-        animation->setup_aiming_channel((c_aiming_channel *)unit_animation_get_component(animation, 3, 1), weapon_class, weapon_type, 43, 0);
+        animation->setup_aiming_channel((c_aiming_channel *)unit_animation_get_component(animation, _mixing_board_aiming_channel, 0), weapon_class, weapon_type, _string_id_global__aim_still_up, 0);
+        animation->setup_aiming_channel((c_aiming_channel *)unit_animation_get_component(animation, _mixing_board_aiming_channel, 1), weapon_class, weapon_type, _string_id_global__aim_still_down, 0);
     }
 }
 
@@ -556,7 +556,7 @@ bool unit_animation_build_root_matrix_by_seat_and_state(long unit_index, long se
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
     bool result = false;
-    c_animation_id animation_id = animation->find_goal_animation_id(seat_name, use_default_weapon_class ? 1 : 226, 1, state_name, search_flags);
+    c_animation_id animation_id = animation->find_goal_animation_id(seat_name, use_default_weapon_class ? _string_id_global__default : _string_id_global__current, _string_id_global__default, state_name, search_flags);
     if (animation_id.valid())
     {
         const unit_definition *definition =
@@ -575,10 +575,10 @@ bool unit_animation_test_weapon(long unit_index, long seat_name, long weapon_cla
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
-    bool result = animation->find_goal_animation_id(seat_name, weapon_class_name, weapon_type_name, 12, FLAG(_allow_default_state)).valid();
-    if (!result && allow_combat_override && seat_name != 138)
+    bool result = animation->find_goal_animation_id(seat_name, weapon_class_name, weapon_type_name, _string_id_global__idle, FLAG(_allow_default_state)).valid();
+    if (!result && allow_combat_override && seat_name != _string_id_global__combat)
     {
-        result = animation->find_goal_animation_id(138, weapon_class_name, weapon_type_name, 12, FLAG(_allow_default_state)).valid();
+        result = animation->find_goal_animation_id(_string_id_global__combat, weapon_class_name, weapon_type_name, _string_id_global__idle, FLAG(_allow_default_state)).valid();
     }
     return result;
 }
@@ -656,21 +656,21 @@ bool unit_animation_set_weapon(long unit_index, long weapon_class_name, long wea
     bool restore = !primary_weapon && weapon_type_name == 1;
     long desired_type = weapon_type_name;
     if (holster) {
-        weapon_class_name = 486;
-        desired_type = 226;
+        weapon_class_name = _string_id_global__dual;
+        desired_type = _string_id_global__current;
     } else if (restore) {
         weapon_class_name = unit_animation->cached_primary_weapon_class;
-        desired_type = 226;
+        desired_type = _string_id_global__current;
     }
     unsigned long playback_flags = (FLAG(_animation_playback_autoplay_bit) | FLAG(_animation_playback_allow_random_start) | FLAG(_animation_playback_allow_random_speed) |
         FLAG(_animation_playback_allow_random_variation));
     const c_animation_channel *base = &animation->m_state_channel;
     if (unit_animation_base_valid(base))
         playback_flags = base->m_playback_flags.get_unsafe();
-    bool result = animation->set_goal(226, weapon_class_name, desired_type, 226, 38, playback_flags);
+    bool result = animation->set_goal(_string_id_global__current, weapon_class_name, desired_type, _string_id_global__current, 38, playback_flags);
     if (result) {
-        bool class_changed = previous_class != weapon_class_name && weapon_class_name != 226;
-        bool type_changed = previous_type != desired_type && desired_type != 226;
+        bool class_changed = previous_class != weapon_class_name && weapon_class_name != _string_id_global__current;
+        bool type_changed = previous_type != desired_type && desired_type != _string_id_global__current;
         if (class_changed || type_changed) {
             long state = animation->get_state_name();
             float zero = k_real_zero_storage;
@@ -678,12 +678,12 @@ bool unit_animation_set_weapon(long unit_index, long weapon_class_name, long wea
             c_animation_channel *first_channel = animation->get_mixing_board_animation_channel(0);
             c_animation_channel *weapon_channel = animation->get_mixing_board_animation_channel(1);
             c_animation_channel *second_channel = animation->get_mixing_board_animation_channel(2);
-            if (!unit_animation_update_channel(animation, first_channel, 226, 226)) {
+            if (!unit_animation_update_channel(animation, first_channel, _string_id_global__current, _string_id_global__current)) {
                 c_motor_task *task = unit_animation_motor_task_get(unit_index, 2);
                 if (task != 0 && task->valid())
                     motor_system_interrupted(unit_index, task, true);
             }
-            if (!unit_animation_update_channel(animation, second_channel, 226, 226)) {
+            if (!unit_animation_update_channel(animation, second_channel, _string_id_global__current, _string_id_global__current)) {
                 c_motor_task *task = unit_animation_motor_task_get(unit_index, 1);
                 if (task != 0 && task->valid())
                     motor_system_interrupted(unit_index, task, true);
@@ -694,7 +694,7 @@ bool unit_animation_set_weapon(long unit_index, long weapon_class_name, long wea
                 unit_animation->cached_primary_weapon_class = previous_class;
                 unit_animation->cached_secondary_weapon_name = weapon_type_name;
                 weapon_channel->reset();
-                result = unit_animation_update_channel(animation, weapon_channel, 486, unit_animation->cached_secondary_weapon_name);
+                result = unit_animation_update_channel(animation, weapon_channel, _string_id_global__dual, unit_animation->cached_secondary_weapon_name);
                 if (!result) {
                     c_motor_task *task = unit_animation_motor_task_get(unit_index, 3);
                     if (task != 0 && task->valid())
@@ -771,7 +771,7 @@ void unit_animation_apply_eye_tracking(long unit_index, const c_static_flags<255
             } while (user < 4);
         }
         object_marker marker;
-        if (focus_point != 0 && internal_object_get_markers_by_string_id(unit_index, 157, &marker, 1, false) > 0)
+        if (focus_point != 0 && internal_object_get_markers_by_string_id(unit_index, _string_id_global__head, &marker, 1, false) > 0)
         {
             signed char marker_a = (signed char)unit->unit.left_eye_node;
             if (marker_a >= 0 && marker_a < total_matrices)
@@ -790,17 +790,17 @@ float unit_animation_compute_interpolation_time(
 {
     float interpolation_time = k_standard_interpolation_time;
 
-    if (new_state == 33 || new_state == 32 || new_state == 712)
+    if (new_state == _string_id_global__land_hard || new_state == _string_id_global__land_soft || new_state == _string_id_global__leap_land)
         interpolation_time = 0.13333334f;
 
     if (changed_seat || changed_weapon)
         interpolation_time = k_standard_interpolation_time;
 
-    if (old_state == 12 && (new_state == 21 || new_state == 22 || new_state == 23 || new_state == 24))
+    if (old_state == _string_id_global__idle && (new_state == _string_id_global__move_front || new_state == _string_id_global__move_back || new_state == _string_id_global__move_left || new_state == _string_id_global__move_right))
         interpolation_time = k_standard_interpolation_time;
 
-    if ((old_state == 21 || old_state == 22 || old_state == 23 || old_state == 24) &&
-        (new_state == 21 || new_state == 22 || new_state == 23 || new_state == 24 || new_state == 12))
+    if ((old_state == _string_id_global__move_front || old_state == _string_id_global__move_back || old_state == _string_id_global__move_left || old_state == _string_id_global__move_right) &&
+        (new_state == _string_id_global__move_front || new_state == _string_id_global__move_back || new_state == _string_id_global__move_left || new_state == _string_id_global__move_right || new_state == _string_id_global__idle))
         interpolation_time = k_standard_interpolation_time;
 
     interpolation_time = MAX(interpolation_time, minimum_interpolation_time);
@@ -860,9 +860,9 @@ bool unit_animation_allows_gunner_control(long unit_index)
         long state = animation->get_state_name();
         if (!animation->state_channel_finished())
         {
-            if (state == 96 && unit_animation_get_key_frame_status(unit_index, true) != _unit_animation_key_frame_status_future)
+            if (state == _string_id_global__opening && unit_animation_get_key_frame_status(unit_index, true) != _unit_animation_key_frame_status_future)
                 result = false;
-            if (state == 97 && unit_animation_get_key_frame_status(unit_index, true) != _unit_animation_key_frame_status_past)
+            if (state == _string_id_global__closing && unit_animation_get_key_frame_status(unit_index, true) != _unit_animation_key_frame_status_past)
                 result = false;
         }
     }
@@ -872,13 +872,13 @@ bool unit_animation_allows_gunner_control(long unit_index)
 // 0x362b50
 void unit_animation_setup_mixing_board(c_animation_manager *animation_manager)
 {
-    unit_animation_link_component_to_slider(animation_manager, 1, 2, 2, _mixing_board_parent_slider_regular);
-    unit_animation_link_component_to_slider(animation_manager, 3, 0, 3, _mixing_board_parent_slider_invert);
-    unit_animation_link_component_to_slider(animation_manager, 3, 1, 3, _mixing_board_parent_slider_regular);
-    unit_animation_link_component_to_slider(animation_manager, 0, 3, 0, _mixing_board_parent_slider_regular);
-    unit_animation_link_component_to_slider(animation_manager, 3, 2, 4, _mixing_board_parent_slider_invert);
-    unit_animation_link_component_to_slider(animation_manager, 3, 3, 4, _mixing_board_parent_slider_regular);
-    unit_animation_link_component_to_slider(animation_manager, 0, 4, 1, _mixing_board_parent_slider_regular);
+    unit_animation_link_component_to_slider(animation_manager, _mixing_board_animation_channel, 2, 2, _mixing_board_parent_slider_regular);
+    unit_animation_link_component_to_slider(animation_manager, _mixing_board_aiming_channel, 0, 3, _mixing_board_parent_slider_invert);
+    unit_animation_link_component_to_slider(animation_manager, _mixing_board_aiming_channel, 1, 3, _mixing_board_parent_slider_regular);
+    unit_animation_link_component_to_slider(animation_manager, _mixing_board_slider, 3, 0, _mixing_board_parent_slider_regular);
+    unit_animation_link_component_to_slider(animation_manager, _mixing_board_aiming_channel, 2, 4, _mixing_board_parent_slider_invert);
+    unit_animation_link_component_to_slider(animation_manager, _mixing_board_aiming_channel, 3, 4, _mixing_board_parent_slider_regular);
+    unit_animation_link_component_to_slider(animation_manager, _mixing_board_slider, 4, 1, _mixing_board_parent_slider_regular);
 }
 
 // @rdata 0x820338ac
@@ -942,11 +942,11 @@ static __forceinline long unit_animation_update_magazine_state(long weapon_index
     const weapon_datum *weapon = (const weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
     const weapon_definition *definition =
         (const weapon_definition *)tag_get(0, weapon->definition_index);
-    long result = 0;
+    long result = _magazine_idle;
     for (long index = 0; index < definition->magazines.s_tag_block::count; ++index)
     {
         result = weapon->magazines[(short)index].state;
-        if (result != 0)
+        if (result != _magazine_idle)
             break;
     }
     return result;
@@ -984,7 +984,7 @@ void unit_animation_update_mixing_board(long unit_index)
         manager_state->m_goal_settings.state != _string_id_global__user_animation) {
         if (state->flags.test(_unit_animation_showing_acceleration_bit)) {
             for (long i = 0; i < 3; ++i) {
-                c_channel_base *channel = unit_animation_update_get_component(manager, 2, i);
+                c_channel_base *channel = unit_animation_update_get_component(manager, _mixing_board_auxilary_channel, i);
                 if (unit_animation_update_channel_valid(channel)) {
                     float ratio = object->unit.seat_acceleration.n[i];
                     ratio *= 0.5f;
@@ -1007,8 +1007,8 @@ void unit_animation_update_mixing_board(long unit_index)
             matrix4x3_from_orientation(&matrix, &orientation);
             matrix.position = *global_origin3d;
             bool suppress = false, transition = false;
-            c_channel_base *aim0 = unit_animation_update_get_component(manager, 3, 0);
-            c_channel_base *aim1 = unit_animation_update_get_component(manager, 3, 1);
+            c_channel_base *aim0 = unit_animation_update_get_component(manager, _mixing_board_aiming_channel, 0);
+            c_channel_base *aim1 = unit_animation_update_get_component(manager, _mixing_board_aiming_channel, 1);
 
             if (unit_animation_update_channel_valid(aim0) || unit_animation_update_channel_valid(aim1)) {
                 real_vector3d input = object->unit.aiming_vector;
@@ -1042,12 +1042,12 @@ void unit_animation_update_mixing_board(long unit_index)
                         {
                             switch (unit_animation_update_magazine_state(weapon_index))
                             {
-                            case 1:
+                            case _magazine_reloading_single:
                                 if (primary->get_playback_time_remaining() > k_standard_interpolation_time)
                                 { suppress = false; transition = true; }
                                 break;
-                            case 2:
-                            case 3:
+                            case _magazine_reloading_continuous_starting:
+                            case _magazine_reloading_continuous_underway:
                                 suppress = false;
                                 transition = true;
                                 break;
@@ -1079,8 +1079,8 @@ void unit_animation_update_mixing_board(long unit_index)
             else
                 aim_slider->move_to_target(_slider_target_off, _movement_pattern_full_ease_in_and_out, 0.13333334f);
             suppress = false;
-            c_channel_base *look0 = unit_animation_update_get_component(manager, 3, 2);
-            c_channel_base *look1 = unit_animation_update_get_component(manager, 3, 3);
+            c_channel_base *look0 = unit_animation_update_get_component(manager, _mixing_board_aiming_channel, 2);
+            c_channel_base *look1 = unit_animation_update_get_component(manager, _mixing_board_aiming_channel, 3);
 
             if (unit_animation_update_channel_valid(look0)) {
                 float k = object->unit.looking_vector.k;
@@ -1094,7 +1094,7 @@ void unit_animation_update_mixing_board(long unit_index)
                 float j = object->unit.looking_vector.j;
                 unit_animation_rotate_components(&matrix, i, j, k, &local);
                 euler_angles2d_from_vector3d(&look_angles, &local);
-                if ((object->object.object_type == 0 && unit_animation_update_channel_valid(aim0)) || unit_animation_update_channel_valid(aim1)) {
+                if ((object->object.object_type == _object_type_biped && unit_animation_update_channel_valid(aim0)) || unit_animation_update_channel_valid(aim1)) {
                     look_angles.yaw = PIN(look_angles.yaw, state->aim_bounds[0]-margin, state->aim_bounds[1]+margin);
                     look_angles.pitch = PIN(look_angles.pitch, state->aim_bounds[2]-margin, state->aim_bounds[3]+margin);
                 }

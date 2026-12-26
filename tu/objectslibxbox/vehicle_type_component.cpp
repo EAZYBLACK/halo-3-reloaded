@@ -1,5 +1,6 @@
 // objectslibxbox/vehicle_type_component.obj: from the records 0xdc348 0xdc5b8 0xdc638 0xf0bd0 0xf12a0 0x195998 0x195c50 0x3535b8 0x3538e0 0x353ac8 0x371320 0xf1b88
 // @flags /TP /O2
+#include "tag_files/string_ids.h"
 #include "objects/object_types.h"
 #include "models/render_model_definitions.h"
 #include "objects/object_header.h"
@@ -446,9 +447,9 @@ void c_vehicle_type_alien_scout::update_control(long vehicle_index)
     vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     c_animation_manager *animation = (c_animation_manager *)((char *)object + object->object.animation.offset);
     float factor = 1.0f;
-    if (animation->m_goal_settings.state == 96)
+    if (animation->m_goal_settings.state == _string_id_global__opening)
         factor = 1.0f - animation_channel_get_playback_ratio((c_animation_channel *)animation);
-    else if (animation->m_goal_settings.state == 97)
+    else if (animation->m_goal_settings.state == _string_id_global__closing)
         factor = animation_channel_get_playback_ratio((c_animation_channel *)animation);
     this->m_turn_animation_position *= factor;
 }
@@ -535,7 +536,7 @@ void c_vehicle_type_component::reset(long vehicle_index)
         c_vehicle_type_human_tank *w = get_type_human_tank();
         memset(&w->m_engine, 0, sizeof(w->m_engine));
         w->m_engine.gear = -1;
-        w->m_engine.desired_gear = -2;
+        w->m_engine.desired_gear = _vehicle_gear_none;
         w->m_ground_speed_animation_id.clear();
         w->m_stop_counter.m_stop_ticks = 254;
         return;
@@ -545,7 +546,7 @@ void c_vehicle_type_component::reset(long vehicle_index)
         c_vehicle_type_human_jeep *w = get_type_human_jeep();
         memset(&w->engine, 0, sizeof(w->engine));
         w->engine.gear = -1;
-        w->engine.desired_gear = -2;
+        w->engine.desired_gear = _vehicle_gear_none;
         w->ground_speed_animation_id.clear();
         w->ground_rear_animation_id.clear();
         w->turn_animation_id.clear();
@@ -576,7 +577,7 @@ void c_vehicle_type_component::reset(long vehicle_index)
         float zero = vehicle_type_component_reset_zero();
         get_type_alien_fighter()->m_speed_anti_gravity_fraction = zero;
         get_type_alien_fighter()->m_turn_animation_id.clear();
-        get_type_alien_fighter()->m_trick_type = 0;
+        get_type_alien_fighter()->m_trick_type = _vehicle_trick_type_none;
         get_type_alien_fighter()->m_trick_tick = 255;
         return;
     }
@@ -633,7 +634,7 @@ void c_vehicle_type_component::reset(long vehicle_index)
         c_vehicle_type_chopper *w = get_type_chopper();
         memset(&w->engine, 0, sizeof(w->engine));
         w->engine.gear = -1;
-        w->engine.desired_gear = -2;
+        w->engine.desired_gear = _vehicle_gear_none;
         w->ground_speed_animation_id.clear();
         w->turn_animation_id.clear();
         w->m_stop_counter.m_stop_ticks = 254;

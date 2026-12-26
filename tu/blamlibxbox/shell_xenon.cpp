@@ -218,7 +218,7 @@ int main(void)
     {
         main_halt_and_catch_fire();
     }
-    physical_memory_stage_pop(1);
+    physical_memory_stage_pop(_memory_stage_game_initialize);
     memset(&physical_memory_globals, 0, sizeof(physical_memory_globals));
 #if !defined(_XBOX) || defined(__clang__)
     XPhysicalFree(physical_memory_map_physical_address(0x05470000));

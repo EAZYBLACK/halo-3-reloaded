@@ -980,13 +980,13 @@ bool collision_features_test_vector(struct collision_feature_list const *feature
     short best_type = -1;
     short best_index = -1;
     real_plane3d best_plane;
-    for (short type = 0; type < 3; type++) {
+    for (short type = 0; type < NUMBER_OF_COLLISION_FEATURE_TYPES; type++) {
         for (short index = 0; index < features->count[type]; index++) {
             float t;
             real_plane3d plane;
-            if ((type == 0 && collision_sphere_test_vector(&features->spheres[index], point, vector, &t, &plane)) ||
-                (type == 1 && collision_cylinder_test_vector(&features->cylinders[index], point, vector, &t, &plane)) ||
-                (type == 2 && collision_prism_test_vector(&features->prisms[index], point, vector, &t, &plane))) {
+            if ((type == _collision_feature_sphere && collision_sphere_test_vector(&features->spheres[index], point, vector, &t, &plane)) ||
+                (type == _collision_feature_cylinder && collision_cylinder_test_vector(&features->cylinders[index], point, vector, &t, &plane)) ||
+                (type == _collision_feature_prism && collision_prism_test_vector(&features->prisms[index], point, vector, &t, &plane))) {
                 if (best_t > t && dot_product3d(vector, &plane.normal) < threshold) {
                     best_t = t;
                     best_type = type;
@@ -1001,13 +1001,13 @@ bool collision_features_test_vector(struct collision_feature_list const *feature
         point_from_line3d(point, vector, best_t, &collision->point);
         collision->plane = best_plane;
         switch (best_type) {
-        case 0:
+        case _collision_feature_sphere:
             collision_features_plane_set_user(collision, &features->spheres[best_index]);
             break;
-        case 1:
+        case _collision_feature_cylinder:
             collision_features_plane_set_user(collision, &features->cylinders[best_index]);
             break;
-        case 2:
+        case _collision_feature_prism:
             collision_features_plane_set_user(collision, &features->prisms[best_index]);
             break;
         }

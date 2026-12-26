@@ -366,7 +366,7 @@ void c_screenshots_viewer_screen_widget::update(unsigned long current_millisecon
             c_screenshots_handler *list = m_screenshots_handler;
             long current = list->m_loaded_screenshot_valid ? list->m_loaded_screenshot_index : -1;
             if (current == selected) {
-                if (screenshots_handler_build_image(list, bitmap, true, 1)) {
+                if (screenshots_handler_build_image(list, bitmap, true, _custom_bitmap_desired_aspect_ratio_16x9)) {
                     m_current_screenshot_index = m_desired_screenshot_index;
                 } else {
                     e_controller_index controller = get_any_responding_controller();

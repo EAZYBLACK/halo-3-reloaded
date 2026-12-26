@@ -80,6 +80,7 @@
 #include "tag_files/tag_groups.h"
 #include "objects/damage_reporting_types.h"
 #include "objects/object_header_access.h"
+#include "game/game_simulation_types.h"
 // @address 0xa5078 ?user_interface_get_interactive_session@@YA_NPAPAVc_network_session@@@Z
 // @address 0xa9e58 ?object_get_origin@@YAPATreal_point3d@@JPAT1@@Z
 // @address 0x907a0 ?game_is_playback@@YA_NXZ
@@ -289,12 +290,6 @@ s_integer_statistic_definition g_game_results_achievement_statistic_definitions[
 
 
 struct s_game_results_incremental;
-enum e_game_results_event_type
-{
-    _game_results_event_type_none = 0,
-    _game_results_event_type_kill = 1,
-    _game_results_event_type_carry = 2
-};
 
 namespace {
 static __forceinline void players_get_machines(unsigned long *machine_valid_mask, s_machine_identifier *machine_identifiers)
@@ -472,7 +467,7 @@ __forceinline long game_results_statistic_get_direct(long player_absolute_index,
     {
         value = game_results->statistics.player[player_absolute_index].statistics[statistic].value;
     }
-    if (team_index >= 0 && team_index < 16)
+    if (team_index >= 0 && team_index < k_maximum_teams)
     {
         value = game_results->statistics.team[team_index].statistics[statistic].value;
     }
@@ -565,7 +560,7 @@ void game_results_notify_active_teams_changed()
 {
     if (game_results_get_game_recording() && !game_results_get_game_finalized()) {
         c_game_results *game_results = &g_current_game_results;
-        for (e_game_team team = _campaign_team_default; team < 16; team = (e_game_team)(team + 1)) {
+        for (e_game_team team = _campaign_team_default; team < k_maximum_teams; team = (e_game_team)(team + 1)) {
             s_game_results_team_data *team_data = &game_results->teams.team[team];
             bool team_active = game_engine_is_team_ever_active(team);
             if (team_active && !team_data->exists)
@@ -584,7 +579,7 @@ void game_results_statistic_increment(long player_absolute_index, e_game_team te
             int value = stat->value + amount;
             stat->value = MIN(MAX(value, minimum), maximum);
         }
-        if (team_index >= 0 && team_index < 16U && g_current_game_results.teams.team[team_index].exists) {
+        if (team_index >= 0 && (unsigned long)team_index < k_maximum_teams && g_current_game_results.teams.team[team_index].exists) {
             s_integer_statistic *stat = &g_current_game_results.statistics.team[team_index].statistics[statistic];
             int value = stat->value + amount;
             stat->value = MIN(MAX(value, minimum), maximum);
@@ -601,7 +596,7 @@ void game_results_statistic_set(long player_absolute_index, e_game_team team_ind
       unsigned short *entry = &g_current_game_results.statistics.player[player_absolute_index].values[statistic];
       *entry = (*entry & 1) | (MIN(MAX(value, minimum), maximum) << 1);
     }
-    if (team_index >= 0 && team_index < 16U && g_current_game_results.teams.team[team_index].exists) {
+    if (team_index >= 0 && (unsigned long)team_index < k_maximum_teams && g_current_game_results.teams.team[team_index].exists) {
       unsigned short *entry = &g_current_game_results.statistics.team[team_index].values[statistic];
       *entry = (*entry & 1) | (MIN(MAX(value, minimum), maximum) << 1);
     }
@@ -622,7 +617,7 @@ void game_results_set_final_player_score_and_standing(long player_absolute_index
 // @address 0x255a50 ?game_results_set_final_team_score_and_standing@@YAXW4e_game_team@@JJ@Z
 void game_results_set_final_team_score_and_standing(e_game_team team_index, long score, long standing)
 {
-    if (game_results_get_game_recording() && !game_results_get_game_finalized() && team_index >= 0 && team_index < 16U &&
+    if (game_results_get_game_recording() && !game_results_get_game_finalized() && team_index >= 0 && (unsigned long)team_index < k_maximum_teams &&
         g_current_game_results.teams.team[team_index].exists)
     {
         long value;
@@ -1145,7 +1140,7 @@ void game_results_update_network_statistics(void)
 
     if (user_interface_get_interactive_session(&session))
     {
-        bool in_game = (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+        bool in_game = (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
         if (in_game)
         {
             g_game_results_network_statistics.squad = session->m_session_type == _network_session_type_squad;
@@ -1192,7 +1187,7 @@ extern "C" void game_grant_achievement_to_player(short player_index, e_achieveme
     if (game_is_playback())
         return;
     bool skip = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         skip = true;
     if (skip)
         return;
@@ -1205,10 +1200,10 @@ extern "C" void game_grant_achievement_to_player(short player_index, e_achieveme
         return;
     if (player_is_on_local_machine(player))
         game_grant_achievement_to_local_player((e_controller_index)players->machine_controller_index, achievement, true);
-    if (tls_game_globals()->options.game_mode != 2)
+    if (tls_game_globals()->options.game_mode != _game_mode_multiplayer)
         return;
     bool skip_simulation = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         skip_simulation = true;
     if (skip_simulation)
         return;
@@ -1474,7 +1469,7 @@ static __forceinline unsigned short *game_results_ustrncpy(unsigned short *dest,
 static __forceinline bool game_results_options_simulation_is_client()
 {
     bool result = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -1483,7 +1478,7 @@ static __forceinline bool game_results_options_recording_blocked()
 {
     bool valid = tls_game_globals() > static_cast<game_globals_storage *>(0)
         && (tls_game_globals()->initializing || tls_game_globals()->map_active);
-    return valid && tls_game_globals()->options.game_playback != 0;
+    return valid && tls_game_globals()->options.game_playback != _game_playback_none;
 }
 
 // @address 0x254eb8 ?game_results_initialize_for_new_map@@YAXXZ
@@ -1900,14 +1895,14 @@ static __forceinline long game_results_map_pack_type_get(long map_id)
         if (g_network_configuration.map_list[map_index].map_id == map_id)
             return g_network_configuration.map_list[map_index].dlc_pack;
     }
-    return 0;
+    return _dlc_pack_none;
 }
 
 // TU2 (12070), guessed name (levels.obj in the image; only the TU2 achievement checks call it).
 // @address 0x1f5a58 levels_map_is_mythic_dlc
 bool levels_map_is_mythic_dlc(long map_id)
 {
-    return game_results_map_pack_type_get(map_id) == 3;
+    return game_results_map_pack_type_get(map_id) == _dlc_pack_mythic;
 }
 
 static __forceinline player_datum *game_results_player_try_and_get(long player_absolute_index)
@@ -1933,7 +1928,7 @@ static void game_results_update_legendary_achievements(long absolute_player_inde
     c_game_results *results = &g_current_game_results;
     if (results->hopper_identifier == 0xffff)
         return;
-    if (game_results_map_pack_type_get(results->map_id) != 2 &&
+    if (game_results_map_pack_type_get(results->map_id) != _dlc_pack_legendary &&
         (!levels_map_is_mythic_dlc(results->map_id) || !levels_legendary_dlc_maps_available()))
         return;
 
@@ -1949,7 +1944,7 @@ static void game_results_update_legendary_achievements(long absolute_player_inde
         game_grant_achievement_to_local_player(controller_index, _achievement_dlc_defend_this, true);
     if (game_results_medal_count(statistics, 52) >= 2)
         game_grant_achievement_to_local_player(controller_index, _achievement_dlc_flag_dropped, true);
-    if (game_results_damage_kills(statistics, 48) + game_results_damage_kills(statistics, 47) >= 5)
+    if (game_results_damage_kills(statistics, _damage_reporting_type_warthog_gunner_gauss) + game_results_damage_kills(statistics, _damage_reporting_type_warthog_gunner) >= 5)
         game_grant_achievement_to_local_player(controller_index, _achievement_dlc_road_rage, true);
     if (game_results_medal_count(statistics, 21) >= 1)
         game_grant_achievement_to_local_player(controller_index, _achievement_dlc_look_both_ways, true);
@@ -1970,7 +1965,7 @@ static bool game_results_player_holding_achievement_oddball(long player_absolute
         if (weapon_index == -1)
             continue;
         object_datum *weapon = (object_datum *)object_get(weapon_index);
-        if (TAG_GET('weap', weapon_definition, weapon->definition_index)->multiplayer_weapon_type == 2 &&
+        if (TAG_GET('weap', weapon_definition, weapon->definition_index)->multiplayer_weapon_type == _weapon_multiplayer_type_oddball_ball &&
             (*(const unsigned short *)((const char *)weapon + weapon->multiplayer_data_offset) & FLAG(_only_visible_in_editor_bit)))
             return true;
     }
@@ -1993,7 +1988,7 @@ static void game_results_update_mythic_achievements(long absolute_player_index)
         switch (results->map_id)
         {
         case 490: // Assembly
-            if (game_results_damage_kills(statistics, 26) >= 5)
+            if (game_results_damage_kills(statistics, _damage_reporting_type_gravity_hammer) >= 5)
                 game_grant_achievement_to_local_player(controller_index, _achievement_dlc_hammer_time, true);
             break;
         case 740: // Citadel
@@ -2167,7 +2162,7 @@ void game_results_update()
         }
     }
     // TU2: local players earn the map pack achievements from the running game's results.
-    if (game_in_progress_inline() && tls_game_globals()->options.game_mode == 2 &&
+    if (game_in_progress_inline() && tls_game_globals()->options.game_mode == _game_mode_multiplayer &&
         (g_game_results_globals.updating || g_game_results_globals.recording))
         game_results_update_dlc_achievements();
 }

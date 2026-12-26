@@ -158,6 +158,7 @@ struct s_data_array;
 #include "effects/effect_deterministic_types.h"
 #include "physics/havok_memory_level_types.h"
 #include "game/game_state_procs_types.h"
+#include "game/game_simulation_types.h"
 
 __declspec(thread) long *g_havok_game_state;
 
@@ -1234,26 +1235,26 @@ extern "C" long havok_cull_objects_filter_rigid_body(long havok_reclaim_memory_l
             !simulation_query_object_is_predicted(object_index)) {
             s_object_header *header = object_header_get(object_index);
             bool recycling = _rotl(header->datum->recycling_flags, 32 - _object_recycling_candidate) & 1;
-            unsigned char multiplayer_object = game_globals->options.game_mode == 2 &&
+            unsigned char multiplayer_object = game_globals->options.game_mode == _game_mode_multiplayer &&
                 object_header_get(object_index)->datum->multiplayer_data_offset != -1;
             if (clean_active_halo_object || (header->flags & FLAG(_object_header_active_bit)) != 0) {
                 if (!recycling) {
                     if (multiplayer_object) {
-                        if (havok_reclaim_memory_level >= 5)
+                        if (havok_reclaim_memory_level >= _havok_reclaim_memory_level_multiplayer_objects)
                             result = object_index;
                     } else {
                         long type_mask = 1 << header->object_type;
                         if ((type_mask & _object_mask_unit) != 0) {
-                            if (havok_reclaim_memory_level >= 6 && !object_is_or_contains_player(object_index))
+                            if (havok_reclaim_memory_level >= _havok_reclaim_memory_level_units && !object_is_or_contains_player(object_index))
                                 result = object_index;
                         } else if ((type_mask & _object_mask_crate) != 0) {
-                            if (havok_reclaim_memory_level >= 2)
+                            if (havok_reclaim_memory_level >= _havok_reclaim_memory_level_crates)
                                 result = object_index;
                         } else if ((type_mask & _object_mask_item) != 0) {
-                            if (havok_reclaim_memory_level >= 3)
+                            if (havok_reclaim_memory_level >= _havok_reclaim_memory_level_items)
                                 result = object_index;
                         } else if ((type_mask & _object_mask_creature) != 0) {
-                            if (havok_reclaim_memory_level >= 4)
+                            if (havok_reclaim_memory_level >= _havok_reclaim_memory_level_creatures)
                                 result = object_index;
                         }
                     }
@@ -1417,7 +1418,7 @@ extern "C" bool havok_crate_needs_physics_update(long index)
     object_datum *object = object_get(index);
     if (object->gamestate_index != -1) {
         long component_index = object->havok_component_index;
-        if (component_index != -1 && object->object_type == 10) {
+        if (component_index != -1 && object->object_type == _object_type_crate) {
             long datum_index = component_index & 0xffff;
             bool all_clear = true;
             c_havok_component *component = &((c_havok_component *)((s_data_array *)g_havok_component_data)->data)[datum_index];
@@ -1491,7 +1492,7 @@ extern "C" bool havok_cull_objects(long havok_reclaim_memory_level, bool active_
                     continue;
                 if (count <= best_usage_count)
                     continue;
-                long candidate = havok_cull_objects_filter_rigid_body(0, entity, over_budget, clean_active_halo_object, contains_players, object_to_ignore_index);
+                long candidate = havok_cull_objects_filter_rigid_body(_havok_reclaim_memory_level_critical, entity, over_budget, clean_active_halo_object, contains_players, object_to_ignore_index);
                 if (candidate == -1)
                     continue;
                 best_usage = usage;
@@ -1513,7 +1514,7 @@ extern "C" bool havok_cull_objects(long havok_reclaim_memory_level, bool active_
     if (best_object != -1) {
         bool needs_rebuild = false;
         bool simulated = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             simulated = true;
         if (simulated != 0) {
             s_object_header *header = object_header_get(best_object);
@@ -1551,7 +1552,7 @@ phys_critical_section::phys_critical_section(int spin_count) : phys_critical_sec
 void havok_make_space_for_connected_rigid_bodies(long object_to_ignore_index)
 {
     bool active = false;
-    long level = 1;
+    long level = _havok_reclaim_memory_level_garbage;
     if (g_havok_globals.rigid_bodies_connected_to_world_count > 1696 ||
         ((s_data_array *)g_havok_component_data)->actual_count ==
             ((s_data_array *)g_havok_component_data)->maximum_count)
@@ -1565,7 +1566,7 @@ void havok_make_space_for_connected_rigid_bodies(long object_to_ignore_index)
                     level++;
                 } else if (!active) {
                     active = true;
-                    level = 1;
+                    level = _havok_reclaim_memory_level_garbage;
                 }
             }
         }
@@ -1779,7 +1780,7 @@ extern "C" void havok_batch_add_entities()
                         activated_entities[activated_count++] = (phys_entity *)component->m_rigid_bodies.m_data[rigid_body_index].m_rigid_body;
                     if (activated_count >= 448)
                     {
-                        havok_world_add_entity_batch(activated_entities, activated_count, (phys_entity_activation)0);
+                        havok_world_add_entity_batch(activated_entities, activated_count, (phys_entity_activation)PHYS_ENTITY_ACTIVATION_DO_NOT_ACTIVATE);
                         activated_count = 0;
                     }
                 }
@@ -1789,7 +1790,7 @@ extern "C" void havok_batch_add_entities()
                         deactivated_entities[deactivated_count++] = (phys_entity *)component->m_rigid_bodies.m_data[rigid_body_index].m_rigid_body;
                     if (deactivated_count >= 448)
                     {
-                        havok_world_add_entity_batch(deactivated_entities, deactivated_count, (phys_entity_activation)1);
+                        havok_world_add_entity_batch(deactivated_entities, deactivated_count, (phys_entity_activation)PHYS_ENTITY_ACTIVATION_DO_ACTIVATE);
                         deactivated_count = 0;
                     }
                 }
@@ -1797,9 +1798,9 @@ extern "C" void havok_batch_add_entities()
         }
     }
     if (activated_count > 0)
-        havok_world_add_entity_batch(activated_entities, activated_count, (phys_entity_activation)0);
+        havok_world_add_entity_batch(activated_entities, activated_count, (phys_entity_activation)PHYS_ENTITY_ACTIVATION_DO_NOT_ACTIVATE);
     if (deactivated_count > 0)
-        havok_world_add_entity_batch(deactivated_entities, deactivated_count, (phys_entity_activation)1);
+        havok_world_add_entity_batch(deactivated_entities, deactivated_count, (phys_entity_activation)PHYS_ENTITY_ACTIVATION_DO_ACTIVATE);
 
     havok_world_split_simulation_islands();
 
@@ -1944,7 +1945,7 @@ extern "C" void havok_cleanup_large_simulation_islands()
             bool island_contains_players = havok_all_entities_in_island_contain_players(island);
             if (island->get_integration_mem_usage() > maximum_memory_usage)
             {
-                for (long reclaim_level = 0; reclaim_level < 7; reclaim_level++)
+                for (long reclaim_level = 0; reclaim_level < k_havok_reclaim_memory_level_count; reclaim_level++)
                 {
                     int best_constraint_count = (int)0x80000000;
                     long best_object_index = -1;

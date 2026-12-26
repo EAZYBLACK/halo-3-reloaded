@@ -189,9 +189,9 @@ static __forceinline bool aim_assist_weapon_is_looking_for_tracking_target(long 
     {
         weapon_trigger_definition *trigger_definition = (weapon_trigger_definition *)tag_block_get_element_with_size(
             &definition->trigger_definitions, trigger_index, sizeof(weapon_trigger_definition));
-        if (weapon->triggers[trigger_index].state==0 && trigger_definition->behavior==5)
+        if (weapon->triggers[trigger_index].state==_trigger_state_idle && trigger_definition->behavior==_weapon_trigger_behavior_latch_rocket_launcher)
             result=true;
-        else if (weapon->triggers[trigger_index].state==0 && trigger_definition->behavior==1)
+        else if (weapon->triggers[trigger_index].state==_trigger_state_idle && trigger_definition->behavior==_weapon_trigger_behavior_latch)
             result=true;
     }
     return result;
@@ -954,7 +954,7 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
     }
     if (aim_assist_weapon_is_looking_for_tracking_target(primary_weapon_index))
     {
-        if (definition->weapon_tracking_type == 1)
+        if (definition->weapon_tracking_type == _weapon_tracking_type_human)
         {
             query->weapon_flags |= FLAG(_aim_assist_parameters_prefers_human_tracking_bit);
             query->lock_on_distance = query->primary_autoaim_distance;
@@ -963,12 +963,12 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
     else if (weapon_is_tracking(primary_weapon_index))
     {
         short tracking_type = (short)definition->weapon_tracking_type;
-        if (tracking_type == 1)
+        if (tracking_type == _weapon_tracking_type_human)
         {
             query->weapon_flags |= FLAG(_aim_assist_parameters_human_tracking_bit);
             query->lock_on_distance = query->primary_autoaim_distance;
         }
-        else if (tracking_type == 2)
+        else if (tracking_type == _weapon_tracking_type_plasma)
         {
             query->weapon_flags |= FLAG(_aim_assist_parameters_plasma_tracking_bit);
             query->lock_on_distance = query->primary_autoaim_distance;
@@ -1060,7 +1060,7 @@ static __forceinline long aim_assist_director_camera_deterministic(long unit_ind
 {
     long seat_state;
     long perspective = director_game_desired_perspective(unit_index, (e_seat_state *)&seat_state);
-    if (perspective == 0)
+    if (perspective == _director_perspective_first_person)
         first_person_camera_deterministic(unit_index, position, forward);
     else
         following_camera_deterministic(unit_index, position, forward);
@@ -1526,7 +1526,7 @@ long player_aim_assist_get_player_under_crosshair(long output_user_index)
 {
     long result = -1;
     short perspective = (short)g_director_globals->director_info[output_user_index].perspective;
-    if (perspective == 0 || perspective == 1) {
+    if (perspective == _director_perspective_first_person || perspective == _director_perspective_third_person) {
         long player_index = aim_assist_crosshair_player_index(output_user_index);
         player_datum *player = datum_get_typed<player_datum>(player_data, player_index);
         if (player->unit_index != -1) {

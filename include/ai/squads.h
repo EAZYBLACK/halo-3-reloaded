@@ -8,6 +8,17 @@
 #include "units/action_request.h"
 #include "ai/squad_types.h"
 
+enum
+{
+    _squad_major_upgrade_normal = 0,
+    _squad_major_upgrade_few,
+    _squad_major_upgrade_many,
+    SQUAD_RANDOM_MAJOR_UPGRADE_MAX_TYPE = 2,
+    _squad_major_upgrade_none,
+    _squad_major_upgrade_all,
+    NUMBER_OF_SQUAD_MAJOR_UPGRADE_TYPES
+};
+
 // Styles every squad allows; set in full when ai initializes.
 extern "C" s_style_flags style_all;
 

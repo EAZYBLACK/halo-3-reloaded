@@ -38,9 +38,9 @@ A shot could hit any of hundreds of objects. This keeps a box around each object
 
 ### Cleaning up bodies and dropped weapons
 
-**Understood** · [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L870)
+**Understood** · [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L872)
 
-Bodies, dropped weapons and debris stay until the game needs the room. The cleaning starts when fewer than 102 object places are free, when more than 120 pieces of garbage lie around, or when object memory runs low. It goes on until the limit that was passed has some room again: 204 free places, or at most 115 pieces. It groups garbage by place and takes the worst first. At first only things no player can see and whose time is up may go. If that is not enough, stricter rounds ignore those limits. A mission can also set an area in which only a fixed number of objects may lie ([`object_recycling_system_add_volume`](../../tu/objectslibxbox/object_recycling.cpp#L287)).
+Bodies, dropped weapons and debris stay until the game needs the room. The cleaning starts when fewer than 102 object places are free, when more than 120 pieces of garbage lie around, or when object memory runs low. It goes on until the limit that was passed has some room again: 204 free places, or at most 115 pieces. It groups garbage by place and takes the worst first. At first only things no player can see and whose time is up may go. If that is not enough, stricter rounds ignore those limits. A mission can also set an area in which only a fixed number of objects may lie ([`object_recycling_system_add_volume`](../../tu/objectslibxbox/object_recycling.cpp#L289)).
 
 ### How missions control an object
 
@@ -64,9 +64,9 @@ The name suggests that this once measured how much work objects cause. In this s
 
 ### Dropped weapons and other items
 
-**Understood** · [`item_update`](../../tu/objectslibxbox/items.cpp#L479)
+**Understood** · [`item_update`](../../tu/objectslibxbox/items.cpp#L480)
 
-This handles what weapons and equipment share: being held, being dropped and lying around. A dropped item may be cleaned up after 30 seconds, some loaded weapons in campaign only after longer. Weapons that a multiplayer map placed itself do not get such a time here. On flat ground it is slowed down so it stops rolling. When it is released, the game tries several turns and directions to find a place where it does not stick in a wall. An item with a countdown explodes when that ends ([`item_detonate`](../../tu/objectslibxbox/items.cpp#L424)).
+This handles what weapons and equipment share: being held, being dropped and lying around. A dropped item may be cleaned up after 30 seconds, some loaded weapons in campaign only after longer. Weapons that a multiplayer map placed itself do not get such a time here. On flat ground it is slowed down so it stops rolling. When it is released, the game tries several turns and directions to find a place where it does not stick in a wall. An item with a countdown explodes when that ends ([`item_detonate`](../../tu/objectslibxbox/items.cpp#L425)).
 
 ### What a piece of equipment does
 
@@ -82,13 +82,13 @@ A piece of equipment can have more than one effect. This returns the filled-in s
 
 ### Crates, barriers and other loose things
 
-**Understood** · [`crate_new`](../../tu/objectslibxbox/crates.cpp#L32)
+**Understood** · [`crate_new`](../../tu/objectslibxbox/crates.cpp#L33)
 
 A crate is anything loose without a job of its own, from a box to a fusion coil. It must have a shape for the physics. A type can say that it never moves or that it disappears after a time. How characters should walk around it is set where it is placed in the map. A crate can also serve as the camera whose picture is shown on a screen in the map.
 
 ### Scenery that plays an animation
 
-**Understood** · [`scenery_animation_start_private`](../../tu/objectslibxbox/scenery.cpp#L265)
+**Understood** · [`scenery_animation_start_private`](../../tu/objectslibxbox/scenery.cpp#L266)
 
 Scenery has no job of its own. It can start an idle animation when it is made, and a script or a cutscene can make it play another one, also in relation to another object. The file also says how characters should walk around it.
 
@@ -154,15 +154,15 @@ Muzzle flashes, flashlights, glowing machines and similar lights come from the m
 
 ### One idea behind doors, lifts and switches
 
-**Understood** · [`device_group_set_desired_value`](../../tu/objectslibxbox/devices.cpp#L1043)
+**Understood** · [`device_group_set_desired_value`](../../tu/objectslibxbox/devices.cpp#L1045)
 
-Doors, lifts, switches and terminals are all devices. Each has two numbers between 0 and 1, one for its position and one for its power. These numbers can be shared: a switch and a door that use the same number are connected without knowing each other. A map can have up to 1,024 of them, and one can be set to change only once. A door that opens by itself looks for bodies nearby every fourth step, and only the host decides ([`machine_update`](../../tu/objectslibxbox/devices.cpp#L1098)). Doors also open and close the view between rooms, which hides what is behind them and muffles sound ([`device_update_portals`](../../tu/objectslibxbox/devices.cpp#L974)). A device can be used only from the right side, with full power and when it is not locked ([`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L914)).
+Doors, lifts, switches and terminals are all devices. Each has two numbers between 0 and 1, one for its position and one for its power. These numbers can be shared: a switch and a door that use the same number are connected without knowing each other. A map can have up to 1,024 of them, and one can be set to change only once. A door that opens by itself looks for bodies nearby every fourth step, and only the host decides ([`machine_update`](../../tu/objectslibxbox/devices.cpp#L1100)). Doors also open and close the view between rooms, which hides what is behind them and muffles sound ([`device_update_portals`](../../tu/objectslibxbox/devices.cpp#L976)). A device can be used only from the right side, with full power and when it is not locked ([`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L916)).
 
 ### Doors and lifts that move
 
-**Understood** · [`device_update`](../../tu/objectslibxbox/device_machines.cpp#L127)
+**Understood** · [`device_update`](../../tu/objectslibxbox/device_machines.cpp#L128)
 
-A machine moves smoothly to the position its number asks for, slower with less power, and starts the sounds and effects for opening and closing. A door can be set to open from one side only, or not to open for players. A vehicle opens it only if its own type allows that, and the dead never do ([`machine_door_test_object`](../../tu/objectslibxbox/device_machines.cpp#L391)).
+A machine moves smoothly to the position its number asks for, slower with less power, and starts the sounds and effects for opening and closing. A door can be set to open from one side only, or not to open for players. A vehicle opens it only if its own type allows that, and the dead never do ([`machine_door_test_object`](../../tu/objectslibxbox/device_machines.cpp#L392)).
 
 ### Switches
 

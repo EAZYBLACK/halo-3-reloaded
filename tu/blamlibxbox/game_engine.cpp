@@ -176,6 +176,7 @@
 #include "game/director_perspective_types.h"
 #include "networking/simulation/simulation_game_engine_globals.h"
 #include "simulation/game_interface/simulation_game_engine_player_types.h"
+#include "game/game_simulation_types.h"
 #include <new>
 
 // @address 0x119f700 g_window_manager
@@ -243,7 +244,7 @@ struct game_engine_interface_state;
 
 static __forceinline c_game_engine *get_current_entry(void)
 {
-    if (game_engine_globals->game_engine_index >= 1 && game_engine_globals->game_engine_index <= 10)
+    if (game_engine_globals->game_engine_index >= _game_engine_type_ctf && game_engine_globals->game_engine_index <= _game_engine_type_infection)
         return game_engines[game_engine_globals->game_engine_index];
     return 0;
 }
@@ -253,7 +254,7 @@ static __forceinline c_game_statborg *game_engine_statborg_in_range(void)
 {
     s_game_engine_globals *state = game_engine_globals;
     c_game_statborg *result = 0;
-    if (state->game_engine_index >= 1 && state->game_engine_index <= 10 && game_engines[state->game_engine_index])
+    if (state->game_engine_index >= _game_engine_type_ctf && state->game_engine_index <= _game_engine_type_infection && game_engines[state->game_engine_index])
         result = &state->stats;
     return result;
 }
@@ -316,7 +317,7 @@ static __forceinline c_candy_monitor *entry_get(long id)
 static __forceinline bool thread_state_test(void)
 {
     bool result = false;
-    if (game_globals->options.game_simulation == 4)
+    if (game_globals->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -426,7 +427,7 @@ void game_engine_update_after_game(void)
     {
         switch ((short)game_engine_globals->current_state)
         {
-        case 2:
+        case _game_engine_state_post_round:
             if (--game_engine_globals->game_engine_state_timer <= 0)
             {
                 if (game_engine_globals->round_index < 31)
@@ -440,7 +441,7 @@ void game_engine_update_after_game(void)
                 }
             }
             break;
-        case 3:
+        case _game_engine_state_between_rounds:
             if (--game_engine_globals->game_engine_state_timer <= 0)
                 game_engine_set_desired_state(1);
             break;
@@ -452,18 +453,18 @@ void game_engine_update_after_game(void)
         return;
     game_engine_globals->game_engine_has_handled_game_end = 1;
     simulation_action_game_engine_globals_update(FLAG(_simulation_game_engine_update_game_finished_bit));
-    if ((short)game_engine_globals->current_state == 1)
+    if ((short)game_engine_globals->current_state == _game_engine_state_in_round)
     {
-        if (game_engine_globals->desired_state == 1)
+        if (game_engine_globals->desired_state == _game_engine_state_in_round)
         {
             game_engine_end_round_with_winner(game_engine_choose_winner_index(), false, _game_engine_game_end_external);
         }
-        if (game_engine_globals->desired_state != 1)
+        if (game_engine_globals->desired_state != _game_engine_state_in_round)
             game_engine_update_after_game_update_state();
     }
     game_engine_reset_stats_for_round_switch();
     s_game_engine_event_data event_data;
-    game_engine_initialize_event(0, 19, &event_data);
+    game_engine_initialize_event(_game_engine_event_type_general, _game_engine_general_event_game_over, &event_data);
     game_engine_send_event(&event_data);
     if (g_game_results_globals.recording)
     {
@@ -962,8 +963,8 @@ bool game_engine_monitoring_object(long object_index)
 bool game_engine_in_round(void)
 {
     bool result = false;
-    if (current_game_engine_entry() && game_engine_globals->current_state == 1 &&
-        (thread_state_test() || game_engine_globals->desired_state == 1))
+    if (current_game_engine_entry() && game_engine_globals->current_state == _game_engine_state_in_round &&
+        (thread_state_test() || game_engine_globals->desired_state == _game_engine_state_in_round))
         result = true;
     return result;
 }
@@ -1019,7 +1020,7 @@ bool game_engine_adjust_player_score(long player_index, long score_adjustment)
         PD_EVENT(PD_OBJECTIVE, 1, absolute_index, score_adjustment, 0);
 #endif
         player_datum *player = player_get(player_index);
-        game_engine_get_statborg()->adjust_player_stat(absolute_index, _statborg_entry_round_score, (short)score_adjustment, 6, false);
+        game_engine_get_statborg()->adjust_player_stat(absolute_index, _statborg_entry_round_score, (short)score_adjustment, _game_results_statistic_in_round_score, false);
         result = true;
         if (game_engine_has_teams() && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_multiplayer_team_count)
             game_engine_recompute_team_score(player->configuration.host.team_index, score_adjustment);
@@ -1034,7 +1035,7 @@ bool game_engine_adjust_player_score(long player_index, long score_adjustment)
 /* natural 0x208d20 */
 void game_engine_adjust_team_score_for_composition(e_game_team team_index)
 {
-    if (!thread_state_test() && game_engine_in_round() && game_engine_has_teams() && (unsigned long)team_index <= 7)
+    if (!thread_state_test() && game_engine_in_round() && game_engine_has_teams() && (unsigned long)team_index <= _multiplayer_team_last)
         game_engine_recompute_team_score(team_index, 0);
 }
 
@@ -1047,10 +1048,10 @@ void game_engine_end_round_internal(bool suppress_round_end_message)
 #endif
     game_globals_storage *globals = game_globals;
     if (!thread_state_test())
-        game_engine_globals->desired_state = 2;
+        game_engine_globals->desired_state = _game_engine_state_post_round;
     if (!thread_state_test() && !globals->game_finished && !suppress_round_end_message) {
         s_game_engine_event_data event;
-        game_engine_initialize_event(0, 32, &event);
+        game_engine_initialize_event(_game_engine_event_type_general, _game_engine_general_event_round_over, &event);
         game_engine_send_event(&event);
     }
 }
@@ -1083,13 +1084,13 @@ void game_engine_end_round_with_winner(long winner_index, bool end_game_instead_
     long winner_score = 0;
     if (winner_index != -1) {
         if (game_engine_has_teams() && winner_index >= 0 && winner_index < 8) {
-            game_engine_get_statborg()->adjust_team_stat((e_game_team)winner_index, _statborg_entry_rounds_won, 1, 5);
+            game_engine_get_statborg()->adjust_team_stat((e_game_team)winner_index, _statborg_entry_rounds_won, 1, _game_results_statistic_rounds_won);
             c_player_in_game_iterator iterator;
             iterator.begin();
             while (iterator.next()) {
                 if (iterator.m_player_iterator.m_datum->configuration.host.team_index == winner_index) {
                     long player_index = iterator.m_player_iterator.m_iterator.index;
-                    game_engine_get_statborg()->adjust_player_stat(player_index, _statborg_entry_rounds_won, 1, 5, false);
+                    game_engine_get_statborg()->adjust_player_stat(player_index, _statborg_entry_rounds_won, 1, _game_results_statistic_rounds_won, false);
                     if (game_engine_get_current_variant()->m_game_engine_index == _game_engine_type_slayer) {
                         const short *stats = game_engine_get_statborg()->m_player_stats[datum_index_to_absolute_index(player_index)];
                         if (stats[3] == 0 && stats[2] >= 15) {
@@ -1101,7 +1102,7 @@ void game_engine_end_round_with_winner(long winner_index, bool end_game_instead_
             }
             winner_score = game_engine_get_statborg()->get_team_stat(winner_index, _statborg_entry_rounds_won);
         } else if (datum_try_and_get(player_data, winner_index)) {
-            game_engine_get_statborg()->adjust_player_stat(winner_index, _statborg_entry_rounds_won, 1, 5, false);
+            game_engine_get_statborg()->adjust_player_stat(winner_index, _statborg_entry_rounds_won, 1, _game_results_statistic_rounds_won, false);
             long absolute_index = winner_index & 0xffff;
             const short *stats = game_engine_get_statborg()->m_player_stats[absolute_index];
             winner_score = stats[7];
@@ -1198,7 +1199,7 @@ void game_engine_update_team(e_game_team team_index)
 namespace {
 static __forceinline bool game_engine_session_is_established(const c_network_session *session)
 {
-    return (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+    return (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
 }
 static __forceinline bool game_engine_session_is_offline(const c_network_session *session)
 {
@@ -1405,13 +1406,13 @@ void game_engine_garbage_collect()
                 long type = object->identifier_type;
                 bool garbage = false;
                 if ((1 << type) & _object_mask_item) {
-                    unsigned long multiplayer_type = 0;
+                    unsigned long multiplayer_type = _weapon_multiplayer_type_none;
                     bool can_be_fired = true;
                     if ((1 << object->identifier_type) & _object_mask_weapon) {
                         multiplayer_type = game_engine28_weapon_multiplayer_type((unsigned short)object_index);
                         can_be_fired = weapon_can_be_fired(object_index);
                     }
-                    if (multiplayer_type == 0) {
+                    if (multiplayer_type == _weapon_multiplayer_type_none) {
                         if ((!game_engine_monitoring_object(object_index) || (((item_datum *)object)->inventory_flags & FLAG(_item_ever_in_unit_inventory_bit)) || !can_be_fired) &&
                             (!game_engine_nearby_player_running_towards_object(object_index) || !can_be_fired) &&
                             !((item_datum *)object)->inventory_state &&
@@ -1610,7 +1611,7 @@ bool game_engine_weapon_is_bomb(long weapon_index)
     bool result = false;
     if (current_game_variant()->m_game_engine_index == _game_engine_type_assault && weapon_index != -1) {
         object_datum *object = (object_datum *)object_get(weapon_index);
-        if (((weapon_definition *)tag_get('weap', object->definition_index))->multiplayer_weapon_type == 1)
+        if (((weapon_definition *)tag_get('weap', object->definition_index))->multiplayer_weapon_type == _weapon_multiplayer_type_ctf_flag)
             result = true;
     }
     return result;
@@ -1907,7 +1908,7 @@ void game_statborg_stats_start(c_game_statborg *statborg)
 bool weapon_has_infinite_ammo(long weapon_index)
 {
     bool result = false;
-    if (game_globals->options.game_mode == 2)
+    if (game_globals->options.game_mode == _game_mode_multiplayer)
     {
         item_datum *weapon = (item_datum *)game_engine_object_get_datum(weapon_index);
         if (weapon->inventory_state && weapon->inventory_unit_index != -1)
@@ -1953,7 +1954,7 @@ void c_chud_persistent_global_data::update()
         m_equipment_effect_manager.m_noisemaker_zones[6].valid = false;
     if (m_equipment_effect_manager.m_noisemaker_zones[7].updated_this_tick == 0)
         m_equipment_effect_manager.m_noisemaker_zones[7].valid = false;
-    if (game_globals->options.game_mode == 1 && game_is_cooperative()) {
+    if (game_globals->options.game_mode == _game_mode_campaign && game_is_cooperative()) {
         c_player_in_game_iterator iterator;
         iterator.begin();
         if (iterator.next()) {
@@ -2126,7 +2127,7 @@ static void game_engine_fix_spawn_influencers(const game_options *options)
         identifier.m_unique_id = 0x9e540001;
         identifier.m_origin_bsp_index = -1;
         identifier.m_type = _object_type_vehicle;
-        identifier.m_source = 1;
+        identifier.m_source = _object_source_editor;
         s_scenario_object_datum *scenario_object = identifier.find_scenario_object_from_scenario(global_scenario, 0);
         if (scenario_object)
             scenario_object->name_index = -1;
@@ -2226,7 +2227,7 @@ s_datamine_parameter *c_datamine::fill_and_get_parameter(const char *name, long 
 void c_datamine::add_long(const char *name, long value)
 {
     if (m_event_buffer && name) {
-        s_datamine_parameter *parameter = fill_and_get_parameter(name, 0, 40);
+        s_datamine_parameter *parameter = fill_and_get_parameter(name, _datamine_parameter_type_long, 40);
         if (parameter)
             parameter->value = value;
     }
@@ -2309,9 +2310,9 @@ long game_engine_get_time_left_in_ticks(bool inside_update)
         if (time_left_in_ticks != original_time_left_in_ticks) {
             if ((game_engine_globals->flags & FLAG(_game_engine_sudden_death_has_occurred_bit)) == 0) {
                 s_game_engine_event_data event_data;
-                event_data.event_type = 0;
+                event_data.event_type = _game_engine_event_type_general;
                 event_data.event_quantity = 0;
-                event_data.event = 38;
+                event_data.event = _game_engine_general_event_sudden_death;
                 event_data.event_identifier = -1;
                 event_data.audience_player_index = -1;
                 event_data.cause_player_index = -1;
@@ -2363,7 +2364,7 @@ static __forceinline long game_engine_check_first_active_team(void)
 void game_engine_check_for_round_winner(void)
 {
     bool playback = false;
-    if (game_globals->options.game_simulation == 4)
+    if (game_globals->options.game_simulation == _game_simulation_distributed_client)
         playback = true;
     if (playback || !game_engine_in_round())
         return;
@@ -2381,7 +2382,7 @@ void game_engine_check_for_round_winner(void)
     {
         long winner = -1;
         bool end_game = false;
-        long condition = 0;
+        long condition = _game_engine_end_default;
         if (game_engine_should_end_round(&winner, &end_game, &condition))
         {
             game_engine_end_round_with_winner(winner, end_game, (e_game_engine_end_condition)condition);
@@ -2634,7 +2635,7 @@ void game_engine_update_time(void)
     if (in_round)
     {
         bool predicted = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             predicted = true;
         if (!predicted)
         {
@@ -2649,28 +2650,28 @@ void game_engine_update_time(void)
             game_engine_globals->round_timer_in_seconds = (short)time_left_in_seconds;
             simulation_action_game_engine_globals_update(FLAG(_simulation_game_engine_update_round_timer_bit));
             if (time_left_in_seconds == 1800)
-                event_index = 14;
+                event_index = _game_engine_general_event_30_minutes_left;
             else if (time_left_in_seconds == 900)
-                event_index = 15;
+                event_index = _game_engine_general_event_15_minutes_left;
             else if (time_left_in_seconds == 300)
-                event_index = 16;
+                event_index = _game_engine_general_event_5_minutes_left;
             else if (time_left_in_seconds == 60)
-                event_index = 17;
+                event_index = _game_engine_general_event_1_minute_left;
             else if (time_left_in_seconds == 30)
-                event_index = 33;
+                event_index = _game_engine_general_event_30_seconds_left;
             else if (time_left_in_seconds == 10)
-                event_index = 34;
+                event_index = _game_engine_general_event_10_seconds_left;
             if (event_index != -1)
             {
                 s_game_engine_event_data event_data;
-                game_engine_initialize_event(0, event_index, &event_data);
+                game_engine_initialize_event(_game_engine_event_type_general, event_index, &event_data);
                 game_engine_send_event(&event_data);
             }
         }
         if (time_left_in_ticks <= 0)
         {
             s_game_engine_event_data event_data;
-            game_engine_initialize_event(0, 18, &event_data);
+            game_engine_initialize_event(_game_engine_event_type_general, _game_engine_general_event_time_expired, &event_data);
             game_engine_send_event(&event_data);
         }
     }
@@ -2703,7 +2704,7 @@ extern "C" void game_engine_update_after_game_update_state(void)
         return;
     switch (desired_state)
     {
-    case 1:
+    case _game_engine_state_in_round:
     {
         game_engine_initialize_for_new_round();
         c_game_statborg *statborg = game_engine_get_statborg();
@@ -2711,7 +2712,7 @@ extern "C" void game_engine_update_after_game_update_state(void)
             game_statborg_stats_start(statborg);
         game_engine_globals->round_start_time = game_time_get();
         bool predicted = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             predicted = true;
         if (!predicted)
         {
@@ -2731,13 +2732,13 @@ extern "C" void game_engine_update_after_game_update_state(void)
         }
         break;
     }
-    case 2:
+    case _game_engine_state_post_round:
     {
         c_game_statborg *statborg = game_engine_get_statborg();
         if (statborg)
             statborg->m_track_stats = false;
         bool predicted = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             predicted = true;
         if (!predicted && g_game_results_globals.recording)
             g_game_results_globals.recording_paused = true;
@@ -2747,7 +2748,7 @@ extern "C" void game_engine_update_after_game_update_state(void)
         game_engine_globals->game_engine_state_timer = game_tick_rate() * 5;
         break;
     }
-    case 3:
+    case _game_engine_state_between_rounds:
     {
         game_engine_globals->round_index++;
         simulation_action_game_engine_globals_update(FLAG(_simulation_game_engine_update_current_round_bit));
@@ -2775,13 +2776,13 @@ void game_engine_client_respond_to_new_state(long new_state)
 {
     switch (new_state)
     {
-    case 1:
+    case _game_engine_state_in_round:
         game_engine_globals->round_start_time = game_time_get();
         game_engine_reset_player_unit_timers_for_new_round();
         if (current_game_engine_entry())
             current_game_engine()->initialize_for_new_round();
         break;
-    case 3:
+    case _game_engine_state_between_rounds:
     {
         game_engine_garbage_collect_for_round_switch();
         c_data_iterator<void> iterator;
@@ -2819,7 +2820,7 @@ void game_engine_update_score_and_standing(void)
                 if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_multiplayer_team_count)
                 {
                     long index = (player->identifier << 16) | player_index;
-                    short score = game_engine_get_statborg()->get_player_stat(index, 1);
+                    short score = game_engine_get_statborg()->get_player_stat(index, _statborg_entry_total_score);
                     long place = game_engine_get_player_place(index);
                     game_results_set_final_player_score_and_standing(player_index, score, place);
                     if (!TEST_BIT(player->flags, _player_left_game_bit))
@@ -2836,7 +2837,7 @@ void game_engine_update_score_and_standing(void)
                     if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_multiplayer_team_count &&
                         ((1 << player->configuration.host.team_index) & completed_teams) == 0)
                     {
-                        short team_score = game_engine_get_statborg()->get_team_stat(player->configuration.host.team_index, 1);
+                        short team_score = game_engine_get_statborg()->get_team_stat(player->configuration.host.team_index, _statborg_entry_total_score);
                         long team_place = game_engine_get_team_place(player->configuration.host.team_index);
                         game_results_set_final_team_score_and_standing((e_game_team)player->configuration.host.team_index, team_score, team_place);
                         completed_teams = (unsigned short)((1 << player->configuration.host.team_index) | completed_teams);
@@ -2867,7 +2868,7 @@ void game_engine_update_score_and_standing(void)
                 if (player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_maximum_teams)
                 {
                     long index = (player->identifier << 16) | player_index;
-                    short score = game_engine_get_statborg()->get_player_stat(index, 1);
+                    short score = game_engine_get_statborg()->get_player_stat(index, _statborg_entry_total_score);
                     long place = game_engine_get_player_place(index);
                     game_results_set_final_player_score_and_standing(player_index, score, place);
                     if (!TEST_BIT(player->flags, _player_left_game_bit))
@@ -2938,8 +2939,8 @@ static __forceinline bool game_engine_starting_is_distributed(signed char simula
     bool result = false;
     switch (simulation)
     {
-    case 4:
-    case 5:
+    case _game_simulation_distributed_client:
+    case _game_simulation_distributed_server:
         result = true;
         break;
     }
@@ -2951,7 +2952,7 @@ void game_engine_game_starting(void)
     if (current_game_engine_entry()) {
         unsigned long lock = _internal_halt_render_thread_and_lock_resources("..\\game\\game_engine.cpp", 755);
         bool predicted = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             predicted = true;
         if (!predicted)
             data_mine_insert_multiplayer_game_options("game starting", current_game_variant());
@@ -2960,7 +2961,7 @@ void game_engine_game_starting(void)
         if (game_engine_is_sandbox()) {
             bool ok = true;
             signed char simulation = (signed char)game_globals->options.game_simulation;
-            if (simulation == 2 || simulation == 4)
+            if (simulation == _game_simulation_synchronous_client || simulation == _game_simulation_distributed_client)
                 ok = false;
             if (ok) {
                 ok = game_engine_starting_is_distributed(simulation);
@@ -2974,10 +2975,10 @@ void game_engine_game_starting(void)
             simulation_action_game_engine_player_create((short)i);
         simulation_action_breakable_surfaces_create();
         bool predicted2 = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             predicted2 = true;
         if (!predicted2) {
-            if (game_globals->options.game_mode == 2)
+            if (game_globals->options.game_mode == _game_mode_multiplayer)
                 map_variant_create_additional_objects(&game_globals->options.map_variant);
             if (current_game_engine_entry()) {
                 game_engine_build_allowable_team_designators();
@@ -2997,15 +2998,15 @@ void game_engine_game_starting(void)
             game_engine_globals->fade_to_black_amount[user] = 1.0f;
             game_engine_globals->fade_to_black_cache_latch |= 1 << user;
         }
-        game_engine_globals->current_state = 1;
-        game_engine_globals->desired_state = 1;
+        game_engine_globals->current_state = _game_engine_state_in_round;
+        game_engine_globals->desired_state = _game_engine_state_in_round;
         bool predicted3 = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             predicted3 = true;
         if (predicted3)
             game_engine_client_respond_to_new_state((short)game_engine_globals->current_state);
         bool predicted4 = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             predicted4 = true;
         if (!predicted4) {
             game_options *options = &game_globals->options;
@@ -3052,7 +3053,7 @@ extern "C" void game_engine_boot_player(long booted_player_index)
     if (player->identifier == 0 || player->identifier != (booted_player_index >> 16))
         return;
     s_game_engine_event_data event;
-    game_engine_initialize_event(0, 39, &event);
+    game_engine_initialize_event(_game_engine_event_type_general, _game_engine_general_event_player_booted_player, &event);
     event.effect_player_index = booted_player_index;
     event.effect_team_index = ((player_datum *)(players->data + player_absolute_index * sizeof(player_datum)))->configuration.host.team_index;
     game_engine_send_event(&event);
@@ -3080,7 +3081,7 @@ void game_engine_get_change_colors(long player_index, const s_player_appearance 
     if (running)
         changed = true;
     network_get_player_colors(team, false, (const c_enum<e_player_color_index, char, -1, 32> *)&appearance->change_color_index[0], change_colors);
-    if (running && game_globals->options.game_mode == 2 && player_index != -1)
+    if (running && game_globals->options.game_mode == _game_mode_multiplayer && player_index != -1)
     {
         player_datum *player = player_get(player_index);
         bool has_teams = game_engine_has_teams();
@@ -3111,11 +3112,11 @@ void game_engine_get_change_colors(long player_index, const s_player_appearance 
             changed = true;
         }
         long aura = player->player_traits.m_appearance.m_aura_setting;
-        if (aura != 2)
+        if (aura != _aura_team_color)
         {
-            if (aura != 3)
+            if (aura != _aura_black)
             {
-                if (aura == 4)
+                if (aura == _aura_white)
                 {
                     float aura_scale = 4.0f;
                     float red_aura_scale = aura_scale;
@@ -3219,7 +3220,7 @@ extern "C" void game_engine_set_player_waypoint_action(unsigned short player_ind
     bool replay = false;
     long index = player_index;
     s_player_navpoint_data *waypoint = &game_engine_globals->player_navpoint_data[index];
-    if (game_globals->options.game_simulation == 4)
+    if (game_globals->options.game_simulation == _game_simulation_distributed_client)
         replay = true;
     if (!replay)
     {
@@ -3476,7 +3477,7 @@ extern "C" void game_engine_interface_update(float world_seconds_elapsed)
     bool ready = false;
     if (globals != 0 && globals->game_in_progress != 0 && globals->initializing == 0 && globals->map_active != 0)
         ready = true;
-    if (ready != 0 && globals->options.game_mode != 3) {
+    if (ready != 0 && globals->options.game_mode != _game_mode_ui_shell) {
         for (long user = first_active_talker_user(); user != -1; user = players_next_active_user(user)) {
             long player_index = talker_player_from_user(user);
             player_datum *player = player_get(player_index);
@@ -3598,7 +3599,7 @@ void update_player_waypoint_data(long player_index)
 static __forceinline bool game_engine_round_switch_predicted(void)
 {
     bool result = false;
-    if ((signed char)game_globals->options.game_simulation == 4)
+    if ((signed char)game_globals->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -3660,7 +3661,7 @@ void game_engine_garbage_collect_for_round_switch(void)
                 switch (type)
                 {
                 case _object_type_weapon:
-                    keep = game_engine_round_switch_weapon_type(object_index) == 0;
+                    keep = game_engine_round_switch_weapon_type(object_index) == _weapon_multiplayer_type_none;
                     break;
                 case _object_type_equipment:
                     keep = round_reset_map;
@@ -3907,17 +3908,17 @@ static __forceinline void game_engine_variant_restore_position(s_game_engine_glo
 
 static __forceinline long game_engine_variant_scenario_engine(long engine_type)
 {
-    long result = 10;
+    long result = k_scenario_game_engine_type_count;
     switch (engine_type) {
-    case 1: result = 0; break;
-    case 2: result = 1; break;
-    case 3: result = 2; break;
-    case 4: result = 3; break;
-    case 6: result = 7; break;
-    case 7: result = 4; break;
-    case 8: result = 5; break;
-    case 9: result = 6; break;
-    case _object_type_crate: result = 8; break;
+    case _game_engine_type_ctf: result = _scenario_game_engine_type_ctf; break;
+    case _game_engine_type_slayer: result = _scenario_game_engine_type_slayer; break;
+    case _game_engine_type_oddball: result = _scenario_game_engine_type_oddball; break;
+    case _game_engine_type_king: result = _scenario_game_engine_type_king; break;
+    case _game_engine_type_vip: result = _scenario_game_engine_type_vip; break;
+    case _game_engine_type_juggernaut: result = _scenario_game_engine_type_juggernaut; break;
+    case _game_engine_type_territories: result = _scenario_game_engine_type_territories; break;
+    case _game_engine_type_assault: result = _scenario_game_engine_type_assault; break;
+    case _game_engine_type_infection: result = _scenario_game_engine_type_infection; break;
     }
     return result;
 }
@@ -3966,7 +3967,7 @@ extern "C" void map_variant_create_additional_objects(void *map_variant_data)
                     create_object &= definition_index != -1;
                 }
                 if (create_object)
-                    map_variant_create_object(&game_engine_globals->runtime_map_variant, definition_index, 1, object_index,
+                    map_variant_create_object(&game_engine_globals->runtime_map_variant, definition_index, _map_variant_object_created_by_engine, object_index,
                         &object.position, &object.forward, &object.up, -1, _object_type_none, &object.multiplayer_game_object_properties, owner_flags);
             }
         }
@@ -3993,7 +3994,7 @@ void game_engine_initialize_for_new_round(void)
             if (current_game_engine()->get_type() != _game_engine_type_sandbox)
             {
                 bool reset_map = false;
-                if (game_globals->options.game_simulation == 4)
+                if (game_globals->options.game_simulation == _game_simulation_distributed_client)
                     reset_map = true;
                 if (!reset_map)
                     map_variant_create_additional_objects(&game_engine_globals->runtime_map_variant);
@@ -4005,7 +4006,7 @@ void game_engine_initialize_for_new_round(void)
                 g_simulation_globals.world->drop_simulation_from_active_to_joining();
         }
         bool predicted = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             predicted = true;
         if (!predicted)
         {

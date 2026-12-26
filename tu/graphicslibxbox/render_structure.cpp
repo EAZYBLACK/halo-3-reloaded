@@ -191,7 +191,7 @@ inline bool c_render_method::get_is_transparent(long index)
 bool c_render_method::get_is_transparent(long index)
 #endif
 {
-    bool result = index != -1 && get(index)->get_postprocess_definition()->m_blend_mode != 0;
+    bool result = index != -1 && get(index)->get_postprocess_definition()->m_blend_mode != c_rasterizer::_alpha_blend_opaque;
     return result;
 }
 
@@ -1506,13 +1506,13 @@ extern "C" long select_instance_entry_point(long entry_point_in, long structure_
                     const c_rasterizer_vertex_buffer *samples = render_geometry_get_vertex_buffer(&bsp_lightmap_data->imported_geometry, sample_index);
                     if (samples == NULL || samples->get_d3d_buffer() == NULL)
                     {
-                        result = 5;
+                        result = _entry_point_static_lighting_sh;
                         use_default_lighting = true;
                     }
                     else
                     {
                         c_rasterizer::set_vertex_stream(samples);
-                        result = 4;
+                        result = _entry_point_static_lighting_per_vertex;
                     }
                 }
             }
@@ -1528,9 +1528,9 @@ extern "C" long select_instance_entry_point(long entry_point_in, long structure_
                     c_lighting_interface::set_object_dominant_light_direction_and_intensity(
                         &lighting.dominant_direction,
                         &lighting.dominant_intensity);
-                    result = 5;
-                    if (structure_instance->lightmapping_policy == 2 && (unsigned short)mesh->vertex_buffer_indices[3] != 0xffff)
-                        result = 8;
+                    result = _entry_point_static_lighting_sh;
+                    if (structure_instance->lightmapping_policy == _instanced_geometry_lightmapping_policy_single_probe && (unsigned short)mesh->vertex_buffer_indices[3] != 0xffff)
+                        result = _entry_point_static_lighting_prt_quadratic;
                 }
                 else
                 {
@@ -1545,13 +1545,13 @@ extern "C" long select_instance_entry_point(long entry_point_in, long structure_
                         }
                         else
                         {
-                            result = 5;
+                            result = _entry_point_static_lighting_sh;
                             use_default_lighting = true;
                         }
                     }
                     else
                     {
-                        result = 5;
+                        result = _entry_point_static_lighting_sh;
                         use_default_lighting = true;
                     }
                 }
@@ -1560,9 +1560,9 @@ extern "C" long select_instance_entry_point(long entry_point_in, long structure_
         else
         {
             use_default_lighting = true;
-            result = 5;
+            result = _entry_point_static_lighting_sh;
         }
-        if (materials[material_reference->render_method_index].render_method.group_tag == 0x726d666c && result == 3)
+        if (materials[material_reference->render_method_index].render_method.group_tag == 0x726d666c && result == _entry_point_static_lighting_per_pixel)
             use_default_lighting = true;
         if (use_default_lighting)
             c_lighting_interface::setup_default_lighting();
@@ -1715,7 +1715,7 @@ static __forceinline real_plane3d *render_structure_matrix4x3_transform_plane(co
 }
 static __forceinline bool render_part_has_render_method(const s_part *part, const geometry_material *materials)
 {
-    return part->type != 5 && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1;
+    return part->type != _geometry_part_type_lightmap_only && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1;
 }
 }
 

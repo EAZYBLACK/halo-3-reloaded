@@ -216,7 +216,7 @@ void render_view_compute_window_bounds(long player_window_index, long player_win
         return;
     }
     rectangle2d safe_bounds;
-    rasterizer_get_view_title_safe_pixel_bounds(&safe_bounds, widescreen && view->render_target_resolution == 1);
+    rasterizer_get_view_title_safe_pixel_bounds(&safe_bounds, widescreen && view->render_target_resolution == c_rasterizer::_res_half_width);
     render_cameras_calculate_safe_bounds(out_window_pixel_bounds, &safe_bounds, out_window_title_safe_pixel_bounds);
 }
 
@@ -470,7 +470,7 @@ static __forceinline const real_matrix4x3 *render_cameras_first_person_adjustmen
 
 static __forceinline bool render_cameras_first_person_hidden()
 {
-    unsigned long skulls = tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_active_secondary_skulls : 0;
+    unsigned long skulls = tls_game_globals()->options.game_mode == _game_mode_campaign ? tls_game_globals()->options.campaign_active_secondary_skulls : 0;
     return (skulls & 2) != 0;
 }
 

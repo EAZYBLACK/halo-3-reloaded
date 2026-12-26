@@ -112,9 +112,9 @@ void c_visibility_collection::light_try_and_add_to_collection(long light_index, 
     bool inside = false;
     radius = light->bounding_radius;
     center = light->bounding_center;
-    if (collection_shape == 0)
+    if (collection_shape == _visibility_collection_shape_projections)
         visible = visibility_region_test_sphere(&input->region, region_cluster_index, &center, radius, &inside);
-    else if (collection_shape == 1)
+    else if (collection_shape == _visibility_collection_shape_sphere)
         visible = visibility_collection_objects_point_in_sphere_k_first(&input->sphere_center, &center, input->sphere_radius + radius);
     if (!visible && !(this->m_input->flags & (1 << _visibility_collection_use_pvs_visibility)))
         return;
@@ -162,7 +162,7 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
 {
 #if !defined(_XBOX) || defined(__clang__)
     // the level's own scenery: not what Forge places and moves, its spawn points' markers among it
-    if (g_reflection_capturing && (payload->object_type != 6 || // _object_type_scenery
+    if (g_reflection_capturing && (payload->object_type != _object_type_scenery || // _object_type_scenery
             ((object_datum *)object_get_and_verify_type(object_index, -1))->multiplayer.offset != -1))
         return;
 #endif
@@ -240,7 +240,7 @@ bool c_visibility_collection::object_is_visible(long object_index, long region_c
         visible_center.words[0] = center.words[0];
         visible_center.words[1] = center.words[1];
         visible_center.words[2] = center.words[2];
-        if (collection_type != 0)
+        if (collection_type != _visibility_collection_type_camera)
         {
             object_datum *object = (object_datum *)object_get_and_verify_type(object_index, -1);
             radius = object->dynamic_light_bounding_sphere_radius;

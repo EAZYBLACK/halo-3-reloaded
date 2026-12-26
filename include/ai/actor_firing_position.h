@@ -27,6 +27,31 @@ struct firing_position_influence_point {
  float radius;
  real_point3d point;
 };
+// values of firing_position_evaluation_context::standing
+enum
+{
+    _actor_standing_none = 0,
+    _actor_standing_follower,
+    _actor_standing_peer,
+    _actor_standing_leader,
+    k_actor_standing_count
+};
+
+// values of firing_position_evaluation_context::evaluation_mode
+enum
+{
+    _firing_point_evaluation_mode_fight = 0,
+    _firing_point_evaluation_mode_panic,
+    _firing_point_evaluation_mode_cover,
+    _firing_point_evaluation_mode_uncover,
+    _firing_point_evaluation_mode_guard,
+    _firing_point_evaluation_mode_pursue,
+    _firing_point_evaluation_mode_avoid,
+    _firing_point_evaluation_mode_vehicle_cover,
+    _firing_point_evaluation_mode_postsearch,
+    NUMBER_OF_FIRING_POINT_EVALUATION_MODES
+};
+
 struct firing_position_evaluation_context {
  short evaluation_mode;
  // The mode-specific evaluation data starts on a word boundary.
@@ -135,6 +160,14 @@ struct firing_position_evaluation_context {
 };
 typedef char firing_context_hint_position_offset[(offsetof(firing_position_evaluation_context, target_hint_position) == 0x770) ? 1 : -1];
 #include "ai/firing_position_types.h"
+
+enum
+{
+    _actor_aiming_clear = 0,
+    _actor_aiming_occluded,
+    _actor_aiming_blocked,
+    NUMBER_OF_ACTOR_AIMING_OBSTRUCTION_TYPES
+};
 
 typedef char firing_position_evaluation_context_size_must_be_0x1724[(sizeof(firing_position_evaluation_context) == 0x1724) ? 1 : -1];
 typedef char firing_position_size_must_be_0x88[(sizeof(void *) != 4 || ((sizeof(firing_position) == 0x88) )) ? 1 : -1];

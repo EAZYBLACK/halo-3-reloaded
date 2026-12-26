@@ -706,14 +706,14 @@ int network_configuration_get_player_class(s_player_profile_summary *profile)
     int result = 0;
     if (profile->highest_skill != -1 && !g_network_configuration_globals.last_download_failed && g_network_configuration_globals.has_downloaded_network_configuration) {
         // TU2 (inlined in the NEW 0x221d38) checks the second rank table.
-        if (profile->global_rank >= 7 && profile->highest_skill >= g_network_configuration.hopper_skill_for_rank[7])
+        if (profile->global_rank >= _experience_rank_lieutenant && profile->highest_skill >= g_network_configuration.hopper_skill_for_rank[7])
             result = 4;
-        else if (profile->global_rank >= 5)
+        else if (profile->global_rank >= _experience_rank_sergeant)
             result = 3;
         else if (profile->experience_base >= g_network_configuration.basic_training_completion_minimum_experience
             || profile->games_completed >= g_network_configuration.basic_training_completion_minimum_games_completed)
             result = 2;
-        else if (profile->global_rank >= 1 || profile->games_completed > 0)
+        else if (profile->global_rank >= _experience_rank_recruit || profile->games_completed > 0)
             result = 1;
     }
     return result;
@@ -1915,7 +1915,7 @@ void network_configuration_initialize_private(bool building_for_network_file_out
     block->disable_game = 0;
     block->disable_custom_games = 0;
     block->maximum_multiplayer_split_screen = 4;
-    block->alpha_ui_level = 1;
+    block->alpha_ui_level = _alpha_ui_level_main;
     block->display_crash_handling_ui = 0;
     block->minidump_generation = 2;
     block->lsp_configuration.port_range_start = 1001;

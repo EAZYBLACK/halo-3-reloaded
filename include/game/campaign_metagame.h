@@ -21,6 +21,20 @@ struct s_metagame_state;
 struct s_campaign_metagame_runtime_globals;
 #include "game/campaign_metagame_player_types.h"
 
+enum e_campaign_metagame_style_type
+{
+    _campaign_metagame_style_type_none = -1,
+    _campaign_metagame_style_type_grenade_stick,
+    _campaign_metagame_style_type_headshot,
+    _campaign_metagame_style_type_melee_kill,
+    _campaign_metagame_style_type_stealth_kill,
+    _campaign_metagame_style_type_road_kill,
+    _campaign_metagame_style_type_multi_kill,
+    _campaign_metagame_style_type_needler_superdetonation_kill,
+    _campaign_metagame_style_type_emp_kill,
+    k_campaign_metagame_style_type_count
+};
+
 extern "C" void campaign_metagame_initialize_for_new_map(void);
 extern "C" void campaign_metagame_dispose_from_old_map(void);
 extern "C" void campaign_metagame_award_points(long object_index, short point_count);

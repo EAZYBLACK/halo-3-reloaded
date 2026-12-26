@@ -117,6 +117,15 @@ bool weapon_tracked_on_something_trackable(long weapon_index, long *target_index
 bool weapon_owner_autoaimed_on_lockable_target(long weapon_index, long *target_index, char *model_target_index);
 
 #include "cseries/cseries_wrapped.h"
+
+enum
+{
+    _weapon_barrel_effect_firing_effect = 0,
+    _weapon_barrel_effect_overheated_effect,
+    _weapon_barrel_effect_empty_effect,
+    _weapon_barrel_effect_optional_secondary_firing_effect,
+    k_weapon_barrel_effect_count
+};
 enum e_weapon_control_flags;
 void weapon_owner_update(long weapon_index, c_flags<e_weapon_control_flags, unsigned short, 8> flags, float primary_trigger);
 

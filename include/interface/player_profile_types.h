@@ -11,7 +11,14 @@ enum e_button_presets {
     _button_preset_walkie_talkie,
     k_button_presets_count
 };
-enum e_joystick_presets { _joystick_preset_standard = 0, k_joystick_presets_count = 4 };
+enum e_joystick_presets
+{
+    _joystick_preset_standard = 0,
+    _joystick_preset_south_paw,
+    _joystick_preset_legacy,
+    _joystick_preset_legacy_south_paw,
+    k_joystick_presets_count
+};
 
 // XStringVerify's six-byte string descriptor, also used by profile verification.
 #ifdef __XONLINE__

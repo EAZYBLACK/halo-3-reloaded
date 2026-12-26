@@ -39,6 +39,7 @@
 #include "saved_games/saved_film_recording_state.h"
 #include "interface/c_gui_list_item_widget.h"
 #include "tag_files/string_ids.h"
+#include "simulation/simulation_world_types.h"
 // @address 0x4f70f0 ?update_enabled_menu_items@c_saved_film_control_pad@@QAAXXZ
 // @address 0x4f6b08 ?post_initialize@c_saved_film_control_pad@@UAAXXZ
 // @address 0x49c830 ?post_initialize@c_gui_screen_widget@@UAAXXZ
@@ -357,7 +358,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
     update_enabled_menu_items();
     if (data && list)
     {
-        if (state == 0)
+        if (state == _saved_film_snippet_state_none)
             list->set_enabled(true);
         else
             list->set_enabled(false);
@@ -414,20 +415,20 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
                 item->set_enabled(false);
             if (button_name == _string_id_gui__record_clip)
             {
-                bool enabled = game_in_progress() && tls_game_globals()->options.game_mode == 2 &&
-                    tls_game_globals()->options.game_playback == 1 && tls_player_mapping_globals()->active_output_user_count == 1 &&
+                bool enabled = game_in_progress() && tls_game_globals()->options.game_mode == _game_mode_multiplayer &&
+                    tls_game_globals()->options.game_playback == _game_playback_film && tls_player_mapping_globals()->active_output_user_count == 1 &&
                     saved_film_manager_get_snippet_start_tick() == -1 && saved_film_manager_get_ticks_remaining() != 0 && controller_get_first_non_guest_signed_in_controller() != -1;
                 if (!enabled)
                     item->set_enabled(false);
             }
             if (button_name == _string_id_gui__take_screenshot)
             {
-                bool enabled = game_in_progress() && tls_game_globals()->options.game_playback == 1 &&
+                bool enabled = game_in_progress() && tls_game_globals()->options.game_playback == _game_playback_film &&
                     tls_player_mapping_globals()->active_output_user_count == 1;
                 if (!enabled)
                     item->set_enabled(false);
             }
-            if (button_name == _string_id_gui__replay_film && tls_game_globals()->options.game_mode == 1)
+            if (button_name == _string_id_gui__replay_film && tls_game_globals()->options.game_mode == _game_mode_campaign)
                 item->set_enabled(false);
         }
     }
@@ -438,7 +439,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
         set_text_widget_string_id_from_datasource(_string_id_gui__status, datasource_name, ((c_gui_list_widget *)list)->get_focused_element_handle(), _string_id_gui__item);
     }
 
-    if (m_previous_state != 4 && state == 4)
+    if (m_previous_state != _saved_film_snippet_state_recorded_and_ready && state == _saved_film_snippet_state_recorded_and_ready)
     {
         void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
         if (memory)

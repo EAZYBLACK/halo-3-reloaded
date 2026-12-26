@@ -8,6 +8,16 @@
 
 enum e_sound_channel_type
 {
+    _sound_channel_source_mono = 0,
+    _sound_channel_source_stereo,
+    _sound_channel_source_quad,
+    _sound_channel_source_5_dot_1,
+    _sound_channel_source_codec,
+    _sound_channel_source_music_mono,
+    _sound_channel_source_music_stereo,
+    _sound_channel_source_music_quad,
+    _sound_channel_source_music_5_dot_1,
+    _sound_channel_source_music_codec,
     k_sound_channel_type_count = 5
 };
 

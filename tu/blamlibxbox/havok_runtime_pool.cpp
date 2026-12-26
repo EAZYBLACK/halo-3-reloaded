@@ -89,7 +89,7 @@ void c_runtime_pool::allocate_chunk_batch(void **blocks, int count, int size)
     havok_critical_section_enter(&m_critical_section);
     for (int allocated = 0; allocated < count; allocated++)
     {
-        blocks[allocated] = allocate_chunk_internal(size, (phys_memory_class)0);
+        blocks[allocated] = allocate_chunk_internal(size, PHYS_MEM_ROOT);
         if (blocks[allocated] == 0)
         {
             for (int index = allocated - 1; index >= 0; index--)

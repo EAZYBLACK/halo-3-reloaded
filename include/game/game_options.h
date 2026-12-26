@@ -52,6 +52,25 @@ struct game_machine_options {
     s_machine_identifier local_machine_identifier;
 };
 
+// values of game_options::game_network_type
+enum e_game_network_type
+{
+    _game_network_type_none = 0,
+    _game_network_type_offline,
+    _game_network_type_system_link,
+    _game_network_type_xbox_live,
+    k_game_network_type_count
+};
+
+// values of game_options::campaign_metagame_scoring
+enum e_campaign_metagame_scoring
+{
+    _metagame_off = 0,
+    _metagame_on_group_scoring,
+    _metagame_on,
+    k_metagame_scoring_count
+};
+
 struct game_options {
     long game_mode;
     signed char game_simulation;

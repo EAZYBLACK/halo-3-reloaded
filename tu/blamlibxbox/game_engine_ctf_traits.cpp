@@ -48,7 +48,7 @@ void c_game_engine_oddball_variant::set(const s_game_engine_oddball_variant_defi
     unsigned short ball_inactive_respawn_delay;
     game_engine_base_variant_set(this, definition, _game_engine_type_oddball);
     team_scoring_setting = ((short)definition->team_scoring);
-    if (!(((unsigned int)team_scoring_setting > 3))) {
+    if (!(((unsigned int)team_scoring_setting > _team_scoring_method_custom))) {
         m_team_scoring_method = team_scoring_setting;
     } else {
         m_team_scoring_method = _team_scoring_method_sum;
@@ -340,7 +340,7 @@ void c_game_engine_ctf_variant::decode(c_bitstream *packet)
         m_flags.set(_flag_at_home_to_score_bit, false);
     }
     unsigned long option_a = packet->read_integer("ctf-home-flag-waypoint", 2);
-    if (option_a <= 3)
+    if (option_a <= _home_flag_waypoint_always)
     {
         m_home_flag_waypoint = (e_ctf_home_flag_waypoint_settings)((signed char)option_a);
     }
@@ -349,7 +349,7 @@ void c_game_engine_ctf_variant::decode(c_bitstream *packet)
         m_home_flag_waypoint = _home_flag_waypoint_when_not_carried_by_enemy;
     }
     unsigned long option_b = packet->read_integer("ctf-game-type", 2);
-    if (option_b <= 2)
+    if (option_b <= _game_type_neutral_flag)
     {
         m_game_type = (e_ctf_game_type_settings)((signed char)option_b);
     }
@@ -358,7 +358,7 @@ void c_game_engine_ctf_variant::decode(c_bitstream *packet)
         m_game_type = _game_type_multi_flag;
     }
     unsigned long option_c = packet->read_integer("ctf-respawn", 2);
-    if (option_c <= 3)
+    if (option_c <= _respawn_on_any_capture)
     {
         m_respawn = (e_ctf_respawn_settings)((signed char)option_c);
     }

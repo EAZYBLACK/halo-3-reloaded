@@ -1,5 +1,6 @@
 // objectslibxbox/biped_leap_motor_program.obj: from the records 0x3857a8 0x38cd68 0x38cdd8 0x38d000 0x38d130 0x38d610 0x38d6b0 0x38d7f8 0x38daf8 0x38df10 0x38e088 0x38e2e0 0x38e660 0x38e760 0x38e860
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "memory/datum_index.h"
 #include "physics/character_physics_move_output.h"
 #include "motor/biped_leap_tuning.h"
@@ -166,10 +167,10 @@ void leap_animation_update(long biped_index, s_animation_control_data *animation
     {
         real_matrix4x3 world;
         object_get_world_matrix(biped_index, &world);
-        animation_control->mode_desired = 188;
-        animation_control->state_desired = 869;
-        animation_control->secondary_state = 870;
-        animation_control->secondary_mode = 12;
+        animation_control->mode_desired = _string_id_global__climb;
+        animation_control->state_desired = _string_id_global__airborne_open;
+        animation_control->secondary_state = _string_id_global__airborne_closed;
+        animation_control->secondary_mode = _string_id_global__idle;
         float cannonball = state->flight_path_travel_ratio - biped_leap_animation_half;
         cannonball *= biped_leap_animation_two;
         cannonball = (float)fabs(cannonball);

@@ -23,6 +23,18 @@ static __forceinline void *object_header_block_get(datum_index object_index, con
 #define OBJECT_GET(object_index, type, mask) ((type *)object_get_and_verify_type((object_index), (mask)))
 #define OBJECT_TRY_AND_GET(object_index, type, mask) ((type *)object_try_and_get_and_verify_type((object_index), (mask)))
 
+// values of object_region_information::region_state, s_model_permutation_possibility::state, s_region_transition::new_state
+enum
+{
+    _model_state_default = 0,
+    _model_state_minor_damage,
+    _model_state_medium_damage,
+    _model_state_major_damage,
+    _model_state_destroyed,
+    k_number_of_model_states,
+    k_maximum_number_of_model_states = 12
+};
+
 struct object_region_information {
     signed char variant_permutation_index;
     signed char region_state;

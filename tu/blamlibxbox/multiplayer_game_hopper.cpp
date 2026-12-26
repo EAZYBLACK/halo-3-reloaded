@@ -53,6 +53,7 @@
 #include "networking/logic/network_session_interface_globals.h"
 #include "interface/controller_inline.h"
 #include "networking/session/network_game_start_mode_types.h"
+#include "networking/logic/storage/network_http_request_queue.h"
 
 struct s_hopper_pick_filters { bool first; bool second; bool third; };
 
@@ -157,19 +158,19 @@ extern "C" void online_url_make_matchmaking_gameset(c_url_string *url, unsigned 
   create_title_url_base(url);
   url->get_url_string()->append_print("%05u/game_set_%03u.bin", hopper_id, 6);
   url->set_cachable(c_url_string::_cachable_type_on_success);
-  url->set_request_type(0);
+  url->set_request_type(_network_http_request_queue_type_required);
 }
 
 // @address 0x2b81d8 multiplayer_game_hopper_catalog_load_status
 extern "C" long multiplayer_game_hopper_catalog_load_status(void)
 {
-  long result = 0;
+  long result = _network_file_load_none;
   if (multiplayer_game_hopper_globals.configuration_failed)
-    result = 3;
+    result = _network_files_load_error;
   else if (multiplayer_game_hopper_globals.configuration_valid)
-    result = 2;
+    result = _network_files_load_complete;
   else if (multiplayer_game_hopper_globals.configuration_downloader.get_download_status() == _http_download_status_pending)
-    result = 1;
+    result = _network_file_load_in_progress;
   return result;
 }
 
@@ -491,8 +492,8 @@ extern "C" void multiplayer_game_hopper_compute_player_experience_rank_and_grade
 {
   const s_calculated_player_statistics *calculated = &player_configuration->host.calculated_statistics;
   long experience = 0;
-  long rank = 0;
-  long grade = 0;
+  long rank = _experience_rank_none;
+  long grade = _experience_grade_one;
   if (calculated->global_valid) {
     experience = calculated->experience;
     rank = calculated->rank;
@@ -578,7 +579,7 @@ extern "C" long multiplayer_game_hopper_compute_experience_to_rank_up(long exper
   long rank;
   long grade;
   multiplayer_game_hopper_compute_experience_rank_and_grade(experience_points, 0, skill_level, &experience_difference, &rank, &grade);
-  for (long rank_index = rank; rank_index < 14; ++rank_index) {
+  for (long rank_index = rank; rank_index < k_experience_rank_count; ++rank_index) {
     if (g_network_configuration.skill_for_rank[rank_index] > skill_level)
       continue;
     for (long step = rank_index << 2; step < (rank_index + 1) << 2; ++step) {
@@ -1226,17 +1227,17 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
                 *access_status |= player_mask;
             }
             unsigned long *live_status = &check->match_live_access;
-            if (account_type_access == 2)
+            if (account_type_access == _live_account_access_both)
                 *live_status |= player_mask;
             else
             {
                 unsigned char account_type = player->player_data.client.is_free_live_gold_account;
-                if (account_type_access == 0)
+                if (account_type_access == _live_account_access_paid_only)
                 {
                     if (!account_type)
                         *live_status |= player_mask;
                 }
-                else if (account_type_access == 1)
+                else if (account_type_access == _live_account_access_unpaid_only)
                 {
                     if (account_type)
                         *live_status |= player_mask;
@@ -1332,7 +1333,7 @@ bool multiplayer_game_hopper_is_hopper_visible(unsigned short hopper_identifier,
 e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_identifier, bool is_live_game, bool is_matchmaking,
     const c_network_session_membership *session_membership, unsigned short *out_player_error_mask)
 {
-    long error = 0;
+    long error = _session_game_start_error_none;
     unsigned short player_error_mask = 0;
     const c_hopper_configuration *configuration = multiplayer_game_hoppers_get_hopper_configuration(hopper_identifier);
     if (is_matchmaking && !is_live_game)
@@ -1351,7 +1352,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             if (found_gold)
                 error = _session_game_start_match_error_must_connect_to_live_for_match;
         }
-        if (error == 0)
+        if (error == _session_game_start_error_none)
         {
             bool all_signed_in = true;
             for (long i = 0; i < 4; i++)
@@ -1378,11 +1379,11 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             }
         }
     }
-    if (error == 0 && is_matchmaking)
+    if (error == _session_game_start_error_none && is_matchmaking)
         error = multiplayer_game_hopper_check_required_files(is_matchmaking, (0xffff - hopper_identifier) != 0);
-    if (error == 0 && is_matchmaking && (hopper_identifier == 0xffff || configuration == NULL))
+    if (error == _session_game_start_error_none && is_matchmaking && (hopper_identifier == 0xffff || configuration == NULL))
         error = _session_game_start_match_error_invalid_hopper;
-    if (error == 0 && is_live_game)
+    if (error == _session_game_start_error_none && is_live_game)
     {
         for (long player_index = (session_membership)->get_first_player(); player_index != -1;
             player_index = (session_membership)->get_next_player(player_index))
@@ -1394,9 +1395,9 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             }
         }
     }
-    if (error == 0 && ((long)::network_squad_session_get_start_mode()) == _network_game_start_mode_custom_game && get_alpha_custom_games_disabled())
+    if (error == _session_game_start_error_none && ((long)::network_squad_session_get_start_mode()) == _network_game_start_mode_custom_game && get_alpha_custom_games_disabled())
         error = _session_game_start_error_custom_games_are_disabled_for_alpha;
-    if (error == 0)
+    if (error == _session_game_start_error_none)
     {
         for (long peer_index = (session_membership)->get_first_peer(); peer_index != -1;
             peer_index = (session_membership)->get_next_peer(peer_index))
@@ -1417,19 +1418,19 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
     }
     unsigned __int64 current_time;
     GetSystemTimeAsFileTime(&current_time);
-    if (error == 0 && hopper_identifier != 0xffff)
+    if (error == _session_game_start_error_none && hopper_identifier != 0xffff)
     {
         unsigned __int64 start_time = configuration->m_universal.hopper_start_time;
         if (start_time != 0 && start_time > current_time)
             error = _session_game_start_match_error_not_yet_start_time;
     }
-    if (error == 0 && hopper_identifier != 0xffff)
+    if (error == _session_game_start_error_none && hopper_identifier != 0xffff)
     {
         unsigned __int64 end_time = configuration->m_universal.hopper_end_time;
         if (end_time != 0 && end_time < current_time)
             error = _session_game_start_match_error_end_time_has_passed;
     }
-    if (error == 0 && hopper_identifier != 0xffff)
+    if (error == _session_game_start_error_none && hopper_identifier != 0xffff)
     {
         long player_count = session_membership->get_player_count();
         if (player_count < ((const s_hopper_universal_configuration *)configuration)->minimum_party_size)
@@ -1438,7 +1439,7 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             error = _session_game_start_match_error_squad_too_large;
     }
     {
-        while (error == 0 && configuration != NULL)
+        while (error == _session_game_start_error_none && configuration != NULL)
         {
             multiplayer_hopper_check check;
             multiplayer_game_hopper_get_players_status(configuration, session_membership, &check);
@@ -1789,7 +1790,7 @@ extern "C" void multiplayer_game_hopper_update(void)
 
     const c_game_variant *game_variant_buffer;
     long game_variant_status = globals.game_variant_downloader.get_data(&game_variant_buffer, &buffer_size);
-    if (game_variant_status == 2)
+    if (game_variant_status == _http_download_status_succeeded)
     {
         if (!globals.game_variant_downloader.is_submitting_to_cache())
         {
@@ -1807,7 +1808,7 @@ extern "C" void multiplayer_game_hopper_update(void)
             globals.game_variant_downloader.clear_hash();
         }
     }
-    else if (game_variant_status != 1 && !globals.game_variant_downloader.is_submitting_to_cache())
+    else if (game_variant_status != _http_download_status_pending && !globals.game_variant_downloader.is_submitting_to_cache())
     {
         globals.game_variant_failed = true;
         globals.game_variant_downloader.set_url(&c_url_string());
@@ -1816,7 +1817,7 @@ extern "C" void multiplayer_game_hopper_update(void)
 
     const c_map_variant *map_variant_buffer;
     long map_variant_status = globals.map_variant_downloader.get_data(&map_variant_buffer, &buffer_size);
-    if (map_variant_status == 2)
+    if (map_variant_status == _http_download_status_succeeded)
     {
         if (!globals.map_variant_downloader.is_submitting_to_cache())
         {
@@ -1834,7 +1835,7 @@ extern "C" void multiplayer_game_hopper_update(void)
             globals.map_variant_downloader.clear_hash();
         }
     }
-    else if (map_variant_status != 1 && !globals.map_variant_downloader.is_submitting_to_cache())
+    else if (map_variant_status != _http_download_status_pending && !globals.map_variant_downloader.is_submitting_to_cache())
     {
         globals.map_variant_failed = true;
         globals.map_variant_downloader.set_url(&c_url_string());
@@ -1872,7 +1873,7 @@ static __forceinline e_hopper_load_status multiplayer_game_hopper_manifest_get_l
 static __forceinline e_hopper_load_status multiplayer_game_hopper_user_file_loaded_for_controller(e_controller_index controller_index)
 {
     const s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
-    long status = 0;
+    long status = _hopper_load_status_none;
     if (controller->flags & FLAG(_network_banhammer_controller_valid_bit))
     {
         bool loaded = true;
@@ -1880,13 +1881,13 @@ static __forceinline e_hopper_load_status multiplayer_game_hopper_user_file_load
         if (!loaded)
         {
             if (g_network_banhammer_globals.flags & FLAG(_network_banhammer_had_repeated_play_load_error_bit))
-                status = 3;
+                status = _hopper_load_status_failed;
             else
-                status = 1;
+                status = _hopper_load_status_loading;
         }
         else
         {
-            status = 2;
+            status = _hopper_load_status_loaded;
             g_network_banhammer_globals.flags &= ~FLAG(_network_banhammer_had_repeated_play_load_error_bit);
         }
     }
@@ -1953,17 +1954,17 @@ extern "C" e_session_game_start_error multiplayer_game_hopper_check_required_fil
     if (is_matchmaking)
     {
         long hopper_status = multiplayer_game_hopper_catalog_load_status();
-        if (!error && hopper_status == 1)
+        if (!error && hopper_status == _network_file_load_in_progress)
             error = _session_game_start_match_error_master_hopper_file_pending;
-        else if (!failure && hopper_status == 3)
+        else if (!failure && hopper_status == _network_files_load_error)
             failure = _session_game_start_match_error_master_hopper_file_unavailable;
 
         if (has_hopper)
         {
             long composition_status = multiplayer_game_hopper_game_set_load_status();
-            if (!error && composition_status == 1)
+            if (!error && composition_status == _network_file_load_in_progress)
                 error = _session_game_start_match_error_hopper_specific_file_pending;
-            else if (!failure && composition_status == 3)
+            else if (!failure && composition_status == _network_files_load_error)
                 failure = _session_game_start_match_error_hopper_specific_file_unavailable;
 
             long leaderboard_status = 2;

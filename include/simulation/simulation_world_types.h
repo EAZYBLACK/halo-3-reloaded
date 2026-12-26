@@ -117,7 +117,7 @@ public:
     {
         bool result = true;
         long simulation_type = m_world_type;
-        if (simulation_type == 2 || (unsigned long)(simulation_type - 4) <= 2)
+        if (simulation_type == _simulation_world_type_local_playback || (unsigned long)(simulation_type - 4) <= 2)
             result = false;
         return result;
     }

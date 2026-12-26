@@ -644,10 +644,10 @@ void beam_gpu_set_buffer_address(void *value)
 void c_beam_gpu::frame_advance_all(float delta_time)
 {
     if (((s_data_array *)g_beam_gpu_data)->count > 0) {
-        c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
+        c_rasterizer::set_render_target(0, c_rasterizer::_surface_none);
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 0);
-        c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
-        c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)0);
+        c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
+        c_rasterizer::set_render_target(2, c_rasterizer::_surface_none);
         ::c_rasterizer::set_vertex_stream(&c_beam_gpu::x_overall_storage);
         ((s_gpu_constant_table_base *)&g_beam_gpu_update_shader.vertex_shader.constants)->own_constants();
         c_rasterizer::set_vertex_shader(
@@ -968,15 +968,15 @@ extern "C" void beam_gpu_initialize_targets(void)
     switch (padding) {
     case _vertex_declaration_padding_twelve:
         padding_type = 0x2a23b9;
-        padding_kind = 2;
+        padding_kind = _rasterizer_vertex_format_real_vector3d;
         break;
     case _vertex_declaration_padding_eight:
         padding_type = 0x2c23a5;
-        padding_kind = 1;
+        padding_kind = _rasterizer_vertex_format_real_vector2d;
         break;
     case _vertex_declaration_padding_four:
         padding_type = 0x2c83a4;
-        padding_kind = 0;
+        padding_kind = _rasterizer_vertex_format_real;
         break;
     case _vertex_declaration_padding_none:
         padding_kind = 18;
@@ -998,8 +998,8 @@ extern "C" void beam_gpu_initialize_targets(void)
         register_mapping->usage_index = (unsigned char)entry->m_decl_usage_index;
     }
     long count = 4;
-    if (padding != 0) {
-        vertex_declaration->register_mappings[4].attribute = 0;
+    if (padding != _vertex_declaration_padding_none) {
+        vertex_declaration->register_mappings[4].attribute = _rasterizer_vertex_attribute_position;
         vertex_declaration->register_mappings[4].format = padding_kind;
         vertex_declaration->register_mappings[4].usage = 0;
         vertex_declaration->register_mappings[4].usage_index = 15;
@@ -1023,7 +1023,7 @@ extern "C" void beam_gpu_initialize_targets(void)
             element->UsageIndex = (unsigned char)entry->m_decl_usage_index;
         }
         long element_count = 4;
-        if (padding != 0) {
+        if (padding != _vertex_declaration_padding_none) {
             element_count = 5;
             end[4].Stream = 1;
             end[4].Offset = (unsigned short)offset;

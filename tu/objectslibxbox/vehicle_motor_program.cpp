@@ -1,5 +1,6 @@
 // objectslibxbox/vehicle_motor_program.obj: from the records 0x38ed38 0x38ed88 0x38ee70 0x38eec0 0x38eef8 0x38f020 0x38f058 0x38f1f0 0x38f258 0x38f3f0 0x38f458 0x38f5f8 0x38f698 0x38f6d0 0x38f7c0 0x38f9e0 0x38feb0 0x390358 0x390550
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "units/vehicle_utilities.h"
 #include "objects/object_types.h"
 #include "units/unit_weapon_config_types.h"
@@ -71,9 +72,21 @@
 /* the vehicle-type component embedded in the vehicle datum (0x458) */
 #include "units/vehicle_type_component_internals.h"
 #include "objects/damage_reporting_types.h"
+#include "game/game_simulation_types.h"
 
 
 /* the block at datum + motor_program_state.offset */
+// values of c_vehicle_motor_state::vehicle_state
+enum e_vehicle_state
+{
+    _vehicle_motor_state_closing = 0,
+    _vehicle_motor_state_closed,
+    _vehicle_motor_state_opening,
+    _vehicle_motor_state_opened,
+    _vehicle_motor_state_animating,
+    k_vehicle_motor_state_count
+};
+
 struct c_vehicle_motor_state : c_motor_program_state {
     unsigned short vehicle_state;
     union { unsigned char surge_active; bool frozen; };
@@ -123,7 +136,7 @@ e_motor_result vehicle_surge_submit(long vehicle_index, const c_motor_request *r
     long result = _motor_failed;
     long action = request->m_action;
     if (motor_task_allow(vehicle_index, (e_action)action, _motor_resource_mask_all)) {
-        c_motor_task *task = motor_task_new(vehicle_index, _motor_resource_state, 0, 15, (e_motor_task)request->m_task, (e_action)action);
+        c_motor_task *task = motor_task_new(vehicle_index, _motor_resource_state, 0, _motor_resource_mask_all, (e_motor_task)request->m_task, (e_action)action);
         if (task) {
             vehicle_datum *datum = (vehicle_datum *)object_get(vehicle_index);
             vehicle_motor_program_state_get(datum)->surge_active = true;
@@ -162,7 +175,7 @@ e_motor_result unit_phase_submit(long unit_index, const c_motor_request *request
     long result = _motor_failed;
     long action = request->m_action;
     if (motor_task_allow(unit_index, (e_action)action, _motor_resource_mask_all)) {
-        c_motor_task *task = motor_task_new(unit_index, _motor_resource_state, 0, 15, (e_motor_task)request->m_task, (e_action)action);
+        c_motor_task *task = motor_task_new(unit_index, _motor_resource_state, 0, _motor_resource_mask_all, (e_motor_task)request->m_task, (e_action)action);
         if (task) {
             vehicle_datum *datum = (vehicle_datum *)object_get(unit_index);
             c_unit_phase_state *state = (c_unit_phase_state *)((char *)datum + datum->unit.motor_state.offset);
@@ -215,12 +228,12 @@ e_motor_result vehicle_close_submit(long vehicle_index, const c_motor_request *m
     s_vehicle_close_motor *state = (s_vehicle_close_motor *)((char *)object + object->unit.motor_state.offset);
     if (state->closed == 1) {
         result = _motor_immediate;
-    } else if (motor_task_recursive_start_animation(vehicle_index, _motor_task_close, (e_action)request->m_action, 97, request->force())) {
+    } else if (motor_task_recursive_start_animation(vehicle_index, _motor_task_close, (e_action)request->m_action, _string_id_global__closing, request->force())) {
         result = _motor_persistent;
         if (request->m_close.immediate == 1) {
-            vehicle_close_go_to_last_frame_of_animation(vehicle_index, 97);
+            vehicle_close_go_to_last_frame_of_animation(vehicle_index, _string_id_global__closing);
             for (long child = object->first_child_object_index; child != -1; child = vehicle_close_object_get(child)->next_object_index)
-                vehicle_close_go_to_last_frame_of_animation(child, 97);
+                vehicle_close_go_to_last_frame_of_animation(child, _string_id_global__closing);
             state->closed = 1;
             result = _motor_immediate;
         } else {
@@ -252,7 +265,7 @@ e_motor_result vehicle_animation_task_submit(long vehicle_index, const c_motor_r
     if (motor_task_start_animation(vehicle_index, _motor_task_animation, (e_action)action, impulse, mode, k_unit_animation_current_weapon_config, 0,
         interpolation_time, force)) {
         result = _motor_persistent;
-        state->vehicle_state = 4;
+        state->vehicle_state = _vehicle_motor_state_animating;
     }
     return result;
 }
@@ -261,7 +274,7 @@ e_motor_result vehicle_animation_task_submit(long vehicle_index, const c_motor_r
 bool vehicle_animation_finished(long vehicle_index, c_motor_task *motor_task)
 {
     vehicle_datum *datum = (vehicle_datum *)object_get(vehicle_index);
-    vehicle_motor_program_state_get(datum)->vehicle_state = 3;
+    vehicle_motor_program_state_get(datum)->vehicle_state = _vehicle_motor_state_opened;
     return true;
 }
 
@@ -279,7 +292,7 @@ bool vehicle_open_finished(long vehicle_index, c_motor_task *motor_task)
     s_vehicle_close_object *object = vehicle_close_object_get(vehicle_index);
     c_vehicle_motor_state *state = (c_vehicle_motor_state *)((char *)object + object->unit.motor_state.offset);
     ((c_animation_manager *)((char *)object + object->animation.offset))->pause_state_channel(true);
-    state->vehicle_state = 3;
+    state->vehicle_state = _vehicle_motor_state_opened;
     return true;
 }
 
@@ -289,7 +302,7 @@ bool vehicle_close_finished(long vehicle_index, c_motor_task *motor_task)
     s_vehicle_close_object *object = vehicle_close_object_get(vehicle_index);
     c_vehicle_motor_state *state = (c_vehicle_motor_state *)((char *)object + object->unit.motor_state.offset);
     ((c_animation_manager *)((char *)object + object->animation.offset))->pause_state_channel(true);
-    state->vehicle_state = 1;
+    state->vehicle_state = _vehicle_motor_state_closed;
     return true;
 }
 
@@ -334,7 +347,7 @@ e_motor_result vehicle_flip_submit(long unit_index, const c_motor_request *motor
 {
     e_motor_result result = _motor_failed;
     vehicle_datum *vehicle = vehicle_flip_object_get(unit_index);
-    if (vehicle->object.type == 1) {
+    if (vehicle->object.type == _object_type_vehicle) {
         if (vehicle_is_flipped(unit_index)) {
             vehicle_datum *owner = 0;
             long owner_index = motor_request->m_flip.flipper_unit_index;
@@ -354,7 +367,7 @@ e_motor_result vehicle_flip_submit(long unit_index, const c_motor_request *motor
                 vehicle_flip_cross_product3d(&up, &direction, &direction);
                 vehicle->vehicle.upending_type = (dot_product3d(&direction, &vehicle->object.forward) > vehicle_flip_zero) + 1;
             } else {
-                vehicle->vehicle.upending_type = 1;
+                vehicle->vehicle.upending_type = _vehicle_upending_along_back;
             }
             vehicle_flip_set_flag(&vehicle->vehicle.flags, _vehicle_upending_bit, true);
             vehicle->vehicle.upending_ticks = 0;
@@ -383,7 +396,7 @@ bool vehicle_program_activate(long vehicle_index)
     c_motor_request update;
     update.setup_open(_action_none, true, false);
     if (motor_system_submit(vehicle_index, &update) == _motor_failed)
-        motor_task_set_mode_and_state(vehicle_index, _motor_task_default, _action_none, 1, 12, 0.0f, _motor_resource_mask_state, 0, k_animation_playback_looping_flags, false);
+        motor_task_set_mode_and_state(vehicle_index, _motor_task_default, _action_none, _string_id_global__default, _string_id_global__idle, 0.0f, _motor_resource_mask_state, 0, k_animation_playback_looping_flags, false);
     return true;
 }
 
@@ -392,12 +405,12 @@ static __forceinline void vehicle_motor_program_open_pause(s_vehicle_close_objec
 {
     if (pause == 1) {
         c_animation_manager *animation = (c_animation_manager *)((char *)object + object->animation.offset);
-        state->vehicle_state = 3;
+        state->vehicle_state = _vehicle_motor_state_opened;
         animation->pause_state_channel(true);
     } else {
         c_animation_manager *animation = (c_animation_manager *)((char *)object + object->animation.offset);
         animation->pause_state_channel(false);
-        state->vehicle_state = 2;
+        state->vehicle_state = _vehicle_motor_state_opening;
     }
 }
 // @address 0x3a4f78 ?vehicle_open_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
@@ -406,15 +419,15 @@ e_motor_result vehicle_open_submit(long vehicle_index, const c_motor_request *mo
     e_motor_result result = _motor_failed;
     s_vehicle_close_object *object = vehicle_close_object_get(vehicle_index);
     c_vehicle_motor_state *state = (c_vehicle_motor_state *)((char *)object + object->unit.motor_state.offset);
-    if (state->vehicle_state == 3) {
+    if (state->vehicle_state == _vehicle_motor_state_opened) {
         result = _motor_immediate;
-    } else if (motor_task_recursive_start_animation(vehicle_index, _motor_task_open, (e_action)motor_request->m_action, 96, motor_request->force())) {
+    } else if (motor_task_recursive_start_animation(vehicle_index, _motor_task_open, (e_action)motor_request->m_action, _string_id_global__opening, motor_request->force())) {
         result = _motor_persistent;
         if (motor_request->m_open.immediate == 1) {
-            vehicle_close_go_to_last_frame_of_animation(vehicle_index, 96);
+            vehicle_close_go_to_last_frame_of_animation(vehicle_index, _string_id_global__opening);
             for (long child = object->first_child_object_index; child != NONE; child = vehicle_close_object_get(child)->next_object_index)
-                vehicle_close_go_to_last_frame_of_animation(child, 96);
-            state->vehicle_state = 3;
+                vehicle_close_go_to_last_frame_of_animation(child, _string_id_global__opening);
+            state->vehicle_state = _vehicle_motor_state_opened;
             result = _motor_immediate;
         } else {
             vehicle_motor_program_open_pause(object, state, motor_request->m_open.startup_only);
@@ -719,19 +732,19 @@ bool vehicle_update_flipping(long vehicle_index)
         short controlling_body_index = vehicle_motor_program_flip_body_index(component);
         if (controlling_body_index != NONE)
         {
-            float direction = (vehicle->vehicle.upending_type == 2 || vehicle->vehicle.upending_type == 4) ? 0.3 : -0.3;
+            float direction = (vehicle->vehicle.upending_type == _vehicle_upending_along_forward || vehicle->vehicle.upending_type == _vehicle_upending_along_right) ? 0.3 : -0.3;
             float total_mass = 0.0f;
             float inverse_mass = 0.0f;
             real_point3d center_of_mass = *global_origin3d;
             real_vector3d axis;
-            if (vehicle->vehicle.upending_type == 4 || vehicle->vehicle.upending_type == 3)
+            if (vehicle->vehicle.upending_type == _vehicle_upending_along_right || vehicle->vehicle.upending_type == _vehicle_upending_along_left)
                 vehicle_motor_program_flip_cross(&vehicle->object.forward, &vehicle->object.up, &axis);
             else
                 axis = vehicle->object.forward;
 
             float angular_speed = vehicle_motor_program_flip_speed(up_height, game_time_globals->tick_length,
                 &definition->physics.flipping_angular_velocity) * direction;
-            if (vehicle->vehicle.upending_type == 2 || vehicle->vehicle.upending_type == 1)
+            if (vehicle->vehicle.upending_type == _vehicle_upending_along_forward || vehicle->vehicle.upending_type == _vehicle_upending_along_back)
             {
                 vehicle_motor_program_flip_adjust_axis(&vehicle->object.forward, &vehicle->object.up, &vehicle->object.forward.k, &axis);
             }
@@ -789,7 +802,7 @@ bool vehicle_update_flipping(long vehicle_index)
     else
     {
         vehicle->vehicle.upending_ticks = 0;
-        vehicle->vehicle.upending_type = 0;
+        vehicle->vehicle.upending_type = _vehicle_not_upending;
         vehicle_flip_set_flag(&vehicle->vehicle.flags, _vehicle_upending_bit, false);
     }
     return result;
@@ -943,7 +956,7 @@ static __forceinline e_vehicle_type vehicle_motor_program_definition_type(long d
 static __forceinline bool vehicle_motor_program_predicted()
 {
     bool predicted = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         predicted = true;
     return predicted;
 }
@@ -1038,7 +1051,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                     vehicle->vehicle.mean_antigrav_fraction = physics->anti_gravity_points.count ? total / physics->anti_gravity_points.count : 0.0f;
                 }
             }
-            if (!vehicle_motor_program_predicted() && tls_game_globals()->options.game_mode != 2 &&
+            if (!vehicle_motor_program_predicted() && tls_game_globals()->options.game_mode != _game_mode_multiplayer &&
                 type_component->kills_riders_at_terminal_velocity(vehicle_index))
             {
                 bool invulnerable = bit_test(vehicle->unit.unit_flags, _unit_no_falling_damage_bit);
@@ -1096,7 +1109,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
             }
             float function_value;
             bool function_active;
-            if (type_component->compute_function_value(vehicle_index, 0x21b, &function_value, &function_active)) {
+            if (type_component->compute_function_value(vehicle_index, _string_id_global__speed_absolute, &function_value, &function_active)) {
                 bool braking = type_component->is_e_braking(vehicle_index);
                 bool damaged = function_value >= definition->blur_speed ? true : false;
                 bool changed;
@@ -1135,7 +1148,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
     c_animation_manager *manager = (c_animation_manager *)vehicle_motor_program_animation_get(animation_object);
     if (vehicle_motor_program_animation_active(manager)) {
         c_animation_manager *animation = vehicle_motor_program_animation_get(animation_object);
-        if (!bit_test(animation->m_flags, _animation_manager_valid_goals_underway) || animation->m_goal_settings.state != 12)
+        if (!bit_test(animation->m_flags, _animation_manager_valid_goals_underway) || animation->m_goal_settings.state != _string_id_global__idle)
             requires_motion = true;
     }
     if (requires_motion) {
@@ -1143,8 +1156,8 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
         object_set_requires_motion(vehicle_index);
     }
     control.set_defaults();
-    control.mode_desired = 226;
-    control.state_desired = 0x341;
+    control.mode_desired = _string_id_global__current;
+    control.state_desired = _string_id_global__pause;
     s_animation_state_change_settings settings;
     s_state_changes_requested changes;
     motor_animation_build_state_change_settings_from_control_data(vehicle_index, &control, &changes, &settings);

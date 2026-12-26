@@ -84,6 +84,9 @@
 #include "interface/controller_inline.h"
 #include "tag_files/string_ids.h"
 #include "saved_games/saved_film_category_types.h"
+#include "interface/experience_grade_types.h"
+#include "interface/experience_rank_types.h"
+#include "networking/session/session_game_start_error_types.h"
 
 enum e_network_session_privacy;
 struct s_saved_film_description;
@@ -166,8 +169,8 @@ bool user_interface_session_get_player_profile_summary(e_controller_index contro
         }
       }
     }
-    out->global_rank = 0;
-    out->global_grade = 0;
+    out->global_rank = _experience_rank_none;
+    out->global_grade = _experience_grade_one;
     out->games_completed = 0;
     out->experience_base = 0;
     out->highest_skill = -1;
@@ -247,9 +250,9 @@ e_squad_join_permission user_interface_squad_get_join_permission(void)
     if (user_interface_networking_get_closed())
         return _permission_game_closed;
     long privacy_mode = ((long)::network_squad_session_get_privacy_mode());
-    if (privacy_mode == 2)
+    if (privacy_mode == _network_session_privacy_invitation_only)
         return _permission_game_invite;
-    return privacy_mode == 1 ? _permission_game_friends : _permission_game_open;
+    return privacy_mode == _network_session_privacy_friends_only ? _permission_game_friends : _permission_game_open;
 }
 
 const c_game_variant *user_interface_game_settings_get_game_variant(void)
@@ -266,7 +269,7 @@ const c_game_variant *user_interface_game_settings_get_game_variant(void)
 
 static __forceinline bool user_interface_session_film_ready(const c_network_session *s)
 {
-  return (unsigned long)s->current_local_state() >= 4 && (unsigned long)s->current_local_state() < 10;
+  return (unsigned long)s->current_local_state() >= _network_session_state_peer_established && (unsigned long)s->current_local_state() < _network_session_state_election;
 }
 
 // @address 0x3cb650 ?user_interface_game_settings_get_film@@YAPBUs_saved_film_description@@XZ
@@ -352,17 +355,17 @@ bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *
       if (maximum_players > 16)
         maximum_players = 16;
       if (game_data->game_details.player_count >= maximum_players || game_data->session_mode != _network_session_qos_status_data_lobby_or_game ||
-          (game_data->game_details.game_mode == 1 && game_data->game_details.game_state != 2)) {
+          (game_data->game_details.game_mode == _gui_game_setup_mode_matchmaking && game_data->game_details.game_state != _session_game_mode_pregame)) {
         result = false;
       } else {
         long join_mode = game_data->game_details.session_privacy_mode;
-        if (join_mode != 0) {
-        if (join_mode == 1) {
+        if (join_mode != _network_game_privacy_open) {
+        if (join_mode == _network_game_privacy_friends_only) {
           result = false;
           for (long player_index = 0; player_index < game_data->game_details.player_count; player_index++) {
             unsigned __int64 user_id = game_data->game_details.players[player_index].configuration_data.client.xuid;
             if (game_data->game_details.players[player_index].configuration_data.client.is_online_enabled) {
-              for (long controller_index = 0; controller_index < 4; controller_index++) {
+              for (long controller_index = 0; controller_index < k_number_of_controllers; controller_index++) {
                 if (g_online_cached_users[controller_index].is_signed_in &&
                     online_user_is_friend((e_controller_index)controller_index, user_id)) {
                   result = true;
@@ -371,9 +374,9 @@ bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *
               }
             }
           }
-        } else if (join_mode == 2) {
+        } else if (join_mode == _network_game_privacy_invitation_only) {
           result = false;
-        } else if (join_mode == 3) {
+        } else if (join_mode == _network_game_privacy_closed) {
           result = false;
         }
         }
@@ -387,7 +390,7 @@ bool user_interface_squad_is_booting_allowed(void)
 {
   bool result = false;
   if (network_globals.initialized && ::network_life_cycle_squad_local_peer_is_leader()) {
-    long state = 0;
+    long state = _life_cycle_state_none;
     if (network_life_cycle_globals_get()->initialized)
       state = network_life_cycle_globals_get()->manager.m_current_state;
     switch (state - 1) {
@@ -426,7 +429,7 @@ long user_interface_squad_get_countdown_timer(void)
 {
     long status = ((long)::user_interface_get_session_game_start_status(0, (unsigned long *)(0)));
     long countdown_timer = -1;
-    if (status == 6)
+    if (status == _session_game_start_status_countdown)
         countdown_timer = network_squad_session_get_countdown_timer();
     return countdown_timer;
 }
@@ -770,7 +773,7 @@ static __forceinline bool user_interface_session_peer_visible(const c_network_se
     long peer_index)
 {
   long state = membership->m_shared_network_membership.peers[peer_index].peer_connection_state;
-  return state == 8 || state == 1;
+  return state == _network_session_peer_state_established || state == _network_session_peer_state_rejoining;
 }
 static __forceinline bool user_interface_session_get_membership(
     const c_network_session *session, unsigned long *player_valid_mask, const s_network_session_player **players)
@@ -837,17 +840,17 @@ long user_interface_session_get_controller_index(short player_index)
 
 e_session_game_mode user_interface_get_session_game_mode(void)
 {
-  int result = 0;
+  int result = _session_game_mode_none;
   if (network_globals.initialized) {
     switch (game_mode()) {
     case _life_cycle_state_none:
     case _life_cycle_state_leaving:
     case _life_cycle_state_joining:
-      result = 0;
+      result = _session_game_mode_none;
       break;
     case _life_cycle_state_pre_game:
     case _life_cycle_state_start_game:
-      result = 2;
+      result = _session_game_mode_pregame;
       break;
     case _life_cycle_state_matchmaking_start:
     case _life_cycle_state_matchmaking_find_match_client:
@@ -857,16 +860,16 @@ e_session_game_mode user_interface_get_session_game_mode(void)
     case _life_cycle_state_matchmaking_arbitration:
     case _life_cycle_state_matchmaking_select_host:
     case _life_cycle_state_matchmaking_prepare_map:
-      result = 1;
+      result = _session_game_mode_matchmaking;
       break;
     case _life_cycle_state_in_game:
     case _life_cycle_state_end_game_write_stats:
     case _life_cycle_state_in_match:
     case _life_cycle_state_end_match_write_stats:
-      result = 3;
+      result = _session_game_mode_ingame;
       break;
     case _life_cycle_state_post_match:
-      result = 4;
+      result = _session_game_mode_postgame;
       break;
     default:
       // match: 0x483a08: without it a cmplwi 17 / bgtlr range check guards the life-cycle-state jump table
@@ -919,7 +922,7 @@ static __forceinline bool user_interface_session_peer_established(const s_networ
 namespace {
 static __forceinline long network_life_cycle_get_state()
 {
-    long state = 0;
+    long state = _life_cycle_state_none;
     if (network_life_cycle_globals_get()->initialized)
         state = network_life_cycle_globals_get()->manager.m_current_state;
     return state;
@@ -953,7 +956,7 @@ bool user_interface_squad_in_or_after_countdown(void)
     bool result = false;
     if (network_globals.initialized)
         life_cycle_state = network_life_cycle_get_state();
-    if (game_start_status == 6)
+    if (game_start_status == _session_game_start_status_countdown)
         result = true;
     else if (life_cycle_state == _life_cycle_state_in_game || life_cycle_state == _life_cycle_state_start_game)
         result = true;
@@ -1021,15 +1024,15 @@ bool user_interface_get_group_session(s_network_session **session)
 enum e_session_game_start_status user_interface_get_session_game_start_status(enum e_session_game_start_error * out_error,
         unsigned long * out_player_error_mask)
 {
-    long status = 0;
-    long error = 0;
+    long status = _session_game_start_status_none;
+    long error = _session_game_start_error_none;
     long mode = user_interface_get_session_game_mode();
     unsigned long players = 0;
     s_network_session *current = 0;
-    if (mode == 0 || !user_interface_get_squad_session(&current))
-        status = 0;
-    else if (mode != 2)
-        status = 1;
+    if (mode == _session_game_mode_none || !user_interface_get_squad_session(&current))
+        status = _session_game_start_status_none;
+    else if (mode != _session_game_mode_pregame)
+        status = _session_game_start_status_not_pregame;
     else {
         const s_network_session_parameter_game_start_status *data = 0;
         c_network_session_parameters *parameters = ((c_network_session *)current)->get_session_parameters();
@@ -1038,8 +1041,8 @@ enum e_session_game_start_status user_interface_get_session_game_start_status(en
             status = data->game_start_status;
             error = data->game_start_error;
             players = data->player_error_mask;
-            if (status == 5 && !((c_network_session *)current)->is_leader())
-                status = 2;
+            if (status == _session_game_start_status_ready && !((c_network_session *)current)->is_leader())
+                status = _session_game_start_status_not_leader;
         }
     }
     if (((long *)out_error))
@@ -1094,7 +1097,7 @@ bool user_interface_session_can_new_user_join(long user_index)
   long local_player_count = 0;
   s_network_session *session;
   if (user_interface_get_squad_session(&session)
-      && network_session_get_join_refuse_reason((s_network_session_host_owner *)session) != 0)
+      && network_session_get_join_refuse_reason((s_network_session_host_owner *)session) != _network_join_refuse_reason_none)
     result = false;
   if (result == true)
   {
@@ -1263,7 +1266,7 @@ extern "C" int user_interface_create_new_squad(int session_class)
   unsigned char created = (unsigned char)result;
   if (created != 0)
   {
-    long controller = 0;
+    long controller = _controller0;
     do
     {
       const wchar_t *name = user_interface_controller_get_player_profile_name((e_controller_index)controller);

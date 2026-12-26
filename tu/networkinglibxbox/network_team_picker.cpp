@@ -296,7 +296,7 @@ bool c_round_team_picker::pick_teams(const c_network_team_picker_group &input_gr
                 break;
             c_network_team_picker_squad squad = m_teams.m_teams[break_up_team_index].squads[break_up_squad_index];
             m_teams.m_teams[break_up_team_index].remove_squad(squad);
-            if ((unsigned long)break_up_type >= 1) {
+            if ((unsigned long)break_up_type >= _squad_break_up_by_players) {
                 for (long player_index = 0; player_index < squad.get_player_count(); player_index++) {
                     c_network_team_picker_squad new_squad;
                     new_squad.set_index(group.get_squad_count());

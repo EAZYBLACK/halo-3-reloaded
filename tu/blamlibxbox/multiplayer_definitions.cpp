@@ -112,7 +112,7 @@ short multiplayer_universal_data_get_weapon_set_absolute_index_from_string_id(in
   short result = -1;
   if (string_id == _string_id_game_engine__random) {
     result = -2;
-  } else if (string_id != -1 && string_id != 0) {
+  } else if (string_id != -1 && string_id != _string_id_empty_string) {
     s_universal *universal = scenario_multiplayer_globals_try_and_get_universal_data();
     if (universal) {
       for (int i = 0; i < universal->weapon_set_count; i++) {

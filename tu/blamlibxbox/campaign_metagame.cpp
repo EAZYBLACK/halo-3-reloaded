@@ -87,6 +87,7 @@
 #include "units/unit_types.h"
 #include "game/game_skull_types.h"
 #include "game/game_state_procs_types.h"
+#include "game/game_simulation_types.h"
 
 extern "C" {
 // @address 0x8097a0 g_campaign_metagame_runtime_globals_secondary
@@ -247,7 +248,7 @@ static void campaign_metagame_check_for_vidmaster_alpha_achievement(long control
 // @address 0x2284b0 campaign_metagame_award_level_completion_achivement
 extern "C" void campaign_metagame_award_level_completion_achivement(long controller_index, long key, long campaign_difficulty)
 {
-    if (campaign_difficulty <= 0)
+    if (campaign_difficulty <= _campaign_difficulty_level_easy)
         return;
     struct s_achievement_pair {
         long key;
@@ -371,15 +372,15 @@ int campaign_metagame_style_from_damage_reporting_info(unsigned char flags)
   int result = -1;
   unsigned int index = flags >> 2;
   int type = 0;
-  if (index <= 60) type = ((int *)g_game_results_damage_type_descriptions)[index];
+  if (index <= _damage_reporting_type_elephant_turret) type = ((int *)g_game_results_damage_type_descriptions)[index];
   switch (flags & 3) {
   case 1:
-    result = 1;
+    result = _campaign_metagame_style_type_headshot;
     break;
   case 2:
-    if (index == 7) result = 6;
-    else if (type == 4) result = 0;
-    else if (type == 3) result = 3;
+    if (index == _damage_reporting_type_needler) result = _campaign_metagame_style_type_needler_superdetonation_kill;
+    else if (type == 4) result = _campaign_metagame_style_type_grenade_stick;
+    else if (type == 3) result = _campaign_metagame_style_type_stealth_kill;
     break;
   case 3:
     switch (index) {
@@ -395,12 +396,12 @@ int campaign_metagame_style_from_damage_reporting_info(unsigned char flags)
     case _damage_reporting_type_hornet:
     case _damage_reporting_type_mantis:
     case _damage_reporting_type_mauler:
-      result = 4;
+      result = _campaign_metagame_style_type_road_kill;
       break;
     }
     break;
   case 0:
-    if (type == 3) result = 2;
+    if (type == 3) result = _campaign_metagame_style_type_melee_kill;
     break;
   }
   return result;
@@ -444,7 +445,7 @@ extern "C" void campaign_metagame_notify_reverting(void)
     float revert_score_scale;
     player_datum *current_datum;
     c_data_iterator<player_datum> metagame_iterator;
-    if (tls_game_globals()->options.game_mode != 1) return;
+    if (tls_game_globals()->options.game_mode != _game_mode_campaign) return;
     if ((g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_time_paused_bit)) != 0) return;
     metagame_definitions = global_game_globals;
     if (!metagame_definitions) return;
@@ -478,7 +479,7 @@ extern "C" void campaign_metagame_notify_reverting(void)
 // @address 0x228b10 campaign_metagame_notify_reverting_finished
 extern "C" void campaign_metagame_notify_reverting_finished(void)
 {
-    if (tls_game_globals()->options.game_mode == 1 && (g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_time_paused_bit)) == 0) {
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign && (g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_time_paused_bit)) == 0) {
         s_game_globals *game_globals = global_game_globals;
         if (game_globals && game_globals->campaign_metagame_block.s_tag_block::count == 1 && game_globals->campaign_metagame_block.address != 0) {
             c_data_iterator<player_datum> iterator;
@@ -497,7 +498,7 @@ extern "C" void campaign_metagame_notify_reverting_finished(void)
 static __forceinline short game_difficulty_level_get_inline(void)
 {
   long count;
-  if (tls_game_globals()->options.game_mode == 1)
+  if (tls_game_globals()->options.game_mode == _game_mode_campaign)
     count = tls_game_globals()->options.campaign_difficulty;
   else
     count = 1;
@@ -518,7 +519,7 @@ float campaign_metagame_scenario_difficulty_multiplier_get(void)
 
 static __forceinline unsigned char campaign_metagame_skull_is_active_primary(int skull)
 {
-  int skulls = tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_active_primary_skulls : 0;
+  int skulls = tls_game_globals()->options.game_mode == _game_mode_campaign ? tls_game_globals()->options.campaign_active_primary_skulls : 0;
   bool result = false;
   if (!skull_out_of_range(skull, 9))
     result = (((1 << skull) & skulls) != 0);
@@ -527,7 +528,7 @@ static __forceinline unsigned char campaign_metagame_skull_is_active_primary(int
 
 static __forceinline unsigned char campaign_metagame_skull_is_active_secondary(int skull)
 {
-  int skulls = tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_active_secondary_skulls : 0;
+  int skulls = tls_game_globals()->options.game_mode == _game_mode_campaign ? tls_game_globals()->options.campaign_active_secondary_skulls : 0;
   bool result = false;
   if (!skull_out_of_range(skull, 5))
     result = (((1 << skull) & skulls) != 0);
@@ -590,8 +591,8 @@ extern "C" void campaign_metagame_award_score_achievements(void)
             long table[11];
             table[0] = -1;
             table[10] = -1;
-            table[1] = 13; table[2] = 14; table[3] = 15; table[4] = 16; table[5] = 17;
-            table[6] = 18; table[7] = 19; table[8] = 20; table[9] = 21;
+            table[1] = _achievement_campaign_metagame_guerilla; table[2] = _achievement_campaign_metagame_demon; table[3] = _achievement_campaign_metagame_cavalier; table[4] = _achievement_campaign_metagame_askar; table[5] = _achievement_campaign_metagame_exterminator;
+            table[6] = _achievement_campaign_metagame_ranger; table[7] = _achievement_campaign_metagame_vanguard; table[8] = _achievement_campaign_metagame_orpheus; table[9] = _achievement_campaign_metagame_reclaimer;
             int index = levels_get_campaign_level_index(g->options.campaign_id, g->options.map_id);
             if (index >= 0 && (unsigned)index < 11)
                 value = table[index];
@@ -623,7 +624,7 @@ extern "C" void metagame_postgame_end(void)
     bool call = true;
     g_campaign_metagame_runtime_globals->flags &= ~FLAG(s_campaign_metagame_runtime_globals::_postgame_in_progress_bit);
     signed char simulation = tls_game_globals()->options.game_simulation;
-    if (simulation == 2 || simulation == 4)
+    if (simulation == _game_simulation_synchronous_client || simulation == _game_simulation_distributed_client)
         call = false;
     if (call)
         game_time_set_paused(0, _game_time_pause_xbox_guide_ui);
@@ -816,7 +817,7 @@ void campaign_metagame_award_secondary_skull_evaluate(short function_index, long
 extern "C" bool parse_xml_time_completed(long unused, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
-    if (tls_game_globals()->options.game_mode == 1) {
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign) {
         s_campaign_metagame_runtime_globals_secondary *globals = 0;
         if (g_campaign_metagame_runtime_globals_secondary.initialized)
             globals = &g_campaign_metagame_runtime_globals_secondary;
@@ -837,7 +838,7 @@ extern "C" bool parse_xml_time_completed(long unused, wchar_t *buffer, unsigned 
 extern "C" bool parse_xml_skulls(long unused, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
-    if (tls_game_globals()->options.game_mode == 1) {
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign) {
         long skulls = tls_game_globals()->options.campaign_active_primary_skulls;
         c_static_wchar_string<256> string;
         short count = 0;
@@ -880,7 +881,7 @@ extern "C" void parse_multiplier_helper(
 extern "C" bool parse_xml_difficulty_multiplier(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
-    if (tls_game_globals()->options.game_mode == 1) {
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign) {
         float multiplier = campaign_metagame_scenario_difficulty_multiplier_get();
         parse_multiplier_helper(source, multiplier, buffer, buffer_length);
         result = true;
@@ -893,7 +894,7 @@ extern "C" bool parse_xml_difficulty_multiplier(c_gui_widget *source, wchar_t *b
 extern "C" bool parse_xml_skulls_multiplier(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
-    if (tls_game_globals()->options.game_mode == 1) {
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign) {
         float multiplier = campaign_metagame_scenario_skull_multiplier_get();
         parse_multiplier_helper(source, multiplier, buffer, buffer_length);
         result = true;
@@ -905,7 +906,7 @@ extern "C" bool parse_xml_skulls_multiplier(c_gui_widget *source, wchar_t *buffe
 
 static __forceinline short campaign_metagame_difficulty_level_get(void)
 {
-    return (tls_game_globals()->options.game_mode == 1) ? tls_game_globals()->options.campaign_difficulty : _campaign_difficulty_level_normal;
+    return (tls_game_globals()->options.game_mode == _game_mode_campaign) ? tls_game_globals()->options.campaign_difficulty : _campaign_difficulty_level_normal;
 }
 
 extern "C" float calculate_subtotal(void)
@@ -940,7 +941,7 @@ extern "C" float calculate_subtotal(void)
 extern "C" bool parse_xml_subtotal(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
-    if (tls_game_globals()->options.game_mode == 1) {
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign) {
         float multiplier = calculate_subtotal();
         parse_multiplier_helper(source, multiplier, buffer, buffer_length);
         result = true;
@@ -953,7 +954,7 @@ extern "C" bool parse_xml_subtotal(c_gui_widget *source, wchar_t *buffer, unsign
 extern "C" bool parse_xml_time_bonus(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
-    if (tls_game_globals()->options.game_mode == 1) {
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign) {
         s_campaign_metagame_runtime_globals *globals = 0;
         s_campaign_metagame_runtime_globals *metagame = g_campaign_metagame_runtime_globals;
         if (metagame && (metagame->flags & FLAG(s_campaign_metagame_runtime_globals::_initialized_bit)))
@@ -969,7 +970,7 @@ extern "C" bool parse_xml_time_bonus(c_gui_widget *source, wchar_t *buffer, unsi
 extern "C" bool parse_xml_total_multipliers(c_gui_widget *source, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
-    if (tls_game_globals()->options.game_mode == 1) {
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign) {
         float multiplier = calculate_subtotal();
         s_campaign_metagame_runtime_globals *globals = 0;
         s_campaign_metagame_runtime_globals *metagame = g_campaign_metagame_runtime_globals;
@@ -986,7 +987,7 @@ extern "C" bool parse_xml_total_multipliers(c_gui_widget *source, wchar_t *buffe
 extern "C" bool parse_xml_total_score(long unused, wchar_t *buffer, unsigned long buffer_length)
 {
     bool result = false;
-    if (tls_game_globals()->options.game_mode == 1) {
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign) {
         c_static_wchar_string<256> string;
         s_campaign_metagame_runtime_globals *globals = 0;
         s_campaign_metagame_runtime_globals *metagame = g_campaign_metagame_runtime_globals;
@@ -1073,7 +1074,7 @@ extern "C" void metagame_postgame_start(void)
     bool call = true;
     g_campaign_metagame_runtime_globals->flags |= FLAG(s_campaign_metagame_runtime_globals::_postgame_in_progress_bit);
     signed char simulation = tls_game_globals()->options.game_simulation;
-    if (simulation == 2 || simulation == 4)
+    if (simulation == _game_simulation_synchronous_client || simulation == _game_simulation_distributed_client)
         call = false;
     if (call)
         game_time_set_paused(1, _game_time_pause_xbox_guide_ui);
@@ -1131,7 +1132,7 @@ extern "C" long campaign_metagame_get_highest_completed_campaign_difficulty_inde
             }
             for (long difficulty = _campaign_difficulty_level_impossible; difficulty >= 0; difficulty--) {
                 unsigned long completed = 0;
-                for (long higher = difficulty; higher < 4; higher++)
+                for (long higher = difficulty; higher < k_campaign_difficulty_levels_count; higher++)
                     completed = second[higher] | first[higher] | completed;
                 if ((completed & mask) == mask) {
                     result = difficulty;
@@ -1211,7 +1212,7 @@ extern "C" void campaign_metagame_process_kill(
     long object_index, long player_index, long damage_owner_index, long, unsigned char damage_flags, long, long)
 {
     const s_campaign_metagame_globals *config = (const s_campaign_metagame_globals *)campaign_metagame_globals_get();
-    if (tls_game_globals()->options.game_mode != 1 || !config || config->style_block.s_tag_block::count != 8)
+    if (tls_game_globals()->options.game_mode != _game_mode_campaign || !config || config->style_block.s_tag_block::count != 8)
         return;
     if (g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_time_paused_bit))
         return;

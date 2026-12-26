@@ -27,6 +27,7 @@
 // @address 0xbc528 ?object_try_and_get_and_verify_type@@YAPAXJK@Z
 // @address 0x32d308 ?reset_object_cached_render_state@@YAXJ@Z
 
+#include "tag_files/string_ids.h"
 #include "render/render_static_lighting_storage.h"
 #include "camera/saved_film_director_storage.h"
 #include "objects/cinematic_light_globals.h"
@@ -185,10 +186,10 @@ bool render_object_is_first_person(long user_index, long object_index)
         if (g_director_globals->director_info[user_index].perspective == _director_perspective_first_person) {
             s_object_header *headers = (s_object_header *)object_header_data->data;
             long resolved_object_index = index;
-            if (headers[datum_index_to_absolute_index(index)].object_type == 2)
+            if (headers[datum_index_to_absolute_index(index)].object_type == _object_type_weapon)
                 resolved_object_index = headers[datum_index_to_absolute_index(index)].datum->parent_object_index;
             index = resolved_object_index;
-            if (index != -1 && headers[datum_index_to_absolute_index(index)].object_type == 0) {
+            if (index != -1 && headers[datum_index_to_absolute_index(index)].object_type == _object_type_biped) {
                 if (index == player_mapping_globals->output_user_unit_mapping[user_index])
                     is_first_person = true;
             }
@@ -897,7 +898,7 @@ extern "C" long render_objects_sample_effect_lightprobe(long p0, long object_ind
     real_point3d point = ((s_object_header
         *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum->bounding_sphere_center;
     long ok = effect_sample_lightprobes(&point, result);
-    return (0 != ok) << 1;
+    return (_geometry_sample_result_sampled != ok) << 1;
 }
 
 // @address 0x596718 lights_sky_lighting_at_point_new
@@ -1407,7 +1408,7 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
             fade[2] = (unsigned char)((float)fade[2] * spawn_scale);
         }
     }
-    if (object_type == 0)
+    if (object_type == _object_type_biped)
     {
         s_object_header *headers = (s_object_header *)object_header_data->data;
         unit_datum *object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
@@ -1422,7 +1423,7 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
         float function_value = 0.0f;
         bool active = false;
         bool extra;
-        if (unit_compute_function_value(object_index, 142, -1, &function_value, &active, &extra))
+        if (unit_compute_function_value(object_index, _string_id_global__active_camouflage, -1, &function_value, &active, &extra))
         {
             fade[2] = (unsigned char)((1.0f - function_value) * (float)fade[2]);
         }
@@ -1744,7 +1745,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
     const scenario *scenario_definition =
         (const scenario *)global_scenario;
     if (effects_only && render_objects_sample_effect_lightprobe(0, object_index, &object->bounding_sphere_center,
-        (s_effect_lightprobe_result *)lighting_sample) == 0)
+        (s_effect_lightprobe_result *)lighting_sample) == _geometry_sample_result_sampled)
         sampled = true;
     const object_datum *lighting = (const object_datum *)object;
     if (!sampled && lighting->air_probe_index != -1 && scenario_definition->new_lightmaps.index != -1)
@@ -1752,7 +1753,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
         if (lighting->air_probe_index == 30000)
         {
             if (render_objects_sample_effect_lightprobe(0, object_index, &object->bounding_sphere_center,
-                (s_effect_lightprobe_result *)lighting_sample) == 0)
+                (s_effect_lightprobe_result *)lighting_sample) == _geometry_sample_result_sampled)
                 sampled = true;
         }
         else if (lighting->air_probe_index >= 0)
@@ -1767,7 +1768,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
         s_object_header *sample_header = render_objects_static_lighting_sample_header(object_index);
         const half_rgb_lightprobe_with_dominant_light *probe;
         short object_type = sample_header->object_type;
-        if (object_type == 6)
+        if (object_type == _object_type_scenery)
         {
             if (!(header->flags & FLAG(_object_header_being_deleted_bit)))
             {
@@ -1780,7 +1781,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
                 sampled = true;
             }
         }
-        else if (object_type == 7)
+        else if (object_type == _object_type_machine)
         {
             const s_scenario_lightmap *lightmap =
                 (const s_scenario_lightmap
@@ -1800,18 +1801,18 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
         long flags = 0;
         long needs_fallback = false;
         bool vertical_only = false;
-        if (definition->type == 1)
+        if (definition->type == _object_type_vehicle)
         {
             if ((1 << vehicle_get_type(object_index)) & (FLAG(_vehicle_type_human_plane) | FLAG(_vehicle_type_alien_fighter) | FLAG(_vehicle_type_vtol)))
                 vertical_only = true;
         }
-        else if (definition->type == 0)
+        else if (definition->type == _object_type_biped)
         {
             if (((const biped_datum
                 *)object_get(object_index))->biped.physics.get_mode() == c_character_physics_component::_mode_flying)
                 vertical_only = true;
         }
-        else if (definition->type == 11)
+        else if (definition->type == _object_type_creature)
         {
             const object_datum *giant = object_get(object_index);
             const giant_definition *giant_tag =
@@ -1830,10 +1831,10 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
         bool unlit = false;
         long result = lights_distant_lighting_at_point_new(flags, object_index, object_index, does_not_have_valid_sample,
             &object->bounding_sphere_center, lighting_sample, 0, vertical_only);
-        if (result == 1 || result == 2 || result == 4 || result == 3)
+        if (result == _geometry_sample_result_no_lightprobes || result == _geometry_sample_result_no_geometry || result == _geometry_sample_result_no_lightmap || result == _geometry_sample_result_unlit_geometry)
         {
             needs_fallback = true;
-            if (result == 3)
+            if (result == _geometry_sample_result_unlit_geometry)
                 unlit = true;
         }
         if ((unsigned char)needs_fallback && !vertical_only && (flags & 1))
@@ -1841,15 +1842,15 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
             flags |= 1;
             result = lights_distant_lighting_at_point_new(flags, object_index, object_index, does_not_have_valid_sample,
                 &object->bounding_sphere_center, lighting_sample, 0, vertical_only);
-            needs_fallback = result == 1 || result == 2 || result == 4 || result == 3;
-            if (result == 3)
+            needs_fallback = result == _geometry_sample_result_no_lightprobes || result == _geometry_sample_result_no_geometry || result == _geometry_sample_result_no_lightmap || result == _geometry_sample_result_unlit_geometry;
+            if (result == _geometry_sample_result_unlit_geometry)
                 unlit = true;
         }
-        if ((unsigned char)needs_fallback && result != 4 && !(unlit && (unsigned char)has_valid_lighting_before))
+        if ((unsigned char)needs_fallback && result != _geometry_sample_result_no_lightmap && !(unlit && (unsigned char)has_valid_lighting_before))
         {
             result = render_objects_sample_effect_lightprobe(flags, object_index, &object->bounding_sphere_center,
                 (s_effect_lightprobe_result *)lighting_sample);
-            needs_fallback = result == 1 || result == 2 || result == 4 || result == 3;
+            needs_fallback = result == _geometry_sample_result_no_lightprobes || result == _geometry_sample_result_no_geometry || result == _geometry_sample_result_no_lightmap || result == _geometry_sample_result_unlit_geometry;
         }
         if ((unsigned char)needs_fallback && !(unlit && (unsigned char)has_valid_lighting_before))
         {

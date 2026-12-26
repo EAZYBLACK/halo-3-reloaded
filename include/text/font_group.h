@@ -4,6 +4,14 @@
 #include "cseries/async_types.h"
 #include "text/font_id_types.h"
 
+enum e_font_character_pack_mode
+{
+    _font_character_pack_rle_0 = 0,
+    _font_character_pack_rle_1,
+    _font_character_pack_single,
+    _font_character_pack_double
+};
+
 // Functions defined in tu/blamlibxbox/font_group.cpp.
 
 long font_unpack_character_pixels(long source_packed_size, const void *source_packed, long maximum_destination_pixel_count, unsigned short *destination_pixels);

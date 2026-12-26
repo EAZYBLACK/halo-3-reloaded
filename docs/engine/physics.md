@@ -36,7 +36,7 @@ A **body** is a thing that physics can move. A **contact** is a spot where two b
 | Highest speed of a body | 100 units a second | Anything faster is slowed to this |
 | Highest spin | 50 radians a second, about 8 turns | The same |
 
-These are set in [`havok_initialize_havok_world`](../../tu/blamlibxbox/havok.cpp#L2169) and [`c_havok_component::pre_simulation_update`](../../tu/blamlibxbox/havok_component.cpp#L3532).
+These are set in [`havok_initialize_havok_world`](../../tu/blamlibxbox/havok.cpp#L2170) and [`c_havok_component::pre_simulation_update`](../../tu/blamlibxbox/havok_component.cpp#L3532).
 
 ## From "near" to "touching"
 

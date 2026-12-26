@@ -52,9 +52,9 @@ struct s_game_engine_event_data;
 namespace {
 static __forceinline int game_engine_display_hud_engine_index_out_of_range(long engine_index)
 {
-    if (engine_index < 1)
+    if (engine_index < _game_engine_type_ctf)
         return 1;
-    if (engine_index > 10)
+    if (engine_index > _game_engine_type_infection)
         return 1;
     return 0;
 }
@@ -66,7 +66,7 @@ static __forceinline c_game_variant *game_engine_display_current_variant()
 {
     game_options *options = &tls_game_globals()->options;
     c_game_variant *result = 0;
-    if (options->game_mode == 2)
+    if (options->game_mode == _game_mode_multiplayer)
         result = &options->multiplayer_variant;
     return result;
 }
@@ -162,7 +162,7 @@ extern "C" void game_engine_get_score_string(long score, c_static_wchar_string<2
     int current_engine_index;
     const c_game_engine *current_engine;
     current_engine_index = tls_game_engine_globals()->game_engine_index;
-    if ((tls_game_engine_globals()->game_engine_index >= 1) && (tls_game_engine_globals()->game_engine_index <= 10)) {
+    if ((tls_game_engine_globals()->game_engine_index >= _game_engine_type_ctf) && (tls_game_engine_globals()->game_engine_index <= _game_engine_type_infection)) {
         current_engine = game_engines[current_engine_index];
         if (current_engine != 0) {
             current_engine->get_score_string(score, score_string);
@@ -212,22 +212,22 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
             buffer[0] = 0;
         } else {
             short state = tls_game_engine_globals()->current_state;
-            if (state == 2 && tls_game_globals()->game_finished == 0) {
+            if (state == _game_engine_state_post_round && tls_game_globals()->game_finished == 0) {
                 c_static_wchar_string<256> state_message;
                 game_engine_get_universal_string(230, &state_message);
                 usnzprintf(buffer, 256, state_message.m_string);
                 result = true;
-            } else if (state == 3) {
+            } else if (state == _game_engine_state_between_rounds) {
                 c_static_wchar_string<256> state_message;
                 game_engine_get_universal_string(231, &state_message);
                 usnzprintf(buffer, 256, state_message.m_string);
                 result = true;
-            } else if (state == 1 && (unsigned char)for_hud_rendering == 0) {
+            } else if (state == _game_engine_state_in_round && (unsigned char)for_hud_rendering == 0) {
                 if (game_engine_display_current_variant() != 0) {
                     {
                         game_options *options = &tls_game_globals()->options;
                         c_game_variant *variant = &options->multiplayer_variant;
-                        if (options->game_mode != 2)
+                        if (options->game_mode != _game_mode_multiplayer)
                             variant = 0;
                         if (variant->round_limit <= 1) {
                             result = true;

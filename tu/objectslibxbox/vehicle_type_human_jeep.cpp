@@ -46,13 +46,13 @@ static __forceinline void *human_jeep_object_header_block_get(long index,
     const short *reference) { return (char *)human_jeep_datum_get(index, -1)+*reference; }
 // @address 0x3864d0 ?update_control@c_vehicle_type_human_jeep@@QAAXJ@Z
 void c_vehicle_type_human_jeep::update_control(long vehicle_index) {
- vehicle_datum *v=human_jeep_datum_get(vehicle_index,2);
+ vehicle_datum *v=human_jeep_datum_get(vehicle_index,_object_mask_vehicle);
  const s_vehicle_human_jeep_definition *definition=human_jeep_definition_get(v->object.definition_index);
  real_vector3d control; scale_vector3d(&v->unit.throttle,v->unit.throttle_scale,&control);
  vehicle_update_boost(vehicle_index,0);
  ::vehicle_update_control_classic(vehicle_index, &v->object.forward, &v->object.up, control.i, control.j,
      &definition->steering, &definition->turning,
-     0, 0, engine.gear == 0, false, &turn,
+     0, 0, engine.gear == _vehicle_gear_reverse, false, &turn,
      (float *)(0), (float *)(0));
  m_control_e_brake=(human_jeep_datum_get(vehicle_index,_object_mask_vehicle)->unit.control_flags&FLAG(_unit_control_boost_bit))!=0;
 }
@@ -171,7 +171,7 @@ void c_vehicle_type_human_jeep::update_physics(long vehicle_index,s_havok_vehicl
 void c_vehicle_type_human_jeep::process_animation_channels(long vehicle_index, animation_callback callback,
     void *context, c_animation_channel *channel, bool find_animations)
 {
- vehicle_datum *vehicle=human_jeep_datum_get(vehicle_index,2);
+ vehicle_datum *vehicle=human_jeep_datum_get(vehicle_index,_object_mask_vehicle);
  const vehicle_definition *definition=(vehicle_definition *)tag_get(0,vehicle->object.definition_index);
  const s_vehicle_human_jeep_definition *jeep=human_jeep_vehicle_definition_get(vehicle->object.definition_index);
  const s_model_definition *model=(const s_model_definition *)tag_get(0,definition->model.index);
@@ -179,9 +179,9 @@ void c_vehicle_type_human_jeep::process_animation_channels(long vehicle_index, a
  c_animation_manager *manager=(c_animation_manager *)human_jeep_object_header_block_get(vehicle_index,
      &vehicle->object.animation.offset);
  if(find_animations) {
-  ground_speed_animation_id=manager->find_parallel_impulse_animation_id(226,226,129);
-  ground_rear_animation_id=manager->find_parallel_impulse_animation_id(226,226,614);
-  turn_animation_id=manager->find_parallel_impulse_animation_id(226,226,124);
+  ground_speed_animation_id=manager->find_parallel_impulse_animation_id(_string_id_global__current,_string_id_global__current,_string_id_global__ground_speed);
+  ground_rear_animation_id=manager->find_parallel_impulse_animation_id(_string_id_global__current,_string_id_global__current,_string_id_global__ground_speed_rear);
+  turn_animation_id=manager->find_parallel_impulse_animation_id(_string_id_global__current,_string_id_global__current,_string_id_global__steering);
  }
  if(ground_speed_animation_id.valid() && manager->setup_animation_channel_by_index(channel,ground_speed_animation_id,0)) {
   float value=jeep->wheel_circumference>0.0f ? wheel/jeep->wheel_circumference : 0.0f;

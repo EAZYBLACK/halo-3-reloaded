@@ -1,4 +1,5 @@
 // objectslibxbox/devices.obj: from the records 0xec9a0 0xeee48 0x117260 0x247fb0 0x3583b0 0x358408 0x358458 0x358530 0x3585d0 0x3586d8 0x3586e0 0x358840 0x3588c0 0x358938 0x358ae8 0x358b60 0x358ba8 0x358cf8 0x358d88 0x358e98 0x359030 0x359118 0x3592b0 0x3593d0 0x359438 0x3595a8 0x3598c8 0x359ee8 0x359fd8 0x35a088 0x35a138 0x35a1d8
+#include "tag_files/string_ids.h"
 #include "math/real_math_constants.h"
 #include "cache/restricted_memory.h"
 #include "sound/game_sound_globals.h"
@@ -62,6 +63,7 @@
 #include "objects/object_header_access.h"
 #include "effects/effect_deterministic_types.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "game/game_simulation_types.h"
 
 
 // @flags /TP /O2
@@ -496,7 +498,7 @@ bool device_set_overlay_track(long device_index, long animation_name)
             result = device_setup_power_and_overlay_track_animation_channel(device_index, animation_name);
             ok = (unsigned char)result;
             if (ok == 0)
-                device_setup_power_and_overlay_track_animation_channel(device_index, 133);
+                device_setup_power_and_overlay_track_animation_channel(device_index, _string_id_global__power);
             object_wake(device_index);
             if (ok != 0)
                 state->device_flags |= FLAG(_device_animation_using_overlay_track);
@@ -519,7 +521,7 @@ bool device_setup_position_animation_channel(long device_index, long animation_n
             (c_animation_channel *)&device->position_channel, animation_name, FLAG(_animation_playback_force_subframe_interpolation));
         if (!success)
             success = ((c_animation_manager *)manager)
-                          ->setup_animation_channel_by_parallel_impulse((c_animation_channel *)&device->position_channel, 226, 226, animation_name,
+                          ->setup_animation_channel_by_parallel_impulse((c_animation_channel *)&device->position_channel, _string_id_global__current, _string_id_global__current, animation_name,
                               FLAG(_animation_playback_force_subframe_interpolation));
         object_wake(device_index);
     }
@@ -539,7 +541,7 @@ bool device_setup_power_and_overlay_track_animation_channel(long device_index, l
         if (!success)
             success = ((c_animation_manager *)manager)
                           ->setup_animation_channel_by_parallel_impulse(
-                              (c_animation_channel *)&device->power_and_overlay_track_channel, 226, 226, animation_name, FLAG(_animation_playback_force_subframe_interpolation));
+                              (c_animation_channel *)&device->power_and_overlay_track_channel, _string_id_global__current, _string_id_global__current, animation_name, FLAG(_animation_playback_force_subframe_interpolation));
         object_wake(device_index);
     }
     return success;
@@ -692,7 +694,7 @@ extern "C" bool device_set_position_track(long device_index, long animation_name
                                 animation_graph_get_animation_root_matrix(
                                     manager->m_graph_tag_index, animation_id, frame, render_model, &current);
                                 c_model_animation_graph *graph = (c_model_animation_graph *)tag_get(0, manager->m_graph_tag_index);
-                                long node_index = devices_animation_graph_find_node(graph, 459);
+                                long node_index = devices_animation_graph_find_node(graph, _string_id_global__origin_marker);
                                 if (node_index != -1)
                                 {
                                     object_datum *object = devices_position_track_object_get(device_index);
@@ -780,7 +782,7 @@ extern "C" bool device_set_position_track(long device_index, long animation_name
                         unsigned char success = (unsigned char)result;
                         if (success == 0)
                         {
-                            device_setup_position_animation_channel(device_index, 132);
+                            device_setup_position_animation_channel(device_index, _string_id_global__position);
                         }
                         else if (velocity > 0.0f)
                         {
@@ -877,7 +879,7 @@ static __forceinline bool devices_control_allow_interaction(long device_index, c
     if (control && !(control->control_flags & FLAG(_control_usable_from_both_sides_bit)))
     {
         object_marker marker;
-        if (internal_object_get_markers_by_string_id(device_index, 151, &marker, 1, false) == 1 &&
+        if (internal_object_get_markers_by_string_id(device_index, _string_id_global__front, &marker, 1, false) == 1 &&
             dot_product3d(vector, &marker.matrix.forward) > 0.0f)
         {
             result = false;
@@ -917,7 +919,7 @@ bool device_allow_interaction(long device_index, const real_point3d *point, cons
     if (devices_control_allow_interaction(device_index, point, vector) && devices_groups_allow_interaction(device_index))
     {
         result = true;
-        if (object_header_get(device_index)->object_type == 4)
+        if (object_header_get(device_index)->object_type == _object_type_terminal)
             result = device_terminal_allow_interaction(device_index, point);
     }
     return result;
@@ -1011,8 +1013,8 @@ void device_place(long device_index, s_scenario_device *actual_scenario_device)
         device->device_flags |= FLAG(_device_position_reversed_bit);
     if (properties->flags & FLAG(_scenario_device_not_usable_bit))
         device->device_flags |= FLAG(_device_not_usable_bit);
-    device_setup_position_animation_channel(device_index, 132);
-    device_setup_power_and_overlay_track_animation_channel(device_index, 133);
+    device_setup_position_animation_channel(device_index, _string_id_global__position);
+    device_setup_power_and_overlay_track_animation_channel(device_index, _string_id_global__power);
     device->device_flags |= FLAG(_device_force_update_bit);
 }
 
@@ -1084,7 +1086,7 @@ static __forceinline bool devices_update_flag_test(unsigned long flags, long bit
 static __forceinline bool devices_update_game_is_predicted()
 {
     bool result = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -1123,7 +1125,7 @@ bool machine_update(long machine_index)
         has_animation = true;
     }
 
-    if (definition->type == 2)
+    if (definition->type == _control_off_button)
     {
         if (has_animation)
             device->position_channel.set_frame_position_from_playback_ratio(device->position);
@@ -1154,7 +1156,7 @@ bool machine_update(long machine_index)
     }
 
     bool door_tested = false;
-    if (!(device->machine_flags.get_unsafe() & FLAG(_machine_does_not_operate_automatically_bit)) && definition->type == 0)
+    if (!(device->machine_flags.get_unsafe() & FLAG(_machine_does_not_operate_automatically_bit)) && definition->type == _control_toggle_switch)
     {
         result = true;
         if (((game_time_globals->time + machine_index) & 3) == 0 && !devices_update_game_is_predicted())
@@ -1177,7 +1179,7 @@ bool machine_update(long machine_index)
     if ((unsigned short)device->door_machine_first_portal_index != 0xffff)
         device_update_portals(machine_index);
 
-    if (definition->type == 0)
+    if (definition->type == _control_toggle_switch)
     {
         if (device->position == 1.0f && !(device->machine_flags.get_unsafe() & FLAG(_machine_does_not_close_automatically_bit)) && !devices_update_game_is_predicted() && !door_tested)
         {

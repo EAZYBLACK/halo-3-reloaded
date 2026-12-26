@@ -2,6 +2,7 @@
 // @flags /TP /O2 /Oc
 #include <string.h>
 #include <ppcintrinsics.h>
+#include "tag_files/string_ids.h"
 #include "networking/simulation/simulation_entity_definition.h"
 #include "networking/simulation/simulation_entity_database.h"
 #include "networking/simulation/simulation_view_telemetry.h"
@@ -298,7 +299,7 @@ void c_simulation_item_entity_definition::apply_object_update(long item_index, u
             unsigned short manager_offset = (unsigned short)header->datum->animation.offset;
             if (manager_offset != 0xffff) {
                 c_animation_manager *manager = (c_animation_manager *)((char *)object + (short)manager_offset);
-                manager->set_goal(226, 226, 226, 710, FLAG(_allow_default_state) | FLAG(_ignore_weapon), k_animation_playback_once_flags);
+                manager->set_goal(_string_id_global__current, _string_id_global__current, _string_id_global__current, _string_id_global__deploy, FLAG(_allow_default_state) | FLAG(_ignore_weapon), k_animation_playback_once_flags);
             }
         }
         if ((update_mask & FLAG(_simulation_item_equipment_activated_bit)) != 0 && state->equipment_activated)

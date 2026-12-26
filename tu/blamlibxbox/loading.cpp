@@ -32,6 +32,7 @@
 #include "interface/gui_pregame_setup_types.h"
 #include "game/game_state_accessors.h"
 #include "cache/cache_file_progress_types.h"
+#include "networking/session/network_session_interface_globals_types.h"
 // @address 0x8c3f05 g_utility_drive_mounted
 // @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x9900b8 ?g_level_globals@@3Us_level_globals@@A
@@ -67,7 +68,7 @@ char *get_next_scenario_path(char *path,long maximum_characters)
 {
     const game_options *options = &tls_game_globals()->options;
     path[0] = 0;
-    if (options && options->game_mode == 1) {
+    if (options && options->game_mode == _game_mode_campaign) {
         long campaign = options->campaign_id;
         long map = options->map_id;
         if (campaign == -1) campaign = levels_get_campaign_id_from_path(options->scenario_path);
@@ -141,7 +142,7 @@ extern "C" bool main_loading_get_action(s_main_loading_action *out_action)
         main_loading_action_set(&result, "levels\\ui\\mainmenu\\mainmenu", _cache_file_load_action_precache_main_menu);
     else if (matchmaking)
         result.kill_intro_and_campaign = true;
-    else if ((is_mainmenu || !has_scenario) && is_intro && (intro_state == 0 || intro_state == 1))
+    else if ((is_mainmenu || !has_scenario) && is_intro && (intro_state == _cache_file_not_loaded || intro_state == _cache_file_pending))
         main_loading_action_set(&result, "levels\\solo\\005_intro\\005_intro", _cache_file_load_action_introduction);
     else if (is_mainmenu && !is_intro && loading_cached_level("levels\\solo\\005_intro\\005_intro") == _cache_file_load_action_introduction) {
         result.start_only = false;
@@ -185,7 +186,7 @@ static const float k_loading_progress_epsilon = 0.0001f;
 void loading_basic_progress_update_size(unsigned int bytes_remaining)
 {
     if (!loading_globals.visible) return;
-    if ((unsigned long)loading_globals.stage > 2) return;
+    if ((unsigned long)loading_globals.stage > _basic_loading_phase_resource_load) return;
     float weight[3][2] = { {0.0f, 8388608.0f}, {8388608.0f, 16777216.0f}, {8388608.0f, 16777216.0f} };
     float maximum = loading_globals.maximum[loading_globals.stage];
     float value = (float)bytes_remaining;
@@ -209,18 +210,18 @@ extern "C" long main_load_map_with_insertion_point(short campaign_insertion_poin
 {
     long result = 1;
     long state = cache_files_get_file_status(map_name);
-    if (state != 3 && state != 4) {
+    if (state != _cache_file_loaded && state != _cache_file_failed_to_load) {
         bool full = false;
         long level;
         switch (map_load_type) {
         case _map_load_type_precache:
-            level = 0;
+            level = _cache_file_load_action_precache_level;
             break;
         case _map_load_type_pending:
-            level = 1;
+            level = _cache_file_load_action_request_level;
             break;
         default:
-            level = 2;
+            level = _cache_file_load_action_console_command;
             full = true;
             break;
         }
@@ -232,7 +233,7 @@ extern "C" long main_load_map_with_insertion_point(short campaign_insertion_poin
         if (full) {
             long total = cache_files_individual_map_size(map_name);
             if (loading_globals.visible) {
-                loading_globals.stage = 0;
+                loading_globals.stage = _basic_loading_phase_map_copy;
                 loading_basic_progress_update_size((unsigned int)total);
             }
             float one = 1.0f;
@@ -243,13 +244,13 @@ extern "C" long main_load_map_with_insertion_point(short campaign_insertion_poin
                 loading_basic_progress_update_size((unsigned int)((float)done * remain));
                 main_loading_idle();
                 state = cache_files_get_file_status(map_name);
-                if (state == 0)
+                if (state == _cache_file_not_loaded)
                     cache_files_copy_map(map_name,level);
                 cache_files_copy_do_work();
                 SwitchToThread();
                 main_loop_pregame();
                 state = cache_files_get_file_status(map_name);
-            } while (state == 2 || state == 1 || state == 0);
+            } while (state == _cache_file_loading || state == _cache_file_pending || state == _cache_file_not_loaded);
             if (loading_globals.visible) {
                 loading_basic_progress_update_size(0);
                 loading_globals.stage = (unsigned long)-1;
@@ -258,7 +259,7 @@ extern "C" long main_load_map_with_insertion_point(short campaign_insertion_poin
         }
     }
     if (map_load_type == _map_load_type_immediate) {
-        if (state == 4)
+        if (state == _cache_file_failed_to_load)
             result = 0;
     }
     else if (map_load_type == _map_load_type_pending && g_resource_runtime_manager.m_live_object != 0) {
@@ -286,23 +287,23 @@ extern "C" long main_load_map_status_with_insertion_point(short campaign_inserti
     long result;
     switch (cache_files_get_file_status(map_name)) {
     case _cache_file_not_loaded:
-        result = 0;
+        result = _map_load_status_none;
         break;
     case _cache_file_pending:
     case _cache_file_loading:
-        result = 1;
+        result = _map_load_status_loading;
         break;
     case _cache_file_loaded:
-        result = 3;
+        result = _map_load_status_loaded;
         break;
     case _cache_file_failed_to_load:
-        result = 4;
+        result = _map_load_status_failed_to_load;
         break;
     default:
         // match: 0x200838: unreachable hint omits dead branch check
         __assume(0);
     }
-    if (game_in_progress_inline() && result == 3) {
+    if (game_in_progress_inline() && result == _map_load_status_loaded) {
         unsigned char loaded = true;
         if (g_resource_runtime_manager.m_live_object)
             loaded = loading_resources_loaded(g_resource_runtime_manager.m_live_object, campaign_insertion_point_index, map_name);

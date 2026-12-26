@@ -50,13 +50,14 @@ struct path_debug_storage;
 // @address 0xdd410 ?path_state_new@@YAXPBUpath_input@@PAUpath_state@@PAUpath_error_info@@PAUpath_debug_storage@@PAUspecial_movement@@PBUs_hint_penalty_cache@@@Z
 #include "ai/ai_hint_jump.h"
 #include "ai/path_obstacles.h"
+#include "ai/behavior.h"
 
 void path_state_new(struct path_input const *input, struct path_state *state, struct path_error_info *error_info,
     struct path_debug_storage *debug, struct special_movement *movement, struct s_hint_penalty_cache const *penalty_cache)
 {
  state->destination_valid=false; state->closest_node_index=-1; state->node_count=0; state->heap_count=0;
  if(error_info) state->error_info=*error_info;
- else { state->error_info.error_stage=0; state->error_info.num_thresholds=0; memset(state->error_info.failed_threshold_values,0,sizeof(state->error_info.failed_threshold_values)); }
+ else { state->error_info.error_stage=_path_error_stage_none; state->error_info.num_thresholds=0; memset(state->error_info.failed_threshold_values,0,sizeof(state->error_info.failed_threshold_values)); }
  memcpy(&state->input,input,sizeof(*input));
  state->debug=0; state->force_destructible=false;
  if(movement) state->movement=*movement;
@@ -80,7 +81,7 @@ static __forceinline void path_error_stage_advance_for_find(path_error_info *err
 {
     error->error_stage++;
     if (error->error_stage > 32)
-        error->error_stage = 0;
+        error->error_stage = _path_error_stage_none;
 }
 
 
@@ -92,7 +93,7 @@ bool path_state_find(path_state *state)
         result = path_state_traverse(state);
     if (!result)
     {
-        if ((unsigned short)state->error_info.error_stage == 0)
+        if ((unsigned short)state->error_info.error_stage == _path_error_stage_none)
             state->error_info.error_stage = 32;
         else
             path_error_stage_advance_for_find(&state->error_info);
@@ -293,7 +294,7 @@ bool path_state_traverse(path_state *state)
                 continue;
             if (cheapest_node->step_sector && (sector_flags & FLAG(_sector_step)))
                 continue;
-            if (state->error_info.error_stage > 0)
+            if (state->error_info.error_stage > _path_error_stage_none)
             {
                 bool failed = false;
                 path_error_info *error = &state->error_info;
@@ -340,7 +341,7 @@ bool path_state_traverse(path_state *state)
             float distance;
             switch (link->source_type)
             {
-            case 1:
+            case _hint_type_jump:
             {
                 pathfinding_data *data = pathfinding_data_get(cheapest_node->sector_ref.m_bsp_index);
                 pathfinding_hint *hint = TAG_BLOCK_GET_ELEMENT(&data->hints, link->index, pathfinding_hint);
@@ -364,7 +365,7 @@ bool path_state_traverse(path_state *state)
                     break;
                 }
             }
-            case 6:
+            case _hint_type_wall_jump:
             {
                 pathfinding_data *data = pathfinding_data_get(cheapest_node->sector_ref.m_bsp_index);
                 pathfinding_hint *hint = TAG_BLOCK_GET_ELEMENT(&data->hints, link->index, pathfinding_hint);
@@ -398,14 +399,14 @@ bool path_state_traverse(path_state *state)
             {
                 switch (link->source_type)
                 {
-                case 1:
-                case 5:
-                case 6:
+                case _hint_type_jump:
+                case _hint_type_hoist:
+                case _hint_type_wall_jump:
                     cost += hint_cost;
                     break;
                 }
             }
-            if (link->source_type == 5 && state->penalty_cache.count > 0)
+            if (link->source_type == _hint_type_hoist && state->penalty_cache.count > 0)
             {
                 for (short index = 0; index < 4; index++)
                 {
@@ -860,7 +861,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
             {
                 switch (hint->type)
                 {
-                case 0:
+                case _hint_type_intersection:
                 {
                     long link_index = hint->data.data[0];
                     sector_link *link = &((sector_link *)data->sector_links.address)[link_index];
@@ -886,7 +887,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                     }
                     break;
                 }
-                case 9:
+                case _hint_type_seam:
                 {
                     short marker_structure_bsp_index = NONE;
                     long element_index = NONE;
@@ -915,8 +916,8 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                     }
                     break;
                 }
-                case 1:
-                case 6:
+                case _hint_type_jump:
+                case _hint_type_wall_jump:
                 {
                     hint_jump_data *jump_data = &hint->data;
                     long vertex_index = hint->fields.index1;
@@ -987,7 +988,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                     }
                     break;
                 }
-                case 5:
+                case _hint_type_hoist:
                 {
                     if (hint->fields.index0 != NONE && hint->fields.index3 != NONE && hint->fields.index2 != NONE
                         && hint->fields.index1 != NONE && hint->fields.index1 != 0xffff
@@ -997,7 +998,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                     {
                         const real_point3d *point = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->fields.index3, real_point3d);
                         path_link *plink = &path_links[link_count];
-                        plink->source_type = 5;
+                        plink->source_type = _hint_type_hoist;
                         plink->index = hint_index;
                         plink->structure_bsp_index = sector_ref.m_bsp_index;
                         plink->adjacent_sector_ref.set(sector_ref.m_bsp_index, (unsigned short)hint->data.data[0]);
@@ -1007,13 +1008,13 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                     }
                     break;
                 }
-                case 8:
+                case _hint_type_rail:
                 {
                     if (hint->fields.index1 != NONE && hint->fields.index1 != 0xffff && (unsigned short)((unsigned long)hint->data.data[0] >> 16) != 0xffff)
                     {
                         const real_point3d *point = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->fields.index0, real_point3d);
                         path_link *plink = &path_links[link_count];
-                        plink->source_type = 8;
+                        plink->source_type = _hint_type_rail;
                         plink->index = hint_index;
                         plink->structure_bsp_index = sector_ref.m_bsp_index;
                         plink->adjacent_sector_ref.set(sector_ref.m_bsp_index, (unsigned short)hint->data.data[0]);
@@ -1329,7 +1330,7 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *pat
                 long ignorable_object_index = NONE;
                 short ignorable_flags = 0;
                 bool allow_partial = state->force_destructible;
-                if (!allow_partial && path->error_info.error_stage > 0)
+                if (!allow_partial && path->error_info.error_stage > _path_error_stage_none)
                     allow_partial = (path->error_info.error_stage / (1 << path->error_info.num_thresholds)) % 2 == 1;
                 success = path_avoid_obstacles(actor_index, state, smoothed_step_count, smoothed_steps, allow_partial,
                     &avoided_step_count, avoided_steps, &steps_finish_path, &ignorable_object_index, &ignorable_flags, &path->obstacle_on_goal);
@@ -1351,7 +1352,7 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *pat
                         path->ignorable_object_flags = ignorable_flags;
                     }
                     if (ignorable_object_index != NONE && actor_index != NONE && path_build_flag_test(ignorable_flags, _obstacle_destructible_bit))
-                        stimulus_register(actor_index, _stimulus_destructible_obstacle, (short)path_build_seconds_to_ticks_round(0.2f), 3);
+                        stimulus_register(actor_index, _stimulus_destructible_obstacle, (short)path_build_seconds_to_ticks_round(0.2f), _desire_important);
                 }
                 else
                 {
@@ -1359,7 +1360,7 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *pat
                     path->ignorable_object_flags = 0;
                 }
             }
-            if (path->error_info.error_stage == 0)
+            if (path->error_info.error_stage == _path_error_stage_none)
             {
                 if (source_count > 0)
                     path->error_info.failed_threshold[0] = sources[0];

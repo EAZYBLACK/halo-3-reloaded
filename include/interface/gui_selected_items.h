@@ -27,6 +27,7 @@ enum e_gui_selected_item_location
     _gui_stored_item_location_built_in,
     _gui_stored_item_location_saved_game_file,
     _gui_stored_item_location_autosave_queue,
+    k_gui_stored_item_location_count
 };
 
 class c_load_pregame_selection_screen_message : public c_load_screen_message

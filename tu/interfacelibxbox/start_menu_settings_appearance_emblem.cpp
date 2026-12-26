@@ -82,7 +82,7 @@ void c_start_menu_settings_appearance_emblem::update(unsigned long current_milli
             c_gui_data *data = ((c_gui_list_widget *)list)->get_data();
             if (data) {
                 long value = -1;
-                if (data->get_string_id_value(0, _string_id_gui__display_group, &value)) gui_screen_widget_load_display_group_by_name(this, 0, value);
+                if (data->get_string_id_value(0, _string_id_gui__display_group, &value)) gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_default, value);
             }
         }
     }

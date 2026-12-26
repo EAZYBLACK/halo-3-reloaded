@@ -391,7 +391,7 @@ static __forceinline bool game_is_networked()
 {
     bool result = false;
     long simulation = game_simulation::game_simulation_get();
-    if (simulation >= 2 && simulation <= 5)
+    if (simulation >= _game_simulation_synchronous_client && simulation <= _game_simulation_distributed_server)
         result = true;
     return result;
 }
@@ -949,7 +949,7 @@ void observer_apply_camera_effect(long user_index)
 #if !defined(_XBOX) || defined(__clang__)
         observer_interpolate_weapon_camera(user_index, weapon_matrix != 0, slot, paused, &effect_matrix);
 #endif
-        if (!paused && (unsigned long)slot.perspective < 3)
+        if (!paused && (unsigned long)slot.perspective < _director_perspective_neutral)
             player_effect_apply_camera_effect_matrix(user_index, &effect_matrix);
     }
     real_point3d position = observer->result.position;

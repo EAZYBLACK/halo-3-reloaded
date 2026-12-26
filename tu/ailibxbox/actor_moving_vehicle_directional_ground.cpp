@@ -621,7 +621,7 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
                         &next_direction.xy, obstacle_list);
                 float angle = state->left ? state->angle : -state->angle;
                 float scale = 0.0f;
-                if (actor->combat_status > 3)
+                if (actor->combat_status > _actor_combat_status_active)
                     scale = 1.0f;
                 else
                 {

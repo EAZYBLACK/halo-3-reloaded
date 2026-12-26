@@ -8,10 +8,22 @@
 
 enum e_chud_render_color_output
 {
-    _widget_render_color_output_metagame_p1 = 9,
+    _widget_render_color_output_custom0 = 0,
+    _widget_render_color_output_custom1,
+    _widget_render_color_output_custom2,
+    _widget_render_color_output_custom3,
+    _widget_render_color_output_animation0,
+    _widget_render_color_output_animation1,
+    _widget_render_color_output_sb_friendly,
+    _widget_render_color_output_sb_enemy,
+    _widget_render_color_output_arming_meter,
+    _widget_render_color_output_metagame_p1,
     _widget_render_color_output_metagame_p2,
     _widget_render_color_output_metagame_p3,
-    _widget_render_color_output_metagame_p4
+    _widget_render_color_output_metagame_p4,
+    _widget_render_color_output_unused8,
+    k_widget_render_color_output_explicit_count,
+    k_widget_render_color_output_count = 42
 };
 
 enum e_chud_draw_anchor
@@ -108,6 +120,51 @@ struct s_widget_geometry
     long quad_count;
     s_widget_geometry_quad_simple quads[96];
 };
+// values of s_chud_widget_render_data::shader_type
+enum
+{
+    _chud_shader_type_simple = 0,
+    _chud_shader_type_meter,
+    _chud_shader_type_text_simple,
+    _chud_shader_type_meter_shield,
+    _chud_shader_type_meter_gradient,
+    _chud_shader_type_crosshair,
+    _chud_shader_type_directional_damage,
+    _chud_shader_type_solid,
+    _chud_shader_type_sensor,
+    _chud_shader_type_meter_single_color,
+    _chud_shader_type_navpoints,
+    _chud_shader_type_medal,
+    _chud_shader_type_texture_cam,
+    _chud_shader_type_cortana_screen,
+    _chud_shader_type_cortana_camera,
+    _chud_shader_type_cortana_offscreen,
+    _chud_shader_type_cortana_screen_final,
+    _chud_shader_type_meter_chapter,
+    _chud_shader_type_meter_double_gradient,
+    _chud_shader_type_meter_radial_gradient,
+    _chud_shader_type_turbulence,
+    _chud_shader_type_emblem,
+    _chud_shader_type_cortana_composite,
+    _chud_shader_type_directional_damage_apply,
+    _chud_shader_type_really_simple,
+    k_chud_shader_type_count
+};
+
+// values of s_chud_widget_render_data::scalar_outputs
+enum
+{
+    _widget_render_scalar_output_external0 = 0,
+    _widget_render_scalar_output_external1,
+    _widget_render_scalar_output_custom0,
+    _widget_render_scalar_output_custom1,
+    _widget_render_scalar_output_custom2,
+    _widget_render_scalar_output_custom3,
+    _widget_render_scalar_output_animation_flash,
+    _widget_render_scalar_output_animation1,
+    k_widget_render_scalar_output_count
+};
+
 struct s_chud_widget_render_data
 {
     short shader_type;
@@ -125,6 +182,19 @@ struct s_anchor_basis
     real_vector3d left;
     real_vector3d up;
     real_point3d position;
+};
+
+// values of s_chud_runtime_widget_datum::widget_state
+enum
+{
+    _widget_state_off = 0,
+    _widget_state_initializing,
+    _widget_state_active,
+    _widget_state_flashing,
+    _widget_state_readying,
+    _widget_state_unreadying,
+    _widget_state_impulse,
+    k_widget_state_count
 };
 
 struct s_chud_runtime_widget_datum

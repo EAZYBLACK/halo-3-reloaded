@@ -418,15 +418,15 @@ void contrail_gpu_initialize_targets(s_gpu_target_table<8> *table, long unused, 
     switch (padding) {
     case 3 * sizeof(float):
         padding_type = D3DDECLTYPE_FLOAT3;
-        padding_kind = 2;
+        padding_kind = _rasterizer_vertex_format_real_vector3d;
         break;
     case 2 * sizeof(float):
         padding_type = D3DDECLTYPE_FLOAT2;
-        padding_kind = 1;
+        padding_kind = _rasterizer_vertex_format_real_vector2d;
         break;
     case sizeof(float):
         padding_type = D3DDECLTYPE_FLOAT1;
-        padding_kind = 0;
+        padding_kind = _rasterizer_vertex_format_real;
         break;
     case 0:
         padding_kind = 18;
@@ -449,7 +449,7 @@ void contrail_gpu_initialize_targets(s_gpu_target_table<8> *table, long unused, 
     }
     long count = 8;
     if (padding != 0) {
-        vertex_declaration->register_mappings[8].attribute = 0;
+        vertex_declaration->register_mappings[8].attribute = _rasterizer_vertex_attribute_position;
         vertex_declaration->register_mappings[8].format = padding_kind;
         vertex_declaration->register_mappings[8].usage = 0;
         vertex_declaration->register_mappings[8].usage_index = 15;
@@ -842,15 +842,15 @@ void light_volume_gpu_initialize_targets(void)
     switch (padding) {
     case 3 * sizeof(float):
         padding_type = D3DDECLTYPE_FLOAT3;
-        padding_kind = 2;
+        padding_kind = _rasterizer_vertex_format_real_vector3d;
         break;
     case 2 * sizeof(float):
         padding_type = D3DDECLTYPE_FLOAT2;
-        padding_kind = 1;
+        padding_kind = _rasterizer_vertex_format_real_vector2d;
         break;
     case sizeof(float):
         padding_type = D3DDECLTYPE_FLOAT1;
-        padding_kind = 0;
+        padding_kind = _rasterizer_vertex_format_real;
         break;
     case 0:
         padding_kind = 18;
@@ -873,7 +873,7 @@ void light_volume_gpu_initialize_targets(void)
     }
     long count = 3;
     if (padding != 0) {
-        vertex_declaration->register_mappings[3].attribute = 0;
+        vertex_declaration->register_mappings[3].attribute = _rasterizer_vertex_attribute_position;
         vertex_declaration->register_mappings[3].format = padding_kind;
         vertex_declaration->register_mappings[3].usage = 0;
         vertex_declaration->register_mappings[3].usage_index = 15;
@@ -1017,14 +1017,14 @@ static __forceinline long particle_gpu_set_spawn_gprs()
 #else
     long previous_allocation = g_rasterizer_gpr_allocation;
 #endif
-    if (previous_allocation != 4) {
+    if (previous_allocation != c_rasterizer::_gpr_all_to_vertex_shader) {
         (*rasterizer_shader_gpr_get_globals())[0] = 112;
         (*rasterizer_shader_gpr_get_globals())[1] = 16;
         D3DDevice_SetShaderGPRAllocation(c_rasterizer::get_device(), 0, 112, 16);
 #if defined(_XBOX) && !defined(__clang__)
         g_gpu_particle_export_state.gpr_allocation = 4;
 #else
-        g_rasterizer_gpr_allocation = 4;
+        g_rasterizer_gpr_allocation = c_rasterizer::_gpr_all_to_vertex_shader;
 #endif
     }
     return previous_allocation;
@@ -1063,10 +1063,10 @@ void c_particle_emitter_gpu::spawn_all()
     s_particle_spawn_shader_pair *passes = &g_particle_spawn_shaders;
     if (frames.next->count > 0) {
         particle_gpu_set_spawn_gprs();
-        c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
+        c_rasterizer::set_render_target(0, c_rasterizer::_surface_none);
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 0);
-        c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
-        c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)0);
+        c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
+        c_rasterizer::set_render_target(2, c_rasterizer::_surface_none);
         c_rasterizer::get_device()->SetVertexShaderConstantF(32, g_gpu_particle_default_constants, 1);
         particle_gpu_swap_spawn_frames(&frames);
         ::c_rasterizer::set_vertex_stream((c_rasterizer_vertex_buffer const *)&frames.current->first);
@@ -1165,10 +1165,10 @@ static __forceinline void light_volume_gpu_frame_set_memexport()
 void c_light_volume_gpu::frame_advance_all(float delta_time)
 {
     if (g_light_volume_gpu_data->count > 0) {
-        c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
+        c_rasterizer::set_render_target(0, c_rasterizer::_surface_none);
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 0);
-        c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
-        c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)0);
+        c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
+        c_rasterizer::set_render_target(2, c_rasterizer::_surface_none);
         c_rasterizer::set_vertex_stream(&c_light_volume_gpu::x_overall_storage);
         light_volume_gpu_frame_set_shader_pair();
         c_rasterizer::get_device()->BeginExport(0, c_light_volume_gpu::x_overall_storage.get_d3d_buffer(), 0);
@@ -1254,10 +1254,10 @@ void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static
 template<>
 s_queued_gpu_buffer<c_contrail_gpu::s_layout, 128>::s_queued_gpu_buffer()
 {
-    first.format = 18;
+    first.format = c_rasterizer_vertex_buffer::_vertex_buffer_declaration_contrail_storage;
     first.element_count = 0x100;
     first.element_size = 1;
-    second.format = 17;
+    second.format = c_rasterizer_vertex_buffer::_vertex_buffer_declaration_address2d;
     second.element_count = 0x100;
     second.element_size = 1;
 }

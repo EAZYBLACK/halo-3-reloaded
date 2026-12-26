@@ -21,6 +21,7 @@
 #include "physics/physics_model_instance.h"
 #include "render/render_texture_camera_globals.h"
 #include "ai/ai_reference_frame.h"
+#include "physics/havok_component_class.h"
 
 static __forceinline void crates_flags_set(unsigned long *flags, long bit, bool value)
 {
@@ -58,7 +59,7 @@ bool crate_new(long crate_index, object_placement_data *placement_data, bool *ou
                 for (long i = 0; i < physics_model->rigid_bodies.count(); i++)
                 {
                     s_crate_rigid_body_definition *rigid_body = (s_crate_rigid_body_definition *)physics_model->rigid_bodies.address + i;
-                    if (rigid_body->motion_type != 1 && rigid_body->motion_type != 2)
+                    if (rigid_body->motion_type != _rigid_body_motion_type_stabilized_sphere && rigid_body->motion_type != _rigid_body_motion_type_box)
                         has_dynamic_body = true;
                 }
                 if (!has_dynamic_body)

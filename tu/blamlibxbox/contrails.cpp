@@ -370,8 +370,8 @@ void c_contrail_system::query_effect(float delta_time)
     if (!(delta_time <= 0.0f))
         effect_update_contrail_system((s_effect_update_location *)this, delta_time);
     unsigned long status = effect_get_event_status(m_effect_index, m_event_block_index, m_event_counter, &m_age);
-    if (status >= 1) {
-        if (status != 1)
+    if (status >= _event_dormant) {
+        if (status != _event_dormant)
             m_flags &= ~(FLAG(_contrail_system_should_live_bit) | FLAG(_contrail_system_should_pulse_bit));
         else
             set_flag(FLAG(_contrail_system_should_pulse_bit), m_age == 0.0f);

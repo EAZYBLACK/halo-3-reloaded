@@ -299,20 +299,20 @@ void simulation_game_build_predicted_weapon(long unit_index, const s_aim_assist_
                 {
                     weapon_trigger *trigger = &weapon->triggers[trigger_index];
                     weapon_trigger_definition *trigger_definition = &definition->triggers[trigger_index];
-                    if (trigger_definition->trigger_prediction_type != 1)
+                    if (trigger_definition->trigger_prediction_type != _trigger_prediction_type_spew)
                     {
-                        if (trigger_definition->trigger_prediction_type == 2 && (trigger->state == 1 || trigger->state == 2))
+                        if (trigger_definition->trigger_prediction_type == _trigger_prediction_type_charge && (trigger->state == _trigger_state_charging || trigger->state == _trigger_state_charged))
                             player_motion->predicted_weapon_fire[(index << 1) + trigger_index] = 1;
                     }
                     else if ((trigger->flags & FLAG(_weapon_trigger_spewing_bit)) != 0 || trigger->recent_spew_timer != 0)
                     {
-                        if (trigger_definition->primary_barrel_index != -1 && definition->barrels[trigger_definition->primary_barrel_index].barrel_prediction_type == 1)
+                        if (trigger_definition->primary_barrel_index != -1 && definition->barrels[trigger_definition->primary_barrel_index].barrel_prediction_type == _barrel_prediction_type_continuous)
                         {
                             player_motion->predicted_weapon_fire[(index << 1) + trigger_index] = 1;
                             player_motion->predicted_aim_assist_valid = 1;
                         }
                     }
-                    if (trigger->state == 5 || trigger->state == 6)
+                    if (trigger->state == _trigger_state_locking || trigger->state == _trigger_state_locked)
                         player_motion->predicted_aim_assist_valid = 1;
                 }
             }
@@ -593,7 +593,7 @@ bool simulation_game_build_player_prediction(long player_index, struct s_player_
     bool result = false;
     unsigned char flags;
     if (player->unit_index != -1) {
-        unit_datum *unit = u_networkinglibxbox_simulation_game_interface_object_get_and_verify_type(player->unit_index, 0x1003);
+        unit_datum *unit = u_networkinglibxbox_simulation_game_interface_object_get_and_verify_type(player->unit_index, _object_mask_unit);
         flags = unit->unit.control_context_identifier;
         if (unit->object.parent_object_index != -1) {
             unit_datum *parent = u_networkinglibxbox_simulation_game_interface_object_get_and_verify_type(unit->object.parent_object_index, ~0UL);
@@ -632,7 +632,7 @@ static __forceinline void u_networkinglibxbox_simulation_game_interface_apply_pr
     e_simulation_game_position_update_result result = simulation_evaluate_position_update(object_index,
         _position_update_context_predicted,
         position, forward, up, linear_velocity, angular_velocity);
-    simulation_apply_position_update(object_index, 2, result, position, forward, up, linear_velocity, angular_velocity);
+    simulation_apply_position_update(object_index, _position_update_context_predicted, result, position, forward, up, linear_velocity, angular_velocity);
 }
 // @address 0x3ecf20 ?simulation_game_process_player_prediction@@YAXJPBUs_player_prediction@@@Z
 void simulation_game_process_player_prediction(long player_index, const s_player_prediction *player_prediction)
@@ -652,7 +652,7 @@ void simulation_game_process_player_prediction(long player_index, const s_player
                     valid = true;
                 else if (object->unit.motion_control_unit_index != -1)
                 {
-                    unit_datum *driver = u_networkinglibxbox_simulation_game_interface_object_get_and_verify_type(object->unit.motion_control_unit_index, 0x1003);
+                    unit_datum *driver = u_networkinglibxbox_simulation_game_interface_object_get_and_verify_type(object->unit.motion_control_unit_index, _object_mask_unit);
                     if (driver->unit.player_index == player_index)
                         valid = true;
                 }
@@ -662,7 +662,7 @@ void simulation_game_process_player_prediction(long player_index, const s_player
                 valid = false;
             long player_unit = u_networkinglibxbox_simulation_game_interface_player_get(player_index)->unit_index;
             if (player_unit != -1 &&
-                u_networkinglibxbox_simulation_game_interface_object_get_and_verify_type(player_unit, 0x1003)->unit.control_context_identifier != player_prediction->control_context_identifier)
+                u_networkinglibxbox_simulation_game_interface_object_get_and_verify_type(player_unit, _object_mask_unit)->unit.control_context_identifier != player_prediction->control_context_identifier)
             {
                 long edited_object_index = -1;
                 if (!game_engine_is_player_in_edit_mode(player_index, &edited_object_index, 0) || edited_object_index != object_index)

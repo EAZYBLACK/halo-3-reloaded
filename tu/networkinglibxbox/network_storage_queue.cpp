@@ -59,7 +59,7 @@ void network_storage_queue_dispose_member(long member_index, e_network_storage_q
         const long clear_value = (long)_rotl(0, 0);
         long *current;
         long slot_index;
-        if (entry->item_instance->get_type() == 4 && entry->item_instance->get_queue_id() == -1) {
+        if (entry->item_instance->get_type() == _network_storage_item_temp_buffer && entry->item_instance->get_queue_id() == -1) {
             entry->item_instance->abort_online_task();
             entry->item_instance->dispose_temp_buffer(clear_value);
             network_storage_queue_clear_member(&entry->item_instance, &entry->online_task_index, &entry->buffer_size, &entry->buffer, clear_value, &current);
@@ -166,7 +166,7 @@ long network_storage_queue_upload_item(c_network_storage_item_interface *item, s
 {
     long member_index = network_storage_queue_get_unused_member_index();
     long queue_entry_index = network_storage_queue_get_unused_upload_queue_entry_index();
-    if (item->get_type() == 1 || item->get_type() == 2) {
+    if (item->get_type() == _network_storage_item_read_only_buffer || item->get_type() == _network_storage_item_read_write_buffer) {
         buffer->network_storage_crc_value = 0xFFFFFFFF;
         buffer->network_storage_crc_value = crc_checksum_buffer(0xFFFFFFFF, buffer, buffer_size);
     }
@@ -229,10 +229,10 @@ void network_storage_queue_update(void)
                 break;
             case 1: {
                 short status = entry->item_instance->get_type();
-                if (status == 3)
+                if (status == _network_storage_item_package_file)
                     result = 1;
                 else {
-                    if (status == 4) {
+                    if (status == _network_storage_item_temp_buffer) {
                         postponed = true;
                         queue_changed = true;
                     }

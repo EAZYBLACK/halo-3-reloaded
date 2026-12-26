@@ -1,6 +1,14 @@
 #ifndef PHYSICS_COLLISION_FEATURES_H
 #define PHYSICS_COLLISION_FEATURES_H
 
+enum
+{
+    _collision_feature_sphere = 0,
+    _collision_feature_cylinder,
+    _collision_feature_prism,
+    NUMBER_OF_COLLISION_FEATURE_TYPES
+};
+
 // Functions defined in tu/blamlibxbox/collision_features.cpp that other units call.
 
 struct collision_bsp;

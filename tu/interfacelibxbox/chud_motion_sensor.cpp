@@ -160,7 +160,7 @@ bool c_chud_motion_sensor::slow_moving_boardable_enemy_vehicles_nearby()
                         object_datum *vehicle = object;
                         long type = object_get_blip_type(object_index);
                         float distance_threshold = 16.0f;
-                        if (type == 3 && entity->squared_distance < distance_threshold)
+                        if (type == _blip_type_enemy && entity->squared_distance < distance_threshold)
                         {
                             float velocity_threshold = 1.5f;
                             real_vector3d velocity;
@@ -305,7 +305,7 @@ void c_chud_motion_sensor::update_tracked_entities(bool)
             s_motion_sensor_tracked_entity *entity = &m_tracked_entities[index];
             if (entity->tracked_object_index != -1)
             {
-                void *object = object_try_and_get_and_verify_type(entity->tracked_object_index, 0xffffffff);
+                void *object = object_try_and_get_and_verify_type(entity->tracked_object_index, _object_mask_all);
                 if (object && object_should_be_tracked(entity->tracked_object_index, &origin))
                 {
                     chud_motion_sensor_object_mark(entity->tracked_object_index);
@@ -466,9 +466,9 @@ bool c_chud_motion_sensor::create_custom_blip(const real_point3d *custom_point, 
     }
     dest_blip->x = (-offset.i * user_yaw_cosine + offset.j * user_yaw_sine) * m_oo_radar_distance;
     dest_blip->y = (offset.i * user_yaw_sine + offset.j * user_yaw_cosine) * m_oo_radar_distance;
-    dest_blip->blip_type = in_range ? 5 : 6;
-    dest_blip->blip_size = 0;
-    dest_blip->blip_shape = in_range ? 1 : 2;
+    dest_blip->blip_type = in_range ? _blip_type_custom_onscreen : _blip_type_custom_offscreen;
+    dest_blip->blip_size = _blip_size_normal;
+    dest_blip->blip_shape = in_range ? _blip_shape_waypoint_onscreen : _blip_shape_waypoint_offscreen;
     return result;
 }
 
@@ -604,9 +604,9 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
             s_motion_sensor_blip *old_blip = &contact->blips[new_active - 1];
             new_blip->x_bits = old_blip->x_bits;
             new_blip->y_bits = old_blip->y_bits;
-            new_blip->blip_type = 7;
+            new_blip->blip_type = _blip_type_ping;
             new_blip->blip_size = old_blip->blip_size;
-            new_blip->blip_shape = 3;
+            new_blip->blip_shape = _blip_shape_ping;
             contact->blip_count = contact->blip_count + 1;
         }
     }
@@ -675,7 +675,7 @@ bool c_chud_motion_sensor::entity_create_blip(
     dest_blip->y = (offset.i * user_yaw_sine + offset.j * user_yaw_cosine) * m_oo_radar_distance;
     dest_blip->blip_type = tracked_entity_index != -1 ? (unsigned char)object_get_blip_type(entity->tracked_object_index) : (unsigned char)_blip_type_enemy;
     unsigned char size = tracked_entity_index != -1 ? (unsigned char)object_get_blip_size(entity->tracked_object_index) : (unsigned char)_blip_size_normal;
-    dest_blip->blip_shape = 0;
+    dest_blip->blip_shape = _blip_shape_normal;
     dest_blip->blip_size = size;
     result = true;
     }

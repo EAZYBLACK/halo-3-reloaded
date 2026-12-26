@@ -818,21 +818,21 @@ static __forceinline long font_cache_read_page(
                     {
                         *out_character = character;
                         *out_pixels = character + 1;
-                        return 2;
+                        return _character_status_ready;
                     }
                 }
             }
         }
-        return 0;
+        return _character_status_invalid;
     }
-    return state != 0;
+    return state != _font_package_unavailable;
 }
 
 // @address 0x202180 font_cache_retrieve_character
 extern "C" long font_cache_retrieve_character(
     unsigned long key, unsigned long flags, const s_font_character **out_character, const void **out_pixels)
 {
-    long result = 0;
+    long result = _character_status_invalid;
     if (!g_font_globals.emergency_mode) {
         s_font_package_file_header *table = g_font_globals.package_file_header;
         if (table) {
@@ -879,7 +879,7 @@ bool c_font_cache_base::character_predict(enum e_font_id font_id, struct utf32 c
     c_flags<long, unsigned long, 2> flags;
     flags.set(_font_cache_load_bit, true);
     int result = (int)font_cache_load_internal(this, (long)font_id, (long)character.character, flags, 0, 0, 0);
-    if (result == 1)
+    if (result == _character_status_loading)
     {
         unsigned int key = (unsigned int)(character.character & 0xffff) | ((unsigned int)(font_id & 0xffff) << 16);
         s_font_cache_globals *globals = g_font_cache_globals;
@@ -912,7 +912,7 @@ bool c_font_cache_base::character_predict(enum e_font_id font_id, struct utf32 c
             }
         }
     }
-    return result != 1;
+    return result != _character_status_loading;
 }
 
 // @address 0x201970 ?character_load@c_font_cache_base@@UAA_NW4e_font_id@@Uutf32@@_NPAKPAJPAPBUs_font_character@@@Z
@@ -1016,7 +1016,7 @@ extern "C" long font_cache_load_internal(void *font_cache, long font_id, long ut
     const s_font_character *cached_character = 0;
     const void *pixels;
     long index = -1;
-    long result = 0;
+    long result = _character_status_invalid;
     if (font_index != -1)
     {
         unsigned long key = ((unsigned long)font_index << 16) | (utf_character & 0xffff);
@@ -1032,32 +1032,32 @@ extern "C" long font_cache_load_internal(void *font_cache, long font_id, long ut
                 s_character_datum *data = font_cache_character_data_get(index);
                 if (data->character.packed_size)
                 {
-                    result = 2;
+                    result = _character_status_ready;
                     cached_character = &data->character;
                 }
                 else
-                    result = 0;
+                    result = _character_status_invalid;
             }
             else if (flags.test(_font_cache_load_bit))
             {
                 const s_font_character *metrics;
                 result = font_cache_retrieve_character(key, flags.get_unsafe(), &metrics, &pixels);
-                if (result == 0)
+                if (result == _character_status_invalid)
                 {
                     result = font_cache_retrieve_character(((unsigned long)font_index << 16) | 0x25a1, flags.get_unsafe(), &metrics, &pixels);
-                    if (result == 0)
+                    if (result == _character_status_invalid)
                         result = font_cache_retrieve_character((unsigned long)font_index << 16, flags.get_unsafe(), &metrics, &pixels);
                 }
-                if (result == 2)
+                if (result == _character_status_ready)
                 {
                     index = character_data_allocate((c_font_cache_base *)font_cache, (e_font_index)key,
                         (s_font_character *)metrics, metrics->packed_size, pixels);
                     if (index != -1)
                         cached_character = &font_cache_character_data_get(index)->character;
                     else
-                        result = 0;
+                        result = _character_status_invalid;
                 }
-                else if (result == 0)
+                else if (result == _character_status_invalid)
                     index = character_data_allocate((c_font_cache_base *)font_cache, (e_font_index)key, 0, 0, 0);
             }
             if (index != -1) {
@@ -1065,7 +1065,7 @@ extern "C" long font_cache_load_internal(void *font_cache, long font_id, long ut
                 lruv_block_touch(g_font_cache_globals->character_cache, index);
             }
         }
-        if (result == 2)
+        if (result == _character_status_ready)
         {
             if (out_character_key)
                 *(long *)out_character_key = key;

@@ -215,6 +215,16 @@ enum
     _game_engine_variant_has_teams_bit
 };
 
+// values of s_game_engine_globals::current_state, s_game_engine_globals::desired_state
+enum
+{
+    _game_engine_state_invalid = 0,
+    _game_engine_state_in_round,
+    _game_engine_state_post_round,
+    _game_engine_state_between_rounds,
+    k_game_engine_state_count
+};
+
 struct s_game_engine_globals                /* tls game_engine_globals */
 {
     __forceinline s_juggernaut_globals &juggernaut();

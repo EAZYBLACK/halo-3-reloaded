@@ -49,6 +49,7 @@
 #include "game/game_engine_base_variant.h"
 #include "saved_games/saved_film_category_types.h"
 #include "networking/session/network_game_start_mode_types.h"
+#include "interface/gui_game_mode_types.h"
 // @address 0x4abc00 ?clear_error@c_gui_error_manager@@QAAXJW4e_controller_index@@PB_W@Z
 
 enum e_network_game_start_mode;
@@ -238,7 +239,7 @@ void c_life_cycle_state_handler_pre_game::enter(c_life_cycle_state_handler *from
         squad_session->get_session_parameters()->m_parameters.synchronous_out_of_sync.set((const
             s_network_session_parameter_synchronous_out_of_sync *)cleared_out_of_sync);
     }
-    network_group_session_set_disable_host_election(0);
+    network_group_session_set_disable_host_election(_network_session_closed_not_closed);
     life_cycle_handler_pre_game_set_join_queue_mode(_network_join_open_to_join_squad);
 }
 
@@ -551,7 +552,7 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
 
     if ((current_hopper_identifier == 0xFFFF || (requested_hopper_identifier != 0xFFFF
         && requested_hopper_identifier != current_hopper_identifier)) &&
-        load_status == 2)
+        load_status == _network_files_load_complete)
     {
         short none_hopper = NONE;
         parameters->matchmaking_requested_hopper.set(&none_hopper);
@@ -614,10 +615,10 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
         parameters->matchmaking_hopper.set(&hopper_data);
     }
 
-    if (load_status == 2)
+    if (load_status == _network_files_load_complete)
     {
         if (!life_cycle_handler_pre_game_all_player_experience_ratings_are_set(membership))
-            load_status = 1;
+            load_status = _network_file_load_in_progress;
     }
 
     if (session_hopper_list == NULL ||
@@ -628,7 +629,7 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
         memset(&hopper_list, 0, sizeof(hopper_list));
         hopper_list.hopper_load_status = load_status;
         hopper_list.session_membership_version = membership->m_shared_network_membership.update_number;
-        if (load_status == 2)
+        if (load_status == _network_files_load_complete)
         {
             s_network_session_matchmaking_hopper_for_list *hopper_entry = hopper_list.hoppers;
             const c_network_session_membership *session_membership = squad_session->get_session_membership();
@@ -904,7 +905,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                 if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level))
                                 {
                                     long game_engine_index = game_variant->m_game_engine_index;
-                                    if ((game_engine_index >= 1 ? game_engine_index <= 10 : false))
+                                    if ((game_engine_index >= _game_engine_type_ctf ? game_engine_index <= _game_engine_type_infection : false))
                                     {
                                         maximum_teams = level.maximum_teams[game_engine_index];
                                         if (maximum_teams <= 1)
@@ -915,7 +916,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                     player_index = membership->get_next_player(player_index))
                                 {
                                     long team_index = membership->m_shared_network_membership.players[player_index].player_data.host.team_index;
-                                    if ((team_index >= 0 ? team_index < 16 : false) && (team_mask & FLAG(team_index)) == 0)
+                                    if ((team_index >= 0 ? team_index < k_maximum_teams : false) && (team_mask & FLAG(team_index)) == 0)
                                     {
                                         team_mask |= FLAG(team_index);
                                         team_count++;
@@ -924,7 +925,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                 if (team_count > maximum_teams)
                                     status.game_start_error = _session_game_start_error_too_many_teams;
                             }
-                            if (parameters->ui_game_mode.get_allowed() && *parameters->ui_game_mode.get() == 3 &&
+                            if (parameters->ui_game_mode.get_allowed() && *parameters->ui_game_mode.get() == _gui_game_setup_mode_mapeditor &&
                                 membership->m_shared_network_membership.player_count > g_network_configuration.maximum_players_in_forge)
                             {
                                 status.game_start_error = _session_game_start_error_forge_too_many_players;

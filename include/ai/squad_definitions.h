@@ -83,6 +83,29 @@ enum
     _actor_starting_location_vehicle_open_bit
 };
 
+// values of actor_starting_location_definition::seat_preference
+enum
+{
+    _ai_placement_seat_preference_default_bit = 0,
+    _ai_placement_seat_preference_passenger_bit,
+    _ai_placement_seat_preference_gunner_bit,
+    _ai_placement_seat_preference_driver_bit,
+    _ai_placement_seat_preference_small_cargo_bit,
+    _ai_placement_seat_preference_large_cargo_bit,
+    _ai_placement_seat_preference_no_driver_bit,
+    _ai_placement_seat_preference_no_vehicle_bit,
+    k_ai_placement_seat_preference_count
+};
+
+// values of actor_starting_location_definition::initial_movement_mode
+enum
+{
+    _actor_starting_movement_default = 0,
+    _actor_starting_movement_climb,
+    _actor_starting_movement_flying,
+    k_actor_starting_movement_modes
+};
+
 struct actor_starting_location_definition
 {
     union { long name; short difficulty_flags; };

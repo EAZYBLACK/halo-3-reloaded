@@ -119,9 +119,9 @@ public:
     {
         bool result;
         if (m_view_type == _simulation_view_type_synchronous_to_remote_client)
-            result = m_view_establishment_mode >= 5;
+            result = m_view_establishment_mode >= _simulation_view_establishment_mode_active;
         else
-            result = m_view_establishment_mode >= 3;
+            result = m_view_establishment_mode >= _simulation_view_establishment_mode_ready;
         return result;
     }
     void notify_closed() { kill_view(_simulation_view_reason_channel_disconnect); detach_observer_channel(); }

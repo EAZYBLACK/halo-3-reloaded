@@ -164,6 +164,15 @@ struct s_lsp_configuration
     long recent_activity_milliseconds;
 };
 
+// values of s_network_configuration::alpha_ui_level
+enum e_alpha_configuration_ui_level
+{
+    _alpha_ui_level_locked = 0,
+    _alpha_ui_level_main,
+    _alpha_ui_level_internal_beta,
+    _alpha_ui_level_external_beta
+};
+
 struct s_network_configuration
 {
     // config download:

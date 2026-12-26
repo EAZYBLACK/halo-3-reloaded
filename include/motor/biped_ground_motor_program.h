@@ -3,6 +3,13 @@
 
 #include "physics/character_physics_output.h"
 
+enum
+{
+    _biped_landing_soft = 0,
+    _biped_landing_hard,
+    NUMBER_OF_BIPED_LANDING_TYPES
+};
+
 // Functions defined in tu/objectslibxbox/biped_ground_motor_program.cpp.
 
 class c_animation_manager;

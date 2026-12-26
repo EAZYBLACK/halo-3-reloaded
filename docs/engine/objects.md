@@ -31,7 +31,7 @@ The table is [`object_type_definitions`](../../tu/objectslibxbox/object_types.cp
 ## The life of an object
 
 1. **Placed.** [`object_placement_create_active_zone_set_objects`](../../tu/objectslibxbox/object_placement.cpp#L1355) creates what the map lists. In multiplayer the [settings of the object](objects-reviews.md#multiplayer-settings-on-one-object) decide whether it belongs to this game type.
-2. **Moved.** Each step the game asks every object that is awake what it wants, runs the physics, moves the objects and then fires the weapons ([`objects_update`](../../tu/objectslibxbox/objects.cpp#L6441), [`objects_move`](../../tu/objectslibxbox/objects.cpp#L6412)). A shot therefore leaves from where the weapon is after the movement.
+2. **Moved.** Each step the game asks every object that is awake what it wants, runs the physics, moves the objects and then fires the weapons ([`objects_update`](../../tu/objectslibxbox/objects.cpp#L6442), [`objects_move`](../../tu/objectslibxbox/objects.cpp#L6413)). A shot therefore leaves from where the weapon is after the movement.
 3. **Carried along.** Things that others stand on go first ([`object_move_in_early_mover_local_space`](../../tu/objectslibxbox/object_early_movers.cpp#L808)).
 4. **Set aside.** When another part of the map becomes active, objects that no longer fit are put away and come back later ([`object_placement_prepare_for_new_zone_set`](../../tu/objectslibxbox/object_placement.cpp#L857)).
 5. **Cleaned up.** Bodies, dropped weapons and debris go when the game needs room.
@@ -42,13 +42,13 @@ The table is [`object_type_definitions`](../../tu/objectslibxbox/object_types.cp
 | Garbage | More than 120 pieces | 115 |
 | Memory for objects | Below a limit | Above a higher one |
 
-First only things go that no player sees and whose time is up. If that is not enough, those limits no longer count ([`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L870)). A dropped weapon can therefore stay long in a quiet place and go early in a crowded one. Weapons that a multiplayer map placed also follow [the rules of the match](game-rules.md#weapons-and-vehicles-that-return).
+First only things go that no player sees and whose time is up. If that is not enough, those limits no longer count ([`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L872)). A dropped weapon can therefore stay long in a quiet place and go early in a crowded one. Weapons that a multiplayer map placed also follow [the rules of the match](game-rules.md#weapons-and-vehicles-that-return).
 
 ## Doors, switches and lifts
 
 1. A switch writes a number between 0 and 1 ([`control_toggle`](../../tu/objectslibxbox/device_controls.cpp#L29)).
-2. The door that uses the same number starts to move there ([`device_update`](../../tu/objectslibxbox/device_machines.cpp#L127)). A second number is its power.
-3. While it is closed, it also closes the view to the room behind ([`device_update_portals`](../../tu/objectslibxbox/devices.cpp#L974)).
+2. The door that uses the same number starts to move there ([`device_update`](../../tu/objectslibxbox/device_machines.cpp#L128)). A second number is its power.
+3. While it is closed, it also closes the view to the room behind ([`device_update_portals`](../../tu/objectslibxbox/devices.cpp#L976)).
 
 A door that opens by itself looks for bodies every fourth step. Only the host does this; the other machines are told the result.
 
@@ -79,10 +79,10 @@ Start at [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L268).
 | Question | Start at |
 | --- | --- |
 | Why did this object not appear? | [`object_placement_create_active_zone_set_objects`](../../tu/objectslibxbox/object_placement.cpp#L1355) |
-| Why did my dropped weapon vanish? | [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L870) |
+| Why did my dropped weapon vanish? | [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L872) |
 | Why does something slide on a lift? | [`object_move_in_early_mover_local_space`](../../tu/objectslibxbox/object_early_movers.cpp#L808) |
-| Why does this door not open? | [`machine_door_test_object`](../../tu/objectslibxbox/device_machines.cpp#L391) |
-| Why can I not use this switch? | [`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L914) |
+| Why does this door not open? | [`machine_door_test_object`](../../tu/objectslibxbox/device_machines.cpp#L392) |
+| Why can I not use this switch? | [`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L916) |
 | Why did the mine not go off? | [`equipment_update`](../../tu/objectslibxbox/equipment.cpp#L391) |
 | Why is this object too dark? | [`lights_distant_lighting_at_point_new`](../../tu/objectslibxbox/object_lights.cpp#L31) |
 | Why does the terminal not react? | [`device_terminal_allow_interaction`](../../tu/objectslibxbox/device_terminals.cpp#L376) |

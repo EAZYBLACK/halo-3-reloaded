@@ -3,11 +3,12 @@
 
 enum e_hs_thread_type
 {
-    _hs_thread_type_script,
+    _hs_thread_type_script = 0,
     _hs_thread_type_global_initialize,
     _hs_thread_type_runtime_evaluate,
     _hs_thread_type_runtime_internal_evaluate,
-    _hs_thread_type_command_script
+    _hs_thread_type_command_script,
+    NUMBER_OF_HS_THREAD_TYPES
 };
 
 // bits of hs_thread::ai_flags

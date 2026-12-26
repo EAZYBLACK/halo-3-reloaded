@@ -20,6 +20,19 @@ void data_mine_insert_single_player_game_options(char const * event_name);
 extern "C" void loading_basic_progress_enable(const char *map_name);
 extern "C" unsigned char main_game_load_map(game_options *options);
 
+// values of s_main_game_globals::game_loaded_status
+enum
+{
+    _game_loaded_status_none = 0,
+    _game_loaded_status_map_loading,
+    _game_loaded_status_map_loaded,
+    _game_loaded_status_map_loaded_failure,
+    _game_loaded_status_map_unloading,
+    _game_loaded_status_map_reloading,
+    _game_loaded_status_pregame,
+    k_game_loaded_status_count
+};
+
 // The main game globals (main_game.obj's main_game_globals, dynamic initializer 0x707ac8).
 struct s_main_game_globals
 {

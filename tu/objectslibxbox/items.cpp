@@ -1,5 +1,6 @@
 // objectslibxbox/items.obj: from the records 0xeaa88 0xebe68 0x10df30 0x1ce2e8 0x1ce398 0x20a338 0x35c168 0x35c1e8 0x35c360 0x35c388 0x35c440 0x35c768 0x35cda0 0x35ce28 0x35ce88 0x35cf48 0x35d0a8
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "memory/datum_index.h"
 #include "ai/weapon_datum_types.h"
 #include "math/random_math_range.h"
@@ -77,7 +78,7 @@ void game_engine_multiplayer_weapon_drop_internal(long weapon_index, long unit_i
     ((weapon_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(weapon_index)].datum)->flags &= ~FLAG(_weapon_multiplayer_inventory_flag);
     weapon_tracker->owner_unit_index = -1;
     weapon_tracker->owner_player_index = -1;
-    c_game_engine *engine = (tls_game_engine_globals()->game_engine_index >= 1 && tls_game_engine_globals()->game_engine_index <= 10
+    c_game_engine *engine = (tls_game_engine_globals()->game_engine_index >= _game_engine_type_ctf && tls_game_engine_globals()->game_engine_index <= _game_engine_type_infection
             ? game_engines[tls_game_engine_globals()->game_engine_index]
             : 0);
     engine->multiplayer_weapon_dropped(weapon_index, unit_index);
@@ -176,10 +177,10 @@ void item_adjust_scale(long item_index, long parent_object_index)
     long scale_index = -1;
     if (parent_object_index != -1 && parent_object_index != items_scale_parent_get(item)) {
         unsigned char relation = item->inventory_state;
-        if (relation != 0) {
+        if (relation != _item_inventory_state_free) {
             item_datum *unit = items_scale_datum_get(item->inventory_unit_index);
             unit_definition *carrier_definition = (unit_definition *)items_tag_definition_get(unit->object.definition_index);
-            unsigned char is_third = relation == 3;
+            unsigned char is_third = relation == _item_inventory_state_stowed;
             switch (carrier_definition->item_owner_size) {
             case 0: scale_index = 2 + (is_third != 0); break;
             case 1: scale_index = 4 + (is_third != 0); break;
@@ -188,7 +189,7 @@ void item_adjust_scale(long item_index, long parent_object_index)
             }
         }
     } else {
-        scale_index = game_globals->options.game_mode == 2;
+        scale_index = game_globals->options.game_mode == _game_mode_multiplayer;
     }
     float scale;
     if (scale_index != -1) {
@@ -289,7 +290,7 @@ void item_unstow_inventory(long item_index, long owner_unit_index, long parent_m
     if (item->object.parent_object_index != -1) {
         object_detach(item_index);
     }
-    item->inventory_state = 1;
+    item->inventory_state = _item_inventory_state_readied;
     if (parent_marker_name != 0) {
         object_attach_to_marker(owner_unit_index, parent_marker_name, item_index, child_marker_name);
     }
@@ -392,7 +393,7 @@ void item_hide_inventory(long item_index)
     if (item->object.parent_object_index != -1) {
         object_detach(item_index);
     }
-    item->inventory_state = 2;
+    item->inventory_state = _item_inventory_state_hidden;
     ::object_set_hidden(item_index, true);
     object_set_in_limbo(item_index, true);
     object_activate(item_index);
@@ -402,7 +403,7 @@ void item_hide_inventory(long item_index)
 void item_show_inventory_unattached(long item_index, long owner_unit_index)
 {
     item_datum *item = items_object_datum_get(item_index);
-    item->inventory_state = 1;
+    item->inventory_state = _item_inventory_state_readied;
     object_set_in_limbo(item_index, false);
     ::object_set_hidden(item_index, false);
 }
@@ -513,7 +514,7 @@ bool item_update(long item_index)
                 long effect_storage;
                 c_tag_index *effect = new (&effect_storage) c_tag_index(definition->detonation_effect.index);
                 vector.forward = *global_up3d;
-                vector.name = 187;
+                vector.name = _string_id_global__up;
                 effect_new_unattached_from_markers_lite(*effect, &damage_owner, 16, 1, &vector, 0, &location, _effect_deterministic);
                 object_delete(item_index);
             }
@@ -595,7 +596,7 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
         if ((bool)((item->object.object_flags >> _object_orientations_frozen_bit) & 1))
             object_freeze_node_orientations(item_index, false);
         items_inventory_flags_set(&item->inventory_flags, _item_ever_in_unit_inventory_bit, true);
-        item->inventory_state = 1;
+        item->inventory_state = _item_inventory_state_readied;
         item->inventory_unit_index = owner_unit_index;
         item->last_inventory_unit_index = owner_unit_index;
         object_set_hidden(item_index, false);
@@ -612,7 +613,7 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
     if (game_is_campaign())
     {
         long garbage_time = game_seconds_to_ticks_round(30.0f);
-        if ((item->inventory_flags & FLAG(_item_belongs_to_player_bit)) && items_header_object_type_get(item_index) == 2 &&
+        if ((item->inventory_flags & FLAG(_item_belongs_to_player_bit)) && items_header_object_type_get(item_index) == _object_type_weapon &&
             weapon_can_be_fired(item_index) && !(item->inventory_flags & FLAG(_item_infinite_supply_bit)))
             garbage_time = game_seconds_to_ticks_round(items_inventory_extended_lifetime);
         object_set_garbage(item_index, true, garbage_time);
@@ -623,7 +624,7 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
     }
     items_mark_relevance(item_index);
     items_inventory_flags_set(&item->inventory_flags, _item_belongs_to_player_bit, false);
-    item->inventory_state = 0;
+    item->inventory_state = _item_inventory_state_free;
     item->inventory_unit_index = -1;
     if (item->object.scenario_datum_index == -1 && item->object.map_variant_index != -1)
     {
@@ -636,8 +637,8 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
     if (((1 << items_header_object_type_get(item_index)) & _object_mask_weapon) && items_inventory_weapon_flag_test(item, _weapon_multiplayer_tracking_bit))
     {
         long engine_index = tls_game_engine_globals()->game_engine_index;
-        if (tls_game_engine_globals()->game_engine_index >= 1 &&
-            tls_game_engine_globals()->game_engine_index <= 10 && game_engines[engine_index])
+        if (tls_game_engine_globals()->game_engine_index >= _game_engine_type_ctf &&
+            tls_game_engine_globals()->game_engine_index <= _game_engine_type_infection && game_engines[engine_index])
             game_engine_multiplayer_weapon_drop_internal(item_index, previous_unit_index);
     }
     }

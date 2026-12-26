@@ -125,7 +125,7 @@ bool c_network_session::handle_time_synchronize(
 {
     c_network_session *session = this;
     bool result = false;
-    bool established = ((unsigned int)m_local_state >= 4 && (unsigned int)m_local_state < 10);
+    bool established = ((unsigned int)m_local_state >= _network_session_state_peer_established && (unsigned int)m_local_state < _network_session_state_election);
     if (established || m_local_state == _network_session_state_peer_joining) {
         if (is_host()) {
             int peer_index = (&m_session_membership)->get_peer_from_incoming_address(incoming_address);
@@ -380,13 +380,13 @@ bool c_network_session::handle_host_decline(c_network_channel *network_channel, 
     peer = (int)(&m_session_membership)->get_peer_from_observer_channel(observer_channel);
     handled = false;
     state = m_local_state;
-    established = ((unsigned int)m_local_state >= 4 && (unsigned int)m_local_state < 10);
+    established = ((unsigned int)m_local_state >= _network_session_state_peer_established && (unsigned int)m_local_state < _network_session_state_election);
     if (established && !(this)->is_host()) {
         if (peer == m_session_membership.m_shared_network_membership.host_peer_index) {
             handle_disconnection();
             handled = true;
         }
-    } else if (state == 2) {
+    } else if (state == _network_session_state_peer_joining) {
         if (peer == m_session_membership.m_shared_network_membership.host_peer_index) {
             initiate_leave_protocol(0);
             handled = true;
@@ -410,7 +410,7 @@ bool c_network_session::handle_peer_establish(c_network_channel *network_channel
     int channel_state = observer->state;
     // match: 0x45a0f0: volatile keeps the owner load in r11 before the branch on channel state
     long owner = session->m_session_index;
-    if (channel_state != 0 && (observer->owner_flags & (1 << owner)) != 0)
+    if (channel_state != _observer_state_none && (observer->owner_flags & (1 << owner)) != 0)
         observer_channel = m_observer->find_observer_index_by_observer(observer);
     peer = (int)(&m_session_membership)->get_peer_from_observer_channel(observer_channel);
     if ((this)->is_host()) {
@@ -426,7 +426,7 @@ bool c_network_session::handle_peer_establish(c_network_channel *network_channel
         managed_session_get_id(m_managed_session_index, (s_transport_secure_identifier *)&decline);
         decline.session_exists = 1;
         decline.peer_exists = peer != -1;
-        established = ((unsigned int)m_local_state >= 4 && (unsigned int)m_local_state < 10);
+        established = ((unsigned int)m_local_state >= _network_session_state_peer_established && (unsigned int)m_local_state < _network_session_state_election);
         if (established) {
             decline.host_exists = 1;
             memcpy(&decline.host_address,
@@ -467,27 +467,27 @@ bool c_network_session::handle_election(const transport_address *incoming_addres
     bool ignore = false;
     bool reestablish = false;
     long state = m_local_state;
-    if (state == 0)
+    if (state == _network_session_state_none)
         *refuse_reason = _network_election_refuse_reason_no_session;
-    else if (state == 10)
+    else if (state == _network_session_state_election)
         process_election = true;
     else
     {
-        bool established = (unsigned long)m_local_state >= 4 && (unsigned long)m_local_state < 10;
+        bool established = (unsigned long)m_local_state >= _network_session_state_peer_established && (unsigned long)m_local_state < _network_session_state_election;
         if (!established || m_session_membership.m_shared_network_membership.update_number == -1
             || m_session_membership.m_shared_network_membership.peer_count <= 1 ||
             m_session_membership.m_shared_network_membership.peers[m_session_membership.m_local_peer_index].peer_connection_state != _network_session_peer_state_established)
             *refuse_reason = _network_election_refuse_reason_not_established;
         else if ((this)->leaving_session() && !is_host())
             *refuse_reason = _network_election_refuse_reason_leaving;
-        else if (state == 9)
+        else if (state == _network_session_state_host_reestablish)
         {
             ignore = true;
             if (peer_index != -1)
                 ((s_network_session_message_election_state &)m_local_state_data).handoff_mask &= ~(1 << peer_index);
         }
-        else if (state == 4 && (((s_network_session_message_election_state &)m_local_state_data).mode == 1
-            || ((s_network_session_message_election_state &)m_local_state_data).mode == 2))
+        else if (state == _network_session_state_peer_established && (((s_network_session_message_election_state &)m_local_state_data).mode == _network_session_mode_idle
+            || ((s_network_session_message_election_state &)m_local_state_data).mode == _network_session_mode_setup))
         {
             *alternate_host_valid = true;
             *refuse_reason = _network_election_refuse_reason_alternate_host;
@@ -722,7 +722,7 @@ bool c_network_session::handle_peer_properties(c_network_channel *channel, const
     bool result;
 
     result = false;
-    established = ((unsigned int)m_local_state >= 4 && (unsigned int)m_local_state < 10);
+    established = ((unsigned int)m_local_state >= _network_session_state_peer_established && (unsigned int)m_local_state < _network_session_state_election);
     if (established)
     {
         if (session->is_host())
@@ -765,7 +765,7 @@ bool c_network_session::handle_delegate_leadership(c_network_channel *channel, c
     bool result;
 
     result = false;
-    established = ((unsigned int)m_local_state >= 4 && (unsigned int)m_local_state < 10);
+    established = ((unsigned int)m_local_state >= _network_session_state_peer_established && (unsigned int)m_local_state < _network_session_state_election);
     if (established)
     {
         if (session->is_host())
@@ -799,7 +799,7 @@ bool c_network_session::handle_boot_machine(c_network_channel *network_channel, 
 {
     c_network_session *session = this;
     bool result = false;
-    unsigned char established = ((unsigned int)m_local_state >= 4 && (unsigned int)m_local_state < 10);
+    unsigned char established = ((unsigned int)m_local_state >= _network_session_state_peer_established && (unsigned int)m_local_state < _network_session_state_election);
     if (established)
     {
         if (session->is_host())
@@ -843,7 +843,7 @@ bool c_network_session::handle_player_add(c_network_channel *network_channel, co
     int observer_channel;
     int peer;
     bool result = false;
-    unsigned char established = ((unsigned int)m_local_state >= 4 && (unsigned int)m_local_state < 10);
+    unsigned char established = ((unsigned int)m_local_state >= _network_session_state_peer_established && (unsigned int)m_local_state < _network_session_state_election);
     if (established)
     {
         if (session->is_host())
@@ -860,7 +860,7 @@ bool c_network_session::handle_player_add(c_network_channel *network_channel, co
                     network_message_player_add->player_data_from_client.is_online_enabled,
                     network_message_player_add->player_data_from_client.is_user_created_content_allowed,
                     network_message_player_add->player_data_from_client.is_friend_created_content_allowed, 1);
-                if (reason == 0)
+                if (reason == _network_join_refuse_reason_none)
                 {
                     membership->add_player_to_player_add_queue(identifier, peer, network_message_player_add->user_index,
                         network_message_player_add->player_update_number,
@@ -892,7 +892,7 @@ bool c_network_session::handle_player_add(c_network_channel *network_channel, co
 
 bool c_network_session::handle_player_refuse(c_network_channel *channel, const s_network_message_player_refuse *message)
 {
-    bool established = (unsigned long)m_local_state >= 4 && (unsigned long)m_local_state < 10;
+    bool established = (unsigned long)m_local_state >= _network_session_state_peer_established && (unsigned long)m_local_state < _network_session_state_election;
     if (established && channel_is_authoritative(channel))
     {
         if (memcmp(&message->player_identifier, &m_local_user_player_add[message->user_index].player_identifier, sizeof(s_player_identifier)) == 0)
@@ -924,7 +924,7 @@ bool c_network_session::handle_player_remove(c_network_channel *channel, const s
     bool result;
 
     result = false;
-    established = ((unsigned int)m_local_state >= 4 && (unsigned int)m_local_state < 10);
+    established = ((unsigned int)m_local_state >= _network_session_state_peer_established && (unsigned int)m_local_state < _network_session_state_election);
     if (established)
     {
         if (session->is_host())
@@ -971,7 +971,7 @@ bool c_network_session::handle_player_properties(c_network_channel *channel, con
     bool result;
 
     result = false;
-    established = ((unsigned int)m_local_state >= 4 && (unsigned int)m_local_state < 10);
+    established = ((unsigned int)m_local_state >= _network_session_state_peer_established && (unsigned int)m_local_state < _network_session_state_election);
     if (established)
     {
         if (session->is_host())

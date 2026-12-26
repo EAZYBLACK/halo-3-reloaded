@@ -8,13 +8,13 @@ One entry per file for 66 files. [How animation, effects and sound work](animati
 
 ### What a character's body is doing
 
-**Understood** · [`c_animation_manager::execute_state_change`](../../tu/blamlibxbox/animation_manager.cpp#L553)
+**Understood** · [`c_animation_manager::execute_state_change`](../../tu/blamlibxbox/animation_manager.cpp#L561)
 
-Every animated object has one manager. It holds a goal, such as "standing with a rifle, running", and finds the animation for it. Between two states a short linking animation may play; the moment to start it is chosen from four kinds of marks in the running animation, preferring the nearest one still to come ([`c_animation_manager::locate_transition_animation`](../../tu/blamlibxbox/animation_manager.cpp#L500)). Without one, the body is blended from the old position to the new. On top of that come layers for aiming, hits, vehicles and the face.
+Every animated object has one manager. It holds a goal, such as "standing with a rifle, running", and finds the animation for it. Between two states a short linking animation may play; the moment to start it is chosen from four kinds of marks in the running animation, preferring the nearest one still to come ([`c_animation_manager::locate_transition_animation`](../../tu/blamlibxbox/animation_manager.cpp#L508)). Without one, the body is blended from the old position to the new. On top of that come layers for aiming, hits, vehicles and the face.
 
 ### One running animation
 
-**Understood** · [`c_animation_channel::internal_note_all_events`](../../tu/blamlibxbox/animation_channel.cpp#L662)
+**Understood** · [`c_animation_channel::internal_note_all_events`](../../tu/blamlibxbox/animation_channel.cpp#L663)
 
 Keeps the position in one animation, its speed and whether it repeats. It may mix up to two more animations into the first by weight. It also tells which marked moments are still to come and which have passed, so that other code can ask "has the shot been fired yet?".
 
@@ -26,7 +26,7 @@ Connects a channel to a set of animations and to one animation in it. An animati
 
 ### Turning the upper body to aim
 
-**Understood** · [`c_aiming_channel::set_yaw`](../../tu/blamlibxbox/aiming_channel.cpp#L27)
+**Understood** · [`c_aiming_channel::set_yaw`](../../tu/blamlibxbox/aiming_channel.cpp#L28)
 
 Bends the body between recorded aiming positions so that the weapon points where the player looks. The angle is kept inside what the animations allow. A small change is taken over at once, and a large one is followed step by step.
 
@@ -44,13 +44,13 @@ Mixes nine moods, mouth shapes for speech and a small movement, probably a blink
 
 ### Animations as data, and their marked moments
 
-**Understood** · [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L213)
+**Understood** · [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L214)
 
 A set of animations can build on another set and only replace some. An animation has marked moments: footsteps, sounds, effects, spoken lines, or the instant in which a grenade leaves the hand. As time moves from one frame to another, everything marked in between is reported once. Where there are several versions of one movement, one is drawn at random by weight.
 
 ### Looking for the next best animation
 
-**Understood** · [`c_animation_search_path_iterator::get_next_weapon_type`](../../tu/blamlibxbox/animation_search_path_iterator.cpp#L10)
+**Understood** · [`c_animation_search_path_iterator::get_next_weapon_type`](../../tu/blamlibxbox/animation_search_path_iterator.cpp#L9)
 
 If no animation exists for exactly this stance, weapon class and weapon, the search goes on with "any" in place of the weapon, then of the class, then of the stance. There are eight steps, so a new weapon still gets a usable movement.
 
@@ -148,7 +148,7 @@ Collects the values that a trail's settings may depend on, such as its age, its 
 
 ### Beams of light you can see
 
-**Understood** · [`c_beam::frame_advance`](../../tu/blamlibxbox/light_volumes.cpp#L418)
+**Understood** · [`c_beam::frame_advance`](../../tu/blamlibxbox/light_volumes.cpp#L419)
 
 Visible shafts of light, such as those of headlights. Length, density and shape can change over time. If the effect gives a second point, the shaft ends there, unless its own length is shorter. It is only drawn when the ball around it is in view.
 
@@ -202,7 +202,7 @@ Values that particle settings may depend on: the age of the particle, eight rand
 
 ### Getting particles drawn
 
-**Understood** · [`particle_emitter_render`](../../tu/blamlibxbox/particle_definitions.cpp#L56)
+**Understood** · [`particle_emitter_render`](../../tu/blamlibxbox/particle_definitions.cpp#L57)
 
 Checks if the ball around the particles is in view and then adds them to the list of see-through things, which are drawn from far to near. In first person the view check is skipped.
 
@@ -240,13 +240,13 @@ Draws a smooth curve through four values. The only caller that was found in the 
 
 ### What the game asks for
 
-**Understood** · [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2886)
+**Understood** · [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2895)
 
-The link between the game and the sound engine. It starts sounds for objects, scripts, music and speech. Looping sounds, and kinds of sound that are marked for it, stop when their object goes away; the others play to their end. It also blends the background sound of the area you are in with that of nearby areas. The whizz of a passing bullet is made here as well: [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2128) plays a sound at the point where the path came closest to your head. Your own bullets do not count while you are in first person.
+The link between the game and the sound engine. It starts sounds for objects, scripts, music and speech. Looping sounds, and kinds of sound that are marked for it, stop when their object goes away; the others play to their end. It also blends the background sound of the area you are in with that of nearby areas. The whizz of a passing bullet is made here as well: [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2137) plays a sound at the point where the path came closest to your head. Your own bullets do not count while you are in first person.
 
 ### Who gets to be heard
 
-**Understood** · [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2606)
+**Understood** · [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2608)
 
 There are only so many channels, so sounds compete. The priority comes from the class of the sound and rises when it is close by. A full channel is taken from the least important sound. If the same sound already plays too often, or too often on one object, it may replace the oldest one of its kind. A sound that is not yet loaded is dropped or waits a little, depending on its class. Sounds behind walls are made duller and softer.
 
@@ -294,7 +294,7 @@ Turns a loudness between nothing and full into decibels, where minus 64 is silen
 
 ### Sounds that go on
 
-**Understood** · [`process_looping_sounds`](../../tu/blamlibxbox/looping_sound_manager.cpp#L1922)
+**Understood** · [`process_looping_sounds`](../../tu/blamlibxbox/looping_sound_manager.cpp#L1924)
 
 Engines, music and wind have a start, a loop and an end, and can have several layers and random extra sounds around them. The loops start and stop on the beat of the recordings. When too many of the same loop would play, only the nearest ones are heard and the others are marked as too far away.
 
@@ -336,7 +336,7 @@ Works out how loud a sound is at a distance and how it is shared between speaker
 
 ### Recordings in memory
 
-**Understood** · [`sound_cache_start_loading_sound`](../../tu/blamlibxbox/xbox_sound_cache.cpp#L327)
+**Understood** · [`sound_cache_start_loading_sound`](../../tu/blamlibxbox/xbox_sound_cache.cpp#L329)
 
 Recordings are cut into pieces that are read from the map file when needed. They share a fixed block of 8 MB in steps of 16 KB. The piece that was not used for the longest time makes room, unless it is playing. On a change of map the game waits at most five seconds in all for pieces that are still in use. On PC it waits longer for a piece that is still being read from disk.
 

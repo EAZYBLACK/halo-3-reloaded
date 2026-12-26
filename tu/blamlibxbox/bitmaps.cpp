@@ -102,11 +102,11 @@ extern "C" void bitmap_2d_initialize(bitmap_data *bitmap, short width, short hei
     bitmap->width = width;
     bitmap->height = height;
     bitmap->depth = 1;
-    bitmap->type = 0;
+    bitmap->type = _bitmap_type_2d;
     bitmap->format = format;
     bitmap->flags = (FLAG(_bitmap_not_tiled_bit) | FLAG(_bitmap_hardware_only_bit)) | (!preallocated ? FLAG(_bitmap_free_on_delete_bit) : 0);
     bitmap->mipmap_count_excluding_highest = 0;
-    bitmap->curve = 0;
+    bitmap->curve = _bitmap_curve_unknown;
     bitmap->internal_hardware_format = -1;
     if (!(width & (width - 1)) && !(height & (height - 1)))
         bitmap->flags |= FLAG(_bitmap_is_power_of_two_dimensions_bit);

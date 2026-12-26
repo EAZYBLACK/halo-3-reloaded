@@ -527,7 +527,7 @@ void c_network_session_membership::remove_player(long player_index)
 {
     c_network_session *session = get_session();
     s_network_session_player *player = get_player(player_index);
-    if (get_peer_connection_state(player->peer_index) >= 5)
+    if (get_peer_connection_state(player->peer_index) >= _network_session_peer_state_joining)
         managed_session_remove_players(session->managed_session_index(), &player->player_data.client.xuid, 1);
     remove_player_internal(player_index);
     if (get_session()->established())

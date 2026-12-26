@@ -1,6 +1,7 @@
 // ailibxbox/actor_type_flood.obj: from the records 0x569b40 0x569bb8 0x569c60 0x569e00 0x569e60 0x569eb0
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "ai/behavior_info.h"
 #include "memory/data.h"
 #include "memory/tls_globals.h"
@@ -45,7 +46,7 @@ short behavior_flood_eject_parasite_get_desire(long actor_index, const s_behavio
         volatile actor_datum &volatile_actor = *actor;
         s_object_header *header = object_header_get(volatile_actor.unit_index);
         object_datum *datum = header->datum;
-        if (header->object_type == 0)
+        if (header->object_type == _object_type_biped)
         {
             if (datum->inhibited_flags & FLAG(_object_melee_attack_inhibited_bit))
             {
@@ -96,7 +97,7 @@ extern "C" void actor_flood_eject_parasite(long actor_index)
         character_general_properties *properties = character_definition_general_properties_get(effect);
         real_point3d origin;
         object_marker marker;
-        if (internal_object_get_markers_by_string_id(actor->unit_index, 0x250, &marker, 1, false) > 0)
+        if (internal_object_get_markers_by_string_id(actor->unit_index, _string_id_global__infection_front, &marker, 1, false) > 0)
             origin = marker.matrix.position;
         else
             origin = actor->position.head_position;
@@ -148,7 +149,7 @@ void behavior_flood_eject_parasite_control(long actor_index, c_behavior_state *b
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     actor->override_movement_direction = true;
-    actor->override_movement_type = 137;
+    actor->override_movement_type = _actor_movement_type_alert;
     actor->override_movement_direction_vector = actor->facing_vector;
 }
 
@@ -167,7 +168,7 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
     style_definition *style;
 
     actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    if ((short)actor_executing_layer(actor_index, 5) != -1)
+    if ((short)actor_executing_layer(actor_index, _guard_behavior) != -1)
         return -1;
 
     prop_index = actor->target_prop_index;
@@ -202,7 +203,7 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
         }
     }
 
-    attitude = 0;
+    attitude = _style_attitude_normal;
     style = actor_get_task_style(actor_index);
     if (style != 0)
         attitude = style->attitude;

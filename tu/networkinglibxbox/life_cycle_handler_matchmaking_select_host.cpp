@@ -126,7 +126,7 @@ void c_life_cycle_state_handler_matchmaking_select_host::enter(c_life_cycle_stat
     this->m_select_host_start_time = time;
     this->attempted_delegation = false;
     this->flags = 0;
-    network_group_session_set_disable_host_election(3);
+    network_group_session_set_disable_host_election(_network_session_closed_matchmaking);
     if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_match)
         network_join_flush_join_queue();
     g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;

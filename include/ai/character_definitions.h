@@ -6,6 +6,14 @@
 #include "math/real_math_types.h"
 #include "tag_files/tag_types.h"
 
+enum
+{
+    _style_attitude_normal = 0,
+    _style_attitude_timid,
+    _style_attitude_aggressive,
+    k_style_attitude_count
+};
+
 // Functions defined in tu/ailibxbox/character_definitions.cpp that other units call.
 
 struct character_charge_properties;

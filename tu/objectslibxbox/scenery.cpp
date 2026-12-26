@@ -1,3 +1,4 @@
+#include "tag_files/string_ids.h"
 #include "memory/datum_index.h"
 #include "tag_files/tag_groups.h"
 // objectslibxbox/scenery.obj: from the records 0xdc180 0xec248 0x10ed60 0x10ee20 0x360f88 0x360fb0 0x3610a0 0x361150 0x361278
@@ -140,7 +141,7 @@ short scenery_animation_get_ticks_remaining_for_scripting(long scenery_index)
   if (scenery_index != -1)
   {
       s_object_header *header = object_header_get(scenery_index);
-    if (header->object_type == 6)
+    if (header->object_type == _object_type_scenery)
     {
       _scenery_datum *scenery = (_scenery_datum *)header->datum;
       unsigned short animation_manager_offset = (unsigned short)scenery->object.animation.offset;
@@ -211,7 +212,7 @@ void scenery_animation_start_idle(long scenery_index)
   {
     c_animation_manager *manager = (c_animation_manager *)((char *)scenery + scenery->object.animation.offset);
     long graph_index = manager->m_graph_tag_index;
-    if (graph_index != -1 && scenery_animation_start_private(scenery_index, graph_index, 12, 0, -1, false, true))
+    if (graph_index != -1 && scenery_animation_start_private(scenery_index, graph_index, _string_id_global__idle, 0, -1, false, true))
       scenery->flags |= FLAG(_scenery_self_animated_idle_bit);
   }
 }
@@ -266,7 +267,7 @@ bool scenery_animation_start_private(
     long scenery_index, long animation_graph_index, long animation_name_id, short frame_index, long relative_object_index, bool custom_animation, bool enable_looping)
 {
   bool success = false;
-  if (scenery_index != -1 && animation_graph_index != -1 && animation_name_id != 0)
+  if (scenery_index != -1 && animation_graph_index != -1 && animation_name_id != _string_id_empty_string)
   {
     _scenery_datum *scenery = (_scenery_datum *)object_get(scenery_index);
     unsigned long animation_manager_offset = (unsigned short)scenery->object.animation.offset;

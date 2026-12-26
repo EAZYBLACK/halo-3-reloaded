@@ -108,7 +108,7 @@ void c_gui_spartan_milestone::update(unsigned long current_milliseconds)
         name = _string_id_gui__button_key_a_ok;
     else
         name = _string_id_gui__button_key_wait;
-    gui_screen_widget_load_display_group_by_name(this, 1, name);
+    gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_button_key, name);
 }
 
 // @address 0x4d9670 ?update_player_strip@c_gui_spartan_milestone@@AAAXXZ
@@ -161,7 +161,7 @@ void c_gui_spartan_milestone::update_player_strip()
         unsigned int row = hopper_rank;
         unsigned int column = hopper_grade;
         int value = -1;
-        if (row <= 13 && column <= 3)
+        if (row <= _experience_rank_general && column <= _experience_grade_four)
             value = g_experience_rank_icon_element_handles[row][column];
         ((c_gui_bitmap_widget *)widget)->set_sprite_frame(value);
         ((c_gui_bitmap_widget *)widget)->m_definition.flags |= FLAG(s_bitmap_widget_definition::_render_as_au2_playlist_rating);
@@ -306,7 +306,7 @@ void c_gui_spartan_rank::update_medal(c_gui_group_widget *group_widget, e_experi
     if (sprite != 0)
     {
         int frame = -1;
-        if ((unsigned int)rank <= 13 && (unsigned int)grade <= 3)
+        if ((unsigned int)rank <= _experience_rank_general && (unsigned int)grade <= _experience_grade_four)
             frame = g_experience_rank_icon_element_handles[rank][grade];
         if (frame != -1)
         {

@@ -167,14 +167,14 @@ void c_network_session::change_local_state_host_handoff(long target_peer, bool h
         if ((*(c_network_session_parameters *)m_session_parameters).m_parameters.ui_game_mode.get_allowed()) mode
             = *(*(c_network_session_parameters *)m_session_parameters).m_parameters.ui_game_mode.get();
         long handoff_mode;
-        if (m_session_type == _network_session_type_group) handoff_mode = 1;
+        if (m_session_type == _network_session_type_group) handoff_mode = _host_preference_matchmaking;
         else {
             game_globals_storage *globals = tls_game_globals();
             bool in_progress = false;
             if (globals && globals->game_in_progress && !globals->initializing && globals->map_active) in_progress = true;
-            if (in_progress && globals->options.game_mode == 3 && !force_selection_for_game) handoff_mode = 0;
-            else if (mode == 0 || mode == 4) handoff_mode = 3;
-            else handoff_mode = 2;
+            if (in_progress && globals->options.game_mode == _game_mode_ui_shell && !force_selection_for_game) handoff_mode = _host_preference_lobby;
+            else if (mode == 0 || mode == 4) handoff_mode = _host_preference_synchronous;
+            else handoff_mode = _host_preference_custom_game;
         }
         s_local_state_data_host_handoff state;
         memset(&state, 0, sizeof(state));
@@ -300,7 +300,7 @@ void c_network_session::idle_peer_creating()
     if (error) disconnect();
 }
 static __forceinline bool peer_joined_state(const c_network_session_membership *m_session_membership, long index) {
-    return m_session_membership->m_shared_network_membership.peers[index].peer_connection_state >= 6;
+    return m_session_membership->m_shared_network_membership.peers[index].peer_connection_state >= _network_session_peer_state_joined;
 }
 void c_network_session::idle_peer_joining()
 {

@@ -66,6 +66,7 @@
 #include "rasterizer/rasterizer_vertex_definitions.h"
 #include "render_methods/render_method_definitions.h"
 #include "interface/user_interface_text_render.h"
+#include "bitmaps/bitmap_formats.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "text/draw_string.h"
 #include "text/font_package_types.h"
@@ -697,7 +698,7 @@ extern "C" int rasterizer_text_cache_initialize(void)
         bitmap_data *resource = (bitmap_data *)RtlAllocateHeap(GetProcessHeap(), 0, 48);
         if (resource != 0)
         {
-            bitmap_2d_initialize(resource, 0x200, 0x200, 0, 17, 48, 0, 0);
+            bitmap_2d_initialize(resource, 0x200, 0x200, 0, _bitmap_format_a4r4g4b4_font, 48, 0, 0);
             memset(&hardware_character_cache_globals, 0, sizeof(hardware_character_cache_globals));
             c_rasterizer_texture_ref texture_ref = c_rasterizer_texture_ref::allocate(resource);
             int handle = texture_ref.get_datum_ref();
@@ -752,7 +753,7 @@ extern "C" void rasterizer_text_initialize_bitmap_slot(s_rasterizer_text_bitmap_
         short width = (short)slot->texture_width;
         bitmap_data *bitmap = (bitmap_data *)RtlAllocateHeap(GetProcessHeap(), 0, sizeof(bitmap_data));
         if (bitmap)
-            bitmap_2d_initialize(bitmap, width, height, 0, 2, 48, 0, 0);
+            bitmap_2d_initialize(bitmap, width, height, 0, _bitmap_format_ay8, 48, 0, 0);
         slot->resource = bitmap;
         if (bitmap)
         {
@@ -1025,10 +1026,10 @@ bool c_rasterizer_draw_string::begin_rendering()
         reinterpret_cast<rasterizer_sampler_texture_reference_call>(&c_rasterizer::set_sampler_texture)(0, (const c_rasterizer_texture_ref &)bindings.sampler);
         c_rasterizer::set_sampler_address_mode(
             0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-        if (g_rasterizer_sampler_filter_modes[0] != 2)
+        if (g_rasterizer_sampler_filter_modes[0] != c_rasterizer::_sampler_filter_bilinear)
         {
-            g_rasterizer_sampler_filter_modes[0] = 2;
-            rasterizer_device_set_sampler_filter_modes(c_rasterizer::g_device, 0, 2, 2);
+            g_rasterizer_sampler_filter_modes[0] = c_rasterizer::_sampler_filter_bilinear;
+            rasterizer_device_set_sampler_filter_modes(c_rasterizer::g_device, 0, c_rasterizer::_sampler_filter_bilinear, c_rasterizer::_sampler_filter_bilinear);
         }
         float constants[4];
         constants[0] = 1.0f;

@@ -1,6 +1,17 @@
 #ifndef GAME_GAME_TYPES_H
 #define GAME_GAME_TYPES_H
 
+// values of game_options::game_mode
+enum e_game_mode
+{
+    _game_mode_none = 0,
+    _game_mode_campaign,
+    _game_mode_multiplayer,
+    _game_mode_ui_shell,
+    _game_mode_tool,
+    k_game_mode_count
+};
+
 enum e_game_team
 {
     _game_team_none = -1,
@@ -53,6 +64,13 @@ enum e_multiplayer_team_designator {
     _multiplayer_team_designator_neutral = 8,
     k_multiplayer_team_designator_count = 9,
     _multiplayer_team_designator_invalid = 9
+};
+
+enum e_campaign_game_mode
+{
+    _campaign_game_mode_solo = 0,
+    _campaign_game_mode_coop,
+    k_campaign_game_mode_count
 };
 
 enum e_campaign_difficulty_level {

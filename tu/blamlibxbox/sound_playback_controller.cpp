@@ -92,7 +92,7 @@ static __forceinline void sound_playback_controller_platform_sound_synch_playbac
     for (long source_index = 0; source_index < source_count; source_index++)
     {
         c_platform_source_datum *source = &g_xaudio_source_manager.sources[source_index];
-        if (source->channel == playback_controller_index && source->state != 0)
+        if (source->channel == playback_controller_index && source->state != _sound_source_idle)
         {
             if (source->is_start_pending())
             {

@@ -30,6 +30,7 @@
 #include "cseries/long_sort.h"
 
 #include "cseries/cseries.h"
+#include "game/game_simulation_types.h"
 // @address 0x217898 ?game_engine_get_score_to_win_round@@YAJXZ
 // @address 0x289310 ?game_engine_has_teams@@YA_NXZ
 // @address 0x21a640 ?game_engine_player_is_out_of_lives@@YA_NJ@Z
@@ -141,7 +142,7 @@ static __forceinline int game_engine_scoring_team_out_of_range(long team)
 {
     if (team < 0)
         return 1;
-    if (team >= 8)
+    if (team >= k_multiplayer_team_count)
         return 1;
     return 0;
 }
@@ -451,10 +452,10 @@ extern "C" long game_engine_scoring_build_team_compound_rank_from_score_list(e_g
     const char *keys;
     switch (scoring_type)
     {
-    case 0:
+    case _team_scoring_sum:
         keys = k_game_engine_scoring_keys_mode0;
         break;
-    case 1:
+    case _team_scoring_minimum:
         keys = k_game_engine_scoring_keys_mode1;
         break;
     default:
@@ -504,7 +505,7 @@ static __forceinline c_game_engine *game_engine_scoring_leaders_engine()
 static __forceinline bool game_engine_scoring_is_predicted()
 {
     bool result = false;
-    if ((unsigned char)tls_game_globals()->options.game_simulation == 4)
+    if ((unsigned char)tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -586,7 +587,7 @@ void game_engine_scoring_update_leaders_internal(s_game_engine_score_list *old_l
             if (event != -1)
             {
                 s_game_engine_event_data event_data;
-                game_engine_scoring_initialize_event(0, event, &event_data);
+                game_engine_scoring_initialize_event(_game_engine_event_type_general, event, &event_data);
                 if (teams)
                     event_data.cause_team_index = old_list->team_indices[index];
                 else
@@ -623,7 +624,7 @@ void game_engine_scoring_update_leaders_internal(s_game_engine_score_list *old_l
             if (event != -1)
             {
                 s_game_engine_event_data event_data;
-                game_engine_scoring_initialize_event(0, event, &event_data);
+                game_engine_scoring_initialize_event(_game_engine_event_type_general, event, &event_data);
                 if (teams)
                     event_data.cause_team_index = new_list->team_indices[index];
                 else

@@ -215,7 +215,7 @@ long user_interface_matchmaking_get_hopper_ids(e_hopper_category_id category_id,
 e_matchmaking_search_preference user_interface_matchmaking_squad_get_search_preference(void)
 {
     c_network_session *session = 0;
-    long result = 0;
+    long result = _matchmaking_search_preference_none;
     if (network_life_cycle_in_squad_session_inline(&session) && session->established()) {
         const c_network_session_parameters::s_network_session_parameters_internal *membership = &session->get_session_parameters()->m_parameters;
         if (membership->matchmaking_search_preference.m_flags & FLAG(_network_session_parameter_valid_bit))
@@ -389,7 +389,7 @@ void user_interface_matchmaking_update_hopper_statistics_for_screen(
       if (!current)
         return;
 #endif
-      if (current->current_local_state() != 0) {
+      if (current->current_local_state() != _network_session_state_none) {
         squad_session = current;
         in_squad_session = true;
       }
@@ -422,7 +422,7 @@ void user_interface_matchmaking_update_hopper_statistics_for_screen(
       if (!current)
         return;
 #endif
-      if (current->current_local_state() != 0) {
+      if (current->current_local_state() != _network_session_state_none) {
         squad_session = current;
         in_squad_session = true;
       }

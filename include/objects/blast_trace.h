@@ -4,6 +4,7 @@
 #include "items/hit_registration_trace.h"
 #include "objects/object_damage_flags.h"
 #include "objects/object_type_enums.h"
+#include "game/game_types.h"
 
 // HALO3_HITREG_TRACE=all on a multiplayer host: who each explosion reached, and what it did to them. Simulation
 // thread only. Reads the game and never changes it. Read the log with port/tools/explosions.py.
@@ -11,7 +12,7 @@ namespace blast_trace
 {
     inline bool enabled(const s_damage_data *damage)
     {
-        return game_globals->options.game_mode == 2 && hit_registration::tracing((unsigned char)(damage->damage_reporting_info >> 2));
+        return game_globals->options.game_mode == _game_mode_multiplayer && hit_registration::tracing((unsigned char)(damage->damage_reporting_info >> 2));
     }
 
     inline void explosion(const s_damage_data *damage, const s_damage_effect_definition *effect)

@@ -62,7 +62,7 @@ public:
         m_albedo_surface = 0;
         m_normal_surface = 0;
         m_depth_surface = 0;
-        m_surface = (c_rasterizer::e_surface)3;
+        m_surface = c_rasterizer::_surface_depth_stencil;
         m_flags = 0;
         m_user_index = -1;
         m_render_callback = 0;

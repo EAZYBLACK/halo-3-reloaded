@@ -93,12 +93,12 @@ void c_platform_source_datum::dequeue_sound(s_sound_permutation_chunk *finished_
     {
     case 0:
         if (no_more_packets())
-            state = 1;
+            state = _sound_source_stopping;
         else
-            state = 3;
+            state = _sound_source_starving;
         break;
     case 1:
-        state = 4;
+        state = _sound_source_playing;
         break;
     default:
         break;
@@ -169,7 +169,7 @@ bool c_platform_source_datum::update_stopped_status(bool force_stop)
     if (stopped || force_stop)
     {
         flush_xaudio_source_internal();
-        state = 0;
+        state = _sound_source_idle;
         release_sound_data();
         sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_suppress_global_effects_bit, false);
         sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_suppress_default_output_bit, false);
@@ -182,8 +182,8 @@ void c_platform_source_datum::stop()
 {
     if (state)
     {
-        if (state == 3)
-            state = 1;
+        if (state == _sound_source_starving)
+            state = _sound_source_stopping;
         sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_bypass_global_effects_bit, true);
         XAudioSourceVoice_Stop(voice, 0);
         sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_suppress_global_effects_bit, true);
@@ -205,7 +205,7 @@ void c_platform_source_datum::initialize_channel(long channel)
     sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_suppress_default_output_bit, true);
     sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_show_in_debug_bit, false);
     sample_offset = 0;
-    state = 2;
+    state = _sound_source_waiting_for_first_packet;
 }
 
 // @address 0x3101a0 ?fake_finish_packets_due_to_stop@c_platform_source_datum@@AAAXXZ
@@ -223,7 +223,7 @@ void c_platform_source_datum::fake_finish_packets_due_to_stop()
     unsigned char voice_state;
     XAudioVoice_GetVoiceState(voice, &voice_state);
     bool stopped = (voice_state & 7) == 0;
-    if (stopped && state > 1)
+    if (stopped && state > _sound_source_stopping)
         flush_xaudio_source_internal();
 }
 
@@ -243,19 +243,19 @@ void c_platform_source_datum::queue_sound(s_sound_permutation_chunk *sound_permu
 {
     switch (state)
     {
-    case 0:
-    case 1:
+    case _sound_source_idle:
+    case _sound_source_stopping:
         sound_xaudio_xenon_source_assert(false);
         break;
-    case 2:
+    case _sound_source_waiting_for_first_packet:
         sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_show_in_debug_bit, (unsigned char)sound_xaudio_xenon_source_uses_xma2(sound_permutation_chunk) != 0);
-    case 3:
-        state = 4;
+    case _sound_source_starving:
+        state = _sound_source_playing;
         break;
-    case 4:
-        state = 5;
+    case _sound_source_playing:
+        state = _sound_source_full;
         break;
-    case 5:
+    case _sound_source_full:
         sound_xaudio_xenon_source_assert(false);
         break;
     }

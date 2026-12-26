@@ -430,7 +430,7 @@ void c_start_menu_settings_controls::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
     e_controller_index controller = get_any_responding_controller();
-    if ((unsigned int)controller <= 3 && controller_get(controller)->in_use())
+    if ((unsigned int)controller <= _controller3 && controller_get(controller)->in_use())
     {
         long index = -1;
         c_gui_data *widget = (c_gui_data *)get_data(_string_id_gui__sidebar_items, &index);
@@ -462,7 +462,7 @@ void c_start_menu_settings_controls::initialize_datasource()
 void c_start_menu_settings_controls::submenu_invoked(c_gui_list_widget *submenu_widget)
 {
     e_controller_index controller_index = get_any_responding_controller();
-    if ((unsigned int)controller_index <= 3 && controller_get(controller_index)->in_use())
+    if ((unsigned int)controller_index <= _controller3 && controller_get(controller_index)->in_use())
     {
         c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
         long name = submenu_widget->m_name;
@@ -544,7 +544,7 @@ bool c_settings_voice_sidebar_items_datasource::get_string_id_value(long element
                     setting = m_player_profile->voice.matchmaking_setting;
                     break;
                 case _string_id_gui__voice_guide:
-                    setting = m_player_profile->voice.guide_voice_muted ? 0 : m_player_profile->voice.guide_voice_through_speakers + 1;
+                    setting = m_player_profile->voice.guide_voice_muted ? _voice_matchmaking_setting_everyone : m_player_profile->voice.guide_voice_through_speakers + 1;
                     break;
                 }
                 for (int item = data->get_first_element_handle(); item != -1; item = data->get_next_element_handle(item))
@@ -576,7 +576,7 @@ bool c_settings_voice_sidebar_items_datasource::get_string_id_value(long element
 void c_start_menu_settings_voice::submenu_invoked(c_gui_list_widget *submenu_widget)
 {
     e_controller_index controller_index = get_any_responding_controller();
-    if ((unsigned int)controller_index > 3)
+    if ((unsigned int)controller_index > _controller3)
     {
         return;
     }
@@ -617,7 +617,7 @@ void c_start_menu_settings_voice::update(unsigned long current_milliseconds)
                                                         ->get_player_profile_interface();
     bool muted_visible = profile->voice.guide_voice_muted && profile->voice.mute_setting == _voice_mute_setting_off;
     long output_setting = profile->voice.guide_voice_through_speakers;
-    bool mask_visible = output_setting == 2 || (output_setting == 1 && profile->voice.output_setting == _voice_output_setting_headset);
+    bool mask_visible = output_setting == _guide_voice_through_speakers_both || (output_setting == _guide_voice_through_speakers_on && profile->voice.output_setting == _voice_output_setting_headset);
     c_gui_widget *muted_text = get_child_widget(_gui_text, _string_id_gui__voice_guide_mismatch_muted);
     if (muted_text != 0)
         muted_text->set_visible(muted_visible);
@@ -684,7 +684,7 @@ void c_start_menu_settings_display::update(unsigned long current_milliseconds)
 void c_start_menu_settings_display::submenu_invoked(c_gui_list_widget *submenu_widget)
 {
     e_controller_index controller = get_any_responding_controller();
-    if ((unsigned int)controller > 3)
+    if ((unsigned int)controller > _controller3)
     {
         return;
     }
@@ -794,7 +794,7 @@ void c_start_menu_settings_film_autosave::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
     e_controller_index controller = get_any_responding_controller();
-    if ((unsigned int)controller <= 3 && controller_get(controller)->in_use())
+    if ((unsigned int)controller <= _controller3 && controller_get(controller)->in_use())
     {
         long index = -1;
         c_gui_data *widget = get_data(_string_id_gui__sidebar_items, &index);
@@ -825,7 +825,7 @@ void c_start_menu_settings_voice::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
     e_controller_index controller = get_any_responding_controller();
-    if ((unsigned int)controller <= 3 && controller_get(controller)->in_use())
+    if ((unsigned int)controller <= _controller3 && controller_get(controller)->in_use())
     {
         long index = -1;
         c_gui_data *widget = get_data(_string_id_gui__sidebar_items, &index);
@@ -854,7 +854,7 @@ void c_start_menu_settings_voice::initialize_datasource()
 void c_start_menu_settings_film_autosave::submenu_invoked(c_gui_list_widget *submenu_widget)
 {
     e_controller_index controller = get_any_responding_controller();
-    if ((unsigned int)controller > 3)
+    if ((unsigned int)controller > _controller3)
     {
         return;
     }
@@ -908,10 +908,10 @@ bool c_start_menu_settings_voice::handle_controller_input_message(const c_contro
     e_controller_index controller = message->get_controller();
     long type = message->get_event_type();
     long button = message->get_component();
-    if ((unsigned long)controller <= 3 && controller_get(controller)->in_use())
+    if ((unsigned long)controller <= _controller3 && controller_get(controller)->in_use())
     {
         c_player_profile_interface *profile = controller_get(controller)->get_player_profile_interface();
-        if (list && data && type == _event_type_button_press && button == 0)
+        if (list && data && type == _event_type_button_press && button == _controller_component_button_a)
         {
             long value = -1;
             if (data->get_integer_value((list)->get_focused_element_handle(), _string_id_global__value, &value))
@@ -1105,10 +1105,10 @@ bool c_start_menu_settings_controls::handle_controller_input_message(const c_con
         pc_context_settings::change(data, list->get_focused_element_handle(), type == _event_type_tab_left ? -1 : 1))
         return true;
 #endif
-    if ((unsigned long)controller <= 3 && controller_get(controller)->in_use())
+    if ((unsigned long)controller <= _controller3 && controller_get(controller)->in_use())
     {
         c_player_profile_interface *profile = controller_get(controller)->get_player_profile_interface();
-        if (list && data && type == _event_type_button_press && button == 0)
+        if (list && data && type == _event_type_button_press && button == _controller_component_button_a)
         {
             long value = -1;
             if (data->get_integer_value((list)->get_focused_element_handle(), _string_id_global__value, &value))
@@ -1132,7 +1132,7 @@ bool c_start_menu_settings_controls::handle_controller_input_message(const c_con
 
 static __forceinline void start_menu_settings_controls_apply_lock(long value)
 {
-    if (value < 3)
+    if (value < k_subtitle_setting_count)
     {
         bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
         if (!skip)
@@ -1191,9 +1191,9 @@ bool c_start_menu_settings_display::handle_controller_input_message(const c_cont
     e_controller_index controller = message->get_controller();
     long type = message->get_event_type();
     long button = message->get_component();
-    if ((unsigned long)controller <= 3 && controller_get(controller)->in_use())
+    if ((unsigned long)controller <= _controller3 && controller_get(controller)->in_use())
     {
-        if (list && data && type == _event_type_button_press && button == 0)
+        if (list && data && type == _event_type_button_press && button == _controller_component_button_a)
         {
             long value = -1;
             if (data->get_integer_value(list->get_focused_element_handle(), _string_id_global__value, &value))
@@ -1245,10 +1245,10 @@ bool c_start_menu_settings_film_autosave::handle_controller_input_message(const 
     e_controller_index controller = message->get_controller();
     long type = message->get_event_type();
     long button = message->get_component();
-    if ((unsigned long)controller <= 3 && controller_get(controller)->in_use())
+    if ((unsigned long)controller <= _controller3 && controller_get(controller)->in_use())
     {
         c_player_profile_interface *profile = controller_get(controller)->get_player_profile_interface();
-        if (list && data && type == _event_type_button_press && button == 0)
+        if (list && data && type == _event_type_button_press && button == _controller_component_button_a)
         {
             long value = -1;
             if (data->get_integer_value((list)->get_focused_element_handle(), _string_id_global__value, &value))

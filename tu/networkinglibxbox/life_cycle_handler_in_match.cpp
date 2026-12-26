@@ -38,7 +38,7 @@ static __forceinline bool life_cycle_handler_in_match_in_group_session(c_network
     {
         c_network_session *group = g_network_life_cycle_globals.manager.m_group_session;
 #ifdef HALO3_64BIT
-        if (group->current_local_state() != 0)
+        if (group->current_local_state() != _network_session_state_none)
 #else
         if (((s_life_cycle_handler_in_match_session *)group)->group_state != 0)
 #endif
@@ -97,7 +97,7 @@ void c_life_cycle_state_handler_in_match::enter(c_life_cycle_state_handler *prev
         ((s_life_cycle_handler_in_match_session *)session)->speculative_host_migration_enabled = true;
 #endif
     }
-    network_group_session_set_disable_host_election(3);
+    network_group_session_set_disable_host_election(_network_session_closed_matchmaking);
     if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_match) network_join_flush_join_queue();
     g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
 }

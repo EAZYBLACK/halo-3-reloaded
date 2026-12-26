@@ -186,8 +186,8 @@ void c_vehicle_type_chopper::process_animation_channels(long vehicle_index,
     const render_model_definition *render_model = TAG_GET('mode', const render_model_definition, model->render_model_index);
     c_animation_manager *animation = vehicle_type_chopper_get_animation_manager(vehicle_index);
     if (find_animations) {
-        ground_speed_animation_id = animation->find_parallel_impulse_animation_id(226, 226, 129);
-        turn_animation_id = animation->find_parallel_impulse_animation_id(226, 226, 124);
+        ground_speed_animation_id = animation->find_parallel_impulse_animation_id(_string_id_global__current, _string_id_global__current, _string_id_global__ground_speed);
+        turn_animation_id = animation->find_parallel_impulse_animation_id(_string_id_global__current, _string_id_global__current, _string_id_global__steering);
     }
     if (ground_speed_animation_id.valid() && animation->setup_animation_channel_by_index(channel, ground_speed_animation_id, 0)) {
         float maximum_turn_angle = chopper->wheel_circumference;
@@ -223,7 +223,7 @@ void c_vehicle_type_chopper::update_control(long vehicle_index)
     const s_vehicle_chopper_definition *definition = vehicle_get_chopper_definition(vehicle->object.definition_index);
     vehicle_update_boost(vehicle_index, false);
     vehicle_update_control_classic(vehicle_index, &vehicle->object.forward, &vehicle->object.up, vehicle_compute_throttle1d(vehicle_index), 0.0f,
-        &definition->steering, &definition->turning, 0, 0, engine.gear == 0, false,
+        &definition->steering, &definition->turning, 0, 0, engine.gear == _vehicle_gear_reverse, false,
         &turn, 0, 0);
     m_control_e_brake = (((vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle))->unit.control_flags >> _unit_control_boost_bit) & 1;
 }

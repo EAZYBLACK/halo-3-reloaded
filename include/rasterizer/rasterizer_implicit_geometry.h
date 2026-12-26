@@ -1,6 +1,16 @@
 #ifndef RASTERIZER_RASTERIZER_IMPLICIT_GEOMETRY_H
 #define RASTERIZER_RASTERIZER_IMPLICIT_GEOMETRY_H
 
+enum
+{
+    _implicit_type_cylinder = 0,
+    _implicit_type_sphere,
+    _implicit_type_box,
+    k_implicit_type_count,
+    k_implicit_geometry_box_sides,
+    k_implicit_geometry_sphere_bands = 32
+};
+
 // Functions defined in tu/graphicslibxbox/rasterizer_implicit_geometry.cpp that other units call.
 
 void initialize_circle_strip();

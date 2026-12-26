@@ -8,6 +8,15 @@
 
 struct clump_datum;
 
+// values of actor_nearby_actors_iterator::type
+enum
+{
+    _actor_nearby_actors_friends = 0,
+    _actor_nearby_actors_enemies,
+    _actor_nearby_actors_all,
+    NUMBER_ACTOR_NEARBY_ACTORS_SEARCH_TYPES
+};
+
 // Layout read by actors.cpp's nearby iterator routines; the initial 16 bytes are unused there.
 struct actor_nearby_actors_iterator
 {

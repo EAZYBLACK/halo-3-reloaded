@@ -41,9 +41,9 @@ __forceinline c_facial_animation_channel *c_animation_manager::get_mixing_board_
 {
     c_facial_animation_channel *channel = 0;
     const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(m_mixing_board_definition_index);
-    if (definition && definition->get_component_type_count(4) > 0)
+    if (definition && definition->get_component_type_count(_mixing_board_facial_animation_channel) > 0)
         channel = static_cast<c_facial_animation_channel *>(static_cast<void *>(get_mixing_board_buffer() +
-            definition->get_component_type_offset(4)));
+            definition->get_component_type_offset(_mixing_board_facial_animation_channel)));
     return channel;
 }
 

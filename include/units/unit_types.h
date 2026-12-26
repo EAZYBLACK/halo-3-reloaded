@@ -95,6 +95,17 @@ enum e_unit_ai_flags
     _unit_ai_destroyed_when_no_driver_bit
 };
 
+// values of _unit_datum::special_death_type, s_simulation_damage_aftermath_event_data::special_death_type, s_damage_response_data::special_death_type
+enum e_object_damage_aftermath_special_damage_type
+{
+    _object_damage_aftermath_special_damage_type_none = 0,
+    _object_damage_aftermath_special_damage_type_headshot,
+    _object_damage_aftermath_special_damage_type_melee,
+    _object_damage_aftermath_special_damage_type_shotgun,
+    _object_damage_aftermath_special_damage_type_collision,
+    k_object_damage_aftermath_special_damage_type_count
+};
+
 // Unit state following object_datum.
 struct _unit_datum {
     object_header_block_reference motor_tasks; // (unit_animation: object_header_block_get(unit, &unit->motor_tasks))

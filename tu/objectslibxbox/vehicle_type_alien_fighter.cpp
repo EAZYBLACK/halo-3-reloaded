@@ -88,7 +88,7 @@ void c_vehicle_type_alien_fighter::process_animation_channels(long vehicle_index
   render_model_definition *render_model = (render_model_definition *)tag_get(NONE, model->render_model_index);
   c_animation_manager *manager = (c_animation_manager *)((char *)object + object->object.animation.offset);
   if (find_animations) {
-    m_turn_animation_id = manager->find_parallel_impulse_animation_id(226, 226, 124);
+    m_turn_animation_id = manager->find_parallel_impulse_animation_id(_string_id_global__current, _string_id_global__current, _string_id_global__steering);
   }
   if (m_turn_animation_id.valid()) {
     if (manager->setup_animation_channel_by_index(channel, m_turn_animation_id, 0))
@@ -190,9 +190,9 @@ float c_vehicle_type_alien_fighter::trick_duration(long vehicle_index)
   object_datum *object = (object_datum *)object_get_and_verify_type(vehicle_index, NONE);
   vehicle_definition *definition = (vehicle_definition *)tag_get(NONE, object->definition_index);
   s_vehicle_alien_fighter_definition *alien_fighter = (s_vehicle_alien_fighter_definition *)definition->alien_fighter.address;
-  if (m_trick_type > 0) {
-    if (m_trick_type > 2) {
-      if (m_trick_type != 3)
+  if (m_trick_type > _vehicle_trick_type_none) {
+    if (m_trick_type > _vehicle_trick_type_right_barrel_roll) {
+      if (m_trick_type != _vehicle_trick_type_back_loop)
         return 0.0f;
       return alien_fighter->loop_trick_duration;
     }
@@ -213,7 +213,7 @@ float c_vehicle_type_alien_fighter::compute_trick_t(long vehicle_index)
   float duration = this->trick_duration(vehicle_index);
   float result = alien_fighter_real_zero;
   if (elapsed < duration) {
-    if (this->m_trick_type == 1 || this->m_trick_type == 2) {
+    if (this->m_trick_type == _vehicle_trick_type_left_barrel_roll || this->m_trick_type == _vehicle_trick_type_right_barrel_roll) {
       float t = alien_fighter_real_one - elapsed / duration;
       result = alien_fighter_real_one - t * t;
     } else {
@@ -229,7 +229,7 @@ static __forceinline void alien_fighter_request_trick(long object_index, e_vehic
 {
   long reference = object_index;
   long controlling_player_index = -1;
-  if (simulation_query_predictive_event(object_index, 0, &controlling_player_index)) {
+  if (simulation_query_predictive_event(object_index, _simulation_query_control_motion, &controlling_player_index)) {
     long player_index = controlling_player_index;
     controlling_player_index = trick;
     simulation_event_generate(_simulation_event_type_vehicle_trick, 1, &reference, player_index,
@@ -249,7 +249,7 @@ void c_vehicle_type_alien_fighter::start_trick(long vehicle_index, e_vehicle_tri
 bool c_vehicle_type_alien_fighter::is_running_trick(long vehicle_index)
 {
   bool result = false;
-  if (m_trick_type != 0) {
+  if (m_trick_type != _vehicle_trick_type_none) {
     float scaled = (float)this->m_trick_tick * tls_game_time_globals()->tick_length;
     result = scaled < trick_duration(vehicle_index);
   }
@@ -541,7 +541,7 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
 
   bool running_roll;
   // match: 0x388aa0: zero-bit rotate preserves 32-bit GPR value
-  if (alien_fighter_vehicle_is_running_trick(vehicle_index) && ((long)_rotl(_rotl(_rotl(m_trick_type, 0), 0), 0) == 1 || m_trick_type == 2))
+  if (alien_fighter_vehicle_is_running_trick(vehicle_index) && ((long)_rotl(_rotl(_rotl(m_trick_type, 0), 0), 0) == 1 || m_trick_type == _vehicle_trick_type_right_barrel_roll))
     running_roll = true;
   else
     running_roll = false;
@@ -606,7 +606,7 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
   if (unit_is_player_controlled(vehicle_index))
     alien_fighter_update_pitch_vectors(&desired_rotation.forward, &desired_rotation.up,
       alien_fighter_sine(alien_fighter->fixed_gun_pitch), alien_fighter_cosine(alien_fighter->fixed_gun_pitch));
-  if (!running_trick || m_trick_type != 3) {
+  if (!running_trick || m_trick_type != _vehicle_trick_type_back_loop) {
     float forward_limit = alien_fighter->speed.maximum_forward_speed;
     float turn_limit = alien_fighter->turning.turn.maximum_position;
     float forward_fraction = forward_limit < 0.001f ? 0.0f : ALIEN_FIGHTER_ABS(this->m_speed) / forward_limit;

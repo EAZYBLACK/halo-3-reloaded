@@ -87,7 +87,7 @@ __forceinline void c_network_message_queue::free_first_incoming_fragment()
 static __forceinline void network_message_queue_begin_writing(c_bitstream *packet) {
     long zero = 0;
     packet->m_data_size_alignment = 1;
-    packet->m_state = 1;
+    packet->m_state = _bitstream_state_write;
     packet->m_bitstream_data.next_data = packet->m_data;
     packet->m_bitstream_data.current_memory_bit_position = zero;
     packet->m_bitstream_data.current_stream_bit_position = zero;
@@ -201,7 +201,7 @@ e_network_read_result c_network_message_queue::read_from_packet(long *packet_seq
                 }
                 long fragment_data[8];
                 packet->read_raw_data("payload", fragment_data, fragment_size_bits);
-                if (packet->m_state != 4 &&
+                if (packet->m_state != _bitstream_state_read_consistency_check &&
                     !handle_fragment(sequence, completes_message, fragment_size_bits, fragment_size_bytes, fragment_data))
                     result = _network_read_result_discard;
             }

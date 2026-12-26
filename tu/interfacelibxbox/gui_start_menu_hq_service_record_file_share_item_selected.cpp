@@ -320,7 +320,7 @@ static __forceinline c_content_catalogue *get_controller_content_catalogue(long 
 }
 static __forceinline c_storage_device *get_controller_storage_device(long controller)
 {
-    return (unsigned long)controller <= 3 ? &content_catalogues().user_storage_devices[controller] : 0;
+    return (unsigned long)controller <= _controller3 ? &content_catalogues().user_storage_devices[controller] : 0;
 }
 static __forceinline unsigned __int64 get_catalogue_free_bytes(c_content_catalogue *catalogue)
 {
@@ -433,7 +433,7 @@ extern "C" bool file_share_item_selected_get_category_text(
 {
     bool result = false;
     long string_id;
-    if (category >= 1 && category <= 9)
+    if (category >= _saved_game_variant_ctf && category <= _saved_game_variant_vip)
     {
         switch (language)
         {
@@ -449,7 +449,7 @@ extern "C" bool file_share_item_selected_get_category_text(
         default: string_id = _string_id_gui__recommend_game_variant_en; break;
         }
     }
-    else if (category == 10)
+    else if (category == _saved_game_map_variant)
     {
         switch (language)
         {
@@ -465,7 +465,7 @@ extern "C" bool file_share_item_selected_get_category_text(
         default: string_id = _string_id_gui__recommend_map_variant_en; break;
         }
     }
-    else if (category == 11)
+    else if (category == _saved_game_film)
     {
         switch (language)
         {
@@ -481,7 +481,7 @@ extern "C" bool file_share_item_selected_get_category_text(
         default: string_id = _string_id_gui__recommend_film_en; break;
         }
     }
-    else if (category == 12)
+    else if (category == _saved_game_film_clip)
     {
         switch (language)
         {
@@ -497,7 +497,7 @@ extern "C" bool file_share_item_selected_get_category_text(
         default: string_id = _string_id_gui__recommend_film_clip_en; break;
         }
     }
-    else if (category == 13)
+    else if (category == _saved_game_screen_shot)
     {
         switch (language)
         {
@@ -555,9 +555,9 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_recomm
             ((c_static_wchar_string<256> *)l.title)
                 ->print(k_file_share_recommendation_title_format, screen->m_file_share_slot.description.metadata.display_name,
                     l.key);
-            long i = 0;
+            long i = _language_english;
             s_file_share_localized_name *entry = entries;
-            for (; i < 12; i++)
+            for (; i < k_language_count; i++)
             {
                 l.item_key[0] = 0;
                 if (file_share_item_selected_get_category_text(source, i,
@@ -749,9 +749,9 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
     }
 
     long state = m_prepare_to_download_state;
-    if ((state == 1 || state == 2) && !m_friends_enumerator.busy())
+    if ((state == _prepare_to_download_state_enumerating_friends_for_download || state == _prepare_to_download_state_enumerating_friends_for_preview) && !m_friends_enumerator.busy())
     {
-        bool was_upload = state == 2;
+        bool was_upload = state == _prepare_to_download_state_enumerating_friends_for_preview;
         m_prepare_to_download_state = _prepare_to_download_state_none;
         c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _string_id_gui__in_progress));
         if (child)

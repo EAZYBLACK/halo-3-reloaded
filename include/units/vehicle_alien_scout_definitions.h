@@ -16,6 +16,17 @@ struct s_engine_function_definition
 
 struct s_vehicle_alien_scout_definition
 {
+    // values of s_vehicle_alien_scout_definition::specific_type
+    enum e_specific_type
+    {
+        _specific_type_none = 0,
+        _specific_type_ghost,
+        _specific_type_spectre,
+        _specific_type_wraith,
+        _specific_type_hover_craft,
+        k_specific_type_count
+    };
+
     // bits of s_vehicle_alien_scout_definition::flags
     enum e_flags
     {

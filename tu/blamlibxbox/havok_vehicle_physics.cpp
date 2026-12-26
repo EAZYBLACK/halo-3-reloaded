@@ -39,6 +39,7 @@
 #include "physics/havok_math.h"
 #include "memory/datum_index.h"
 #include "physics/collision_surface_types.h"
+#include "game/game_simulation_types.h"
 
 // match: 0x102640: retain the validated-byte ternary while objects.cpp owns the shared out-of-line getter.
 static __forceinline short havok_vehicle_physics_controlling_body_index(const c_havok_component *component)
@@ -151,7 +152,7 @@ long havok_vehicle_physics_update_contact_description(s_havok_vehicle_physics_in
             contact_description->vehicle_friction_point_index, contact_description->vehicle_friction_point_sound_only);
         if (component->make_space_for_new_impact(score, -1))
         {
-            impact_index = impact_new(contact_description, 1);
+            impact_index = impact_new(contact_description, c_impact::_state_contact);
             c_impact *impact = havok_vehicle_physics_impact_datum_get(impact_index);
             component->add_impact(impact_index);
             impact->add_reference(impact_index);
@@ -168,7 +169,7 @@ long havok_vehicle_physics_update_contact_description(s_havok_vehicle_physics_in
 static __forceinline bool havok_vehicle_physics_is_distributed(long simulation_type)
 {
     bool result = false;
-    if (simulation_type >= 4 && simulation_type <= 5)
+    if (simulation_type >= _game_simulation_distributed_client && simulation_type <= _game_simulation_distributed_server)
         result = true;
     return result;
 }
@@ -648,7 +649,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                     real_point3d contact_position;
                     point_from_line3d(&point->position, &point->ground_plane,
                         -(point->current_radius - point->ground_depth - k_real_epsilon), &contact_position);
-                    impact_initialize_contact_description(&description, 0, false, instance->vehicle_index, 0,
+                    impact_initialize_contact_description(&description, c_impact::_type_friction, false, instance->vehicle_index, 0,
                         definition->collision_global_material_type, -1,
                         -1, global_material_resolve_underwater_material_proxy(point->ground_global_material_type, &contact_position), &contact_position,
                         &point->ground_plane, index, 0);

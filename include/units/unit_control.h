@@ -29,6 +29,14 @@ struct s_aim_assist_targeting_result {
     unsigned long flags;
 };
 
+// values of unit_control_data::aiming_speed, _unit_datum::aiming_speed, actor_datum::output_aiming_speed
+enum
+{
+    _unit_aiming_speed_alert = 0,
+    _unit_aiming_speed_casual,
+    k_unit_aiming_speeds_count
+};
+
 struct unit_control_data {
     long animation_seat;
     short aiming_speed;

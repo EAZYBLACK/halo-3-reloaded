@@ -634,7 +634,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_alpha, float shadow_re
         }
         else
         {
-            render_lightmap_shadows_alpha_blend(1);
+            render_lightmap_shadows_alpha_blend(c_rasterizer::_alpha_blend_additive);
             real_vector4d color = { 0.3f, 0.3f, 0.1f, 1.0f };
             render_lightmap_shadows_set_pixel_constants(1, 1, &color);
         }
@@ -645,7 +645,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_alpha, float shadow_re
         D3DDevice_FlushHiZStencil(c_rasterizer::get_device(), (D3DFHZS_FLUSHTYPE)0);
         if (g_debug_shadow_bounds_solid)
         {
-            render_lightmap_shadows_alpha_blend(1);
+            render_lightmap_shadows_alpha_blend(c_rasterizer::_alpha_blend_additive);
             real_vector4d color = { 0.1f, 0.2f, 0.1f, 1.0f };
             render_lightmap_shadows_set_pixel_constants(1, 1, &color);
         }
@@ -679,7 +679,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_alpha, float shadow_re
     {
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_off);
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 6);
-        render_lightmap_shadows_alpha_blend(10);
+        render_lightmap_shadows_alpha_blend(c_rasterizer::_alpha_blend_inv_alpha_blend);
         if (c_atmosphere_fog_interface::m_last_custom_index != -2)
         {
             c_atmosphere_fog_interface::m_last_custom_index = -2;
@@ -848,11 +848,11 @@ void c_lightmap_shadows_view::render_ambient(float shadow_alpha, float shadow_re
                 c_rasterizer::set_pixel_shader_constant(114, 40, &capsules[0][0]);
             }
         }
-        c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)3);
+        c_rasterizer::set_aliased_surface_as_texture(0, c_rasterizer::_surface_depth_stencil);
         c_rasterizer::set_sampler_address_mode(
             0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
         c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_point);
-        c_rasterizer::set_aliased_surface_as_texture(2, (c_rasterizer::e_surface)19);
+        c_rasterizer::set_aliased_surface_as_texture(2, c_rasterizer::_surface_normal);
         c_rasterizer::set_sampler_address_mode(
             2, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
         c_rasterizer::set_sampler_filter_mode(2, c_rasterizer::_sampler_filter_point);
@@ -861,7 +861,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_alpha, float shadow_re
     D3DDevice_SetRenderState_ClipPlaneEnable(c_rasterizer::get_device(), 0);
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
-    render_lightmap_shadows_alpha_blend(0);
+    render_lightmap_shadows_alpha_blend(c_rasterizer::_alpha_blend_opaque);
     render_lightmap_shadows_color_write(15);
     c_structure_renderer::pop_marker();
     c_object_renderer::pop_marker();
@@ -945,7 +945,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_alpha, f
     rectangle2d bounds;
     bounds.x0 = bounds.y0 = 0;
     bounds.x1 = bounds.y1 = (short)resolve_size;
-    c_rasterizer::resolve_surface((c_rasterizer::e_surface)2, 4, &bounds, 0, 0);
+    c_rasterizer::resolve_surface(c_rasterizer::_surface_shadow_1, 4, &bounds, 0, 0);
     c_rasterizer::setup_targets_shadow_apply();
     c_view::end();
     rasterizer_setup_targets_static_lighting_alpha_blend(true, true);
@@ -971,7 +971,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_alpha, f
         }
         else
         {
-            render_lightmap_shadows_set_alpha_blend(1);
+            render_lightmap_shadows_set_alpha_blend(c_rasterizer::_alpha_blend_additive);
             render_lightmap_shadows_set_vector4d(&front_color, 0.3f, 0.3f, 0.1f, 1.0f);
             c_rasterizer::set_pixel_shader_constant(1, 1, &front_color);
         }
@@ -982,7 +982,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_alpha, f
         D3DDevice_FlushHiZStencil(c_rasterizer::get_device(), (D3DFHZS_FLUSHTYPE)0);
         if (g_debug_shadow_bounds_solid)
         {
-            render_lightmap_shadows_set_alpha_blend(1);
+            render_lightmap_shadows_set_alpha_blend(c_rasterizer::_alpha_blend_additive);
             render_lightmap_shadows_set_vector4d(&back_color, 0.1f, 0.2f, 0.1f, 1.0f);
             c_rasterizer::set_pixel_shader_constant(1, 1, &back_color);
         }
@@ -1000,7 +1000,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_alpha, f
     {
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_off);
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 6);
-        render_lightmap_shadows_set_alpha_blend(10);
+        render_lightmap_shadows_set_alpha_blend(c_rasterizer::_alpha_blend_inv_alpha_blend);
         if (c_atmosphere_fog_interface::m_last_custom_index != -2)
         {
             c_atmosphere_fog_interface::m_last_custom_index = -2;
@@ -1119,15 +1119,15 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_alpha, f
         depth.k = (float)sqrt(2.0) / (float)size;
         depth.l = -pixel_size;
         c_rasterizer::set_pixel_shader_constant(9, 1, &depth);
-        c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)2);
+        c_rasterizer::set_aliased_surface_as_texture(1, c_rasterizer::_surface_shadow_1);
         c_rasterizer::set_sampler_address_mode(
             1, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
         c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_point);
-        c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)3);
+        c_rasterizer::set_aliased_surface_as_texture(0, c_rasterizer::_surface_depth_stencil);
         c_rasterizer::set_sampler_address_mode(
             0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
         c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_point);
-        c_rasterizer::set_aliased_surface_as_texture(2, (c_rasterizer::e_surface)19);
+        c_rasterizer::set_aliased_surface_as_texture(2, c_rasterizer::_surface_normal);
         c_rasterizer::set_sampler_address_mode(
             2, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
         c_rasterizer::set_sampler_filter_mode(2, c_rasterizer::_sampler_filter_point);
@@ -1171,7 +1171,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_alpha, f
     D3DDevice_SetRenderState_ClipPlaneEnable(c_rasterizer::get_device(), 0);
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
-    render_lightmap_shadows_set_alpha_blend(0);
+    render_lightmap_shadows_set_alpha_blend(c_rasterizer::_alpha_blend_opaque);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
     D3DDevice_SetRenderState_ColorWriteEnable1(c_rasterizer::get_device(), 15);
     c_structure_renderer::pop_marker();
@@ -1228,7 +1228,7 @@ void c_lightmap_shadows_view::render(long ignore_object_index)
                     {
                         const _object_definition *definition = (const _object_definition *)
                             global_tag_instances[datum_index_to_absolute_index(definition_index)].definition;
-                        if (definition->lightmap_shadow_mode == 3 && definition->model.index != -1)
+                        if (definition->lightmap_shadow_mode == _object_lightmap_shadow_blur && definition->model.index != -1)
                         {
                             render_ambient((float)hierarchy->lod_transparency.shadow_alpha * (1.0f / 255.0f), scale, object_index, definition->model.index);
                             rendered = true;

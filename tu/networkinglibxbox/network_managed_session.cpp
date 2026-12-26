@@ -1050,14 +1050,14 @@ bool managed_session_build_removal_xuid_list(long managed_session_index)
     for (long i = 0; i < 16; i++)
     {
         s_online_session_player *request = &entry->actual_online_session_state.players[i];
-        if (test_bit16(request->flags, 0))
+        if (test_bit16(request->flags, _online_session_player_valid_bit))
         {
             bool found = false;
             for (unsigned long j = 0; j < 16; j++)
             {
                 s_online_session_player *player = &entry->desired_online_session_state.players[j];
                 if (test_bit16(player->flags.m_storage, _online_session_player_valid_bit) && memcmp(&player->xuid, &request->xuid, sizeof(player->xuid)) == 0
-                    && test_bit16(request->flags, 1) == test_bit16(player->flags.m_storage, _online_session_player_occupies_private_slot_bit))
+                    && test_bit16(request->flags, _online_session_player_occupies_private_slot_bit) == test_bit16(player->flags.m_storage, _online_session_player_occupies_private_slot_bit))
                 {
                     found = true;
                     break;
@@ -1066,7 +1066,7 @@ bool managed_session_build_removal_xuid_list(long managed_session_index)
             if (!found)
             {
                 entry->session_player_operation_xuids[entry->session_player_operation_count] = request->xuid;
-                entry->session_player_operation_online_enabled[entry->session_player_operation_count] = test_bit16(request->flags, 2);
+                entry->session_player_operation_online_enabled[entry->session_player_operation_count] = test_bit16(request->flags, _online_session_player_is_online_enabled_bit);
                 entry->session_player_operation_count++;
             }
         }
@@ -1086,7 +1086,7 @@ bool managed_session_build_add_xuid_list(long managed_session_index)
             for (unsigned long j = 0; j < 16; j++)
             {
                 s_online_session_player *request = &entry->actual_online_session_state.players[j];
-                if (test_bit16(request->flags, 0) && memcmp(&player->xuid, &request->xuid, sizeof(player->xuid)) == 0)
+                if (test_bit16(request->flags, _online_session_player_valid_bit) && memcmp(&player->xuid, &request->xuid, sizeof(player->xuid)) == 0)
                 {
                     found = true;
                     break;
@@ -1253,7 +1253,7 @@ void managed_session_successful_creation_complete(long managed_session_index)
     session_flag_set(session->flags, _online_managed_session_creation_failed_bit, false);
     bool has_players = false;
     for (unsigned long player_index = 0; player_index < 16; ++player_index) {
-        if (test_bit16(session->actual_online_session_state.players[player_index].flags, 0)) {
+        if (test_bit16(session->actual_online_session_state.players[player_index].flags, _online_session_player_valid_bit)) {
             has_players = true;
             break;
         }

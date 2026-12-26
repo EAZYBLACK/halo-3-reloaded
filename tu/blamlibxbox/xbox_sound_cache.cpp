@@ -35,6 +35,8 @@
 #include "memory/data_iterator_noalias.h"
 #include "cache/indirect_cache_file_reader_types.h"
 #include "cache/cache_file_codec_work.h"
+#include "cache/indirect_cache_file_read_result_types.h"
+#include "sound/sound_classes_types.h"
 
 struct s_xbox_sound_cache_iterator
 {
@@ -60,7 +62,7 @@ extern "C" void sound_cache_sound_finished(s_sound_permutation_chunk *sound_perm
     if (!sound_cache_locked_block_proc(0, sound_permutation_chunk->cache_block_index)) {
         long io_status = cache_sound->io_marker.io_status;
         __lwsync();
-        if (io_status == 0) {
+        if (io_status == _asynchronous_io_failure) {
             lruv_block_delete(globals->cache, sound_permutation_chunk->cache_block_index, false);
         }
     }
@@ -71,14 +73,14 @@ static __forceinline bool xbox_sound_cache_sound_available(const s_cache_sound_d
 {
     long io_status = cache_sound->io_marker.io_status;
     __lwsync();
-    return io_status == 1;
+    return io_status == _asynchronous_io_success;
 }
 
 static __forceinline bool xbox_sound_cache_sound_io_pending(const s_cache_sound_datum *cache_sound)
 {
     long io_status = cache_sound->io_marker.io_status;
     __lwsync();
-    return io_status == 0;
+    return io_status == _asynchronous_io_failure;
 }
 
 // @address 0x10a8e0 ?_sound_cache_sound_request@@YAKJPAUs_sound_permutation_chunk@@K@Z
@@ -134,7 +136,7 @@ static __forceinline bool xbox_sound_cache_sound_locked(long block_index)
     if (!locked) {
         long io_status = sound->io_marker.io_status;
         __lwsync();
-        if (io_status == 2)
+        if (io_status == _asynchronous_io_in_progress)
             locked = true;
     }
     return locked;
@@ -181,7 +183,7 @@ extern "C" bool sound_cache_locked_block_proc(void *client_data, long block_inde
     if (!locked) {
         long io_status = cache_sound->io_marker.io_status;
         __lwsync();
-        if (io_status == 2) {
+        if (io_status == _asynchronous_io_in_progress) {
             locked = true;
         }
     }
@@ -226,7 +228,7 @@ extern "C" long cache_file_read_single_request_synchronous(c_asynchronous_io_are
     unsigned long subrequest_read_size, const c_basic_buffer<void> *optional_storage_buffer, unsigned long *out_used_storage_buffer_size, unsigned long *in_out_total_load_size)
 {
     c_asynchronous_io_marker marker;
-    marker.set_io_status(0);
+    marker.set_io_status(_asynchronous_io_failure);
     long result;
     if (cache_file_read_single_request_initiate(io_arena, location_atlas, read_iterator, read_request, offset, 0x20000000, 0, 0, &marker)) {
         while (!marker.request_completed()) {
@@ -234,10 +236,10 @@ extern "C" long cache_file_read_single_request_synchronous(c_asynchronous_io_are
             if (read_iterator)
                 read_iterator->read_progress(0, true);
         }
-        result = marker.get_io_status() == _asynchronous_io_success ? 0 : 2;
+        result = marker.get_io_status() == _asynchronous_io_success ? _indirect_cache_file_read_success : _indirect_cache_file_read_io_failure;
         *in_out_total_load_size += read_iterator ? marker.unaligned_requested_size : xbox_sound_cache_align_size(marker.unaligned_requested_size);
     } else {
-        result = 5;
+        result = _indirect_cache_file_read_failure_unknown;
     }
     return result;
 }
@@ -294,11 +296,11 @@ static __forceinline long &xbox_sound_cache_datum_tag_index(s_cache_sound_datum 
 }
 static __forceinline bool xbox_sound_cache_sound_class_is_dialog(long sound_class)
 {
-    return sound_class == 47 || sound_class == 46 || sound_class == 45 || sound_class == 32;
+    return sound_class == _sound_class_scripted_mission_dialog || sound_class == _sound_class_scripted_cortana_gravemind_channel || sound_class == _sound_class_scripted_cortana_mission || sound_class == _sound_class_music;
 }
 static __forceinline bool xbox_sound_cache_sound_class_is_music(long sound_class)
 {
-    return sound_class == 32 || sound_class == 38;
+    return sound_class == _sound_class_music || sound_class == _sound_class_cinematic_music;
 }
 static __forceinline bool xbox_sound_cache_sound_class_is_high_priority(long sound_class)
 {

@@ -427,7 +427,7 @@ extern "C" bool scenario_soft_ceilings_pin_camera_position(real_point3d *positio
         for (long hit_index = 0; hit_index < hits.getSize(); ++hit_index) {
           c_soft_ceiling_mopp_key key(hits[hit_index].ID);
           s_structure_soft_ceiling *group = &design->groups[key.group_index()];
-          if (group->type == 0) {
+          if (group->type == _soft_ceiling_type_acceleration) {
             s_structure_soft_ceiling_triangle *triangle = &group->triangles[key.triangle_index()];
             if (scenario_soft_ceiling_triangle_vs_sphere_fast_test(
                     &design->plane_count, triangle, position, k_ceiling_search_radius, &plane_distance))
@@ -496,7 +496,7 @@ extern "C" void scenario_soft_ceilings_get_features(
         for (long hit_index = 0; hit_index < hits.getSize(); ++hit_index) {
           c_soft_ceiling_mopp_key key(hits[hit_index].ID);
           s_structure_soft_ceiling *group = &design->groups[key.group_index()];
-          if (group->type == 0) {
+          if (group->type == _soft_ceiling_type_acceleration) {
             s_structure_soft_ceiling_triangle *triangle = &group->triangles[key.triangle_index()];
             float distance;
             if (scenario_soft_ceiling_triangle_vs_sphere_fast_test(&design->plane_count, triangle, position, radius, &distance)) {
@@ -589,7 +589,7 @@ extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_contact *sof
             else {
               type = (short)group->type;
               switch (type) {
-              case 0: {
+              case _soft_ceiling_type_acceleration: {
                 if (ultimate_parent_is_huge_vehicle) {
                   if (ceiling->flags & FLAG(_scenario_soft_ceiling_ignore_huge_vehicles_bit))
                     type = -1;
@@ -602,12 +602,12 @@ extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_contact *sof
                 }
                 break;
               }
-              case 1:
+              case _soft_ceiling_type_soft_kill:
                 max_d = ultimate_parent_bounding_sphere_radius;
                 if (((1 << ultimate_parent_object_type) & _object_mask_unit) == 0)
                   type = -1;
                 break;
-              case 2:
+              case _soft_ceiling_type_slip_surface:
                 max_d = k_soft_ceiling_trigger_distance;
                 if (!biped_on_ground)
                   type = -1;
@@ -622,7 +622,7 @@ extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_contact *sof
           if (type == -1)
             continue;
           s_structure_soft_ceiling_triangle *plane = &group->triangles[key_lo];
-          if (type == 0) {
+          if (type == _soft_ceiling_type_acceleration) {
             if (mesh->plane_count < 1) {
               if (plane->plane.normal.i * plane->plane.normal.i +
                   (plane->plane.normal.j * plane->plane.normal.j + plane->plane.normal.k * plane->plane.normal.k) <= 0.0f)

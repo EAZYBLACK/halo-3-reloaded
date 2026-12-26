@@ -77,6 +77,7 @@
 #include "objects/object_node_matrices_inline.h"
 #include "physics/collision_result_types.h"
 #include "objects/damage_reporting_types.h"
+#include "units/action_request.h"
 
 // @rdata 0x8202496c pooled
 static const float k_object_orientation_threshold = 0.0001f;
@@ -253,7 +254,7 @@ static __forceinline bool simulation_game_action_is_distributed_inline()
 {
     bool result = false;
     long simulation = game_simulation::game_simulation_get();
-    if (simulation >= 4 && simulation <= 5)
+    if (simulation >= _game_simulation_distributed_client && simulation <= _game_simulation_distributed_server)
         result = true;
     return result;
 }
@@ -272,7 +273,7 @@ static __forceinline bool simulation_game_action_is_server_inline()
 {
     bool result = true;
     long simulation = game_simulation::game_simulation_get();
-    if (simulation == 2 || simulation == 4)
+    if (simulation == _game_simulation_synchronous_client || simulation == _game_simulation_distributed_client)
         result = false;
     return result;
 }
@@ -282,8 +283,8 @@ static __forceinline bool simulation_game_action_mode_is_4_or_5(signed char mode
     bool result = false;
     switch (mode)
     {
-    case 4:
-    case 5:
+    case _game_simulation_distributed_client:
+    case _game_simulation_distributed_server:
         result = true;
         break;
     }
@@ -295,8 +296,8 @@ static __forceinline bool simulation_game_action_mode_not_2_or_4(signed char mod
     bool result = true;
     switch (mode)
     {
-    case 2:
-    case 4:
+    case _game_simulation_synchronous_client:
+    case _game_simulation_distributed_client:
         result = false;
         break;
     }
@@ -306,7 +307,7 @@ static __forceinline bool simulation_game_action_mode_not_2_or_4(signed char mod
 static __forceinline bool simulation_game_action_not_idle(int mode)
 {
     bool result = true;
-    if (mode == 2 || mode == 4)
+    if (mode == _game_simulation_synchronous_client || mode == _game_simulation_distributed_client)
         result = false;
     return result;
 }
@@ -314,7 +315,7 @@ static __forceinline bool simulation_game_action_not_idle(int mode)
 static __forceinline bool simulation_game_action_in_range(int mode)
 {
     bool result = false;
-    if (mode >= 4 && mode <= 5)
+    if (mode >= _game_simulation_distributed_client && mode <= _game_simulation_distributed_server)
         result = true;
     return result;
 }
@@ -425,14 +426,14 @@ void simulation_action_pickup_ammo(long unit_index, long item_definition_index, 
             long references[1];
             references[0] = unit_index;
             s_simulation_unit_pickup_event_data event_data;
-            event_data.pickup_type = 0;
+            event_data.pickup_type = _simulation_unit_pickup_type_weapon;
             memset(&event_data.definition_index, 0,
                 sizeof(event_data) - offsetof(s_simulation_unit_pickup_event_data, definition_index));
             if (((1 << item_definition->type) & _object_mask_weapon) != 0)
                 event_data.definition_index = item_definition_index;
             else
                 event_data.definition_index = weapon_definition_index;
-            event_data.pickup_type = 1;
+            event_data.pickup_type = _simulation_unit_pickup_type_ammo;
             event_data.count = ammo_count;
             simulation_event_generate_exclusive(_simulation_event_type_unit_pickup, 1, references, unit->unit.player_index,
                 sizeof(event_data), &event_data, g_network_configuration.simulation_events[_simulation_event_type_unit_pickup].cancel_timer_milliseconds);
@@ -558,14 +559,14 @@ bool simulation_query_predictive_control(long object_index, long control_type, l
             player_index = unit->unit.player_index;
             switch (control_type)
             {
-            case 0:
+            case _simulation_query_control_motion:
                 if (player_index == -1 && unit->unit.motion_control_unit_index != -1)
                 {
                     unit_datum *primary = (unit_datum *)object_get_and_verify_type(unit->unit.motion_control_unit_index, _object_mask_unit);
                     player_index = primary->unit.player_index;
                 }
                 break;
-            case 1:
+            case _simulation_query_control_weapon:
                 if (player_index == -1 && unit->unit.weapon_control_unit_index != -1)
                 {
                     unit_datum *secondary = (unit_datum *)object_get_and_verify_type(
@@ -575,7 +576,7 @@ bool simulation_query_predictive_control(long object_index, long control_type, l
                 break;
             }
         }
-        else if (((1 << object->object.identifier.get_type()) & _object_mask_item) && control_type == 1 && object->unit.actor_index != -1)
+        else if (((1 << object->object.identifier.get_type()) & _object_mask_item) && control_type == _simulation_query_control_weapon && object->unit.actor_index != -1)
         {
             unit_datum *controller = (unit_datum *)object_get_and_verify_type(object->unit.actor_index, _object_mask_unit);
             player_index = controller->unit.player_index;
@@ -1026,7 +1027,7 @@ void simulation_action_weapon_state_update(long weapon_index)
         {
             long object_index = -1;
             item_datum *weapon = (item_datum *)object_get_and_verify_type(weapon_index, ~0ul);
-            if (weapon->inventory_state != 0)
+            if (weapon->inventory_state != _item_inventory_state_free)
                 object_index = weapon->inventory_unit_index;
             long inventory_index = weapon_get_owner_unit_inventory_index(weapon_index);
             if (object_index != -1 && (unsigned long)inventory_index <= 3)
@@ -1075,7 +1076,7 @@ void simulation_action_projectile_attached(
             if (parent_object_index != -1)
             {
                 object_datum *parent = (object_datum *)headers[(unsigned short)parent_object_index].datum;
-                if (parent->gamestate_index == -1 && parent->parent_object_index != -1 && headers[(unsigned short)parent->parent_object_index].object_type == 0)
+                if (parent->gamestate_index == -1 && parent->parent_object_index != -1 && headers[(unsigned short)parent->parent_object_index].object_type == _object_type_biped)
                 {
                     parent_object_index = parent->parent_object_index;
                     parent_node_index = parent->parent_node_index;
@@ -1439,7 +1440,7 @@ extern "C" unsigned char simulation_object_get_interpolation_data(long object_in
     if (active)
     {
         s_object_header *header = &((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)];
-        if (header->object_type == 0)
+        if (header->object_type == _object_type_biped)
         {
             biped_datum *object = (biped_datum *)header->datum;
             if (object->object.gamestate_index != -1 && object->biped.simulation_interpolation_storage.size > 0)
@@ -1491,7 +1492,7 @@ extern "C" void simulation_object_set_interpolation_data(long object_index,
     const s_simulation_object_interpolation_data *interpolation_data)
 {
     if (simulation_game_action_is_distributed_inline() &&
-        ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type == 0)
+        ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type == _object_type_biped)
     {
         biped_datum *object = (biped_datum *)object_get_and_verify_type(object_index, _object_mask_biped);
         if (object->object.gamestate_index != -1 && object->biped.simulation_interpolation_storage.size > 0)
@@ -1545,7 +1546,7 @@ void simulation_action_weapon_effect(long weapon_index, const real_point3d *posi
         {
             weapon_definition *definition =
                 (weapon_definition *)global_tag_instances[datum_index_to_absolute_index(weapon->object.definition_index)].definition;
-            if (definition->multiplayer_weapon_type == 1)
+            if (definition->multiplayer_weapon_type == _weapon_multiplayer_type_ctf_flag)
             {
                 long references[1];
                 references[0] = weapon_index;
@@ -1571,7 +1572,7 @@ extern "C" void simulation_action_pickup_powerup(long unit_index, long equipment
             s_pickup_event_payload event_data = { 0 };
             event_data.definition_index = equipment_index;
             long references[1] = { unit_index };
-            event_data.pickup_type = 3;
+            event_data.pickup_type = _simulation_unit_pickup_type_powerup;
             simulation_event_generate_exclusive(_simulation_event_type_unit_pickup, 1, references, object->unit.player_index,
                 sizeof(event_data), &event_data, g_network_configuration.simulation_events[_simulation_event_type_unit_pickup].cancel_timer_milliseconds);
         }
@@ -1607,7 +1608,7 @@ void simulation_action_unit_grenade_initiate(long unit_index, short grenade_type
         if (grenade_type >= 0 && grenade_type < 4)
         {
             long controlling_player_index;
-            if (simulation_query_predictive_event(unit_index, 1, &controlling_player_index))
+            if (simulation_query_predictive_event(unit_index, _simulation_query_control_weapon, &controlling_player_index))
             {
                 s_simulation_grenade_initiate_event_data event_data;
                 event_data.type = 0;
@@ -1630,21 +1631,21 @@ void simulation_action_unit_melee_initiate(long unit_index, long target_object_i
     if (simulation_game_action_in_range(mode) && !game_is_playback())
     {
         long controlling_player_index;
-        if (simulation_query_predictive_event(unit_index, 1, &controlling_player_index))
+        if (simulation_query_predictive_event(unit_index, _simulation_query_control_weapon, &controlling_player_index))
         {
             short melee_event_type;
-            if (melee_prediction_type >= 1u && melee_prediction_type != 1u)
+            if ((unsigned long)melee_prediction_type >= _unit_melee_prediction_client && (unsigned long)melee_prediction_type != _unit_melee_prediction_client)
             {
-                if (melee_prediction_type >= 3u)
+                if ((unsigned long)melee_prediction_type >= k_unit_melee_prediction_type_count)
                     return;
                 bool predicted = false;
-                if (mode == 4)
+                if (mode == _game_simulation_distributed_client)
                     predicted = true;
-                melee_event_type = predicted ? 0 : 2;
+                melee_event_type = predicted ? _unit_melee_prediction_local : _unit_melee_prediction_remote;
             }
             else
             {
-                melee_event_type = 2;
+                melee_event_type = _unit_melee_prediction_remote;
             }
             long references[2];
             references[0] = unit_index;
@@ -1694,7 +1695,7 @@ void simulation_action_unit_reload(long unit_index, bool reload_primary, bool re
     if (simulation_game_action_in_range(mode) && !game_is_playback())
     {
         long controlling_player_index;
-        if (simulation_query_predictive_event(unit_index, 1, &controlling_player_index))
+        if (simulation_query_predictive_event(unit_index, _simulation_query_control_weapon, &controlling_player_index))
         {
             s_simulation_reload_event_data event_data = { 0 };
             event_data.interrupt = 0;
@@ -1713,7 +1714,7 @@ extern "C" void simulation_action_unit_interrupt_reload(long unit_index, bool in
     if (simulation_game_action_in_range(mode) && !game_is_playback())
     {
         long controlling_player_index;
-        if (simulation_query_predictive_event(unit_index, 1, &controlling_player_index))
+        if (simulation_query_predictive_event(unit_index, _simulation_query_control_weapon, &controlling_player_index))
         {
             s_simulation_reload_event_data event_data = { 0 };
             event_data.interrupt = 1;
@@ -1735,14 +1736,14 @@ void simulation_action_weapon_empty_click(long weapon_index)
         item_datum *weapon = (item_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
         long controlling_player_index;
         long unit_index = -1;
-        if (weapon->inventory_state != 0)
+        if (weapon->inventory_state != _item_inventory_state_free)
             unit_index = weapon->inventory_unit_index;
         long references[1];
         references[0] = unit_index;
         if (unit_index != -1)
         {
             long inventory_index = weapon_get_owner_unit_inventory_index(weapon_index);
-            if (inventory_index != -1 && simulation_query_predictive_event(unit_index, 1, &controlling_player_index))
+            if (inventory_index != -1 && simulation_query_predictive_event(unit_index, _simulation_query_control_weapon, &controlling_player_index))
             {
                 s_empty_click_event_data event_data;
                 event_data.unit_inventory_index = inventory_index;
@@ -1762,7 +1763,7 @@ void simulation_action_weapon_empty_click(long weapon_index)
 // @address 0x3c25b0 simulation_request_put_away_weapon
 extern "C" void simulation_request_put_away_weapon(long unit_index, short weapon_set_index)
 {
-    if (simulation_query_local_predictive_control(unit_index, 1))
+    if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_weapon))
     {
         unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         long weapon_index = unit_inventory_get_weapon_or_none(unit_index,
@@ -1782,7 +1783,7 @@ extern "C" void simulation_request_put_away_weapon(long unit_index, short weapon
 // @address 0x3c2690 simulation_request_drop_weapon
 extern "C" void simulation_request_drop_weapon(long unit_index, short weapon_set_index)
 {
-    if (simulation_query_local_predictive_control(unit_index, 1))
+    if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_weapon))
     {
         unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
         long weapon_index = unit_inventory_get_weapon_or_none(unit_index,
@@ -1872,7 +1873,7 @@ static __forceinline bool simulation_game_action_grenade_type_valid(short hand, 
 extern "C" void simulation_request_unit_throw_release(
     long unit_index, short throw_type, long throw_type_index, const real_point3d *aiming_origin, const real_vector3d *aiming_vector)
 {
-    if (simulation_query_local_predictive_control(unit_index, 1) && simulation_game_action_grenade_type_valid(throw_type, throw_type_index))
+    if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_weapon) && simulation_game_action_grenade_type_valid(throw_type, throw_type_index))
     {
         s_object_header *headers = ((s_object_header *)object_header_data->data);
         // match: 0x3c2770: pointer __restrict qualifier prevents alias reload
@@ -1916,7 +1917,7 @@ extern "C" void simulation_request_unit_melee_damage(long unit_index,
     const s_unit_player_melee_damage_target *damage_target,
     bool insert_in_simulation_queue)
 {
-    if (simulation_query_local_predictive_control(unit_index, 1))
+    if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_weapon))
     {
         s_data_array *headers = object_header_data;
         unit_datum *unit = (unit_datum *)((s_object_header *)headers->data)[datum_index_to_absolute_index(unit_index)].datum;
@@ -2006,14 +2007,14 @@ void simulation_request_player_editor(long player_index, enum e_player_editor_re
 // @address 0x3c2520 simulation_request_pickup_weapon
 extern "C" void simulation_request_pickup_weapon(long unit_index, long weapon_index, long add_weapon_mode)
 {
-    if (simulation_query_local_predictive_control(unit_index, 1))
+    if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_weapon))
     {
         long references[2];
         references[0] = unit_index;
         references[1] = weapon_index;
 #if !defined(_XBOX) || defined(__clang__)
         // A rack child has no entity of its own. Reference the rack when replicated.
-        if (tls_game_globals()->options.game_mode == 1 && tls_game_globals()->options.game_simulation == 4) {
+        if (tls_game_globals()->options.game_mode == _game_mode_campaign && tls_game_globals()->options.game_simulation == _game_simulation_distributed_client) {
             const object_datum *weapon = (object_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
             if (weapon->gamestate_index == -1 && weapon->parent_object_index != -1)
                 references[1] = weapon->parent_object_index;
@@ -2078,7 +2079,7 @@ static __forceinline bool simulation_game_action_fire_is_predicted(const game_gl
 {
     bool result = false;
     long simulation = (signed char)game->options.game_simulation;
-    if (simulation == 4)
+    if (simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -2087,7 +2088,7 @@ static __forceinline e_simulation_node_space_encoding_type simulation_game_actio
 {
     switch (((s_object_header *)headers->data)[datum_index_to_absolute_index(object_index)].object_type)
     {
-    case 0:
+    case _object_type_biped:
         return _simulation_node_space_encoding_biped;
     default:
         return _simulation_node_space_encoding_default;
@@ -2107,7 +2108,7 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
         weapon_definition *definition =
             (weapon_definition *)global_tag_instances[datum_index_to_absolute_index(definition_index)].definition;
         weapon_barrel_definition *barrel = &definition->barrels[barrel_index];
-        if (barrel->barrel_prediction_type != 1)
+        if (barrel->barrel_prediction_type != _barrel_prediction_type_continuous)
         {
             long owner_unit_index = NONE;
             if (weapon->item.inventory_state)
@@ -2132,7 +2133,7 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
                 references[0] = weapon_index;
             }
             long event_object_index = references[0];
-            if (objects[datum_index_to_absolute_index(event_object_index)].object_type == 1)
+            if (objects[datum_index_to_absolute_index(event_object_index)].object_type == _object_type_vehicle)
             {
                 unit_datum *vehicle = (unit_datum *)objects[datum_index_to_absolute_index(event_object_index)].datum;
                 long primary_control_index = vehicle->unit.weapon_control_unit_index;
@@ -2143,7 +2144,7 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
                 if (controlling_player_index == NONE)
                     event_object_index = vehicle_get_ultimate_parent(event_object_index);
             }
-            if (event_object_index != NONE && simulation_query_predictive_event(event_object_index, 1, &references[1]))
+            if (event_object_index != NONE && simulation_query_predictive_event(event_object_index, _simulation_query_control_weapon, &references[1]))
             {
                 s_simulation_weapon_fire_event_data event_data;
                 csmemset(&event_data, 0, sizeof(event_data));
@@ -2253,7 +2254,7 @@ static __forceinline long simulation_get_node_space_encoding_type(long object_in
 {
     switch (((s_object_header *)object_header_data->data)[(unsigned short)object_index].object_type)
     {
-    case 0:
+    case _object_type_biped:
         return _simulation_node_space_encoding_biped;
     default:
         return _simulation_node_space_encoding_default;

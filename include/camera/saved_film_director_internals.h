@@ -6,6 +6,15 @@
 
 struct s_game_input_state;
 
+// values of c_observer_director::m_show_hud_state
+enum
+{
+    _observer_director_show_hud_state_both_on = 0,
+    _observer_director_show_hud_state_saved_film_off,
+    _observer_director_show_hud_state_both_off,
+    k_observer_director_show_hud_state_count
+};
+
 class c_observer_director : public c_director
 {
 public:

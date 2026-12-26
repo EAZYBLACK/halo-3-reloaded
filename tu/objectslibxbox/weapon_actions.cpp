@@ -1,6 +1,7 @@
 // objectslibxbox/weapon_actions.obj: from the records 0xee150 0x37e5b0 0x37e638 0x37e6a8 0x37e8b0 0x37e9a8 0x37eab0 0x37ebc8 0x37ed30 0x37eda8 0x37ee20 0x37eff0 0x37f0e0 0x37f2a0 0x37f2f0 0x37f398 0x37f460 0x37f7b0 0x37fae0 0x37fcc8 0x37fe68 0x380470 0x380ab0 0x380bc8 0x3817f0 0x3818b8 0x381990 0x381b30 0x381cb8 0x382020 0x382070
 // @compiler xdk6130
 // @flags /TP /O2
+#include "tag_files/string_ids.h"
 #include "units/unit_inventory_types.h"
 #include "math/real_constant_pool.h"
 #include "math/real_math_constants.h"
@@ -208,7 +209,7 @@ void unit_action_weapon_put_away_end(long unit_index, bool primary_weapon)
 // @address 0x3949d0 ?unit_action_weapon_set_unarmed_animation@@YAXJ_N@Z
 void unit_action_weapon_set_unarmed_animation(long unit_index, bool primary_weapon)
 {
-    long weapon_class = 1;
+    long weapon_class = _string_id_global__default;
     long weapon_type = 1;
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
     long parent_index = unit->object.parent_object_index;
@@ -257,7 +258,7 @@ bool unit_action_weapon_switch_submit(long unit_index, const action_request *req
         {
             if (unit_action_weapon_put_away(unit_index, request->type, request->weapon_switch.force_immediate_switch, request->weapon_switch.force_immediate_interrupt, request->weapon_switch.switch_silently, primary)) {
                 bool ready = request->weapon_switch.switch_silently;
-                unit_action_weapon_ready(unit_index, 226, ready, request->weapon_switch.switch_silently, primary);
+                unit_action_weapon_ready(unit_index, _string_id_global__current, ready, request->weapon_switch.switch_silently, primary);
             }
             result = true;
         }
@@ -270,7 +271,7 @@ void unit_action_weapon_switch_interrupt(long unit_index, e_action action_type)
 {
     bool primary = action_type == _action_primary_weapon_switch;
     if (unit_action_weapon_put_away(unit_index, _action_primary_weapon_switch, true, false, false, primary))
-        unit_action_weapon_ready(unit_index, 226, true, false, primary);
+        unit_action_weapon_ready(unit_index, _string_id_global__current, true, false, primary);
 }
 
 // @address 0x394cc8 ?unit_action_weapon_switch_finished@@YAXJW4e_action@@@Z
@@ -278,7 +279,7 @@ void unit_action_weapon_switch_finished(long unit_index, e_action action_type)
 {
     bool primary = action_type == _action_primary_weapon_switch;
     if (unit_action_weapon_put_away(unit_index, _action_primary_weapon_switch, true, false, false, primary))
-        unit_action_weapon_ready(unit_index, 226, false, false, primary);
+        unit_action_weapon_ready(unit_index, _string_id_global__current, false, false, primary);
 }
 
 // @address 0x3945c8 unit_action_weapon_put_away
@@ -289,7 +290,7 @@ bool unit_action_weapon_put_away(long unit_index, long action, bool immediate, b
     bool result = true;
     if (weapon_index != -1)
     {
-        long animation = primary_weapon ? 39 : 467;
+        long animation = primary_weapon ? _string_id_global__put_away : _string_id_global__put_away_left;
         c_animation_channel *channel = motor_animation_resource_get_channel(unit_index, (e_motor_resource)(primary_weapon ? _motor_resource_primary_impulse : _motor_resource_secondary_impulse));
         if (channel->m_impulse_name == animation && !immediate)
         {
@@ -380,24 +381,24 @@ bool unit_action_weapon_reaction_submit_helper(long unit_index, const action_req
     }
     switch (index)
     {
-    case _action_primary_weapon_primary_recoil: animation = 6; break;
-    case _action_primary_weapon_secondary_recoil: animation = 7; break;
-    case _action_primary_weapon_primary_chamber: animation = 4; break;
-    case _action_primary_weapon_secondary_chamber: animation = 5; break;
-    case _action_primary_weapon_primary_charged: animation = 8; break;
-    case _action_primary_weapon_secondary_charged: animation = 9; break;
-    case _action_secondary_weapon_primary_recoil: animation = 472; break;
-    case _action_secondary_weapon_secondary_recoil: animation = 473; break;
-    case _action_secondary_weapon_primary_chamber: animation = 470; break;
-    case _action_secondary_weapon_secondary_chamber: animation = 471; break;
-    case _action_secondary_weapon_primary_charged: animation = 474; break;
-    case _action_secondary_weapon_secondary_charged: animation = 475; break;
-    case _action_primary_weapon_overheat_enter: animation = 113; break;
-    case _action_primary_weapon_overheat_loop: animation = 106; break;
-    case _action_primary_weapon_overheat_exit: animation = 117; break;
-    case _action_secondary_weapon_overheat_enter: animation = 665; break;
-    case _action_secondary_weapon_overheat_loop: animation = 666; break;
-    case _action_secondary_weapon_overheat_exit: animation = 667; break;
+    case _action_primary_weapon_primary_recoil: animation = _string_id_global__fire_1; break;
+    case _action_primary_weapon_secondary_recoil: animation = _string_id_global__fire_2; break;
+    case _action_primary_weapon_primary_chamber: animation = _string_id_global__chamber_1; break;
+    case _action_primary_weapon_secondary_chamber: animation = _string_id_global__chamber_2; break;
+    case _action_primary_weapon_primary_charged: animation = _string_id_global__charged_1; break;
+    case _action_primary_weapon_secondary_charged: animation = _string_id_global__charged_2; break;
+    case _action_secondary_weapon_primary_recoil: animation = _string_id_global__fire_1_left; break;
+    case _action_secondary_weapon_secondary_recoil: animation = _string_id_global__fire_2_left; break;
+    case _action_secondary_weapon_primary_chamber: animation = _string_id_global__chamber_1_left; break;
+    case _action_secondary_weapon_secondary_chamber: animation = _string_id_global__chamber_2_left; break;
+    case _action_secondary_weapon_primary_charged: animation = _string_id_global__charged_1_left; break;
+    case _action_secondary_weapon_secondary_charged: animation = _string_id_global__charged_2_left; break;
+    case _action_primary_weapon_overheat_enter: animation = _string_id_global__overheating; break;
+    case _action_primary_weapon_overheat_loop: animation = _string_id_global__overheated; break;
+    case _action_primary_weapon_overheat_exit: animation = _string_id_global__o_h_exit; break;
+    case _action_secondary_weapon_overheat_enter: animation = _string_id_global__overheating_left; break;
+    case _action_secondary_weapon_overheat_loop: animation = _string_id_global__overheated_left; break;
+    case _action_secondary_weapon_overheat_exit: animation = _string_id_global__o_h_exit_left; break;
     default:
         // match: 0x394d40: unreachable hint omits dead branch check
         __assume(0);
@@ -419,7 +420,7 @@ void unit_action_weapon_reaction_finished(long unit_index, e_action action_type)
     case _action_primary_weapon_overheat_enter:
         if (!unit_weapon_in_overheated_loop(unit_index, 0))
             return;
-        animation = 106;
+        animation = _string_id_global__overheated;
         canonical_action = _action_primary_weapon_overheat_loop;
         config = 0;
         break;
@@ -428,7 +429,7 @@ void unit_action_weapon_reaction_finished(long unit_index, e_action action_type)
     case _action_secondary_weapon_overheat_enter:
         if (!unit_weapon_in_overheated_loop(unit_index, 1))
             return;
-        animation = 666;
+        animation = _string_id_global__overheated_left;
         canonical_action = _action_secondary_weapon_overheat_loop;
         config = 3;
         break;
@@ -468,7 +469,7 @@ bool unit_action_weapon_reload_submit(long unit_index, e_action action_type, lon
                 ::unit_unzoom(unit_index, false);
                 short magazine = (short)magazine_index;
                 weapon_datum *weapon = ((weapon_datum *)object_get(weapon_index));
-                if (weapon->magazines[magazine].state != 2) {
+                if (weapon->magazines[magazine].state != _magazine_reloading_continuous_starting) {
                     c_motor_request motor;
                     motor.setup_weapon_animation(action_type, animation, config, k_standard_interpolation_time);
                     block->flags |= FLAG(_unit_action_reload_dont_stop_on_interruption_bit);
@@ -488,7 +489,7 @@ bool unit_action_weapon_reload_submit(long unit_index, e_action action_type, lon
 bool unit_action_weapon_reload_submit_helper(long unit_index, const action_request *request)
 {
     long action = request->type;
-    long weapon_set_index = action > 62;
+    long weapon_set_index = action > _action_primary_weapon_secondary_reload;
     long magazine_index;
     switch (action)
     {
@@ -555,7 +556,7 @@ void unit_action_weapon_reload_interrupt_helper(long unit_index, e_action action
         bool successful = false;
         bool empty = false;
         long weapon;
-        if (action_type > 62)
+        if (action_type > _action_primary_weapon_secondary_reload)
         {
             weapon = -1;
             if (unit->unit.current_weapon_indices[1] != -1)
@@ -663,10 +664,10 @@ extern "C" bool throw_move_to_hand(long unit_index, long object_definition_index
         (const _object_definition *)tag_get('obje', object_definition_index);
     const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
     object_marker hand_marker;
-    internal_object_get_markers_by_string_id(unit_index, 225, &hand_marker, 1, false);
+    internal_object_get_markers_by_string_id(unit_index, _string_id_global__left_hand, &hand_marker, 1, false);
     short hand_node_index = hand_marker.node_index;
     object_marker projectile_marker[1];
-    if (weapon_actions_get_default_markers(model->render_model_index, 225, (placement.flags & FLAG(_new_object_mirrored_bit)) != 0, projectile_marker, 1))
+    if (weapon_actions_get_default_markers(model->render_model_index, _string_id_global__left_hand, (placement.flags & FLAG(_new_object_mirrored_bit)) != 0, projectile_marker, 1))
     {
         real_matrix4x3 inverse;
         real_matrix4x3 transform;
@@ -689,11 +690,11 @@ extern "C" bool throw_move_to_hand(long unit_index, long object_definition_index
         action->throw_object_index = created_index;
         if (object_index_ref)
             *object_index_ref = created_index;
-        action->throw_state = 2;
+        action->throw_state = _throw_in_hand;
         result = true;
     }
     if (!result)
-        action->throw_state = 3;
+        action->throw_state = _throw_ending;
     return result;
 }
 
@@ -721,7 +722,7 @@ extern "C" long throw_release(long unit_index, const real_point3d *predicted_aim
         session_flag_set(grenade->flags, _object_deleted_when_deactivated_bit, weapon_actions_seat_flag_test(flags, _object_deleted_when_deactivated_bit));
         real_point3d camera_position;
         real_vector3d vector;
-        if (simulation_query_local_predictive_control(unit_index, 1))
+        if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_weapon))
         {
             unit_get_camera_position(unit_index, &camera_position);
             vector = unit->unit.aiming_vector;
@@ -772,7 +773,7 @@ extern "C" long throw_release(long unit_index, const real_point3d *predicted_aim
         }
         ::unit_active_camouflage_ding(unit_index, 0.6f, 0.0f);
     }
-    block->throw_state = 3;
+    block->throw_state = _throw_ending;
     return result;
 }
 
@@ -793,7 +794,7 @@ bool unit_get_inherited_velocity(long unit_index, bool include_localized_velocit
     }
     if (((1 << object_header_get(unit_index)->object_type) & _object_mask_biped) && !motor_system_in_airborne_state(unit_index)) {
         biped_datum *biped = (biped_datum *)object_get(unit_index);
-        if (biped->biped.physics.m_mode == 1) {
+        if (biped->biped.physics.m_mode == c_character_physics_component::_mode_ground) {
             const real_vector3d *ground = biped->biped.physics.get_mode_ground()->get_ground_plane();
             real_vector3d perpendicular;
             scale_vector3d(ground, dot_product3d(ground, &velocity), &perpendicular);
@@ -973,7 +974,7 @@ void grenade_throw_release(long unit_index, bool premature, const real_point3d *
                 projectile_datum *projectile = (projectile_datum *)object_get(thrown_index);
                 projectile->projectile.flags.set(_projectile_boarding_bit, true);
                 projectile_attach(thrown_index, unit->object.parent_object_index, markers[0].node_index, &markers[0].matrix.position, 0, 0);
-                ::unit_cause_player_melee_attack(unit_index, 34, 0, 1.0f);
+                ::unit_cause_player_melee_attack(unit_index, _string_id_global__throw_grenade, _unit_melee_prediction_local, 1.0f);
             }
             ai_handle_grenade_release(unit_index, thrown_index);
         }
@@ -995,19 +996,19 @@ bool throw_grenade_update(long unit_index, e_action action_type)
     block->throw_ticks++;
     switch (block->throw_state)
     {
-    case 1:
+    case _throw_wind_up:
         if (block->throw_ticks >= 2)
             grenade_throw_move_to_hand(unit_index, false);
         break;
-    case 3:
-        if (!motor_animation_running(unit_index, 34) && !motor_animation_running(unit_index, 112))
+    case _throw_ending:
+        if (!motor_animation_running(unit_index, _string_id_global__throw_grenade) && !motor_animation_running(unit_index, _string_id_global__throw_overheated))
         {
             grenade_throw_release(unit_index, true, 0, 0);
-            block->throw_state = 0;
+            block->throw_state = _throw_idle;
             result = false;
         }
         break;
-    case 2:
+    case _throw_in_hand:
         if (block->throw_ticks >= block->throw_full_power_ticks)
             grenade_throw_release(unit_index, false, 0, 0);
         break;
@@ -1021,7 +1022,7 @@ void throw_grenade_interrupt(long unit_index, e_action action_type)
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
     s_action_state *block = weapon_actions_header_block_get(unit);
     grenade_throw_release(unit_index, true, 0, 0);
-    block->throw_state = 0;
+    block->throw_state = _throw_idle;
 }
 
 bool unit_action_kamikaze_submit(long unit_index, const action_request *request)
@@ -1034,7 +1035,7 @@ bool unit_action_kamikaze_submit(long unit_index, const action_request *request)
             element = (char *)((s_game_globals *)global_game_globals)->grenades.address + 68;
         if (element) {
             c_motor_request motor;
-            motor.setup_animation(_action_kamikaze, 53, 53, 0.2f, NULL, false);
+            motor.setup_animation(_action_kamikaze, _string_id_global__go_kamikaze, _string_id_global__go_kamikaze, 0.2f, NULL, false);
             result = motor_system_submit(unit_index, &motor) == _motor_persistent;
         }
     }
@@ -1062,7 +1063,7 @@ bool unit_action_weapon_stow_immediate(long unit_index, bool update_animation)
             ((unit_datum *)object_get(unit_index))->unit.desired_weapon_indices[0] = -1;
             result = true;
             if (update_animation)
-                unit_animation_set_weapon(unit_index, 135, 0, true);
+                unit_animation_set_weapon(unit_index, _string_id_global__unarmed, 0, true);
         }
     }
     return result;
@@ -1073,7 +1074,7 @@ void unit_action_kamikaze_event(long unit_index, e_action action_type, long even
     if (event_flags & FLAG(_animation_frame_event_primary_key_frame_bit)) {
         short activated = 0;
         long actor_index = ((unit_datum *)object_get(unit_index))->unit.actor_index;
-        short layer = actor_executing_layer(actor_index, 18);
+        short layer = actor_executing_layer(actor_index, _kamikaze_behavior);
         if (layer != -1) {
             actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
             activated = ::equipment_activate_impulse_get_impulse(actor_index, actor_behavior_state_get(actor, layer));
@@ -1166,7 +1167,7 @@ bool unit_action_weapon_drop_submit(long unit_index, const action_request *reque
             simulation_request_drop_weapon(unit_index, (short)weapon_set_index);
         unit_action_weapon_put_away_end(unit_index, primary);
         unit_inventory_drop_weapon(unit_index, current_inventory_index, drop_type, thrown);
-        unit_action_weapon_ready(unit_index, 226, false, false, primary);
+        unit_action_weapon_ready(unit_index, _string_id_global__current, false, false, primary);
         ::unit_unzoom(unit_index, false);
         result = true;
     }
@@ -1237,13 +1238,13 @@ static __forceinline void weapon_actions_inventory_stow(long unit_index)
     {
         long weapon_index = unit->unit.weapon_object_indices[i];
         long ready_time = unit->unit.weapon_last_used_at_game_time[i];
-        if (weapon_index != -1 && weapon_actions_ready_weapon_get(weapon_index)->inventory_state != 1 && newest_time < ready_time)
+        if (weapon_index != -1 && weapon_actions_ready_weapon_get(weapon_index)->inventory_state != _item_inventory_state_readied && newest_time < ready_time)
         {
             newest_time = ready_time;
             stow_weapon = weapon_index;
         }
     }
-    if (stow_weapon != -1 && weapon_can_be_stowed(stow_weapon, unit_index) && weapon_actions_ready_weapon_get(stow_weapon)->inventory_state != 3)
+    if (stow_weapon != -1 && weapon_can_be_stowed(stow_weapon, unit_index) && weapon_actions_ready_weapon_get(stow_weapon)->inventory_state != _item_inventory_state_stowed)
     {
         item_show_inventory_unattached(stow_weapon, unit_index);
         weapon_stow(stow_weapon, unit_index);
@@ -1251,7 +1252,7 @@ static __forceinline void weapon_actions_inventory_stow(long unit_index)
     for (long i = 0; i < NUMBEROF(unit->unit.weapon_object_indices); ++i)
     {
         long weapon_index = unit->unit.weapon_object_indices[i];
-        if (weapon_index != -1 && weapon_index != stow_weapon && weapon_actions_ready_weapon_get(weapon_index)->inventory_state == 3)
+        if (weapon_index != -1 && weapon_index != stow_weapon && weapon_actions_ready_weapon_get(weapon_index)->inventory_state == _item_inventory_state_stowed)
             item_hide_inventory(weapon_index);
     }
 }
@@ -1291,7 +1292,7 @@ void unit_action_weapon_ready(long unit_index, long desired_mode, bool immediate
             bool must_be_readied = must_ready && !is_vehicle && unit->object.parent_object_index == -1;
             long weapon_class = definition->weapon_class_name;
             if (dual_wielding)
-                weapon_class = 486;
+                weapon_class = _string_id_global__dual;
             bool valid_animation = unit_animation_test_weapon(unit_index, desired_mode, weapon_class, definition->weapon_name, must_be_readied);
             if (valid_animation || is_vehicle)
             {
@@ -1336,13 +1337,13 @@ void unit_action_weapon_ready(long unit_index, long desired_mode, bool immediate
                     if (overheated)
                     {
                         c_motor_request request;
-                        request.setup_weapon_animation(_action_none, primary_weapon ? 114 : 466, primary_weapon ? k_unit_animation_current_weapon_config : k_unit_animation_secondary_weapon_only, k_standard_interpolation_time);
+                        request.setup_weapon_animation(_action_none, primary_weapon ? _string_id_global__ready_overheated : _string_id_global__ready_left_overheated, primary_weapon ? k_unit_animation_current_weapon_config : k_unit_animation_secondary_weapon_only, k_standard_interpolation_time);
                         submitted = motor_system_submit(unit_index, &request) == _motor_persistent;
                     }
                     if (!submitted)
                     {
                         c_motor_request request;
-                        request.setup_weapon_animation(_action_none, primary_weapon ? 38 : 465, primary_weapon ? k_unit_animation_current_weapon_config : k_unit_animation_secondary_weapon_only, k_standard_interpolation_time);
+                        request.setup_weapon_animation(_action_none, primary_weapon ? _string_id_global__ready : _string_id_global__ready_left, primary_weapon ? k_unit_animation_current_weapon_config : k_unit_animation_secondary_weapon_only, k_standard_interpolation_time);
                         motor_system_submit(unit_index, &request);
                     }
                 }
@@ -1430,7 +1431,7 @@ bool throw_grenade_submit(long unit_index, const action_request *request)
         if (player_index != -1 && datum_get<player_datum>(player_data, player_index)->grenade_suppression_timer > 0)
             control = true;
     }
-    if (unit->object.object_type == 0)
+    if (unit->object.object_type == _object_type_biped)
     {
         if (!weapon_actions_weapon_prevents_grenade_throwing(weapon_index) &&
             (!weapon_actions_grenade_acceleration_prevent_action(unit_index) && !control || request->grenade.network_throw_immediate))
@@ -1453,7 +1454,7 @@ bool throw_grenade_submit(long unit_index, const action_request *request)
                     throwing = false;
             }
             if (weapon_actions_seat_flag_test(seat_flags, _unit_seat_boarding_bit) &&
-                (seat->boarding_grenade_marker == 0 ||
+                (seat->boarding_grenade_marker == _string_id_empty_string ||
                     internal_object_get_markers_by_string_id(parent_index, seat->boarding_grenade_marker, &marker, 1, false) != 1))
             {
                 throwing = false;
@@ -1478,7 +1479,7 @@ bool throw_grenade_submit(long unit_index, const action_request *request)
                 action_submit(unit_index, _action_secondary_weapon_drop);
                 if (action_executing(unit_index, _action_grenade))
                     grenade_throw_release(unit_index, true, 0, 0);
-                block->throw_state = 1;
+                block->throw_state = _throw_wind_up;
                 block->throw_ticks = 0;
                 block->throw_predicted = 0;
                 block->throw_type_index = -1;
@@ -1519,7 +1520,7 @@ bool throw_grenade_submit(long unit_index, const action_request *request)
                     float duration = channel->get_playback_duration();
                     float key_time = channel->get_authored_primary_key_time();
                     block->throw_type_index = -1;
-                    block->throw_state = 1;
+                    block->throw_state = _throw_wind_up;
                     block->throw_ticks = 0;
                     block->throw_predicted = request->grenade.network_predicted;
                     block->throw_completion_ticks = (unsigned char)(long)((float)(double)TLS_GAME_TIME_GLOBALS->tick_rate * duration + 0.5f);
@@ -1605,7 +1606,7 @@ bool unit_action_weapon_trade_submit(long unit_index, const action_request *requ
                     bool traded = false;
                     if (player_weapon_index != NONE)
                     {
-                        if (weapon_actions_ready_weapon_get(player_weapon_index)->inventory_state != 0)
+                        if (weapon_actions_ready_weapon_get(player_weapon_index)->inventory_state != _item_inventory_state_free)
                             unit_force_drop_weapon(player_unit_index, player_weapon_index, false, 0);
                         traded = ::unit_add_weapon_to_inventory(unit_index, player_weapon_index, (::e_weapon_addition_method)_unit_add_weapon_as_primary_weapon);
                     }

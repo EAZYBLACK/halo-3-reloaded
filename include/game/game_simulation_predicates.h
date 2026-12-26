@@ -16,7 +16,7 @@ static __forceinline bool game_is_predicted()
 {
     bool result = false;
     long simulation_type = tls_game_globals()->options.game_simulation;
-    if (simulation_type == 4)
+    if (simulation_type == _game_simulation_distributed_client)
         result = true;
     return result;
 }

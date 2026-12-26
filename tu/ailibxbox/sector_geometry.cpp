@@ -654,7 +654,7 @@ extern "C" inline void pathfinding_test_ray2d_helper(pathfinding_data *pf_data, 
         if (slink->hint_index != NONE)
         {
             pathfinding_hint *hint = &((pathfinding_hint *)pf_data->hints.address)[slink->hint_index];
-            if (hint->type == 0)
+            if (hint->type == _hint_type_intersection)
             {
                 slink = &((sector_link *)pf_data->sector_links.address)[hint->link_index];
                 rev = slink->sectors[1] == current_sector_ref.sector_index;

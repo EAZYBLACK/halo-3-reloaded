@@ -73,6 +73,8 @@ enum e_training_data_save
 #include "units/unit_passenger_iterator_types.h"
 #include "items/weapon_interface_state_types.h"
 #include "units/unit_seat_flags.h"
+#include "objects/damage_reporting_types.h"
+#include "units/motor_enums.h"
 
 namespace {
 struct s_player_training_globals_publisher
@@ -131,12 +133,12 @@ __forceinline void c_hold_watcher::check_action(long input_user_index, const pla
         m_primary_hold_fails = 0;
         m_secondary_hold_fails = 0;
     }
-    if (m_current_interaction_type == 1 || m_current_interaction_type == 3 || m_current_interaction_type == 4 || m_current_interaction_type == 5 || m_current_interaction_type == 8)
+    if (m_current_interaction_type == _player_interaction_pick_up_weapon || m_current_interaction_type == _player_interaction_touch_device || m_current_interaction_type == _player_interaction_evict_from_vehicle || m_current_interaction_type == _player_interaction_enter_vehicle || m_current_interaction_type == _player_interaction_board_vehicle)
     {
         if (action->action_flags & FLAG(_player_action_primary_release_bit))
             m_primary_hold_fails++;
     }
-    if (m_current_interaction_type == 1)
+    if (m_current_interaction_type == _player_interaction_pick_up_weapon)
     {
         if (action->action_flags & FLAG(_player_action_secondary_release_bit))
             m_secondary_hold_fails++;
@@ -228,7 +230,7 @@ void player_training_initialize_for_new_map()
     globals->player_training_enabled = true;
     for (long user_index = 0; user_index < 4; ++user_index)
         globals->users[user_index].current_active_training_index = -1;
-    globals->scripted_training_string = 0;
+    globals->scripted_training_string = _string_id_empty_string;
     globals->show_scripted_training_string = false;
 }
 
@@ -256,8 +258,8 @@ static __forceinline long damage_reporting_info_get_modifier(unsigned char damag
 }
 static __forceinline long damage_reporting_type_get_breakdown_type(long type)
 {
-    long result = 0;
-    if ((unsigned long)type <= 60)
+    long result = _game_results_damage_breakdown_type_none;
+    if ((unsigned long)type <= _damage_reporting_type_elephant_turret)
         result = g_game_results_damage_type_descriptions[type].breakdown_type;
     return result;
 }
@@ -357,7 +359,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
     s_chud_globals_definition *definition = (s_chud_globals_definition *)chud_globals;
     if (definition && training_index >= 0 && training_index < definition->player_training_data.count)
         entry = &((s_player_training_entry_data *)definition->player_training_data.address)[training_index];
-    if (player_index != NONE && entry && entry->display_string && !((entry->flags & FLAG(_player_training_not_in_multiplayer_bit)) && tls_game_globals()->options.game_mode == 2))
+    if (player_index != NONE && entry && entry->display_string && !((entry->flags & FLAG(_player_training_not_in_multiplayer_bit)) && tls_game_globals()->options.game_mode == _game_mode_multiplayer))
     {
         long absolute_player_index = datum_index_to_absolute_index(player_index);
         player_datum *player = player_get(player_index);
@@ -427,7 +429,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                         user->look_stick.initialized = false;
                 }
                 break;
-            case 4:
+            case _player_training_exit_stationary_vehicle_passenger:
                 if (!inl_cinematic_in_progress())
                 {
                     long parent_index = unit->object.parent_object_index;
@@ -502,7 +504,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                     result = true;
                 break;
             case _player_training_team_chat:
-                if (tls_game_globals()->options.game_mode == 2 || game_is_cooperative())
+                if (tls_game_globals()->options.game_mode == _game_mode_multiplayer || game_is_cooperative())
                 {
                     long state;
                     long talking;
@@ -605,11 +607,11 @@ bool training_is_triggerable(long input_user_index, long training_index)
                     result = true;
                 break;
             case _player_training_activate_device_hold:
-                if (user->hold_watcher.action_type() == 3 && user->hold_watcher.hold_ticks() >= 3)
+                if (user->hold_watcher.action_type() == _player_interaction_touch_device && user->hold_watcher.hold_ticks() >= 3)
                     result = true;
                 break;
             case _player_training_enter_vehicle_hold:
-                if (user->hold_watcher.action_type() == 5 && user->hold_watcher.hold_ticks() >= 3)
+                if (user->hold_watcher.action_type() == _player_interaction_enter_vehicle && user->hold_watcher.hold_ticks() >= 3)
                 {
                     unit_datum *vehicle = (unit_datum *)object_try_and_get_and_verify_type(user->hold_watcher.object_index(), _object_mask_vehicle);
                     if (vehicle &&
@@ -620,13 +622,13 @@ bool training_is_triggerable(long input_user_index, long training_index)
                 }
                 break;
             case _player_training_weapon_swap_hold:
-                if (user->hold_watcher.action_type() == 1 && ((user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_primary_add_bit)) ||
+                if (user->hold_watcher.action_type() == _player_interaction_pick_up_weapon && ((user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_primary_add_bit)) ||
                     (user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_primary_swap_bit)))
                     && user->hold_watcher.hold_ticks() >= 3)
                     result = true;
                 break;
             case _player_training_dual_wield_hold:
-                if (user->hold_watcher.action_type() == 1 && ((user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_secondary_add_bit)) ||
+                if (user->hold_watcher.action_type() == _player_interaction_pick_up_weapon && ((user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_secondary_add_bit)) ||
                     (user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_secondary_swap_bit)))
                     && user->hold_watcher.secondary_hold_ticks() >= 3)
                     result = true;
@@ -776,8 +778,8 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     }
                 }
                 break;
-            case 4:
-                if (user->recent_actions.did_player_recently_perform_action(13, game_tick_rate()))
+            case _player_training_exit_stationary_vehicle_passenger:
+                if (user->recent_actions.did_player_recently_perform_action(_action_vehicle_exit, game_tick_rate()))
                     result = true;
                 break;
             case _player_training_primary_trigger:
@@ -843,10 +845,10 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     user->recent_stealth_melee_kill_timer = 0;
                 }
                 break;
-            case 3:
+            case _player_training_vehicle_driving_long:
                 break;
             case _player_training_team_chat:
-                if (tls_game_globals()->options.game_mode == 2 || game_is_cooperative())
+                if (tls_game_globals()->options.game_mode == _game_mode_multiplayer || game_is_cooperative())
                 {
                     long state;
                     long talking;
@@ -875,7 +877,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 }
                 break;
             case _player_training_board_vehicle:
-                if (user->recent_actions.did_player_recently_perform_action(16, game_tick_rate()))
+                if (user->recent_actions.did_player_recently_perform_action(_action_vehicle_board, game_tick_rate()))
                     result = true;
                 break;
             case _player_training_reload_when_safe:
@@ -938,11 +940,11 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     result = true;
                 break;
             case _player_training_enter_vehicle_hold:
-                if (user->recent_actions.did_player_recently_perform_action(17, game_tick_rate()))
+                if (user->recent_actions.did_player_recently_perform_action(_action_vehicle_enter, game_tick_rate()))
                     result = true;
                 break;
             case _player_training_weapon_swap_hold:
-                if (user->hold_watcher.action_type() == 1
+                if (user->hold_watcher.action_type() == _player_interaction_pick_up_weapon
                     && ((user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_primary_add_bit)) != 0 ||
                         (user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_primary_swap_bit)) != 0)
                     && user->hold_watcher.hold_ticks() >= 3
@@ -950,7 +952,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     result = true;
                 break;
             case _player_training_dual_wield_hold:
-                if (user->hold_watcher.action_type() == 1
+                if (user->hold_watcher.action_type() == _player_interaction_pick_up_weapon
                     && ((user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_secondary_add_bit)) != 0 ||
                         (user->hold_watcher.action_count() & FLAG(_player_pick_up_weapon_secondary_swap_bit)) != 0)
                     && (user->current_action.action_flags & FLAG(_player_action_secondary_held_bit)) != 0)
@@ -971,21 +973,21 @@ bool increment_training_completion(long training_index, struct s_player_training
         (s_player_training_profile_data *)&((s_player_training_user *)_sym_p1)->user_profile_data, training_index);
     bool result = false;
     if (!((const s_player_training_entry_data *)training_data)) {
-        ((s_player_training_state *)training_state)->state = 4;
+        ((s_player_training_state *)training_state)->state = _player_training_state_postdisplay;
         ((s_player_training_state *)training_state)->timer = (short)player_training_seconds_to_ticks(5);
     }
     else if (((const s_player_training_entry_data *)training_data)->display_count == 0 ||
         ((const s_player_training_entry_data *)training_data)->display_count > 3)
     {
-        ((s_player_training_state *)training_state)->state = 4;
+        ((s_player_training_state *)training_state)->state = _player_training_state_postdisplay;
         ((s_player_training_state *)training_state)->timer = (short)player_training_seconds_to_ticks(((const s_player_training_entry_data *)training_data)->redisplay_delay);
     } else if (completion_count + 1 >= ((const s_player_training_entry_data *)training_data)->display_count) {
         result = true;
-        ((s_player_training_state *)training_state)->state = 5;
+        ((s_player_training_state *)training_state)->state = _player_training_state_complete;
         ((s_player_training_state *)training_state)->timer = 0;
         player_training_profile_data_set_finished((s_player_training_profile_data *)&((s_player_training_user *)_sym_p1)->user_profile_data, training_index, 3);
     } else {
-        ((s_player_training_state *)training_state)->state = 4;
+        ((s_player_training_state *)training_state)->state = _player_training_state_postdisplay;
         ((s_player_training_state *)training_state)->timer = (short)player_training_seconds_to_ticks(((const s_player_training_entry_data *)training_data)->redisplay_delay);
         player_training_profile_data_set_completion_count(
             (s_player_training_profile_data *)&((s_player_training_user *)_sym_p1)->user_profile_data, training_index, completion_count + 1);
@@ -1026,7 +1028,7 @@ void player_training_notify_kill(long killing_player_index, long dead_object_ind
             long damage_type = damage_reporting_info_get_type(damage_reporting_info);
             long modifier = damage_reporting_info_get_modifier(damage_reporting_info);
             long breakdown_type = damage_reporting_type_get_breakdown_type(damage_type);
-            if (damage_type == 3 && modifier == 2)
+            if (damage_type == _damage_reporting_type_melee && modifier == _damage_reporting_modifier_silent_melee_or_attached_damage)
                 entry_data->recent_stealth_melee_kill_timer = (unsigned char)game_tick_rate();
             else if (breakdown_type == _game_results_damage_breakdown_type_grenade)
                 entry_data->recent_grenade_kill_timer = (unsigned char)game_tick_rate();
@@ -1121,7 +1123,7 @@ void player_training_update_players_from_profiles(void)
         if (user != -1)
             player = users->input_user_player_mapping[user];
         unsigned long controller_index = users->player_input_controller_mapping[(unsigned short)player];
-        if (controller_index <= 3) {
+        if (controller_index <= _controller3) {
             s_controller *controller = &controller_globals().controller[controller_index];
             c_player_profile_interface *profile = controller->get_player_profile_interface();
             unsigned __int64 identifier;
@@ -1146,7 +1148,7 @@ void player_training_update_players_from_profiles(void)
                     for (long i = 0; i < k_player_training_count; ++i) {
                         s_player_training_state *entry = &training->training_state[i];
                         entry->timer = 0;
-                        entry->state = training_is_completed(user, i) ? 5 : 0;
+                        entry->state = training_is_completed(user, i) ? _player_training_state_complete : _player_training_state_idle;
                     }
                 }
             }
@@ -1198,7 +1200,7 @@ template<long k_maximum_count> class c_static_wchar_string;
 
 static __forceinline short game_difficulty_level_get()
 {
-    return tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_difficulty : 1;
+    return tls_game_globals()->options.game_mode == _game_mode_campaign ? tls_game_globals()->options.campaign_difficulty : _campaign_difficulty_level_normal;
 }
 
 static __forceinline s_player_training_entry_data *get_player_training_entry_data(long training_index)
@@ -1221,7 +1223,7 @@ void player_training_update_player(long player_index)
 {
     long input_user_index = player_mapping_get_input_user(player_index);
     bool campaign = game_is_campaign()
-        && (game_difficulty_level_get() == 3 || game_difficulty_level_get() == 2);
+        && (game_difficulty_level_get() == _campaign_difficulty_level_impossible || game_difficulty_level_get() == _campaign_difficulty_level_hard);
     if (input_user_index != NONE && ((s_player_training_globals *)player_training_globals)->player_training_enabled)
     {
         s_player_training_user *user = &((s_player_training_globals *)player_training_globals)->users[input_user_index];
@@ -1232,8 +1234,8 @@ void player_training_update_player(long player_index)
             s_player_training_state *state = &user->training_state[selected_index];
             switch (state->state)
             {
-            case 2:
-            case 3:
+            case _player_training_state_triggered_display:
+            case _player_training_state_untriggered_display:
                 has_active_training = true;
                 break;
             }
@@ -1266,20 +1268,20 @@ void player_training_update_player(long player_index)
             bool active = false;
             switch (state->state)
             {
-            case 0:
+            case _player_training_state_idle:
                 if (training_is_triggerable(input_user_index, i))
                     active = true;
                 break;
-            case 1:
-            case 2:
+            case _player_training_state_triggered_predisplay:
+            case _player_training_state_triggered_display:
                 active = true;
                 break;
-            case 4:
+            case _player_training_state_postdisplay:
                 state->timer--;
                 if (state->timer <= 0)
                 {
                     state->timer = 0;
-                    state->state = 0;
+                    state->state = _player_training_state_idle;
                 }
                 break;
             }
@@ -1331,7 +1333,7 @@ void player_training_update_player(long player_index)
                 {
                     s_player_training_state *previous_state = &user->training_state[user->current_active_training_index];
                     previous_state->timer = 0;
-                    previous_state->state = 0;
+                    previous_state->state = _player_training_state_idle;
                 }
                 user->current_active_training_index = selected_index;
                 user->current_active_training_display_time = 0;
@@ -1339,11 +1341,11 @@ void player_training_update_player(long player_index)
 
             switch (state->state)
             {
-            case 0:
-                state->state = 1;
+            case _player_training_state_idle:
+                state->state = _player_training_state_triggered_predisplay;
                 state->timer = (short)(entry ? game_seconds_to_ticks_round(entry->display_delay) : 0);
                 break;
-            case 1:
+            case _player_training_state_triggered_predisplay:
                 if (training_is_satisfied(input_user_index, selected_index))
                 {
                     increment_training_completion(selected_index, (s_player_training_user *)user,
@@ -1355,18 +1357,18 @@ void player_training_update_player(long player_index)
                     state->timer--;
                     if (state->timer <= 0)
                     {
-                        state->state = 2;
+                        state->state = _player_training_state_triggered_display;
                         state->timer = 0;
                     }
                 }
                 else
                 {
-                    state->state = 0;
+                    state->state = _player_training_state_idle;
                     state->timer = 0;
                     user->current_active_training_index = NONE;
                 }
                 break;
-            case 2:
+            case _player_training_state_triggered_display:
                 user->current_active_training_display_time++;
                 if (training_is_satisfied(input_user_index, selected_index))
                 {
@@ -1377,11 +1379,11 @@ void player_training_update_player(long player_index)
                 }
                 else if (!training_is_triggerable(input_user_index, selected_index))
                 {
-                    state->state = 3;
+                    state->state = _player_training_state_untriggered_display;
                     state->timer = (short)(entry ? player_training_seconds_to_ticks(entry->disappear_delay) : 0);
                 }
                 break;
-            case 3:
+            case _player_training_state_untriggered_display:
                 user->current_active_training_display_time++;
                 if (training_is_satisfied(input_user_index, selected_index))
                 {
@@ -1392,7 +1394,7 @@ void player_training_update_player(long player_index)
                 }
                 else if (training_is_triggerable(input_user_index, selected_index))
                 {
-                    state->state = 2;
+                    state->state = _player_training_state_triggered_display;
                     state->timer = 0;
                 }
                 else
@@ -1401,18 +1403,18 @@ void player_training_update_player(long player_index)
                     if (state->timer <= 0)
                     {
                         state->timer = 0;
-                        state->state = 0;
+                        state->state = _player_training_state_idle;
                         user->current_active_training_index = NONE;
                         user->current_active_training_display_time = 0;
                     }
                 }
                 break;
-            case 4:
+            case _player_training_state_postdisplay:
                 state->timer--;
                 if (state->timer <= 0)
                 {
                     state->timer = 0;
-                    state->state = 0;
+                    state->state = _player_training_state_idle;
                 }
                 break;
             }
@@ -1451,8 +1453,8 @@ void player_training_update_player(long player_index)
             bool has_text = false;
             wchar_t buffer[256];
             buffer[0] = 0;
-            long string_index = 0;
-            if (globals->show_scripted_training_string && globals->scripted_training_string != 0 && globals->scripted_training_string != NONE)
+            long string_index = _string_id_empty_string;
+            if (globals->show_scripted_training_string && globals->scripted_training_string != _string_id_empty_string && globals->scripted_training_string != NONE)
             {
                 has_text = true;
                 string_index = globals->scripted_training_string;
@@ -1460,7 +1462,7 @@ void player_training_update_player(long player_index)
             else if (globals->users[input_user_index].current_active_training_index != NONE)
             {
                 s_player_training_state *state = &globals->users[input_user_index].training_state[globals->users[input_user_index].current_active_training_index];
-                if (state->state == 2 || state->state == 3)
+                if (state->state == _player_training_state_triggered_display || state->state == _player_training_state_untriggered_display)
                 {
                     s_player_training_entry_data *entry = get_player_training_entry_data(globals->users[input_user_index].current_active_training_index);
                     if (entry)
@@ -1468,7 +1470,7 @@ void player_training_update_player(long player_index)
                         if (entry->maximum_display_time == 0 || entry->maximum_display_time * game_tick_rate() > globals->users[input_user_index].current_active_training_display_time)
                         {
                             has_text = true;
-                            long text_result = 0;
+                            long text_result = _string_id_empty_string;
                             s_player_training_entry_data *text_entry =
                                 get_player_training_entry_data(globals->users[input_user_index].current_active_training_index);
                             if (text_entry)

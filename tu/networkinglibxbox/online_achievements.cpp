@@ -329,20 +329,20 @@ void achievements_update(float world_seconds_elapsed)
 #if !defined(_XBOX) || defined(__clang__)
  // PC: achievements the server gave back to a profile (a new PC, a profile made again) are read again, so the armor
  // unlocks count them (port/sdk/online/xlive_offline.cpp port_achievements_restore).
- for (long controller = 0; controller < 4; ++controller)
+ for (long controller = 0; controller < k_number_of_controllers; ++controller)
   if (port_achievements_take_restored(controller))
    globals->pending_enumerations[controller] = 1;
 #endif
  long enumeration_controller = -1;
  long write_controller = -1;
- for (long controller = 0; controller < 4; ++controller)
+ for (long controller = 0; controller < k_number_of_controllers; ++controller)
  {
   if (enumeration_controller == -1 && globals->pending_enumerations[controller])
    enumeration_controller = controller;
   if (write_controller == -1 && bit_vector_lowest_bit_set(globals->pending_achievement_writes[controller].bits, k_launch_and_dlc_achievement_count) != -1)
    write_controller = controller;
  }
- if ((unsigned long)enumeration_controller <= 3 && globals->enumeration_task && !achievement_task_busy(globals->enumeration_task))
+ if ((unsigned long)enumeration_controller <= _controller3 && globals->enumeration_task && !achievement_task_busy(globals->enumeration_task))
  {
   globals->enumeration_task->reset();
   globals->enumeration_task->controller_index = (e_controller_index)enumeration_controller;
@@ -356,7 +356,7 @@ void achievements_update(float world_seconds_elapsed)
   globals->achievement_wait_for_cinematics_finished_timer = 2.0f;
  else if (globals->achievement_wait_for_cinematics_finished_timer > 0.0f)
   globals->achievement_wait_for_cinematics_finished_timer -= world_seconds_elapsed;
- if ((unsigned long)write_controller <= 3 && globals->achievement_write_task && !achievement_task_busy(globals->achievement_write_task) &&
+ if ((unsigned long)write_controller <= _controller3 && globals->achievement_write_task && !achievement_task_busy(globals->achievement_write_task) &&
      globals->achievement_wait_for_cinematics_finished_timer <= 0.0f)
  {
   globals->achievement_write_task->reset();

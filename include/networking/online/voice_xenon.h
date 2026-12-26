@@ -4,6 +4,14 @@
 #include "networking/online/voice_data_types.h"
 #include "shell/shell_types.h"
 
+enum e_voice_player_hud_status
+{
+    _voice_player_hud_status_none = 0,
+    _voice_player_hud_status_broadcasting_push_to_talk,
+    _voice_player_hud_status_broadcasting_open_channel,
+    k_voice_player_hud_status_count
+};
+
 // Functions defined in tu/networkinglibxbox/voice_xenon.cpp.
 
 struct s_voice_speaker_volume;

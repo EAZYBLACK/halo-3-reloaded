@@ -44,6 +44,27 @@ enum e_damage_response_flag
     _damage_response_causes_giants_to_die
 };
 
+// values of s_instantaneous_damage_response::custom_response_behavior
+enum e_damage_response_custom_response_behavior
+{
+    _damage_response_custom_response_behavior_plays_always = 0,
+    _damage_response_custom_response_behavior_plays_on_match,
+    _damage_response_custom_response_behavior_plays_on_no_match,
+    _damage_response_custom_response_behavior_plays_on_match_or_empty_string,
+    k_damage_response_custom_response_behavior_count
+};
+
+// values of s_instantaneous_damage_response::constraint_damage_type
+enum e_damage_response_constraint_damage_type
+{
+    _damage_response_constraint_damage_type_none = 0,
+    _damage_response_constraint_damage_type_destroy_one,
+    _damage_response_constraint_damage_type_destroy_all,
+    _damage_response_constraint_damage_type_loosen_one,
+    _damage_response_constraint_damage_type_loosen_all,
+    k_damage_response_constraint_damage_type_count
+};
+
 struct s_instantaneous_damage_response {
     short damage_response_type;
     unsigned short constraint_damage_type;

@@ -122,6 +122,23 @@ enum
     _climb_hint_hoist_stand_bit
 };
 
+// values of pathfinding_hint::type, path_link::source_type
+enum
+{
+    _hint_type_intersection = 0,
+    _hint_type_jump,
+    _hint_type_climb,
+    _hint_type_vault,
+    _hint_type_mount,
+    _hint_type_hoist,
+    _hint_type_wall_jump,
+    _hint_type_breakable_floor,
+    _hint_type_rail,
+    _hint_type_seam,
+    _hint_type_door,
+    k_hint_type_count
+};
+
 struct pathfinding_hint             /* 0x14 bytes */
 {
     short type;

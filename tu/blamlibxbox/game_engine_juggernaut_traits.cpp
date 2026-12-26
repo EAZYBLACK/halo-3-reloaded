@@ -103,11 +103,11 @@ void c_game_engine_vip_variant::set(const c_game_engine_vip_variant *variant)
     copy_offset(&settings->m_suicide_points, &variant->m_suicide_points);
     copy_offset(&settings->m_vip_suicide_points, &variant->m_vip_suicide_points);
     copy_offset(&settings->m_betrayal_points, &variant->m_betrayal_points);
-    if (variant->m_vip_selection <= 3) settings->m_vip_selection = variant->m_vip_selection; else settings->m_vip_selection = _vip_selection_random;
-    if (variant->m_zone_movement <= 10) settings->m_zone_movement = variant->m_zone_movement; else settings->m_zone_movement = _vip_zone_movement_off;
+    if (variant->m_vip_selection <= _vip_selection_unchanged) settings->m_vip_selection = variant->m_vip_selection; else settings->m_vip_selection = _vip_selection_random;
+    if (variant->m_zone_movement <= _vip_zone_movement_on_switch) settings->m_zone_movement = variant->m_zone_movement; else settings->m_zone_movement = _vip_zone_movement_off;
     enabled = variant->m_zone_order.m_storage;
-    if (enabled > 1) {
-        enabled = 1;
+    if (enabled > _vip_zone_order_sequence) {
+        enabled = _vip_zone_order_sequence;
     }
     settings->m_zone_order.m_storage = enabled;
     if ((short)variant->m_influence_radius >= 0 && (short)variant->m_influence_radius <= 50)
@@ -215,20 +215,20 @@ void c_game_engine_vip_variant::set(const s_game_engine_vip_variant_definition *
         m_betrayal_points = 0;
     }
     selection_mode = (short)definition->vip_selection;
-    if (!(((unsigned int)selection_mode > 3))) {
+    if (!(((unsigned int)selection_mode > _vip_selection_unchanged))) {
         m_vip_selection = selection_mode;
     } else {
         m_vip_selection = _vip_selection_random;
     }
     movement_mode = (short)definition->zone_movement;
-    if (!(((unsigned int)movement_mode > 10))) {
+    if (!(((unsigned int)movement_mode > _vip_zone_movement_on_switch))) {
         m_zone_movement = movement_mode;
     } else {
         m_zone_movement = _vip_zone_movement_off;
     }
     zone_order = (short)definition->zone_order;
-    if (!(((unsigned int)zone_order <= 1))) {
-        zone_order = 1;
+    if (!(((unsigned int)zone_order <= _vip_zone_order_sequence))) {
+        zone_order = _vip_zone_order_sequence;
     }
     m_zone_order.m_storage = zone_order;
     influence_radius_wide = (signed char)definition->influence_radius;

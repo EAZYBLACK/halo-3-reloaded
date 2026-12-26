@@ -248,7 +248,7 @@ void initialize_thread_management()
 void thread_set_priority(long thread_index, e_thread_priority priority)
 {
     long priority_value = priority;
-    if (priority_value == 0)
+    if (priority_value == _thread_priority_default)
         priority_value = k_thread_default_definitions[thread_index].default_priority;
 
     long native_priority;

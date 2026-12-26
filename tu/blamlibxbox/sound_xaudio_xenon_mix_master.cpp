@@ -500,11 +500,11 @@ void c_sound_xaudio_xenon_mix_master::source_get_output(long source, long channe
     const s_xaudio_source_state *state = &master->states[source];
     c_sound_speaker_mixer mixer;
     switch (state->speaker_encoding) {
-    case 1:
+    case _sound_output_front_speakers:
         mixer.attenuate_center_speakers(0.0f);
         mixer.attenuate_rear_speakers(0.0f);
         break;
-    case 2:
+    case _sound_output_rear_speakers:
         mixer.attenuate_center_speakers(0.0f);
         if (master->surround_enabled) {
             mixer.attenuate_front_speakers(0.0f);
@@ -513,7 +513,7 @@ void c_sound_xaudio_xenon_mix_master::source_get_output(long source, long channe
             mixer.attenuate_rear_speakers(0.0f);
         }
         break;
-    case 3:
+    case _sound_output_center_speakers:
         if (master->surround_enabled) {
             mixer.attenuate_front_speakers(0.0f);
             mixer.attenuate_rear_speakers(0.0f);
@@ -532,7 +532,7 @@ void c_sound_xaudio_xenon_mix_master::source_get_output(long source, long channe
             mixer.attenuate_rear_speakers(0.0f);
             mixer.attenuate_center_speakers(0.0f);
         }
-    } else if (state->speaker_encoding == 0 && !sound_xaudio_test_flag(state->flags, _platform_sound_source_suppress_default_output_bit) && channel_count <= 2) {
+    } else if (state->speaker_encoding == _sound_effect_none && !sound_xaudio_test_flag(state->flags, _platform_sound_source_suppress_default_output_bit) && channel_count <= 2) {
         const real_decibel &attenuation = channel_count == 2 ? master->global_mix.stereo_unspatialized_attenuation_db : master->global_mix.mono_unspatialized_attenuation_db;
         mixer.attenuate_all_speakers(sound_xaudio_xenon_mix_master_gain(attenuation));
         const s_sound_surround_mix_definition *surround = sound_xaudio_test_flag(state->flags, _platform_sound_source_ambient_mix_bit) ? &master->surround[1] : &master->surround[0];
@@ -543,7 +543,7 @@ void c_sound_xaudio_xenon_mix_master::source_get_output(long source, long channe
             mixer.attenuate_center_speakers(sound_xaudio_xenon_mix_master_gain(center->center_speaker_gain_db));
             mixer.attenuate_lfe_channel(0.0f);
             mixer.attenuate_front_speakers(sound_xaudio_xenon_mix_master_gain(center->front_speaker_gain_db));
-        } else if (state->speaker_encoding != 3) {
+        } else if (state->speaker_encoding != _sound_output_center_speakers) {
             mixer.attenuate_center_speakers(0.0f);
         }
         if (sound_xaudio_test_flag(state->flags, _platform_sound_source_use_first_person_weapon_stereo_mix_bit)) {

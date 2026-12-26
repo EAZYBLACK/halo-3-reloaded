@@ -3,11 +3,22 @@
 
 #include "cseries/async_types.h"
 #include "saved_games/game_content_types.h"
-#include "saved_games/saved_game_file_category_types.h"
+#include "saved_games/metadata_file_type.h"
 class c_synchronized_long;
 struct s_file_reference;
 #include "saved_games/saved_game_item_metadata.h"
 struct s_saved_game_item_metadata;
+
+// values of s_copy_file_task::state
+enum e_copy_file_work_state
+{
+    _copy_file_task_state_create_src = 0,
+    _copy_file_task_state_create_dst,
+    _copy_file_task_state_read,
+    _copy_file_task_state_write,
+    _copy_file_task_close,
+    k_number_of_copy_file_work_states
+};
 
 struct s_saved_game_file_copy_task
 {

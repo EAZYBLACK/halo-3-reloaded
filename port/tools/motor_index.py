@@ -64,7 +64,7 @@ def tables(root):
     adata = definitions(text, "s_action_definition", 5)
     pkeys = initializer(text, "g_program_definition")
     akeys = initializer(text, "g_action_definitions")
-    if len(pkeys) != len(programs) - 1 or set(pkeys) != pdata.keys():
+    if programs[len(pkeys)] != "k_motor_program_type_count" or set(pkeys) != pdata.keys():
         raise ValueError("Program table and definitions disagree")
     if actions[len(akeys)] != "k_action_count" or set(akeys) - {"0"} != adata.keys():
         raise ValueError("Action table and definitions disagree")

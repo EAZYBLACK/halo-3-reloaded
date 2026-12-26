@@ -23,6 +23,7 @@
 #include "cache/asynchronous_io_marker_types.h"
 #include "cache/indirect_cache_file_reader_types.h"
 #include "tag_files/tag_types.h"
+#include "game/game_types.h"
 
 class c_cache_file_tag_resource_runtime_control_allocation : public c_allocation_base
 {
@@ -206,16 +207,6 @@ public:
     c_basic_buffer<void> m_active_decompression_buffer;
 };
 
-// values of c_cache_file_tag_resource_runtime_manager::m_active_game_mode, c_cache_file_tag_resource_runtime_manager::m_last_game_mode
-enum e_game_mode
-{
-    _game_mode_none = 0,
-    _game_mode_campaign,
-    _game_mode_multiplayer,
-    _game_mode_ui_shell,
-    _game_mode_tool,
-    k_game_mode_count
-};
 
 // Looks after everything a map loads and unloads while it is played: which resources each zone needs, where their
 // data lives (this map, a shared map or the map being loaded ahead), the memory they sit in, and reading and unpacking them.

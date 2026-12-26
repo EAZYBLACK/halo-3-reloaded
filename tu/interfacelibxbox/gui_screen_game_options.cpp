@@ -839,7 +839,7 @@ void c_gui_screen_game_options::setup_game_variant_for_write(
 
     if (use_generic_game_engine_name_for_description)
     {
-        long string_table_id = (unsigned long)engine_type <= 10 ? k_game_engine_type_string_ids[engine_type] : _string_id_global__unknown;
+        long string_table_id = (unsigned long)engine_type <= _game_engine_type_infection ? k_game_engine_type_string_ids[engine_type] : _string_id_global__unknown;
         unsigned short string_table_text[1024];
         string_table_text[0] = 0;
         if (user_interface_global_string_get(string_table_id, string_table_text))
@@ -931,7 +931,7 @@ bool gui_screen_game_options_allow_user_to_transition(c_gui_screen_widget *scree
     transition_states[11] = _custom_screen_transition_out1;
     if (focused_widget != NULL)
     {
-        c_gui_widget *child = gui_widget_get_first_child_widget_by_type(focused_widget, 0);
+        c_gui_widget *child = gui_widget_get_first_child_widget_by_type(focused_widget, _gui_text);
         if (child != NULL)
         {
             for (unsigned long index = 0; index < NUMBEROF(transition_states); index++)
@@ -1182,25 +1182,25 @@ bool c_gui_screen_game_options::handle_dialog_result(const c_dialog_result_messa
     case _string_id_gui_dialog__variant_save_options:
         switch (message->m_dialog_result)
         {
-        case _gui_dialog_choice_first: action = 1; break;
-        case _gui_dialog_choice_second: action = 3; break;
+        case _gui_dialog_choice_first: action = _save_as_new; break;
+        case _gui_dialog_choice_second: action = _cancel; break;
         }
         break;
     case _string_id_gui_dialog__variant_save_options_dirty:
         switch (message->m_dialog_result)
         {
-        case _gui_dialog_choice_first: action = 1; break;
-        case _gui_dialog_choice_second: action = 0; break;
-        case _gui_dialog_choice_third: action = 2; break;
-        case _gui_dialog_choice_fourth: action = 3; break;
+        case _gui_dialog_choice_first: action = _save_as_new; break;
+        case _gui_dialog_choice_second: action = _save; break;
+        case _gui_dialog_choice_third: action = _revert; break;
+        case _gui_dialog_choice_fourth: action = _cancel; break;
         }
         break;
     case _string_id_gui_dialog__variant_save_options_nonwriteable:
         switch (message->m_dialog_result)
         {
-        case _gui_dialog_choice_first: action = 1; break;
-        case _gui_dialog_choice_second: action = 2; break;
-        case _gui_dialog_choice_third: action = 3; break;
+        case _gui_dialog_choice_first: action = _save_as_new; break;
+        case _gui_dialog_choice_second: action = _revert; break;
+        case _gui_dialog_choice_third: action = _cancel; break;
         }
         break;
     case _string_id_gui_dialog__confirm_saved_game_overwrite:
@@ -1235,7 +1235,7 @@ bool c_gui_screen_game_options::handle_dialog_result(const c_dialog_result_messa
     {
         switch (action)
         {
-        case 0:
+        case _save:
         {
             bool file_exists = gui_screen_game_options_saved_game_variant_file_already_exists(this, message);
             bool overwrite_confirmed = m_confirmation_result == _result_confirmation;
@@ -1271,7 +1271,7 @@ bool c_gui_screen_game_options::handle_dialog_result(const c_dialog_result_messa
             }
             break;
         }
-        case 1:
+        case _save_as_new:
         {
             e_controller_index controller = message->m_controller;
             if (!content_catalogue_has_storage_device(gui_screen_game_options_get_controller_catalogue(controller)))
@@ -1284,7 +1284,7 @@ bool c_gui_screen_game_options::handle_dialog_result(const c_dialog_result_messa
             }
             break;
         }
-        case 2:
+        case _revert:
             m_asynchronous_operation = _operation_revert_changes;
             break;
         }
@@ -1389,7 +1389,7 @@ void c_gui_screen_game_options::update(unsigned long current_milliseconds)
             ? _string_id_gui__button_key_game_options_party_leader
             : _string_id_gui__button_key_game_options_non_party_leader;
         if (display_group->m_name != name)
-            gui_screen_widget_load_display_group_by_name(this, 1, name);
+            gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_button_key, name);
     }
     c_gui_screen_widget::update(current_milliseconds);
 }

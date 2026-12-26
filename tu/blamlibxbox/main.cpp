@@ -172,6 +172,7 @@ struct D3DDevice;
 #include "game/game_state_procs_types.h"
 #include "game/game_skull_types.h"
 #include "interface/virtual_keyboard_task.h"
+#include "memory/physical_memory_map.h"
 extern "C" {
 
 
@@ -516,7 +517,7 @@ void publish_waiting_gamestate()
 
 extern "C" void main_game_launch_default(void)
 {
-    if (main_game_globals.game_loaded_status != 2 && main_game_globals.game_loaded_status != 6)
+    if (main_game_globals.game_loaded_status != _game_loaded_status_map_loaded && main_game_globals.game_loaded_status != _game_loaded_status_pregame)
     {
         game_options options;
         if (main_game_globals.map_change_pending == 0)
@@ -670,8 +671,8 @@ extern "C" void main_status(const char *status_type, const char *format, ...)
 // the tree has no out-of-line body yet); this is its body.
 static __forceinline void main_setup_targets_simple()
 {
-    c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
-    c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)13);
+    c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_depth_stencil);
+    c_rasterizer::set_render_target(0, c_rasterizer::_surface_accum_LDR);
     c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
     c_rasterizer::set_render_target(2, c_rasterizer::_surface_none);
     c_rasterizer::set_render_target(3, c_rasterizer::_surface_none);
@@ -2136,14 +2137,14 @@ bool c_spartan_program_handler::update_player_state(e_controller_index controlle
     entry->player_stats.games_completed = player->client.hopper_statistics.games_completed;
     e_experience_milestone milestone = _experience_milestone_none;
     if (entry->player_stats.highest_skill != -1 && !g_network_configuration_globals.last_download_failed && g_network_configuration_globals.has_downloaded_network_configuration) {
-        if (entry->player_stats.rank >= 7 && entry->player_stats.highest_skill >= g_network_configuration.hopper_skill_for_rank[7])
+        if (entry->player_stats.rank >= _experience_rank_lieutenant && entry->player_stats.highest_skill >= g_network_configuration.hopper_skill_for_rank[7])
             milestone = _experience_milestone_officer;
-        else if (entry->player_stats.rank >= 5)
+        else if (entry->player_stats.rank >= _experience_rank_sergeant)
             milestone = _experience_milestone_spartan;
         else if (entry->player_stats.experience >= g_network_configuration.basic_training_completion_minimum_experience
             || entry->player_stats.games_completed >= g_network_configuration.basic_training_completion_minimum_games_completed)
             milestone = _experience_milestone_training;
-        else if (entry->player_stats.rank >= 1 || entry->player_stats.games_completed > 0)
+        else if (entry->player_stats.rank >= _experience_rank_recruit || entry->player_stats.games_completed > 0)
             milestone = _experience_milestone_recruit;
     }
     entry->milestone = milestone;
@@ -2155,7 +2156,7 @@ bool c_spartan_program_handler::update_player_state(e_controller_index controlle
 // @address 0x221f88 ?update_player_states@c_spartan_program_handler@@AAAXXZ
 void c_spartan_program_handler::update_player_states()
 {
-    long controller_index = 0;
+    long controller_index = _controller0;
     long next_controller_index;
     do {
         c_controller_interface *controller = &g_controller_globals.controller[controller_index];
@@ -2165,7 +2166,7 @@ void c_spartan_program_handler::update_player_states()
             valid = update_player_state((e_controller_index)controller_index);
         m_player_state[controller_index].valid = valid;
         next_controller_index = -1;
-        if ((unsigned long)controller_index <= 2)
+        if ((unsigned long)controller_index <= _controller2)
             next_controller_index = controller_index + 1;
         controller_index = next_controller_index;
     } while (next_controller_index != -1);
@@ -2178,7 +2179,7 @@ void c_spartan_program_handler::update_player_states()
 // @address 0x2221b8 ?update_ranks@c_spartan_program_handler@@AAAXXZ
 void c_spartan_program_handler::update_ranks()
 {
-    long controller_index = 0;
+    long controller_index = _controller0;
     long next_controller_index;
     do {
         s_player_state *entry = &m_player_state[controller_index];
@@ -2205,7 +2206,7 @@ void c_spartan_program_handler::update_ranks()
             }
         }
         next_controller_index = -1;
-        if ((unsigned long)controller_index <= 2)
+        if ((unsigned long)controller_index <= _controller2)
             next_controller_index = controller_index + 1;
         controller_index = next_controller_index;
     } while (next_controller_index != -1);
@@ -2218,7 +2219,7 @@ void c_spartan_program_handler::update_ranks()
 // @address 0x222088 ?update_milestones@c_spartan_program_handler@@AAAXXZ
 void c_spartan_program_handler::update_milestones()
 {
-    long controller_index = 0;
+    long controller_index = _controller0;
     long next_controller_index;
     do {
         s_player_state *entry = &m_player_state[controller_index];
@@ -2248,7 +2249,7 @@ void c_spartan_program_handler::update_milestones()
             }
         }
         next_controller_index = -1;
-        if ((unsigned long)controller_index <= 2)
+        if ((unsigned long)controller_index <= _controller2)
             next_controller_index = controller_index + 1;
         controller_index = next_controller_index;
     } while (next_controller_index != -1);
@@ -2341,7 +2342,7 @@ void c_spartan_program_handler::update()
     c_gui_screen_widget *node = g_window_manager.get_topmost_screen(_console_window);
     game_globals_storage *globals = tls_game_globals();
     bool active = globals && (globals->initializing || globals->map_active);
-    if (!active || globals->options.game_mode != 3)
+    if (!active || globals->options.game_mode != _game_mode_ui_shell)
         show = false;
     if (node) {
         switch (node->get_name()) {
@@ -2361,7 +2362,7 @@ void c_spartan_program_handler::update()
     if (show) {
         update_milestones();
         update_ranks();
-        long controller_index = 0;
+        long controller_index = _controller0;
         long next_controller_index;
         do {
             s_player_state *entry = &m_player_state[controller_index];
@@ -2374,7 +2375,7 @@ void c_spartan_program_handler::update()
                     game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_dlc_vidmaster_challenge_7_on_7, true);
             }
             next_controller_index = -1;
-            if ((unsigned long)controller_index <= 2)
+            if ((unsigned long)controller_index <= _controller2)
                 next_controller_index = controller_index + 1;
             controller_index = next_controller_index;
         } while (next_controller_index != -1);
@@ -2611,7 +2612,7 @@ extern "C" int minidump_writer_write_memory_exclusive_internal_committed(s_main_
 // @address 0x200b00 main_loading_progress_update
 extern "C" void main_loading_progress_update(void *context, void *user_data, long percent_complete)
 {
-    if (loading_globals.visible && (unsigned long)loading_globals.stage <= 2)
+    if (loading_globals.visible && (unsigned long)loading_globals.stage <= _basic_loading_phase_resource_load)
         loading_basic_progress_update_size((unsigned int)((1.0f - (float)percent_complete * 0.01f) * loading_globals.maximum[loading_globals.stage]));
     main_loop_pregame();
 }
@@ -2635,10 +2636,10 @@ static __forceinline void main_render_purge_pending_messages_inline()
 
 static __forceinline void main_physical_memory_resize_region_dispose()
 {
-    physical_memory_stage_pop(3);
+    physical_memory_stage_pop(_memory_stage_resize_available);
     if (physical_memory_globals.listener)
         physical_memory_globals.listener->dispose_resize_buffer(physical_memory_current_stage_buffer());
-    physical_memory_stage_pop(2);
+    physical_memory_stage_pop(_memory_stage_resize_initialize);
 }
 
 static __forceinline void main_game_dispose()
@@ -2791,7 +2792,7 @@ char g_main_save_map_enabled = 1;
 }
 static __forceinline bool main_save_map_should_write_state()
 {
-    if (tls_game_globals()->options.game_mode != 1
+    if (tls_game_globals()->options.game_mode != _game_mode_campaign
         || tls_game_globals()->options.game_playback
         || game_is_playback()
         || game_is_predicted()
@@ -3198,7 +3199,7 @@ void main_loop()
 #if !defined(_XBOX) || defined(__clang__)
         // Unload only at a stable frame boundary accepted by the map manager.
         long status = main_game_globals.game_loaded_status;
-        if ((status == 0 || status == 2 || status == 5 || status == 6) && port_begin_game_exit())
+        if ((status == _game_loaded_status_none || status == _game_loaded_status_map_loaded || status == _game_loaded_status_map_reloading || status == _game_loaded_status_pregame) && port_begin_game_exit())
             main_globals.exit_game = 1;
 #endif
     } while (main_globals.exit_game == 0);
@@ -3284,22 +3285,22 @@ extern "C" void main_loop_pregame_show_progress_screen()
     bool bink = bink_globals.initialized &&
                 bink_globals.playing;
     if (bink) {
-        mode = 1;
+        mode = _main_pregame_frame_normal;
     } else {
         if (!loading_globals.visible)
             return;
-        mode = 8;
+        mode = _main_pregame_frame_loading_screen;
     }
     unsigned long lock = _internal_halt_render_thread_and_lock_resources("..\\main\\main.cpp", 1387);
     c_rasterizer::begin_frame();
     rasterizer_setup_targets_simple();
-    if (mode == 8) {
+    if (mode == _main_pregame_frame_loading_screen) {
         if (!g_main_render_loading_globals.initialized)
             render_initialize_loading_screen();
         if (main_rasterizer_thread_owns_device() && g_main_render_loading_globals.owner_thread == get_current_thread_index())
             rasterizer_loading_screen_set_completion_remainder((1.0f - loading_globals.progress) * 100.0f);
         main_render_draw_loading_screen();
-    } else if (mode == 3) {
+    } else if (mode == _main_pregame_frame_cache_loading) {
         main_render_status_message((const wchar_t *)wide_text);
     } else {
         unsigned short *source = wide_text;
@@ -3320,7 +3321,7 @@ extern "C" void main_loop_pregame_show_progress_screen()
         } while (c != 0 && remaining > 0);
         main_render_pregame((e_main_pregame_frame)mode, text);
     }
-    if (mode != 2)
+    if (mode != _main_pregame_frame_loading_debug)
         main_time_throttle(0);
     c_rasterizer::end_frame();
     unlock_resources_and_resume_render_thread(lock);

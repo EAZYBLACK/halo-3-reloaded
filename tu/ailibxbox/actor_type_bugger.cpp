@@ -47,7 +47,7 @@ short behavior_bugger_group_uncover_get_desire(long actor_index,const s_behavior
   while((other=bugger_clump_actor_iterator_next(&iterator))!=0) {
    if(other->type==actor->type) {
     ++count;
-    if(actor_executing_layer(iterator.index,46)!=-1) ++executing_count;
+    if(actor_executing_layer(iterator.index,_presearch_behavior)!=-1) ++executing_count;
    }
   }
   if((float)executing_count/(float)count>0.6f) result=3;
@@ -67,7 +67,7 @@ bool behavior_bugger_group_uncover_activate(long actor_index,c_behavior_state *b
   actor_datum *other;
   while((other=bugger_clump_actor_iterator_next(&iterator))!=0) {
    if(other!=actor) {
-    short layer=actor_executing_layer(iterator.index,140);
+    short layer=actor_executing_layer(iterator.index,_bugger_group_uncover_behavior);
     if(layer>=0&&layer<=other->leaf_layer) {
      c_bugger_group_uncover_data *other_state=0;
      if(layer<8) other_state=(c_bugger_group_uncover_data*)(other->behavior_state_data+other->behavior_state_offsets[layer]);

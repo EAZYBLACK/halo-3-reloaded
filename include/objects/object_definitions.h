@@ -64,6 +64,16 @@ enum e_object_definition_secondary_flags
     k_object_definition_secondary_flags_count
 };
 
+// values of _object_definition::lightmap_shadow_mode
+enum
+{
+    _object_lightmap_shadow_default = 0,
+    _object_lightmap_shadow_never,
+    _object_lightmap_shadow_always,
+    _object_lightmap_shadow_blur,
+    NUMBER_OF_OBJECT_DEFINITION_LIGHTMAP_SHADOW_MODES
+};
+
 struct _object_definition
 {
     short type;

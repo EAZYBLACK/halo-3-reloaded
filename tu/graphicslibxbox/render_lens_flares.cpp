@@ -279,7 +279,7 @@ extern "C" void lens_flares_garbage_collect(void)
     else
         use_game_mode = 0;
     if (use_game_mode != 0) {
-        g_rasterizer_in_ui_shell = game_globals->options.game_mode == 3;
+        g_rasterizer_in_ui_shell = game_globals->options.game_mode == _game_mode_ui_shell;
         c_rasterizer::update_tiling_configuration();
         return;
     }
@@ -575,7 +575,7 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long lens_flare_defin
             const c_function_definition *function = &color_function->function;
             real_rgb_color color;
             float scalar = function->evaluate_scalar(current_time, 0.0f);
-            if (flare->element_type == 2 && flare->element_key1 != NONE && color_function->input_string_id != _string_id_empty_string)
+            if (flare->element_type == _lens_flare_attachment_type_object && flare->element_key1 != NONE && color_function->input_string_id != _string_id_empty_string)
             {
                 scalar = object_get_function_value_simple(flare->element_key1, color_function->input_string_id, flare->tag_index);
             }
@@ -592,7 +592,7 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long lens_flare_defin
             const c_function_definition *function = &color_function->function;
             real_rgb_color color;
             float scalar = function->evaluate_scalar(flare->scale, 0.0f);
-            if (flare->element_type == 2 && flare->element_key1 != NONE && color_function->input_string_id != _string_id_empty_string)
+            if (flare->element_type == _lens_flare_attachment_type_object && flare->element_key1 != NONE && color_function->input_string_id != _string_id_empty_string)
             {
                 scalar = object_get_function_value_simple(flare->element_key1, color_function->input_string_id, flare->tag_index);
             }

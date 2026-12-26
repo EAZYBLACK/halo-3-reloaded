@@ -246,7 +246,7 @@ short pureform_ranged_uncover_get_desire(long actor_index, const s_behavior_inpu
         ::actor_get_current_form(actor_index) != _pureform_stealth && !motor_animation_busy(actor->unit_index))
     {
         prop_ref_datum *ref = (prop_ref_datum *)flood_ranged_datum_get(tls_prop_ref_data(), actor->target_prop_index, sizeof(prop_ref_datum));
-        if (flood_ranged_prop_view_get(ref) && ref->status >= 3)
+        if (flood_ranged_prop_view_get(ref) && ref->status >= _prop_status_orphan)
             desire = 3;
     }
     return desire;
@@ -259,9 +259,9 @@ short ranged_morph_get_desire(long actor_index, const s_behavior_input *input, c
     int form = actor->morph.pending_form;
     if (form != -1 && !motor_animation_busy(actor->unit_index))
     {
-        if ((unsigned int)form >= 2)
+        if ((unsigned int)form >= _pureform_stealth)
         {
-            if ((unsigned int)form == 2)
+            if ((unsigned int)form == _pureform_stealth)
                 ::actor_morph_impl(actor_index, _pureform_stealth, actor->morph.pending_form_propagate, true);
         }
         else if (actor->pathfinding_timeslice)
@@ -307,9 +307,9 @@ bool ranged_turtle_activate(long actor_index, c_behavior_state *data)
             if (properties->ranged_turtle_time_max > 0.0f) maximum = properties->ranged_turtle_time_max;
         }
         short ticks = (short)game_seconds_to_ticks_round(_real_random_range(tls_random_seed(), minimum, maximum));
-        stimulus_register(actor_index, _stimulus_turtle, ticks, 3);
+        stimulus_register(actor_index, _stimulus_turtle, ticks, _desire_important);
         actor_nearby_actors_iterator iterator;
-        actor_nearby_actors_iterator_new(&iterator, &actor->position.body_position, radius, actor->team_index, 0);
+        actor_nearby_actors_iterator_new(&iterator, &actor->position.body_position, radius, actor->team_index, _actor_nearby_actors_friends);
         actor_datum *other;
         while ((other = actor_nearby_actors_iterator_next(&iterator)) != 0) {
             if (other->type == actor->type && actor != other) {
@@ -319,7 +319,7 @@ bool ranged_turtle_activate(long actor_index, c_behavior_state *data)
                     other->morph.turtle_delay_ticks = (short)game_seconds_to_ticks_round(delay);
                 }
                 short friend_ticks = (short)game_seconds_to_ticks_round(_real_random_range(tls_random_seed(), minimum, maximum));
-                stimulus_register(iterator.actor_index, _stimulus_turtle, friend_ticks, 3);
+                stimulus_register(iterator.actor_index, _stimulus_turtle, friend_ticks, _desire_important);
             }
         }
     }

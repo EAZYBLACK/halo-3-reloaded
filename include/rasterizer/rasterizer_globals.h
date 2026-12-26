@@ -30,6 +30,18 @@ enum
     k_frame_delta_count = 15
 };
 
+// values of s_rasterizer_globals::presentation_interval
+enum
+{
+    _presentation_interval_default = 0,
+    _presentation_interval_one,
+    _presentation_interval_two,
+    _presentation_interval_three,
+    _presentation_interval_four,
+    _presentation_interval_immediate,
+    k_number_of_presentation_intervals
+};
+
 // The vblank state the vblank callback keeps. March 2007 rasterizer_globals_initialize clears 120 bytes, sets the
 // vblank index, stores the presentation interval at +0x5c (rasterizer_set_presentation_interval) and sets +0x60.
 struct s_rasterizer_globals

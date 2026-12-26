@@ -117,7 +117,7 @@ void c_game_statborg::stats_reset_for_round_switch() {
 void c_game_statborg::stats_promote_to_authority() {
  const c_game_results *results=&g_current_game_results;
  if(results->started) {
-  long engine_type=0;
+  long engine_type=_game_engine_type_none;
   if(current_game_engine_entry()) engine_type=current_game_engine()->get_type();
   for(long player_index=0;player_index<16;player_index++) {
    const s_game_results_player_data *player=&results->players[player_index];
@@ -216,7 +216,7 @@ static __forceinline long game_statborg_results_statistic_get_current(long playe
  long result=-1;
  if(g_game_results_globals.recording) {
   if(player!=-1) result=g_current_game_results.statistics.player[player].statistics[statistic].value;
-  else if((unsigned long)team<16) result=g_current_game_results.statistics.team[team].statistics[statistic].value;
+  else if((unsigned long)team<k_maximum_teams) result=g_current_game_results.statistics.team[team].statistics[statistic].value;
  }
  return result;
 }
@@ -239,7 +239,7 @@ void c_game_statborg::record_player_kill(long killing_player_index, long dead_pl
  player_datum *victim=datum_get((player_datum *)tls_player_data()->data, dead_player_index);
  player_datum *killer=datum_get((player_datum *)tls_player_data()->data, killing_player_index);
  long absolute=(unsigned short)killing_player_index;
- adjust_player_stat(killing_player_index,_statborg_entry_kills,1,8,true);
+ adjust_player_stat(killing_player_index,_statborg_entry_kills,1,_game_results_statistic_kills,true);
  game_results_damage_statistic_increment(absolute,_game_results_damage_statistic_kills,damage_type,1);
  if((damage_reporting_info&3)==_damage_reporting_modifier_headshot) game_results_damage_statistic_increment(absolute,_game_results_damage_statistic_headshots,damage_type,1);
  short current_spree=(short)game_statborg_results_statistic_get_current(absolute,-1,13);
@@ -285,12 +285,12 @@ void c_game_statborg::record_player_kill(long killing_player_index, long dead_pl
  switch(damage_type) {
  case _damage_reporting_type_sniper_rifle:
  case _damage_reporting_type_beam_rifle:
-  if(damage_modifier==0 || damage_modifier==1) stats[absolute].weapon_streak[0]++;
+  if(damage_modifier==_damage_reporting_modifier_none || damage_modifier==_damage_reporting_modifier_headshot) stats[absolute].weapon_streak[0]++;
   break;
  case _damage_reporting_type_shotgun: stats[absolute].weapon_streak[1]++; break;
  case _damage_reporting_type_energy_blade: stats[absolute].weapon_streak[2]++; break;
  default:
-  if(damage_type==2 || damage_modifier==3) stats[absolute].weapon_streak[3]++;
+  if(damage_type==_damage_reporting_type_collision_damage || damage_modifier==_damage_reporting_modifier_collision_damage) stats[absolute].weapon_streak[3]++;
   break;
  }
  stats[absolute].last_kill_time=game_time_get();
@@ -313,17 +313,17 @@ void c_game_statborg::record_player_death(long dead_player_index, long killing_p
  absolute_player_index = dead_player_index & 65535;
  unsigned int damage_type;
  damage_type = (unsigned int)killer_damage_reporting_info >> 2 & 63;
- adjust_player_stat(dead_player_index, _statborg_entry_deaths, 1, 10, true);
+ adjust_player_stat(dead_player_index, _statborg_entry_deaths, 1, _game_results_statistic_deaths, true);
  game_results_damage_statistic_increment(absolute_player_index, _game_results_damage_statistic_deaths, damage_type, 1);
  s_statborg_player *player_stats;
  if (suicide != 0) {
-  adjust_player_stat(dead_player_index, _statborg_entry_suicides, 1, 12, true);
+  adjust_player_stat(dead_player_index, _statborg_entry_suicides, 1, _game_results_statistic_suicides, true);
   game_results_damage_statistic_increment(absolute_player_index, _game_results_damage_statistic_suicides, damage_type, 1);
  } else if (betrayal != 0 && killing_player_index != -1) {
   if (tls_player_mapping_globals()->player_input_user_mapping[absolute_killer_index] != -1) {
    game_grief_record_betrayal(killing_player_index);
   }
-  adjust_player_stat(killing_player_index, _statborg_entry_betrayals, 1, 11, true);
+  adjust_player_stat(killing_player_index, _statborg_entry_betrayals, 1, _game_results_statistic_betrayals, true);
   game_results_damage_statistic_increment(absolute_killer_index, _game_results_damage_statistic_betrayals, damage_type, 1);
   player_datum *player = &((player_datum *)tls_player_data()->data)[absolute_player_index];
   if (player->last_betrayer_player_index == -1) {
@@ -526,7 +526,7 @@ void c_game_statborg::record_kill(long unit_index,long killer_player_index,e_gam
  if(dead_player_index!=-1) {
   // TU2: only determinism version 1 games still re-judge juggernaut betrayals here; TU2's juggernaut
   // engine works them out itself (c_juggernaut_engine::player_killed_player).
-  if(tls_game_globals()->options.determinism_version==1 && tls_game_globals()->options.game_mode==2) {
+  if(tls_game_globals()->options.determinism_version==1 && tls_game_globals()->options.game_mode==_game_mode_multiplayer) {
    const c_game_engine *engine=current_game_engine_entry();
    if(engine && engine->get_type()==_game_engine_type_juggernaut) {
     betrayal_known=true;
@@ -554,7 +554,7 @@ void c_game_statborg::record_kill(long unit_index,long killer_player_index,e_gam
   }
   if(!already_credited) {
    long assist_player_index=assist_player_indices[i];
-   adjust_player_stat(assist_player_index,_statborg_entry_assists,1,9,true);
+   adjust_player_stat(assist_player_index,_statborg_entry_assists,1,_game_results_statistic_assists,true);
    game_statborg_scoring_leaders_make_dirty();
    const c_game_engine *engine=current_game_engine_entry();
    if(engine)

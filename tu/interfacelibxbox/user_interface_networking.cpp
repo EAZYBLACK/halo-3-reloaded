@@ -302,7 +302,7 @@ bool user_interface_networking_build_is_compatible(long executable_type, long ex
   long minimum_version = k_network_compatible_version;
   bool type_matches;
   switch (executable_type) {
-  case 5:
+  case _network_executable_type_release:
     type_matches = true;
     break;
   default:
@@ -567,7 +567,7 @@ extern "C" long user_interface_networking_get_current_location(void)
                 uinl_networking_globals_from_progress()->last_game_was_started_from_main_menu_mode == _last_game_was_started_from_main_menu_mode_in_game)
                 result = -1;
             else
-                result = 1;
+                result = _gui_location_pregame_lobby;
             break;
         case _session_game_mode_matchmaking:
             {
@@ -575,16 +575,16 @@ extern "C" long user_interface_networking_get_current_location(void)
                 network_life_cycle_get_matchmaking_progress(&progress);
                 g_user_interface_matchmaking_progress = progress;
                 switch (progress.type) {
-                case 0:
+                case _life_cycle_matchmaking_progress_none:
                     break;
-                case 1: case 2: case 3:
-                    result = 2;
+                case _life_cycle_matchmaking_progress_searching_for_match: case _life_cycle_matchmaking_progress_assembling_match: case _life_cycle_matchmaking_progress_setting_up_match:
+                    result = _gui_location_matchmaking_searching;
                     break;
                 case _life_cycle_matchmaking_progress_configuring_match:
-                    result = 3;
+                    result = _gui_location_matchmaking_match_found;
                     break;
-                case 5:
-                    result = 5;
+                case _life_cycle_matchmaking_progress_post_match:
+                    result = _gui_location_postgame_lobby;
                     break;
                 default:
                     // match: 0x9c358: assume keeps the progress-type switch range-check-free; removal adds addi/cmplwi/bgt guards and wider jump tables
@@ -593,10 +593,10 @@ extern "C" long user_interface_networking_get_current_location(void)
             }
             break;
         case _session_game_mode_ingame:
-            result = 4;
+            result = _gui_location_in_game;
             break;
         case _session_game_mode_postgame:
-            result = 5;
+            result = _gui_location_postgame_lobby;
             break;
         default:
             // match: 0x9c358: assume keeps the location switch range-check-free; removal adds addi/cmplwi/bgt guards and wider jump tables
@@ -607,7 +607,7 @@ extern "C" long user_interface_networking_get_current_location(void)
         c_network_session *target_session;
         uinl_user_interface_target_squad_exists(target_squad_exists, target_session);
         if (!target_squad_exists)
-            result = 0;
+            result = _gui_location_main_menu;
     }
     return result;
 }
@@ -697,7 +697,7 @@ static __forceinline bool uinl_advert_life_cycle_in_squad_session(c_network_sess
 }
 static __forceinline long uinl_advert_life_cycle_mode()
 {
-    long result = 0;
+    long result = _life_cycle_state_none;
     if (g_network_life_cycle_globals.initialized)
         result = g_network_life_cycle_globals.manager.m_current_state;
     return result;
@@ -761,21 +761,21 @@ extern "C" bool user_interface_networking_set_session_advertisement(long adverti
         long old_class = network_squad_session_get_session_class();
         long new_class = -1;
         long old_privacy = ((long)::network_squad_session_get_privacy_mode());
-        long new_privacy = 0;
+        long new_privacy = _network_session_privacy_open;
         success = true;
         switch (advertisement_mode) {
-        case _network_advertise_xbox_live_public: new_class = 2; new_privacy = 0; break;
-        case _network_advertise_xbox_live_friends_only: new_class = 2; new_privacy = 1; break;
-        case _network_advertise_xbox_live_invite_only: new_class = 2; new_privacy = 2; break;
-        case _network_advertise_system_link: new_class = 1; new_privacy = 0; break;
-        case _network_advertise_nothing: new_class = 0; new_privacy = 0; break;
+        case _network_advertise_xbox_live_public: new_class = _network_session_class_xbox_live; new_privacy = _network_session_privacy_open; break;
+        case _network_advertise_xbox_live_friends_only: new_class = _network_session_class_xbox_live; new_privacy = _network_session_privacy_friends_only; break;
+        case _network_advertise_xbox_live_invite_only: new_class = _network_session_class_xbox_live; new_privacy = _network_session_privacy_invitation_only; break;
+        case _network_advertise_system_link: new_class = _network_session_class_system_link; new_privacy = _network_session_privacy_open; break;
+        case _network_advertise_nothing: new_class = _network_session_class_offline; new_privacy = _network_session_privacy_open; break;
         }
         if (success && new_class != old_class) {
             s_gui_single_game_setup_storage storage;
             storage.game_mode = ((long)::network_life_cycle_squad_session_get_ui_game_mode());
             if (storage.game_mode != -1) {
                 long life_cycle_mode = uinl_advert_life_cycle_mode();
-                if (new_class == 0 && (life_cycle_mode == 3 || life_cycle_mode == 2)) {
+                if (new_class == _network_session_class_offline && (life_cycle_mode == _life_cycle_state_in_game || life_cycle_mode == _life_cycle_state_start_game)) {
                     bool changed;
                     uinl_advert_change_session_class(changed);
                     success = changed;
@@ -821,11 +821,11 @@ bool user_interface_networking_should_show_teams(void)
     if (network_life_cycle_in_matchmaking()) {
         s_life_cycle_matchmaking_progress progress;
         uinl_matchmaking_get_matchmaking_progress(&progress);
-        if (progress.type == 0)
+        if (progress.type == _life_cycle_matchmaking_progress_none)
             result = uinl_networking_globals_from_progress()->last_known_good_matchmaking_team_setting;
         else if (progress.hopper_is_team_value) {
-            result = (progress.type == 4);
-            result |= (progress.type == 5 && progress.hopper_is_ranked_value);
+            result = (progress.type == _life_cycle_matchmaking_progress_configuring_match);
+            result |= (progress.type == _life_cycle_matchmaking_progress_post_match && progress.hopper_is_ranked_value);
         }
         uinl_networking_globals_from_progress()->last_known_good_matchmaking_team_setting = result;
     } else {
@@ -1039,7 +1039,7 @@ bool user_interface_networking_handle_dialog_result(const c_dialog_result_messag
         - _string_id_gui_dialog__join_party_from_party_leader:
     case _string_id_gui_dialog__join_party_from_party_leader_in_theater
         - _string_id_gui_dialog__join_party_from_party_leader:
-        if (!((unsigned long)join_data->m_dialog_result < 1)) {
+        if (!((unsigned long)join_data->m_dialog_result < _gui_dialog_choice_second)) {
             if ((unsigned long)join_data->m_dialog_result == _gui_dialog_choice_second) {
             ((network_join_to_remote_squad_raw_fn)network_join_to_remote_squad)(true, uinl_join_globals.join_to_public_slots, true,
                 (e_network_session_class)uinl_join_globals.session_class,
@@ -1144,9 +1144,9 @@ void user_interface_networking_start_game_when_ready_update(void)
             unsigned long peer_count;
             long status = ((long)::user_interface_get_session_game_start_status(
                 (e_session_game_start_error *)&start_error, (unsigned long *)(&peer_count)));
-            if (status == 5) {
+            if (status == _session_game_start_status_ready) {
                 ::user_interface_squad_start_countdown_timer((e_controller_index)uinl_start_globals.start_game_when_ready_controller_index, 0, 0);
-            } else if (status == 7 && start_error != _session_game_start_error_map_load_precaching) {
+            } else if (status == _session_game_start_status_error && start_error != _session_game_start_error_map_load_precaching) {
                 g_gui_error_manager.post_error_with_custom_message(
                     _string_id_gui_alert__campaign_start_failed_unknown_reason, 0, 0,
                     (e_controller_index)uinl_start_globals.start_game_when_ready_controller_index, false, true);
@@ -1160,16 +1160,16 @@ void user_interface_networking_start_game_when_ready_update(void)
     }
     game_globals_storage *globals = (game_globals_storage *)tls_game_globals();
     bool in_progress = uinl_game_globals_game_in_progress(globals);
-    if (!in_progress || globals->options.game_mode != 3) {
+    if (!in_progress || globals->options.game_mode != _game_mode_ui_shell) {
         bool cancelled = uinl_start_globals.start_game_when_ready_from_test_command;
         if (!cancelled)
             uinl_start_globals.start_game_when_ready = cancelled;
     }
     long start_state = uinl_start_globals.last_game_was_started_from_main_menu_mode;
     if (start_state == 1) {
-        if (game_in_progress() && globals->options.game_mode != 3)
+        if (game_in_progress() && globals->options.game_mode != _game_mode_ui_shell)
             uinl_start_globals.last_game_was_started_from_main_menu_mode = _last_game_was_started_from_main_menu_mode_in_game;
-    } else if (start_state == 2 && game_in_progress() && globals->options.game_mode == 3) {
+    } else if (start_state == 2 && game_in_progress() && globals->options.game_mode == _game_mode_ui_shell) {
         uinl_start_globals.last_game_was_started_from_main_menu_mode = _last_game_was_started_from_main_menu_mode_none;
         user_interface_leave_squad(1);
     }
@@ -1298,7 +1298,7 @@ void user_interface_network_dialogs_update()
         (network_life_cycle_in_squad_session_inline(0)
             || globals.active_alert == _string_id_gui_alert__no_profile_sent_to_main_menu)
         && user_interface_networking_dialog_game_in_progress()) {
-        if (tls_game_globals()->options.game_mode == 3)
+        if (tls_game_globals()->options.game_mode == _game_mode_ui_shell)
             state = _network_session_interface_user_state_error_everybody_signed_out;
         else
             user_interface_leave_squad(0);

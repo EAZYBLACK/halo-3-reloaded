@@ -153,8 +153,8 @@ static __forceinline bool candy_unit_seat_filled(long index, short seat)
 
 static __forceinline c_game_engine *candy_monitor_current_engine()
 {
-    if (((s_game_engine_globals *)tls_game_engine_globals())->game_engine_index >= 1 &&
-        ((s_game_engine_globals *)tls_game_engine_globals())->game_engine_index <= 10)
+    if (((s_game_engine_globals *)tls_game_engine_globals())->game_engine_index >= _game_engine_type_ctf &&
+        ((s_game_engine_globals *)tls_game_engine_globals())->game_engine_index <= _game_engine_type_infection)
         return game_engines[((s_game_engine_globals *)tls_game_engine_globals())->game_engine_index];
     return 0;
 }
@@ -334,7 +334,7 @@ bool c_candy_spawner::spawn_object(bool)
             bool clear = true;
             _object_definition *blocker =
                 (_object_definition *)tag_get('obje', definition_index);
-            if (blocker->type == 1)
+            if (blocker->type == _object_type_vehicle)
             {
                 real_point3d center;
                 center.x = blocker->bounding_offset.x + placement.position.x;
@@ -343,7 +343,7 @@ bool c_candy_spawner::spawn_object(bool)
                 s_location location;
                 scenario_location_from_point(&location, &center);
                 long object_indices[16];
-                short count = objects_in_sphere(1, 1, &location, &center, blocker->bounding_radius, object_indices, 16);
+                short count = objects_in_sphere(1, _object_mask_biped, &location, &center, blocker->bounding_radius, object_indices, 16);
                 for (long i = 0; i < count; i++)
                 {
                     unit_datum *object =
@@ -521,7 +521,7 @@ extern "C" long multiplayer_candy_monitor_manager_get_active_object_count(c_mult
     {
         _object_definition *definition = (_object_definition *)tag_get('obje', object_definition_index);
         long object_type = definition->type;
-        if ((unsigned long)object_type <= 13)
+        if ((unsigned long)object_type <= _object_type_effect_scenery)
         {
             c_object_iterator<object_datum> iterator;
             iterator.begin(1 << object_type, 0);
@@ -790,7 +790,7 @@ extern "C" bool game_engine_object_is_item_in_inventory(long object_index)
         object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, 0));
         if ((1 << object->object_type) & _object_mask_item)
         {
-            if (((item_datum *)object)->inventory_state != 0)
+            if (((item_datum *)object)->inventory_state != _item_inventory_state_free)
                 result = true;
         }
     }
@@ -882,7 +882,7 @@ bool game_engine_object_has_been_abandoned(long object_index)
             {
             case _object_type_biped:
                 object_type = (unsigned int)respawn_elapsed != 0 || ((unit_datum *)datum)->unit.player_index == -1;
-                if (object_type != 0)
+                if (object_type != _object_type_biped)
                     abandoned = true;
                 break;
             case _object_type_vehicle:

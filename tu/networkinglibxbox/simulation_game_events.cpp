@@ -49,7 +49,7 @@ void simulation_event_generate(e_simulation_event_type event_type, long object_r
 {
     c_simulation_world *world = simulation_game_events_get_world();
     long world_type = world->m_world_type;
-    bool distributed = world_type == 7 || world_type == 8;
+    bool distributed = world_type == _simulation_world_type_distributed_authority || world_type == _simulation_world_type_distributed_client;
     if (distributed)
     {
         c_simulation_event_handler *handler = &world->m_distributed_world->m_event_handler;
@@ -58,7 +58,7 @@ void simulation_event_generate(e_simulation_event_type event_type, long object_r
         if (object_reference_count > 0 && indices[0] == -1)
             return;
         unsigned long machine_mask = 0xffffffff;
-        bool authority = world_type != 4 && world_type != 6 && world_type != 8;
+        bool authority = world_type != _simulation_world_type_synchronous_game_client && world_type != _simulation_world_type_synchronous_playback_client && world_type != _simulation_world_type_distributed_client;
         if (authority && exclude_player_index != -1)
         {
             short machine_index = player_get(exclude_player_index)->machine_index;
@@ -92,7 +92,7 @@ void simulation_event_generate_exclusive(e_simulation_event_type event_type, lon
 {
     c_simulation_world *world = simulation_game_events_get_world();
     long world_type = world->m_world_type;
-    bool distributed = world_type == 7 || world_type == 8;
+    bool distributed = world_type == _simulation_world_type_distributed_authority || world_type == _simulation_world_type_distributed_client;
     if (distributed)
     {
         c_simulation_event_handler *handler = &world->m_distributed_world->m_event_handler;
@@ -100,7 +100,7 @@ void simulation_event_generate_exclusive(e_simulation_event_type event_type, lon
         simulation_event_build_entity_reference_indices(1, object_reference_indices, indices, 2);
         if (indices[0] == -1)
             return;
-        bool authority = world_type != 4 && world_type != 6 && world_type != 8;
+        bool authority = world_type != _simulation_world_type_synchronous_game_client && world_type != _simulation_world_type_synchronous_playback_client && world_type != _simulation_world_type_distributed_client;
         if (authority && exclusive_player_index != -1)
         {
             short machine_index = player_get(exclusive_player_index)->machine_index;
@@ -120,13 +120,13 @@ void simulation_event_generate_exclusive_list(e_simulation_event_type event_type
 {
     c_simulation_world *world = simulation_game_events_get_world();
     long world_type = world->m_world_type;
-    bool distributed = world_type == 7 || world_type == 8;
+    bool distributed = world_type == _simulation_world_type_distributed_authority || world_type == _simulation_world_type_distributed_client;
     if (distributed)
     {
         c_simulation_event_handler *handler = &world->m_distributed_world->m_event_handler;
         long indices[2];
         simulation_event_build_entity_reference_indices(0, 0, indices, 2);
-        bool authority = world_type != 4 && world_type != 6 && world_type != 8;
+        bool authority = world_type != _simulation_world_type_synchronous_game_client && world_type != _simulation_world_type_synchronous_playback_client && world_type != _simulation_world_type_distributed_client;
         if (authority && exclusive_player_index_list != 0 && exclusive_player_count >= 1 && exclusive_player_count <= 16)
         {
             unsigned long machine_mask = 0;

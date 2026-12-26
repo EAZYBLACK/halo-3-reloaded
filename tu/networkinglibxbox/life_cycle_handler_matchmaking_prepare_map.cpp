@@ -135,7 +135,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::get_progress(s_life_cyc
             }
             else
             {
-                progress_out->game_engine_index = 0;
+                progress_out->game_engine_index = _game_engine_type_none;
                 progress_out->lobby_type = NONE;
                 memset(progress_out->game_variant_name, 0, sizeof(progress_out->game_variant_name));
                 memset(progress_out->map_variant_name, 0, sizeof(progress_out->map_variant_name));
@@ -424,7 +424,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::enter(c_life_cycle_stat
         m_flags.set(_matchmaking_prepare_map_initiated_as_host_bit, true);
         m_flags.set(_matchmaking_prepare_map_request_next_game_and_map_bit, true);
     }
-    ::network_group_session_set_disable_host_election(3);
+    ::network_group_session_set_disable_host_election(_network_session_closed_matchmaking);
     if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_match)
         network_join_flush_join_queue();
     g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
@@ -492,7 +492,7 @@ static __forceinline void prepare_map_start_loading_countdown(
     s_replicated_life_cycle_matchmaking_progress_configuring_match *progress, c_network_session_membership *membership,
     const s_network_session_matchmaking_hopper *hopper_map, long state)
 {
-    if (state == 0)
+    if (state == _matchmaking_configuring_match_loading)
     {
         if (hopper_map->veto_allowed)
         {

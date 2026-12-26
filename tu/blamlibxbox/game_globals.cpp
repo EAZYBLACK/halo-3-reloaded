@@ -14,6 +14,7 @@
 // @address 0x22ab90 ?game_difficulty_get_value_by_difficulty@@YAMFF@Z
 
 #include "scenario/scenario.h"
+#include "interface/player_model_choice.h"
 
 
 
@@ -25,7 +26,7 @@ float game_difficulty_get_value_by_difficulty(short value_type, short difficulty
         float *values = globals->difficulty_information.count ?
             (float *)tag_block_get_element_with_size(&globals->difficulty_information, 0, sizeof(float[16])) : 0;
         if (values) {
-            difficulty = (difficulty > 0 ? difficulty : 0) < 3 ? (difficulty > 0 ? difficulty : 0) : 3;
+            difficulty = (difficulty > _campaign_difficulty_level_easy ? difficulty : _campaign_difficulty_level_easy) < _campaign_difficulty_level_impossible ? (difficulty > _campaign_difficulty_level_easy ? difficulty : _campaign_difficulty_level_easy) : _campaign_difficulty_level_impossible;
             result = values[value_type * 4 + difficulty];
         }
     }
@@ -68,24 +69,24 @@ const short global_difficulty_friend_settings[] =
 float game_difficulty_get_value(short value_type)
 {
     int difficulty;
-    if (tls_game_globals()->options.game_mode == 1)
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign)
         difficulty = tls_game_globals()->options.campaign_difficulty;
     else
-        difficulty = 1;
+        difficulty = _campaign_difficulty_level_normal;
     return game_difficulty_get_value_by_difficulty(value_type, (short)difficulty);
 }
 // @address 0xda300 ?game_difficulty_get_team_value@@YAMFW4e_game_team@@@Z
 float game_difficulty_get_team_value(short value_type, enum e_game_team team_index)
 {
-  short difficulty = tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_difficulty : 1;
-  if (tls_game_globals()->options.game_mode == 2)
+  short difficulty = tls_game_globals()->options.game_mode == _game_mode_campaign ? tls_game_globals()->options.campaign_difficulty : _campaign_difficulty_level_normal;
+  if (tls_game_globals()->options.game_mode == _game_mode_multiplayer)
   {
-    difficulty = 1;
+    difficulty = _campaign_difficulty_level_normal;
   }
-  else if (tls_game_globals()->options.game_mode == 1 && !(unsigned char)game_team_is_enemy(_campaign_team_player, team_index))
+  else if (tls_game_globals()->options.game_mode == _game_mode_campaign && !(unsigned char)game_team_is_enemy(_campaign_team_player, team_index))
   {
     if (global_difficulty_friend_settings[value_type] == -1)
-      difficulty = 1;
+      difficulty = _campaign_difficulty_level_normal;
     else
       value_type = global_difficulty_friend_settings[value_type];
   }
@@ -98,7 +99,7 @@ extern "C" int player_get_character_type(long player_index)
     game_globals_storage *globals = (game_globals_storage *)tls_game_globals();
     player_datum *player = &((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(player_index)];
     long state = player->configuration.client.appearance.player_model_choice;
-    if (game_in_progress_inline(globals) && globals->options.game_mode == 1) {
+    if (game_in_progress_inline(globals) && globals->options.game_mode == _game_mode_campaign) {
         switch (player->campaign_player_slot) {
         case 0: return _player_character_type_masterchief;
         case 1: return _player_character_type_dervish;
@@ -107,10 +108,10 @@ extern "C" int player_get_character_type(long player_index)
     }
     if (game_engine_is_player_in_edit_mode(player_index, 0, 0))
         return _player_character_type_monitor;
-    int result = 2;
+    int result = _player_character_type_chief_multiplayer;
     switch (state) {
-    case 0: result = 2; break;
-    case 1: result = 3; break;
+    case _player_model_choice_spartan: result = _player_character_type_chief_multiplayer; break;
+    case _player_model_choice_elite: result = _player_character_type_elite_multiplayer; break;
     }
     return result;
 }

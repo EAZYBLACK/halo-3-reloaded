@@ -763,7 +763,7 @@ static __forceinline void leaf_system_render_dynamic_mesh_inline(void *vertices,
     {
         render_method_submit_data(
             31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)), shader_extern_info);
-        if (entry_point >= 5)
+        if (entry_point >= _entry_point_static_lighting_sh)
             lighting_interface_setup_object_lighting_for_entry_point(&shader_extern_info->lighting, 0, entry_point);
     }
     leaf_system_set_cull_mode(cull_mode);
@@ -789,7 +789,7 @@ static __forceinline float leaf_system_seeded_real_random(unsigned long *seed)
 // @address 0x3804c0 ?leaf_system_render_opaque@@YAXJJ@Z
 void leaf_system_render_opaque(long leaf_system_index, long entry_point)
 {
-    if (entry_point == 5)
+    if (entry_point == _entry_point_static_lighting_sh)
     {
         s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, leaf_system_index);
         s_leaf_system_definition *definition = TAG_GET('lswd', s_leaf_system_definition, datum->definition_index);
@@ -868,7 +868,7 @@ void leaf_system_render_opaque(long leaf_system_index, long entry_point)
                                 c_rasterizer::set_sampler_texture(0, texture);
                                 c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp,
                                     c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-                                leaf_system_set_sampler_filter(0, 2);
+                                leaf_system_set_sampler_filter(0, c_rasterizer::_sampler_filter_bilinear);
                             }
                         }
                     }

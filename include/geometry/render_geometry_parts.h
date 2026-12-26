@@ -11,6 +11,18 @@ enum e_part_flags
     _part_is_water_surface
 };
 
+// values of s_part::type
+enum e_geometry_part_type
+{
+    _geometry_part_type_opaque_not_drawn = 0,
+    _geometry_part_type_opaque_shadow_only,
+    _geometry_part_type_opaque_shadow_casting,
+    _geometry_part_type_opaque_non_shadowing,
+    _geometry_part_type_transparent,
+    _geometry_part_type_lightmap_only,
+    NUMBER_OF_GEOMETRY_PART_TYPES
+};
+
 struct s_part
 {
     short render_method_index;

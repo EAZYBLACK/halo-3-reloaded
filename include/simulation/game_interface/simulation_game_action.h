@@ -3,6 +3,24 @@
 
 #include "math/real_math_types.h"
 
+enum
+{
+    _simulation_query_control_motion = 0,
+    _simulation_query_control_weapon,
+    k_simulation_query_control_count
+};
+
+// values of s_simulation_unit_pickup_event_data::pickup_type, s_pickup_event_payload::pickup_type
+enum
+{
+    _simulation_unit_pickup_type_weapon = 0,
+    _simulation_unit_pickup_type_ammo,
+    _simulation_unit_pickup_type_grenade,
+    _simulation_unit_pickup_type_powerup,
+    _simulation_unit_teleporter_blocked,
+    k_simulation_unit_pickup_type_count
+};
+
 enum e_simulation_map_variant_slot_update
 {
     _simulation_map_variant_update_position = 0,

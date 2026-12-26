@@ -3,6 +3,19 @@
 
 #include "math/real_math_types.h"
 
+enum
+{
+    _character_jump_none = 0,
+    _character_jump_down,
+    _character_jump_step,
+    _character_jump_crouch,
+    _character_jump_stand,
+    _character_jump_storey,
+    _character_jump_tower,
+    _character_jump_infinite,
+    k_character_jump_count
+};
+
 class c_ai_point3d;
 class c_sector_ref;
 class c_destination_orders;

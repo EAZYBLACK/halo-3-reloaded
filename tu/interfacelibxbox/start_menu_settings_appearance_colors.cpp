@@ -109,13 +109,13 @@ void c_start_menu_settings_appearance_colors::update_color_picker_enabled_state(
             if (parent_list == list) {
                 if (parent_item != item) item->set_enabled(false);
                 enabled = false;
-                gui_screen_widget_load_display_group_by_name(this, 1, _string_id_gui__a_select_b_done);
+                gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__a_select_b_done);
             } else {
                 if (parent_list->get_name() != item->get_name()) {
                     item->set_enabled(false);
                     enabled = false;
                 }
-                gui_screen_widget_load_display_group_by_name(this, 1, _string_id_gui__a_confirm_b_cancel);
+                gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__a_confirm_b_cancel);
             }
             if (item_list && item_group) {
                 bool visible = item->get_element_handle() == ((c_gui_list_widget *)list)->get_focused_element_handle();
@@ -156,7 +156,7 @@ static __forceinline void start_menu_settings_appearance_colors_set_focused_item
 void c_start_menu_settings_appearance_colors::set_color_values_from_profile()
 {
     e_controller_index controller_index = get_any_responding_controller();
-    if ((unsigned long)controller_index <= 3) {
+    if ((unsigned long)controller_index <= _controller3) {
         if (controller_get(controller_index)->in_use()) {
             c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
             start_menu_settings_appearance_colors_set_focused_item(
@@ -287,7 +287,7 @@ extern "C" bool parse_xml_color(void *screen_widget, wchar_t *buffer, long buffe
 void c_start_menu_settings_camera::submenu_invoked(c_gui_list_widget *submenu_widget)
 {
     e_controller_index index = get_any_responding_controller();
-    if ((unsigned long)index > 3)
+    if ((unsigned long)index > _controller3)
         return;
     if (!controller_get(index)->in_use())
         return;
@@ -601,7 +601,7 @@ bool c_start_menu_settings_camera::handle_controller_input_message(const c_contr
     e_controller_index controller = message->get_controller();
     long event_type = message->get_event_type();
     long component = message->get_component();
-    if ((unsigned long)controller <= 3 && controller_get(controller)->in_use())
+    if ((unsigned long)controller <= _controller3 && controller_get(controller)->in_use())
     {
         c_player_profile_interface *profile = controller_get(controller)->get_player_profile_interface();
         if (list && data && event_type == _event_type_button_press && component == _controller_component_button_a)

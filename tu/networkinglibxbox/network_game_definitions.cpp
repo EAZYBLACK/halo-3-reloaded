@@ -47,6 +47,10 @@ struct utf8;
 #include "networking/online/online_nat_types.h"
 #include "networking/session/network_session_class.h"
 #include "networking/session/network_session_types.h"
+#include "interface/experience_grade_types.h"
+#include "interface/experience_rank_types.h"
+#include "networking/logic/life_cycle/life_cycle_manager.h"
+#include "networking/transport/transport_platform_types.h"
 // @address 0x45ef8 k_fake_host_name_digits
 // @rdata 0x82045ef8..0x82045f3c
 extern "C" {
@@ -279,8 +283,8 @@ bool player_configuration_host_decode(c_bitstream *packet, s_player_configuratio
     success = success && (player_from_host->assigned_team_index == -1 || (player_from_host->assigned_team_index >= 0 && player_from_host->assigned_team_index < k_maximum_teams));
     if (player_from_host->global_stats_valid)
     {
-        success = success && player_from_host->global_rank >= 0 && player_from_host->global_rank < 14;
-        success = success && player_from_host->global_grade >= 0 && player_from_host->global_grade < 4;
+        success = success && player_from_host->global_rank >= 0 && player_from_host->global_rank < k_experience_rank_count;
+        success = success && player_from_host->global_grade >= 0 && player_from_host->global_grade < k_experience_grade_count;
     }
     if (player_from_host->hopper_stats_valid)
     {
@@ -421,8 +425,8 @@ bool network_session_qos_status_header_verify(const s_network_squad_status_data:
 {
     bool valid = true;
     valid = valid && header != 0;
-    valid = valid && (short)header->network_platform >= 0 && (short)header->network_platform < 2;
-    valid = valid && header->executable_type >= 0 && header->executable_type < 6;
+    valid = valid && (short)header->network_platform >= 0 && (short)header->network_platform < k_transport_platform_count;
+    valid = valid && header->executable_type >= 0 && header->executable_type < k_network_executable_type_count;
     valid = valid && (header->executable_version == -1 || (header->executable_version > 0 && header->executable_version <= 65534));
     valid = valid && (header->compatible_version == -1 || (header->compatible_version > 0 && header->executable_version <= 65534));
     return valid;
@@ -456,8 +460,8 @@ extern "C" bool squad_status_verify(const s_network_squad_status_data *squad_sta
   
   is_valid = true;
   is_valid = (unsigned char)is_valid && squad_status_data != 0;
-  is_valid = (unsigned char)is_valid && (short)squad_status_data->header.network_platform >= 0 && (short)squad_status_data->header.network_platform < 2;
-  is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->header.executable_type >= 0 && squad_status_data->header.executable_type < 6;
+  is_valid = (unsigned char)is_valid && (short)squad_status_data->header.network_platform >= 0 && (short)squad_status_data->header.network_platform < k_transport_platform_count;
+  is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->header.executable_type >= 0 && squad_status_data->header.executable_type < k_network_executable_type_count;
   if (((unsigned char)is_valid) &&
       ((executable_version_value = squad_status_data->header.executable_version, executable_version_value == -1
       || ((executable_version_value >= 0 && (executable_version_value < 0xffff))))))
@@ -480,14 +484,14 @@ extern "C" bool squad_status_verify(const s_network_squad_status_data *squad_sta
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.session_class >= 0 && squad_status_data->game_details.session_class < k_network_session_class_count;
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.session_type >= 0 && squad_status_data->game_details.session_type < k_network_session_type_count;
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.session_privacy_mode >= 0 && squad_status_data->game_details.session_privacy_mode < k_network_game_privacy_count;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.life_cycle_state >= 0 && squad_status_data->game_details.life_cycle_state < 18;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.life_cycle_state >= 0 && squad_status_data->game_details.life_cycle_state < k_life_cycle_state_count;
     is_valid = (unsigned char)(unsigned char)is_valid && ((short)squad_status_data->game_details.open_public_slot_count) >= 0
         && ((short)squad_status_data->game_details.open_public_slot_count) < 17;
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.open_private_slot_count >= 0 && squad_status_data->game_details.open_private_slot_count < 17;
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.current_public_players >= 0 && squad_status_data->game_details.current_public_players < 17;
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.current_private_players >= 0 && squad_status_data->game_details.current_private_players < 17;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.network_game_type >= 0 && squad_status_data->game_details.network_game_type < 4;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.game_timer_type >= 0 && squad_status_data->game_details.game_timer_type < 3;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.network_game_type >= 0 && squad_status_data->game_details.network_game_type < k_network_game_type_count;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.game_timer_type >= 0 && squad_status_data->game_details.game_timer_type < k_game_engine_timer_count;
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.game_timer_seconds >= 0;
     is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.player_count >= 0 && squad_status_data->game_details.player_count < 17;
     is_valid = (unsigned char)(unsigned char)is_valid && (squad_status_data->game_details.valid_team_mask & 0xffffff00) == 0;
@@ -565,7 +569,7 @@ bool player_configuration_client_decode(
                 : true);
     success = success && wcslen(player_from_client->name) < 16;
     success = success && appearance_valid;
-    success = success && (player_from_client->user_selected_team_index == -1 || (player_from_client->user_selected_team_index >= 0 && player_from_client->user_selected_team_index < 16));
+    success = success && (player_from_client->user_selected_team_index == -1 || (player_from_client->user_selected_team_index >= 0 && player_from_client->user_selected_team_index < k_maximum_teams));
     success = success && player_from_client->campaign_difficulty_completed >= 0 && player_from_client->campaign_difficulty_completed < k_campaign_progress_complete_count;
     if (encoding_type == _player_configuration_encoding_type_full)
         success = success &&

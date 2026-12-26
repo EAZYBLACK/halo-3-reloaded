@@ -39,36 +39,36 @@ Actions only compete when they need the same part of the body: the whole body, a
 
 ## A player's melee
 
-1. Not possible while the weapon forbids it, is overcharged, or while the last melee is not over yet ([`unit_action_melee_player_submit`](../../tu/objectslibxbox/actions.cpp#L1888)).
+1. Not possible while the weapon forbids it, is overcharged, or while the last melee is not over yet ([`unit_action_melee_player_submit`](../../tu/objectslibxbox/actions.cpp#L1890)).
 2. With a target further away it is a rush that ends in a lunge. Otherwise it is a swing, which can still pull you to a target. If two players rush at each other, both use the shorter time.
 3. The reload stops, zoom ends and camouflage weakens.
-4. The blow lands at the marked moment, but never later than five steps after the start ([`unit_action_melee_player_update`](../../tu/objectslibxbox/actions.cpp#L1924)).
+4. The blow lands at the marked moment, but never later than five steps after the start ([`unit_action_melee_player_update`](../../tu/objectslibxbox/actions.cpp#L1926)).
 5. Who is hit and how hard is [on another page](impact-reviews.md).
 
 ## A grenade throw
 
-1. Not while equipment is being used, or while the weapon is busy in certain ways ([`throw_grenade_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L1412)).
-2. On the second step the grenade appears in the hand and the count goes down ([`grenade_throw_move_to_hand`](../../tu/objectslibxbox/weapon_actions.cpp#L829)).
-3. At the marked moment it leaves the hand. A player's grenade starts at a fixed place near the view, not in the hand ([`grenade_throw_release`](../../tu/objectslibxbox/weapon_actions.cpp#L879)).
-4. Only the part of your speed that points along the throw is added ([`unit_get_inherited_velocity`](../../tu/objectslibxbox/weapon_actions.cpp#L780)). Running sideways does not carry it sideways.
+1. Not while equipment is being used, or while the weapon is busy in certain ways ([`throw_grenade_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L1413)).
+2. On the second step the grenade appears in the hand and the count goes down ([`grenade_throw_move_to_hand`](../../tu/objectslibxbox/weapon_actions.cpp#L830)).
+3. At the marked moment it leaves the hand. A player's grenade starts at a fixed place near the view, not in the hand ([`grenade_throw_release`](../../tu/objectslibxbox/weapon_actions.cpp#L880)).
+4. Only the part of your speed that points along the throw is added ([`unit_get_inherited_velocity`](../../tu/objectslibxbox/weapon_actions.cpp#L781)). Running sideways does not carry it sideways.
 5. If the thrower is interrupted, the grenade leaves the hand at once. For a computer-controlled character the throw is weaker the earlier that happens; a player's throw keeps its speed.
 
 ## Boarding a vehicle
 
-The attacker sits in a special seat that usually belongs to another seat, often the driver's. At the marked moment of the animation whoever sits there is thrown out. The attacker then moves over if the seat allows it, and otherwise falls off ([`unit_action_vehicle_board_update`](../../tu/objectslibxbox/actions.cpp#L1417), [`biped_vehicle_board_end`](../../tu/objectslibxbox/biped_vehicle_motor_program.cpp#L127)). While someone sits there, the driver cannot get out ([`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2864)). The attack ends when a friend takes the driver's seat.
+The attacker sits in a special seat that usually belongs to another seat, often the driver's. At the marked moment of the animation whoever sits there is thrown out. The attacker then moves over if the seat allows it, and otherwise falls off ([`unit_action_vehicle_board_update`](../../tu/objectslibxbox/actions.cpp#L1419), [`biped_vehicle_board_end`](../../tu/objectslibxbox/biped_vehicle_motor_program.cpp#L128)). While someone sits there, the driver cannot get out ([`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2866)). The attack ends when a friend takes the driver's seat.
 
 ## Ways of moving
 
 | Program | What it does | Start at |
 | --- | --- | --- |
 | Walking and falling | [See its own page](biped-motion.md) | |
-| Leaping | An arc to a point, also on a wall | [`biped_leap_submit`](../../tu/objectslibxbox/biped_leap_motor_program.cpp#L381) |
+| Leaping | An arc to a point, also on a wall | [`biped_leap_submit`](../../tu/objectslibxbox/biped_leap_motor_program.cpp#L382) |
 | Climbing | Walks on walls and ceilings | [`biped_climb_move`](../../tu/objectslibxbox/biped_climb_motor_program.cpp#L228) |
-| Flying | Turns and moves in the air | [`biped_flying_update`](../../tu/objectslibxbox/biped_flying_motor_program.cpp#L214) |
-| Sitting | Plays the pose of the seat | [`biped_vehicle_update`](../../tu/objectslibxbox/biped_vehicle_motor_program.cpp#L160) |
-| Scripted | Any animation, also in cutscenes | [`unit_custom_animation_play_animation_submit`](../../tu/objectslibxbox/unit_custom_animation_motor_program.cpp#L78) |
+| Flying | Turns and moves in the air | [`biped_flying_update`](../../tu/objectslibxbox/biped_flying_motor_program.cpp#L215) |
+| Sitting | Plays the pose of the seat | [`biped_vehicle_update`](../../tu/objectslibxbox/biped_vehicle_motor_program.cpp#L161) |
+| Scripted | Any animation, also in cutscenes | [`unit_custom_animation_play_animation_submit`](../../tu/objectslibxbox/unit_custom_animation_motor_program.cpp#L79) |
 | Shifting | Slides to a point with physics off | [`unit_phase_update`](../../tu/objectslibxbox/unit_phase_motor_program.cpp#L78) |
-| Dead | See below | [`biped_dead_update`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L1527) |
+| Dead | See below | [`biped_dead_update`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L1528) |
 
 Small creatures have their own two, for crawling and flying.
 
@@ -80,23 +80,23 @@ Small creatures have their own two, for crawling and flying.
 | Headshot | Goes limp at once, with a random spin |
 | Melee, or hit by something heavy | Goes limp at once and takes the speed of the blow |
 
-A limp body freezes when it is at rest and wakes when something disturbs it. Only four bodies from ordinary deaths may be limp and moving at the same time, and a fifth place is open to headshots, melee kills and bodies hit by something heavy, such as a vehicle ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1810)). With all places taken, a body stays in its animation. That is why bodies in a large fight sometimes look stiff. The limit is written into the code.
+A limp body freezes when it is at rest and wakes when something disturbs it. Only four bodies from ordinary deaths may be limp and moving at the same time, and a fifth place is open to headshots, melee kills and bodies hit by something heavy, such as a vehicle ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1804)). With all places taken, a body stays in its animation. That is why bodies in a large fight sometimes look stiff. The limit is written into the code.
 
-An explosion throws a body like any other push ([`biped_accelerate`](../../tu/objectslibxbox/motor_tasks_common.cpp#L328)). A living body only takes half of it.
+An explosion throws a body like any other push ([`biped_accelerate`](../../tu/objectslibxbox/motor_tasks_common.cpp#L330)). A living body only takes half of it.
 
 ## Where to look
 
 | Question | Start at |
 | --- | --- |
 | Why did my button press do nothing? | [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L397) |
-| Why did the melee not come out? | [`unit_action_melee_player_submit`](../../tu/objectslibxbox/actions.cpp#L1888) |
-| Why did I lose the grenade when I was hit? | [`throw_grenade_interrupt`](../../tu/objectslibxbox/weapon_actions.cpp#L1019) |
-| Why can I not get out of the vehicle? | [`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2864) |
-| Why did the reload start again? | [`unit_action_weapon_reload_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L444) |
-| Why did the enemy stagger, or not? | [`unit_action_ping_submit`](../../tu/objectslibxbox/actions.cpp#L2700) |
-| Why is this body stiff? | [`biped_update_relaxation`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L993) |
+| Why did the melee not come out? | [`unit_action_melee_player_submit`](../../tu/objectslibxbox/actions.cpp#L1890) |
+| Why did I lose the grenade when I was hit? | [`throw_grenade_interrupt`](../../tu/objectslibxbox/weapon_actions.cpp#L1020) |
+| Why can I not get out of the vehicle? | [`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2866) |
+| Why did the reload start again? | [`unit_action_weapon_reload_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L445) |
+| Why did the enemy stagger, or not? | [`unit_action_ping_submit`](../../tu/objectslibxbox/actions.cpp#L2702) |
+| Why is this body stiff? | [`biped_update_relaxation`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L994) |
 | Why does the hand not hold the weapon? | [`unit_animation_allows_weapon_ik`](../../tu/objectslibxbox/unit_animation.cpp#L233) |
-| Why did the character say nothing? | [`unit_test_speech`](../../tu/objectslibxbox/unit_dialogue.cpp#L57) |
+| Why did the character say nothing? | [`unit_test_speech`](../../tu/objectslibxbox/unit_dialogue.cpp#L58) |
 
 ## Names that mislead
 
@@ -112,13 +112,13 @@ An explosion throws a body like any other push ([`biped_accelerate`](../../tu/ob
 
 ## Left in the source
 
-[`unit_test_speech`](../../tu/objectslibxbox/unit_dialogue.cpp#L57) contains long sums whose result is only used if one number has two different values at the same time. That can never happen, so they do nothing.
+[`unit_test_speech`](../../tu/objectslibxbox/unit_dialogue.cpp#L58) contains long sums whose result is only used if one number has two different values at the same time. That can never happen, so they do nothing.
 
 ## Oddities of the original game
 
 These look like mistakes, but the console game does exactly the same, so they belong to Halo 3 and not to this port. They were compared by reading the code, not in play.
 
-- The limit of five steps for a melee is not adjusted to the step rate. This changes nothing in normal play: the game takes 30 steps per second on PC as on the console ([`game_options_new`](../../tu/blamlibxbox/game.cpp#L975)), and extra frames are blended between steps. It would matter only if that rate were ever changed.
+- The limit of five steps for a melee is not adjusted to the step rate. This changes nothing in normal play: the game takes 30 steps per second on PC as on the console ([`game_options_new`](../../tu/blamlibxbox/game.cpp#L969)), and extra frames are blended between steps. It would matter only if that rate were ever changed.
 - The grenade appears after two steps, also without such an adjustment.
 - For one kind of death, a machine that only predicts picks a different cry from the host.
 

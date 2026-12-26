@@ -66,6 +66,7 @@ typedef char network_search_squads_offset[(sizeof(void *) != 4 || ((offsetof(s_s
 typedef char network_search_broadcast_offset[(sizeof(void *) != 4 || ((offsetof(s_search_globals, search) == 0x5b8))) ? 1 : -1];
 
 #include "networking/logic/life_cycle/life_cycle_matchmaking_quality.h"
+#include "networking/transport/transport_platform_types.h"
 
 bool network_search_initialize()
 {
@@ -86,7 +87,7 @@ static __forceinline bool slot_active(const s_available_session *slot)
 }
 static __forceinline bool slot_ready(const s_available_session *slot)
 {
-  return slot_active(slot) && slot->status_data.header.network_platform == 0;
+  return slot_active(slot) && slot->status_data.header.network_platform == _transport_platform_xenon;
 }
 
 static __forceinline bool network_search_physical_link_available()

@@ -1,6 +1,15 @@
 #ifndef RASTERIZER_RASTERIZER_RESOURCE_DEFINITIONS_H
 #define RASTERIZER_RASTERIZER_RESOURCE_DEFINITIONS_H
 
+enum e_lighting_vertex_types
+{
+    _lighting_vertex_none = 0,
+    _lighting_vertex_vert_color,
+    _lighting_vertex_lightmap_uv,
+    _lighting_vertex_per_vertex_lightprobe,
+    k_number_of_lighting_vertex_types
+};
+
 // Functions and data defined in tu/graphicslibxbox/rasterizer_resource_definitions.cpp that other units use.
 
 extern "C" unsigned long compress_real_vector3d_normalized_to_DHenN3(const float *vector);

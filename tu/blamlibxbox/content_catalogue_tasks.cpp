@@ -214,7 +214,7 @@ unsigned long c_content_enumeration_overlapped_task::start(void *platform_handle
         bool is_marketplace_content;
         is_marketplace_content = (unsigned long)m_content_origin == _content_origin_downloaded_content;
         int content_type;
-        if ((unsigned long)m_content_origin >= 1) {
+        if ((unsigned long)m_content_origin >= _content_origin_downloaded_content) {
             content_type = 2;
             if (!is_marketplace_content)
                 content_type = 1;
@@ -297,7 +297,7 @@ void c_content_enumeration_overlapped_task::success(unsigned long return_result)
 {
     bool finished = false;
     long stage = m_content_origin;
-    if ((unsigned long)stage >= 1)
+    if ((unsigned long)stage >= _content_origin_downloaded_content)
         m_dlc_content_data_count = return_result;
     else
         m_user_content_data_count = return_result;

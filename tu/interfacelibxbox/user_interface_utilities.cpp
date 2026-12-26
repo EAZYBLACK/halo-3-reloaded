@@ -156,7 +156,7 @@ void tint_widget_to_change_color(c_gui_widget *widget, long change_color_index, 
         long tint_type = -1;
         switch (widget->get_type()) {
         case _gui_text:
-            tint_type = change_color_is_team_color ? 1 : 0;
+            tint_type = change_color_is_team_color ? _tint_color_type_text_widget_team : _tint_color_type_text_widget_player;
             break;
         case _gui_bitmap:
             tint_type = (change_color_is_team_color ? 1 : 0) + 2;
@@ -516,7 +516,7 @@ extern "C" void user_interface_offer_opportunity_to_select_storage_device(e_cont
 extern "C" long user_interface_get_player_appearance_biped(const s_player_appearance *player_appearance)
 {
     long object_index = NONE;
-    if (tls_game_globals()->options.game_mode == 3)
+    if (tls_game_globals()->options.game_mode == _game_mode_ui_shell)
     {
         const s_user_interface_shared_globals *shared_globals = ((s_user_interface_shared_globals *)::user_interface_shared_tag_globals_try_and_get());
         if (shared_globals)
@@ -580,7 +580,7 @@ extern "C" long user_interface_get_player_appearance_biped(const s_player_appear
 
 void user_interface_update_main_menu_character_model(const s_player_appearance *player_appearance)
 {
-    if (tls_game_globals()->options.game_mode == 3)
+    if (tls_game_globals()->options.game_mode == _game_mode_ui_shell)
     {
         long object_index = user_interface_get_player_appearance_biped(player_appearance);
         if (object_index != NONE)
@@ -741,7 +741,7 @@ void user_interface_play_sound(enum e_user_interface_sound_effect sound_effect, 
     const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
     if (globals) {
         long sound_index = -1;
-        if (((int)sound_effect) < 20) {
+        if (((int)sound_effect) < k_number_of_global_ui_sound_effects) {
             if (override_sound_tag_index != -1) {
                 s_user_interface_sound_effects *effects = (s_user_interface_sound_effects *)tag_get(0x75697365, override_sound_tag_index);
                 sound_index = effects->effects[((int)sound_effect)].index;

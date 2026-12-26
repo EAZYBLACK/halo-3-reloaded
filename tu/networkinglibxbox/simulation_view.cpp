@@ -74,6 +74,10 @@
 #include "networking/online/online_url_name_globals.h"
 #include "tag_files/string_ids.h"
 #include "networking/session/network_session_parameter_payload_types.h"
+#include "networking/logic/storage/network_http_request_queue.h"
+#include "networking/online/online_lsp_service_type.h"
+#include "networking/online/online_service_record.h"
+#include "saved_games/game_state_compression_types.h"
 extern template char *c_static_string<1024>::append_print(const char *format, ...);
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" void __cdecl port_write_error(const char *text);
@@ -331,7 +335,7 @@ extern "C" void simulation_view_send_establishment_message(c_simulation_view *vi
     long type = view->m_view_establishment_mode;
     message.establishment_mode = type;
     message.establishment_identifier = view->m_view_establishment_identifier;
-    if (type == 2)
+    if (type == _simulation_view_establishment_mode_established)
     {
         long size = 0;
         const void *data = 0;
@@ -376,7 +380,7 @@ void c_simulation_view::update()
 void c_simulation_view::set_view_establishment(e_simulation_view_establishment_mode establishment_mode, long establishment_identifier)
 {
     bool valid_transition;
-    if (establishment_mode < 2)
+    if (establishment_mode < _simulation_view_establishment_mode_established)
         valid_transition = establishment_identifier == -1;
     else if (establishment_mode == _simulation_view_establishment_mode_established)
         valid_transition = establishment_identifier >= 0;
@@ -424,18 +428,18 @@ bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishm
         {
             if (this->is_client_view())
             {
-                if (m_view_establishment_mode < 2)
+                if (m_view_establishment_mode < _simulation_view_establishment_mode_established)
                 {
-                    if (m_remote_establishment_mode >= 2 || m_remote_establishment_identifier != -1)
+                    if (m_remote_establishment_mode >= _simulation_view_establishment_mode_established || m_remote_establishment_identifier != -1)
                         send_establishment = true;
                 }
                 else if (m_view_establishment_mode == _simulation_view_establishment_mode_established)
                 {
                     if (m_remote_establishment_mode != _simulation_view_establishment_mode_established || m_remote_establishment_identifier != m_view_establishment_identifier)
                     {
-                        if (old_remote_mode == 2 && old_remote_identifier == m_view_establishment_identifier)
+                        if (old_remote_mode == _simulation_view_establishment_mode_established && old_remote_identifier == m_view_establishment_identifier)
                             kill_view(_simulation_view_reason_mode_error);
-                        else if (m_remote_establishment_mode < 1)
+                        else if (m_remote_establishment_mode < _simulation_view_establishment_mode_connected)
                         {
                             if (!this->is_distributed() && m_synchronous_catchup_buffer_offset != -1)
                                 simulation_view_synchronous_catchup_terminate(this);
@@ -453,8 +457,8 @@ bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishm
                     if (m_remote_establishment_mode == _simulation_view_establishment_mode_none)
                         kill_view(_simulation_view_reason_remote_ended);
                     else if (!(m_remote_establishment_identifier == m_view_establishment_identifier &&
-                        m_remote_establishment_mode == _simulation_view_establishment_mode_joining && old_remote_mode == 5) &&
-                        !(m_remote_establishment_identifier == m_view_establishment_identifier && m_remote_establishment_mode > 2 &&
+                        m_remote_establishment_mode == _simulation_view_establishment_mode_joining && old_remote_mode == _simulation_view_establishment_mode_active) &&
+                        !(m_remote_establishment_identifier == m_view_establishment_identifier && m_remote_establishment_mode > _simulation_view_establishment_mode_established &&
                         m_remote_establishment_mode <= m_view_establishment_mode && m_remote_establishment_mode == old_remote_mode + 1))
                         kill_view(_simulation_view_reason_mode_error);
                 }
@@ -463,16 +467,16 @@ bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishm
             {
                 if (establishment_mode == _simulation_view_establishment_mode_established && m_view_establishment_identifier == -1)
                     set_view_establishment(establishment_mode, establishment_identifier);
-                else if (establishment_mode >= 2 && m_view_establishment_identifier == establishment_identifier)
+                else if (establishment_mode >= _simulation_view_establishment_mode_established && m_view_establishment_identifier == establishment_identifier)
                     set_view_establishment(establishment_mode, establishment_identifier);
 #if !defined(_XBOX) || defined(__clang__)
-                else if (m_view_establishment_mode >= 2 && establishment_mode == _simulation_view_establishment_mode_connected &&
+                else if (m_view_establishment_mode >= _simulation_view_establishment_mode_established && establishment_mode == _simulation_view_establishment_mode_connected &&
                     simulation_campaign_state_follow_host_reload(this))
                     ;
 #endif
-                else if (m_view_establishment_mode >= 2)
+                else if (m_view_establishment_mode >= _simulation_view_establishment_mode_established)
                     kill_view(_simulation_view_reason_remote_ended);
-                else if (old_remote_mode == 0 && establishment_mode > 0)
+                else if (old_remote_mode == _simulation_view_establishment_mode_none && establishment_mode > _simulation_view_establishment_mode_none)
                     send_establishment = true;
             }
         }
@@ -507,7 +511,7 @@ extern "C" bool simulation_view_establishment_verify_cache_file_signature(c_simu
             full = 1;
         else
             full = 0;
-        if ((unsigned char)full == 0 || globals->options.game_mode != 1)
+        if ((unsigned char)full == 0 || globals->options.game_mode != _game_mode_campaign)
             full = 1;
         else
             full = 0;
@@ -571,7 +575,7 @@ bool c_simulation_view::handle_synchronous_actions(
     bool result = false;
     c_simulation_world *world = m_world;
     long world_type = world->m_world_type;
-    bool unusable = world_type == 2 || world_type == 5 || world_type == 6;
+    bool unusable = world_type == _simulation_world_type_local_playback || world_type == _simulation_world_type_synchronous_playback_authority || world_type == _simulation_world_type_synchronous_playback_client;
     if (!unusable && action_number >= m_synchronous_received_action_number && client_update_number >= m_synchronous_acknowledged_update_number &&
         client_update_number < world->m_next_update_number)
     {
@@ -584,7 +588,7 @@ bool c_simulation_view::handle_synchronous_actions(
                 if (valid_user_mask & (1 << player_index))
                 {
                     c_simulation_player *player = simulation_world_find_player_by_machine(world, &m_remote_machine_identifier, player_index);
-                    if (player && player->m_player_type == 3)
+                    if (player && player->m_player_type == _simulation_player_type_remote_synchronous)
                     {
                         player->m_current_action = user_actions[player_index];
                         player->m_action_test_flags = action_test_flags;
@@ -643,8 +647,8 @@ void c_simulation_view::update_view_activation_state(void)
     if (this->m_world && this->m_channel &&
         this->m_view_establishment_identifier == this->m_remote_establishment_identifier)
     {
-        simulation_established = this->m_view_establishment_mode >= 2 && this->m_remote_establishment_mode >= 2;
-        simulation_active = this->m_view_establishment_mode >= 5 && this->m_remote_establishment_mode >= 5;
+        simulation_established = this->m_view_establishment_mode >= _simulation_view_establishment_mode_established && this->m_remote_establishment_mode >= _simulation_view_establishment_mode_established;
+        simulation_active = this->m_view_establishment_mode >= _simulation_view_establishment_mode_active && this->m_remote_establishment_mode >= _simulation_view_establishment_mode_active;
     }
     if (simulation_established != this->established())
     {
@@ -734,7 +738,7 @@ void c_simulation_view::kill_view(e_simulation_view_reason death_reason)
     {
 #if !defined(_XBOX) || defined(__clang__)
         const game_globals_storage *game = tls_game_globals();
-        if (game && game->options.game_mode == 1 &&
+        if (game && game->options.game_mode == _game_mode_campaign &&
             (m_world->m_world_type == _simulation_world_type_synchronous_game_authority ||
                 m_world->m_world_type == _simulation_world_type_synchronous_game_client ||
                 m_world->m_world_type == _simulation_world_type_distributed_authority ||
@@ -750,7 +754,7 @@ void c_simulation_view::kill_view(e_simulation_view_reason death_reason)
 #endif
         set_view_establishment(_simulation_view_establishment_mode_none, -1);
         m_view_death_reason = death_reason;
-        if (m_world->m_world_type == _simulation_world_type_synchronous_game_authority && tls_game_globals()->options.game_mode == 1)
+        if (m_world->m_world_type == _simulation_world_type_synchronous_game_authority && tls_game_globals()->options.game_mode == _game_mode_campaign)
         {
             ::network_squad_session_request_campaign_quit(_campaign_quit_reason_player_left, m_observer_channel_index);
         }
@@ -772,10 +776,10 @@ static __forceinline bool simulation_view_get_compressed_game_state(c_simulation
     unsigned long buffer_size;
     c_simulation_world *world = view->m_world;
     long world_type = world->m_world_type;
-    bool is_dedicated = world_type != 4 && world_type != 6 && world_type != 8;
+    bool is_dedicated = world_type != _simulation_world_type_synchronous_game_client && world_type != _simulation_world_type_synchronous_playback_client && world_type != _simulation_world_type_distributed_client;
     if (is_dedicated)
         world->m_gamestate_flushed = true;
-    return game_state_compressor_game_state_get_compressed(&game_state_globals.compressed, 1, 0,
+    return game_state_compressor_game_state_get_compressed(&game_state_globals.compressed, _game_state_proc_state_loading, _game_state_compression_level_fast,
         &buffer, &buffer_size);
 }
 
@@ -798,7 +802,7 @@ bool c_simulation_view::handle_synchronous_gamestate(const s_network_message_syn
                 m_synchronous_catchup_stage = _synchronous_catchup_preparing_for_gamestate;
                 c_simulation_world *world = m_world;
                 long world_type = world->m_world_type;
-                bool immediate = world_type == 2 || world_type == 5 || world_type == 6;
+                bool immediate = world_type == _simulation_world_type_local_playback || world_type == _simulation_world_type_synchronous_playback_authority || world_type == _simulation_world_type_synchronous_playback_client;
                 if (!immediate)
                     world->time_set_immediate_update(true);
                 success = true;
@@ -1052,7 +1056,7 @@ extern "C" unsigned char screenshots_file_share_previewer_screen_widget_load_ima
         c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)widget->get_child_widget(_gui_bitmap, _string_id_gui__screenshots_preview);
         const char *data = (const char *)chunk->data;
         if (bitmap && chunk->data_size <= (long)((const char *)chunk - data + chunk_length))
-            result = gui_custom_bitmap_widget_load_from_buffer(bitmap, true, data, chunk->data_size, 1);
+            result = gui_custom_bitmap_widget_load_from_buffer(bitmap, true, data, chunk->data_size, _custom_bitmap_desired_aspect_ratio_16x9);
     }
     return result;
 }
@@ -1075,7 +1079,7 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
             data = result;
             size = result_size;
         }
-        if (status == 2)
+        if (status == _http_download_status_succeeded)
         {
             if (data && size > 0)
             {
@@ -1111,7 +1115,7 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
                 return;
             }
         }
-        else if (status == 1)
+        else if (status == _http_download_status_pending)
             return;
 
     
@@ -1123,7 +1127,7 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
         const char *data = 0;
         long size = 0;
         long status = screen->m_request_downloader.get_data(&data, &size);
-        if (status == 2)
+        if (status == _http_download_status_succeeded)
         {
             if (data && size > 0)
             {
@@ -1134,8 +1138,8 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
                 if (parser.read_string("InitialUrl: ", (char *)(value), sizeof(value)))
                     name.set(value);
                 url.set(&c_url_string(name.get_string(), c_url_string::_cachable_type_no));
-                url.set_request_type(1);
-                url.set_service_type(2);
+                url.set_request_type(_network_http_request_queue_type_optional);
+                url.set_service_type(_online_lsp_service_type_mass_storage);
                 screen->m_image_downloader.set_url(&url);
                 // TU2: the content request carries a "title" header
                 c_static_string<1024> headers;
@@ -1145,7 +1149,7 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
                 return;
             }
         }
-        else if (status == 1)
+        else if (status == _http_download_status_pending)
             return;
 
     
@@ -1160,8 +1164,8 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
             "&startPosition=%d&fromAutoQueue=%d&preview=%d", online_url_get_title_string(), // TU2: title
             screen->m_owner_xuid,screen->m_share_xuid, screen->m_slot_index, screen->m_server_identifier, 0, 0, 1);
         url.set(&c_url_string(name.get_string(), c_url_string::_cachable_type_no));
-        url.set_request_type(1);
-        url.set_service_type(2);
+        url.set_request_type(_network_http_request_queue_type_optional);
+        url.set_service_type(_online_lsp_service_type_mass_storage);
         screen->m_request_downloader.set_url(&url);
         screen->m_state = c_screenshots_file_share_previewer_screen_widget::_preview_state_staging;
     
@@ -1312,7 +1316,7 @@ static __forceinline bool simulation_view_world_is_authority(const c_simulation_
 {
     bool result;
     long world_type = world->m_world_type;
-    if (world_type == 4 || world_type == 6 || world_type == 8)
+    if (world_type == _simulation_world_type_synchronous_game_client || world_type == _simulation_world_type_synchronous_playback_client || world_type == _simulation_world_type_distributed_client)
         result = false;
     else
         result = true;

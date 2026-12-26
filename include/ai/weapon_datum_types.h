@@ -5,6 +5,20 @@
 #include <stddef.h>
 #include "animations/animation_id.h"
 
+// values of weapon_magazine::state
+enum
+{
+    _magazine_idle = 0,
+    _magazine_reloading_single,
+    _magazine_reloading_continuous_starting,
+    _magazine_reloading_continuous_underway,
+    _magazine_reloading_continuous_ending,
+    _magazine_unchambered,
+    _magazine_chambering,
+    _magazine_busy,
+    NUMBER_OF_WEAPON_MAGAZINE_STATES
+};
+
 struct weapon_magazine
 {
     short state;
@@ -32,6 +46,17 @@ enum
     _weapon_barrel_damaged_bit,
     _weapon_barrel_did_empty_click_bit,
     _weapon_barrel_did_firing_effect_this_burst_bit
+};
+
+// values of weapon_barrel::state
+enum
+{
+    _barrel_state_idle = 0,
+    _barrel_state_firing,
+    _barrel_state_locked_recovering,
+    _barrel_state_locked_recovering_empty,
+    _barrel_state_recovering,
+    k_barrel_state_count
 };
 
 struct weapon_barrel {
@@ -72,6 +97,20 @@ enum
     _weapon_trigger_began_tracking_cycle
 };
 
+// values of weapon_trigger::state
+enum
+{
+    _trigger_state_idle = 0,
+    _trigger_state_charging,
+    _trigger_state_charged,
+    _trigger_state_tracking,
+    _trigger_state_spewing,
+    _trigger_state_locking,
+    _trigger_state_locked,
+    _trigger_state_safe_tracking,
+    k_trigger_state_count
+};
+
 struct weapon_trigger {
     char state;
     unsigned char utility_timer;
@@ -102,6 +141,23 @@ enum e_weapon_flags
     _weapon_ready_for_use_bit,
     _weapon_game_engine_first_bit,
     _weapon_game_engine_last_bit = 12
+};
+
+// values of weapon_datum::state
+enum e_weapon_state
+{
+    _weapon_state_idle = 0,
+    _weapon_state_primary_recoil,
+    _weapon_state_secondary_recoil,
+    _weapon_state_primary_chamber,
+    _weapon_state_secondary_chamber,
+    _weapon_state_primary_reload,
+    _weapon_state_secondary_reload,
+    _weapon_state_primary_charged,
+    _weapon_state_secondary_charged,
+    _weapon_state_ready,
+    _weapon_state_put_away,
+    NUMBER_OF_WEAPON_STATES
 };
 
 struct weapon_datum

@@ -61,6 +61,17 @@ enum e_network_storage_item_online_action_flags
     _network_storage_transmission_no_defaults_on_download_error_bit
 };
 
+// values of c_network_storage_item_interface::m_type
+enum e_network_storage_item_type
+{
+    _network_storage_item_invalid_type = 0,
+    _network_storage_item_read_only_buffer,
+    _network_storage_item_read_write_buffer,
+    _network_storage_item_package_file,
+    _network_storage_item_temp_buffer,
+    k_total_network_storage_item_types
+};
+
 class c_network_storage_item_interface {
 public:
     s_network_storage_item_definition *m_definition;
@@ -75,7 +86,7 @@ public:
     long m_queue_id;
     s_network_storage_file_header *m_buffer;
     long m_buffer_size;
-    __forceinline bool valid() const { return (short)m_type != 0; }
+    __forceinline bool valid() const { return (short)m_type != _network_storage_item_invalid_type; }
     __forceinline bool ready() const { return valid() && (m_state_flags & FLAG(_network_storage_item_state_ready_bit)) != 0; }
     __forceinline short get_current_action() const { return m_current_action; }
     bool use_default_data_proc();
@@ -83,7 +94,7 @@ public:
     long get_queue_id(void) const { return m_queue_id; }
     void abort_online_task(void)
     {
-        if (get_type() != 0 && get_queue_id() != -1)
+        if (get_type() != _network_storage_item_invalid_type && get_queue_id() != -1)
             network_storage_queue_dispose_member(get_queue_id(), _network_storage_queue_task_result_aborted);
     }
     void dispose_temp_buffer(long clear_value)

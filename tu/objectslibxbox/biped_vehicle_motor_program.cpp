@@ -1,6 +1,7 @@
 // objectslibxbox/biped_vehicle_motor_program.obj: from the records 0xee7e0 0x38a028 0x38a090 0x38a1c8 0x38a1f0 0x38a2c8 0x38a308 0x38a458 0x38a4d0
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "cseries/cseries.h"
 #include "game/game_globals_storage.h"
 #include "objects/object_datum.h"
@@ -89,7 +90,7 @@ bool biped_vehicle_activate(long biped_index)
 e_motor_result biped_vehicle_board_submit(long unit_index, const c_motor_request *motor_request)
 {
     e_motor_result result = _motor_failed;
-    if (motor_task_start_animation(unit_index, _motor_task_board, (e_action)motor_request->m_action, 184, 226, k_unit_animation_current_weapon_config, 0,
+    if (motor_task_start_animation(unit_index, _motor_task_board, (e_action)motor_request->m_action, _string_id_global__board, _string_id_global__current, k_unit_animation_current_weapon_config, 0,
             0.0f, motor_request->force()) != 0)
     {
         result = _motor_persistent;
@@ -111,7 +112,7 @@ e_motor_result biped_vehicle_ejection_submit(long unit_index, const c_motor_requ
     if (request->m_ejection.immediate) {
         biped_vehicle_ejection_finished(unit_index, 0);
         result = _motor_immediate;
-    } else if (motor_task_set_mode_and_state(unit_index, _motor_task_ejection, (e_action)request->m_action, 226, 185, 0.0f, _motor_resource_mask_all,
+    } else if (motor_task_set_mode_and_state(unit_index, _motor_task_ejection, (e_action)request->m_action, _string_id_global__current, _string_id_global__ejection, 0.0f, _motor_resource_mask_all,
         FLAG(_allow_default_state), k_animation_playback_once_flags, request->force())) {
         if (request->m_ejection.kill) {
             action->flags |= FLAG(_unit_action_vehicle_ejection_kill_bit);
@@ -140,9 +141,9 @@ void biped_vehicle_board_end(long unit_index)
             {
                 unit_evict_parent_seat_occupant(unit_index, false, true);
                 motor_animation_exit_seat_immediate(unit_index, 1, 0, false, 0, 0);
-                if (motor_task_enter_seat_internal(unit_index, parent_object_index, seat->boarding_seat, true, 16, 0, false))
+                if (motor_task_enter_seat_internal(unit_index, parent_object_index, seat->boarding_seat, true, _action_vehicle_board, 0, false))
                 {
-                    motor_animation_unit_entry_finished(unit_index, 16);
+                    motor_animation_unit_entry_finished(unit_index, _action_vehicle_board);
                     return;
                 }
             }
@@ -168,8 +169,8 @@ bool biped_vehicle_update(long object_index, s_animation_control_data *animation
     if (object->object.havok_component_index != -1)
     {
         s_object_header *parent_header = &headers[datum_index_to_absolute_index(parent_object_index)];
-        control.mode_desired = 226;
-        control.state_desired = 12;
+        control.mode_desired = _string_id_global__current;
+        control.state_desired = _string_id_global__idle;
         if (((1 << parent_header->object_type) & _object_mask_unit) != 0)
         {
             unit_datum *parent = (unit_datum *)headers[datum_index_to_absolute_index(parent_object_index)].datum;

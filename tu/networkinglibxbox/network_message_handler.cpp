@@ -107,7 +107,7 @@ struct s_network_message_delegate_leadership;
 struct s_network_message_player_remove;
 struct s_network_message_player_properties;
 bool c_network_channel::established() const {
-    return get_state() >= 4;
+    return get_state() >= _network_channel_state_established;
 }
 bool c_network_session::handle_peer_reestablish(c_network_channel *channel, const s_network_message_peer_reestablish *message) {
     bool handled = false;
@@ -236,7 +236,7 @@ void c_network_message_handler::handle_join_abort(const transport_address *incom
 {
     c_network_session *session = m_session_manager->get_session(&message->session_id);
     if (session != 0) {
-        bool session_established = (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+        bool session_established = (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
         if (session_established && session->is_host()) {
             e_network_join_refuse_reason reason;
             if (session->join_abort(incoming_address, message->join_nonce)) {
@@ -260,7 +260,7 @@ void c_network_message_handler::handle_join_refuse(const transport_address *inco
     if (session != 0) {
         long state = session->m_local_state;
         bool waiting_for_host = false;
-        if (state == 2) {
+        if (state == _network_session_state_peer_joining) {
             waiting_for_host = transport_address_equivalent(incoming_address, &session->m_local_state_data.peer_joining.join_usable_address, false);
         }
         if (waiting_for_host) {
@@ -268,10 +268,10 @@ void c_network_message_handler::handle_join_refuse(const transport_address *inco
             return;
         }
         bool join_abort_in_progress = false;
-        if (state == 3) {
+        if (state == _network_session_state_peer_join_abort) {
             join_abort_in_progress = transport_address_equivalent(incoming_address, &session->m_local_state_data.peer_join_abort.join_usable_address, false);
         }
-        if (join_abort_in_progress && state == 3) {
+        if (join_abort_in_progress && state == _network_session_state_peer_join_abort) {
             join_abort_in_progress = transport_address_equivalent(incoming_address, &session->m_local_state_data.peer_join_abort.join_usable_address, false);
             if (join_abort_in_progress) {
                 session->disconnect();
@@ -295,7 +295,7 @@ void c_network_message_handler::handle_parameters_request(
     c_network_session *session = m_session_manager->get_session((const s_transport_secure_identifier *)network_message_parameters_request);
     if (session != 0) {
         if ((unsigned char)session->is_host() != 0) {
-            bool state_in_range = (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+            bool state_in_range = (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
             if (state_in_range && (unsigned char)session->is_host() != 0) {
                 long observer_channel = session->m_observer->observer_channel_find_by_network_channel(session->observer_owner(), incoming_channel);
                 long peer_index = session->m_session_membership.get_peer_from_observer_channel(observer_channel);
@@ -600,7 +600,7 @@ void c_network_message_handler::handle_channel_message(
         c_network_session *session = m_session_manager->get_session((const s_transport_secure_identifier *)&g_network_message_decode_buffer);
         if (!session)
             return;
-        bool session_active = (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+        bool session_active = (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
         if (!session_active)
             return;
         if (!session->is_host())
@@ -793,7 +793,7 @@ void c_network_message_handler::handle_channel_message(
             return;
         if (session->is_host())
             return;
-        bool session_active = (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+        bool session_active = (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
         if (!session_active)
         {
             if (session->m_local_state != _network_session_state_peer_joining)

@@ -160,7 +160,7 @@ static __forceinline c_motor_task *unit_get_motor_task(long object_index, e_moto
 bool action_update(long mover_index)
 {
     bool result = false;
-    for (short resource = 0; resource < 4; resource++)
+    for (short resource = 0; resource < k_motor_resource_count; resource++)
     {
         c_motor_task *task = unit_get_motor_task(mover_index, (e_motor_resource)resource);
         if (task && task->valid() && task->action != _action_none)

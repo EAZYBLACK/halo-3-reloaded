@@ -25,6 +25,25 @@ enum e_network_game_privacy
     k_network_game_privacy_count
 };
 
+// values of s_network_squad_status_data_game_details::network_game_type
+enum e_network_game_type
+{
+    _network_game_type_none = 0,
+    _network_game_type_custom_game,
+    _network_game_type_matchmaking,
+    _network_game_type_film,
+    k_network_game_type_count
+};
+
+// values of s_network_squad_status_data_game_details::game_timer_type
+enum
+{
+    _game_engine_timer_none = 0,
+    _game_engine_timer_elapsed,
+    _game_engine_timer_remaining,
+    k_game_engine_timer_count
+};
+
 struct s_network_squad_status_data_game_details {
   long session_class;
   long session_type;
@@ -75,6 +94,18 @@ enum e_network_session_qos_status_data_type
     _network_session_qos_status_data_lobby_or_game,
     _network_session_qos_status_data_matchmaking,
     k_network_session_qos_status_data_type_count
+};
+
+// values of s_network_squad_status_data::s_header::executable_type, s_blf_chunk_saved_film_header::executable_type
+enum
+{
+    _network_executable_type_tags = 0,
+    _network_executable_type_debug,
+    _network_executable_type_test,
+    _network_executable_type_play,
+    _network_executable_type_profile,
+    _network_executable_type_release,
+    k_network_executable_type_count
 };
 
 struct s_network_squad_status_data {

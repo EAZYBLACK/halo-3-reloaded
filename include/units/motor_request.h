@@ -8,6 +8,42 @@
 
 enum e_action_hoist;
 
+// values of c_motor_request::resurrection_type
+enum
+{
+    _resurrect_type_none = 0,
+    _resurrect_type_front,
+    _resurrect_type_back,
+    _resurrect_type_infect_front,
+    _resurrect_type_infect_back,
+    k_resurrect_type_count
+};
+
+// values of c_motor_request::corner_type, firing_position::cornering_type, c_biped_bunker_state::m_bunker_type
+enum
+{
+    _action_corner_none = 0,
+    _action_corner_left,
+    _action_corner_right,
+    _action_bunker,
+    k_action_corner_type_count
+};
+
+// values of c_motor_request::ping_type, s_damage_aftermath_result_data::ping_type, action_request::ping_type
+enum
+{
+    _unit_ping_none = 0,
+    _unit_ping_soft,
+    _unit_ping_hard,
+    _unit_ping_death_soft,
+    _unit_ping_death = 3,
+    _unit_ping_death_feigned,
+    _unit_ping_death_airborne,
+    _unit_ping_death_flying,
+    _unit_ping_death_hard,
+    k_unit_ping_count
+};
+
 // A task for the body: what to do, the action that asked for it, and the details that task needs.
 class c_motor_request
 {

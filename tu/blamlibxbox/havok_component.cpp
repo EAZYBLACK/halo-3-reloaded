@@ -1022,7 +1022,7 @@ bool entity_belongs_in_phantom(long havok_component_index, long body_havok_compo
         c_havok_component *body_component = havok_component_get(body_havok_component_index);
         s_object_header *header = object_header_get(body_component->get_object_index());
         long size = body_component->get_maximum_rigid_body_size();
-        if ((size == 0 || (size >= phantom_type->minimum_physics_size && size <= phantom_type->maximum_physics_size)) &&
+        if ((size == _rigid_body_size_default || (size >= phantom_type->minimum_physics_size && size <= phantom_type->maximum_physics_size)) &&
             !(phantom_type->flags & (1 << (header->object_type + 5))))
             result = true;
     }
@@ -1079,7 +1079,7 @@ static __forceinline bool biped_should_override_deactivation(long biped_index)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped);
     bool should_override = false;
-    if (biped->biped.physics.m_mode == 1)
+    if (biped->biped.physics.m_mode == c_character_physics_component::_mode_ground)
         should_override = motor_system_in_airborne_state(biped_index);
     return should_override;
 }
@@ -1100,11 +1100,11 @@ bool c_object_rigid_body_deactivator::should_override_deactivaion()
 {
     bool should_override = false;
     switch (object_header_get(m_object_index)->object_type) {
-    case 0:
+    case _object_type_biped:
         if (motor_system_relaxation_state(m_object_index) != 1)
             should_override = biped_should_override_deactivation(m_object_index);
         break;
-    case 1:
+    case _object_type_vehicle:
         should_override = vehicle_should_override_deactivation(m_object_index);
         break;
     default:
@@ -1469,7 +1469,7 @@ void c_havok_component::build_projectile_component()
         phys_shape *shape = new phys_sphere_shape(radius);
         phys_transform_from_matrix4x3(&transform, &matrix);
         m_simple_shape_phantom = new phys_simple_shape_volume(shape, transform,
-            c_havok_group_filter::calcFilterInfo(22, get_object_index() + 1, 0, 0));
+            c_havok_group_filter::calcFilterInfo(_havok_group_projectiles, get_object_index() + 1, 0, 0));
         havok_entity_set_havok_component_index(m_simple_shape_phantom, projectile->havok_component_index);
         havok_entity_set_havok_component_rigid_body_index(m_simple_shape_phantom, -1);
         shape->object_remove_ref();
@@ -2136,7 +2136,7 @@ void c_havok_component::clear_rigid_bodies()
         body->~c_rigid_body();
     }
     m_flags = 0;
-    m_maximum_rigid_body_size = 0;
+    m_maximum_rigid_body_size = _rigid_body_size_default;
     m_object_postion_controlling_rigid_body_index = -1;
     m_object_postion_controlling_node_index = -1;
     m_rigid_bodies.clear_and_deallocate();
@@ -2697,7 +2697,7 @@ void c_havok_component::build_scenery_component()
                 phys_vec4 center_of_mass;
                 center_of_mass.set(0.0f, 0.0f, 0.0f, 0.0f);
                 rigid_bodies[rigid_body_count++] = havok_component_build_rigid_body(
-                    this, shape, 1.0f, true, &center_of_mass, 1.0f, 1.0f, &inertia_tensor, 1.0f, 7, &transform, 1, true, false, 0.0f, 0.0f);
+                    this, shape, 1.0f, true, &center_of_mass, 1.0f, 1.0f, &inertia_tensor, 1.0f, phys_motion::MOTION_FIXED, &transform, _havok_group_environment, true, false, 0.0f, 0.0f);
                 shape->object_remove_ref();
             }
             if (rigid_body_count > 0) {
@@ -2749,7 +2749,7 @@ void c_havok_component::build_vehicle_component()
             calculate_object_transform(&matrix);
             phys_transform_from_matrix4x3(&transform, &matrix);
             m_simple_shape_phantom = new phys_simple_shape_volume(phantom_shape, transform,
-                c_havok_group_filter::calcFilterInfo(15, get_object_index() + 1, 0, 0));
+                c_havok_group_filter::calcFilterInfo(_havok_group_vehicles, get_object_index() + 1, 0, 0));
             havok_entity_set_havok_component_index(m_simple_shape_phantom, vehicle->object.havok_component_index);
             havok_entity_set_havok_component_rigid_body_index(m_simple_shape_phantom, -1);
         }
@@ -2759,7 +2759,7 @@ void c_havok_component::build_vehicle_component()
                 phys_aabb aabb;
                 aabb.m_min_limit.set(bounds.x0, bounds.y0, bounds.z0, k_real_zero_storage);
                 aabb.m_max_limit.set(bounds.x1, bounds.y1, bounds.z1, k_real_zero_storage);
-                m_aabb_phantom = new phys_box_volume(aabb, c_havok_group_filter::calcFilterInfo(15, get_object_index() + 1, 0, 0));
+                m_aabb_phantom = new phys_box_volume(aabb, c_havok_group_filter::calcFilterInfo(_havok_group_vehicles, get_object_index() + 1, 0, 0));
                 havok_entity_set_havok_component_index(m_aabb_phantom, vehicle->object.havok_component_index);
                 havok_entity_set_havok_component_rigid_body_index(m_aabb_phantom, -1);
             }
@@ -2771,7 +2771,7 @@ void c_havok_component::build_vehicle_component()
 static __forceinline bool biped_is_running_invisible_crouched_uber_melee(const biped_datum *biped)
 {
     bool result = false;
-    if (biped->biped.physics.m_mode == 6 &&
+    if (biped->biped.physics.m_mode == c_character_physics_component::_mode_melee &&
         biped->biped.physics.m_melee.is_running_invisible_crouched_uber_melee())
         result = true;
     return result;
@@ -2793,7 +2793,7 @@ void c_havok_component::build_biped_component()
         invisible_crouched_uber_melee = true;
     else
         invisible_crouched_uber_melee = false;
-    bool dead = biped->biped.physics.m_mode == 3;
+    bool dead = biped->biped.physics.m_mode == c_character_physics_component::_mode_dead;
     if (dead && model->physics_model_index != -1 && (motor_system_relaxation_state(get_object_index()) == 1 || (bool)((definition->flags >> _biped_always_ragdoll_when_dead_bit) & 1))) {
         m_maximum_rigid_body_size = (signed char)build_physics_model_component(false, false);
         if (get_rigid_body_count() == 0) {
@@ -2824,7 +2824,7 @@ void c_havok_component::build_character_component(const s_character_physics_defi
         return;
     }
     const s_object_header *object_header = &((s_object_header *)object_header_data->data)[(unsigned short)get_object_index()];
-    long motion_type = (object_header->flags & FLAG(_object_header_active_bit)) ? 5 : 7;
+    long motion_type = (object_header->flags & FLAG(_object_header_active_bit)) ? phys_motion::BODY_MOTION_STABLE_BOX_INERTIA : phys_motion::MOTION_FIXED;
     char name = -1;
     real_matrix4x3 matrix = k_real_math_identity_matrix_storage;
     phys_transform transform;
@@ -2943,16 +2943,16 @@ bool c_havok_component::build_physics_model_rigid_body_for_node(const s_physics_
         const s_physics_model_rigid_body *first_rigid_body = tag_block_get_element<s_physics_model_rigid_body>(
             &instance->physics_model->rigid_bodies, first_rigid_body_index);
         bool infinite_inertia_tensor = false;
-        long motion_type = constrained_to_world ? 7 : rigid_body_motion_types[first_rigid_body_index];
+        long motion_type = constrained_to_world ? phys_motion::MOTION_FIXED : rigid_body_motion_types[first_rigid_body_index];
         long havok_group = calculate_physics_model_rigid_body_havok_component_group(
             instance, (e_rigid_body_size)*rigid_body_size, (phys_motion::motion_kind)motion_type, first_rigid_body_index);
         phys_transform transform;
-        if (motion_type >= 1 && motion_type <= 5)
+        if (motion_type >= phys_motion::BODY_MOTION_DYNAMIC && motion_type <= phys_motion::BODY_MOTION_STABLE_BOX_INERTIA)
             infinite_inertia_tensor = TEST_BIT(first_rigid_body->flags, _rigid_body_flag_has_infinite_inertia_tensor_bit);
         phys_transform_from_matrix4x3(&transform, instance->get_node_matrix(first_rigid_body->node_index));
         phys_rigid_body *rigid_body = havok_component_build_rigid_body(this, shape,
             havok_component_penetration_depth_scale(instance->physics_model->maximum_penetration_depth_scale),
-            motion_type == 7 || motion_type == 6, &center_of_mass, 1.0f, 0.0f, &inertia_tensor, mass, motion_type, &transform, havok_group,
+            motion_type == phys_motion::MOTION_FIXED || motion_type == phys_motion::MOTION_KEYFRAMED, &center_of_mass, 1.0f, 0.0f, &inertia_tensor, mass, motion_type, &transform, havok_group,
             TEST_BIT(first_rigid_body->flags, _rigid_body_flag_disable_collisions_with_self_bit) || TEST_BIT(1 << object_get_type((unsigned short)get_object_index()), 1), TEST_BIT(first_rigid_body->flags, _rigid_body_flag_disable_non_environment_collisions_bit),
             first_rigid_body->linear_damping, first_rigid_body->angular_damping);
         ((phys_ref_object *)shape)->object_remove_ref();
@@ -3055,7 +3055,7 @@ void havok_component_construct(long havok_component_index)
     if ((type_mask & _object_mask_crate) != 0) {
         crate_datum *crate = (crate_datum *)object_get_and_verify_type(component->get_object_index(), _object_mask_crate);
         component->m_maximum_rigid_body_size = (signed char)component->build_physics_model_component(false, false);
-        crate_set_flag(crate, _crate_non_collidable_bit, component->get_maximum_rigid_body_size() <= 1);
+        crate_set_flag(crate, _crate_non_collidable_bit, component->get_maximum_rigid_body_size() <= _rigid_body_size_tiny);
     } else if ((type_mask & _object_mask_scenery) != 0) {
         component->build_scenery_component();
     } else if ((type_mask & _object_mask_biped) != 0) {
@@ -3064,7 +3064,7 @@ void havok_component_construct(long havok_component_index)
         creature_datum *creature = (creature_datum *)object_get_and_verify_type(component->get_object_index(), _object_mask_creature);
         _creature_definition *definition = (_creature_definition *)tag_get('crea', creature->object.definition_index);
         component->build_character_component(&definition->physics, &creature->creature.physics, _havok_group_creatures, _havok_group_creatures, false,
-            creature->creature.physics.m_mode == 3, false);
+            creature->creature.physics.m_mode == c_character_physics_component::_mode_dead, false);
     } else if ((type_mask & _object_mask_machine) != 0) {
         component->m_flags |= FLAG(c_havok_component::_is_keyframed_bit);
         component->m_maximum_rigid_body_size = (signed char)component->build_physics_model_component(false, true);
@@ -3935,7 +3935,7 @@ extern "C" void calculate_quality_type_and_maximum_penetration_depth(
     s_object_header *header = object_header_get(object_index);
     const object_datum *object = (const object_datum *)header->datum;
     long object_type = header->object_type;
-    if (motion_type == 7 || motion_type == 6) {
+    if (motion_type == phys_motion::MOTION_FIXED || motion_type == phys_motion::MOTION_KEYFRAMED) {
         *quality_type = PHYS_COLLIDER_QUALITY_INVALID;
         *maximum_penetration_depth = minimum_dimension_of_largest_shape * 0.4f;
     } else {
@@ -3943,7 +3943,7 @@ extern "C" void calculate_quality_type_and_maximum_penetration_depth(
         *quality_type = PHYS_COLLIDER_QUALITY_CRITICAL;
         float maximum_depth = minimum_dimension_of_largest_shape * 0.4f;
         *maximum_penetration_depth = maximum_depth;
-        if (game->options.game_mode == 1) {
+        if (game->options.game_mode == _game_mode_campaign) {
             if (!(maximum_depth > 0.1f))
                 maximum_depth = 0.1f;
             *maximum_penetration_depth = maximum_depth;
@@ -3962,7 +3962,7 @@ extern "C" void calculate_quality_type_and_maximum_penetration_depth(
             const vehicle_definition *definition = (const vehicle_definition *)tag_get('vehi', definition_index);
             if ((unsigned char)((definition->flags >> _vehicle_in_huge_vehicle_physics_group_bit) & 1))
                 *maximum_penetration_depth = 0.025f;
-        } else if (collision_layer == 17 || collision_layer == 18) {
+        } else if (collision_layer == _havok_group_expensive_plant || collision_layer == _havok_group_small_expensive_plant) {
             *quality_type = PHYS_COLLIDER_QUALITY_DEBRIS;
         }
     }
@@ -4022,7 +4022,7 @@ extern "C" phys_rigid_body *havok_component_build_rigid_body(c_havok_component *
     rotation.set(transform->m_rotation);
     s_object_header *header = object_header_get(component->get_object_index());
     const object_datum *object = (const object_datum *)header->datum;
-    if (collision_layer == 12)
+    if (collision_layer == _havok_group_dead_bipeds)
         system_group = 0x802;
     havok_component_normalize_body_rotation(&rotation);
     float minimum_dimension;
@@ -4031,20 +4031,20 @@ extern "C" phys_rigid_body *havok_component_build_rigid_body(c_havok_component *
     long phantom_count;
     calculate_havok_shape_bounding_sphere_radius(shape, &minimum_dimension, &largest_dimension, &convex_count, &phantom_count);
     unsigned long flags = object->physics_flags;
-    if (havok_component_body_test_flag(flags, _object_physics_force_dynamic) && motion_type == 7) {
+    if (havok_component_body_test_flag(flags, _object_physics_force_dynamic) && motion_type == phys_motion::MOTION_FIXED) {
         can_use_mopps = false;
-        motion_type = 4;
+        motion_type = phys_motion::BODY_MOTION_BOX_INERTIA;
         collision_layer = ((1 << header->object_type) & (1 << _object_type_scenery)) ? _havok_group_dynamic_scenery : _havok_group_crates;
     }
-    if (havok_component_body_test_flag(flags, _object_dynamic_simulation_disabled_bit) || (convex_count == 0 && motion_type != 6))
-        motion_type = 7;
+    if (havok_component_body_test_flag(flags, _object_dynamic_simulation_disabled_bit) || (convex_count == 0 && motion_type != phys_motion::MOTION_KEYFRAMED))
+        motion_type = phys_motion::MOTION_FIXED;
     long default_quality_type;
     float maximum_penetration_depth;
     calculate_quality_type_and_maximum_penetration_depth(
         component->get_object_index(), &default_quality_type, &maximum_penetration_depth, motion_type, collision_layer, largest_dimension);
     float allowed_penetration = maximum_penetration_depth * maximum_penetration_depth_scale;
     long quality_type;
-    if (havok_component_body_test_flag(flags, _object_build_with_inexpensive_physics_bit) && motion_type != 7 && motion_type != 6)
+    if (havok_component_body_test_flag(flags, _object_build_with_inexpensive_physics_bit) && motion_type != phys_motion::MOTION_FIXED && motion_type != phys_motion::MOTION_KEYFRAMED)
         quality_type = PHYS_COLLIDER_QUALITY_DEBRIS;
     else
         quality_type = default_quality_type;
@@ -4097,7 +4097,7 @@ phys_rigid_body *c_havok_component::construct_proxy_rigid_body(long rigid_body_i
     float mass = body->get_mass();
     phys_rigid_body *proxy = havok_component_build_rigid_body(this, shape, 1.0f, false,
         &body->get_center_of_mass_local(), 0.0f, 0.0f,
-        &inertia, mass, motion_type, &body->get_transform(), 19, true, false,
+        &inertia, mass, motion_type, &body->get_transform(), _havok_group_proxy, true, false,
         linear_damping, angular_damping);
     havok_entity_set_havok_component_index((phys_world_object *)proxy, -1);
     havok_entity_set_structure_bsp_index((phys_world_object *)proxy, -1);
@@ -4373,7 +4373,7 @@ void c_havok_component::create_constraint(const s_physics_model_instance *physic
             &transform_a, &transform_b, &rigid_body_a, &rigid_body_b, constraint_bodies);
         switch (physics_model_node_constraint_edge_constraint->constraint_type)
         {
-        case 0:
+        case _physics_model_constraint_type_hinge:
         {
             phys_hinge_data *hinge = new (havok_component_chain_allocate(sizeof(phys_hinge_data))) phys_hinge_data;
             hinge->set_in_body_space(transform_a.m_translation, transform_b.m_translation, transform_a.m_rotation.get_column(2),
@@ -4381,7 +4381,7 @@ void c_havok_component::create_constraint(const s_physics_model_instance *physic
             constraint_data = hinge;
             break;
         }
-        case 1:
+        case _physics_model_constraint_type_limited_hinge:
         {
             phys_motor *motor = 0;
             float motor_target_angle;
@@ -4418,7 +4418,7 @@ void c_havok_component::create_constraint(const s_physics_model_instance *physic
             constraint_data = limited_hinge;
             break;
         }
-        case 2:
+        case _physics_model_constraint_type_ragdoll:
         {
             const s_physics_model_ragdoll_constraint *ragdoll_definition = tag_block_get_element<s_physics_model_ragdoll_constraint>(
                 &physics_model_instance->physics_model->ragdoll_constraints, physics_model_node_constraint_edge_constraint->constraint_type_index);
@@ -4471,7 +4471,7 @@ void c_havok_component::create_constraint(const s_physics_model_instance *physic
             constraint_data = ragdoll;
             break;
         }
-        case 3:
+        case _physics_model_constraint_type_stiff_spring:
         {
             const s_physics_model_stiff_spring_constraint *stiff_spring_definition = tag_block_get_element<s_physics_model_stiff_spring_constraint>(
                 &physics_model_instance->physics_model->stiff_spring_constraints, physics_model_node_constraint_edge_constraint->constraint_type_index);
@@ -4482,7 +4482,7 @@ void c_havok_component::create_constraint(const s_physics_model_instance *physic
             constraint_data = stiff_spring;
             break;
         }
-        case 4:
+        case _physics_model_constraint_type_ball_and_socket:
         {
             phys_ball_socket_data *ball_and_socket = new (havok_component_chain_allocate(sizeof(phys_ball_socket_data)))
                 phys_ball_socket_data;
@@ -4490,7 +4490,7 @@ void c_havok_component::create_constraint(const s_physics_model_instance *physic
             constraint_data = ball_and_socket;
             break;
         }
-        case 5:
+        case _physics_model_constraint_type_prismatic:
         {
             const s_physics_model_prismatic_constraint *prismatic_definition = tag_block_get_element<s_physics_model_prismatic_constraint>(
                 &physics_model_instance->physics_model->prismatic_constraints, physics_model_node_constraint_edge_constraint->constraint_type_index);
@@ -4673,11 +4673,11 @@ static __forceinline bool havok_component_group_flag(unsigned long flags, long b
 }
 static __forceinline int havok_component_size_group(long size, bool special)
 {
-    if (size <= 1)
-        return special ? 18 : 4;
-    if (size >= 5)
-        return special ? 17 : 5;
-    return special ? 17 : 3;
+    if (size <= _rigid_body_size_tiny)
+        return special ? _havok_group_small_expensive_plant : _havok_group_small_crates;
+    if (size >= _rigid_body_size_huge)
+        return special ? _havok_group_expensive_plant : _havok_group_super_collidable_crates;
+    return special ? _havok_group_expensive_plant : _havok_group_crates;
 }
 // @address 0x268f88 ?calculate_physics_model_rigid_body_havok_component_group@c_havok_component@@AAA?AW4e_havok_group@@PBUs_physics_model_instance@@W4e_rigid_body_size@@W4motion_kind@phys_motion@@J@Z
 e_havok_group c_havok_component::calculate_physics_model_rigid_body_havok_component_group(
@@ -4690,13 +4690,13 @@ e_havok_group c_havok_component::calculate_physics_model_rigid_body_havok_compon
     {
         switch (header->object_type)
         {
-        case 1:
+        case _object_type_vehicle:
         {
             const vehicle_definition *definition =
                 (const vehicle_definition *)tag_get('vehi', object->definition_index);
             return (e_havok_group)(havok_component_group_flag(definition->flags, _vehicle_in_huge_vehicle_physics_group_bit) ? _havok_group_huge_vehicles : _havok_group_vehicles);
         }
-        case 6:
+        case _object_type_scenery:
             return (e_havok_group)(havok_component_group_flag(object->physics_flags, _object_physics_force_dynamic) ? _havok_group_dynamic_scenery : _havok_group_environment);
         case _object_type_crate:
             if ((instance->physics_model->flags & FLAG(_physics_model_is_expensive_plant_bit)) != 0)

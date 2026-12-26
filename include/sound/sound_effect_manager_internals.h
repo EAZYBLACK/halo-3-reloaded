@@ -27,7 +27,13 @@ enum e_sound_effect_source_type
 
 enum e_sound_identifier_type
 {
-    _sound_identifier_output_effect = 2
+    _sound_identifier_object = 0,
+    _sound_identifier_game_sound,
+    _sound_identifier_output_effect,
+    _sound_identifier_definition,
+    _sound_identifier_background_sound,
+    _sound_identifier_music,
+    k_number_of_sound_identifier_types
 };
 
 static __forceinline unsigned short generate_sound_identifier_salt(e_sound_identifier_type identifier_type)

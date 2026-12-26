@@ -415,13 +415,13 @@ long c_gui_screen_pregame_lobby::get_start_status_text(bool is_leader)
       (unsigned long *)(0)));
   countdown_culprit = network_squad_session_get_countdown_delayed_culprit();
   switch(start_status) {
-  case 0:
+  case _session_game_start_status_none:
     text_id = _string_id_game_start__status_none;
     break;
-  case 1:
+  case _session_game_start_status_not_pregame:
     text_id = _string_id_game_start__status_not_pregame;
     break;
-  case 2:
+  case _session_game_start_status_not_leader:
     if (!(is_leader == '\0')) {
       text_id = _string_id_game_start__status_changing_settings_member;
     }
@@ -429,16 +429,16 @@ long c_gui_screen_pregame_lobby::get_start_status_text(bool is_leader)
       text_id = _string_id_game_start__status_ready_member;
     }
     break;
-  case 3:
+  case _session_game_start_status_join_in_progress:
     text_id = _string_id_game_start__status_join_in_progress;
     break;
-  case 4:
+  case _session_game_start_status_loading:
     text_id = _string_id_game_start__status_loading;
     break;
-  case 5:
+  case _session_game_start_status_ready:
     text_id = _string_id_game_start__status_ready_leader;
     break;
-  case 6:
+  case _session_game_start_status_countdown:
     if (!(countdown_culprit == -1)) {
       text_id = _string_id_game_start__status_countdown_delayed;
     }
@@ -451,7 +451,7 @@ long c_gui_screen_pregame_lobby::get_start_status_text(bool is_leader)
       }
     }
     break;
-  case 7:
+  case _session_game_start_status_error:
     switch(start_error[0]) {
     case _session_game_start_error_none:
       text_id = _string_id_game_start__error_none;
@@ -747,7 +747,7 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
                             e_controller_index controller_index = user_interface_networking_get_saved_game_controller();
                             const long max_coop_players = saved_game_files_get_max_coop_players();
                             const long total_players = ::user_interface_squad_get_player_count();
-                            if ((unsigned long)controller_index <= 3 &&
+                            if ((unsigned long)controller_index <= _controller3 &&
                                 total_players >= 1 &&
                                 total_players <= max_coop_players &&
                                 ::user_interface_squad_get_local_player_count() == total_players)
@@ -1078,7 +1078,7 @@ bool parse_xml_lobby_countdown_remaining(void *context, wchar_t *buffer, long bu
 extern "C" void gui_screen_pregame_lobby_commit_team_change(long player_index, c_gui_roster_list_widget *roster_list_widget, long lying_end_time)
 {
     long controller_index = user_interface_session_get_controller_index(player_index);
-    if ((unsigned long)controller_index <= 3) {
+    if ((unsigned long)controller_index <= _controller3) {
         long team_index = roster_list_widget->m_temporary_team[player_index].desired_team;
         unsigned long milliseconds = g_user_interface_globals.m_current_milliseconds.peek();
         if (roster_list_widget->m_temporary_team[player_index].lying_end_time >= milliseconds)
@@ -1294,7 +1294,7 @@ void c_gui_screen_pregame_lobby::update(unsigned long current_milliseconds)
         } else {
             group_id = _string_id_gui__pregame_lobby_offline;
         }
-        gui_screen_widget_load_display_group_by_name(this, 1, group_id);
+        gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_button_key, group_id);
         if (in_countdown && countdown_timer != -1 && countdown_timer != 0 && countdown_timer != m_last_countdown_value) {
             long max_time = get_constants_datasource_integer(_string_id_gui__fade);
             if (countdown_timer <= get_constants_datasource_integer(_string_id_global__warn) + 1) {

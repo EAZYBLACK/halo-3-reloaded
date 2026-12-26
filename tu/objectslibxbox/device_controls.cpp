@@ -38,19 +38,19 @@ void control_toggle(long control_index)
         device_group_datum *group = &((device_group_datum *)g_device_groups_data->data)[(unsigned short)group_index];
         float value;
         switch (definition->type) {
-        case 0:
+        case _control_toggle_switch:
             if (group->desired_value > 0.5f)
                 value = 0.0f;
             else
                 value = 1.0f;
             break;
-        case 1:
+        case _control_on_button:
             value = 1.0f;
             break;
-        case 2:
+        case _control_off_button:
             value = 0.0f;
             break;
-        case 3:
+        case _control_call_button:
             value = definition->call_value;
             break;
         default:

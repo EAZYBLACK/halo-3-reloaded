@@ -129,6 +129,7 @@ static const float k_simulation_object_minimum_shield_vitality = 0.0f;
 
 #include "simulation/game_interface/simulation_game_object_entity_definition.h"
 #include "game/game_engine_scoring_globals.h"
+#include "game/game_simulation_types.h"
 
 namespace
 {
@@ -264,7 +265,7 @@ bool c_simulation_object_entity_definition::build_updated_state_data(const s_sim
     if (object_index != -1)
     {
         unsigned long mask = *update_mask;
-        if (object_get(object_index)->identifier.m_type == 1)
+        if (object_get(object_index)->identifier.m_type == _object_type_vehicle)
             mask &= 0x1ffff;
         *update_mask = this->handle_object_update(object_index, mask, update_state_data_size, update_state_data);
         result = true;
@@ -305,7 +306,7 @@ bool c_simulation_object_entity_definition::create_game_entity(long gamestate_in
             if (creation_data_local != 0)
                 this->apply_object_update(object_index, creation_data_local, initial_state_data_size, initial_state_data);
             is_simulation_mode = 0;
-            if (tls_game_globals()->options.game_simulation == 4)
+            if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
                 is_simulation_mode = 1;
             if (is_simulation_mode)
             {
@@ -627,7 +628,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             s_object_datum *parent = object_get(parent_object_index);
             if (parent->gamestate_index == -1)
             {
-                if (parent->parent_object_index != -1 && object_header_get(parent->parent_object_index)->object_type == 0)
+                if (parent->parent_object_index != -1 && object_header_get(parent->parent_object_index)->object_type == _object_type_biped)
                 {
                     parent_node_index = parent->parent_node_index;
                     parent_object_index = parent->parent_object_index;
@@ -699,7 +700,7 @@ static __forceinline void get_model_region_information(long object_index, long *
     s_object_datum *object = object_get(object_index);
     *region_count = object->region_information_size;
     char *base = (char *)object + object->region_information_offset;
-    bool region_damaged = flags_test(object->flags, 11);
+    bool region_damaged = flags_test(object->flags, _object_render_model_has_instances_bit);
     if (region_damaged)
         *region_count -= 16;
     *region_count /= 10;
@@ -782,7 +783,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
                 translational_velocity = &object_state_data->translational_velocity;
             if (TEST_BIT(update_mask, _simulation_object_update_angular_velocity_bit))
                 angular_velocity = &object_state_data->angular_velocity;
-            e_simulation_game_position_update_context context = simulation_query_local_predictive_control(object_index, 0)
+            e_simulation_game_position_update_context context = simulation_query_local_predictive_control(object_index, _simulation_query_control_motion)
                 ? _position_update_context_correction
                 : _position_update_context_authoritative;
             e_simulation_game_position_update_result result = simulation_evaluate_position_update(
@@ -928,8 +929,8 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
                         k_multiplayer_object_data_flags_count> multiplayer_flags(object_state_data->multiplayer_object_data_flags);
                     if (simulation_game_objects_multiplayer_flags_valid(multiplayer_flags))
                     {
-                        if (!flags_test(multiplayer_flags.get(), 11) &&
-                            flags_test(multiplayer->flags, 11))
+                        if (!flags_test(multiplayer_flags.get(), _object_tracked_in_sandbox) &&
+                            flags_test(multiplayer->flags, _object_tracked_in_sandbox))
                             force_object_physics_to_dynamic(object_index, 0);
                         multiplayer->flags = multiplayer_flags;
                     }

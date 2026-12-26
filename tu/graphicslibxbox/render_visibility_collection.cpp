@@ -321,7 +321,7 @@ extern "C" bool visibility_render_objects_get_model_info(long object_index, floa
         long absolute_object_index = datum_index_to_absolute_index(object_index);
         short instance_index = -1;
         object_header_datum *header = object_header_get(object_index);
-        if (header->object_type == 6)
+        if (header->object_type == _object_type_scenery)
             instance_index = (short)((_scenery_datum *)header->datum)->lightmap_object_index;
         info->lightmap_object_index = instance_index;
         real_matrix4x3 *node_matrices;

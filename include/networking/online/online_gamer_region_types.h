@@ -46,7 +46,7 @@ enum e_gamer_region
     _gamer_region_ecuador,
     _gamer_region_estonia,
     _gamer_region_egypt,
-    _gamer_region_españa,
+    _gamer_region_espana,
     _gamer_region_finland,
     _gamer_region_faroe_islands,
     _gamer_region_france,

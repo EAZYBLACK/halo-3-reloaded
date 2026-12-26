@@ -4,6 +4,38 @@
 #include <stddef.h>
 #include "cseries/cseries_wrapped.h"
 
+// values of s_variant_multiplayer_object_properties_definition::shared_storage
+enum e_teleporter_channel
+{
+    _channel_alpha = 0,
+    _channel_bravo,
+    _channel_charlie,
+    _channel_delta,
+    _channel_echo,
+    _channel_foxtrot,
+    _channel_golf,
+    _channel_hotel,
+    _channel_india,
+    _channel_juliet,
+    _channel_kilo,
+    _channel_lima,
+    _channel_mike,
+    _channel_november,
+    _channel_oscar,
+    _channel_papa,
+    _channel_quebec,
+    _channel_romeo,
+    _channel_sierra,
+    _channel_tango,
+    _channel_uniform,
+    _channel_victor,
+    _channel_whiskey,
+    _channel_xray,
+    _channel_yankee,
+    _channel_zulu,
+    k_teleporter_channel_count
+};
+
 enum e_multiplayer_object_type
 {
     _ordinary_object = 0,
@@ -56,9 +88,19 @@ enum e_variant_placement_flags {
     _map_variant_asymmetric_placement = 3,
     k_number_of_map_variant_placement_flags = 6
 };
-enum e_variant_team_designator {
-    _map_variant_team_designator_invalid = 9,
-    k_map_variant_team_designator_count = 10
+enum e_variant_team_designator
+{
+    _map_variant_team_designator_defender = 0,
+    _map_variant_team_designator_attacker,
+    _map_variant_team_designator_third_party,
+    _map_variant_team_designator_fourth_party,
+    _map_variant_team_designator_fifth_party,
+    _map_variant_team_designator_sixth_party,
+    _map_variant_team_designator_seventh_party,
+    _map_variant_team_designator_eigth_party,
+    _map_variant_team_designator_neutral,
+    _map_variant_team_designator_invalid,
+    k_map_variant_team_designator_count
 };
 
 enum e_multiplayer_object_boundary_shape {
@@ -81,7 +123,7 @@ struct s_variant_multiplayer_object_properties_definition {
         boundary_positive_height = 0.0f;
         boundary_box_length = 0.0f;
         boundary_width_or_radius = 0.0f;
-        shared_storage = 0;
+        shared_storage = _channel_alpha;
         team_affiliation = _map_variant_team_designator_invalid;
         cached_object_type = _ordinary_object;
     }

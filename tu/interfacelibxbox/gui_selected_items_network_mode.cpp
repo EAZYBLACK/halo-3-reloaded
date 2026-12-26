@@ -106,9 +106,9 @@ bool c_gui_network_mode_subitem_selectable_item_datasource::initialize(long name
 {
     m_name = name;
     unsigned int category = (unsigned int)network_mode_category;
-    if (category >= 1)
+    if (category >= _network_mode_system_link)
     {
-        if (category == 1)
+        if (category == _network_mode_system_link)
         {
             add_subitem(_string_id_gui__network_mode_system_link_advertise, _string_id_gui__network_mode_system_link_advertise_description,
                 _network_mode_system_link, _network_mode_choice_system_link_advertise);

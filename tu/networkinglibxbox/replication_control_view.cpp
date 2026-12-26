@@ -132,9 +132,9 @@ e_network_read_result c_replication_control_view::read_from_packet(
                 current_request->entity_index = control_index;
                 current_request->request_type = -1;
                 current_request->block_count = 2;
-                current_request->blocks[0].block_type = 9;
+                current_request->blocks[0].block_type = _network_memory_block_replication_control_motion;
                 current_request->blocks[0].block_data = motion;
-                current_request->blocks[1].block_type = 10;
+                current_request->blocks[1].block_type = _network_memory_block_replication_control_prediction;
                 current_request->blocks[1].block_data = prediction;
                 current_request->blocks[0].block_size = motion ? sizeof(s_player_motion) : 0;
                 current_request->blocks[1].block_size = prediction ? sizeof(s_player_prediction) : 0;

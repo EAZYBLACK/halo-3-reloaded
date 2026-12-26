@@ -83,7 +83,7 @@ character_movement_properties *character_definition_movement_properties_get(long
 character_charge_properties *character_definition_charge_multi_properties_get(long actor_index)
 {
   character_charge_properties *result = 0;
-  short variant = 0;
+  short variant = _style_attitude_normal;
   long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
   style_definition *representation = (style_definition *)actor_get_task_style(actor_index);
   if (representation) {
@@ -170,7 +170,7 @@ character_idle_properties *character_definition_idle_multi_properties_get(long a
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
   long definition_index = actor->character_index;
   character_idle_properties *result = 0;
-  short variant = 0;
+  short variant = _style_attitude_normal;
   style_definition *style = (style_definition *)actor_get_task_style(actor_index);
   if (style)
     variant = style->attitude;
@@ -220,7 +220,7 @@ character_grenade_properties *character_grenade_properties_get(long character_de
 character_engage_properties *character_definition_engage_multi_properties_get(long actor_index)
 {
   character_engage_properties *result = 0;
-  short variant = 0;
+  short variant = _style_attitude_normal;
   long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
   style_definition *representation = (style_definition *)actor_get_task_style(actor_index);
   if (representation) {
@@ -287,7 +287,7 @@ character_evasion_properties *character_definition_evasion_multi_properties_get(
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
   long definition_index = actor->character_index;
   character_evasion_properties *result = 0;
-  short variant = 0;
+  short variant = _style_attitude_normal;
   style_definition *style = (style_definition *)actor_get_task_style(actor_index);
   if (style)
     variant = style->attitude;
@@ -308,7 +308,7 @@ character_evasion_properties *character_definition_evasion_multi_properties_get(
 character_cover_properties *character_definition_cover_multi_properties_get(long actor_index)
 {
   character_cover_properties *result = 0;
-  short variant = 0;
+  short variant = _style_attitude_normal;
   long tag_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
   style_definition *variant_def = (style_definition *)actor_get_task_style(actor_index);
   if (variant_def)
@@ -330,7 +330,7 @@ character_cover_properties *character_definition_cover_multi_properties_get(long
 character_retreat_properties *character_definition_retreat_multi_properties_get(long actor_index)
 {
   character_retreat_properties *result = 0;
-  short variant = 0;
+  short variant = _style_attitude_normal;
   long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
   style_definition *representation = (style_definition *)actor_get_task_style(actor_index);
   if (representation) {
@@ -354,7 +354,7 @@ character_retreat_properties *character_definition_retreat_multi_properties_get(
 character_presearch_properties *character_definition_presearch_multi_properties_get(long actor_index)
 {
   character_presearch_properties *result = 0;
-  short variant = 0;
+  short variant = _style_attitude_normal;
   long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
   style_definition *representation = (style_definition *)actor_get_task_style(actor_index);
   if (representation) {
@@ -407,7 +407,7 @@ extern "C" void actor_emotion_update(unsigned short actor_index)
   s_game_globals *globals = global_game_globals;
   if (globals != 0 && globals->ai_globals.s_tag_block::count > 0) {
     s_ai_globals_definition *ai = (s_ai_globals_definition *)globals->ai_globals.address;
-    if (level >= 13) {
+    if (level >= _prop_class_damaging_enemy) {
       float first = 0.25f;
       float second = 0.25f;
       character_vitality_properties *vitality = character_definition_vitality_properties_get(actor->character_index);
@@ -425,13 +425,13 @@ extern "C" void actor_emotion_update(unsigned short actor_index)
         actor->instantaneous_danger = ai->danger_shield_extended_damage;
       else
         actor->instantaneous_danger = ai->danger_shield_damage;
-    } else if (level >= 12) {
+    } else if (level >= _prop_class_very_close_enemy) {
       actor->instantaneous_danger = ai->danger_extremely_close;
-    } else if (level >= 11) {
+    } else if (level >= _prop_class_attacking_enemy) {
       actor->instantaneous_danger = ai->danger_shooting_at;
-    } else if (level >= 10) {
+    } else if (level >= _prop_class_dangerous_enemy) {
       actor->instantaneous_danger = ai->danger_shooting_near;
-    } else if (level >= 9) {
+    } else if (level >= _prop_class_potentially_dangerous_enemy) {
       actor->instantaneous_danger = ai->danger_broadly_facing;
     } else {
       actor->instantaneous_danger = 0.0f;
@@ -446,12 +446,12 @@ extern "C" void actor_emotion_update(unsigned short actor_index)
     decay = (float)exp((double)(-0.6931472f / (float)ticks));
   }
   actor->perceived_danger = actor->perceived_danger + (actor->instantaneous_danger - actor->perceived_danger) * (1.0f - decay);
-  if (actor->combat_status >= 2)
-    actor->state_mode = 4;
-  else if (actor->combat_status >= 1)
-    actor->state_mode = 3;
+  if (actor->combat_status >= _actor_combat_status_alert)
+    actor->state_mode = _actor_mode_combat;
+  else if (actor->combat_status >= _actor_combat_status_idle)
+    actor->state_mode = _actor_mode_alert;
   else
-    actor->state_mode = 1;
+    actor->state_mode = _actor_mode_asleep;
 }
 
 character_vitality_properties *character_definition_vitality_properties_get(long character_definition_index)
@@ -486,7 +486,7 @@ character_morph_properties *character_definition_morph_properties_get(long chara
 character_swarm_properties *character_definition_swarm_multi_properties_get(long actor_index)
 {
   character_swarm_properties *result = 0;
-  short variant = 0;
+  short variant = _style_attitude_normal;
   long definition_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->character_index;
   style_definition *representation = (style_definition *)actor_get_task_style(actor_index);
   if (representation) {
@@ -556,7 +556,7 @@ character_charge_difficulty_limits *actor_charge_difficulty_limits_get(long acto
   character_charge_properties *charge = character_definition_charge_multi_properties_get(actor_index);
   character_charge_difficulty_limits *result = 0;
   if (charge && charge->entry_count > 0) {
-    short difficulty = tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_difficulty : 1;
+    short difficulty = tls_game_globals()->options.game_mode == _game_mode_campaign ? tls_game_globals()->options.campaign_difficulty : _campaign_difficulty_level_normal;
     if (difficulty < charge->entry_count)
       return &charge->entries[difficulty];
     result = charge->entries;

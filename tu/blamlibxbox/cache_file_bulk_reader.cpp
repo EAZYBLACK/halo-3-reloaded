@@ -115,9 +115,9 @@ void c_asynchronous_io_arena::pump_io_completions(bool block_on_completion_port)
             c_asynchronous_io_marker *io_marker = marker;
             outstanding_io_requests -= 1;
             if (ok && io_marker->unaligned_requested_size <= bytes_transferred) {
-                cache_file_bulk_reader_set_io_status(io_marker, 1);
+                cache_file_bulk_reader_set_io_status(io_marker, _asynchronous_io_success);
             } else {
-                cache_file_bulk_reader_set_io_status(io_marker, 0);
+                cache_file_bulk_reader_set_io_status(io_marker, _asynchronous_io_failure);
             }
         }
     } while (ok && !block_on_completion_port && outstanding_io_requests > 0);
@@ -155,7 +155,7 @@ bool c_asynchronous_io_arena::submit_async_read(
 #if !defined(_XBOX) || defined(__clang__)
     if (!port_cache_io_available(in_out_asynchronous_marker)) return false;
     if ((unsigned long)file_index >= 32 || !valid_files.test(file_index)) {
-        cache_file_bulk_reader_set_io_status(in_out_asynchronous_marker, 0);
+        cache_file_bulk_reader_set_io_status(in_out_asynchronous_marker, _asynchronous_io_failure);
         return false;
     }
 #endif
@@ -185,9 +185,9 @@ bool c_asynchronous_io_arena::submit_async_read(
             if (last_read.state < 1)
                 last_read.state = 1;
         }
-        cache_file_bulk_reader_set_io_status(in_out_asynchronous_marker, 2);
+        cache_file_bulk_reader_set_io_status(in_out_asynchronous_marker, _asynchronous_io_in_progress);
     } else {
-        cache_file_bulk_reader_set_io_status(in_out_asynchronous_marker, 0);
+        cache_file_bulk_reader_set_io_status(in_out_asynchronous_marker, _asynchronous_io_failure);
     }
     return success;
 }
@@ -251,7 +251,7 @@ unsigned char c_cache_file_tag_resource_runtime_manager::resource_stream_async(
                 {
                     success = tag_resource_cache_new_copy_resource_data(&m_threaded_tag_resource_cache, resource_handle, alternate != 0, result, used_size, stream_destination);
                     if (success)
-                        cache_file_bulk_reader_set_io_status(io_marker, 1);
+                        cache_file_bulk_reader_set_io_status(io_marker, _asynchronous_io_success);
                 }
             }
             if (!success)

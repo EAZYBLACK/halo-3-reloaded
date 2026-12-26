@@ -2,6 +2,7 @@
 #define ITEMS_WEAPON_FIRE_TYPES_H
 
 #include "math/real_math_types.h"
+#include "items/weapon_barrel_prediction_types.h"
 
 struct s_predicted_weapon_fire_data
 {

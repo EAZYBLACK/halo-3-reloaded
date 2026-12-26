@@ -96,7 +96,7 @@ void c_gui_location_manager::change_location(long new_location_name)
         can_change_location = true;
     if (can_change_location)
     {
-        long transition_type = 1;
+        long transition_type = _screen_transition_type_normal;
         c_gui_screen_widget *location_screen = get_location_screen();
         m_location_change_throttle_count = 0;
         if (location_screen)
@@ -104,12 +104,12 @@ void c_gui_location_manager::change_location(long new_location_name)
             if (new_location_name == _string_id_gui__matchmaking_searching)
             {
                 if (location_screen->get_name() == _string_id_gui__pregame_lobby_matchmaking)
-                    transition_type = 5;
+                    transition_type = _screen_transition_type_custom0;
             }
             else if (new_location_name == _string_id_gui__pregame_lobby_matchmaking)
             {
                 if (location_screen->get_name() == _string_id_gui__matchmaking_searching)
-                    transition_type = 5;
+                    transition_type = _screen_transition_type_custom0;
             }
             location_screen->transition_out_with_transition_type(_transition_out_normal, (e_screen_transition_type)transition_type);
         }
@@ -192,13 +192,13 @@ void c_gui_location_manager::update()
         return;
     long current_location = get_current_ui_location();
     c_gui_screen_widget *location_screen = get_location_screen();
-    if (m_location_mode == _location_mode_unset || network_location != 0)
+    if (m_location_mode == _location_mode_unset || network_location != _gui_location_main_menu)
         m_location_mode = (!user_interface_squad_exists()) + 1;
     c_network_session *session[4];
     bool in_session = network_life_cycle_in_session(session);
     do
     {
-        if (game_in_progress() && tls_game_globals()->options.game_mode == 3 && network_location == 4)
+        if (game_in_progress() && tls_game_globals()->options.game_mode == _game_mode_ui_shell && network_location == _gui_location_in_game)
         {
             bool map_load_pending = false;
             if (g_network_life_cycle_globals.initialized)
@@ -220,7 +220,7 @@ void c_gui_location_manager::update()
         if (current_location != network_location)
         {
             bool skip_change = false;
-            if (network_location == 0 && current_location == 4 && m_location_mode == _location_mode_editor_or_game_start)
+            if (network_location == _gui_location_main_menu && current_location == _gui_location_in_game && m_location_mode == _location_mode_editor_or_game_start)
             {
                 skip_change = true;
             }
@@ -229,18 +229,18 @@ void c_gui_location_manager::update()
                 s_life_cycle_matchmaking_progress progress;
                 network_life_cycle_get_matchmaking_progress(&progress);
                 g_user_interface_matchmaking_progress = progress;
-                skip_change = progress.type == 0;
+                skip_change = progress.type == _life_cycle_matchmaking_progress_none;
             }
             if (!skip_change)
             {
-                if (tls_game_globals()->options.game_mode != 3 && (current_location == 4 || network_location == 1))
+                if (tls_game_globals()->options.game_mode != _game_mode_ui_shell && (current_location == _gui_location_in_game || network_location == _gui_location_pregame_lobby))
                 {
                     main_menu_launch();
                     m_show_postgame_stats = true;
                 }
                 else
                 {
-                    if ((unsigned long)network_location >= 2)
+                    if ((unsigned long)network_location >= _gui_location_matchmaking_searching)
                     {
                         g_online_file_manager.stop();
                     }
@@ -254,17 +254,17 @@ void c_gui_location_manager::update()
                     long screen_name = -1;
                     switch (network_location)
                     {
-                    case 0: screen_name = _string_id_gui__main_menu; break;
-                    case 1:
+                    case _gui_location_main_menu: screen_name = _string_id_gui__main_menu; break;
+                    case _gui_location_pregame_lobby:
                         {
                             long lobby_game_mode = (long)network_life_cycle_squad_session_get_ui_game_mode();
                             screen_name = get_pregame_lobby_name((e_gui_game_mode)lobby_game_mode);
                         }
                         break;
-                    case 2: screen_name = _string_id_gui__matchmaking_searching; break;
-                    case 3: screen_name = _string_id_gui__matchmaking_match_found; break;
-                    case 4: break;
-                    case 5: screen_name = _string_id_gui__postgame_lobby; break;
+                    case _gui_location_matchmaking_searching: screen_name = _string_id_gui__matchmaking_searching; break;
+                    case _gui_location_matchmaking_match_found: screen_name = _string_id_gui__matchmaking_match_found; break;
+                    case _gui_location_in_game: break;
+                    case _gui_location_postgame_lobby: screen_name = _string_id_gui__postgame_lobby; break;
                     // match: 0x9bfb0: __assume(0) omits the cmplwi/bgt default guard so network_location indexes the jump table unchecked.
                     default: __assume(0);
                     }
@@ -272,7 +272,7 @@ void c_gui_location_manager::update()
                 }
             }
         }
-        else if (current_location == 1)
+        else if (current_location == _gui_location_pregame_lobby)
         {
             long game_mode = (long)network_life_cycle_squad_session_get_ui_game_mode();
             if (game_mode != -1 &&

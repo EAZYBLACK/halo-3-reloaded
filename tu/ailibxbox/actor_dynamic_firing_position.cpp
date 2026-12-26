@@ -1,3 +1,4 @@
+#include "tag_files/string_ids.h"
 #include "memory/tls_globals.h"
 #include "multithreading/thread_tls.h"
 // ailibxbox/actor_dynamic_firing_position.obj: from the records 0xb4a98 0x5581f8 0x559778 0x5598b8 0x559cc8 0x559e90 0x559f28 0x559fa0 0x55a020 0x55a1b8 0x55a230 0x55a350 0x55a490 0x55a690 0x55abc0 0x55ac60
@@ -50,6 +51,7 @@
 #include "objects/object_ai_properties.h"
 #include "objects/object_header_access.h"
 #include "math/real_math.h"
+#include "units/motor_request.h"
 
 
 typedef char dynamic_firing_set_size[(sizeof(dynamic_firing_set_datum) == 0x584) ? 1 : -1];
@@ -431,7 +433,7 @@ bool support_object_accessible(long actor_index, long support_object_index, bool
 short object_get_dynamic_cover_points(long support_object_index, object_marker *markers, short *marker_types,
     short max_points)
 {
-    short marker_count = internal_object_get_markers_by_string_id(support_object_index, 723, markers, 32, false);
+    short marker_count = internal_object_get_markers_by_string_id(support_object_index, _string_id_global__hint_corner_left, markers, 32, false);
     if (marker_types)
     {
         for (short marker_index = 0; marker_index < marker_count; marker_index++)
@@ -439,7 +441,7 @@ short object_get_dynamic_cover_points(long support_object_index, object_marker *
     }
     if (marker_count < 32)
     {
-        short added_count = internal_object_get_markers_by_string_id(support_object_index, 724, &markers[marker_count],
+        short added_count = internal_object_get_markers_by_string_id(support_object_index, _string_id_global__hint_corner_right, &markers[marker_count],
             (short)(32 - marker_count), false);
         if (marker_types)
         {
@@ -450,7 +452,7 @@ short object_get_dynamic_cover_points(long support_object_index, object_marker *
     }
     if (marker_count < 32)
     {
-        short added_count = internal_object_get_markers_by_string_id(support_object_index, 725, &markers[marker_count],
+        short added_count = internal_object_get_markers_by_string_id(support_object_index, _string_id_global__hint_bunker, &markers[marker_count],
             (short)(32 - marker_count), false);
         if (marker_types)
         {
@@ -518,13 +520,13 @@ extern "C" bool dynamic_firing_position_find_test_point(long actor_index, long f
         test_point.k = 0.0f;
         if (normalize3d(&test_point) > 0.0f) {
             switch (type) {
-            case 1:
+            case _action_corner_left:
                 firing_line_v2(&marker->matrix.position, &test_point, 0.25f, &test_point);
                 break;
-            case 2:
+            case _action_corner_right:
                 firing_line_v2(&marker->matrix.position, &test_point, -0.25f, &test_point);
                 break;
-            case 3:
+            case _action_bunker:
                 test_point = *(const real_vector3d *)&marker->matrix.position;
                 break;
             default:
@@ -579,7 +581,7 @@ extern "C" bool dynamic_firing_positions_find(
         real_point3d center;
         object_get_origin(actor->unit_index, &center);
         long object_indices[20];
-        short object_count = objects_in_sphere(1, 0x14cb, &location, &center, 4.0f, object_indices, 20);
+        short object_count = objects_in_sphere(1, _object_mask_pathfinding_obstacle, &location, &center, 4.0f, object_indices, 20);
         if (object_count > 0)
         {
             long best_object = -1;
@@ -705,7 +707,7 @@ void actor_dynamic_firing_positions_update(long actor_index)
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     if (actor->root_vehicle_index == -1
         && actor->attached_vehicle_index != -1
-        && actor->attachment_status >= 2
+        && actor->attachment_status >= _vehicle_attachment_recent
         && actor->dynamic_firing_set_support_object_index != actor->attached_vehicle_index)
     {
         actor_dynamic_firing_set_support_object(actor_index, actor->attached_vehicle_index);

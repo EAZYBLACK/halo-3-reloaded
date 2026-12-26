@@ -17,9 +17,9 @@ void c_animation_data::get_motion_data_for_frame(long frame_index,real_point3d *
  position_delta->i=0.0f;
  *position=k_real_math_origin3d;
  frame_mode=m_movement_data_type;
- if(frame_mode!=1) {
-  if(frame_mode!=2) {
-   if(frame_mode!=3) return;
+ if(frame_mode!=_animation_frame_info_xy_translation) {
+  if(frame_mode!=_animation_frame_info_xy_translation_yaw_rotation) {
+   if(frame_mode!=_animation_frame_info_xyz_translation_yaw_rotation) return;
    frame_sizes=m_data_sizes;
    frame =
        (const float *)((((((((short)frame_index) << 4) + frame_sizes->m_default_data) + frame_sizes->m_animated_node_flags) +

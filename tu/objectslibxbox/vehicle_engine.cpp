@@ -12,13 +12,6 @@
 #include "game/game_time_conversion.h"
 
 const float k_fade_duration = 0.45f;
-enum
-{
- _vehicle_gear_none = -2,
- _vehicle_gear_parking = -1,
- _vehicle_gear_reverse = 0,
- _vehicle_gear_1st = 1,
-};
 
 static __forceinline float fade_elapsed(const s_vehicle_engine *fade)
 {
@@ -88,15 +81,15 @@ short vehicle_engine_get_desired_gear(const s_vehicle_engine *engine, const s_ve
    if(rpm<0.25f*engine_definition->engine_max_angular_velocity || (!has_driver && game_ticks_to_seconds((float)engine->ticks_in_gear)>neutral_delay)) desired=-1;
   } else if (!only_consider_parking_brake) {
    if(effective_throttle<0.0f) {
-    if(!is_braking) desired=0;
-   } else if(engine->gear<1) {
-    if(!is_braking) desired=1;
+    if(!is_braking) desired=_vehicle_gear_reverse;
+   } else if(engine->gear<_vehicle_gear_1st) {
+    if(!is_braking) desired=_vehicle_gear_1st;
    } else if(engine->gear>=0 && engine->gear<engine_definition->gears.count) {
     const s_vehicle_gear_definition *current_gear=&((const s_vehicle_gear_definition *)engine_definition->gears.address)[engine->gear];
     if(game_ticks_to_seconds((float)engine->ticks_above_shift_threshold)>current_gear->minimum_time_above_threshold_to_upshift && effective_throttle>=rpm_scale && rpm_scale>current_gear->up_shift_engine_scale)
-     desired=(short)PIN(engine->gear+1,1,engine_definition->gears.count-1);
+     desired=(short)PIN(engine->gear+1,_vehicle_gear_1st,engine_definition->gears.count-1);
     if(game_ticks_to_seconds((float)engine->ticks_below_shift_threshold)>current_gear->minimum_time_below_threshold_to_downshift && rpm_scale<current_gear->down_shift_engine_scale)
-     desired=(short)(desired<=0 ? 1 : PIN(engine->gear-1,1,engine_definition->gears.count-1));
+     desired=(short)(desired<=_vehicle_gear_reverse ? _vehicle_gear_1st : PIN(engine->gear-1,_vehicle_gear_1st,engine_definition->gears.count-1));
    } else desired=-1;
   }
  }

@@ -134,6 +134,8 @@
 #include "objects/object_reference_types.h"
 #include "game/game_state_procs_types.h"
 #include "game/director_perspective_types.h"
+#include "ai/sound_types.h"
+#include "sound/sound_xaudio_xenon_output_manager.h"
 struct s_cache_file_sound_permutation;
 struct s_data_array;
 struct s_sound_permutation_chunk;
@@ -267,9 +269,9 @@ float source_distance_squared(long listener_index, const s_sound_source *source)
         {
             const s_sound_listener *listener = &g_sound_manager_globals->listeners[listener_index];
             switch ((signed char)source->volume_type_value) {
-            case 0:
+            case _sound_volume_sphere:
                 return sound_distance_squared3d(&source->position, &listener->matrix.position);
-            case 1:
+            case _sound_volume_cylinder:
                 {
                     real_matrix3x3 rotation;
                     matrix3x3_rotation_from_quaternion(&rotation, &source->orientation);
@@ -484,7 +486,7 @@ void channel_pause(short channel_index) {
             const sound_datum *sound = datum_get<sound_datum>(g_sound_data, channel->sound_index);
             const s_cache_file_sound_definition *definition = 
                 TAG_GET('snd!', const s_cache_file_sound_definition, sound->definition_index);
-            if (definition->class_index >= 0 && definition->class_index < 54)
+            if (definition->class_index >= 0 && definition->class_index < NUMBER_OF_SOUND_CLASSES)
                 pausable = !(sound_class_get(definition->class_index)->external_flags & FLAG(_sound_class_plays_during_pause_bit));
         }
         if (pausable) {
@@ -783,13 +785,13 @@ real_decibel sound_calculate_fade_db(long sound_index)
         real_decibel upper = start_time >= end_time ? sound->fade_db_reference : k_maximum_sound_gain_db;
         switch (sound->fade_mode)
         {
-        case 0:
+        case _sound_fade_mode_linear:
             result = sound_manager_real_decibel_interpolate(_sound_gain_scale_linear, lower, upper, fraction);
             break;
-        case 1:
+        case _sound_fade_mode_crossfade:
             result = sound_manager_real_decibel_interpolate(_sound_gain_scale_power, lower, upper, fraction);
             break;
-        case 2:
+        case _sound_fade_mode_inverse_power:
             result = sound_manager_real_decibel_interpolate(_sound_gain_scale_inverse_power, lower, upper, fraction);
             break;
         }
@@ -999,8 +1001,8 @@ static __forceinline void sound_manager_channel_flush_for_restore(short channel_
     {
         c_platform_source_datum *source = &sound_manager_platform_sources_get()->sources[channel->hardware_source_index];
         sound_manager_flag_set16(&source->flags, _platform_sound_source_suppress_global_effects_bit, true);
-        if (source->state == 3)
-            source->state = 1;
+        if (source->state == _sound_source_starving)
+            source->state = _sound_source_stopping;
         sound_manager_flag_set16(&source->flags, _platform_sound_source_bypass_global_effects_bit, true);
         ((c_platform_source_datum *)source)->stop_immediately();
     }
@@ -1134,11 +1136,11 @@ void sound_source_get_world_position(const s_sound_source *source, long listener
 {
     switch ((signed char)source->volume_type_value)
     {
-    case 0:
+    case _sound_volume_sphere:
         *out_source_position = source->position;
         break;
-    case 1:
-    case 2:
+    case _sound_volume_cylinder:
+    case _sound_volume_pill:
         {
             real_matrix3x3 rotation;
             matrix3x3_rotation_from_quaternion(&rotation, &source->orientation);
@@ -1369,7 +1371,7 @@ void sound_dispose_from_old_map(void)
              sound_index != -1;
              sound_index = inl_data_next_index(sound_manager_sound_data_array(), sound_index))
         {
-            sound_manager_sound_start_fade_out(0, 0.3f, sound_index);
+            sound_manager_sound_start_fade_out(_sound_fade_mode_linear, 0.3f, sound_index);
             found = true;
         }
         while (found)
@@ -1538,7 +1540,7 @@ void sound_stop_impulse(long sound_index)
     if (datum->identifier == 0 || datum->identifier != sound_index >> 16)
         return;
     sound_datum *sound = sound_manager_sound_get_view(sound_index);
-    if (sound->type != 0)
+    if (sound->type != _sound_type_speech)
         return;
     const s_sound_tracker *callbacks = (const s_sound_tracker *)sound->tracker;
     if (callbacks && callbacks->on_scripted_stop_proc)
@@ -1590,7 +1592,7 @@ static __forceinline short sound_manager_permutation_next_chunk(const s_cache_fi
 
 static __forceinline bool sound_manager_platform_source_is_playing(short source_index)
 {
-    return sound_manager_platform_sources_get()->sources[source_index].state > 0;
+    return sound_manager_platform_sources_get()->sources[source_index].state > _sound_source_idle;
 }
 
 static __forceinline bool sound_manager_cache_request_test(unsigned long result, long bit)
@@ -1629,7 +1631,7 @@ void channel_refresh_state(short channel_index)
                     _sound_cache_sound_request(
                         -1, (s_sound_permutation_chunk *)sound_manager_permutation_get_chunk(channel->playing_permutation, channel->playing_chunk_index), 0),
                     _sound_cache_entry_available_bit))
-                state = 0;
+                state = _sound_source_idle;
         }
         if (channel->playing_permutation && state < 4)
         {
@@ -1998,7 +2000,7 @@ void refresh_sounds(void)
         if (sound->flags.test(_sound_stop_pending_bit))
             sound_stop(sound_index, (e_sound_event_stop_reason)sound->pending_stop_reason);
         else if (sound->flags.test(_sound_playing_bit) && sound->flags.test(_sound_finished_streaming_bit)
-            && sound_manager_channel_get_state(sound->playing_channel_index) <= 1)
+            && sound_manager_channel_get_state(sound->playing_channel_index) <= _sound_source_stopping)
             sound_stop_and_notify(sound_index, _sound_stopped_ended);
         else if (promotion && sound->promotion_rule_index != -1 && sound->promotion_rule_index < promotion->runtime_active_promotion_index
             && sound->start_time == promotion->runtime_last_promotion_time && sound->start_time < promotion->runtime_suppression_timeout)
@@ -2006,7 +2008,7 @@ void refresh_sounds(void)
         else if (!refresh_sound(sound_index))
         {
             if (sound_manager_source_test(&sound_manager_sound_get(sound_index)->source, _sound_source_long_tail_bit))
-                sound_manager_sound_start_fade_out(0, 3.0f, sound_index);
+                sound_manager_sound_start_fade_out(_sound_fade_mode_linear, 3.0f, sound_index);
             else
                 sound_stop_and_notify(sound_index, _sound_stopped_refresh_stopped);
         }
@@ -2020,7 +2022,7 @@ void refresh_sounds(void)
             {
                 if (!sound->flags.test(_sound_inaudible_bit))
                 {
-                    sound_manager_sound_start_fade_out(0, 2.0f, sound_index);
+                    sound_manager_sound_start_fade_out(_sound_fade_mode_linear, 2.0f, sound_index);
                     sound->flags.set(_sound_inaudible_bit, true);
                 }
             }
@@ -2029,7 +2031,7 @@ void refresh_sounds(void)
                 sound->listener_index = (signed char)listener_index;
                 if (sound->flags.test(_sound_inaudible_bit))
                 {
-                    sound_start_fade(0, _sound_fade_in_audible_again, k_sound_manager_audible_fade_in_seconds, sound_index, -1);
+                    sound_start_fade(_sound_fade_mode_linear, _sound_fade_in_audible_again, k_sound_manager_audible_fade_in_seconds, sound_index, -1);
                     sound->flags.set(_sound_inaudible_bit, false);
                 }
             }
@@ -2051,11 +2053,11 @@ static __forceinline bool sound_manager_class_flag_test(const sound_class_defini
 }
 static __forceinline bool sound_manager_sound_class_is_dialog(short sound_class)
 {
-    return sound_class == 32 || sound_class == 38;
+    return sound_class == _sound_class_music || sound_class == _sound_class_cinematic_music;
 }
 static __forceinline bool sound_manager_sound_class_is_music(short sound_class)
 {
-    return sound_class == 19 || sound_class == 45 || sound_class == 46 || sound_class == 47 || sound_class == 48;
+    return sound_class == _sound_class_unit_dialog || sound_class == _sound_class_scripted_cortana_mission || sound_class == _sound_class_scripted_cortana_gravemind_channel || sound_class == _sound_class_scripted_mission_dialog || sound_class == _sound_class_scripted_cinematic_dialog;
 }
 static __forceinline real_decibel sound_manager_real_decibel_add_values(real_decibel a, real_decibel b)
 {
@@ -2538,7 +2540,7 @@ long sound_impulse_new_internal(long definition_index, long listener_index, cons
             } else {
                 delay = 0;
             }
-            sound->type = 0;
+            sound->type = _sound_type_speech;
             sound->playing_channel_index = -1;
             sound->playback_flags = (unsigned short)impulse_definition->sound_playback_flags;
             sound->listener_index = (signed char)listener_index;
@@ -2650,7 +2652,7 @@ void prioritize_sounds(void)
                 continue;
             s_cache_file_sound_definition *definition =
                 (s_cache_file_sound_definition *)global_tag_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(sound->definition_index)].definition;
-            short cache_miss_mode = sound->flags.test(_sound_force_postponement_bit) ? 1 : sound_class_get(definition->class_index)->cache_miss_mode;
+            short cache_miss_mode = sound->flags.test(_sound_force_postponement_bit) ? _sound_cache_miss_mode_postpone : sound_class_get(definition->class_index)->cache_miss_mode;
             switch (cache_miss_mode)
             {
             case _sound_cache_miss_mode_discard:
@@ -3022,7 +3024,7 @@ void sound_stop_all(long game_state_proc_flags)
                 long sound_class = definition->class_index;
                 if (!sound->flags.test(_sound_cinematic_outro_bit) || !keep_attached_sounds) {
                     if (sound_manager_sound_class_is_dialog(sound_class)) {
-                        if (sound_class != 38)
+                        if (sound_class != _sound_class_cinematic_music)
                             should_stop = false;
                         else
                             should_stop = !keep_attached_sounds;
@@ -3346,7 +3348,7 @@ static __forceinline float sound_manager_playback_controller_get_doppler_shift(c
 
 static __forceinline bool sound_manager_sound_class_prefetches_next_chunk(short sound_class)
 {
-    bool result = sound_class == 38 || sound_class == 49 || sound_class == 48;
+    bool result = sound_class == _sound_class_cinematic_music || sound_class == _sound_class_scripted_cinematic_foley || sound_class == _sound_class_scripted_cinematic_dialog;
     return result;
 }
 
@@ -3659,7 +3661,7 @@ void refresh_listener(bool update_global_listener)
             if (camera)
             {
                 long unit_index = player_mapping_globals->output_user_unit_mapping[user_index];
-                short perspective = debug_sound_force_first_person_listener ? 0 : g_director_globals->director_info[user_index].perspective;
+                short perspective = debug_sound_force_first_person_listener ? _director_perspective_first_person : g_director_globals->director_info[user_index].perspective;
 
                 real_point3d position;
                 s_location location;
@@ -3682,7 +3684,7 @@ void refresh_listener(bool update_global_listener)
                 else if (unit_index != -1 && ((1 << g_director_globals->director_info[user_index].perspective) & (FLAG(_director_perspective_first_person) | FLAG(_director_perspective_third_person))) != 0)
                 {
                     unit_datum *unit = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
-                    if (unit->object.parent_object_index != -1 && unit->unit.parent_seat_index != -1 && perspective != 0)
+                    if (unit->object.parent_object_index != -1 && unit->unit.parent_seat_index != -1 && perspective != _director_perspective_first_person)
                     {
                         unit_definition *parent_definition = (unit_definition *)global_tag_instances[
                             DATUM_INDEX_TO_ABSOLUTE_INDEX(
@@ -3789,7 +3791,7 @@ static __forceinline const s_sound_tracker *sound_manager_sound_get_update_callb
 
 static __forceinline bool sound_manager_sound_class_is_unscaled(short sound_class)
 {
-    return sound_class == 38 || sound_class == 49 || sound_class == 48;
+    return sound_class == _sound_class_cinematic_music || sound_class == _sound_class_scripted_cinematic_foley || sound_class == _sound_class_scripted_cinematic_dialog;
 }
 
 static __forceinline bool sound_manager_sound_fade_finished(long sound_index)
@@ -4052,8 +4054,8 @@ void sound_initialize()
                     sound_manager_globals_view_get()->used_voices[voice_index] = 0;
                 globals = sound_manager_globals_view_get();
 
-                short channel_type_value = 0;
-                long channel_type = 0;
+                short channel_type_value = _sound_channel_source_mono;
+                long channel_type = _sound_channel_source_mono;
                 do {
                     globals->channel_count = globals->channel_count + preferences->virtual_source_counts[channel_type];
                     if (preferences->virtual_source_counts[channel_type] > 0) {
@@ -4073,7 +4075,7 @@ void sound_initialize()
                         }
                     }
                     channel_type = channel_type_value = (short)(channel_type + 1);
-                } while (channel_type < 5);
+                } while (channel_type < k_sound_channel_type_count);
 
                 short voice_count = preferences->physical_3d_voice_count;
                 globals->fully_initialized = true;
@@ -4221,7 +4223,7 @@ static __forceinline void sound_manager_update_time(s_sound_manager_globals *glo
             }
         }
     }
-    else if (game_in_progress_inline() && game_globals->options.game_mode == 2 && game_is_playback())
+    else if (game_in_progress_inline() && game_globals->options.game_mode == _game_mode_multiplayer && game_is_playback())
     {
         int film_tick = saved_film_manager_get_snippet_start_tick();
         bool behind = false;

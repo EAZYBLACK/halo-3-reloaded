@@ -124,7 +124,7 @@ bool sector_broken(short structure_bsp_index, pathfinding_data *pf_data, pathfin
     while (node_index != -1)
     {
         pathfinding_hint *node = &((pathfinding_hint *)pf_data->hints.address)[node_index];
-        if (node->type == 7)
+        if (node->type == _hint_type_breakable_floor)
         {
             s_structure_bsp_resource *resource = &global_structure_bsp_get(structure_bsp_index)->resource_interface;
             s_structure_bsp_resources *resources;

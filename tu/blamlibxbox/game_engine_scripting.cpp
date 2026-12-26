@@ -16,7 +16,7 @@
 #include "simulation/game_interface/simulation_game_object_data_types.h"
 // @address 0x2abf90 game_engine_respawn_override_timers
 extern "C" void game_engine_respawn_override_timers(short team_index) {
- if(game_simulation::game_is_authoritative() && team_index>=0 && team_index<8) {
+ if(game_simulation::game_is_authoritative() && team_index>=0 && team_index<k_multiplayer_team_count) {
   c_player_in_game_iterator iterator;
   iterator.m_player_iterator.m_iterator.data=tls_player_data();
   iterator.m_player_iterator.m_iterator.absolute_index=-1;
@@ -34,7 +34,7 @@ extern "C" void game_engine_respawn_override_timers(short team_index) {
  }
 }
 void game_engine_give_object_ownership_to_team(long object_index,short team_index) {
- if(game_simulation::game_is_authoritative() && object_index != -1 && (team_index == -1 || (team_index >= 0 && team_index < 8))) {
+ if(game_simulation::game_is_authoritative() && object_index != -1 && (team_index == -1 || (team_index >= 0 && team_index < k_multiplayer_team_count))) {
   object_datum *object=(object_datum *)object_try_and_get_and_verify_type(object_index,(unsigned long)-1);
   if(object) {
    object->owner_team_index=team_index;

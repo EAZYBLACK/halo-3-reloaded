@@ -570,9 +570,9 @@ bool c_simulation_damage_aftermath_event_definition::event_payload_decode(long p
     if (packet->read_bool("primary-recipient-bit")) event_data->result_flags |= FLAG(_object_damage_aftermath_primary_recipient_bit); else event_data->result_flags &= ~FLAG(_object_damage_aftermath_primary_recipient_bit);
     if (packet->read_bool("unknown-flag")) event_data->result_flags |= FLAG(_object_damage_aftermath_emp_bit); else event_data->result_flags &= ~FLAG(_object_damage_aftermath_emp_bit);
     event_data->special_death_type = packet->read_integer("special-death-type", 3);
-    long special_death_type = (event_data->special_death_type > 0 ? event_data->special_death_type : 0) < 4
-        ? (event_data->special_death_type > 0 ? event_data->special_death_type : 0)
-        : 4;
+    long special_death_type = (event_data->special_death_type > _object_damage_aftermath_special_damage_type_none ? event_data->special_death_type : _object_damage_aftermath_special_damage_type_none) < _object_damage_aftermath_special_damage_type_collision
+        ? (event_data->special_death_type > _object_damage_aftermath_special_damage_type_none ? event_data->special_death_type : _object_damage_aftermath_special_damage_type_none)
+        : _object_damage_aftermath_special_damage_type_collision;
 #if defined(_XBOX) && !defined(__clang__)
     float maximum_body_damage = k_real_constant_pool_three[-1485];
 #else
@@ -710,13 +710,13 @@ bool c_simulation_damage_section_response_event_definition::apply_game_event(
                     section = &((s_model_damage_section *)damage_info->damage_sections.address)[data->damage_section_index];
                     if (data->response_index >= 0 && data->response_index < section->instantaneous_health_responses.count)
                     {
-                        if (data->response_type >= 0 && data->response_type < 2)
+                        if (data->response_type >= 0 && data->response_type < k_damage_section_response_type_count)
                         {
                             object_damage_section *damage_section = &damage_sections[data->damage_section_index];
                             s_instantaneous_damage_response *response = &((s_instantaneous_damage_response *)section->instantaneous_health_responses.address)[data->response_index];
                             if (!TEST_BIT(damage_section->response_flags, data->response_index))
                             {
-                                if (data->response_type != 1 || response->response_delay_effect.index != -1)
+                                if (data->response_type != _damage_section_response_effect_only || response->response_delay_effect.index != -1)
                                 {
                                     damage_section_response_fire_from_simulation_event(
                                         object_index, data->damage_section_index, data->response_index, data->response_type);
@@ -811,7 +811,7 @@ bool c_simulation_damage_aftermath_event_definition::apply_game_event(long refer
             if (((1 << object_get_type(object_index)) & _object_mask_unit) != 0 && (shield_damage > zero || body_damage > zero))
                 ((unit_datum *)object_get_and_verify_type(object_index, NONE))->unit.last_damaged_tick = tls_game_time_globals()->time;
             object_apply_damage_aftermath(object_index, &result_data);
-            if (((1 << object_get_type(object_index)) & _object_mask_biped) != 0 && event_data->special_death_type != 0)
+            if (((1 << object_get_type(object_index)) & _object_mask_biped) != 0 && event_data->special_death_type != _object_damage_aftermath_special_damage_type_none)
             {
                 ((unit_datum *)object_get_and_verify_type(object_index, NONE))->unit.special_death_type =
                     (unsigned char)event_data->special_death_type;

@@ -9,7 +9,7 @@ static __forceinline bool actor_path_executing(long actor_index)
 {
     bool executing = false;
     actor_datum *actor = ((actor_datum *)((char *)actor_data->data + ((actor_index) & 0xffff) * sizeof(actor_datum)));
-    if (actor->path.valid && actor->path_status == 1)
+    if (actor->path.valid && actor->path_status == _path_status_executing)
         executing = true;
     return executing;
 }

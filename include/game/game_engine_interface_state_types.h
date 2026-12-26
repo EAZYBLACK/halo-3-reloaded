@@ -3,6 +3,16 @@
 
 #include <stddef.h>
 
+// values of game_engine_interface_state::crosshair_state
+enum e_sandbox_crosshair_state
+{
+    _sandbox_crosshair_default = 0,
+    _sandbox_crosshair_active,
+    _sandbox_crosshair_manipulation,
+    _sandbox_crosshair_not_allowed,
+    k_number_of_sandbox_crosshairs
+};
+
 // The HUD interface state getter owns the common
 // 0x1b8-byte state. Mode-specific writers name the fields in its unused spans:
 // King 0x2ea000, CTF 0x2e3ff0, Territories 0x2f0630, and Sandbox 0x271c30.

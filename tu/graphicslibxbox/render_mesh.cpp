@@ -309,7 +309,7 @@ void render_dynamic_mesh(void *vertices,
     {
         render_method_submit_data(
             31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)), shader_extern_info);
-        if (entry_point >= 5)
+        if (entry_point >= _entry_point_static_lighting_sh)
             lighting_interface_setup_object_lighting_for_entry_point(&shader_extern_info->lighting, 0, entry_point);
     }
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), cull_mode);

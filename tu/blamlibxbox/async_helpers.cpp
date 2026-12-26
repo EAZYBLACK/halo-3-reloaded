@@ -52,6 +52,7 @@
 #include "cache/cache_file_bulk_reader_callbacks.h"
 #include "tag_files/file_reference.h"
 #include "cseries/pointer_utilities.h"
+#include "saved_games/saved_game_files_operations.h"
 
 extern "C" {
 // @address 0x7fc254 g_last_io_error
@@ -158,16 +159,6 @@ struct s_async_nuke_file_task
 }
 
 namespace {
-// values of s_copy_file_task::state
-enum e_copy_file_work_state
-{
-    _copy_file_task_state_create_src = 0,
-    _copy_file_task_state_create_dst,
-    _copy_file_task_state_read,
-    _copy_file_task_state_write,
-    _copy_file_task_close,
-    k_number_of_copy_file_work_states
-};
 
 struct s_copy_file_task
 {
@@ -266,12 +257,12 @@ static __forceinline bool async_helpers_file_handle_valid(const c_async_double_b
 
 __forceinline bool c_async_double_buffer::writable() const
 {
-    return async_helpers_file_handle_valid(this) && (state == 0 || state == 2);
+    return async_helpers_file_handle_valid(this) && (state == _async_buffer_file_access_write || state == _async_buffer_file_access_read_write);
 }
 
 __forceinline bool c_async_double_buffer::readable() const
 {
-    return async_helpers_file_handle_valid(this) && (state == 1 || state == 2);
+    return async_helpers_file_handle_valid(this) && (state == _async_buffer_file_access_read || state == _async_buffer_file_access_read_write);
 }
 
 // one step of an async file copy.
@@ -291,7 +282,7 @@ struct s_async_task;
 
 bool c_async_double_buffer::ready_to_write()
 {
-    return async_helpers_file_handle_valid(this) && (state == 0 || state == 2);
+    return async_helpers_file_handle_valid(this) && (state == _async_buffer_file_access_write || state == _async_buffer_file_access_read_write);
 }
 
 // @address 0x1a87e0 shell_flush_utility_drive_callback
@@ -473,7 +464,7 @@ bool c_async_double_buffer::allocate_storage(c_allocation_base *allocator, long 
 
 bool c_async_double_buffer::ready_to_read()
 {
-    return async_helpers_file_handle_valid(this) && (state == 1 || state == 2);
+    return async_helpers_file_handle_valid(this) && (state == _async_buffer_file_access_read || state == _async_buffer_file_access_read_write);
 }
 
 void c_async_double_buffer::initialize_internal()
@@ -661,7 +652,7 @@ extern "C" int read_entire_file_callback(s_read_entire_file_task *in_task) {
     bool complete = false;
     bool success = true;
     if (in_task->hFile == (void *)-1) {
-        in_task->hFile = CreateFileA(in_task->path, 0x80000000, 1, 0, 3, 128, 0);
+        in_task->hFile = CreateFileA(in_task->path, GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
         success = in_task->hFile != 0 && in_task->hFile != (void *)-1;
     } else if (in_task->file_size == -1) {
         in_task->file_size = GetFileSize(in_task->hFile, 0);
@@ -690,7 +681,7 @@ extern "C" int write_buffer_to_file_callback(s_async_task *in_task)
     bool success = true;
     if (task->hFile == (void *)-1)
     {
-        task->hFile = CreateFileA(task->path, 0x40000000, 0, 0, 2, 128, 0);
+        task->hFile = CreateFileA(task->path, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
         success = task->hFile != (void *)-1;
     }
     else
@@ -883,10 +874,10 @@ __forceinline bool c_async_double_buffer::handle_read_state()
     if (usable)
     {
         unsigned long current_state = state;
-        if (current_state >= 1)
+        if (current_state >= _async_buffer_file_access_read)
         {
             long buffer_index = current_buffer;
-            if (current_state != 1 && buffer_index != 0)
+            if (current_state != _async_buffer_file_access_read && buffer_index != 0)
             {
                 complete_pending_async_buffer_activity();
                 pending_buffer = 0;

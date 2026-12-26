@@ -50,14 +50,6 @@ extern "C" {
 bool g_use_motion_blur_alpha_blend_mode;
 }
 
-enum
-{
-    _implicit_type_cylinder = 0,
-    _implicit_type_sphere,
-    _implicit_type_box,
-    k_implicit_geometry_sphere_bands = 32,
-    k_implicit_geometry_box_sides = 4
-};
 
 bool render_method_submit_bind_shaders(const c_render_method *render_method,
     const rasterizer_implicit_geometry_template *shader_template, e_vertex_type vertex_type,

@@ -115,7 +115,7 @@ static __forceinline void ai_atoms_path_result_reset(long actor_index, bool rese
     actor->path.ignorable_object_flags.clear();
     if (reset_time)
     {
-        actor->path_error_stage = 0;
+        actor->path_error_stage = _path_error_stage_none;
         actor->path_error_num_thresholds = 0;
     }
 }
@@ -124,7 +124,7 @@ static __forceinline void ai_atoms_actor_path_clear(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     ai_atoms_path_result_reset(actor_index, true);
-    actor->path_status = 0;
+    actor->path_status = _path_status_undefined;
     actor->destination_orders.clear();
 }
 
@@ -171,20 +171,20 @@ bool move_direction_start(long actor_index, long object_index, cs_command *comma
     vector3d_from_angle(&simple_control->directmovement_vector, command->parameter2 * 0.017453292f);
     simple_control->simple_control_flags |= FLAG(_simple_control_directmovement_bit);
     simple_control->jump_delay_ticks = -1;
-    if (command->atom_modifier >= 0 && command->atom_modifier <= 3)
+    if (command->atom_modifier >= 0 && command->atom_modifier <= _ai_atom_move_direction_modifier_backward)
     {
         switch (command->atom_modifier)
         {
-        case 0:
+        case _ai_atom_move_direction_modifier_forward:
             simple_control->jump_delay_ticks = 0;
             break;
-        case 1:
+        case _ai_atom_move_direction_modifier_left:
             simple_control->jump_delay_ticks = 2;
             break;
-        case 2:
+        case _ai_atom_move_direction_modifier_right:
             simple_control->jump_delay_ticks = 3;
             break;
-        case 3:
+        case _ai_atom_move_direction_modifier_backward:
             simple_control->jump_delay_ticks = 1;
             break;
         }
@@ -282,7 +282,7 @@ short move_direction_update(long actor_index, long object_index, cs_command *com
             scale_vector3d(&simple_control->directmovement_vector, -1.0f, &movement);
             break;
         }
-        actor->aim_type = 4;
+        actor->aim_type = _aim_type_facing_fixed;
         actor->aim_direction.to_vector(&movement);
     }
     return result;
@@ -387,7 +387,7 @@ short vehicle_atom_update(long actor_index, long object_index, cs_command *comma
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (!(simple_control->simple_control_flags & FLAG(_simple_control_executing_behavior)) && actor->root_vehicle_index == -1)
     {
-        if (actor->attachment_status == 3 && actor->attached_seat_unit_index != -1 && actor->attached_seat_index_unsigned != 0xffff)
+        if (actor->attachment_status == _vehicle_attachment_locked && actor->attached_seat_unit_index != -1 && actor->attached_seat_index_unsigned != 0xffff)
         {
             *global_new_behavior = 102;
             simple_control->simple_control_flags |= FLAG(_simple_control_executing_behavior);
@@ -432,7 +432,7 @@ bool vocalize_atom_start(long actor_index, long object_index, cs_command *comman
 {
     unit_speech_item speech;
     memset(&speech, 0, sizeof(speech));
-    speech.priority = 14;
+    speech.priority = _dialogue_priority_scripted;
     speech.vocalization_index = command->atom_modifier;
     speech.ai_notification_delay = 0;
     speech.pause_time = 0;
@@ -460,7 +460,7 @@ static __forceinline void ai_atoms_actor_stop_path(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     bool moving = false;
-    if (actor->path.valid != 0 && actor->path_status == 1)
+    if (actor->path.valid != 0 && actor->path_status == _path_status_executing)
         moving = true;
     if (moving)
         ai_atoms_actor_path_clear(actor_index);
@@ -516,10 +516,10 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
             if (script->approach_object_index != -1)
             {
                 script->aim_at_target = true;
-                script->aim_target.type = 1;
+                script->aim_target.type = _cs_target_specification_object;
                 script->aim_target.index = script->approach_object_index;
                 script->look_at_target = true;
-                script->look_target.type = 1;
+                script->look_target.type = _cs_target_specification_object;
                 script->look_target.index = script->approach_object_index;
                 script->face_lower_weapon = true;
             }
@@ -623,13 +623,13 @@ short vocalize_atom_update(long actor_index, long object_index, cs_command *comm
 {
     s_unit_dialogue_datum *unit = (s_unit_dialogue_datum *)object_get_and_verify_type(object_index, _object_mask_biped);
     s_unit_speech *dialogue = (s_unit_speech *)((char *)unit + unit->dialogue_offset);
-    return (dialogue->current.priority == 14) ? 2 : 0;
+    return (dialogue->current.priority == _dialogue_priority_scripted) ? 2 : 0;
 }
 
 bool die_atom_start(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
     object_datum *unit = (object_datum *)object_get_and_verify_type(object_index, _object_mask_biped);
-    if (command->atom_modifier == 1)
+    if (command->atom_modifier == _ai_atom_move_direction_modifier_left)
         unit->damage_flags |= FLAG(_object_die_act_of_god_silent_bit);
     else
         unit->damage_flags |= FLAG(_object_die_act_of_god_bit);
@@ -846,7 +846,7 @@ bool cs_movement_perform(long actor_index, cs_command *current_command, long cs_
                     ai_vector_from_points3d(&point->position, &seat_point->position, &orders.m_destination_facing);
                     if (normalize3d(&orders.m_destination_facing) != 0.0f)
                     {
-                        if (type == 2)
+                        if (type == _ai_atom_go_by)
                             orders.m_flags.m_storage |= FLAG(_destination_desired_facing_go_by_bit);
                         else
                             orders.m_flags.m_storage |= FLAG(_destination_desired_facing_valid_bit);
@@ -1045,7 +1045,7 @@ short jump_update(long actor_index, long object_index, cs_command *command, s_at
 
 static __forceinline long ai_atoms_move_facing(short mode, const command_script_datum *script)
 {
-    if (mode == 2 || (mode == 3 && !script->failsafe_pathfinding))
+    if (mode == _path_status_finished || (mode == _path_status_failed && !script->failsafe_pathfinding))
         return true;
     return false;
 }
@@ -1095,7 +1095,7 @@ short move_atom_update(long actor_index, long object_index, cs_command *command,
         if (facing)
         {
             unsigned long order_flag = _rotl((unsigned short)actor->destination_orders.m_flags.m_storage, 32 - _destination_desired_facing_valid_bit) & 1;
-            if (order_flag != 0 && actor->vehicle_driver_type == 0)
+            if (order_flag != 0 && actor->vehicle_driver_type == _actor_vehicle_driver_none)
             {
                 real_vector2d direction = actor->destination_orders.m_destination_facing.xy;
                 float alignment = 1.0f;
@@ -1103,10 +1103,10 @@ short move_atom_update(long actor_index, long object_index, cs_command *command,
                     alignment = ai_atoms_move_dot(&direction, &actor->facing_vector);
                 if (alignment < 0.984f)
                 {
-                    actor->look_type = 2;
+                    actor->look_type = _look_type_default;
                     facing = false;
                     actor->look_direction.to_vector(&actor->destination_orders.m_destination_facing);
-                    actor->aim_type = 4;
+                    actor->aim_type = _aim_type_facing_fixed;
                     actor->aim_direction.to_vector(&actor->destination_orders.m_destination_facing);
                     actor->move_face_exactly = 1;
                 }
@@ -1120,12 +1120,12 @@ short move_atom_update(long actor_index, long object_index, cs_command *command,
         else
         {
             actor = datum_get<actor_datum>(actor_data, actor_index);
-            if (actor->path_status != 2)
+            if (actor->path_status != _path_status_finished)
             {
                 bool clear = false;
-                if (actor->path.valid != 0 && datum_get<actor_datum>(actor_data, actor_index)->path_status == 1)
+                if (actor->path.valid != 0 && datum_get<actor_datum>(actor_data, actor_index)->path_status == _path_status_executing)
                     clear = true;
-                if (!clear && actor->path_status != 3)
+                if (!clear && actor->path_status != _path_status_failed)
                     simple_control->simple_control_flags &= ~FLAG(_simple_control_started_path_bit);
             }
         }

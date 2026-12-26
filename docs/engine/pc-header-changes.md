@@ -14,7 +14,7 @@ Each of these headers makes room for a change in the source files. In the "Kind"
 
 | File | Kind | What the PC version does |
 | --- | --- | --- |
-| render_transparents.h<br>[`k_maximum_transparent_count`](../../include/render/render_transparents.h#L105) | Different | One view can hold 2,048 see-through parts, such as smoke, glass and glows. The console stops at 1,024. |
+| render_transparents.h<br>[`k_maximum_transparent_count`](../../include/render/render_transparents.h#L113) | Different | One view can hold 2,048 see-through parts, such as smoke, glass and glows. The console stops at 1,024. |
 | render_object_globals_types.h<br>[`object_render_contexts`](../../include/render/render_object_globals_types.h#L52) | Different | One view can hold 2,048 objects made of 16,384 parts, twice as many as on the console. |
 | render_visibility_cached_state_types.h<br>[`last_access_frame`](../../include/render/render_visibility_cached_state_types.h#L33) | Fix | The stored light of an object remembers the picture it was last used in, so an entry that is in use is not given to another object. |
 | camera_fx_values.h<br>[`last_update_interval`](../../include/render/camera_fx_values.h#L18) | Fix | Remembers the thirtieth of a second in which the brightness last moved. That is how the eye gets used to light and dark at the console's speed at any frame rate. |
@@ -91,12 +91,12 @@ In some records the same place was described as a true or false value and as a n
 | File | What it holds |
 | --- | --- |
 | effect_datum.h<br>[`first_person_weapon_user_mask`](../../include/effects/effect_datum.h#L63) | Which of the four players see an effect as their own. As a true/false value it only worked for the first: players 2 to 4 in split screen had no muzzle flash. |
-| weapon_datum_types.h<br>[`predicted_delay_timer`](../../include/ai/weapon_datum_types.h#L120) | A number of steps. |
-| actor_type_grunt_types.h<br>[`status`](../../include/ai/actor_type_grunt_types.h#L46) | The stage of an action that several characters do together, from 0 to 3. |
+| weapon_datum_types.h<br>[`predicted_delay_timer`](../../include/ai/weapon_datum_types.h#L176) | A number of steps. |
+| actor_type_grunt_types.h<br>[`status`](../../include/ai/actor_type_grunt_types.h#L75) | The stage of an action that several characters do together, from 0 to 3. |
 | path_types.h<br>[`ignore_broken_surfaces`](../../include/ai/path_types.h#L26) | The kind of route a character looks for. |
 | observer_globals_types.h<br>[`updated_for_frame`](../../include/camera/observer_globals_types.h#L52) | The state of each player's camera. |
 | impact.h<br>[`m_vehicle_friction_point_sound_only`](../../include/physics/impact.h#L33) | What is known about a collision between objects, and for how long it was not used. |
-| unit_types.h<br>[`impulse_vehicle_from_seat_ticks`](../../include/units/unit_types.h#L217) | A number of steps, used when a character gets into or out of a seat. |
+| unit_types.h<br>[`impulse_vehicle_from_seat_ticks`](../../include/units/unit_types.h#L228) | A number of steps, used when a character gets into or out of a seat. |
 | saved_film_globals.h<br>[`has_saved_film_name`](../../include/saved_games/saved_film_globals.h#L13) | The first letter of a film's name lies in the same place. |
 
 ### Room for longer addresses
@@ -111,7 +111,7 @@ A memory address takes 64 bits on PC and 32 on the console. Records that hold ad
 | havok_tag_unpack_64.h<br>[`havok_unpack_alloc_64`](../../include/physics/havok_tag_unpack_64.h#L38) | Collision shapes in a map have places for short addresses only. The first time they are used they are copied into larger records, and the original is marked so it happens once. |
 | rasterizer_memory_types.h<br>[`buffer`](../../include/rasterizer/rasterizer_memory_types.h#L11) | Working memory for drawing one picture: 1 megabyte in place of 164 kilobytes. |
 | cortana_globals_types.h<br>[`s_cortana_globals`](../../include/interface/chud/cortana_globals_types.h#L5) | An address that was never used once made this record too long, and its neighbor wrote over the end. It now has the console's size. The screen effects of Cortana and the Gravemind stopped at once. |
-| network_storage_cache.h<br>[`m_write_buffer`](../../include/networking/logic/storage/network_storage_cache.h#L49) | One byte more, because the record that is copied into it is one byte longer than the place the original code keeps for it. |
+| network_storage_cache.h<br>[`m_write_buffer`](../../include/networking/logic/storage/network_storage_cache.h#L59) | One byte more, because the record that is copied into it is one byte longer than the place the original code keeps for it. |
 | tag_types.h<br>[`s_tag_pointer`](../../include/tag_files/tag_types.h#L12) | A map stores addresses in 32 bits. This type reads and writes them, and stops the game if an address does not fit. |
 | pointer_utilities.h<br>[`address_from_pointer`](../../include/cseries/pointer_utilities.h#L9) | Does this for addresses that the game keeps in ordinary numbers, but does not stop the game when one does not fit. On Macs with Apple chips the addresses are moved, because the system does not give out low ones. |
 | rasterizer_textures_cache.h<br>[`c_rasterizer_texture_ref`](../../include/rasterizer/rasterizer_textures_cache.h#L19) | Does this for pictures. Only the version for Macs with Apple chips checks that the address fits. |

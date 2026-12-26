@@ -524,21 +524,21 @@ void c_water_renderer::ripple_slope()
     water_renderer_set_z_buffer_mode(_z_buffer_mode_off);
     water_renderer_set_cull_mode(_cull_mode_none);
     D3DDevice_SetRenderState_ColorWriteEnable(g_rasterizer_device, 15);
-    water_renderer_set_alpha_blend_mode(0);
+    water_renderer_set_alpha_blend_mode(c_rasterizer::_alpha_blend_opaque);
 
     c_rasterizer::set_vertex_stream(&g_water_ripple_globals.vertex_buffer);
     c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_dynamic_lighting);
-    c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)56);
+    c_rasterizer::set_aliased_surface_as_texture(1, c_rasterizer::_surface_aux_water_interaction_height);
     c_rasterizer::set_sampler_address_mode(1, (c_rasterizer::e_sampler_address_mode)(c_rasterizer::_sampler_address_clamp),
         (c_rasterizer::e_sampler_address_mode)(c_rasterizer::_sampler_address_clamp),
         (c_rasterizer::e_sampler_address_mode)(c_rasterizer::_sampler_address_clamp));
     c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_bilinear);
-    c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)57);
+    c_rasterizer::set_render_target(0, c_rasterizer::_surface_aux_water_interaction_slope);
     c_rasterizer::draw_primitive(c_rasterizer_index_buffer::_primitive_type_quad_list, 0, 1);
-    water_renderer_set_alpha_blend_mode(0);
-    c_rasterizer::resolve_surface((c_rasterizer::e_surface)57, 0, 0, 0, 0);
+    water_renderer_set_alpha_blend_mode(c_rasterizer::_alpha_blend_opaque);
+    c_rasterizer::resolve_surface(c_rasterizer::_surface_aux_water_interaction_slope, 0, 0, 0, 0);
     c_rasterizer::g_HDR_alpha_blend = false;
-    c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)13);
+    c_rasterizer::set_render_target(0, c_rasterizer::_surface_accum_LDR);
 }
 
 
@@ -1169,11 +1169,11 @@ extern "C" void water_renderer_render_underwater_fog()
         c_rasterizer::set_pixel_shader_constant(221, 1, &underwater_color);
 #endif
         c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_shadow_apply);
-        c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)13);
+        c_rasterizer::set_aliased_surface_as_texture(0, c_rasterizer::_surface_accum_LDR);
         c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp,
             c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
         c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_bilinear);
-        c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)3);
+        c_rasterizer::set_aliased_surface_as_texture(1, c_rasterizer::_surface_depth_stencil);
         c_rasterizer::set_sampler_address_mode(1, c_rasterizer::_sampler_address_clamp,
             c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
         c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_bilinear);
@@ -1271,8 +1271,8 @@ void c_water_renderer::render_water_part(const s_render_geometry *render_geometr
         D3DDevice_SetVertexShaderConstantB(g_rasterizer_device, 101, &interaction_enabled, 1);
         D3DDevice_SetPixelShaderConstantB(g_rasterizer_device, 101, &interaction_enabled, 1);
         if (interaction_enabled) {
-            c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)57);
-            c_rasterizer::set_aliased_surface_as_texture(21, (c_rasterizer::e_surface)57);
+            c_rasterizer::set_aliased_surface_as_texture(1, c_rasterizer::_surface_aux_water_interaction_slope);
+            c_rasterizer::set_aliased_surface_as_texture(21, c_rasterizer::_surface_aux_water_interaction_slope);
         }
         int refraction_enabled = g_water_refraction_enabled;
         D3DDevice_SetVertexShaderConstantB(g_rasterizer_device, 102, &refraction_enabled, 1);
@@ -1385,9 +1385,9 @@ void c_water_renderer::ripple_apply()
     float one = water_renderer_ripple_apply_set_z_buffer_mode();
     water_renderer_set_cull_mode(_cull_mode_none);
     D3DDevice_SetRenderState_ColorWriteEnable(g_rasterizer_device, 15);
-    water_renderer_set_alpha_blend_mode(1);
+    water_renderer_set_alpha_blend_mode(c_rasterizer::_alpha_blend_additive);
     c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_none);
-    c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)56);
+    c_rasterizer::set_render_target(0, c_rasterizer::_surface_aux_water_interaction_height);
     c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
     c_rasterizer::clear(c_rasterizer::_clear_target, 0, one, 0);
     c_rasterizer::set_vertex_stream(&g_water_ripple_globals.vertex_buffer);
@@ -1421,8 +1421,8 @@ void c_water_renderer::ripple_apply()
     c_rasterizer::set_vertex_shader_constant(132, 1, &pattern_count);
 #endif
     c_rasterizer::draw_primitive(c_rasterizer_index_buffer::_primitive_type_quad_list, 0, 8192);
-    water_renderer_set_alpha_blend_mode(0);
-    c_rasterizer::resolve_surface((c_rasterizer::e_surface)56, 0, 0, 0, 0);
+    water_renderer_set_alpha_blend_mode(c_rasterizer::_alpha_blend_opaque);
+    c_rasterizer::resolve_surface(c_rasterizer::_surface_aux_water_interaction_height, 0, 0, 0, 0);
 }
 
 // 'rwrd' water ripple definition

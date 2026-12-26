@@ -1,5 +1,6 @@
 // blamlibxbox/animation_channel.obj: from the records 0xdb468 0xdb4c8 0xdb528 0xdbad8 0xdcdf0 0xdcfc8 0xdf8c0 0xe00e8 0xe0278 0xe1da0 0xe2418 0xe9398 0xe95c8 0xe97a8 0xed798 0xedaf8 0xedc40 0xfe170 0xfe390 0x1022b8 0x2fa840 0x2fa908 0x2fa988 0x2fa9f0 0x2faa68 0x2fab28 0x2fae20 0x2faf30 0x2fb030 0x2fb110 0x2fb1a8 0x2fb350 0x2fb4b0 0x2fb608 0x2fb6b8 0x2fb790 0x2fb898 0x2fb998 0x2fba78 0x2fbb38 0x2fcf70 0x2fe450
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "math/real_math_constants.h"
 #include "math/real_math_types.h"
 #include "math/real_math_globals.h"
@@ -252,7 +253,7 @@ bool c_animation_channel::get_pill_offset_data_for_frame(float frame_position, r
             animation_data.m_data = 0;
             animation_data.m_data_sizes = 0;
             animation_data.m_node_count = 0;
-            animation_data.m_movement_data_type = 0;
+            animation_data.m_movement_data_type = _animation_frame_info_none;
             if (!(animation_definitions_try_and_get_data((const c_channel_base *)self, &animation_data) &&
                     animation_data.m_data_sizes->contains_pill_offset_data()))
                 break;
@@ -284,7 +285,7 @@ bool c_animation_channel::get_pill_offset_data_for_frame(float frame_position, r
                 }
                 long blended_frame_index = (long)compute_relative_frame_index(animation, blended_animation, frame_position);
                 c_animation_data blended_data; blended_data.m_data = 0; blended_data.m_data_sizes = 0; blended_data.m_node_count = 0;
-                    blended_data.m_movement_data_type = 0;
+                    blended_data.m_movement_data_type = _animation_frame_info_none;
                 if (animation_channel_get_blended_animation_data(self, animation_index, &blended_data))
                 {
                     real_point3d blended_position;
@@ -865,7 +866,7 @@ bool c_animation_channel::get_motion_data_for_frame(long frame_index, real_point
             data.m_data = 0;
             data.m_data_sizes = 0;
             data.m_node_count = 0;
-            data.m_movement_data_type = 0;
+            data.m_movement_data_type = _animation_frame_info_none;
             if (!animation_definitions_try_and_get_data((const c_channel_base *)self, &data))
                 break;
             result = true;
@@ -893,7 +894,7 @@ bool c_animation_channel::get_motion_data_for_frame(long frame_index, real_point
                     blended_data.m_data = 0;
                     blended_data.m_data_sizes = 0;
                     blended_data.m_node_count = 0;
-                    blended_data.m_movement_data_type = 0;
+                    blended_data.m_movement_data_type = _animation_frame_info_none;
                     if (animation_channel_get_blended_animation_data(self, i, &blended_data))
                     {
                         real_point3d blended_position;
@@ -1047,7 +1048,7 @@ bool c_animation_channel::update_to_frame_position(
     float end_frame = MAX(0.0f, desired_frame_position);
     float frame_count = (float)primary_animation->get_frame_count();
     float last_frame = frame_count - 1.0f;
-    if (m_impulse_name == 182 && playing() && playback_flags.test(_animation_playback_loop_bit) && m_playback_speed < 0.95f)
+    if (m_impulse_name == _string_id_global__user_animation && playing() && playback_flags.test(_animation_playback_loop_bit) && m_playback_speed < 0.95f)
     {
         frame_count = last_frame;
         last_frame -= 1.0f;
@@ -1103,7 +1104,7 @@ bool c_animation_channel::update_to_frame_position(
                         if (callback)
                         {
                             s_animation_event_data event_data;
-                            event_data.event_type = 4;
+                            event_data.event_type = _animation_event_playback_ending;
                             event_data.frame_index = (long)last_frame;
                             callback(&event_data, user_param);
                         }
@@ -1114,7 +1115,7 @@ bool c_animation_channel::update_to_frame_position(
                         if (callback)
                         {
                             s_animation_event_data event_data;
-                            event_data.event_type = 5;
+                            event_data.event_type = _animation_event_playback_looping;
                             event_data.frame_index = (long)last_frame;
                             callback(&event_data, user_param);
                             bool changed = animation_id != get_animation_id() || dominant_animation_id != get_dominant_animation_id() ||

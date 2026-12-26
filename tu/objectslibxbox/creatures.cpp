@@ -62,8 +62,8 @@ static __forceinline bool creatures_character_physics_flag_test(unsigned long fl
 
 void creature_control_clear(s_creature_control_data *data) {
  memset(data,0,sizeof(*data));
- data->animation_mode=138;
- data->animation_state=12;
+ data->animation_mode=_string_id_global__combat;
+ data->animation_state=_string_id_global__idle;
  data->forward=*global_forward3d;
  data->up=*global_up3d;
 }
@@ -106,7 +106,7 @@ bool creature_new(long creature_index, object_placement_data *placement, bool *o
     }
     if (success) {
       creature->creature.team_index = (short)placement->creator_team_index;
-      if (game_is_campaign() && (creature->creature.team_index == 0 || creature->creature.team_index == -1))
+      if (game_is_campaign() && (creature->creature.team_index == _campaign_team_default || creature->creature.team_index == -1))
         creature->creature.team_index = definition->default_team;
       c_motor_program_state *motor = (c_motor_program_state *)((char *)creature + creature->creature.motor_state.offset);
       if (creatures_character_physics_flag_test(definition->physics.flags, s_character_physics_definition::_flying_bit))
@@ -214,10 +214,10 @@ void creature_damage_aftermath_compute(long creature_index, long being_damaged_f
       short damage_type = damage_effect->damage.category;
       switch (((creature_datum *)object_get_and_verify_type(creature_index, NONE))->creature.ai_state_type)
       {
-      case 0:
+      case _ai_creature_state_swarm:
         swarm_handle_creature_death(creature_index, damage_owner, damage_type);
         break;
-      case 1:
+      case _ai_creature_state_flock:
         flock_handle_creature_death(creature_index);
         break;
       }
@@ -337,7 +337,7 @@ bool creature_try_to_impact(long creature_index)
     float closest_fraction = 3.402823466e+38f;
     long object_indices[16];
     long object_count = 0;
-    if (creature->creature.ai_state_type == 0)
+    if (creature->creature.ai_state_type == _ai_creature_state_swarm)
     {
       swarm_creature_state *state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.ai_state_storage);
       if (state && state->actor_index != -1)
@@ -357,7 +357,7 @@ bool creature_try_to_impact(long creature_index)
           s_collision_test_flags flags = { 0x1800, 7 };
           if (object_test_vector(object_index, flags, &creature->object.bounding_sphere_center, &test_vector, -1, -1, &collision) && collision.type == _collision_result_object)
           {
-            if (object_header_get(collision.object_index)->object_type == 0 && collision.fraction < closest_fraction)
+            if (object_header_get(collision.object_index)->object_type == _object_type_biped && collision.fraction < closest_fraction)
             {
               impact_object_index = collision.object_index;
               impact_node_index = collision.node_index;

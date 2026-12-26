@@ -125,10 +125,10 @@ real_argb_color bitmap_2d_xenon_get_real_pixel(const bitmap_data *bitmap,void *t
     result.alpha=1.0f;
     result.red=0.0f; result.green=0.0f; result.blue=0.0f;
     D3DBaseTexture *texture=(D3DBaseTexture *)texture_data;
-    if (bitmap->type==1) return result;
-    if (bitmap->type==0 && slice!=0) return result;
-    if (bitmap->type==2 && (slice<0 || slice>=6)) return result;
-    if (bitmap->type==3 && (slice<0 || slice>=bitmap->depth)) return result;
+    if (bitmap->type==_bitmap_type_3d) return result;
+    if (bitmap->type==_bitmap_type_2d && slice!=0) return result;
+    if (bitmap->type==_bitmap_type_cube_map && (slice<0 || slice>=6)) return result;
+    if (bitmap->type==_bitmap_type_array && (slice<0 || slice>=bitmap->depth)) return result;
     if (!((texture->Format.BaseAddress) || (texture->Format.MipAddress))) return result;
     {
         level=bitmap_xenon_cache_builder_pin(level,texture->Format.MinMipLevel,texture->Format.MaxMipLevel);
@@ -279,17 +279,17 @@ real_argb_color bitmap_2d_xenon_get_real_pixel(const bitmap_data *bitmap,void *t
         default: result.alpha=result.green=result.blue=result.red=0.0f; break;
         }
         switch (bitmap->curve) {
-        case 1:
+        case _bitmap_curve_xrgb_gamma2:
             result.red=convert_xrgb_to_linear(result.red);
             result.green=convert_xrgb_to_linear(result.green);
             result.blue=convert_xrgb_to_linear(result.blue);
         break;
-        case 5:
+        case _bitmap_curve_srgb_gamma22:
             result.red=pow(result.red,2.2f);
             result.green=pow(result.green,2.2f);
             result.blue=pow(result.blue,2.2f);
         break;
-        case 2:
+        case _bitmap_curve_gamma2:
             result.red=(float)fabs(result.red)*result.red;
             result.green=(float)fabs(result.green)*result.green;
             result.blue=(float)fabs(result.blue)*result.blue;

@@ -1,6 +1,7 @@
 // objectslibxbox/object_recycling.obj: from the records 0x112298 0x112990 0x112c48 0x362cf0 0x362d08 0x362de0 0x363190 0x363638 0x363660 0x3637d8 0x3638b8 0x363a60 0x363b90 0x363ce8 0x363d40 0x363e90 0x364010 0x364070 0x364118 0x364208 0x364680 0x364720 0x364740 0x3647e0 0x709200 0x709218 0x709228 0x709238 0x70c3c8 0x70c3e0
 // @address 0x1201ef0 recycling_groups
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "objects/recycling_groups.h"
 #include "memory/data_types.h"
 #include "memory/datum_index_inlines.h"
@@ -34,6 +35,7 @@
 #include "cache/restricted_memory_registration.h"
 #include "cache/restricted_memory_regions_inline.h"
 #include "multithreading/thread_tls.h"
+#include "game/game_simulation_types.h"
 #include <float.h>
 #include <stdlib.h>
 
@@ -168,7 +170,7 @@ extern "C" long get_player_head_positions(real_point3d *player_heads, long max_p
             break;
         player_datum *player = datum_get<player_datum>(tls_player_data(), index);
         if (player->unit_index != -1) {
-            internal_object_get_markers_by_string_id(player->unit_index, 157, &marker, 1, false);
+            internal_object_get_markers_by_string_id(player->unit_index, _string_id_global__head, &marker, 1, false);
             player_heads[count++] = marker.matrix.position;
         }
     }
@@ -585,7 +587,7 @@ static __forceinline bool object_recycling_is_distributed(long index, const game
 {
     bool distributed = false;
     bool distributed_game = false;
-    if (game->options.game_simulation == 4)
+    if (game->options.game_simulation == _game_simulation_distributed_client)
         distributed_game = true;
     if (distributed_game)
         distributed = object_get(index)->gamestate_index != -1;

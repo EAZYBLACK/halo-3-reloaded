@@ -1,5 +1,6 @@
 // ailibxbox/ai_hint_definitions.obj: from the records 0xcdf30 0xcf038 0xd0668 0xd06f0 0xd07b8 0x528858 0x5289d8 0x528c78 0x528e58 0x528f90 0x529100 0x5291e0 0x529508 0x529978 0x529b80 0x529d40 0x529f10 0x52a068 0x52a0f8 0x52a1e8
 // @flags /TP /O2
+#include "tag_files/string_ids.h"
 #include "math/matrix_math_types.h"
 #include "memory/tls_globals.h"
 #include "objects/object_header.h"
@@ -41,6 +42,7 @@
 #include "ai/sector_geometry.h"
 #include "physics/collision_types.h"
 #include "memory/data.h"
+#include "units/motor_enums.h"
 // @address 0xe0490 ?ai_hint_get_vault_markers@@YAFJPAUobject_marker@@FF@Z
 // @address 0xe0518 ?ai_hint_get_mount_markers@@YAFJPAUobject_marker@@FF@Z
 // @address 0xe05e0 ?ai_hint_get_hoist_markers@@YAFJPAUobject_marker@@FF@Z
@@ -122,7 +124,7 @@ bool ai_link_hint_traversable(pathfinding_data *pf_data, long link_index)
   const sector_link *hint = hint_get(pf_data, link_index);
   if (hint->hint_index != -1) {
     const pathfinding_hint *volume = volume_get(pf_data, hint->hint_index);
-    if (volume->type == 10)
+    if (volume->type == _hint_type_door)
       result = object_name_traversable(volume->jump.data[1]);
   }
   return result;
@@ -133,11 +135,11 @@ short ai_hint_get_vault_markers(long object_index, object_marker *markers, short
     short marker_count = 0;
     if (movement_flags & FLAG(_movement_hint_vault_step_bit))
     {
-        marker_count = internal_object_get_markers_by_string_id(object_index, 0x1c3, markers, 32, false);
+        marker_count = internal_object_get_markers_by_string_id(object_index, _string_id_global__hint_vault_step, markers, 32, false);
     }
     if (marker_count < 32 && (movement_flags & FLAG(_movement_hint_vault_crouch_bit)))
     {
-        marker_count += internal_object_get_markers_by_string_id(object_index, 0x1c4, &markers[marker_count],
+        marker_count += internal_object_get_markers_by_string_id(object_index, _string_id_global__hint_vault_crouch, &markers[marker_count],
             32 - marker_count, false);
     }
     return marker_count;
@@ -148,18 +150,18 @@ short ai_hint_get_mount_markers(long object_index, object_marker *markers, short
     short marker_count = 0;
     if (movement_flags & FLAG(_movement_hint_mount_step_bit))
     {
-        marker_count = internal_object_get_markers_by_string_id(object_index, 0x1c5, markers, 32, false);
+        marker_count = internal_object_get_markers_by_string_id(object_index, _string_id_global__hint_mount_step, markers, 32, false);
     }
     if (marker_count < 32)
     {
         if (movement_flags & FLAG(_movement_hint_mount_crouch_bit))
         {
-            marker_count += internal_object_get_markers_by_string_id(object_index, 0x1c6, &markers[marker_count],
+            marker_count += internal_object_get_markers_by_string_id(object_index, _string_id_global__hint_mount_crouch, &markers[marker_count],
                 32 - marker_count, false);
         }
         if (marker_count < 32 && (movement_flags & FLAG(_movement_hint_mount_stand_bit)))
         {
-            marker_count += internal_object_get_markers_by_string_id(object_index, 0x1c7, &markers[marker_count],
+            marker_count += internal_object_get_markers_by_string_id(object_index, _string_id_global__hint_mount_stand, &markers[marker_count],
                 32 - marker_count, false);
         }
     }
@@ -171,11 +173,11 @@ short ai_hint_get_hoist_markers(long object_index, object_marker *markers, short
     short marker_count = 0;
     if (movement_flags & FLAG(_movement_hint_hoist_crouch_bit))
     {
-        marker_count = internal_object_get_markers_by_string_id(object_index, 0x1c8, markers, 32, false);
+        marker_count = internal_object_get_markers_by_string_id(object_index, _string_id_global__hint_hoist_crouch, markers, 32, false);
     }
     if (marker_count < 32 && (movement_flags & FLAG(_movement_hint_hoist_stand_bit)))
     {
-        marker_count += internal_object_get_markers_by_string_id(object_index, 0x1c9, &markers[marker_count],
+        marker_count += internal_object_get_markers_by_string_id(object_index, _string_id_global__hint_hoist_stand, &markers[marker_count],
             32 - marker_count, false);
     }
     return marker_count;
@@ -210,7 +212,7 @@ bool pathfinding_find_seam_link(short current_structure_index, long hint_index, 
     const struct scenario *scenario = global_scenario;
     bool result = false;
     short active_mask = (short)g_active_structure_bsp_mask;
-    if (marker->type == 9) {
+    if (marker->type == _hint_type_seam) {
         for (short i = 0; i < scenario->structure_bsp_references.count; i++) {
             if (i != current_structure_index && (active_mask & (1 << i)) != 0) {
                 pathfinding_data *other = (pathfinding_data *)pathfinding_data_get(i);
@@ -229,7 +231,7 @@ bool pathfinding_find_seam_link(short current_structure_index, long hint_index, 
                                 short portal_index = cluster->hint_index;
                                 if (portal_index != -1) {
                                     pathfinding_hint *portal = &((pathfinding_hint *)other->hints.address)[portal_index];
-                                    if (portal->type == 9)
+                                    if (portal->type == _hint_type_seam)
                                         *other_sector_ref = portal->jump.data[2];
                                 }
                                 result = true;
@@ -530,7 +532,7 @@ unsigned char ai_hint_get_jump_destination_rail(short structure_index, hint_jump
 // @address 0x542d70 ?ai_hint_get_best_hoist_height@@YA?AW4e_action_hoist@@JM@Z
 enum e_action_hoist ai_hint_get_best_hoist_height(long object_index, float height)
 {
-    long result = 0;
+    long result = _action_hoist_default;
     long allowed = 0xffff;
     unit_datum *object =
         (unit_datum *)object_get_and_verify_type(object_index, NONE);
@@ -567,8 +569,8 @@ enum e_action_hoist ai_hint_get_best_hoist_height(long object_index, float heigh
     }
     switch (best)
     {
-    case 1: result = 1; break;
-    case 2: result = 2; break;
+    case _climb_hint_hoist_crouch_bit: result = _action_hoist_crouch; break;
+    case _climb_hint_hoist_stand_bit: result = _action_hoist_stand; break;
     }
     return (e_action_hoist)result;
 }
@@ -734,7 +736,7 @@ bool ai_hint_find_pill_entry_point(long actor_index, long mode_name, long state_
     real_matrix4x3 pill_matrix;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     if (ai_hint_find_root_entry_matrix(actor->unit_index, mode_name, state_name, anchor_point, anchor_alignment, &root_matrix)
-        && unit_animation_build_root_matrix_by_seat_and_state(actor->unit_index, 0x1dc, 12, false, 3, &pill_matrix))
+        && unit_animation_build_root_matrix_by_seat_and_state(actor->unit_index, _string_id_global__flight, _string_id_global__idle, false, 3, &pill_matrix))
     {
         matrix4x3_inverse(&pill_matrix, &inverse_matrix);
         matrix4x3_multiply(&root_matrix, &inverse_matrix, &pill_matrix);
@@ -883,8 +885,8 @@ bool ai_hint_get_maneuver_point(long actor_index, float pathfinding_radius, long
     bool result = false;
     switch (hint->type)
     {
-    case 1:
-    case 6:
+    case _hint_type_jump:
+    case _hint_type_wall_jump:
         if (ai_hint_get_jump_maneuver_point(data, (pathfinding_hint_data *)hint, origin, sector_ref, pathfinding_radius,
             entry_point_reference, entry_sector_reference, exit_point_reference, exit_sector_reference))
         {
@@ -915,7 +917,7 @@ bool ai_hint_get_maneuver_point(long actor_index, float pathfinding_radius, long
             }
         }
         break;
-    case 5:
+    case _hint_type_hoist:
         {
             bool success = false;
             const real_point3d *anchor = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, (unsigned short)hint->jump.data[1], real_point3d);
@@ -932,10 +934,10 @@ bool ai_hint_get_maneuver_point(long actor_index, float pathfinding_radius, long
                     long root_type = -1;
                     switch (hoist)
                     {
-                    case 1:
+                    case _action_hoist_crouch:
                         root_type = 0x1cd;
                         break;
-                    case 2:
+                    case _action_hoist_stand:
                         root_type = 0x1ce;
                         break;
                     }

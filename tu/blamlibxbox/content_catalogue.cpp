@@ -108,7 +108,7 @@ long x_session_unique_number;
 class c_storage_device;
 static __forceinline c_storage_device *content_catalogue_storage_device_get(long controller_index)
 {
-    return (unsigned long)controller_index <= 3 ? &g_content_catalogue_globals.user_storage_devices[controller_index] : 0;
+    return (unsigned long)controller_index <= _controller3 ? &g_content_catalogue_globals.user_storage_devices[controller_index] : 0;
 }
 class c_content_catalogue;
 // the scenario's campaign type (0 campaign, 1 multiplayer, 2 main menu) and map id
@@ -438,7 +438,7 @@ extern "C" void content_catalogue_initialize_for_new_map()
     for (e_controller_index controller_index = first_controller(); controller_index != k_no_controller;
         controller_index = next_controller(controller_index))
     {
-        for (long type = 0; type < 15; ++type) {
+        for (long type = 0; type < k_number_of_game_content_types; ++type) {
             if (cooperative) {
                 if (type == _game_content_saved_film)
                     continue;
@@ -836,7 +836,7 @@ bool c_content_catalogue::begin_enumeration()
         dispose_content_item_array();
         long controller_index = m_controller_index;
         unsigned long device_id;
-        if ((unsigned long)controller_index <= 3) {
+        if ((unsigned long)controller_index <= _controller3) {
             c_storage_device *device = &g_content_catalogue_globals.user_storage_devices[controller_index];
             if (device != 0)
                 device_id = device->device_id();
@@ -887,7 +887,7 @@ long c_content_catalogue::find_content_item_index_from_name_and_type(const wchar
 {
     long content_item_index = -1;
     c_saved_game_scope_lock lock;
-    if ((unsigned int)game_content_type <= 14) {
+    if ((unsigned int)game_content_type <= _game_content_saved_screen_shot) {
         long index = content_catalogue_first_content_item_index(this);
         if (index != -1) {
             do {
@@ -1167,9 +1167,9 @@ extern "C" long content_catalogue_get_free_slots_for_content(c_content_catalogue
             if (!content_catalogue_content_item_get_saved_game_metadata(catalogue, index, &metadata))
                 continue;
             if (game_content_type == _game_content_saved_screen_shot) {
-                if (metadata.file_type == _game_content_saved_film_clip)
+                if (metadata.file_type == _saved_game_screen_shot)
                     --remaining;
-            } else if ((unsigned long)(game_content_type - 1) <= 13 && metadata.file_type != _game_content_saved_film_clip) {
+            } else if ((unsigned long)(game_content_type - 1) <= 13 && metadata.file_type != _saved_game_screen_shot) {
                 --remaining;
             }
         }

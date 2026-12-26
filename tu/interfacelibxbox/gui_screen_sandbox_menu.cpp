@@ -356,7 +356,7 @@ static __forceinline void gui_screen_sandbox_menu_adjust_range(
 void c_sandbox_object_menu_screen_widget::post_initialize()
 {
     c_gui_screen_widget::post_initialize();
-    gui_screen_widget_load_display_group_by_name(this, 0, m_category);
+    gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_default, m_category);
     long index = local_last_selected_element_handle;
     if (index != -1)
     {
@@ -412,7 +412,7 @@ void c_sandbox_object_menu_screen_widget::initialize_datasource()
         long selected = gui_data_find_element_handle_from_string_id_value(categories, 668, local_last_selected_category);
         if (selected != -1 && categories->get_string_id_value(selected, _string_id_global__name, &m_category))
         {
-            c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, 254);
+            c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, _string_id_global__category);
             if (list)
                 (list)->set_focused_element_handle(selected, false);
         }
@@ -544,7 +544,7 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
                 }
                 if (categories->get_string_id_value(handle, _string_id_global__name, &m_category))
                 {
-                    c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, 254);
+                    c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, _string_id_global__category);
                     if (list)
                         (list)->set_focused_element_handle(handle, false);
                 }
@@ -632,7 +632,7 @@ void gui_placeable_object_datasource_add_palette(c_gui_placeable_object_datasour
                 long game_engine_type = tls_game_engine_globals()->runtime_map_variant.m_game_engine_subtype;
                 if (mask != k_all_scenario_game_engine_types)
                 {
-                    if (game_engine_type == 10 || ((1 << game_engine_type) & mask) == 0)
+                    if (game_engine_type == k_scenario_game_engine_type_count || ((1 << game_engine_type) & mask) == 0)
                     {
                         valid = false;
                     }
@@ -928,7 +928,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_global_messages(const c_cont
     bool handled = false;
     if (!g_window_manager.get_responding_screen_in_window(gui_screen_sandbox_menu_message_controller(message),
         gui_screen_sandbox_menu_message_window(message)) &&
-        game_in_progress() && tls_game_globals()->options.game_mode == 2 && !game_is_playback() &&
+        game_in_progress() && tls_game_globals()->options.game_mode == _game_mode_multiplayer && !game_is_playback() &&
         game_engine_in_round() && message->m_event_type == _event_type_button_press &&
         (message->m_component == _controller_component_button_b || message->m_component == _controller_component_button_x))
     {

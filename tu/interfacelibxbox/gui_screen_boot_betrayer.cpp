@@ -45,6 +45,7 @@
 #include "simulation/simulation_distributed_world_types.h"
 #include "networking/simulation/simulation_accessors.h"
 #include "tag_files/string_ids.h"
+#include "game/game_simulation_types.h"
 
 // @address 0x80974c game_grief_globals
 // @address 0x4a84c8 ?apply_initial_state@c_load_boot_betrayer_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
@@ -198,7 +199,7 @@ static __forceinline void gui_screen_boot_betrayer_record_ejection()
 static __forceinline bool gui_screen_boot_betrayer_is_predicted()
 {
     bool result = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }

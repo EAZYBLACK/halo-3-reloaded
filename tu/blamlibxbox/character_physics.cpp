@@ -196,31 +196,31 @@ static __forceinline void character_physics_animate_ground(s_character_physics_u
         if (fabs(input->throttle.i) < fabs(input->throttle.j))
         {
             if (input->throttle.j < k_character_physics_real_zero)
-                character_physics_set_animation(output, 2);
+                character_physics_set_animation(output, s_character_physics_update_output_datum::_state_move_right);
             else
-                character_physics_set_animation(output, 3);
+                character_physics_set_animation(output, s_character_physics_update_output_datum::_state_move_left);
         }
         else if (input->throttle.i < k_character_physics_real_zero)
-            character_physics_set_animation(output, 5);
+            character_physics_set_animation(output, s_character_physics_update_output_datum::_state_move_back);
         else
-            character_physics_set_animation(output, 4);
+            character_physics_set_animation(output, s_character_physics_update_output_datum::_state_move_front);
     }
 }
 
 static __forceinline void character_physics_animate_flying(s_character_physics_update_output_datum *output, const s_character_physics_update_input_datum *input)
 {
-    character_physics_set_animation(output, 1);
+    character_physics_set_animation(output, s_character_physics_update_output_datum::_state_idle);
     if (fabs(input->throttle.i) < fabs(input->throttle.j))
     {
         if (input->throttle.j < -0.0001f)
-            character_physics_set_animation(output, 2);
+            character_physics_set_animation(output, s_character_physics_update_output_datum::_state_move_right);
         else if (input->throttle.j > k_real_math_epsilon_storage)
-            character_physics_set_animation(output, 3);
+            character_physics_set_animation(output, s_character_physics_update_output_datum::_state_move_left);
     }
     else if (input->throttle.i < -0.0001f)
-        character_physics_set_animation(output, 5);
+        character_physics_set_animation(output, s_character_physics_update_output_datum::_state_move_back);
     else if (input->throttle.i > k_real_math_epsilon_storage)
-        character_physics_set_animation(output, 4);
+        character_physics_set_animation(output, s_character_physics_update_output_datum::_state_move_front);
 }
 
 
@@ -246,7 +246,7 @@ static __forceinline void character_physics_melee_animation(
         return;
     
     if (input->melee.target_distance >= melee_magnitude_threshold_make(character_physics_tenth_float()).value)
-        character_physics_set_animation(output, 4);
+        character_physics_set_animation(output, s_character_physics_update_output_datum::_state_move_front);
 }
 
 
@@ -271,7 +271,7 @@ void c_character_physics_component::update_animation(s_character_physics_update_
     if ((physics_input->flags & FLAG(s_character_physics_update_input_datum::_urgent_transition_to_idle_state_bit)) != 0)
     {
         physics_output->animation_state_urgent = true;
-        character_physics_set_animation(physics_output, 1);
+        character_physics_set_animation(physics_output, s_character_physics_update_output_datum::_state_idle);
         return;
     }
     switch (m_mode)
@@ -294,11 +294,11 @@ void c_character_physics_component::update_animation(s_character_physics_update_
         {
             float vertical = physics_input->throttle.k;
             if (!(vertical >= k_character_physics_real_zero))
-                character_physics_set_animation(physics_output, 11);
+                character_physics_set_animation(physics_output, s_character_physics_update_output_datum::_state_climb_down);
             else if (!(vertical <= k_character_physics_real_zero))
-                character_physics_set_animation(physics_output, 10);
+                character_physics_set_animation(physics_output, s_character_physics_update_output_datum::_state_climb_up);
             else
-                character_physics_set_animation(physics_output, 1);
+                character_physics_set_animation(physics_output, s_character_physics_update_output_datum::_state_idle);
         }
         return;
     default:
@@ -349,11 +349,11 @@ void c_character_physics_component::move(s_character_physics_move_output_datum *
     out->localized_physics_in_use_object_index = -1;
     out->flags |= FLAG(s_character_physics_move_output_datum::_no_contact_with_ground_bit);
     switch (m_mode) {
-    case 1: get_mode_ground()->move(out, physics_input); break;
-    case 2: break;
-    case 3: get_mode_dead()->move(out, physics_input); break;
-    case 4: case 5: get_mode_sentinel()->move(out, physics_input); break;
-    case 6: break;
+    case _mode_ground: get_mode_ground()->move(out, physics_input); break;
+    case _mode_flying: break;
+    case _mode_dead: get_mode_dead()->move(out, physics_input); break;
+    case _mode_posture: case _mode_climbing: get_mode_sentinel()->move(out, physics_input); break;
+    case _mode_melee: break;
     // match: 0x11b748: unreachable hint omits dead branch check
     default: __assume(0);
     }

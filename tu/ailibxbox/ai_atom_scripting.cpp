@@ -1,5 +1,6 @@
 // ailibxbox/ai_atom_scripting.obj: from the records 0x512328 0x5123b8 0x512530 0x512650 0x512710 0x5127e8 0x512878 0x5129a0 0x512a70 0x512ba8 0x512ce0 0x512e60 0x512ee0 0x512f58 0x513008 0x513080 0x513100 0x513170 0x5131f0 0x513290 0x513330 0x513430 0x513508 0x5135b8 0x513820 0x513890 0x513968 0x513a30
 // @flags /TP /O2
+#include "tag_files/string_ids.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/simulation_campaign_state.h"
 #endif
@@ -44,6 +45,7 @@
 #include "ai/actor_prop_ref_iterator.h"
 #include "ai/behavior_posture_info_types.h"
 #include "motor/mover_inline.h"
+#include "motor/mover_action_state.h"
 // @address 0x52c1f8 ?cs_find_player_unit@@YAJJ@Z
 // @address 0x52c490 ?cs_approach@@YAXJJ_NJMMM@Z
 // @address 0x52cb20 ?cs_start_custom_animation_internal@@YAXJJ_N0JJ0J0@Z
@@ -73,7 +75,7 @@ static __forceinline void cs_look(long actor_index, long cs_index, bool look, lo
     command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
     script->look_at_target = look;
     if (look) {
-      script->look_target.type = 2;
+      script->look_target.type = _cs_target_specification_point;
       script->look_target.index = target_index;
     }
   }
@@ -84,7 +86,7 @@ static __forceinline void cs_look_object(long actor_index, long cs_index, bool l
     command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
     script->look_at_target = look;
     if (look) {
-      script->look_target.type = 1;
+      script->look_target.type = _cs_target_specification_object;
       script->look_target.index = object_index;
     }
   }
@@ -185,7 +187,7 @@ void cs_look_player(long actor_index, long cs_index, bool look)
             if (player_unit != -1)
             {
                 script->look_at_target = 1;
-                script->look_target.type = 1;
+                script->look_target.type = _cs_target_specification_object;
                 script->look_target.index = player_unit;
             }
             else
@@ -206,7 +208,7 @@ void cs_aim(long actor_index, long cs_index, bool aim, long target_index)
     command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
     script->aim_at_target = aim;
     if (aim) {
-      script->aim_target.type = 2;
+      script->aim_target.type = _cs_target_specification_point;
       script->aim_target.index = target_index;
       script->face_at_target = 0;
       script->face_exactly = 0;
@@ -231,7 +233,7 @@ void cs_aim_player(long actor_index, long cs_index, bool aim)
                 script->face_exactly = 0;
                 script->aim_target.index = player_unit;
                 script->aim_at_target = 1;
-                script->aim_target.type = 1;
+                script->aim_target.type = _cs_target_specification_object;
                 cs_look_object(actor_index, cs_index, true, player_unit);
                 script->face_lower_weapon = 0;
             }
@@ -256,7 +258,7 @@ void cs_aim_object(long actor_index, long cs_index, bool aim, long object_index)
     script->aim_at_target = aim;
     if (aim) {
       script->look_at_target = 0;
-      script->aim_target.type = 1;
+      script->aim_target.type = _cs_target_specification_object;
       script->aim_target.index = object_index;
       script->face_at_target = 0;
       script->face_exactly = 0;
@@ -342,11 +344,11 @@ void cs_shoot_at_target2(long actor_index, long cs_index, bool shoot, long objec
     if (shoot != 0 && object_index != -1) {
       actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
       script->aim_at_target = 1;
-      script->aim_target.type = 1;
+      script->aim_target.type = _cs_target_specification_object;
       script->aim_target.index = object_index;
       script->look_at_target = 0;
-      if (actor->combat_status < 3) {
-        (datum_get<command_script_datum>(tls_command_script_data(), cs_index))->forced_combat_status = 3;
+      if (actor->combat_status < _actor_combat_status_active) {
+        (datum_get<command_script_datum>(tls_command_script_data(), cs_index))->forced_combat_status = _actor_combat_status_active;
       }
     }
   }
@@ -364,10 +366,10 @@ void cs_shoot_at_point(long actor_index, long cs_index, bool shoot, long point_r
       actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
       script->aim_at_target = 1;
       script->aim_target.index = point_ref;
-      script->aim_target.type = 2;
+      script->aim_target.type = _cs_target_specification_point;
       script->look_at_target = 0;
-      if (actor->combat_status < 3) {
-        (datum_get<command_script_datum>(tls_command_script_data(), cs_index))->forced_combat_status = 3;
+      if (actor->combat_status < _actor_combat_status_active) {
+        (datum_get<command_script_datum>(tls_command_script_data(), cs_index))->forced_combat_status = _actor_combat_status_active;
       }
     }
   }
@@ -377,7 +379,7 @@ void cs_shoot_at_point(long actor_index, long cs_index, bool shoot, long point_r
 static __forceinline void unit_get_head_position(long unit_index, real_point3d *head_position)
 {
     object_marker marker;
-    internal_object_get_markers_by_string_id(unit_index, 157, &marker, 1, false);
+    internal_object_get_markers_by_string_id(unit_index, _string_id_global__head, &marker, 1, false);
     *head_position = marker.matrix.position;
 }
 
@@ -389,7 +391,7 @@ extern "C" void cs_action(long actor_index, long cs_index, bool blocking, long p
         const cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((unsigned short)(point_ref >> 16))->point_data,
                                                       (unsigned short)point_ref, cs_point);
         c_ai_direction direction = {};
-        direction.direction_type = 4;
+        direction.direction_type = _ai_direction_ai_point;
         memcpy(&direction.m_ai_point, &point->position, sizeof(direction.m_ai_point));
         cs_action_internal(actor_index, cs_index, blocking, &direction, action_index);
     }
@@ -432,7 +434,7 @@ void cs_action_at_player(long actor_index, long cs_index, bool blocking, short a
         {
             c_ai_direction direction = {};
             direction.object_index = closest_unit;
-            direction.direction_type = 7;
+            direction.direction_type = _ai_direction_object;
             cs_action_internal(actor_index, cs_index, blocking, &direction, action_index);
         }
     }
@@ -448,7 +450,7 @@ long cs_find_player_unit(long actor_index)
     prop_ref_datum *ref;
     while ((ref = actor_prop_ref_iterator_next(&refs)) != 0)
     {
-        if (ref->status >= 1 &&
+        if (ref->status >= _prop_status_acknowledged &&
             (datum_get<prop_datum>(tls_ai_prop_data(), ref->prop_index))->player &&
             ref->distance < closest_distance)
         {
@@ -558,9 +560,9 @@ void cs_vehicle_speed_instantaneous(long actor_index, long cs_index, float speed
             script->vehicle_speed_valid = 1;
             if ((float)fabs(speed) >= 1.5f)
                 direction = speed > 0.0f ? 1.0 : -1.0;
-            if (actor->vehicle_driver_type != 3)
+            if (actor->vehicle_driver_type != _actor_vehicle_driver_nondirectional_ground)
             {
-                if (actor->vehicle_driver_type != 5)
+                if (actor->vehicle_driver_type != _actor_vehicle_driver_directional_ground)
                     return;
                 actor->flying_turn_current_throttle.k = direction;
                 return;
@@ -647,9 +649,9 @@ void cs_teleport(long actor_index, long cs_index, long point1, long point2)
             actor->path.valid = 0;
             actor->path.ignorable_object_index = -1;
             actor->path.ignorable_object_flags.clear();
-            actor->path_error_stage = 0;
+            actor->path_error_stage = _path_error_stage_none;
             actor->path_error_num_thresholds = 0;
-            actor->path_status = 0;
+            actor->path_status = _path_status_undefined;
             actor->destination_orders.clear();
         }
     }
@@ -698,7 +700,7 @@ void cs_player_melee(long actor_index, long script_index, long type)
 {
     if (actor_index != -1)
     {
-        if (type > 0 && type < 4)
+        if (type > _unit_melee_player_type_none && type < k_unit_melee_player_type_count)
         {
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             if (actor->unit_index != -1)
@@ -707,7 +709,7 @@ void cs_player_melee(long actor_index, long script_index, long type)
                 ai_atom_scripting_action_request_clear(&request);
                 memset(&request, 0, sizeof(request));
                 request.type = _action_melee_player;
-                request.melee_player.melee_player_type = (short)((type > 0 ? type : 0) < 3 ? (type > 0 ? type : 0) : 3);
+                request.melee_player.melee_player_type = (short)((type > _unit_melee_player_type_none ? type : _unit_melee_player_type_none) < _unit_melee_player_type_lunge_unaimed ? (type > _unit_melee_player_type_none ? type : _unit_melee_player_type_none) : _unit_melee_player_type_lunge_unaimed);
                 request.melee_player.target_unit_index = -1;
                 action_submit(actor->unit_index, &request);
             }
@@ -728,7 +730,7 @@ void cs_smash_direction(long actor_index, long cs_index, bool blocking, long uni
             ai_atom_scripting_action_request_clear(&request);
             memset(&request, 0, sizeof(request));
             request.type = _action_smash;
-            request.smash.smash_direction = (short)((unit_smash_direction > 0 ? unit_smash_direction : 0) < 2 ? (unit_smash_direction > 0 ? unit_smash_direction : 0) : 2);
+            request.smash.smash_direction = (short)((unit_smash_direction > _action_smash_forward ? unit_smash_direction : _action_smash_forward) < _action_smash_right ? (unit_smash_direction > _action_smash_forward ? unit_smash_direction : _action_smash_forward) : _action_smash_right);
             request.smash.object_index = -1;
             request.smash.smash_blind = 1;
             action_submit(actor->unit_index, &request);
@@ -744,13 +746,13 @@ void cs_move_in_direction(long script_index, bool blocking, float angle, float p
     command->parameter2 = angle;
     command->ref_index = -1;
     if (!(fabs(direction) > 45.0f))
-        command->atom_modifier = 0;
+        command->atom_modifier = _ai_atom_move_direction_modifier_forward;
     else if (direction > 0.0f && direction < 135.0f)
-        command->atom_modifier = 1;
+        command->atom_modifier = _ai_atom_move_direction_modifier_left;
     else if (direction < 0.0f && direction > -135.0f)
-        command->atom_modifier = 2;
+        command->atom_modifier = _ai_atom_move_direction_modifier_right;
     else if (fabs(direction) >= 135.0f)
-        command->atom_modifier = 3;
+        command->atom_modifier = _ai_atom_move_direction_modifier_backward;
 }
 
 

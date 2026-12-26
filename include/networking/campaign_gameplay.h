@@ -3,12 +3,13 @@
 
 #include "game/game_simulation_types.h"
 #include "simulation/game_interface/simulation_game_object_update_flags.h"
+#include "game/game_types.h"
 
 namespace campaign_gameplay {
 
 inline bool lockstep_campaign(long mode, long simulation)
 {
-    return mode == 1 && (simulation == _game_simulation_synchronous_server ||
+    return mode == _game_mode_campaign && (simulation == _game_simulation_synchronous_server ||
                          simulation == _game_simulation_synchronous_client);
 }
 

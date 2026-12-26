@@ -665,7 +665,7 @@ void object_early_mover_notify_local_objects(long early_mover_object_index)
     bool obb_valid = false;
     long object_indices[1024];
     s_object_early_mover_obb obb;
-    long object_count = objects_in_sphere(0, 5231, &early_mover->location, &early_mover->bounding_sphere_center,
+    long object_count = objects_in_sphere(0, _object_mask_unit | _object_mask_item | _object_mask_projectile | _object_mask_scenery | _object_mask_crate, &early_mover->location, &early_mover->bounding_sphere_center,
                                           early_mover->bounding_sphere_radius, object_indices, 1024);
     s_object_early_movers_globals *globals = object_early_movers_globals();
     for (long i = 0; i < globals->object_index_count; i++) {
@@ -711,7 +711,7 @@ static __forceinline long object_early_mover_local_physics_object_get(long objec
 static __forceinline void object_early_mover_biped_notify_deleted(long object_index)
 {
     s_early_mover_biped *biped = (s_early_mover_biped *)object_get(object_index);
-    if (biped->biped.physics.m_mode == 3) {
+    if (biped->biped.physics.m_mode == c_character_physics_component::_mode_dead) {
         c_motor_request request;
         request.setup_force_airborne(_action_none);
         motor_system_submit(object_index, &request);

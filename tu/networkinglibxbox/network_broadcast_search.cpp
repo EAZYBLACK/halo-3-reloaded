@@ -25,6 +25,7 @@
 #include "networking/messages/network_message_gateway.h"
 #include "networking/logic/network_broadcast_search_types.h"
 #include "cseries/cseries.h"
+#include "networking/logic/life_cycle/life_cycle_manager.h"
 static s_network_broadcast_search_globals g_broadcast_search_globals;
 
 void network_broadcast_search_dispose()
@@ -98,7 +99,7 @@ void network_broadcast_search_handle_reply(const transport_address *incoming_add
             {
                 existing_session_index = session_index;
                 break;
-            } else if (((const s_network_squad_status_data *)&message->status_data)->game_details.life_cycle_state != 0 &&
+            } else if (((const s_network_squad_status_data *)&message->status_data)->game_details.life_cycle_state != _life_cycle_state_none &&
                        ((const s_network_squad_status_data *)&message->status_data)->game_details.session_privacy_mode == _network_game_privacy_open &&
                        ((const s_network_squad_status_data *)&message->status_data)->game_details.life_cycle_state < session->status_data.game_details.life_cycle_state) {
                 replacement_session_index = session_index;

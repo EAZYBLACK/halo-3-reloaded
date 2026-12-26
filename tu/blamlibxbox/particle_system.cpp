@@ -495,7 +495,7 @@ extern "C" long particle_system_calculate_pass(const c_particle_system *system, 
         *out_first_person = 0;
     }
 
-    if (tls_game_globals()->options.game_mode == 3)
+    if (tls_game_globals()->options.game_mode == _game_mode_ui_shell)
         in_player_mask = 0;
 
     bool visible_final = visible;

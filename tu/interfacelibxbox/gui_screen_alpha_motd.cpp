@@ -78,7 +78,7 @@ bool c_gui_screen_alpha_legal::handle_controller_input_message(const c_controlle
     bool handled = false;
     long now = (long)GetTickCount();
     if (!m_exiting && message->get_event_type() == _event_type_button_press &&
-        (unsigned long)message->get_component() < 2 && now >= m_allow_dismissal_milliseconds) {
+        (unsigned long)message->get_component() < _controller_component_button_x && now >= m_allow_dismissal_milliseconds) {
         handled = true;
         g_window_manager.m_fade_in = true;
         m_exiting = true;
@@ -151,7 +151,7 @@ bool c_gui_screen_alpha_locked_down::handle_controller_input_message(const c_con
     bool handled = false;
     if (message->get_event_type() == _event_type_button_press) {
         handled = false;
-        if ((unsigned long)message->get_component() < 2) {
+        if ((unsigned long)message->get_component() < _controller_component_button_x) {
             transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
             handled = true;
         }

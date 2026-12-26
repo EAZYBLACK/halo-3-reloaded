@@ -13,6 +13,18 @@ enum e_animation_key_event_flags
     _key_event_fp_no_aged_weapons
 };
 
+// values of s_animation_event_data::event_type
+enum e_animation_key_event_types
+{
+    _animation_event_key_frame = 0,
+    _animation_event_sound_trigger,
+    _animation_event_effect_trigger,
+    _animation_event_dialogue_trigger,
+    _animation_event_playback_ending,
+    _animation_event_playback_looping,
+    k_total_animation_key_event_types
+};
+
 struct s_animation_event_data
 {
     long frame_index;

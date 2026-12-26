@@ -129,7 +129,7 @@ static __forceinline bool inl_test_flag(unsigned char flags, int bit)
 }
 static __forceinline bool life_cycle_manager_states_established(const c_network_session *session)
 {
-    unsigned char result = (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+    unsigned char result = (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
     return result;
 }
 
@@ -163,7 +163,7 @@ void c_life_cycle_state_manager::update()
     {
         c_life_cycle_state_handler *handler = get_current_state_handler();
         e_life_cycle_state_transition_type transition = handler->update_for_state_transition();
-        if ((unsigned long)transition >= 1)
+        if ((unsigned long)transition >= _life_cycle_state_transition_unchanged)
         {
             if ((unsigned long)transition == _life_cycle_state_transition_unchanged && current_state_ready_for_update())
                 handler->update();
@@ -443,20 +443,20 @@ void c_life_cycle_state_handler::update_advertised_session(const s_matchmaking_s
     e_controller_index controller_index = user_interface_controller_get_first_xbox_live_signed_in_non_guest();
     if (controller_index == k_no_controller)
         controller_index = _controller0;
-    life_cycle_manager_set_integer_property(controller_index, 30, session_properties->hopper_identifier);
-    life_cycle_manager_set_integer_property(controller_index, 31, session_properties->minimum_adjusted_skill_level);
-    life_cycle_manager_set_integer_property(controller_index, 32, session_properties->maximum_skill_level);
-    life_cycle_manager_set_integer_property(controller_index, 33, session_properties->average_adjusted_skill_level);
-    life_cycle_manager_set_integer_property(controller_index, 34, session_properties->average_experience_rank);
-    life_cycle_manager_set_integer_property(controller_index, 36, (session_properties->composition_flags >> _network_session_matchmaking_composition_session_of_quitters_bit) & 1);
-    life_cycle_manager_set_integer_property(controller_index, 37, session_properties->language);
-    life_cycle_manager_set_integer_property(controller_index, 38, session_properties->gamer_zone);
-    life_cycle_manager_set_integer_property(controller_index, 39, session_properties->gamer_region);
-    life_cycle_manager_set_integer_property(controller_index, 40, (session_properties->composition_flags >> _network_session_matchmaking_composition_enable_mixed_skill_restriction_bit) & 1);
+    life_cycle_manager_set_integer_property(controller_index, _online_property_id_hopper_identifier, session_properties->hopper_identifier);
+    life_cycle_manager_set_integer_property(controller_index, _online_property_id_lowest_skill_level, session_properties->minimum_adjusted_skill_level);
+    life_cycle_manager_set_integer_property(controller_index, _online_property_id_highest_skill_level, session_properties->maximum_skill_level);
+    life_cycle_manager_set_integer_property(controller_index, _online_property_id_average_skill_level, session_properties->average_adjusted_skill_level);
+    life_cycle_manager_set_integer_property(controller_index, _online_property_id_average_experience_rating, session_properties->average_experience_rank);
+    life_cycle_manager_set_integer_property(controller_index, _online_property_id_session_of_quitters, (session_properties->composition_flags >> _network_session_matchmaking_composition_session_of_quitters_bit) & 1);
+    life_cycle_manager_set_integer_property(controller_index, _online_property_id_language_override, session_properties->language);
+    life_cycle_manager_set_integer_property(controller_index, _online_property_id_gamerzone_override, session_properties->gamer_zone);
+    life_cycle_manager_set_integer_property(controller_index, _online_property_id_country_code_override, session_properties->gamer_region);
+    life_cycle_manager_set_integer_property(controller_index, _online_property_id_mixed_skill_restricted, (session_properties->composition_flags >> _network_session_matchmaking_composition_enable_mixed_skill_restriction_bit) & 1);
     for (long i = 0; i < 9; i++)
         life_cycle_manager_set_integer_property(controller_index, 41 + i, (session_properties->party_can_join_mask & (1 << i)) != 0);
-    life_cycle_manager_set_integer_property(controller_index, 50, session_properties->nat_type);
-    life_cycle_manager_set_real_property(controller_index, 51, session_properties->average_mu);
+    life_cycle_manager_set_integer_property(controller_index, _online_property_id_nat_type, session_properties->nat_type);
+    life_cycle_manager_set_real_property(controller_index, _online_property_id_average_mu, session_properties->average_mu);
 }
 
 // @address 0x3f6450 ?squad_session_host_abort_matchmaking@c_life_cycle_state_handler@@IAAXXZ
@@ -544,7 +544,7 @@ void c_life_cycle_state_handler::get_matchmaking_progress_for_squad_search(s_lif
             const e_matchmaking_search_preference *search_preference = squad_parameters->m_parameters.matchmaking_search_preference.get();
             const s_replicated_life_cycle_matchmaking_progress_search_criteria *search_criteria =
                 squad_parameters->m_parameters.matchmaking_progress_search_criteria.get();
-            progress_out->type = 1;
+            progress_out->type = _life_cycle_matchmaking_progress_searching_for_match;
             progress_out->search_preference = *search_preference;
             progress_out->searching_for_match = matchmaking_progress->searching;
             progress_out->replicated_search_criteria = *search_criteria;
@@ -589,7 +589,7 @@ void c_life_cycle_state_handler::get_matchmaking_progress_for_setting_up_match(s
             const e_matchmaking_search_preference *search_preference = squad_parameters->m_parameters.matchmaking_search_preference.get();
             const s_replicated_life_cycle_matchmaking_progress_search_criteria *search_criteria =
                 squad_parameters->m_parameters.matchmaking_progress_search_criteria.get();
-            progress_out->type = 3;
+            progress_out->type = _life_cycle_matchmaking_progress_setting_up_match;
             progress_out->replicated_search_criteria = *search_criteria;
             progress_out->search_preference = *search_preference;
             const c_network_session_membership *group_membership = group_session->get_session_membership();
@@ -636,7 +636,7 @@ void c_life_cycle_state_handler::update_search_progress(const c_matchmaking_seek
 
 static __forceinline bool life_cycle_manager_session_established(const c_network_session *session)
 {
-    return (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+    return (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
 }
 
 // @address 0x3f6f38 ?all_squad_peers_established_in_group@c_life_cycle_state_handler@@IAA_NXZ
@@ -814,7 +814,7 @@ extern "C" void life_cycle_state_handler_update_main_menu_precaching(void)
     char path[128];
     if (globals != 0 && globals->game_in_progress && !globals->initializing && globals->map_active)
         active = true;
-    if (active && globals->options.game_mode == 2 && globals->game_finished != 0) {
+    if (active && globals->options.game_mode == _game_mode_multiplayer && globals->game_finished != 0) {
         internal_critical_section_enter(22);
         path[0] = 0;
         strncpy(path, g_level_globals.main_menu.scenario_file, 128);
@@ -1019,7 +1019,7 @@ bool c_life_cycle_state_handler::setup_initial_participants(c_network_session *s
         c_network_session_parameters *parameters = session->get_session_parameters();
         do
         {
-            if (session->m_session_type == _network_session_type_squad && parameters->m_parameters.ui_game_mode.get() && *parameters->m_parameters.ui_game_mode.get() == 4)
+            if (session->m_session_type == _network_session_type_squad && parameters->m_parameters.ui_game_mode.get() && *parameters->m_parameters.ui_game_mode.get() == _gui_game_setup_mode_theater)
                 break;
             if (session->m_session_type == _network_session_type_squad && parameters->m_parameters.initial_participants.get_allowed())
             {
@@ -1097,7 +1097,7 @@ void c_life_cycle_state_manager::update_handle_session_states()
                     life_cycle_manager_join_local_squad();
                 else
                 {
-                    if (squad_state != 0)
+                    if (squad_state != _network_session_state_none)
                         squad->disband_and_reestablish_as_host(false);
                     else
                         network_life_cycle_create_local_squad(_network_session_class_xbox_live);
@@ -1115,7 +1115,7 @@ void c_life_cycle_state_manager::update_handle_session_states()
                 }
                 else
                 {
-                    if (squad_state != 0)
+                    if (squad_state != _network_session_state_none)
                         squad->disband_and_reestablish_as_host(false);
                     else
                         network_life_cycle_create_local_squad(_network_session_class_xbox_live);
@@ -1212,7 +1212,7 @@ void c_life_cycle_state_handler::matchmaking_update_required_files_for_hopper()
 extern "C" void life_cycle_state_manager_update_messaging(c_life_cycle_state_manager *manager)
 {
     c_network_session *squad = manager->get_active_squad_session();
-    if (life_cycle_manager_states_established(squad) && game_in_progress() && tls_game_globals()->options.game_mode == 3) {
+    if (life_cycle_manager_states_established(squad) && game_in_progress() && tls_game_globals()->options.game_mode == _game_mode_ui_shell) {
         c_network_session_parameters *parameters = squad->get_session_parameters();
         s_transport_secure_identifier identifier;
         if (managed_session_get_id(squad->managed_session_index(), &identifier)) {
@@ -1258,7 +1258,7 @@ extern "C" void life_cycle_state_manager_update_messaging(c_life_cycle_state_man
     }
     e_life_cycle_state state = manager->get_current_state();
     bool matchmaking = false;
-    if (state >= 11 && (state <= 14 || state == _life_cycle_state_post_match)) matchmaking = true;
+    if (state >= _life_cycle_state_matchmaking_assemble_match && (state <= _life_cycle_state_matchmaking_prepare_map || state == _life_cycle_state_post_match)) matchmaking = true;
     if (matchmaking && manager->get_group_session()->m_local_state == _network_session_state_election)
         g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__toast_matchmaking_problem_migration, 0, 0, k_any_controller, false, false);
 }

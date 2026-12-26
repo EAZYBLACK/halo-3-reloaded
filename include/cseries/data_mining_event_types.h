@@ -3,6 +3,14 @@
 
 #include "cseries/datamine_parameter_types.h"
 
+enum e_datamine_parameter_type
+{
+    _datamine_parameter_type_long = 0,
+    _datamine_parameter_type_int64,
+    _datamine_parameter_type_float,
+    _datamine_parameter_type_string
+};
+
 class c_datamine
 {
 public:

@@ -18,7 +18,7 @@ void c_start_menu_settings_controls_button::post_initialize()
 {
     c_gui_screen_widget *screen = this;
     unsigned long controller = (long)screen->get_any_responding_controller();
-    if (controller <= 3 && controller_get((e_controller_index)controller)->in_use()) {
+    if (controller <= _controller3 && controller_get((e_controller_index)controller)->in_use()) {
         c_gui_list_widget *list = (c_gui_list_widget *)screen->get_child_widget(_gui_list, _string_id_gui__sidebar);
         if (list)
             list->set_focused_datasource_element_from_value(
@@ -45,8 +45,8 @@ bool c_start_menu_settings_controls_button::handle_controller_input_message(cons
     unsigned long controller = event->m_controller;
     long type = event->m_event_type;
     long value = event->m_component;
-    if (controller <= 3 && controller_get((e_controller_index)controller)->in_use() && list && data &&
-        type == 13 && value == 0) {
+    if (controller <= _controller3 && controller_get((e_controller_index)controller)->in_use() && list && data &&
+        type == _event_type_button_press && value == _controller_component_button_a) {
         long element = -1;
         if (data->get_integer_value(list->get_focused_element_handle(), _string_id_global__value, &element) &&
             list->m_name == _string_id_gui__sidebar) {

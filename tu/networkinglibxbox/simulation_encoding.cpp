@@ -475,7 +475,7 @@ void simulation_player_update_encode(c_bitstream *packet, const simulation_playe
     packet->write_integer("player-index", player_update->player_index, 4);
     packet->write_raw_data("data", player_update->player_identifier.data, 64);
     packet->write_integer("update-type", player_update->update_type, 3);
-    if (player_update->update_type == 3)
+    if (player_update->update_type == _simulation_player_update_type_added)
     {
         packet->write_bool("player-left-game", player_update->player_left_game);
         packet->write_bool("player-joined-in-progress", player_update->player_joined_in_progress);
@@ -486,7 +486,7 @@ void simulation_player_update_encode(c_bitstream *packet, const simulation_playe
             packet->write_integer("controller-index", player_update->controller_index, 2);
         }
     }
-    if (player_update->update_type == 3 || player_update->update_type == 4)
+    if (player_update->update_type == _simulation_player_update_type_added || player_update->update_type == _simulation_player_update_type_configuration)
     {
         player_configuration_client_encode(packet,
             (const s_network_game_definitions_client_configuration *)&player_update->player_data.client,
@@ -494,7 +494,7 @@ void simulation_player_update_encode(c_bitstream *packet, const simulation_playe
         player_configuration_host_encode(
             packet, (const s_player_configuration_from_host *)&player_update->player_data.host, _player_configuration_encoding_type_full);
     }
-    if (player_update->update_type == 1)
+    if (player_update->update_type == _simulation_player_update_type_swap)
     {
         packet->write_integer("swap-player-index", player_update->swap_player_index, 4);
         packet->write_raw_data("data", player_update->swap_player_identifier.data, 64);
@@ -509,9 +509,9 @@ bool simulation_player_update_decode(c_bitstream *packet, simulation_player_upda
     packet->read_raw_data("data", (void *)(player_update->player_identifier.data), 64);
     player_update->update_type = packet->read_integer("update-type", 3);
     if (player_update->player_index >= 0 && player_update->player_index < 16 &&
-        player_update->update_type >= 0 && player_update->update_type < 5)
+        player_update->update_type >= 0 && player_update->update_type < k_simulation_player_update_type_count)
     {
-        if (player_update->update_type == 3)
+        if (player_update->update_type == _simulation_player_update_type_added)
         {
             player_update->player_left_game = packet->read_bool("player-left-game");
             player_update->player_joined_in_progress = packet->read_bool("player-joined-in-progress");
@@ -537,7 +537,7 @@ bool simulation_player_update_decode(c_bitstream *packet, simulation_player_upda
                 player_update->controller_index = -1;
             }
         }
-        if (player_update->update_type == 3 || player_update->update_type == 4)
+        if (player_update->update_type == _simulation_player_update_type_added || player_update->update_type == _simulation_player_update_type_configuration)
         {
             result = result &&
                 player_configuration_client_decode(
@@ -546,7 +546,7 @@ bool simulation_player_update_decode(c_bitstream *packet, simulation_player_upda
                 player_configuration_host_decode(
                     packet, (s_player_configuration_from_host *)&player_update->player_data.host, _player_configuration_encoding_type_full);
         }
-        if (player_update->update_type == 1)
+        if (player_update->update_type == _simulation_player_update_type_swap)
         {
             player_update->swap_player_index = packet->read_integer("swap-player-index", 4);
             packet->read_raw_data("data", (void *)(player_update->swap_player_identifier.data), 64);
@@ -889,7 +889,7 @@ bool c_simulation_queue::decode(c_bitstream *bitstream)
             long type = bitstream->read_integer("element-type", 4);
             long size = bitstream->read_integer("element-size", 10);
             s_simulation_queue_element *element = 0;
-            if (type >= 0 && type <= 11 && type != 0)
+            if (type >= 0 && type <= _simulation_queue_element_type_sandbox_event && type != _simulation_queue_element_type_none)
             {
                 if (size > 0)
                 {

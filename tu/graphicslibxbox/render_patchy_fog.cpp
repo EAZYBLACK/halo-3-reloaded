@@ -107,7 +107,7 @@ void c_patchy_fog::set_rasterizer_state(const s_tag_reference *patchy_fog_textur
     c_rasterizer::set_sampler_texture(0, texture);
     c_rasterizer::set_sampler_address_mode(1, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
     c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_point);
-    c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)3);
+    c_rasterizer::set_aliased_surface_as_texture(1, c_rasterizer::_surface_depth_stencil);
     c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, false);
     c_rasterizer::set_explicit_shaders(56, _vertex_type_patchy_fog, _transfer_vertex_none, _entry_point_default);
 }

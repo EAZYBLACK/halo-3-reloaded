@@ -325,16 +325,16 @@ void c_gui_file_share_slots_datasource::update()
         for (long slot_index = 0; slot_index < m_enumerator->get_quota_slot_count(); ++slot_index)
         {
             const s_file_share_enumerator_slot *enumerator_slot = m_enumerator->get_file_share_slot(slot_index);
-            m_slots[m_slot_count].state = 0;
+            m_slots[m_slot_count].state = _file_share_slot_state_none;
             if ((&((c_online_file_manager *)&g_online_file_manager)->m_active_transfer_tracker)
                     ->get_transfer_status_by_slot(
                         m_enumerator->get_file_share_xuid(), slot_index, &m_slots[m_slot_count].transfer))
             {
-                m_slots[m_slot_count].state = 1;
+                m_slots[m_slot_count].state = _file_share_slot_state_partial;
             }
             else if (enumerator_slot && enumerator_slot->file_state == _file_share_slot_state_ready)
             {
-                m_slots[m_slot_count].state = 2;
+                m_slots[m_slot_count].state = _file_share_slot_state_ready;
                 m_slots[m_slot_count].file = enumerator_slot->description;
             }
             ++m_slot_count;
@@ -349,7 +349,7 @@ void c_gui_file_share_slots_datasource::update()
                 bool is_online = !marketplace->m_purchase_attempted_this_session && marketplace->m_subscription_next_offer_id != 0;
                 if (is_local || is_online)
                 {
-                    m_slots[m_slot_count].state = 3;
+                    m_slots[m_slot_count].state = _file_share_slot_state_invalid;
                     ++m_slot_count;
                 }
             }
@@ -366,9 +366,9 @@ bool c_gui_file_share_slots_datasource::get_text_value(long element_handle, long
     if (element_handle >= 0 && element_handle < m_slot_count)
     {
         const s_gui_file_share_slot *slot = &m_slots[element_handle];
-        if (slot->state == 1)
+        if (slot->state == _file_share_slot_state_partial)
             result = (&slot->transfer.description.metadata)->get_metadata_text(value_name, buffer);
-        else if (slot->state == 2)
+        else if (slot->state == _file_share_slot_state_ready)
             result = (&slot->file.metadata)->get_metadata_text(value_name, buffer);
     }
     return result;
@@ -390,28 +390,28 @@ bool c_gui_file_share_slots_datasource::get_integer_value(long element_handle, l
             result = true;
             break;
         case _string_id_gui__status:
-            if (slot->state == 1)
+            if (slot->state == _file_share_slot_state_partial)
             {
                 *value = slot->transfer.status_state;
                 result = true;
             }
             break;
         case _string_id_gui__bnet_pro:
-            *value = slot->state == 3;
+            *value = slot->state == _file_share_slot_state_invalid;
             result = true;
             break;
         case _string_id_gui__bnet_pro_important:
         {
             long controller_index = m_controller_index;
             g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
-            *value = slot->state == 3 && g_player_marketplace[controller_index].m_subscription_status == c_player_marketplace::_subscription_status_subscribed_renew;
+            *value = slot->state == _file_share_slot_state_invalid && g_player_marketplace[controller_index].m_subscription_status == c_player_marketplace::_subscription_status_subscribed_renew;
             result = true;
             break;
         }
         default:
-            if (slot->state == 1)
+            if (slot->state == _file_share_slot_state_partial)
                 result = saved_game_item_metadata_get_metadata_integer(&slot->transfer.description.metadata, value_name, value);
-            else if (slot->state == 2)
+            else if (slot->state == _file_share_slot_state_ready)
                 result = saved_game_item_metadata_get_metadata_integer(&slot->file.metadata, value_name, value);
             break;
         }
@@ -428,7 +428,7 @@ bool c_gui_file_share_slots_datasource::get_string_id_value(long element_handle,
         if (value_name == _string_id_gui__status)
         {
             long type = slot->state;
-            if (type == 1)
+            if (type == _file_share_slot_state_partial)
             {
                 *value = -1;
                 switch (slot->transfer.status_state)
@@ -444,12 +444,12 @@ bool c_gui_file_share_slots_datasource::get_string_id_value(long element_handle,
                 }
                 result = *value != -1;
             }
-            else if (type == 2)
+            else if (type == _file_share_slot_state_ready)
             {
                 result = true;
                 *value = _string_id_gui__download;
             }
-            else if (type == 3)
+            else if (type == _file_share_slot_state_invalid)
             {
                 result = true;
                 *value = _string_id_gui__bnet_pro_help;
@@ -628,7 +628,7 @@ void c_gui_start_menu_hq_service_record_file_share::get_bnet_status_for_slot(
 
 static __forceinline bool gui_start_menu_hq_service_record_file_share_is_in_progress(long state)
 {
-    return state == 1 || state == 2 || state == 3 || state == 4;
+    return state == _queued_work_item_status_state_upload_queued || state == _queued_work_item_status_state_upload_compressing || state == _queued_work_item_status_state_upload_compressed || state == _queued_work_item_status_state_upload_uploading;
 }
 
 static __forceinline void gui_start_menu_hq_service_record_file_share_set_child_flag(c_gui_widget *widget, e_gui_widget_type type, long name, bool value)
@@ -737,7 +737,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_update_quota(c_gui_s
                         ->get_transfer_status(transfer_index, &transfer_status))
                 {
                     int transfer_uploading = transfer_status.status_state;
-                    transfer_uploading = transfer_uploading == 1 || transfer_uploading == 2 || transfer_uploading == 3 || transfer_uploading == 4;
+                    transfer_uploading = transfer_uploading == _queued_work_item_status_state_upload_queued || transfer_uploading == _queued_work_item_status_state_upload_compressing || transfer_uploading == _queued_work_item_status_state_upload_compressed || transfer_uploading == _queued_work_item_status_state_upload_uploading;
                     if ((unsigned int)(transfer_uploading & 255) != 0) {
                         screen->m_quota_used = transfer_status.description.metadata.size_in_bytes + (unsigned long)screen->m_quota_used;
                         screen->m_slots_used = screen->m_slots_used + 1;
@@ -885,7 +885,7 @@ static bool parse_xml_bnet_pro_button(void *context, wchar_t *buffer, long buffe
 {
     unsigned int controller_index = ((c_gui_widget *)context)->get_any_responding_controller();
     bool success = false;
-    if (controller_index <= 3 && g_controller_globals.controller[controller_index].in_use())
+    if (controller_index <= _controller3 && g_controller_globals.controller[controller_index].in_use())
     {
         g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
         c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
@@ -904,7 +904,7 @@ static bool parse_xml_bnet_pro_message(void *context, wchar_t *buffer, long buff
 {
     unsigned int controller_index = ((c_gui_widget *)context)->get_any_responding_controller();
     bool success = false;
-    if (controller_index <= 3 && g_controller_globals.controller[controller_index].in_use())
+    if (controller_index <= _controller3 && g_controller_globals.controller[controller_index].in_use())
     {
         g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
         c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
@@ -923,7 +923,7 @@ static bool parse_xml_file_share_user_name(void *context, wchar_t *buffer, long 
 {
     unsigned int controller_index = ((c_gui_widget *)context)->get_any_responding_controller();
     bool success = false;
-    if (controller_index <= 3 && g_controller_globals.controller[controller_index].in_use())
+    if (controller_index <= _controller3 && g_controller_globals.controller[controller_index].in_use())
     {
         g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
         c_player_marketplace *marketplace = &g_player_marketplace[controller_index];

@@ -91,8 +91,8 @@ short guardian_proximity_surge_get_impulse(long actor_index, c_behavior_state *n
     prop_ref_datum *prop = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_index);
     character_guardian_properties *properties = actor_type_guardian_proximity_properties_get(actor->character_index);
     float proximity = properties && properties->proximity_surge_distance > 0.0f ? properties->proximity_surge_distance : actor_type_guardian_default_proximity;
-    if (prop->distance < proximity && prop->line_of_sight >= 2)
-      result = 154;
+    if (prop->distance < proximity && prop->line_of_sight >= _ai_line_of_sight_from_cover)
+      result = _surge_behavior;
   }
   return result;
 }
@@ -102,7 +102,7 @@ short guardian_isolation_surge_get_impulse(long guardian_actor_index, c_behavior
     short result = -1;
     actor_datum *p = datum_get<actor_datum>(tls_actor_data(), guardian_actor_index);
     if (p->isolation_count > 2 && !guardian_is_surging(guardian_actor_index))
-        result = 154;
+        result = _surge_behavior;
     return result;
 }
 
@@ -116,16 +116,16 @@ short guardian_danger_surge_get_impulse(long actor_index, c_behavior_state *)
     if (guardian_check_surge_timer(actor_index) && !guardian_is_surging(actor_index) &&
         actor_assess_danger(actor_index, 0.3f, &danger, &vehicle_danger, &projectile_danger, 0, 0)) {
         if (vehicle_danger) {
-            result = 154;
+            result = _surge_behavior;
         }
         else if (danger || projectile_danger) {
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             actor->path.valid = false;
             actor->path.ignorable_object_index = NONE;
             actor->path.ignorable_object_flags.clear();
-            actor->path_error_stage = 0;
+            actor->path_error_stage = _path_error_stage_none;
             actor->path_error_num_thresholds = 0;
-            actor->path_status = 0;
+            actor->path_status = _path_status_undefined;
             actor->destination_orders.clear();
             if (!fp_ref_equals(actor->current_position_index, FP_REF_NONE))
                 actor_discard_firing_position(actor_index, actor->current_position_index, 0);
@@ -154,9 +154,9 @@ static __forceinline void actor_type_guardian_path_clear(long actor_index)
   actor->path.valid = false;
   actor->path.ignorable_object_index = NONE;
   actor->path.ignorable_object_flags.clear();
-  actor->path_error_stage = 0;
+  actor->path_error_stage = _path_error_stage_none;
   actor->path_error_num_thresholds = 0;
-  actor->path_status = 0;
+  actor->path_status = _path_status_undefined;
   actor->destination_orders.clear();
 }
 bool behavior_surge_activate(long actor_index, c_behavior_state *data)
@@ -214,7 +214,7 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
     }
     firing_position_evaluation_context c;
     memset(&c, 0, sizeof(c));
-    c.evaluation_mode = 0;
+    c.evaluation_mode = _firing_point_evaluation_mode_fight;
     c.use_straight_line_distance_to_fp = true;
     c.influence_point[c.influence_point_count].reject = true;
     c.influence_point[c.influence_point_count].point = a->position.body_position;

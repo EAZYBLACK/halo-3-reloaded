@@ -1,6 +1,7 @@
 // objectslibxbox/creature_ground_motor_program.obj: from the records 0x392218 0x392340 0x3924b8 0x392610 0x3926b0 0x3929a8 0x392c60 0x392d50 0x392f68 0x392ab8
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "objects/object_header.h"
 #include "math/real_math_types.h"
 #include "physics/character_physics_output.h"
@@ -77,7 +78,7 @@ e_motor_result infect_task_submit(long creature_index, const c_motor_request *mo
   e_motor_result result = _motor_failed;
 bool force = motor_request->force();
 c_motor_task *motor_task = motor_task_set_mode_and_state(creature_index, (e_motor_task)motor_request->m_task, (e_action)motor_request->m_action,
-    226, 0x255, 0.1f, 15, 0, 29, force);
+    _string_id_global__current, _string_id_global__infection_wrestle, 0.1f, _motor_resource_mask_all, 0, 29, force);
   if (motor_task != 0)
   {
     object_datum *object = object_get(creature_index);
@@ -137,7 +138,7 @@ bool infect_task_update(long object_index, c_motor_task *task)
         if (action_submit(target_index, &request))
         {
           if (target->unit.actor_index != -1)
-            ::unit_scream(task->object_index, 7, -1, 13, 0, 0);
+            ::unit_scream(task->object_index, 7, -1, _dialogue_priority_scream, 0, 0);
         }
         else
           object_delete(task->object_index);
@@ -182,7 +183,7 @@ bool infect_task_interrupted(long mover_index, c_motor_task *motor_task)
   submit.ping.incoming_direction.j = target->object.forward.j * -1.0f;
   submit.ping.incoming_direction.k = target->object.forward.k * -1.0f;
   submit.ping.incoming_direction_valid = true;
-  submit.ping.ping_type = 2;
+  submit.ping.ping_type = _unit_ping_hard;
   action_submit(motor_task->object_index, &submit);
   return true;
 }
@@ -201,20 +202,20 @@ void creature_update_movement_desires(long creature_index, s_animation_control_d
       creature->object.parent_object_index == -1)
   {
     if (creature->object.translational_velocity.k > 0.0f)
-      animation_control_data->state_desired = 77;
+      animation_control_data->state_desired = _string_id_global__leap_airborne;
     else
-      animation_control_data->state_desired = 31;
+      animation_control_data->state_desired = _string_id_global__airborne;
     handled = true;
   }
   if (!handled)
   {
     switch (animation_state)
     {
-    case s_character_physics_update_output_datum::_state_idle: animation_control_data->state_desired = 12; break;
-    case s_character_physics_update_output_datum::_state_move_right: animation_control_data->state_desired = 24; break;
-    case s_character_physics_update_output_datum::_state_move_left: animation_control_data->state_desired = 23; break;
-    case s_character_physics_update_output_datum::_state_move_front: animation_control_data->state_desired = 21; break;
-    case s_character_physics_update_output_datum::_state_move_back: animation_control_data->state_desired = 22; break;
+    case s_character_physics_update_output_datum::_state_idle: animation_control_data->state_desired = _string_id_global__idle; break;
+    case s_character_physics_update_output_datum::_state_move_right: animation_control_data->state_desired = _string_id_global__move_right; break;
+    case s_character_physics_update_output_datum::_state_move_left: animation_control_data->state_desired = _string_id_global__move_left; break;
+    case s_character_physics_update_output_datum::_state_move_front: animation_control_data->state_desired = _string_id_global__move_front; break;
+    case s_character_physics_update_output_datum::_state_move_back: animation_control_data->state_desired = _string_id_global__move_back; break;
     }
   }
 }
@@ -230,7 +231,7 @@ static __forceinline bool creature_ground_motor_program_swarm_creature_aim_jump(
   bool result = false;
   creature_datum *creature = creature_ground_motor_program_get(object_index);
   swarm_creature_state *state;
-  if (creature->creature.ai_state_type == 0)
+  if (creature->creature.ai_state_type == _ai_creature_state_swarm)
     state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.ai_state_storage);
   else
     state = 0;
@@ -248,7 +249,7 @@ static __forceinline bool creature_ground_motor_program_ai_creature_aim_jump(lon
   bool result = false;
   creature_datum *creature = creature_ground_motor_program_get(object_index);
   long link_type = creature->creature.ai_state_type;
-  if (link_type == 0)
+  if (link_type == _ai_creature_state_swarm)
     result = creature_ground_motor_program_swarm_creature_aim_jump(object_index, out);
   return result;
 }
@@ -283,7 +284,7 @@ bool creature_ground_activate(long creature_index)
   c_creature_ground_state *motor_state = creature_ground_motor_program_motor_state(creature);
   creature_ground_motor_program_set_airborne(creature->creature.flags);
   creature->creature.physics.set_mode(c_character_physics_component::_mode_ground);
-  motor_task_set_mode_and_state(creature_index, _motor_task_default, _action_none, 1, 1, 0.0f, _motor_resource_mask_state, FLAG(_allow_default_state), k_animation_playback_looping_flags, false);
+  motor_task_set_mode_and_state(creature_index, _motor_task_default, _action_none, _string_id_global__default, _string_id_global__default, 0.0f, _motor_resource_mask_state, FLAG(_allow_default_state), k_animation_playback_looping_flags, false);
   motor_state->allow_movement_animation = false;
   motor_state->airborne_ticks = 0;
   motor_state->off_ground_ticks = 0;
@@ -424,8 +425,8 @@ static __forceinline bool creature_ground_update_control(long object_index, s_an
   c_animation_manager *animation = (c_animation_manager *)object_header_block_get(creature, &creature->object.animation);
   c_creature_ground_state *motor_state = creature_ground_motor_program_motor_state(creature);
   bool result = false;
-  animation_control->mode_desired = 226;
-  animation_control->state_desired = 226;
+  animation_control->mode_desired = _string_id_global__current;
+  animation_control->state_desired = _string_id_global__current;
   motor_state->allow_movement_animation = false;
   bool dead = (creature->object.damage_flags >> _object_dead_bit) & 1;
   if (!dead)

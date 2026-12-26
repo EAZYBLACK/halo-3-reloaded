@@ -91,6 +91,8 @@
 #include "tag_files/string_ids.h"
 #include "simulation/game_interface/simulation_game_engine_ctf.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "game/game_simulation_types.h"
+#include "items/weapon_definitions.h"
 
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
@@ -188,7 +190,7 @@ static __forceinline bool neutral_flag_ctf() { return (ctf_globals_get()->flags 
 static __forceinline bool game_engine_ctf_is_predicted()
 {
     bool result = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -203,7 +205,7 @@ static __forceinline long ctf_flag_identifier_to_team_index(short identifier)
 static __forceinline long ctf_team_statistic_get(e_game_team team, long statistic)
 {
     long value = -1;
-    if (team >= 0 && team < 16U)
+    if (team >= 0 && (unsigned long)team < k_maximum_teams)
         value = g_current_game_results.statistics.team[team].statistics[statistic].value;
     return value;
 }
@@ -292,7 +294,7 @@ void c_ctf_engine::dispose_from_old_map() const
 bool c_ctf_engine::initialize_for_new_map() const
 {
     game_options *options = &tls_game_globals()->options;
-    const c_game_variant *variant = options->game_mode == 2 ? &options->multiplayer_variant : 0;
+    const c_game_variant *variant = options->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
     variant->get_active_variant()->can_be_cast_to(_game_engine_type_ctf, (const void **)&ctf_variant);
 
     s_ctf_globals *globals = ctf_globals_get();
@@ -355,7 +357,7 @@ static __forceinline void game_engine_ctf_set_event_cause_player_and_team(long p
 void c_ctf_engine::emit_game_start_event(long player_index) const
 {
     s_game_engine_event_data event;
-    game_engine_ctf_initialize_event(3, 0, &event);
+    game_engine_ctf_initialize_event(_game_engine_event_type_ctf, _game_engine_ctf_event_game_start, &event);
     event.audience_player_index = player_index;
     game_engine_send_event(&event);
 }
@@ -371,7 +373,7 @@ static __forceinline e_game_team game_engine_ctf_flag_identifier_to_team_index(s
 void c_ctf_engine::emit_object_returned_event(long object_id, bool returned_by_player) const
 {
     s_game_engine_event_data event;
-    game_engine_ctf_initialize_event(3, (returned_by_player == false) + 4, &event);
+    game_engine_ctf_initialize_event(_game_engine_event_type_ctf, (returned_by_player == false) + 4, &event);
     event.effect_team_index = game_engine_ctf_flag_identifier_to_team_index((short)object_id);
     game_engine_send_event(&event);
 }
@@ -401,11 +403,11 @@ static __forceinline void game_engine_ctf_insert_score_event(long player_index, 
     if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
         s_game_results_event event;
         memset(event.player_indices, 0, sizeof(event) - offsetof(s_game_results_event, player_indices));
-        event.type = 3;
+        event.type = _game_results_event_type_score;
         event.player_indices[0] = (signed char)player_index;
         event.player_indices[1] = NONE;
         unsigned long seconds = (unsigned long)_time64(0);
-        event.carry.type = 1;
+        event.carry.type = _game_results_event_carry_type_flag;
         event.carry.weapon_index = identifier;
         event.carry.time = seconds - g_current_game_results.start_time;
         if (game_results_get_player_position(player_index, &event.carry.score_position))
@@ -462,7 +464,7 @@ void c_ctf_engine::process_player_holding_object(long player_index, long object_
             }
         } else if ((word)globals->failure_event_timer[player->configuration.host.team_index] == 0xffff) {
             s_game_engine_event_data event;
-            game_engine_ctf_initialize_event(3, 14, &event);
+            game_engine_ctf_initialize_event(_game_engine_event_type_ctf, _game_engine_ctf_event_flag_capture_faliure, &event);
             game_engine_ctf_set_event_cause_player_and_team(player_index, &event);
             event.effect_team_index = player->configuration.host.team_index;
             game_engine_send_event(&event);
@@ -667,7 +669,7 @@ long c_ctf_engine::player_killed_player_get_kill_message(long killing_player_ind
 {
     int result = -1;
     if (killing_player_index != -1 && (int)dead_player_index != -1 && friendly_fire == 0 &&
-        game_engine_get_carried_multiplayer_weapon_index((long)dead_player_index, 1) != -1) {
+        game_engine_get_carried_multiplayer_weapon_index((long)dead_player_index, _weapon_multiplayer_type_ctf_flag) != -1) {
         result = 0x28;
     }
     return result;
@@ -725,7 +727,7 @@ static __forceinline short ctf_weapon_get_multiplayer_type(long weapon_index)
 // @address 0x2fa4e0 ?multiplayer_weapon_picked_up@c_ctf_engine@@UBAXJJ@Z
 void c_ctf_engine::multiplayer_weapon_picked_up(long weapon_index, long unit_index) const
 {
-    if (!game_engine_ctf_is_predicted() && ctf_weapon_get_multiplayer_type(weapon_index) == 1) {
+    if (!game_engine_ctf_is_predicted() && ctf_weapon_get_multiplayer_type(weapon_index) == _weapon_multiplayer_type_ctf_flag) {
         s_ctf_object_datum *weapon = ctf_object_get(weapon_index);
         s_ctf_object_datum *unit = ctf_object_get(unit_index);
         long flag_index = weapon->multiplayer_weapon_identifier;
@@ -751,7 +753,7 @@ void c_ctf_engine::multiplayer_weapon_picked_up(long weapon_index, long unit_ind
             }
             if (unit->unit_player_index != -1 && flag_index >= 0 && flag_index < 9) {
                 s_game_engine_event_data event_data;
-                game_engine_ctf_initialize_event(3, stolen ? 2 : 1, &event_data);
+                game_engine_ctf_initialize_event(_game_engine_event_type_ctf, stolen ? _game_engine_ctf_event_flag_grabbed_from_stand : _game_engine_ctf_event_flag_taken, &event_data);
                 game_engine_ctf_set_event_cause_player_and_team(unit->unit_player_index, &event_data);
                 event_data.effect_team_index = ctf_flag_identifier_to_team_index((short)flag_index);
                 game_engine_send_event(&event_data);
@@ -762,7 +764,7 @@ void c_ctf_engine::multiplayer_weapon_picked_up(long weapon_index, long unit_ind
 // @address 0x2fa6e0 ?multiplayer_weapon_dropped@c_ctf_engine@@UBAXJJ@Z
 void c_ctf_engine::multiplayer_weapon_dropped(long weapon_index, long unit_index) const
 {
-    if (!game_engine_ctf_is_predicted() && ctf_weapon_get_multiplayer_type(weapon_index) == 1) {
+    if (!game_engine_ctf_is_predicted() && ctf_weapon_get_multiplayer_type(weapon_index) == _weapon_multiplayer_type_ctf_flag) {
         s_ctf_object_datum *weapon = ctf_object_get(weapon_index);
         long flag_index = weapon->multiplayer_weapon_identifier;
         if (flag_index >= 0 && flag_index < 9) {
@@ -777,7 +779,7 @@ void c_ctf_engine::multiplayer_weapon_dropped(long weapon_index, long unit_index
             simulation_action_game_engine_globals_update(FLAG(_simulation_ctf_update_flag_reset_timers_bit));
             if (unit->unit_player_index != -1 && !TEST_BIT(ctf_globals_get()->helper_flags, _shared_helper_suppress_flag_dropped_message_bit)) {
                 s_game_engine_event_data event_data;
-                game_engine_ctf_initialize_event(3, 3, &event_data);
+                game_engine_ctf_initialize_event(_game_engine_event_type_ctf, _game_engine_ctf_event_flag_dropped, &event_data);
                 game_engine_ctf_set_event_cause_player_and_team(unit->unit_player_index, &event_data);
                 event_data.effect_team_index = ctf_flag_identifier_to_team_index((short)flag_index);
                 game_engine_send_event(&event_data);
@@ -834,11 +836,11 @@ static __forceinline long ctf_object_get_ultimate_parent(long object_index)
 bool c_ctf_engine::allow_weapon_pickup(long player_index, long weapon_index) const
 {
     bool result = true;
-    if (ctf_weapon_get_multiplayer_type(weapon_index) != 1)
+    if (ctf_weapon_get_multiplayer_type(weapon_index) != _weapon_multiplayer_type_ctf_flag)
         result = c_game_engine::allow_weapon_pickup(player_index, weapon_index);
     if (result && player_index != NONE && weapon_index != NONE) {
         long identifier = ctf_object_get(weapon_index)->multiplayer_weapon_identifier;
-        if (ctf_weapon_get_multiplayer_type(weapon_index) == 1) {
+        if (ctf_weapon_get_multiplayer_type(weapon_index) == _weapon_multiplayer_type_ctf_flag) {
             if (identifier != NONE && identifier != 8 && identifier == ctf_player_get(player_index)->configuration.host.team_index)
                 result = false;
         }
@@ -862,7 +864,7 @@ bool player_is_helping_flag_carrier(long player_index)
             {
                 if (iterator.get_index() != player_index &&
                     iterator.get_datum()->configuration.host.team_index == player->configuration.host.team_index &&
-                    game_engine_get_carried_multiplayer_weapon_index(iterator.get_index(), 1) != NONE &&
+                    game_engine_get_carried_multiplayer_weapon_index(iterator.get_index(), _weapon_multiplayer_type_ctf_flag) != NONE &&
                     iterator.get_datum()->unit_index != NONE &&
                     ctf_object_get_ultimate_parent(iterator.get_datum()->unit_index) == ultimate_parent_index)
                 {
@@ -882,7 +884,7 @@ extern "C" bool team_has_object(long team_index)
     while (iterator.next())
     {
         if (iterator.get_datum()->configuration.host.team_index == team_index &&
-            game_engine_get_carried_multiplayer_weapon_index(iterator.get_index(), 1) != NONE)
+            game_engine_get_carried_multiplayer_weapon_index(iterator.get_index(), _weapon_multiplayer_type_ctf_flag) != NONE)
         {
             result = true;
             break;
@@ -892,7 +894,7 @@ extern "C" bool team_has_object(long team_index)
 }
 static __forceinline bool ctf_player_has_flag(long player_index)
 {
-    return game_engine_get_carried_multiplayer_weapon_index(player_index, 1) != NONE;
+    return game_engine_get_carried_multiplayer_weapon_index(player_index, _weapon_multiplayer_type_ctf_flag) != NONE;
 }
 
 static __forceinline long ctf_player_index_from_user_index(long user_index)
@@ -915,7 +917,7 @@ static __forceinline void ctf_engine_build_goal_nav_point(s_chud_navpoint *navpo
 {
     navpoint->navpoint_identifier = object_index;
     navpoint->flags = (FLAG(_chud_navpoint_draw_offscreen_bit) | FLAG(_chud_navpoint_show_on_motion_sensor_bit) | FLAG(_chud_navpoint_can_display_distance_bit));
-    navpoint->arrow_type = 2;
+    navpoint->arrow_type = _chud_navpoint_arrow_type_objective;
     navpoint->icon_type = -1;
     navpoint->alpha = 1.0f;
     navpoint->color_type = !has_flag;
@@ -977,10 +979,10 @@ bool c_ctf_engine::build_player_nav_point(long user_index, long target_player_in
     bool result = c_game_engine::build_player_nav_point(user_index, target_player_index, named_player_index, name_only, navpoint);
     if (result && ctf_player_has_flag(target_player_index))
     {
-        navpoint->icon_type = 6;
+        navpoint->icon_type = _chud_navpoint_icon_type_flag;
         if (navpoint->arrow_type == -1)
         {
-            navpoint->arrow_type = 1;
+            navpoint->arrow_type = _chud_navpoint_arrow_type_enemy;
         }
         navpoint->flags |= FLAG(_chud_navpoint_draw_offscreen_bit);
     }
@@ -1053,7 +1055,7 @@ extern "C" unsigned char get_flag_spawn_position(int team_designator, real_point
 }
 static __forceinline const c_ctf_engine *ctf_current_game_engine()
 {
-    if (game_engine_globals->game_engine_index >= 1 && game_engine_globals->game_engine_index <= 10)
+    if (game_engine_globals->game_engine_index >= _game_engine_type_ctf && game_engine_globals->game_engine_index <= _game_engine_type_infection)
         return static_cast<const c_ctf_engine *>(game_engines[game_engine_globals->game_engine_index]);
     return 0;
 }
@@ -1145,7 +1147,7 @@ void player_score(long player_index, e_game_team scored_upon_team_index)
         ::game_engine_award_medal(_game_results_medal_ctf_flag_captured, datum_index_to_absolute_index(player_index), player_index, NONE, (int *)(&medal_data));
     }
     s_game_engine_event_data event;
-    game_engine_ctf_initialize_event(3, 6, &event);
+    game_engine_ctf_initialize_event(_game_engine_event_type_ctf, _game_engine_ctf_event_flag_captured, &event);
     event.cause_player_index = player_index;
     event.cause_team_index = ctf_player_get(player_index)->configuration.host.team_index;
     event.effect_team_index = scored_upon_team_index;
@@ -1157,7 +1159,7 @@ void side_switch_ctf_generate_side_event(long audience_player_index)
 {
     if (!game_engine_ctf_is_predicted() && side_switch_ctf()) {
         s_game_engine_event_data event_data;
-        game_engine_ctf_initialize_event(3, 7, &event_data);
+        game_engine_ctf_initialize_event(_game_engine_event_type_ctf, _game_engine_ctf_event_flag_new_defensive_team, &event_data);
         event_data.cause_team_index = ctf_globals_get()->defensive_team_index;
         event_data.audience_player_index = audience_player_index;
         game_engine_send_event(&event_data);
@@ -1294,7 +1296,7 @@ bool c_ctf_engine::team_flag_is_away(e_multiplayer_team_designator team_designat
     bool result = false;
     long team_index = game_engine_team_designator_to_team_index(team_designator);
     *flag_weapon_index = -1;
-    if (team_designator >= 0 && team_designator < 9) {
+    if (team_designator >= 0 && team_designator < _multiplayer_team_designator_invalid) {
         const s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get((short)team_index);
         if (tracker) {
             result = (ctf_globals_get()->flag_weapon_flags[team_index] & FLAG(_ctf_engine_flag_weapon_has_been_touched_bit)) != 0;
@@ -1335,9 +1337,9 @@ bool ctf_engine_build_flag_nav_point(s_chud_navpoint *navpoint, long weapon_inde
 {
     navpoint->flags = (FLAG(_chud_navpoint_draw_offscreen_bit) | FLAG(_chud_navpoint_show_on_motion_sensor_bit) | FLAG(_chud_navpoint_can_display_distance_bit));
     navpoint->navpoint_identifier = weapon_index;
-    navpoint->arrow_type = 2;
-    navpoint->icon_type = is_flag ? 6 : 5;
-    navpoint->color_type = enemy_flag ? 2 : (at_home ? 1 : 0);
+    navpoint->arrow_type = _chud_navpoint_arrow_type_objective;
+    navpoint->icon_type = is_flag ? _chud_navpoint_icon_type_flag : _chud_navpoint_icon_type_bomb;
+    navpoint->color_type = enemy_flag ? _chud_navpoint_color_type_enemy : (at_home ? _chud_navpoint_color_type_neutral : _chud_navpoint_color_type_normal);
     navpoint->alpha = 1.0f;
     navpoint->navpoint_text[0] = 0;
     game_engine_ctf_item_get_position_even_if_in_inventory(weapon_index, &navpoint->position_worldspace);
@@ -1561,7 +1563,7 @@ void c_ctf_engine::player_killed_player(long killing_player_index, long killing_
     long victim_index = dead_player_index;
     game_engine_player_killed_player(this, killing_player_index, killing_object_index, victim_index, is_betrayal, special_kill_flags, consecutive_kill_count);
     if (killing_player_index != -1 && victim_index != -1 && !is_betrayal) {
-        if (game_engine_get_carried_multiplayer_weapon_index(victim_index, 1) != -1) {
+        if (game_engine_get_carried_multiplayer_weapon_index(victim_index, _weapon_multiplayer_type_ctf_flag) != -1) {
             long killer_absolute_index = datum_index_to_absolute_index(killing_player_index);
             if (killing_player_index != victim_index) {
                 game_results_statistic_increment(killer_absolute_index,
@@ -1574,7 +1576,7 @@ void c_ctf_engine::player_killed_player(long killing_player_index, long killing_
                 }
             }
         }
-        if (game_engine_get_carried_multiplayer_weapon_index(killing_player_index, 1) != -1) {
+        if (game_engine_get_carried_multiplayer_weapon_index(killing_player_index, _weapon_multiplayer_type_ctf_flag) != -1) {
             if (get_type() == _game_engine_type_ctf) {
                 int time_message_data = 0;
                 ::game_engine_award_medal(_game_results_medal_ctf_flag_carrier_kill_player, (unsigned short)killing_player_index, killing_player_index,
@@ -1613,7 +1615,7 @@ void c_ctf_engine::player_update(long player_index) const
             s_ctf_unit_index unit_index = ctf_player_unit_get(player);
             long weapon_index = ctf_unit_inventory_get_weapon(unit_index.value, ctf_unit_get(unit_index.value)->current_weapon);
             if (unit->parent_seat_index == 0xffff && weapon_index != NONE && (short)weapon_index != NONE &&
-                ctf_weapon_get_multiplayer_type(weapon_index) == 1) {
+                ctf_weapon_get_multiplayer_type(weapon_index) == _weapon_multiplayer_type_ctf_flag) {
                 long identifier = ctf_object_get(weapon_index)->multiplayer_weapon_identifier;
                 if (identifier != NONE)
                     process_player_holding_object(player_index, identifier);
@@ -1661,7 +1663,7 @@ long c_ctf_engine::get_time_left_in_ticks(long time, bool during_update, bool al
         while (iterator.next())
         {
             long player_index = iterator.get_index();
-            if (game_engine_get_carried_multiplayer_weapon_index(player_index, 1) != -1)
+            if (game_engine_get_carried_multiplayer_weapon_index(player_index, _weapon_multiplayer_type_ctf_flag) != -1)
             {
                 contested = true;
                 break;

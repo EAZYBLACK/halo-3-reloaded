@@ -47,6 +47,18 @@ struct s_training_profile
     };
 };
 
+// values of s_player_training_state::state
+enum
+{
+    _player_training_state_idle = 0,
+    _player_training_state_triggered_predisplay,
+    _player_training_state_triggered_display,
+    _player_training_state_untriggered_display,
+    _player_training_state_postdisplay,
+    _player_training_state_complete,
+    k_player_training_state_count
+};
+
 struct s_player_training_state               // 4 bytes
 {
     unsigned short state;

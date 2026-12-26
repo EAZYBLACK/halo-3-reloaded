@@ -3,6 +3,14 @@
 
 #include "game/game_types.h"
 
+enum
+{
+    _team_scoring_sum = 0,
+    _team_scoring_minimum,
+    _team_scoring_maximum,
+    k_number_of_team_scoring_settings
+};
+
 enum e_game_engine_score_comparison_key
 {
     _game_engine_rank_compare_key_left_game = 0,

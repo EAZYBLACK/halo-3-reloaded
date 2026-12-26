@@ -64,7 +64,7 @@ void c_vehicle_type_alien_scout::process_animation_channels(long vehicle_index, 
           ((const vehicle_definition *)tag_get(0, object->definition_index))->model.index))->render_model_index);
 
   if (find_animations)
-    m_turn_animation_id = attachments->find_parallel_impulse_animation_id(226, 226, 124);
+    m_turn_animation_id = attachments->find_parallel_impulse_animation_id(_string_id_global__current, _string_id_global__current, _string_id_global__steering);
   if ((unsigned short)m_turn_animation_id.m_index < 0x8000 &&
       attachments->setup_animation_channel_by_index((c_animation_channel *)channel, m_turn_animation_id, 0))
     vehicle_impulse_channel_node_preprocess_callback(vehicle_index, effect, (vehicles_animation_channel *)channel, m_turn_animation_position, 0.0f, 1.0f, user);
@@ -75,7 +75,7 @@ void c_vehicle_type_alien_scout::compute_throttle(long vehicle_index, real_vecto
   vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
   vehicle_definition *definition = TAG_GET('vehi', vehicle_definition, object->object.definition_index);
   s_vehicle_alien_scout_definition *alien_scout = (s_vehicle_alien_scout_definition *)definition->alien_scout.address;
-  if (alien_scout->specific_type == 4) {
+  if (alien_scout->specific_type == s_vehicle_alien_scout_definition::_specific_type_hover_craft) {
     *throttle = object->unit.throttle;
     throttle->j = 0.0f;
   } else {
@@ -188,7 +188,7 @@ void c_vehicle_type_alien_scout::create_effects(long vehicle_index)
   if (definition->special_effect.index != -1 && vehicle->unit.seat_power[0] > 0.0f)
   {
     object_marker markers[16];
-    long marker_count = internal_object_get_markers_by_string_id(vehicle_index, 175, markers, 16, false);
+    long marker_count = internal_object_get_markers_by_string_id(vehicle_index, _string_id_global__hover_thrusters, markers, 16, false);
     float boost = unit_compute_boost_fraction(vehicle_index);
     for (long marker_index = 0; marker_index < marker_count; ++marker_index)
     {
@@ -215,7 +215,7 @@ void c_vehicle_type_alien_scout::create_effects(long vehicle_index)
           normalize3d_with_default(&forward, global_down3d);
           s_effect_vector vectors[8];
           build_common_effect_vectors(&collision.point, &forward, &collision.plane.n, vectors);
-          vectors[7].name = 174;
+          vectors[7].name = _string_id_global__midpoint;
           vectors[7].position = midpoint;
           vehicle_type_alien_scout_reflect_components(&forward, &collision.plane.n, &vectors[7].forward);
           vehicle_type_alien_scout_create_effect(c_tag_index(definition->special_effect.index), 0, 0, 0, 8, vectors, scale,
@@ -365,7 +365,7 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
       if (vehicle->vehicle.m_flags.test(_vehicle_control_boost_bit))
         boost_scale = unit_compute_boost_fraction(vehicle_index) * (definition->boost_peak_power - 1.0f) + 1.0f;
       real_vector3d acceleration;
-      if (handling->specific_type == 4) {
+      if (handling->specific_type == s_vehicle_alien_scout_definition::_specific_type_hover_craft) {
         float limit = throttle.i >= 0.0f ? handling->speed.acceleration : handling->speed.deceleration;
         set_real_vector3d(&acceleration, throttle.i * limit * boost_scale, 0.0f, 0.0f);
       } else {
@@ -380,7 +380,7 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
         bool roll_left = left;
         float forward_limit = forward ? handling->speed.maximum_forward_speed : handling->speed.maximum_reverse_speed;
         float side_limit = left ? handling->slide.maximum_forward_speed : handling->slide.maximum_reverse_speed;
-        if (handling->specific_type == 1) {
+        if (handling->specific_type == s_vehicle_alien_scout_definition::_specific_type_ghost) {
           float slope_limit = 0.43196902f;
           float forward_slope_scale = 0.33f;
           float side_slope_scale = 0.33f;
@@ -438,7 +438,7 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
       }
       point_from_line3d(&force, &acceleration, instance->mass * m_hover, &force);
     }
-    vehicle_calculate_turning_torque(instance, &angular_velocity, &torque, handling->specific_type == 0, handling->torque_scale, m_hover, m_steering);
+    vehicle_calculate_turning_torque(instance, &angular_velocity, &torque, handling->specific_type == s_vehicle_alien_scout_definition::_specific_type_none, handling->torque_scale, m_hover, m_steering);
     if (m_hover < 1.0f) {
       float turning_rate = 80.0f * k_degrees_to_radians;
       real_vector2d turning = *global_zero_vector2d;

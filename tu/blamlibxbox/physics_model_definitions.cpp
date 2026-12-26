@@ -261,13 +261,13 @@ s_tag_block *physics_model_constraint_reference_get_tag_block(s_physics_model_de
 {
     s_tag_block *block = 0;
     switch (reference->constraint_type) {
-    case 0: block = &physics_model_definition->hinge_constraints; *tag_block_element_size = 120; break;
-    case 1: block = &physics_model_definition->limited_hinge_constraints; *tag_block_element_size = 132; break;
-    case 2: block = &physics_model_definition->ragdoll_constraints; *tag_block_element_size = 148; break;
-    case 3: block = &physics_model_definition->stiff_spring_constraints; *tag_block_element_size = 124; break;
-    case 4: block = &physics_model_definition->ball_and_socket_constraints; *tag_block_element_size = 120; break;
-    case 5: block = &physics_model_definition->prismatic_constraints; *tag_block_element_size = 132; break;
-    case 6: block = &physics_model_definition->powered_chains_block; *tag_block_element_size = 24; break;
+    case _physics_model_constraint_type_hinge: block = &physics_model_definition->hinge_constraints; *tag_block_element_size = 120; break;
+    case _physics_model_constraint_type_limited_hinge: block = &physics_model_definition->limited_hinge_constraints; *tag_block_element_size = 132; break;
+    case _physics_model_constraint_type_ragdoll: block = &physics_model_definition->ragdoll_constraints; *tag_block_element_size = 148; break;
+    case _physics_model_constraint_type_stiff_spring: block = &physics_model_definition->stiff_spring_constraints; *tag_block_element_size = 124; break;
+    case _physics_model_constraint_type_ball_and_socket: block = &physics_model_definition->ball_and_socket_constraints; *tag_block_element_size = 120; break;
+    case _physics_model_constraint_type_prismatic: block = &physics_model_definition->prismatic_constraints; *tag_block_element_size = 132; break;
+    case _physics_model_constraint_type_powered_chain: block = &physics_model_definition->powered_chains_block; *tag_block_element_size = 24; break;
     // match: 0x1d0b58: __assume(0) omits the jump-table bounds check for the unreachable default
     default: __assume(0);
     }
@@ -294,7 +294,7 @@ s_physics_model_constraint_bodies *physics_model_constraint_reference_get_constr
     block = physics_model_constraint_reference_get_tag_block(physics_model_definition, reference, &element_size);
     index = reference->constraint_type_index;
     if (index < block->count) {
-        if ((unsigned short)reference->constraint_type == 6) {
+        if ((unsigned short)reference->constraint_type == _physics_model_constraint_type_powered_chain) {
             result = (s_physics_model_constraint_bodies *)&g_physics_model_default_constraint;
         } else {
             result = (s_physics_model_constraint_bodies *)((char *)block->address + index * element_size);
@@ -306,9 +306,9 @@ s_physics_model_constraint_bodies *physics_model_constraint_reference_get_constr
 // @address 0x1d0a78 ?init@c_physics_model_constraint_bodies_iterator@@AAAXXZ
 void c_physics_model_constraint_bodies_iterator::init()
 {
-    m_constraint_reference.constraint_type = 0;
+    m_constraint_reference.constraint_type = _physics_model_constraint_type_hinge;
     m_constraint_reference.constraint_type_index = 0;
-    while (physics_model_constraint_reference_get_constraint_bodies(m_physics_model_definition, &m_constraint_reference) == 0 && m_constraint_reference.constraint_type < 6) {
+    while (physics_model_constraint_reference_get_constraint_bodies(m_physics_model_definition, &m_constraint_reference) == 0 && m_constraint_reference.constraint_type < _physics_model_constraint_type_powered_chain) {
         m_constraint_reference.constraint_type_index = 0;
         m_constraint_reference.constraint_type++;
     }
@@ -318,7 +318,7 @@ void c_physics_model_constraint_bodies_iterator::init()
 void c_physics_model_constraint_bodies_iterator::next()
 {
     m_constraint_reference.constraint_type_index++;
-    while (physics_model_constraint_reference_get_constraint_bodies(m_physics_model_definition, &m_constraint_reference) == 0 && m_constraint_reference.constraint_type < 5) {
+    while (physics_model_constraint_reference_get_constraint_bodies(m_physics_model_definition, &m_constraint_reference) == 0 && m_constraint_reference.constraint_type < _physics_model_constraint_type_prismatic) {
         m_constraint_reference.constraint_type_index = 0;
         m_constraint_reference.constraint_type++;
     }

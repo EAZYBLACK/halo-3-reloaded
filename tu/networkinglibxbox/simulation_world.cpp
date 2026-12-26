@@ -318,7 +318,7 @@ extern "C" void simulation_world_go_out_of_sync(c_simulation_world *world, bool 
 #endif
 #if !defined(_XBOX) || defined(__clang__)
         const game_globals_storage *game = tls_game_globals();
-        if (game && game->options.game_mode == 1 &&
+        if (game && game->options.game_mode == _game_mode_campaign &&
             (world->m_world_type == _simulation_world_type_synchronous_game_authority ||
                 world->m_world_type == _simulation_world_type_synchronous_game_client)) {
             char text[256];
@@ -414,11 +414,11 @@ void c_simulation_world::create_player(long player_index, e_game_simulation_type
     bool local_player = player_is_on_local_machine(player_index);
     long player_type = -1;
     switch (simulation_type) {
-    case _game_simulation_local: player_type = 0; break;
+    case _game_simulation_local: player_type = _simulation_player_type_local_authoritative; break;
     case _game_simulation_synchronous_client:
-    case _game_simulation_synchronous_server: player_type = local_player ? 0 : 3; break;
-    case _game_simulation_distributed_client: player_type = local_player ? 1 : 5; break;
-    case _game_simulation_distributed_server: player_type = local_player ? 0 : 4; break;
+    case _game_simulation_synchronous_server: player_type = local_player ? _simulation_player_type_local_authoritative : _simulation_player_type_remote_synchronous; break;
+    case _game_simulation_distributed_client: player_type = local_player ? _simulation_player_type_local_predicted : _simulation_player_type_remote_replicated; break;
+    case _game_simulation_distributed_server: player_type = local_player ? _simulation_player_type_local_authoritative : _simulation_player_type_remote_predicted; break;
     // match: 0x3d3b50: unreachable hint omits dead branch check
     default: __assume(0);
     }
@@ -584,7 +584,7 @@ long c_simulation_world::create_actor(long simulation_actor_index, long unit_ind
 #if !defined(_XBOX) || defined(__clang__)
     if (new_actor_index == -1 && m_world_type == _simulation_world_type_distributed_authority) {
         const game_globals_storage *game = tls_game_globals();
-        if (game && game->options.game_mode == 1) {
+        if (game && game->options.game_mode == _game_mode_campaign) {
             PD_EVENT(PD_COOP, 13, unit_index & 0xffff, m_next_update_number, 16);
             char text[160];
             csnzprintf(text, sizeof(text),
@@ -697,7 +697,7 @@ void c_simulation_world::distributed_authority_dispatch_actor_control(unsigned l
             simulation_game_build_motion_data_from_control(control, actor->m_unit_index, &motion);
 #if !defined(_XBOX) || defined(__clang__)
             // The receiver already decodes vertical thrust from the two motion flags.
-            if (tls_game_globals()->options.game_mode == 1) {
+            if (tls_game_globals()->options.game_mode == _game_mode_campaign) {
                 if (control->throttle.k > 0.5f) motion.motion_flags |= 1u << _player_motion_lift_bit;
                 if (control->throttle.k < -0.5f) motion.motion_flags |= 1u << _player_motion_drop_bit;
             }
@@ -734,7 +734,7 @@ void c_simulation_world::recreate_players(e_game_simulation_type simulation_type
 static __forceinline bool simulation_world_is_synchronous(const c_simulation_world *world)
 {
     long type = world->m_world_type;
-    return type == 3 || type == 4 || type == 5 || type == 6;
+    return type == _simulation_world_type_synchronous_game_authority || type == _simulation_world_type_synchronous_game_client || type == _simulation_world_type_synchronous_playback_authority || type == _simulation_world_type_synchronous_playback_client;
 }
 
 bool c_simulation_world::synchronous_gamestate_write_in_progress() const
@@ -990,7 +990,7 @@ bool c_simulation_world::relinquish_authority()
             }
             asynchronous_type_collection = g_simulation_globals.type_collection;
             g_simulation_globals.simulation_in_initial_state = false;
-            initialize_world(_game_simulation_distributed_client, 0, false, asynchronous_type_collection,
+            initialize_world(_game_simulation_distributed_client, _game_playback_none, false, asynchronous_type_collection,
                 asynchronous_watcher,
                 asynchronous_distributed_world);
             simulation_queue_game_global_bookkeeping_event_insert(0);
@@ -1018,7 +1018,7 @@ bool c_simulation_world::relinquish_authority()
             game_simulation_set(_game_simulation_synchronous_client);
             synchronous_type_collection = g_simulation_globals.type_collection;
             g_simulation_globals.simulation_in_initial_state = false;
-            initialize_world(_game_simulation_synchronous_client, 0, true, synchronous_type_collection, synchronous_watcher,
+            initialize_world(_game_simulation_synchronous_client, _game_playback_none, true, synchronous_type_collection, synchronous_watcher,
                 synchronous_distributed_world);
             synchronous_saved_identifier_source = &machine_identifier_storage;
             synchronous_identifier_destination = synchronous_machine_identifier;
@@ -1041,8 +1041,8 @@ bool c_simulation_world::claim_authority()
 {
     bool result = false;
     long world_type = m_world_type;
-    if (world_type != 4) {
-        if (world_type == 8) {
+    if (world_type != _simulation_world_type_synchronous_game_client) {
+        if (world_type == _simulation_world_type_distributed_client) {
             disconnect();
             m_world_type = _simulation_world_type_distributed_authority;
             simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_game_simulation_server);
@@ -1059,7 +1059,7 @@ bool c_simulation_world::claim_authority()
         bool attached = m_attached_to_map;
         destroy_world();
         game_simulation_set(_game_simulation_synchronous_server);
-        initialize_world(_game_simulation_synchronous_server, 0, false, g_simulation_globals.type_collection,
+        initialize_world(_game_simulation_synchronous_server, _game_playback_none, false, g_simulation_globals.type_collection,
             watcher, distributed_world);
         m_local_machine_identifier = machine_identifier;
         result = true;
@@ -1084,7 +1084,7 @@ void c_simulation_world::claim_authority_gameworld()
         distributed = true;
     if (distributed)
     {
-        multiplayer_engine = (tls_game_globals()->options.game_mode == 2 && (unsigned char)game_engine_running() != 0);
+        multiplayer_engine = (tls_game_globals()->options.game_mode == _game_mode_multiplayer && (unsigned char)game_engine_running() != 0);
         hs_runtime_dispose_from_old_map();
         hs_runtime_initialize_for_new_map();
         ::object_placement_create_global_objects(tls_game_globals()->options.game_mode, 1);
@@ -1114,7 +1114,7 @@ void c_simulation_world::disconnect()
     bool connected = false;
     if ((unsigned long)(state - 4) <= 2)
         connected = true;
-    if (!connected && state != 3)
+    if (!connected && state != _simulation_world_state_joining)
         return;
     change_state_disconnected();
 }
@@ -1692,7 +1692,7 @@ static __forceinline bool simulation_world_authority_in_squad_session(c_network_
     bool result = false;
     if (network_life_cycle_globals_get()->initialized) {
         c_network_session *session = network_life_cycle_globals_get()->manager.m_active_squad_session;
-        if (!(session->current_local_state() == 0)) {
+        if (!(session->current_local_state() == _network_session_state_none)) {
             if (out_session)
                 *out_session = session;
             result = true;
@@ -1833,7 +1833,7 @@ void c_simulation_world::update_authority_handoff()
     if (simulation_world_is_synchronous(this) && !game_state_globals.simulation_started) {
         game_state_globals.simulation_start_pending = true;
     } else if (view != 0 && view->get_channel() != 0 && !view->is_dead()) {
-        if (m_watcher->get_session() != 0 && m_watcher->get_session()->current_local_state() == 4) {
+        if (m_watcher->get_session() != 0 && m_watcher->get_session()->current_local_state() == _network_session_state_peer_established) {
             if (view->get_view_establishment_mode() != _simulation_view_establishment_mode_connected
                 || view->get_view_establishment_identifier() != -1) {
                 view->m_view_establishment_mode = _simulation_view_establishment_mode_connected;
@@ -1849,7 +1849,7 @@ void c_simulation_world::update_authority_handoff()
 static __forceinline void simulation_world_input_begin_writing(c_bitstream *stream)
 {
     stream->m_data_size_alignment = 1;
-    stream->m_state = 1;
+    stream->m_state = _bitstream_state_write;
     stream->m_bitstream_data.current_memory_bit_position = 0;
     stream->m_bitstream_data.current_stream_bit_position = 0;
     stream->m_position_stack_depth = 0;
@@ -1866,7 +1866,7 @@ static __forceinline void simulation_world_input_begin_writing(c_bitstream *stre
 void c_simulation_player::handle_local_input(const player_action *action, unsigned long action_test_flags)
 {
     c_simulation_player *player = this;
-    if (player->m_player_type == 1 || player->m_player_type == 2) {
+    if (player->m_player_type == _simulation_player_type_local_predicted || player->m_player_type == _simulation_player_type_local_zombie) {
         c_replication_control_view *control = 0;
         c_simulation_view *view = player->m_world->get_authority_view();
         if (view)
@@ -1881,7 +1881,7 @@ void c_simulation_player::handle_local_input(const player_action *action, unsign
                 control->m_motion[control_index] = motion;
                 control->m_motion_available_send |= 1 << control_index;
             }
-            if (player->m_player_type == 1 && prediction_valid) {
+            if (player->m_player_type == _simulation_player_type_local_predicted && prediction_valid) {
                 control->m_prediction[control_index] = prediction;
                 control->m_prediction_available_send |= 1 << control_index;
             }

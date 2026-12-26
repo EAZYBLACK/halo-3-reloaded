@@ -20,19 +20,19 @@ Builds the camera for each kind of picture: the player's view, a full-screen vie
 
 ### One player's picture, from start to finish
 
-**Understood** · [`main_render_view`](../../tu/graphicslibxbox/render_player_view.cpp#L1809)
+**Understood** · [`main_render_view`](../../tu/graphicslibxbox/render_player_view.cpp#L1810)
 
 Runs once per player on the screen, up to four times. It works out the lighting, finds what can be seen, hands that list to the drawing code and then draws it in a fixed order. The world is drawn twice: first only its colours and surface directions, then again with the map's light applied. The player's own weapon has a separate camera, and is not drawn while zoomed. Water, see-through things, lens flares, blur and the HUD come later, in that order. On PC the same file also takes the extra pictures used for reflections.
 
 ### The order things are drawn in, and how objects are drawn
 
-**Understood** · [`c_player_view::render`](../../tu/graphicslibxbox/render_objects.cpp#L2332)
+**Understood** · [`c_player_view::render`](../../tu/graphicslibxbox/render_objects.cpp#L2334)
 
 Holds the order of one view: solid things, object shadows, moving lights, the first-person weapon, water, fog, see-through things, screen effects and finally the HUD. For each visible object it collects the parts to draw, their lighting and any special look. Camouflage draws the object using a copy of the picture behind it. A shield hit is drawn as an extra glowing layer over the same model. It also blends the fog settings of nearby rooms, so walking between rooms does not make the fog jump.
 
 ### How the light on a moving object is worked out
 
-**Understood** · [`object_refresh_lighting`](../../tu/graphicslibxbox/render_objects_static_lighting.cpp#L1894)
+**Understood** · [`object_refresh_lighting`](../../tu/graphicslibxbox/render_objects_static_lighting.cpp#L1895)
 
 A moving object takes its light from the level around it, and the result is remembered between frames. The light is measured again only after the object has moved far enough, and less often when the object looks small: every few pictures up close, at most once in sixty pictures far away. Between measurements the light slides towards the new value, faster for fast objects. The file also decides how far away each object, its shadow and its detail fade out. When the memory is full, PC replaces a result that has not been used for a long time.
 
@@ -146,7 +146,7 @@ Combines shifts in hue, saturation, brightness and tint into one table of number
 
 ### The brightness setting
 
-**Understood** · [`compute_LUT`](../../tu/graphicslibxbox/rasterizer_LUT_control.cpp#L65)
+**Understood** · [`compute_LUT`](../../tu/graphicslibxbox/rasterizer_LUT_control.cpp#L66)
 
 Turns the five steps of the player's brightness option into a table that maps every shade to the one sent to the screen. The steps change the curve only, so black stays black and white stays white. In one of the two table versions the last entry of green and blue is worked out from the red value, which only matters if the colours use different black levels.
 
@@ -154,7 +154,7 @@ Turns the five steps of the player's brightness option into a table that maps ev
 
 ### Drawing letters
 
-**Understood** · [`hardware_cache_load_character`](../../tu/graphicslibxbox/rasterizer_text.cpp#L472)
+**Understood** · [`hardware_cache_load_character`](../../tu/graphicslibxbox/rasterizer_text.cpp#L473)
 
 Letters are read from the font files as they are needed and kept in one 512 by 512 picture. Text is collected first and then drawn in one go for each font and colour, with a shadow or an outline behind it if asked. A letter that is not loaded yet is left out and tried again in a later frame. On PC, text in the game's two main typefaces can be drawn from sharp outlines at the real screen size; other characters still use the original pictures.
 
@@ -166,19 +166,19 @@ Draws the simple shapes that other systems need: full-screen rectangles, triangl
 
 ### Glowing zones in multiplayer
 
-**Understood** · [`rasterizer_implicit_object_render_callback`](../../tu/graphicslibxbox/rasterizer_implicit_geometry.cpp#L153)
+**Understood** · [`rasterizer_implicit_object_render_callback`](../../tu/graphicslibxbox/rasterizer_implicit_geometry.cpp#L145)
 
 Draws simple see-through shapes: cylinders, spheres and boxes. VIP uses them to show the edge of a zone. The pattern on them moves once every three seconds. At most 64 can be drawn in a frame.
 
 ### One flat picture in the world
 
-**Understood** · [`build_sprite`](../../tu/graphicslibxbox/render_sprite.cpp#L187)
+**Understood** · [`build_sprite`](../../tu/graphicslibxbox/render_sprite.cpp#L181)
 
 Places a picture so that it lies along a direction. The code could also face it to the screen, turn it or mirror it, but nothing uses that. The only use found is the antenna, which is drawn as a row of such pictures from base to tip.
 
 ### A picture inside the picture
 
-**Understood** · [`c_texture_camera_view::render`](../../tu/graphicslibxbox/render_texture_camera_view.cpp#L332)
+**Understood** · [`c_texture_camera_view::render`](../../tu/graphicslibxbox/render_texture_camera_view.cpp#L326)
 
 Draws a second view of the world, or of a single object, into a picture that a surface in the level can then show. Level scripts, cutscenes, menus that show a model and crates set up as a camera decide where this camera is and what it looks at. It uses a shorter version of the normal order, and what is included can be switched on and off part by part. PC uses it for reflections too.
 

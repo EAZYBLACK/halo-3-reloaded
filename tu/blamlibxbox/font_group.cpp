@@ -459,10 +459,10 @@ long font_unpack_character_pixels(long source_packed_size, const void *source_pa
         long type = (*src >> 6) & 3;
         switch (type)
         {
-        case 0:
-        case 1:
+        case _font_character_pack_rle_0:
+        case _font_character_pack_rle_1:
             count = *src & 0x3f;
-            if (count == 0 && type == 0)
+            if (count == 0 && type == _font_character_pack_rle_0)
             {
                 unsigned short high = (unsigned short)(src[1] << 8);
                 unsigned short low = src[2];
@@ -477,7 +477,7 @@ long font_unpack_character_pixels(long source_packed_size, const void *source_pa
                 unpacked_size += count;
                 if (dest)
                 {
-                    pixel = font_make_pixel(color, 0 == type ? 0 : 7);
+                    pixel = font_make_pixel(color, _font_character_pack_rle_0 == type ? 0 : 7);
                     for (long index = 0; index < count; index++)
                         dest[index] = pixel;
                     dest += count;
@@ -485,7 +485,7 @@ long font_unpack_character_pixels(long source_packed_size, const void *source_pa
                 consumed = 1;
             }
             break;
-        case 2:
+        case _font_character_pack_single:
             unpacked_size++;
             if (dest)
                 *dest++ = font_make_pixel(color, (*src >> 3) & 7);
@@ -535,7 +535,7 @@ long font_unpack_character_pixels(long source_packed_size, const void *source_pa
             }
             consumed = 1;
             break;
-        case 3:
+        case _font_character_pack_double:
             unpacked_size += 2;
             if (dest)
             {

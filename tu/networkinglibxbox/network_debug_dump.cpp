@@ -153,8 +153,8 @@ extern "C" int upload_synchronous(c_http_client *client, c_http_stream *stream, 
             acquire_result = c_online_lsp_manager::get()->acquire_server(
                 online_lsp_service_netdebug, &acquired_token, &ip_address, &status.port, "crash upload");
             Sleep(0);
-        } while (acquire_result == 0);
-        if (acquire_result == 1)
+        } while (acquire_result == _online_lsp_server_acquire_result_pending);
+        if (acquire_result == _online_lsp_server_acquire_result_success)
         {
             server_port = status.port;
             server_address = ip_address;

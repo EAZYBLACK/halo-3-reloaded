@@ -82,6 +82,7 @@
 // @address 0x9900b8 ?g_level_globals@@3Us_level_globals@@A
 #include "interface/c_gui_list_item_widget.h"
 #include "interface/gui_data.h"
+#include "interface/session_game_mode_types.h"
 
 // @address 0x572d8 ??_7c_gui_static_squad_roster_data@@6B@
 // @address 0x5040a8 ??_Gc_gui_static_squad_roster_data@@UAAPAXI@Z
@@ -335,20 +336,20 @@ void c_gui_game_details_info_datasource::show_only_necessary_fields(const s_netw
   memset(flags, 0, sizeof(flags));
   kind = game_data->game_details.game_mode;
   switch (kind) {
-  case 0:
+  case _gui_game_setup_mode_campaign:
     flags[e_gui_game_details_menu_datasource_strings_level] = 1;
     flags[e_gui_game_details_menu_datasource_strings_difficulty] = 1;
     break;
-  case 1:
-    if (game_data->game_details.game_state == 3) {
+  case _gui_game_setup_mode_matchmaking:
+    if (game_data->game_details.game_state == _session_game_mode_ingame) {
       flags[e_gui_game_details_menu_datasource_strings_score_to_win] = 1;
       flags[e_gui_game_details_menu_datasource_strings_leading_score] = 1;
       flags[e_gui_game_details_menu_datasource_strings_time_remaining] = 1;
     }
     flags[e_gui_game_details_menu_datasource_strings_playlist] = 1;
     break;
-  case 2:
-    if (game_data->game_details.game_state == 3) {
+  case _gui_game_setup_mode_multiplayer:
+    if (game_data->game_details.game_state == _session_game_mode_ingame) {
       flags[e_gui_game_details_menu_datasource_strings_score_to_win] = 1;
       flags[e_gui_game_details_menu_datasource_strings_leading_score] = 1;
       flags[e_gui_game_details_menu_datasource_strings_time_remaining] = 1;
@@ -359,11 +360,11 @@ void c_gui_game_details_info_datasource::show_only_necessary_fields(const s_netw
     flags[e_gui_game_details_menu_datasource_strings_map] = 1;
     flags[e_gui_game_details_menu_datasource_strings_map_variant] = 1;
     break;
-  case 3:
+  case _gui_game_setup_mode_mapeditor:
     flags[e_gui_game_details_menu_datasource_strings_map] = 1;
     flags[e_gui_game_details_menu_datasource_strings_map_variant] = 1;
     break;
-  case 4:
+  case _gui_game_setup_mode_theater:
     flags[e_gui_game_details_menu_datasource_strings_film] = 1;
     break;
   }
@@ -680,19 +681,19 @@ extern "C" bool parse_mode(c_gui_screen_widget *screen, wchar_t *buffer, long bu
   bool success = false;
   c_static_wchar_string<1024> text;
   switch (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_mode) {
-  case 0:
+  case _gui_game_setup_mode_campaign:
     gui_game_details_global_string_get(_string_id_gui__campaign, &text);
     break;
-  case 2:
+  case _gui_game_setup_mode_multiplayer:
     gui_game_details_global_string_get(_string_id_gui__custom_game, &text);
     break;
-  case 1:
+  case _gui_game_setup_mode_matchmaking:
     gui_game_details_global_string_get(_string_id_gui__matchmaking, &text);
     break;
-  case 3:
+  case _gui_game_setup_mode_mapeditor:
     gui_game_details_global_string_get(_string_id_gui__mapeditor, &text);
     break;
-  case 4:
+  case _gui_game_setup_mode_theater:
     gui_game_details_global_string_get(_string_id_gui__theater, &text);
     break;
   default:
@@ -712,21 +713,21 @@ extern "C" bool parse_status(c_gui_screen_widget *screen, wchar_t *buffer, long 
   c_static_wchar_string<1024> text;
   bool success = false;
   switch (static_cast<short>(static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_state)) {
-  case 0:
+  case _session_game_mode_none:
     screen->get_string_by_string_id(_string_id_gui__status_info_leaving, &text);
     break;
-  case 2:
+  case _session_game_mode_pregame:
     screen->get_string_by_string_id(_string_id_gui__status_info_in_pregame_lobby, &text);
     break;
-  case 1:
+  case _session_game_mode_matchmaking:
     screen->get_string_by_string_id(_string_id_gui__status_info_matchmaking, &text);
     break;
-  case 3:
+  case _session_game_mode_ingame:
     switch (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_mode) {
-    case 3:
+    case _gui_game_setup_mode_mapeditor:
       screen->get_string_by_string_id(_string_id_gui__status_info_editing_map, &text);
       break;
-    case 4:
+    case _gui_game_setup_mode_theater:
       screen->get_string_by_string_id(_string_id_gui__status_info_watching_a_film, &text);
       break;
     default:
@@ -734,7 +735,7 @@ extern "C" bool parse_status(c_gui_screen_widget *screen, wchar_t *buffer, long 
       break;
     }
     break;
-  case 4:
+  case _session_game_mode_postgame:
     screen->get_string_by_string_id(_string_id_gui__status_info_in_postgame_lobby, &text);
     break;
   }
@@ -758,19 +759,19 @@ extern "C" bool parse_difficulty(c_gui_screen_widget *screen, wchar_t *buffer, l
   bool success = false;
   switch (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.campaign_difficulty_level) {
   case _campaign_difficulty_level_easy:
-    gui_game_details_global_string_get(281, &text);
+    gui_game_details_global_string_get(_string_id_global__easy, &text);
     break;
   case _campaign_difficulty_level_normal:
-    gui_game_details_global_string_get(173, &text);
+    gui_game_details_global_string_get(_string_id_global__normal, &text);
     break;
   case _campaign_difficulty_level_hard:
-    gui_game_details_global_string_get(282, &text);
+    gui_game_details_global_string_get(_string_id_global__heroic, &text);
     break;
   case _campaign_difficulty_level_impossible:
-    gui_game_details_global_string_get(283, &text);
+    gui_game_details_global_string_get(_string_id_global__legendary, &text);
     break;
   default:
-    gui_game_details_global_string_get(173, &text);
+    gui_game_details_global_string_get(_string_id_global__normal, &text);
     break;
   }
   if (text.length() > 0) {
@@ -851,9 +852,9 @@ extern "C" bool parse_game(c_gui_screen_widget *screen, wchar_t *buffer, long bu
   bool success = false;
   if (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.campaign_id != -1) {
     gui_game_details_global_string_get(_string_id_gui__coop, &text);
-  } else if (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type >= 1
-      && static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type <= 10) {
-    long string_id = (unsigned long)static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type <= 10
+  } else if (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type >= _game_engine_type_ctf
+      && static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type <= _game_engine_type_infection) {
+    long string_id = (unsigned long)static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type <= _game_engine_type_infection
         ? k_game_engine_type_string_ids[static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type]
         : _string_id_global__unknown;
     user_interface_global_string_get(string_id, (unsigned short *)text.m_string);
@@ -885,8 +886,8 @@ extern "C" bool parse_map(c_gui_screen_widget *screen, wchar_t *buffer, long buf
     long map_id = static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.map_id;
     if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels, map_id, &level))
       text.set(level.name);
-  } else if (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type >= 1
-      && static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type <= 10) {
+  } else if (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type >= _game_engine_type_ctf
+      && static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type <= _game_engine_type_infection) {
     long map_id = static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.map_id;
     if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level))
       text.set(level.name);
@@ -971,7 +972,7 @@ void c_gui_game_details::initialize_datasource()
         memcpy(configuration, &details->players[i].configuration_data, sizeof(*configuration));
         roster
             ->add_player_internal(c_gui_roster_data::_player_row_type_player, -1, &details->players[i].identifier,
-                (const s_player_configuration *)configuration, k_no_controller, c_gui_roster_data::_voice_state_none, 0, false, false);
+                (const s_player_configuration *)configuration, k_no_controller, c_gui_roster_data::_voice_state_none, c_gui_roster_data::_special_status_none, false, false);
       }
       add_datasource(roster);
     } else {
@@ -1041,7 +1042,7 @@ bool c_gui_game_details::handle_controller_input_message(const c_controller_inpu
                 if (identifier && configuration) {
                     void *storage = ::user_interface_malloc_tracked(sizeof(c_load_player_select_screen_message), (char const *)(0), 0);
                     if (storage) {
-                        long name = tls_game_globals()->options.game_mode == 3
+                        long name = tls_game_globals()->options.game_mode == _game_mode_ui_shell
                             ? _string_id_gui__player_select
                             : _string_id_gui__scoreboard_player_select;
                         long screen_name = get_name();

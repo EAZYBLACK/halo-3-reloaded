@@ -106,17 +106,18 @@ enum e_dialogue_spatial_relation
 enum e_dialogue_action
 {
     _dialogue_animation_none = 0,
-    _dialogue_animation_shakefist = 1,
-    _dialogue_animation_cheer = 2,
-    _dialogue_animation_surprise_front = 3,
-    _dialogue_animation_surprise_back = 4,
-    _dialogue_animation_taunt = 5,
-    _dialogue_animation_brace = 6,
-    _dialogue_animation_point = 7,
-    _dialogue_animation_hold = 8,
-    _dialogue_animation_wave = 9,
-    _dialogue_animation_advance = 10,
-    _dialogue_animation_fallback = 11
+    _dialogue_animation_shakefist,
+    _dialogue_animation_cheer,
+    _dialogue_animation_surprise_front,
+    _dialogue_animation_surprise_back,
+    _dialogue_animation_taunt,
+    _dialogue_animation_brace,
+    _dialogue_animation_point,
+    _dialogue_animation_hold,
+    _dialogue_animation_wave,
+    _dialogue_animation_advance,
+    _dialogue_animation_fallback,
+    k_dialogue_animation_count
 };
 
 #endif // AI_DIALOGUE_PATTERN_TYPES_H

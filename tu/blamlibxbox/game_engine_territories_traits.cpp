@@ -50,11 +50,11 @@ void c_game_engine_king_variant::set(const c_game_engine_king_variant *variant)
         score_to_win = 100;
     m_score_to_win = score_to_win;
     unsigned long moving_hill = variant->m_moving_hill;
-    if (moving_hill > 8)
-        moving_hill = 3;
+    if (moving_hill > _koth_moving_hill_5_minute)
+        moving_hill = _koth_moving_hill_30_seconds;
     m_moving_hill = (signed char)moving_hill;
     unsigned long moving_hill_order = variant->m_moving_hill_order;
-    if (moving_hill_order <= 1)
+    if (moving_hill_order <= _koth_moving_hill_order_sequential)
         m_moving_hill_order = (signed char)moving_hill_order;
     else
         m_moving_hill_order = _koth_moving_hill_order_sequential;
@@ -85,7 +85,7 @@ void c_game_engine_king_variant::set(const s_game_engine_king_variant_definition
 {
     game_engine_base_variant_set(this, &definition->base, _game_engine_type_king);
     long team_scoring = definition->team_scoring;
-    if ((unsigned long)team_scoring <= 3)
+    if ((unsigned long)team_scoring <= _team_scoring_method_custom)
         m_team_scoring_method = (short)team_scoring;
     else
         m_team_scoring_method = _team_scoring_method_sum;
@@ -95,11 +95,11 @@ void c_game_engine_king_variant::set(const s_game_engine_king_variant_definition
         score_to_win = 100;
     m_score_to_win = score_to_win;
     long moving_hill = definition->moving_hill;
-    if ((unsigned long)moving_hill > 8)
-        moving_hill = 3;
+    if ((unsigned long)moving_hill > _koth_moving_hill_5_minute)
+        moving_hill = _koth_moving_hill_30_seconds;
     m_moving_hill = (signed char)moving_hill;
     long moving_hill_order = definition->moving_hill_order;
-    if ((unsigned long)moving_hill_order <= 1)
+    if ((unsigned long)moving_hill_order <= _koth_moving_hill_order_sequential)
         m_moving_hill_order = (signed char)moving_hill_order;
     else
         m_moving_hill_order = _koth_moving_hill_order_sequential;

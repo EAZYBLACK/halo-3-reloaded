@@ -1,5 +1,6 @@
 // ailibxbox/ai_flocks.obj: from the records 0xd30c8 0xd3218 0xd3370 0xd3430 0xd35e0 0xd36e0 0xd3998 0x55aec0 0x55afe8 0x55b108 0x55b280 0x55b5e0 0x55bae8 0x55bb98 0x55bd38 0x55be80 0x55c048 0x55c398 0x55c4c8 0x55c5b8 0x55cd08 0x55dd08 0x55de38 0x55df98 0x55e0e8 0x55e1b8 0x55e2f8 0x55e398
 // @address 0x1201f34 g_flocks_data
+#include "tag_files/string_ids.h"
 #include "math/real_math_constants.h"
 #include "units/biped_globals.h"
 #include "ai/ai_tls_data.h"
@@ -95,7 +96,7 @@ struct boid_perch_entry_b {
 static __forceinline boid_state *flock_boid_link_block(creature_datum *creature)
 {
   boid_state *result = 0;
-  if (creature->creature.ai_state_type == 1)
+  if (creature->creature.ai_state_type == _ai_creature_state_flock)
     result = (boid_state *)((char *)creature + creature->creature.ai_state_storage.offset);
   return result;
 }
@@ -181,7 +182,7 @@ bool flock_remove_creature(long flock_index, long creature_index)
     long current_index = *reference;
     creature_datum *object = (creature_datum *)((s_object_header *)tls_object_header_data()->data)[(unsigned short)current_index].datum;
     boid_state *link;
-    if (object->creature.ai_state_type == 1)
+    if (object->creature.ai_state_type == _ai_creature_state_flock)
       link = (boid_state *)((char *)object + object->creature.ai_state_storage.offset);
     else
       link = 0;
@@ -507,7 +508,7 @@ bool flock_update_activation_status(long flock_index)
   creature_datum *boid;
   while ((boid = flock_boid_iterator_advance(&it)) != 0) {
     object_header_datum *h = object_header_get(it.boid_index);
-    boid_state *ai = boid->creature.ai_state_type == 1 ? (boid_state *)((char *)boid + boid->creature.ai_state_storage.offset) : 0;
+    boid_state *ai = boid->creature.ai_state_type == _ai_creature_state_flock ? (boid_state *)((char *)boid + boid->creature.ai_state_storage.offset) : 0;
     bool active = (bool)(h->flags & FLAG(_object_header_active_bit));
     result |= active;
     if (ai) ai->active = active;
@@ -537,7 +538,7 @@ extern "C" void flock_unperch(long flock_index)
   iterator.next_boid_index = datum_get<flock_datum>(g_flocks_data, flock_index)->first_boid_index;
   creature_datum *creature;
   while ((creature = flock_boid_iterator_advance(&iterator)) != 0) {
-    boid_state *link = creature->creature.ai_state_type == 1 ? (boid_state *)((char *)creature + creature->creature.ai_state_storage.offset) : 0;
+    boid_state *link = creature->creature.ai_state_type == _ai_creature_state_flock ? (boid_state *)((char *)creature + creature->creature.ai_state_storage.offset) : 0;
     if (link->perched && link->want_to_move_ticks == 0) {
       link->want_to_move_ticks = (short)ai_flocks_seconds_to_ticks_round(
           _real_random_range(tls_random_seed(), 0.0f, 1.0f));
@@ -782,7 +783,7 @@ extern "C" long flock_create_creature(long flock_index, unsigned short source_in
           // match: 0x575448: identity rotate keeps the source +0x0c/+0x18 float loads in fr13/fr0 order for placement.position.y
           bool planar = ai_flocks_creature_planar(definition) || ((long)_rotl(_rotl(source->flags, 0), 0) & 1) != 0;
           object_placement_data_new(&placement, creature->reference.index, -1, 0);
-          placement.ai_state_type = 1;
+          placement.ai_state_type = _ai_creature_state_flock;
           placement.ai_state_size = 68;
           placement.ai_state_alignment_bits = 2;
           if (instance->scale_min > 0.0f && instance->scale_max > 0.0f)
@@ -876,7 +877,7 @@ void flock_update(long flock_index)
     if (creature == 0)
         return;
     do {
-        if (creature->creature.ai_state_type == 1) {
+        if (creature->creature.ai_state_type == _ai_creature_state_flock) {
             boid_state *link = (boid_state *)((char *)creature + creature->creature.ai_state_storage.offset);
             if (link != 0) {
                 if (link->erase) {
@@ -962,7 +963,7 @@ extern "C" void flock_update_targets(long flock_index)
   if (selected != -1) {
     creature = (creature_datum *)object_get_and_verify_type(selected, NONE);
     boid_state *link;
-    if (creature->creature.ai_state_type == 1)
+    if (creature->creature.ai_state_type == _ai_creature_state_flock)
       link = (boid_state *)((char *)creature + creature->creature.ai_state_storage.offset);
     else
       link = 0;
@@ -1067,7 +1068,7 @@ extern "C" void boid_update_target(long flock_index, long creature_index)
     flock_datum *flock = datum_get<flock_datum>(g_flocks_data, flock_index);
     creature_datum *object = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
     flock_definition *definition = (flock_definition *)tag_get(NONE, flock->definition_index);
-    boid_state *link = object->creature.ai_state_type == 1 ? (boid_state *)((char *)object + object->creature.ai_state_storage.offset) : 0;
+    boid_state *link = object->creature.ai_state_type == _ai_creature_state_flock ? (boid_state *)((char *)object + object->creature.ai_state_storage.offset) : 0;
     scenario *scenario = global_scenario;
     s_flock_instance *instance = (s_flock_instance *)&((s_flock_instance *)scenario->ai_flock_instances.address)[flock->instance_index];
     if (instance->enemy_flock == -1) return;
@@ -1140,7 +1141,7 @@ static __forceinline void ai_flocks_boid_set_control(
   control->throttle = *desired;
   control->forward = *forward;
   if (perched)
-    control->animation_state = 0x1de;
+    control->animation_state = _string_id_global__perch;
 }
 // @rdata 0x82024330
 static const float ai_flocks_boid_force_limit = 3.0f;
@@ -1174,7 +1175,7 @@ void boid_update(long flock_index, long creature_index)
   creature_datum *object = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
   flock_definition *definition = (flock_definition *)tag_get(NONE, flock->definition_index);
   s_flock_instance *instance = (s_flock_instance *)&((s_flock_instance *)global_scenario->ai_flock_instances.address)[flock->instance_index];
-  if (object->creature.ai_state_type != 1)
+  if (object->creature.ai_state_type != _ai_creature_state_flock)
     return;
   boid_state *state = (boid_state *)((char *)object + object->creature.ai_state_storage.offset);
   if (!state)
@@ -1254,7 +1255,7 @@ void boid_update(long flock_index, long creature_index)
     for (creature_datum *other = flock_boid_iterator_next(&boids); other; other = flock_boid_iterator_next(&boids)) {
       if ((creature_datum *)other == object)
         continue;
-      boid_state *other_state = other->creature.ai_state_type == 1 ? (boid_state *)((char *)other + other->creature.ai_state_storage.offset) : 0;
+      boid_state *other_state = other->creature.ai_state_type == _ai_creature_state_flock ? (boid_state *)((char *)other + other->creature.ai_state_storage.offset) : 0;
       if (other_state->perched != 0)
         continue;
       real_point3d other_position;

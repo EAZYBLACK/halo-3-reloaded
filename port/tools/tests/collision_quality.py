@@ -23,6 +23,7 @@ if __name__ == "__main__":
     }, "\n".join([
         declaration("phys_collide.h", "phys_collider_quality"),
         declaration("phys_collision_quality_info.h", "phys_collision_quality_info"),
+        "struct phys_motion {", declaration("phys_dynamics.h", "motion_kind"), "};",
         "struct phys_dispatcher {",
         declaration("phys_dispatcher.h", "quality_init_info"),
         declaration("phys_dispatcher.h", "collision_quality"),

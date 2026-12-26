@@ -243,7 +243,7 @@ long cached_map_files_find_map(const char *path)
 
     clean_path[0] = 0;
     canonicalize_map_path(path, clean_path);
-    for (long file_index = 0; file_index < 15; file_index++)
+    for (long file_index = 0; file_index < k_cached_map_files_count; file_index++)
     {
         if (csstricmp(clean_path, cache_file_table_of_contents.cached_map_files[file_index].header.path) == 0)
         {

@@ -308,7 +308,7 @@ void c_gui_pregame_setup_manager::change_advertisement_mode(e_gui_network_sessio
 static __forceinline bool gui_pregame_setup_manager_get_local_user_identifier(long index, s_player_identifier *key, bool any_state)
 {
     s_player_slot *slots = g_network_session_interface_local_users;
-    bool result = any_state ? slots[index].state != 0 : slots[index].state == 1;
+    bool result = any_state ? slots[index].state != _network_session_interface_user_state_none : slots[index].state == _network_session_interface_user_state_exists;
     if (result)
         memcpy(key, slots[index].key, sizeof(slots[index].key));
     return result;
@@ -339,13 +339,13 @@ static __forceinline bool gui_pregame_setup_manager_is_everyone_online_enabled()
 void c_gui_pregame_setup_manager::set_default_privacy(e_gui_game_mode, bool squad_is_new)
 {
     bool everyone_online = gui_pregame_setup_manager_is_everyone_online_enabled() && online_is_connected_to_live();
-    int mode = 4;
+    int mode = _network_advertise_nothing;
     if (squad_is_new) {
         if (everyone_online) mode = global_preferences_get_xbox_live_private_privacy_setting();
     } else {
         e_network_session_class session_class = network_squad_session_get_session_class();
         if (session_class == _network_session_class_xbox_live) mode = global_preferences_get_xbox_live_private_privacy_setting();
-        else if (session_class == _network_session_class_system_link) mode = 3;
+        else if (session_class == _network_session_class_system_link) mode = _network_advertise_system_link;
     }
     if (user_interface_networking_get_session_advertisement() != mode) user_interface_networking_set_session_advertisement(mode);
 }
@@ -377,12 +377,12 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
     switch (request.game_mode) {
     case _gui_game_setup_mode_campaign: {
         s_gui_game_setup_storage::s_campaign_settings *campaign = &storage->campaign();
-        long campaign_id = 1;
+        long campaign_id = _campaign_id_default;
         long map_id = 0xbbd;
         long difficulty = -1;
         long primary_skulls = 0;
         long secondary_skulls = 0;
-        long metagame_scoring = 0;
+        long metagame_scoring = _metagame_off;
         unsigned short insertion_point = 0;
         bool setup_valid = false;
         const long max_coop_players = saved_game_files_get_max_coop_players();
@@ -405,7 +405,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         }
         if (target_players >= 1 && target_players <= max_coop_players) {
             long preferred = g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.peek();
-            if ((unsigned long)preferred < 4 &&
+            if ((unsigned long)preferred < k_number_of_controllers &&
                 pregame_setup_controller_in_use(controller_get((e_controller_index)preferred)) &&
                 saved_game_files_controller_can_persist(preferred))
             {
@@ -423,7 +423,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
                     insertion_point = options_buffer.options().campaign_insertion_point;
                 }
             }
-            for (long controller_index = 0; !setup_valid && controller_index < 4; controller_index++) {
+            for (long controller_index = 0; !setup_valid && controller_index < k_number_of_controllers; controller_index++) {
                 if (controller_index == preferred)
                     continue;
                 c_controller_interface *controller = controller_get((e_controller_index)controller_index);
@@ -459,12 +459,12 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
             }
             difficulty = campaign->difficulty;
             if (campaign->campaign_id == _campaign_id_default && campaign->map_id == 0xbbd) {
-                campaign_id = 1;
+                campaign_id = _campaign_id_default;
                 map_id = 0xbbd;
             }
             else if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels, campaign->map_id, &level)
                 && (bool)((level.flags >> _level_visible_in_ui) & 1)) {
-                for (long controller_index = 0; controller_index < 4; controller_index++) {
+                for (long controller_index = 0; controller_index < k_number_of_controllers; controller_index++) {
                     c_controller_interface *controller = controller_get((e_controller_index)controller_index);
                     if (controller->in_use()) {
                         short insertion = levels_get_campaign_level_index(campaign->campaign_id, campaign->map_id);
@@ -502,10 +502,10 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         bool valid = true;
         valid = valid && multiplayer->valid;
         if (valid && multiplayer->game_variant_settings.only_local.valid)
-            valid = valid && (multiplayer->game_variant_settings.only_local.location == -1 || (multiplayer->game_variant_settings.only_local.location >= 0 && multiplayer->game_variant_settings.only_local.location < 3));
+            valid = valid && (multiplayer->game_variant_settings.only_local.location == -1 || (multiplayer->game_variant_settings.only_local.location >= 0 && multiplayer->game_variant_settings.only_local.location < k_gui_stored_item_location_count));
         valid = valid && game_engine_variant_is_valid(&multiplayer->game_variant_settings.variant);
         if (valid && multiplayer->map_variant_settings.only_local.valid)
-            valid = valid && (multiplayer->map_variant_settings.only_local.location == -1 || (multiplayer->map_variant_settings.only_local.location >= 0 && multiplayer->map_variant_settings.only_local.location < 3));
+            valid = valid && (multiplayer->map_variant_settings.only_local.location == -1 || (multiplayer->map_variant_settings.only_local.location >= 0 && multiplayer->map_variant_settings.only_local.location < k_gui_stored_item_location_count));
         valid = valid && map_variant_is_valid((const s_map_variant_validation *)&multiplayer->map_variant_settings.map_variant);
         if (!valid) {
             if (game_engine_tag_defined_variant_get_default_variant_count(_game_engine_type_slayer) > 0)
@@ -552,7 +552,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
             global_preferences_update_last_game_setup(&request);
             matchmaking = &request.matchmaking();
         }
-        long controller = 0;
+        long controller = _controller0;
         long next;
         const wchar_t *name;
         do {
@@ -562,10 +562,10 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
                 break;
             }
             switch (controller + 1) {
-            case 0: next = 0; break;
-            case 1: next = 1; break;
-            case 2: next = 2; break;
-            case 3: next = 3; break;
+            case 0: next = _controller0; break;
+            case 1: next = _controller1; break;
+            case 2: next = _controller2; break;
+            case 3: next = _controller3; break;
             default: next = -1; break;
             }
             controller = next;
@@ -579,7 +579,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         bool valid = true;
         valid = valid && mapeditor->valid;
         if (valid && mapeditor->map_variant_settings.only_local.valid)
-            valid = valid && (mapeditor->map_variant_settings.only_local.location == -1 || (mapeditor->map_variant_settings.only_local.location >= 0 && mapeditor->map_variant_settings.only_local.location < 3));
+            valid = valid && (mapeditor->map_variant_settings.only_local.location == -1 || (mapeditor->map_variant_settings.only_local.location >= 0 && mapeditor->map_variant_settings.only_local.location < k_gui_stored_item_location_count));
         valid = valid && map_variant_is_valid((const s_map_variant_validation *)&mapeditor->map_variant_settings.map_variant);
         if (!valid) {
             long map = levels_get_default_multiplayer_map_id();
@@ -620,7 +620,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         request.theater().film_description.controller_index = -1;
         request.theater().valid = 1;
         global_preferences_update_last_game_setup(&request);
-        long controller = 0;
+        long controller = _controller0;
         long next;
         const wchar_t *name;
         do {
@@ -630,10 +630,10 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
                 break;
             }
             switch (controller + 1) {
-            case 0: next = 0; break;
-            case 1: next = 1; break;
-            case 2: next = 2; break;
-            case 3: next = 3; break;
+            case 0: next = _controller0; break;
+            case 1: next = _controller1; break;
+            case 2: next = _controller2; break;
+            case 3: next = _controller3; break;
             default: next = -1; break;
             }
             controller = next;
@@ -646,7 +646,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
     // match: 0x4ba4e8: unreachable hint omits dead branch check
     default: __assume(0);
     }
-    for (long controller = 0; controller < 4; controller++)
+    for (long controller = 0; controller < k_number_of_controllers; controller++)
         user_interface_controller_update_network_properties((e_controller_index)controller);
 }
 

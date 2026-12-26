@@ -40,6 +40,7 @@
 #include "saved_games/saved_film_tick.h"
 #include "simulation/simulation_world_types.h"
 #include "memory/data_inline.h"
+#include "game/game_simulation_types.h"
 // @address 0x1e6ef0 ?game_time_set_rate_scale_direct@@YAXM@Z
 
 
@@ -62,7 +63,7 @@ extern "C" bool game_time_get_paused(void)
     bool result = false;
     if (game_time_globals->initialized) {
         // match: 0x2a2f98: preserve the original volatile TLS read in game_time_get_paused.
-        bool campaign = static_cast<game_globals_storage *volatile &>(game_globals)->options.game_mode == 1;
+        bool campaign = static_cast<game_globals_storage *volatile &>(game_globals)->options.game_mode == _game_mode_campaign;
         bool paused = game_is_playback() && !game_is_authoritative_playback();
         const bool allowed = campaign && !paused;
         unsigned short flags = game_time_globals->paused_flags;
@@ -161,9 +162,9 @@ static __forceinline void game_time_pause_flag_set(long bit, bool set)
 
 static __forceinline long game_time_pausing_allowed(game_globals_storage *game_globals)
 {
-    if (game_globals->options.game_mode == 1 && game_is_or_was_cooperative()) {
+    if (game_globals->options.game_mode == _game_mode_campaign && game_is_or_was_cooperative()) {
         bool local_simulation = true;
-        if (game_globals->options.game_simulation == 2 || game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_synchronous_client || game_globals->options.game_simulation == _game_simulation_distributed_client)
             local_simulation = false;
         if (local_simulation && user_interface_squad_get_machine_count() <= 1)
             return true;

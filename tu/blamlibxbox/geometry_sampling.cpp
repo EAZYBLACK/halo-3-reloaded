@@ -110,12 +110,6 @@ struct s_volume_sample { real_point3d sample_position; float radiance_transfer_m
 
 struct s_sampling_surface { unsigned short first_structure_surface_to_triangle_mapping_index, structure_surface_to_triangle_mapping_count; };
 struct s_sampling_surface_reference { unsigned short triangle, cluster; };
-enum e_sampling_instance_lightmap_policy {
-    _instanced_geometry_lightmapping_policy_per_pixel_separate_bitmap = 0,
-    _instanced_geometry_lightmapping_policy_per_vertex,
-    _instanced_geometry_lightmapping_policy_single_probe,
-    _instanced_geometry_lightmapping_policy_per_pixel_shared_bitmap,
-};
 
 
 struct render_structure_globals;

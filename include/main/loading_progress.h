@@ -1,6 +1,16 @@
 #ifndef MAIN_LOADING_PROGRESS_H
 #define MAIN_LOADING_PROGRESS_H
 
+// values of loading_progress_globals::stage
+enum e_basic_loading_phase
+{
+    _basic_loading_phase_none = -1,
+    _basic_loading_phase_map_copy,
+    _basic_loading_phase_tag_load,
+    _basic_loading_phase_resource_load,
+    k_basic_loading_phase_count
+};
+
 struct loading_progress_globals
 {
     const char *scenario_path;

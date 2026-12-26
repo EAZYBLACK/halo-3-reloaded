@@ -501,7 +501,7 @@ bool c_gui_map_subitem_selectable_item_datasource::initialize(long name, e_map_i
         {
             s_saved_game_item_metadata record;
             saved_game_item_metadata_initialize(&record,
-                controller_index, 10, level.name, (const wchar_t *)L"", 0, 0);
+                controller_index, _saved_game_map_variant, level.name, (const wchar_t *)L"", 0, 0);
             record.map_id = map_id;
             s_ui_saved_game_item_metadata metadata;
             ui_saved_game_item_metadata_set(&metadata, &record);

@@ -48,6 +48,7 @@
 #include "networking/session/network_session_interface_types.h"
 #include "networking/network_configuration.h"
 #include "networking/network_configuration_types.h"
+#include "networking/logic/life_cycle/life_cycle_handler_matchmaking_arbitration.h"
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" void port_matchmaking_note_disband(const char *where, int line);
 #define PORT_NOTE_DISBAND(where) port_matchmaking_note_disband(where, __LINE__),
@@ -118,7 +119,7 @@ void c_life_cycle_state_handler_end_match_write_stats::update_write_stats() {
     c_network_session *session = manager->get_group_session();
     if (!m_flags.test(_end_match_write_stats_write_initiated_bit)) {
         int status = network_leaderboard_get_write_status();
-        if (status == 1) {
+        if (status == _network_leaderboard_write_in_progress) {
             if (!m_flags.test(_end_match_write_stats_write_blocked_bit)) m_flags.set(_end_match_write_stats_write_blocked_bit, true);
         } else {
             const c_game_results *final_game_results = game_results_get_final_results();
@@ -130,8 +131,8 @@ void c_life_cycle_state_handler_end_match_write_stats::update_write_stats() {
     if (m_flags.test(_end_match_write_stats_write_initiated_bit) && !m_flags.test(_end_match_write_stats_write_completed_bit)) {
         int status = network_leaderboard_get_write_status();
         switch (status) {
-        case 1: break;
-        case 2: m_flags.set(_end_match_write_stats_write_completed_bit, true); break;
+        case _network_leaderboard_write_in_progress: break;
+        case _network_leaderboard_write_completed: m_flags.set(_end_match_write_stats_write_completed_bit, true); break;
         default: m_flags.set(_end_match_write_stats_write_completed_bit, true); break;
         }
     }
@@ -149,7 +150,7 @@ void c_life_cycle_state_handler_end_match_write_stats::enter(c_life_cycle_state_
     c_life_cycle_state_handler::enter(previous_handler, 0, 0);
     m_flags.clear();
     m_end_match_write_stats_start_time = end_match_write_stats_network_time_get();
-    network_group_session_set_disable_host_election(3);
+    network_group_session_set_disable_host_election(_network_session_closed_matchmaking);
     if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_match)
         network_join_flush_join_queue();
     g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;

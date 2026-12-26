@@ -147,7 +147,7 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
             if (current_link_index != first_link_index && link->hint_index != -1)
             {
                 pathfinding_hint *hint = &((pathfinding_hint *)data->hints.address)[link->hint_index];
-                if (hint->type == 0)
+                if (hint->type == _hint_type_intersection)
                 {
                     sector_link *other = TAG_BLOCK_GET_ELEMENT(&data->sector_links, hint->link_index, sector_link);
                     if (other->sectors[0] == current_sector || other->sectors[1] == current_sector)
@@ -167,7 +167,7 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
                         crossed = true;
                     }
                 }
-                else if (hint->type == 9)
+                else if (hint->type == _hint_type_seam)
                 {
                     short seam_structure_bsp_index = NONE;
                     long seam_link_index = NONE;

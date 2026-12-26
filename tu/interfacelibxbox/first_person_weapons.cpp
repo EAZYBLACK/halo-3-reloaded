@@ -642,7 +642,7 @@ extern "C" void first_person_end_custom_animation_on_unit_evaluate(short functio
 short first_person_weapon_get_markers_by_string_id(long weapon_index, long marker_name, struct object_marker * markers, short maximum_marker_count)
 {
     short marker_count = 0;
-    void *weapon = object_try_and_get_and_verify_type(weapon_index, 4);
+    void *weapon = object_try_and_get_and_verify_type(weapon_index, _object_mask_weapon);
     if (weapon)
     {
         long user_index = first_person_weapon_find_user_index_from_weapon(weapon_index);
@@ -653,7 +653,7 @@ short first_person_weapon_get_markers_by_string_id(long weapon_index, long marke
             {
                 fpw_first_person *user = fpw_first_person_get(user_index);
                 fpw_weapon *first_person_weapon = &user->weapons[weapon_slot];
-                if (marker_name != 170 && (first_person_weapon->flags & FLAG(_weapon_node_table_valid_bit)) &&
+                if (marker_name != _string_id_global__flashlight && (first_person_weapon->flags & FLAG(_weapon_node_table_valid_bit)) &&
                     first_person_weapon->attachment[4] != -1 &&
                     first_person_weapon->attachment[5] != -1)
                 {
@@ -824,7 +824,7 @@ bool first_person_weapon_set_state(long user_index, long weapon_slot, long new_s
             c_animation_channel *state_channel = (c_animation_channel *)&weapon->animation_manager.channels[0];
             long current_state = weapon->animation_manager.current.state;
             long weapon_class = weapon->attachment[3];
-            void *object = object_get_and_verify_type(weapon->attachment[2], 4);
+            void *object = object_get_and_verify_type(weapon->attachment[2], _object_mask_weapon);
             const weapon_definition *definition =
                 (const weapon_definition *)tag_get('weap', *(long *)object);
             bool finished = true;
@@ -841,12 +841,12 @@ bool first_person_weapon_set_state(long user_index, long weapon_slot, long new_s
                     new_state = -1;
                 break;
             case _string_id_global__overheating:
-                if (((short)definition->weapon_type == 3 || (short)definition->weapon_type == 7) &&
+                if (((short)definition->weapon_type == _weapon_type_plasma_pistol || (short)definition->weapon_type == _weapon_type_spartan_laser) &&
                     current_state == _string_id_global__fire_2 && !finished)
                     new_state = -1;
                 break;
             case _string_id_global__overcharged:
-                if (definition->weapon_type == 7 && current_state == _string_id_global__fire_1)
+                if (definition->weapon_type == _weapon_type_spartan_laser && current_state == _string_id_global__fire_1)
                     new_state = -1;
                 break;
             case _string_id_global__light_off:
@@ -866,7 +866,7 @@ bool first_person_weapon_set_state(long user_index, long weapon_slot, long new_s
                     new_state = -1;
                 break;
             case _string_id_global__idle:
-                if (definition->weapon_type == 7 &&
+                if (definition->weapon_type == _weapon_type_spartan_laser &&
                     (current_state == _string_id_global__throw_grenade || current_state == _string_id_global__throw_overheated) && !finished)
                     new_state = -1;
                 if ((current_state == _string_id_global__fire_1 || current_state == _string_id_global__fire_2 ||
@@ -954,7 +954,7 @@ bool first_person_weapon_set_state(long user_index, long weapon_slot, long new_s
                 if (reset_sounds && weapon->current_sound_index != -1 && weapon->current_sound_state == _string_id_global__overheating)
                     reset_sounds = false;
                 if (((const c_animation_manager *)&weapon->animation_manager)->valid() &&
-                    manager->set_goal(_string_id_global__current, weapon_class, 1, new_state, FLAG(_allow_default_state) | FLAG(_stop_current_animation) | FLAG(_ignore_weapon), playback_flags)) {
+                    manager->set_goal(_string_id_global__current, weapon_class, _string_id_global__default, new_state, FLAG(_allow_default_state) | FLAG(_stop_current_animation) | FLAG(_ignore_weapon), playback_flags)) {
                     result = true;
                     weapon->ticks_until_automatic_firing_may_stop = 0;
                     if (manager != 0 && state_channel->valid() && state_channel->m_impulse_name == new_state &&
@@ -1139,7 +1139,7 @@ void first_person_weapon_setup_animations(long user_index, long weapon_slot, boo
             FLAG(_animation_playback_allow_random_variation));
         if (weapon_class == _string_id_global__dual)
             playback_flags = 0x101d + (weapon_slot != 0 ? 0x1000 : 0);
-        if (manager->set_goal(_string_id_global__current, weapon_class, 1, _string_id_global__current,
+        if (manager->set_goal(_string_id_global__current, weapon_class, _string_id_global__default, _string_id_global__current,
             FLAG(_allow_default_state) | FLAG(_stop_current_animation) | FLAG(_ignore_weapon), playback_flags)) {
             result = true;
             if (((c_animation_channel *)manager)->valid())
@@ -1257,7 +1257,7 @@ extern "C" bool first_person_handle_weapon_down_state(unsigned long user_index)
 static __forceinline bool first_person_weapons_next_overheated(const weapon_datum *weapon)
 {
     bool result;
-    if (weapon->triggers[0].state == 1 || weapon->triggers[0].state == 2)
+    if (weapon->triggers[0].state == _trigger_state_charging || weapon->triggers[0].state == _trigger_state_charged)
         result = true;
     else
         result = false;
@@ -1279,7 +1279,7 @@ void first_person_weapon_next_state(long user_index, long weapon_slot)
         if (weapon->ticks_until_automatic_firing_may_stop > 0)
             return;
         next = _string_id_global__idle;
-        if (((short)definition->weapon_type == 3 || (short)definition->weapon_type == 7) && state == _string_id_global__fire_2) {
+        if (((short)definition->weapon_type == _weapon_type_plasma_pistol || (short)definition->weapon_type == _weapon_type_spartan_laser) && state == _string_id_global__fire_2) {
             next = _string_id_global__overheated;
             break;
         }
@@ -1511,7 +1511,7 @@ extern "C" void process_first_person_weapon_ik(long user_index, render_first_per
                     iterator.marker_name = -1;
                     iterator.attach_to_marker_name = -1;
                     iterator.index = -1;
-                    iterator.pass = 0;
+                    iterator.pass = ik_point_iterator::_source_mode_and_weapon;
                     iterator.mode_name = animations->current.mode;
                     const c_model_animation_graph *graph =
                         (const c_model_animation_graph *)tag_get('jmad', animations->graph);
@@ -1584,7 +1584,7 @@ extern "C" void handle_first_person_animation_event_callback(long user_index, co
         long weapon_index = weapon->attachment[2];
         if (weapon_index != -1)
         {
-            if (event_data->event_type == 1)
+            if (event_data->event_type == _animation_event_sound_trigger)
             {
                 long sound_index = event_data->event_tag_index;
 #if !defined(_XBOX) || defined(__clang__)
@@ -1612,7 +1612,7 @@ extern "C" void handle_first_person_animation_event_callback(long user_index, co
                     return;
                 }
             }
-            if (event_data->event_type == 2)
+            if (event_data->event_type == _animation_event_effect_trigger)
             {
                 long effect_index = event_data->event_tag_index;
                 if (effect_index != -1)
@@ -1622,7 +1622,7 @@ extern "C" void handle_first_person_animation_event_callback(long user_index, co
                     long marker = event_data->marker_name;
                     if (marker != -1 && marker != 0)
                     {
-                        effect_new_attached_from_marker_name(effect_index, &owner, 104, weapon_index, -1, marker, 0.0f, 0.0f, 0, 0, 0, _effect_not_deterministic);
+                        effect_new_attached_from_marker_name(effect_index, &owner, _string_id_global__reload_empty, weapon_index, -1, marker, 0.0f, 0.0f, 0, 0, 0, _effect_not_deterministic);
                         return;
                     }
                     effect_new_from_object(effect_index, &owner, 104, weapon_index, 0.0f, 0.0f, 0, 0, _effect_not_deterministic);
@@ -1933,7 +1933,7 @@ void first_person_weapon_build_node_matrices(long user_index, long weapon_slot)
             if (weapon->ids[2].valid() && first_person_weapons_internal_setup_animation_channel_by_index(animation_manager, &channel, weapon->ids[2], 0))
             {
                 const c_model_animation *animation = first_person_weapons_channel_get_animation((const c_animation_channel *)&channel);
-                if (weapon_tag->weapon_type == 2 && (animations->current.state == _string_id_global__reload_empty ||
+                if (weapon_tag->weapon_type == _weapon_type_needler && (animations->current.state == _string_id_global__reload_empty ||
                     animations->current.state == _string_id_global__reload_full))
                 {
                     short frame = weapon_object->magazines[0].rounds_loaded;
@@ -2345,7 +2345,7 @@ static inline bool first_person_weapons_slider_active(const c_animation_manager 
         definition = &g_mixing_board_definition_list[board->board];
     t_short_fixed<13> value = manager->get_slider_value_from_chain(5, _mixing_board_parent_slider_regular);
     const unsigned char *slider = (const unsigned char *)manager + definition->m_component_data[0].offset
-        + (c_mixing_board_definition::get_component_size(0) + 37) * 5;
+        + (c_mixing_board_definition::get_component_size(_mixing_board_slider) + 37) * 5;
     // match: 0x48bf68: u64/u32 ref pair pins register colors; plain values recolor r25/r26, r20-r23, r19/r28
     const unsigned __int64 &wide_slider_state = (unsigned char)*slider;
     // match: 0x48bf68: u64/u32 ref pair pins register colors; plain values recolor r25/r26, r20-r23, r19/r28
@@ -2491,13 +2491,13 @@ void first_person_weapon_update(long user_index)
                     else
                     {
                         long impulse_name = first_person_weapons_channel_impulse_name(&weapon->extra_channels[0]);
-                        if (impulse_name == 199)
+                        if (impulse_name == _string_id_global__sprint)
                             reset = true;
                     }
                     if (reset)
                     {
                         weapon->extra_channels[0].reset();
-                        if (!moving && weapon->animation_manager.current.state == 12)
+                        if (!moving && weapon->animation_manager.current.state == _string_id_global__idle)
                             first_person_weapon_start_interpolation(user_index, slot_index, k_standard_interpolation_time);
                     }
                 }
@@ -2537,7 +2537,7 @@ void first_person_weapon_update(long user_index)
                     weapon->firing_push_back == 0.0f && first_person->movement_yaw == 0.0f && first_person->movement_pitch == 0.0f &&
                     first_person->turn_yaw == 0.0f && first_person->turn_pitch == 0.0f)
                 {
-                    if (weapon->animation_manager.current.state == 12)
+                    if (weapon->animation_manager.current.state == _string_id_global__idle)
                     {
                         const s_game_globals_player_information *idle = (const s_game_globals_player_information *)global_game_globals->player_information.address;
                         if (weapon->ticks_until_pose == 0)

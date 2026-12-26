@@ -78,7 +78,7 @@ bool c_http_client::start(c_http_stream *stream, long ip_address, unsigned short
     get_ip_address_string(ip_address, &m_ip_address_string);
     if (transport_address_valid(&m_address))
     {
-        http_client_transport_endpoint_setup(m_endpoint, 2);
+        http_client_transport_endpoint_setup(m_endpoint, _transport_type_tcp);
         if (raw_xbox_socket)
             m_endpoint->flags |= FLAG(_transport_endpoint_alpha_bit);
         if (start_connect())

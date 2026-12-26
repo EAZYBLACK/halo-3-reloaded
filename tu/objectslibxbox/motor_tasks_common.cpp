@@ -59,6 +59,8 @@
 #include "tag_files/string_ids.h"
 #include "units/unit_animation_types.h"
 #include "motor/state_change_flag_bits_types.h"
+#include "ai/actor_perception.h"
+#include "ai/dialogue_event_types.h"
 
 struct ai_information_packet;
 // @address 0x3ab418 ?animation_task_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
@@ -95,7 +97,7 @@ static __forceinline long motor_tasks_common_mover_get_physics_mode(long object_
 }
 static __forceinline void motor_tasks_common_posture_exit_end(long object_index)
 {
-    ::motor_animation_posture_exit_end(object_index, motor_animation_default_ground_mode(object_index), 226, 226, 12);
+    ::motor_animation_posture_exit_end(object_index, motor_animation_default_ground_mode(object_index), _string_id_global__current, _string_id_global__current, _string_id_global__idle);
 }
 static __forceinline long motor_tasks_common_unit_get_desired_ready_weapon_index(long object_index, long inventory)
 {
@@ -119,12 +121,12 @@ static __forceinline long motor_tasks_common_unit_get_desired_ready_weapon_index
 static __forceinline bool motor_tasks_common_motor_animation_validate_current(long object_index, long mode, long impulse)
 {
     bool valid = false;
-    if (motor_animation_test_mode_and_impulse(object_index, mode, 226, 226, impulse))
+    if (motor_animation_test_mode_and_impulse(object_index, mode, _string_id_global__current, _string_id_global__current, impulse))
         valid = true;
     else
     {
         object_datum *object = OBJECT_GET(object_index, object_datum, _object_mask_unit | _object_mask_creature);
-        if (((c_animation_manager *)object_header_block_get(object_get(object_index), &object->animation))->find_goal(mode, 226, 226, impulse, 0))
+        if (((c_animation_manager *)object_header_block_get(object_get(object_index), &object->animation))->find_goal(mode, _string_id_global__current, _string_id_global__current, impulse, 0))
             valid = true;
     }
     return valid;
@@ -133,7 +135,7 @@ static __forceinline bool motor_tasks_common_ai_posture_allow_animation(long act
 {
     long posture = actor_get_posture(actor);
     bool result = true;
-    if (posture > 0)
+    if (posture > _ai_posture_none)
     {
         const s_posture_info *info = &k_behavior_posture_info[posture];
         result = false;
@@ -195,7 +197,7 @@ e_motor_result biped_stun_submit(long biped_index, const c_motor_request *reques
     biped->biped.stun_ticks = (unsigned char)(game_seconds_to_ticks_round(definition->stun_duration) < 255
             ? game_seconds_to_ticks_round(definition->stun_duration)
             : 255);
-    ::unit_scream(biped_index, 21, -1, 13, 0, 0);
+    ::unit_scream(biped_index, 21, -1, _dialogue_priority_scream, 0, 0);
     if (biped->biped.stun_ticks > 1 && motor_tasks_common_biped_test_flag(definition, _biped_dead_physics_when_stunned_bit) && biped->biped.physics.get_mode() != c_character_physics_component::_mode_dead)
     {
         long half_ticks = biped->biped.stun_ticks >> 1;
@@ -247,7 +249,7 @@ e_motor_result unit_enter_submit(long unit_index, const c_motor_request *request
 
 bool unit_enter_finished(long unit_index, c_motor_task *motor_task)
 {
-    motor_animation_unit_entry_finished(unit_index, 17);
+    motor_animation_unit_entry_finished(unit_index, _action_vehicle_enter);
     return true;
 }
 
@@ -258,7 +260,7 @@ static __forceinline c_motor_task *motor_tasks_common_motor_task_exit_seat(long 
     if (force || motor_task_allow(unit_index, action, _motor_resource_mask_all))
     {
         bool exited = false;
-        if (motor_animation_exit_seat_internal(unit_index, action == _action_vehicle_exit_and_detach ? 1190 : 85, &exited) && !exited)
+        if (motor_animation_exit_seat_internal(unit_index, action == _action_vehicle_exit_and_detach ? _string_id_global__exit_and_detach : _string_id_global__exit, &exited) && !exited)
             task = motor_task_new(unit_index, _motor_resource_state, _motor_resource_mask_state, _motor_resource_mask_all, type, action);
     }
     return task;
@@ -267,7 +269,7 @@ static __forceinline c_motor_task *motor_tasks_common_motor_task_exit_seat(long 
 static __forceinline void motor_tasks_common_actor_handle_seat_exit_start(long actor_index)
 {
     if (tls_actor_globals()->ai_initialized_for_map)
-        actor_dialogue_event(actor_index, 61, datum_get<actor_datum>(tls_actor_data(), actor_index)->root_vehicle_index, 0);
+        actor_dialogue_event(actor_index, _dialogue_vehicle_exit, datum_get<actor_datum>(tls_actor_data(), actor_index)->root_vehicle_index, 0);
 }
 
 static __forceinline void motor_tasks_common_ai_player_handle_seat_exit_start(long player_index)
@@ -403,7 +405,7 @@ e_motor_result posture_exit_submit(long unit_index, const c_motor_request *reque
 {
     e_motor_result result = _motor_failed;
     unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
-    if (motor_tasks_common_mover_get_physics_mode(unit_index) == 4 || mover_get_motor_program(unit_index) == _motor_program_biped_posture)
+    if (motor_tasks_common_mover_get_physics_mode(unit_index) == c_character_physics_component::_mode_posture || mover_get_motor_program(unit_index) == _motor_program_biped_posture)
     {
         if (request->m_exit.immediate)
             result = _motor_immediate;
@@ -416,11 +418,11 @@ e_motor_result posture_exit_submit(long unit_index, const c_motor_request *reque
                 if (request->m_exit.attempt_idle_exit)
                 {
                     force = request->force();
-                    task = motor_task_set_mode_and_state(unit_index, _motor_task_exit, request->m_action, 226, 86,
+                    task = motor_task_set_mode_and_state(unit_index, _motor_task_exit, request->m_action, _string_id_global__current, _string_id_global__exit_patrol,
                         k_posture_exit_interpolation_time, _motor_resource_mask_all, 0, k_animation_playback_once_flags, force);
                 }
                 if (!task)
-                    task = motor_task_set_mode_and_state(unit_index, _motor_task_exit, request->m_action, 226, 85,
+                    task = motor_task_set_mode_and_state(unit_index, _motor_task_exit, request->m_action, _string_id_global__current, _string_id_global__exit,
                         k_posture_exit_interpolation_time, _motor_resource_mask_all, 0, k_animation_playback_once_flags, request->force());
                 if (task)
                 {
@@ -472,7 +474,7 @@ e_motor_result weapon_animation_submit(long mover_index, const c_motor_request *
     long config = request->m_weapon_animation.weapon_config;
     long animation = request->m_weapon_animation.animation_name;
     e_action action = request->m_action;
-    if (motor_task_start_animation(mover_index, _motor_task_weapon_animation, action, animation, 226, (e_unit_weapon_config)config, 0, speed, force))
+    if (motor_task_start_animation(mover_index, _motor_task_weapon_animation, action, animation, _string_id_global__current, (e_unit_weapon_config)config, 0, speed, force))
     {
         result = _motor_persistent;
     }
@@ -500,17 +502,17 @@ e_motor_result weapon_draw_submit(long unit_index, const c_motor_request *reques
     else if (request->m_weapon_draw.m_immediate || motor_task_allow(unit_index, request->m_action, _motor_resource_mask_all))
     {
         result = _motor_immediate;
-        short inventory = unit_weapon_next_index(unit_index, 139, -1, 0);
+        short inventory = unit_weapon_next_index(unit_index, _string_id_global__armored, -1, 0);
         long mode;
         if (inventory != -1)
         {
-            mode = 139;
+            mode = _string_id_global__armored;
         }
         else
         {
-            inventory = unit_weapon_next_index(unit_index, 138, -1, 0);
+            inventory = unit_weapon_next_index(unit_index, _string_id_global__combat, -1, 0);
             if (inventory != -1)
-                mode = 138;
+                mode = _string_id_global__combat;
         }
         if (inventory != -1)
         {
@@ -526,7 +528,7 @@ e_motor_result weapon_draw_submit(long unit_index, const c_motor_request *reques
                 {
                     c_motor_task *task = 0;
                     bool alternate = request->m_weapon_draw.m_to_weapon_up;
-                    long animation = alternate ? 974 : 975;
+                    long animation = alternate ? _string_id_global__draw_wpn_fast : _string_id_global__draw_wpn_slow;
                     ::unit_animation_set_weapon(unit_index, weapon_class, weapon_type, true);
                     if (!request->m_weapon_draw.m_immediate)
                         task = motor_task_start_animation(unit_index, request->m_task, request->m_action, animation, mode,
@@ -537,7 +539,7 @@ e_motor_result weapon_draw_submit(long unit_index, const c_motor_request *reques
                     }
                     else if (request->m_weapon_draw.m_immediate ||
                         motor_animation_set_mode_weapons_and_state(
-                            unit_index, mode, weapon_class, weapon_type, 12, 0.0f, FLAG(_allow_default_state), k_animation_playback_once_flags, false))
+                            unit_index, mode, weapon_class, weapon_type, _string_id_global__idle, 0.0f, FLAG(_allow_default_state), k_animation_playback_once_flags, false))
                     {
                         ::weapon_draw_event(unit_index, task, _motor_event_animation_event);
                         result = _motor_immediate;
@@ -594,7 +596,7 @@ e_motor_result ping_task_submit(long unit_index, const c_motor_request *request)
     e_motor_resource resource;
     if (animation != -1)
     {
-        mode = 226;
+        mode = _string_id_global__current;
         if ((unit->object.parent_object_index == -1 || unit->unit.parent_seat_index == -1) && animation_class != -1)
             mode = animation_class;
         resource = _motor_resource_state;
@@ -617,7 +619,7 @@ e_motor_result ping_task_submit(long unit_index, const c_motor_request *request)
         align = (actual_direction == request->m_ping.damage_direction) & align;
     }
 
-    if (request->m_ping.ping_type >= 3)
+    if (request->m_ping.ping_type >= _unit_ping_death_soft)
     {
         bool enable_ping_direction = actual_direction == 3;
         if (enable_ping_direction)
@@ -667,7 +669,7 @@ s_motor_task_definition g_ping_task = { _motor_task_ping, "ping", ping_task_subm
 e_motor_result posture_animation_task_submit(long biped_index, const c_motor_request *request)
 {
     long previous_program = mover_get_motor_program(biped_index);
-    long mode = 226;
+    long mode = _string_id_global__current;
     e_motor_result result = _motor_failed;
     bool valid = motor_tasks_common_motor_animation_validate_current(biped_index, mode, request->m_animation.animation_name);
     if (!valid)
@@ -687,7 +689,7 @@ e_motor_result posture_animation_task_submit(long biped_index, const c_motor_req
                     if (request->m_animation.disallow_default_mode)
                         mode = -1;
                     else
-                        mode = 138;
+                        mode = _string_id_global__combat;
                 }
                 else
                 {
@@ -696,7 +698,7 @@ e_motor_result posture_animation_task_submit(long biped_index, const c_motor_req
                 if (mode != -1)
                 {
                     c_motor_program_state *state = (c_motor_program_state *)((char *)unit + unit->unit.motor_state.offset);
-                    ::motor_animation_posture_exit_end(biped_index, motor_animation_default_ground_mode(biped_index), 226, 226, 12);
+                    ::motor_animation_posture_exit_end(biped_index, motor_animation_default_ground_mode(biped_index), _string_id_global__current, _string_id_global__current, _string_id_global__idle);
                     state->set_program(biped_index, _motor_program_biped_ground);
                     valid = true;
                 }
@@ -741,15 +743,15 @@ e_motor_result leap_recovery_task_submit(long biped_index, const c_motor_request
 
 static __forceinline c_motor_task *motor_tasks_common_throw_first(long object_index, e_motor_task type, e_action action, float speed, bool force)
 {
-    return motor_task_start_animation(object_index, type, action, 112, 226, k_unit_animation_current_weapon_config, 0, speed, force);
+    return motor_task_start_animation(object_index, type, action, _string_id_global__throw_overheated, _string_id_global__current, k_unit_animation_current_weapon_config, 0, speed, force);
 }
 static __forceinline c_motor_task *motor_tasks_common_throw_second(long object_index, e_motor_task type, e_action action, float speed, bool force)
 {
-    return motor_task_start_animation(object_index, type, action, 34, 226, k_unit_animation_current_weapon_config, 0, speed, force);
+    return motor_task_start_animation(object_index, type, action, _string_id_global__throw_grenade, _string_id_global__current, k_unit_animation_current_weapon_config, 0, speed, force);
 }
 static __forceinline c_motor_task *motor_tasks_common_throw_third(long object_index, e_motor_task type, e_action action, float speed, bool force)
 {
-    return motor_task_start_animation(object_index, type, action, 34, 138, k_unit_animation_current_weapon_config, 0, speed, force);
+    return motor_task_start_animation(object_index, type, action, _string_id_global__throw_grenade, _string_id_global__combat, k_unit_animation_current_weapon_config, 0, speed, force);
 }
 
 // @address 0x3ac6b0 ?throw_grenade_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
@@ -770,7 +772,7 @@ e_motor_result throw_grenade_submit(long unit_index, const c_motor_request *requ
         int mode;
         int state;
         if ((motor_program == _motor_program_biped_ground || motor_program == _motor_program_biped_climb)
-            && ::motor_animation_get_mode_and_state(unit_index, (long *)(&mode), (long *)(&state)) && mode != 138
+            && ::motor_animation_get_mode_and_state(unit_index, (long *)(&mode), (long *)(&state)) && mode != _string_id_global__combat
             && motor_tasks_common_throw_third(unit_index, request->m_task, request->m_action, speed, request->force()) != 0)
             result = _motor_persistent;
     }
@@ -782,7 +784,7 @@ e_motor_result throw_grenade_submit(long unit_index, const c_motor_request *requ
 
 static __forceinline c_motor_task *motor_tasks_common_start_stand(long object_index, e_motor_task type, e_action action, bool force)
 {
-    return motor_task_start_animation(object_index, type, action, 35, 226, k_unit_animation_current_weapon_config, 0, 0.13333334f, force);
+    return motor_task_start_animation(object_index, type, action, _string_id_global__throw_equipment, _string_id_global__current, k_unit_animation_current_weapon_config, 0, 0.13333334f, force);
 }
 
 // @address 0x3ac850 throw_equipment_submit
@@ -796,8 +798,8 @@ e_motor_result throw_equipment_submit(long unit_index, const c_motor_request *re
     int state;
     if (motor_tasks_common_start_stand(unit_index, request->m_task, request->m_action, request->force()) != 0
         || (((motor_program = mover_get_motor_program(unit_index)) == _motor_program_biped_ground || motor_program == _motor_program_biped_climb) &&
-            ::motor_animation_get_mode_and_state(unit_index, (long *)(&mode), (long *)(&state)) && mode != 138
-            && motor_task_start_animation(unit_index, request->m_task, request->m_action, 35, 138, k_unit_animation_current_weapon_config, 0, speed, request->force()) != 0))
+            ::motor_animation_get_mode_and_state(unit_index, (long *)(&mode), (long *)(&state)) && mode != _string_id_global__combat
+            && motor_task_start_animation(unit_index, request->m_task, request->m_action, _string_id_global__throw_equipment, _string_id_global__combat, k_unit_animation_current_weapon_config, 0, speed, request->force()) != 0))
     {
         result = _motor_persistent;
         if (object->parent_object_index == -1)
@@ -848,9 +850,9 @@ e_motor_result unit_die_submit(long unit_index, const c_motor_request *request)
         motor_animation_exit_seat_immediate(unit_index, 0, 0, false, 0, 0);
         motor_task_interrupt(unit_index, _motor_resource_mask_all, 0);
         was_seated = true;
-        if (object_type == 0)
+        if (object_type == _object_type_biped)
         {
-            motor_task_set_mode_and_state(unit_index, _motor_task_default, _action_none, 226, 79, 0.0f, _motor_resource_mask_state,
+            motor_task_set_mode_and_state(unit_index, _motor_task_default, _action_none, _string_id_global__current, _string_id_global__airborne_dead, 0.0f, _motor_resource_mask_state,
                 FLAG(_stop_current_animation) | FLAG(_disable_transitions), k_animation_playback_looping_flags, true);
             motor_tasks_common_reset_interpolation(unit_index);
         }
@@ -886,7 +888,7 @@ e_motor_result melee_task_submit(long mover_index, const c_motor_request *reques
     const long animation = request->m_melee.melee_animation;
     const e_action action = request->m_action;
     e_motor_result result = _motor_failed;
-    c_motor_task *task = motor_task_start_animation(mover_index, _motor_task_melee, action, animation, 226, k_unit_animation_current_weapon_config, 0, 0.0f, false);
+    c_motor_task *task = motor_task_start_animation(mover_index, _motor_task_melee, action, animation, _string_id_global__current, k_unit_animation_current_weapon_config, 0, 0.0f, false);
     if (task)
     {
         result = _motor_persistent;
@@ -926,7 +928,7 @@ static __forceinline void motor_tasks_common_ai_creature_handle_action_finished(
     creature_datum *creature = motor_tasks_common_creature_get(creature_index);
     switch (creature->creature.ai_state_type)
     {
-    case 0:
+    case _ai_creature_state_swarm:
         swarm_creature_handle_action_finished(creature_index, mode_name, state_name);
         break;
     }
@@ -984,7 +986,7 @@ bool weapon_draw_event(long unit_index, class c_motor_task *motor_task, enum e_m
     {
         return true;
     }
-    unit_action_weapon_ready(unit_index, 226, true, false, true);
+    unit_action_weapon_ready(unit_index, _string_id_global__current, true, false, true);
     return true;
 }
 
@@ -993,7 +995,7 @@ static __forceinline bool motor_tasks_common_ai_posture_allow_hard_ping(long act
 {
     long posture = actor_get_posture(actor_index);
     bool result = true;
-    if (posture > 0)
+    if (posture > _ai_posture_none)
         result = k_behavior_posture_info[posture].debilitated_value == 0;
     return result;
 }
@@ -1033,9 +1035,9 @@ e_motor_result posture_ping_task_submit(long biped_index, const c_motor_request 
         long actor = object->unit.actor_index;
         bool hard_ping_allowed = actor != -1 && motor_tasks_common_ai_posture_allow_hard_ping(actor);
         short ping_type = request->m_ping.ping_type;
-        if (ping_type >= 2)
+        if (ping_type >= _unit_ping_hard)
         {
-            if (ping_type >= 3 || actor == -1 || hard_ping_allowed)
+            if (ping_type >= _unit_ping_death_soft || actor == -1 || hard_ping_allowed)
             {
                 c_motor_program_state *state = (c_motor_program_state *)((char *)object + object->unit.motor_state.offset);
                 motor_task_interrupt(biped_index, _motor_resource_mask_all, 0);
@@ -1045,7 +1047,7 @@ e_motor_result posture_ping_task_submit(long biped_index, const c_motor_request 
             }
             else
             {
-                ping_type = 1;
+                ping_type = _unit_ping_soft;
             }
         }
         if (ping_type < 2)
@@ -1055,7 +1057,7 @@ e_motor_result posture_ping_task_submit(long biped_index, const c_motor_request 
             ping_request.m_ping.ping_type = (signed char)ping_type;
             result = g_ping_task.submit(biped_index, &ping_request);
         }
-        if (ping_type >= 3)
+        if (ping_type >= _unit_ping_death_soft)
         {
             if (!hard_ping_allowed)
                 object->biped.m_flags.set(_biped_request_immediate_ragdoll_bit, true);

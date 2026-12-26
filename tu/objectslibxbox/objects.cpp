@@ -224,6 +224,7 @@
 #include "simulation/game_interface/simulation_game_object_data_types.h"
 #include "effects/effect_deterministic_types.h"
 #include "rasterizer/render_target_types.h"
+#include "objects/object_attachment_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/simulation_campaign_state.h"
 #endif
@@ -833,7 +834,7 @@ long game_engine_object_get_emblem_player(long object_index)
             controller_index = ((unit_datum *)header->datum)->unit.last_player_index;
         if (controller_index != -1 && datum_try_and_get(player_data, controller_index))
             player_index = controller_index;
-        else if (game_engine_globals->game_engine_index >= 1 && game_engine_globals->game_engine_index <= 10 &&
+        else if (game_engine_globals->game_engine_index >= _game_engine_type_ctf && game_engine_globals->game_engine_index <= _game_engine_type_infection &&
             game_engines[game_engine_globals->game_engine_index])
             player_index = current_game_engine()->object_get_emblem_player(object_index);
     }
@@ -999,7 +1000,7 @@ short internal_object_get_markers_by_string_id(long object_index, long marker_na
         markers->radius = 0.0f;
         if ((bool)((object->flags >> _object_mirrored_bit) & 1))
             negate_vector3d(&markers->matrix.left, &markers->matrix.left);
-        if (marker_name == 0)
+        if (marker_name == _string_id_empty_string)
             marker_count = 1;
     }
     return marker_count;
@@ -1218,7 +1219,7 @@ bool c_object_iterator_base::object_iterator_next_with_match_flags_internal()
                 if (result && (match_flags & (1 << _multiplayer_object_ctf_flag_spawn_location_bit)))
                     result &= objects_multiplayer_object_type_equals(properties->type, _ctf_flag_spawn_location);
                 if (result && (match_flags & (1 << _multiplayer_object_target_spawn_location_bit)))
-                    result &= objects_multiplayer_object_type_equals(properties->type, 16);
+                    result &= objects_multiplayer_object_type_equals(properties->type, _target_spawn_location);
                 if (result && (match_flags & (1 << _multiplayer_object_ctf_flag_return_area_bit)))
                     result &= objects_multiplayer_object_type_equals(properties->type, _ctf_flag_return_area);
                 if (result && (match_flags & (1 << _multiplayer_object_koth_hill_area_bit)))
@@ -1235,7 +1236,7 @@ bool c_object_iterator_base::object_iterator_next_with_match_flags_internal()
                     result &= objects_multiplayer_object_type_equals(properties->type, _juggernaut_destination_zone);
                 if (result && (match_flags & (1 << _multiplayer_object_projectile_or_grenade_bit)))
                     result &= objects_multiplayer_object_type_equals(properties->type, _grenade_object) ||
-                        objects_multiplayer_object_type_equals(properties->type, 3);
+                        objects_multiplayer_object_type_equals(properties->type, _projectile_object);
                 if (result && (match_flags & (1 << _multiplayer_object_active_goal_area_bit)))
                     result &= properties->flags.test(_active_goal_area_bit);
             } else {
@@ -1425,7 +1426,7 @@ void havok_object_deactivate(long object_index)
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     if (object->parent_object_index == -1) {
         if (((1 << header->object_type) & _object_mask_biped) && motor_system_relaxation_state(object_index) == 1
-            && ((biped_datum *)object)->biped.physics.m_mode == 3) {
+            && ((biped_datum *)object)->biped.physics.m_mode == c_character_physics_component::_mode_dead) {
             c_motor_request request;
             request.setup_force_relaxation_state(_action_none, c_motor_request::_force_relaxation_type_exit, false);
             motor_system_submit(object_index, &request);
@@ -1443,12 +1444,12 @@ float c_player_trait_shield_vitality::get_maximum_shield_vitality() const
 {
     int multiplier;
     switch (m_shield_multiplier_setting - 1) {
-    case 0: multiplier = 0; break;
-    case 1: multiplier = 1; break;
+    case 0: multiplier = _shield_multiplier_unchanged; break;
+    case 1: multiplier = _shield_multiplier_0x; break;
     case 2: multiplier = 2; break;
-    case 3: multiplier = 3; break;
-    case 4: multiplier = 4; break;
-    default: multiplier = 1; break;
+    case 3: multiplier = _shield_multiplier_2x; break;
+    case 4: multiplier = _shield_multiplier_3x; break;
+    default: multiplier = _shield_multiplier_0x; break;
     }
     return (float)(double)multiplier;
 }
@@ -1645,9 +1646,9 @@ void object_delete(long object_index)
     if ((header->flags & FLAG(_object_header_being_deleted_bit)) == 0) {
         objects_unregister_scenario_object(object_index);
         if (game_engine_running()) {
-            if (game_engine_globals->game_engine_index >= 1 && game_engine_globals->game_engine_index <= 10
+            if (game_engine_globals->game_engine_index >= _game_engine_type_ctf && game_engine_globals->game_engine_index <= _game_engine_type_infection
                 && game_engines[game_engine_globals->game_engine_index]
-                && game_globals->options.game_mode == 2) {
+                && game_globals->options.game_mode == _game_mode_multiplayer) {
                 game_engine_globals->get_candy_monitor_manager()->detach_object(object_index);
                 current_game_engine()->handle_deleted_object(object_index);
             }
@@ -1754,7 +1755,7 @@ bool object_should_be_active(long object_index, const s_game_cluster_bit_vectors
     s_object_header *header = object_header_get(object_index);
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     bool result = false;
-    if ((bool)((object->flags >> _object_always_active_bit) & 1) || game_globals->options.game_mode == 2) {
+    if ((bool)((object->flags >> _object_always_active_bit) & 1) || game_globals->options.game_mode == _game_mode_multiplayer) {
         result = true;
     } else if (!(((1 << header->object_type) & _object_mask_custom_activation) && object_type_compute_activation(object_index, cluster_activation, &result))
         && header->cluster_reference.bsp_index != -1) {
@@ -2045,7 +2046,7 @@ s_cluster_reference object_get_first_cluster(object_cluster_iterator *iterator, 
 static __forceinline bool object_has_marker_object(const object_datum *object)
 {
     bool result = false;
-    if (((const item_datum *)object)->inventory_state == 1)
+    if (((const item_datum *)object)->inventory_state == _item_inventory_state_readied)
         result = true;
     return result;
 }
@@ -2449,7 +2450,7 @@ void object_connect_lights_recursive(long object_index, bool disconnect, bool re
             long count = object->attachments.size / sizeof(s_objects_attached_light);
             s_objects_attached_light *lights = (s_objects_attached_light *)((char *)object + object->attachments.offset);
             for (long i = 0; i < count; i++) {
-                if (lights[i].type == 0 && lights[i].light_index != -1 && !hidden) {
+                if (lights[i].type == _object_attachment_type_light && lights[i].light_index != -1 && !hidden) {
                     if (disconnect)
                         light_disconnect_from_map(lights[i].light_index);
                     if (reconnect)
@@ -2525,7 +2526,7 @@ bool c_object_identifier::is_equal(const c_object_identifier *other) const throw
   result &= m_type == other->m_type;
   result &= (char)m_source == (char)other->m_source;
   result &= m_unique_id == other->m_unique_id;
-  if (result && (char)m_source == 0)
+  if (result && (char)m_source == _object_source_structure_object)
     result &= m_origin_bsp_index == other->m_origin_bsp_index;
   return result;
 }
@@ -2777,7 +2778,7 @@ static __forceinline void objects_recycling_flags_set(unsigned char *flags, long
 // 0x3208c8
 void objects_unregister_scenario_object(long object_index)
 {
-    if (game_globals->options.game_mode != 2) {
+    if (game_globals->options.game_mode != _game_mode_multiplayer) {
         object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
         short name_index = object->scenario_datum_index;
         if (name_index != -1) {
@@ -3659,11 +3660,11 @@ static __forceinline bool objects_render_object_has_lightmap_shadow(long object_
         if (!(definition->flags & FLAG(_object_does_not_cast_shadow_bit))) {
             long object_type = definition->type;
             unsigned long lightmap_shadow_mode = definition->lightmap_shadow_mode;
-            if (lightmap_shadow_mode >= 1) {
-                if (lightmap_shadow_mode != 1)
-                    result = object_type != 5 && object_type != 3 && object_type != 9;
+            if (lightmap_shadow_mode >= _object_lightmap_shadow_never) {
+                if (lightmap_shadow_mode != _object_lightmap_shadow_never)
+                    result = object_type != _object_type_projectile && object_type != _object_type_equipment && object_type != _object_type_sound_scenery;
             } else {
-                result = object_type == 0 || object_type == 1 || object_type == 2;
+                result = object_type == _object_type_biped || object_type == _object_type_vehicle || object_type == _object_type_weapon;
             }
         }
     }
@@ -3706,15 +3707,15 @@ void cluster_build_object_payload(long object_index, s_object_cluster_payload *_
         has_render_model = model->render_model_index + 1 != 0;
     }
     unsigned char flags = objects_render_object_has_lightmap_shadow(object_index) ? 0 : 2;
-    if (has_render_model && !object_is_hidden(object_index) && object->identifier_type != 9)
+    if (has_render_model && !object_is_hidden(object_index) && object->identifier_type != _object_type_sound_scenery)
         flags &= ~FLAG(_object_payload_visibility_invisible_bit);
     else
         flags |= FLAG(_object_payload_visibility_invisible_bit);
-    if (object->identifier_type == 0 && (bool)((object->damage_flags >> _object_dead_bit) & 1))
+    if (object->identifier_type == _object_type_biped && (bool)((object->damage_flags >> _object_dead_bit) & 1))
         flags |= FLAG(_object_payload_visibility_dead_biped_bit);
     else
         flags &= ~FLAG(_object_payload_visibility_dead_biped_bit);
-    if (!object_is_hidden(object_index) && object->identifier_type != 9) {
+    if (!object_is_hidden(object_index) && object->identifier_type != _object_type_sound_scenery) {
         flags |= FLAG(_object_payload_visibility_predict_resources_bit);
         payload->bounding_sphere_radius = object->attached_bounds_radius;
     } else {
@@ -4032,7 +4033,7 @@ bool object_compute_function_value(long object_index, long function_name, long f
     case _string_id_global__shield_depleted: {
         float maximum_shield_vitality = object->maximum_shield_vitality;
         float recharge_rate = 1.0f;
-        if (game_globals->options.game_mode == 2 && ((1 << object->identifier_type) & _object_mask_unit) != 0 && ((unit_datum *)object)->unit.player_index != -1) {
+        if (game_globals->options.game_mode == _game_mode_multiplayer && ((1 << object->identifier_type) & _object_mask_unit) != 0 && ((unit_datum *)object)->unit.player_index != -1) {
             const player_datum *player =
                 datum_get<player_datum>(player_data, ((unit_datum *)object)->unit.player_index);
             const c_player_trait_shield_vitality *traits = &player->player_traits.m_shield_vitality;
@@ -4213,7 +4214,7 @@ bool unit_compute_function_value(long unit_index, long function_name, long funct
         long player_index = game_engine_object_get_emblem_player(unit_index);
         if (player_index != -1)
             result = player_function_get_function_value(player_index, function_name, value, active);
-        else if (game_globals->options.game_mode == 3) {
+        else if (game_globals->options.game_mode == _game_mode_ui_shell) {
             switch (function_name) {
             case _string_id_global__emblem_active: function_value = 1.0f; result = true; break;
             case _string_id_global__emblem_foreground_index: function_value = (float)g_user_interface_emblem_info.foreground_emblem_index; result = true; break;
@@ -4231,7 +4232,7 @@ bool unit_compute_function_value(long unit_index, long function_name, long funct
             }
         }
         if (!result) {
-            long weapon_function = 0;
+            long weapon_function = _string_id_empty_string;
             switch (function_name) {
             case _string_id_global__weapon_illumination: weapon_function = _string_id_global__illumination; break;
             case _string_id_global__barrel_spin: weapon_function = _string_id_global__barrel_spin; break;
@@ -4547,7 +4548,7 @@ long object_new_from_scenario_internal(long object_type, short scenario_datum_in
                     object_type_place(object_index, scenario_object);
                     if (scenario_object->name_index != -1)
                         objects_object_name_set(object_index, (short)scenario_object->name_index);
-                    if (!game_simulation::game_is_predicted() && game_globals->options.game_mode == 2 && game_engine_running())
+                    if (!game_simulation::game_is_predicted() && game_globals->options.game_mode == _game_mode_multiplayer && game_engine_running())
                         map_variant_register_object(object_index, -1, _map_variant_object_created_by_engine);
                     game_engine_register_object(object_index);
                     simulation_action_object_create(object_index);
@@ -4561,7 +4562,7 @@ long object_new_from_scenario_internal(long object_type, short scenario_datum_in
 // @address 0x32e0a8 ?objects_activation@@YAXPBUs_game_cluster_bit_vectors@@0@Z
 void objects_activation(const s_game_cluster_bit_vectors *old_cluster_activation, const s_game_cluster_bit_vectors *new_cluster_activation)
 {
-    if (game_globals->options.game_mode != 2) {
+    if (game_globals->options.game_mode != _game_mode_multiplayer) {
         scenario *current_scenario = global_scenario;
         long bsp_index = global_structure_bsp_first_active_index_get();
         if (bsp_index != -1) {
@@ -5098,7 +5099,7 @@ void object_reconnect_to_map(long object_index, bool connect_to_broadphase, cons
         memset(&visibility_bits, -1, sizeof(visibility_bits));
         visibility = &visibility_bits;
     }
-    if (object->identifier.m_source == 4)
+    if (object->identifier.m_source == _object_source_sky)
         visibility = c_scenerio_sky_objects_helper::calculate_sky_object_cluster_visibility(object_index, &visibility_bits);
     {
         s_object_cluster_payload payload;
@@ -5283,7 +5284,7 @@ static __forceinline void objects_lw_set_region_permutation(
 {
     permutations[region_index] = (char)permutation_index;
     information[region_index].variant_permutation_index = -1;
-    information[region_index].region_state = 0;
+    information[region_index].region_state = _model_state_default;
     information[region_index].region_state_properties = 0;
     information[region_index].looping_effect_index = -1;
 }
@@ -5350,7 +5351,7 @@ void object_choose_initial_permutation(
             region_permutations[region_index] = 0;
             object_region_information *region = &region_information[region_index];
             region->variant_permutation_index = -1;
-            region->region_state = 0;
+            region->region_state = _model_state_default;
             region->region_state_properties = 0;
         }
     }
@@ -5492,7 +5493,7 @@ void object_compute_bounding_sphere_recursive(long object_index, const real_poin
         object_datum *datum = object_get(object_index);
         matrix4x3_transform_point((real_matrix4x3 *)((char *)datum + datum->node_matrices.offset), &definition->bounding_offset, &recursive_center);
         bound_radius = object->scale * definition->bounding_radius;
-        if ((unsigned char)object->identifier_type == 9)
+        if ((unsigned char)object->identifier_type == _object_type_sound_scenery)
         {
             bound_radius = 0.0f;
             if (object_index != -1 && datum->definition_index != -1)
@@ -6135,7 +6136,7 @@ void object_attach_to_node_immediate(long parent_object_index, long child_object
     bool can_attach = true;
     if (child->parent_object_index != -1 || child->next_object_index != -1)
         can_attach = false;
-    if (((1 << child->identifier_type) & _object_mask_item) != 0 && ((item_datum *)child)->inventory_state != 0 && ((item_datum *)child)->inventory_unit_index !=
+    if (((1 << child->identifier_type) & _object_mask_item) != 0 && ((item_datum *)child)->inventory_state != _item_inventory_state_free && ((item_datum *)child)->inventory_unit_index !=
         parent_object_index)
         can_attach = false;
     for (long ancestor = parent_object_index; ancestor != -1; ancestor = headers[datum_index_to_absolute_index(ancestor)].datum->parent_object_index) {
@@ -6657,7 +6658,7 @@ bool object_update(long object_index)
 // @address 0xfb978 ?object_animation_callback@@YAXPBUs_animation_event_data@@J@Z
 void object_animation_callback(const s_animation_event_data *event_data, long user_param)
 {
-    if (event_data->event_type == 1 && event_data->event_tag_index != -1)
+    if (event_data->event_type == _animation_event_sound_trigger && event_data->event_tag_index != -1)
     {
         long player_index = -1;
         if (((1 << object_get(user_param)->identifier_type) & _object_mask_unit) != 0)
@@ -6666,7 +6667,7 @@ void object_animation_callback(const s_animation_event_data *event_data, long us
         {
             object_marker marker;
             long marker_name = event_data->marker_name;
-            if (marker_name == -1 || marker_name == 146
+            if (marker_name == -1 || marker_name == _string_id_global__unused
                 || internal_object_get_markers_by_string_id(user_param, marker_name, &marker, 1, false) == 0)
             {
                 marker.node_index = 0;
@@ -6677,7 +6678,7 @@ void object_animation_callback(const s_animation_event_data *event_data, long us
                 &marker.node_matrix.position, &marker.node_matrix.forward, 1.0f);
         }
     }
-    else if (event_data->event_type == 2 && event_data->event_tag_index != -1)
+    else if (event_data->event_type == _animation_event_effect_trigger && event_data->event_tag_index != -1)
     {
         s_damage_owner owner;
         damage_compute_damage_owner_from_object_index(user_param, &owner);
@@ -6691,11 +6692,11 @@ void object_animation_callback(const s_animation_event_data *event_data, long us
         {
             long tag_storage;
             c_tag_index *tag = new (&tag_storage) c_tag_index(event_data->event_tag_index);
-            ::effect_new_attached_from_marker_name(*tag, &owner, 104, user_param, -1, event_data->marker_name,
+            ::effect_new_attached_from_marker_name(*tag, &owner, _string_id_global__reload_empty, user_param, -1, event_data->marker_name,
                 0.0f, 0.0f, 0, 0, 0, _effect_deterministic);
         }
     }
-    else if (event_data->event_type == 3
+    else if (event_data->event_type == _animation_event_dialogue_trigger
         && (short)event_data->dialogue_index >= 0
         && (short)event_data->dialogue_index < 9
         && ((1 << object_header_get(user_param)->object_type) & _object_mask_unit) != 0)
@@ -6733,11 +6734,11 @@ void object_animation_callback(const s_animation_event_data *event_data, long us
         }
         if (scream_type == -1)
             return;
-        unit_grunt(user_param, scream_type, -1, 11, 0);
+        unit_grunt(user_param, scream_type, -1, _dialogue_priority_react, 0);
     }
     else
     {
-        if (object_header_get(user_param)->object_type == 0)
+        if (object_header_get(user_param)->object_type == _object_type_biped)
             biped_handle_footfall_events(user_param, event_data);
     }
 }
@@ -6814,7 +6815,7 @@ static __forceinline void objects_identifier_create_dynamic(c_object_identifier 
 {
     ++object_globals->object_identifier_salt;
     identifier->m_type = (char)type;
-    identifier->m_source = 2;
+    identifier->m_source = _object_source_dynamic;
     identifier->m_origin_bsp_index = -1;
     identifier->m_unique_id = object_globals->object_identifier_salt;
 }
@@ -6870,7 +6871,7 @@ long object_new_by_name(short name_index, bool displace_previous_object, bool mu
             objects_unregister_scenario_object(object_index);
             object->scenario_datum_index = -1;
             objects_identifier_create_dynamic(&object->identifier, type);
-            object->bsp_placement_policy = 0;
+            object->bsp_placement_policy = _object_bsp_placement_policy_always;
         }
     }
     if (object_index == -1)
@@ -6942,26 +6943,26 @@ void attachments_new(long object_index)
                 unsigned long group_tag = (unsigned long)attachment->type.group_tag;
                 switch (group_tag) {
                 case 'ligh':
-                    kind = 0;
+                    kind = _object_attachment_type_light;
                     break;
                 case 'lsnd':
-                    kind = 1;
+                    kind = _object_attachment_type_looping_sound;
                     break;
                 case 'effe':
-                    kind = 2;
+                    kind = _object_attachment_type_effect;
                     break;
                 case 'lens':
-                    kind = 3;
+                    kind = _object_attachment_type_render_simple;
                     break;
                 }
             }
             switch (kind) {
-            case 0:
+            case _object_attachment_type_light:
                 index = light_new_attached(definition_index, object_index, (short)i, attachment->primary_scale_function_reference, attachment->change_color_reference);
                 if (index != -1)
                     object->flags |= FLAG(_object_has_attached_lights_bit);
                 break;
-            case 1:
+            case _object_attachment_type_looping_sound:
                 index = game_looping_sound_attachment_new(object_index, definition_index, i, attachment->primary_scale_function_reference);
                 if (index != -1)
                     object->flags |= FLAG(_object_has_attached_looping_sounds_bit);
@@ -7022,7 +7023,7 @@ void attachments_update(long object_index)
             object, &object->attachments, sizeof(s_objects_attached_light), &attachment_count);
         for (long attachment_index = 0; attachment_index < definition->attachments.count; ++attachment_index) {
             s_objects_attached_light *attachment = &attachments[attachment_index];
-            if (attachment->type == 2) {
+            if (attachment->type == _object_attachment_type_effect) {
                 const object_attachment_definition *attachment_definition = &((object_attachment_definition
                     *)definition->attachments.address)[attachment_index];
                 float magnitude;
@@ -7060,7 +7061,7 @@ static __forceinline void objects_identifier_create_from_parent(c_object_identif
 {
     object_globals->object_identifier_salt++;
     identifier->m_type = (char)object_type;
-    identifier->m_source = 5;
+    identifier->m_source = _object_source_parent;
     identifier->m_origin_bsp_index = -1;
     identifier->m_unique_id = object_globals->object_identifier_salt;
 }
@@ -7092,7 +7093,7 @@ void object_create_children(long object_index)
                     // A predicted campaign's too: a dropship's turrets come from the host. Not those of an object the
                     // host's cutscene made, which each machine has to itself.
                     const bool cutscene_object = simulation_campaign_state_applying() && object->scenario_datum_index == -1;
-                    if ((game_globals->options.game_mode == 2 || (simulation_campaign_state_is_client() && !cutscene_object))
+                    if ((game_globals->options.game_mode == _game_mode_multiplayer || (simulation_campaign_state_is_client() && !cutscene_object))
 #else
                     if (game_globals->options.game_mode == 2
 #endif
@@ -7203,7 +7204,7 @@ extern "C" bool object_update_soft_ceiling(long object_index, real_point3d *posi
         real_vector3d velocity;
         object_get_velocities(parent_index, &velocity, 0);
         if (object->parent_object_index == -1 && ((1 << object_header_get(object_index)->object_type) & _object_mask_biped))
-            grounded = ((biped_datum *)object_get(object_index))->biped.physics.m_mode == 1;
+            grounded = ((biped_datum *)object_get(object_index))->biped.physics.m_mode == c_character_physics_component::_mode_ground;
         real_point3d center;
         real_point3d origin;
         object_get_center_of_mass(parent_index, &center);
@@ -7274,7 +7275,7 @@ extern "C" bool object_update_soft_ceiling(long object_index, real_point3d *posi
         }
         if (hit_mask & 4) {
             biped_datum *biped = (biped_datum *)object_get(object_index);
-            if (biped->biped.physics.m_mode == 1)
+            if (biped->biped.physics.m_mode == c_character_physics_component::_mode_ground)
                 biped->biped.physics.get_mode_ground()->notify_in_slip_surface_volume();
         }
     }
@@ -7331,7 +7332,7 @@ static __forceinline bool objects_new_validate_graph(long graph_index, long mode
 
 static __forceinline void objects_new_register_scenario_object(long object_index)
 {
-    if (game_globals->options.game_mode != 2) {
+    if (game_globals->options.game_mode != _game_mode_multiplayer) {
         object_datum *object = object_get(object_index);
         long name_index = object->scenario_datum_index;
         if (name_index != -1) {
@@ -7399,7 +7400,7 @@ static __forceinline void objects_new_identifier_create_dynamic(c_object_identif
 {
     object_globals->object_identifier_salt++;
     identifier->m_type = (char)type;
-    identifier->m_source = 2;
+    identifier->m_source = _object_source_dynamic;
     identifier->m_origin_bsp_index = -1;
     identifier->m_unique_id = object_globals->object_identifier_salt;
 }
@@ -7625,7 +7626,7 @@ long object_new(object_placement_data *data)
                 else
                     objects_flags_set(&object->physics_flags, _object_was_in_local_physics_bit, false);
                 object_reconnect_to_physics(object_index);
-                if (object_header_get(object_index)->object_type != 5)
+                if (object_header_get(object_index)->object_type != _object_type_projectile)
                     widgets_new(object_index);
                 attachments_new(object_index);
                 object_type_definition *child_type = object_type_definitions[object_get(object_index)->identifier_type];
@@ -7661,7 +7662,7 @@ long object_new(object_placement_data *data)
                 if (cinematic->airprobes.count > 0) {
                     long scenario_index;
                     s_scenario_object_datum *scenario_object = object->identifier.find_scenario_object_from_scenario(global_scenario, &scenario_index);
-                    if (scenario_object && scenario_object->lit_airprobe_name != 0) {
+                    if (scenario_object && scenario_object->lit_airprobe_name != _string_id_empty_string) {
                         long cinematic_index = -1;
                         for (long index = 0; index < cinematic->airprobes.count; index++) {
                             if (scenario_object->lit_airprobe_name == ((const s_scenario_lightmap_airprobe *)cinematic->airprobes.address)[index].name) {

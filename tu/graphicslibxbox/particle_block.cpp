@@ -531,7 +531,7 @@ static __forceinline void contrail_gpu_set_spawn_gprs()
 #if defined(_XBOX) && !defined(__clang__)
     if (g_gpu_particle_export_state.gpr_allocation != 4)
 #else
-    if (g_rasterizer_gpr_allocation != 4)
+    if (g_rasterizer_gpr_allocation != c_rasterizer::_gpr_all_to_vertex_shader)
 #endif
     {
         (*rasterizer_shader_gpr_get_globals())[0] = 112;
@@ -540,7 +540,7 @@ static __forceinline void contrail_gpu_set_spawn_gprs()
 #if defined(_XBOX) && !defined(__clang__)
         g_gpu_particle_export_state.gpr_allocation = 4;
 #else
-        g_rasterizer_gpr_allocation = 4;
+        g_rasterizer_gpr_allocation = c_rasterizer::_gpr_all_to_vertex_shader;
 #endif
     }
 }
@@ -570,10 +570,10 @@ void c_contrail_gpu::spawn_all()
 {
     if (c_contrail_gpu::x_queued_buffer_system.next->count > 0) {
         contrail_gpu_set_spawn_gprs();
-        c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
+        c_rasterizer::set_render_target(0, c_rasterizer::_surface_none);
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 0);
-        c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
-        c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)0);
+        c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
+        c_rasterizer::set_render_target(2, c_rasterizer::_surface_none);
         c_rasterizer::get_device()->SetVertexShaderConstantF(32, g_gpu_particle_default_constants, 1);
         c_contrail_gpu::x_queued_buffer_system.swap();
         c_rasterizer::set_vertex_stream(&c_contrail_gpu::x_queued_buffer_system.current->first);
@@ -607,10 +607,10 @@ class c_contrail_gpu;
 void c_contrail_gpu::frame_advance_all(float delta_time)
 {
     if (((s_data_array *)g_contrail_gpu_data)->count > 0) {
-        c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
+        c_rasterizer::set_render_target(0, c_rasterizer::_surface_none);
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 0);
-        c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
-        c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)0);
+        c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
+        c_rasterizer::set_render_target(2, c_rasterizer::_surface_none);
         c_rasterizer::set_vertex_stream(&c_contrail_gpu::x_overall_storage);
         ((s_gpu_constant_table_base *)&g_contrail_update_shaders.constants)->own_constants();
         c_rasterizer::set_vertex_shader(
@@ -726,10 +726,10 @@ void c_particle_emitter_gpu::initialize_shaders()
 // @address 0x476e90 ??0particle_block_queue_frame@@QAA@XZ
 particle_block_queue_frame::particle_block_queue_frame()
 {
-    first.format = 16;
+    first.format = c_rasterizer_vertex_buffer::_vertex_buffer_declaration_particle_storage;
     first.element_count = 0x240;
     first.element_size = 1;
-    second.format = 17;
+    second.format = c_rasterizer_vertex_buffer::_vertex_buffer_declaration_address2d;
     second.element_count = 0x240;
     second.element_size = 1;
 }
@@ -1343,10 +1343,10 @@ common_gpu_vertex_buffer c_particle_emitter_gpu::x_overall_storage = { 0x10, 0x1
 extern "C" void c_particle_emitter_gpu::frame_advance_all(float delta_time)
 {
     if (g_particle_emitter_gpu_proxy_data->count > 0) {
-        c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
+        c_rasterizer::set_render_target(0, c_rasterizer::_surface_none);
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 0);
-        c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
-        c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)0);
+        c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
+        c_rasterizer::set_render_target(2, c_rasterizer::_surface_none);
         c_rasterizer::set_vertex_stream(&c_particle_emitter_gpu::x_overall_storage);
         if (c_render_globals::get_weather_occlusion_available()) {
             c_rasterizer::set_sampler_address_mode(
@@ -1356,7 +1356,7 @@ extern "C" void c_particle_emitter_gpu::frame_advance_all(float delta_time)
                 rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 21,
                     c_rasterizer::_sampler_filter_bilinear, c_rasterizer::_sampler_filter_bilinear);
             }
-            c_rasterizer::set_aliased_surface_as_texture(21, (c_rasterizer::e_surface)2);
+            c_rasterizer::set_aliased_surface_as_texture(21, c_rasterizer::_surface_shadow_1);
         }
         c_rasterizer::get_device()->SetVertexShaderConstantF(21, &delta_time, 1);
         c_particle_state_list states;
@@ -1584,15 +1584,15 @@ extern "C" void particle_block_add_vertex_declaration(s_gpu_target_table<1> *bui
     switch (padding) {
     case _vertex_declaration_padding_twelve:
         padding_type = 0x2a23b9;
-        padding_kind = 2;
+        padding_kind = _rasterizer_vertex_format_real_vector3d;
         break;
     case _vertex_declaration_padding_eight:
         padding_type = 0x2c23a5;
-        padding_kind = 1;
+        padding_kind = _rasterizer_vertex_format_real_vector2d;
         break;
     case _vertex_declaration_padding_four:
         padding_type = 0x2c83a4;
-        padding_kind = 0;
+        padding_kind = _rasterizer_vertex_format_real;
         break;
     case _vertex_declaration_padding_none:
         padding_kind = 18;
@@ -1611,8 +1611,8 @@ extern "C" void particle_block_add_vertex_declaration(s_gpu_target_table<1> *bui
     vertex_declaration->register_mappings[0].usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
     vertex_declaration->register_mappings[0].usage_index = (unsigned char)entry->m_decl_usage_index;
     long element_count = 1;
-    if (padding != 0) {
-        vertex_declaration->register_mappings[1].attribute = 0;
+    if (padding != _vertex_declaration_padding_none) {
+        vertex_declaration->register_mappings[1].attribute = _rasterizer_vertex_attribute_position;
         vertex_declaration->register_mappings[1].format = padding_kind;
         vertex_declaration->register_mappings[1].usage = 0;
         vertex_declaration->register_mappings[1].usage_index = 15;
@@ -1640,7 +1640,7 @@ extern "C" void particle_block_add_vertex_declaration(s_gpu_target_table<1> *bui
     term->Usage = (unsigned char)k_vertex_semantic_usages[entry->m_decl_usage];
     term->UsageIndex = (unsigned char)entry->m_decl_usage_index;
     long declaration_element_count = 1;
-    if (padding != 0) {
+    if (padding != _vertex_declaration_padding_none) {
         declaration_element_count = 2;
         term[1].Stream = 2;
         term[1].Offset = (unsigned short)used;

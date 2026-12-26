@@ -54,12 +54,6 @@ enum e_render_texture_camera_mode
     _render_texture_camera_mode_object
 };
 
-enum e_render_texture_camera_target_type
-{
-    _render_texture_camera_target_object,
-    _render_texture_camera_target_point
-};
-
 #include "render/render_texture_camera_globals.h"
 
 
@@ -93,7 +87,7 @@ static __forceinline long render_texture_camera_get_render_mode()
 static __forceinline long render_texture_camera_get_target_object_index()
 {
     long object_index = -1;
-    if (tls_render_texture_camera_globals()->target_type == _render_texture_camera_target_object)
+    if (tls_render_texture_camera_globals()->target_type == _texture_camera_type_marker_id)
     {
         long target_object_index = tls_render_texture_camera_globals()->target_object_index;
         if (object_try_and_get_and_verify_type(target_object_index, _object_mask_all))
@@ -323,8 +317,8 @@ static void render_texture_camera_set_exposure_constants()
     g_rasterizer_device->SetPixelShaderConstantF(12, (const float *)&scale, 1);
 
     int flags[2];
-    flags[0] = c_rasterizer::g_LDR_render_mode == 2 && !c_rasterizer::g_HDR_alpha_blend;
-    flags[1] = c_rasterizer::g_HDR_render_mode == 2 && !c_rasterizer::g_HDR_alpha_blend;
+    flags[0] = c_rasterizer::g_LDR_render_mode == c_rasterizer::_render_mode_gamma2 && !c_rasterizer::g_HDR_alpha_blend;
+    flags[1] = c_rasterizer::g_HDR_render_mode == c_rasterizer::_render_mode_gamma2 && !c_rasterizer::g_HDR_alpha_blend;
     g_rasterizer_device->SetPixelShaderConstantB(14, flags, 2);
 }
 
@@ -337,8 +331,8 @@ void c_texture_camera_view::render()
     c_texture_camera_view::m_is_rendering_texture_camera = 1;
     c_view::begin(this);
     g_render_method_submit_cached_definition_index = -1;
-    c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)0);
-    c_rasterizer::set_render_target(3, (c_rasterizer::e_surface)0);
+    c_rasterizer::set_render_target(2, c_rasterizer::_surface_none);
+    c_rasterizer::set_render_target(3, c_rasterizer::_surface_none);
     if (view->m_flags & FLAG(_render_static_lighting_bit))
     {
         render_texture_camera_clear_simple_lights(&view->m_lights_view, 0);
@@ -369,7 +363,7 @@ void c_texture_camera_view::render()
         render_texture_camera_set_albedo_buffer_source_texture(view->m_albedo_texture, view->m_normal_texture);
         render_method_submit_single_extern(1);
         render_method_submit_single_extern(2);
-        c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
+        c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
         if (render_texture_camera_get_render_mode() == _render_texture_camera_mode_object || (view->m_flags & FLAG(_render_clear_lighting_buffer_bit)))
             c_rasterizer::clear(c_rasterizer::_clear_target, 0, k_render_texture_camera_one, 0);
         if (g_user_interface_is_alternate_title)

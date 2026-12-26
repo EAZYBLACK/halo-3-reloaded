@@ -75,7 +75,6 @@ enum e_camera_attached_horizontal
 };
 enum e_player_color_index;
 enum e_voice_mute_setting;
-enum e_campaign_game_mode;
 struct game_state_header;
 
 extern "C" void campaign_metagame_award_secondary_skull(long object_index, short secondary_skull_index);
@@ -181,6 +180,15 @@ struct s_player_profile_customization
     wchar_t desired_service_tag[4];
     bool service_tag_was_randomly_generated;
     bool service_tag_failed_verification;
+};
+
+// values of s_player_profile_voice_settings::guide_voice_through_speakers
+enum e_guide_voice_through_speakers
+{
+    _guide_voice_through_speakers_off = 0,
+    _guide_voice_through_speakers_on,
+    _guide_voice_through_speakers_both,
+    k_guide_voice_through_speakers_count
 };
 
 struct s_player_profile_voice_settings
@@ -362,8 +370,8 @@ class c_player_profile_interface { public:
     __forceinline long get_player_model_choice() const
     {
         long choice = m_appearance.player_model_choice;
-        if ((unsigned long)choice >= 2)
-            choice = 0;
+        if ((unsigned long)choice >= k_player_model_choice_count)
+            choice = _player_model_choice_spartan;
         return choice;
     }
     // match: 0x4bd5c8: inline twin of the placed out-of-line getter (no tag lookup).
@@ -467,7 +475,7 @@ class c_player_profile_interface { public:
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_look_sensitivity_inline(e_look_sensitivity value, bool dirty)
     {
-        if (value < 10) {
+        if (value < k_number_of_look_sensitivity_settings) {
             dirty_or(dirty && value != m_controls.look_sensitivity);
             m_controls.look_sensitivity = value;
         }
@@ -475,7 +483,7 @@ class c_player_profile_interface { public:
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_camera_attached_horizontal_inline(int value, bool dirty)
     {
-        if (value < 2) {
+        if (value < k_number_of_camera_attached_horizontal_settings) {
             dirty_or(dirty && value != m_camera.attached_horizontal);
             m_camera.attached_horizontal = value;
         }
@@ -483,7 +491,7 @@ class c_player_profile_interface { public:
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_camera_panning_inline(int value, bool dirty)
     {
-        if (value < 2) {
+        if (value < k_number_of_camera_panning_settings) {
             dirty_or(dirty && value != m_camera.panning);
             m_camera.panning = value;
         }
@@ -491,7 +499,7 @@ class c_player_profile_interface { public:
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_camera_look_sensitivity_inline(int value, bool dirty)
     {
-        if (value < 4) {
+        if (value < k_number_of_camera_look_sensitivity_settings) {
             dirty_or(dirty && value != m_camera.look_sensitivity);
             m_camera.look_sensitivity = value;
         }
@@ -499,7 +507,7 @@ class c_player_profile_interface { public:
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_camera_flying_movement_inline(int value, bool dirty)
     {
-        if (value < 4) {
+        if (value < k_number_of_camera_flying_movement_settings) {
             dirty_or(dirty && value != m_camera.flying_movement);
             m_camera.flying_movement = value;
         }
@@ -507,7 +515,7 @@ class c_player_profile_interface { public:
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_camera_flying_thrust_inline(int value, bool dirty)
     {
-        if (value < 3) {
+        if (value < k_number_of_camera_flying_thrust_settings) {
             dirty_or(dirty && value != m_camera.flying_thrust);
             m_camera.flying_thrust = value;
         }
@@ -555,7 +563,7 @@ class c_player_profile_interface { public:
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_voice_output_setting_inline(e_voice_output_setting value, bool dirty)
     {
-        if (value < 2) {
+        if (value < k_voice_output_setting_count) {
             dirty_or(dirty && value != voice.output_setting);
             voice.output_setting = value;
         }
@@ -563,7 +571,7 @@ class c_player_profile_interface { public:
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_voice_matchmaking_setting_inline(int value, bool dirty)
     {
-        if (value < 2) {
+        if (value < k_voice_matchmaking_setting_count) {
             dirty_or(dirty && value != voice.matchmaking_setting);
             voice.matchmaking_setting = value;
         }
@@ -583,8 +591,8 @@ class c_player_profile_interface { public:
             return;
         }
         unsigned int mode = m_appearance.player_model_choice;
-        if (2 <= mode) {
-            mode = 0;
+        if (k_player_model_choice_count <= mode) {
+            mode = _player_model_choice_spartan;
         }
         dirty_or(dirty && choice != mode);
         m_appearance.player_model_choice = choice;

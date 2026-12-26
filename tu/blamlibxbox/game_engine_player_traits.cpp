@@ -28,6 +28,7 @@
 #include "game/game_engine_get_inline.h"
 #include "simulation/game_interface/simulation_game_engine_player_types.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "game/game_simulation_types.h"
 // @address 0x33cec literal_1000_0f
 // @address 0x24334 k_real_constant_pool_two
 // @address 0x231fc8 ?write_value_internal@c_bitstream@@QAAXKJ@Z
@@ -564,7 +565,7 @@ void c_player_traits::decode(c_bitstream *packet)
 static __forceinline c_game_variant *game_engine_player_traits_current_game_variant_deref()
 {
     game_options *options = &tls_game_globals()->options;
-    return options->game_mode == 2 ? &options->multiplayer_variant : 0;
+    return options->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
 }
 static __forceinline long game_engine_player_traits_get_recently_spawned_grace_period_seconds()
 {
@@ -590,7 +591,7 @@ static __forceinline float game_engine_player_traits_ticks_to_seconds(float tick
 }
 static __forceinline bool game_engine_player_traits_is_multiplayer()
 {
-    return tls_game_globals()->options.game_mode == 2;
+    return tls_game_globals()->options.game_mode == _game_mode_multiplayer;
 }
 static __forceinline float game_engine_player_traits_get_powerup_duration_seconds(e_multiplayer_powerup_flavor flavor)
 {
@@ -690,7 +691,7 @@ void game_engine_apply_weapons_traits(long player_index, const c_player_trait_we
     int damage_modifier = traits->m_damage_modifier_percentage_setting;
     player_datum *player = game_engine_player_traits_get_player(player_index);
     if ((unsigned int)player->player_traits.m_weapons.m_damage_modifier_percentage_setting != (unsigned int)damage_modifier) {
-        if ((unsigned int)damage_modifier <= 12 && damage_modifier != 0)
+        if ((unsigned int)damage_modifier <= _damage_modifier_fatality && damage_modifier != _damage_modifier_unchanged)
             player->player_traits.m_weapons.m_damage_modifier_percentage_setting = (e_damage_modifier_percentage_setting)damage_modifier;
         changed = true;
     }
@@ -706,25 +707,25 @@ void game_engine_apply_weapons_traits(long player_index, const c_player_trait_we
     }
     int grenade_count = traits->m_initial_grenade_count_setting;
     if (player->player_traits.m_weapons.m_initial_grenade_count_setting != grenade_count) {
-        if ((unsigned int)grenade_count <= 2 && grenade_count != 0)
+        if ((unsigned int)grenade_count <= _grenade_count_0 && grenade_count != _grenade_count_unchanged)
             player->player_traits.m_weapons.m_initial_grenade_count_setting = (e_grenade_count_setting)grenade_count;
         changed = true;
     }
     int recharging_grenades = traits->m_recharging_grenades_setting;
     if ((unsigned int)player->player_traits.m_weapons.m_recharging_grenades_setting != (unsigned int)recharging_grenades) {
-        if ((unsigned int)recharging_grenades <= 2 && recharging_grenades != 0)
+        if ((unsigned int)recharging_grenades <= 2 && recharging_grenades != _recharging_grenades_unchanged)
             player->player_traits.m_weapons.m_recharging_grenades_setting = (e_recharging_grenades_setting)recharging_grenades;
         changed = true;
     }
     int infinite_ammo = traits->m_infinite_ammo_setting;
     if ((unsigned int)player->player_traits.m_weapons.m_infinite_ammo_setting != (unsigned int)infinite_ammo) {
-        if ((unsigned int)infinite_ammo <= 2 && infinite_ammo != 0)
+        if ((unsigned int)infinite_ammo <= _infinite_ammo_on && infinite_ammo != _infinite_ammo_unchanged)
             player->player_traits.m_weapons.m_infinite_ammo_setting = (e_infinite_ammo_setting)infinite_ammo;
         changed = true;
     }
     int weapon_pickup = traits->m_weapon_pickup_setting;
     if ((unsigned int)player->player_traits.m_weapons.m_weapon_pickup_setting != (unsigned int)weapon_pickup) {
-        if ((unsigned int)weapon_pickup <= 2 && weapon_pickup != 0)
+        if ((unsigned int)weapon_pickup <= _weapon_pickup_disallowed && weapon_pickup != _weapon_pickup_unchanged)
             player->player_traits.m_weapons.m_weapon_pickup_setting = (e_weapon_pickup_setting)weapon_pickup;
         changed = true;
     }
@@ -753,7 +754,7 @@ void game_engine_apply_movement_traits(long player_index, const c_player_trait_m
     }
     int vehicle_value = traits->m_vehicle_usage_setting;
     if (player->player_traits.m_movement.m_vehicle_usage_setting != (unsigned int)vehicle_value) {
-        if ((unsigned int)vehicle_value <= 3 && vehicle_value != 0)
+        if ((unsigned int)vehicle_value <= 3 && vehicle_value != _vehicle_use_unchanged)
             player->player_traits.m_movement.m_vehicle_usage_setting = (e_vehicle_usage_setting)vehicle_value;
         changed = true;
     }
@@ -795,9 +796,9 @@ struct s_chud_navpoint;
 void game_engine_assemble_player_traits(long player_index)
 {
     game_options *options = &tls_game_globals()->options;
-    if (options->game_mode == 2) {
+    if (options->game_mode == _game_mode_multiplayer) {
         bool predicted = false;
-        if (tls_game_globals()->options.game_simulation == 4)
+        if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
             predicted = true;
         if (!predicted && current_game_engine() && current_game_variant()) {
             c_player_traits traits;
@@ -816,7 +817,7 @@ const float k_player_traits_good_camo_maximum = 0.66667f;
 static __forceinline bool game_engine_player_traits_is_predicted()
 {
     bool predicted = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         predicted = true;
     return predicted != 0;
 }
@@ -834,7 +835,7 @@ void game_engine_apply_appearance_traits(long player_index, const c_player_trait
     bool update_camouflage = false;
     int camo = traits->m_active_camo_setting;
     if (player->player_traits.m_appearance.m_active_camo_setting != (unsigned int)camo) {
-        if ((unsigned int)camo <= 4 && camo != 0)
+        if ((unsigned int)camo <= _active_camo_invisible && camo != _active_camo_unchanged)
             player->player_traits.m_appearance.m_active_camo_setting = (e_active_camo_setting)camo;
         changed = true;
         update_camouflage = !game_engine_player_traits_is_predicted();

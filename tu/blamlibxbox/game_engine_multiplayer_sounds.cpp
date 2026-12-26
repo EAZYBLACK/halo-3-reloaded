@@ -47,7 +47,7 @@ extern "C" void game_engine_play_multiplayer_sound(long sound_tag_index, long de
         }
     }
     bool add = inserted;
-    if (event_data->event_type == 0 && (event_data->event == 20 || event_data->event == 21))
+    if (event_data->event_type == _game_engine_event_type_general && (event_data->event == _game_engine_general_event_respawn_tick || event_data->event == _game_engine_general_event_respawn_final_tick))
         add = true;
     if (add && sound_tag_index != -1)
     {
@@ -167,7 +167,7 @@ static __forceinline long game_engine_multiplayer_sound_impulse_new(long sound_i
 {
     s_game_sound_impulse_internal_parameters parameters;
     parameters.valid_overrides = 0;
-    parameters.source.volume_type_value = 0;
+    parameters.source.volume_type_value = _sound_volume_sphere;
     parameters.source.flags = 0;
     parameters.source.spatialization = 0;
     parameters.source.scale = scale;

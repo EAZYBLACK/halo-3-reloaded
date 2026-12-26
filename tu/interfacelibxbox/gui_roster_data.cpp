@@ -205,7 +205,7 @@ bool c_gui_roster_data::get_player_appearance(long element_handle, s_player_appe
 
 static __forceinline long gui_roster_data_get_player_rank_image_index(unsigned long rank, unsigned long grade) {
     long image_index = -1;
-    if (rank <= 13 && grade <= 3) {
+    if (rank <= _experience_rank_general && grade <= _experience_grade_four) {
         image_index = g_experience_rank_icon_element_handles[rank][grade];
     }
     return image_index;
@@ -252,8 +252,8 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
             long global_rank = _experience_rank_none;
             long global_grade = _experience_grade_one;
             long computed_difference = 0;
-            long computed_rank = 0;
-            long computed_grade = 0;
+            long computed_rank = _experience_rank_none;
+            long computed_grade = _experience_grade_one;
             multiplayer_game_hopper_compute_player_experience_rank_and_grade(&row->player_configuration, &global_experience, &global_rank,
                 &global_grade, &computed_difference, &computed_rank, &computed_grade);
             long rank = global_rank;
@@ -331,10 +331,10 @@ bool c_gui_roster_data::get_text_value(long element_handle, long value_name, c_s
                 if ((unsigned long)(value_name - _string_id_gui__player_found) == 8 && row->player_row_type == _player_row_type_player) {
                 unsigned char model_choice = row->player_configuration.client.appearance.player_model_choice;
                 c_static_wchar_string<1024> rank_name;
-                if (model_choice == 1)
-                    result = gui_roster_data_global_string_get(198, &rank_name);
+                if (model_choice == _player_model_choice_elite)
+                    result = gui_roster_data_global_string_get(_string_id_global__dervish, &rank_name);
                 else
-                    result = gui_roster_data_global_string_get(197, &rank_name);
+                    result = gui_roster_data_global_string_get(_string_id_global__masterchief, &rank_name);
                 if (result) {
                     c_static_wchar_string<256> service_tag;
                     service_tag.set(row->player_configuration.client.appearance.service_tag);
@@ -390,15 +390,15 @@ void c_gui_roster_data::update_matchmaking_slots(void)
     a = 0;
     b = 0;
     switch (kind) {
-    case 0:
+    case _life_cycle_matchmaking_progress_none:
         a = m_matchmaking_last_known_good_extra_slots_searching;
         b = m_matchmaking_last_known_good_extra_slots_found;
         break;
-    case 1: case 2:
+    case _life_cycle_matchmaking_progress_searching_for_match: case _life_cycle_matchmaking_progress_assembling_match:
         a = progress.search_criteria.hopper_preferred_player_count - hi;
         b = hi - lo;
         break;
-    case 3:
+    case _life_cycle_matchmaking_progress_setting_up_match:
         a = 0;
         b = hi - lo;
         break;
@@ -406,10 +406,10 @@ void c_gui_roster_data::update_matchmaking_slots(void)
     m_matchmaking_last_known_good_extra_slots_searching = a;
     m_matchmaking_last_known_good_extra_slots_found = b;
     {
-        for (i = 0; (int)i < b; i++) gui_roster_data_add_slot(this, 1);
+        for (i = 0; (int)i < b; i++) gui_roster_data_add_slot(this, _player_row_type_found);
     }
     {
-        for (i = 0; (int)i < a; i++) gui_roster_data_add_slot(this, 2);
+        for (i = 0; (int)i < a; i++) gui_roster_data_add_slot(this, _player_row_type_searching);
     }
 }
 
@@ -667,7 +667,7 @@ long gui_roster_data_compare_group_rows(const c_gui_roster_data::s_player_row *a
 // tu/networkinglibxbox/voice_xenon.cpp declares them (same mangled symbol).
 
 static __forceinline long gui_roster_data_voice_get_session(void) {
-    long session = 0;
+    long session = _network_session_type_none;
     if (g_voice_interface_globals.initialized) session = g_voice_interface_globals.matchmaking_state;
     return session;
 }
@@ -683,7 +683,7 @@ static __forceinline bool gui_roster_data_voice_player_away_in_private_chat(long
 c_gui_roster_data::e_voice_talking_state c_gui_roster_data::get_voice_for_player(e_controller_index driving_controller_index, long session_player_index)
 {
     e_voice_talking_state voice = _voice_state_none;
-    if (gui_roster_data_voice_get_session() == 1 || gui_roster_data_voice_get_session() == 2) {
+    if (gui_roster_data_voice_get_session() == _network_session_type_squad || gui_roster_data_voice_get_session() == _network_session_type_group) {
         bool communication = false;
         if (driving_controller_index == k_any_controller) {
             if (voice_any_local_player_can_communicate(session_player_index)) communication = true;
@@ -746,8 +746,8 @@ extern "C" void gui_active_roster_data_calculate_group_aggregates_for_sorting(c_
 
 static __forceinline bool gui_roster_data_session_established(const c_network_session *session)
 {
-    return (unsigned long)session->m_local_state >= 4 &&
-           (unsigned long)session->m_local_state < 10;
+    return (unsigned long)session->m_local_state >= _network_session_state_peer_established &&
+           (unsigned long)session->m_local_state < _network_session_state_election;
 }
 
 static __forceinline bool gui_roster_data_get_established_interactive_session(c_network_session **session)
@@ -787,14 +787,14 @@ void c_gui_squad_roster_data::update()
     pause = pause || m_pause_updating;
     pause = pause || (!user_interface_interactive_session_is_squad() && !user_interface_interactive_session_is_group());
     long progress_state = progress.type;
-    pause = pause || (network_life_cycle_in_matchmaking() && progress_state == 0);
+    pause = pause || (network_life_cycle_in_matchmaking() && progress_state == _life_cycle_matchmaking_progress_none);
     // match: 0x5039a0: const reference binding preserves temporary lifetime
     const unsigned long &pause_value = (unsigned char)pause;
     if (pause_value != 0)
         return;
 
     unsigned long error_players = 0;
-    if (network_life_cycle_in_matchmaking() && progress_state == 5 && progress.rematch_requested)
+    if (network_life_cycle_in_matchmaking() && progress_state == _life_cycle_matchmaking_progress_post_match && progress.rematch_requested)
     {
         for (long player_index = 0; player_index < 16; ++player_index)
         {
@@ -815,21 +815,21 @@ void c_gui_squad_roster_data::update()
     {
         if (user_interface_session_is_player_valid(player_index))
         {
-            long special_status = 0;
+            long special_status = c_gui_roster_data::_special_status_none;
             e_controller_index controller_index = k_no_controller;
             if (gui_roster_data_interactive_session_is_squad_1())
             {
-                if (game_start_status == 7 && ((1 << player_index) & error_players) != 0)
-                    special_status = 1;
+                if (game_start_status == _session_game_start_status_error && ((1 << player_index) & error_players) != 0)
+                    special_status = c_gui_roster_data::_special_status_error;
             }
-            else if (progress_state == 5)
+            else if (progress_state == _life_cycle_matchmaking_progress_post_match)
             {
                 if (((1 << player_index) & rematch_requested_players) != 0)
-                    special_status = 3;
+                    special_status = c_gui_roster_data::_special_status_party_up_chosen_leader;
                 else if (((1 << player_index) & rematch_team_players) != 0)
-                    special_status = 2;
+                    special_status = c_gui_roster_data::_special_status_party_up_undecided_leader;
                 else if (((1 << player_index) & rematch_party_players) != 0)
-                    special_status = 4;
+                    special_status = c_gui_roster_data::_special_status_party_up_chosen_member;
             }
 
             if (user_interface_session_is_local_player(player_index))

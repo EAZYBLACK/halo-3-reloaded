@@ -90,6 +90,7 @@
 #include "math/integer_math_templates.h"
 #include "interface/user_interface_shared_constants.h"
 #include "interface/gui_widget_keyframes.h"
+#include "rasterizer/rasterizer.h"
 struct s_gui_skin_definition {
     long pad0;
     s_tag_block text_blocks;
@@ -473,9 +474,9 @@ void c_gui_widget::add_definition_fields(e_gui_widget_type widget_type, const s_
     e_authored_ui_aspect_ratio aspect_ratio = interface_get_closest_authored_ui_aspect_ratio();
 
     dest_definition->flags = (source_definition->flags & FLAG(s_core_widget_definition::_override_flags_field_bit)) ? source_definition->flags : dest_definition->flags | source_definition->flags;
-    if (source_definition->widget_identifier != 0 && source_definition->widget_identifier != -1)
+    if (source_definition->widget_identifier != _string_id_empty_string && source_definition->widget_identifier != -1)
         dest_definition->widget_identifier = source_definition->widget_identifier;
-    if (source_definition->scaled_anchoring >= 0 && source_definition->scaled_anchoring < 10 && source_definition->scaled_anchoring != 0)
+    if (source_definition->scaled_anchoring >= 0 && source_definition->scaled_anchoring < k_number_of_widget_anchor_settings && source_definition->scaled_anchoring != _anchor_UNUSED)
         dest_definition->scaled_anchoring = source_definition->scaled_anchoring;
     if (source_definition->render_depth_bias != 0)
         dest_definition->render_depth_bias = source_definition->render_depth_bias;
@@ -835,7 +836,7 @@ void c_gui_widget::animate(unsigned long current_milliseconds)
     unsigned __int64 animation_state_flags = m_animated_state.state_flags;
     if (animation_state_flags & ambient_states)
     {
-        for (long state_index = 0; state_index < 36; state_index++)
+        for (long state_index = 0; state_index < k_number_of_animation_states; state_index++)
         {
             __int64 state_bit = 1i64 << state_index;
             if ((state_bit & ambient_states) && (state_bit & animation_state_flags))
@@ -880,7 +881,7 @@ void c_gui_widget::animate(unsigned long current_milliseconds)
     s_animation_transform saved_state = m_animated_state;
     if (m_animated_state.state_flags & focus_states)
     {
-        for (long state_index = 0; state_index < 36; state_index++)
+        for (long state_index = 0; state_index < k_number_of_animation_states; state_index++)
         {
             __int64 state_bit = 1i64 << state_index;
             if ((state_bit & focus_states) && (state_bit & m_animated_state.state_flags))
@@ -895,7 +896,7 @@ void c_gui_widget::animate(unsigned long current_milliseconds)
                 bool done = finished;
                 if (done)
                 {
-                    if (state_index == 15 || state_index == 27)
+                    if (state_index == _list_display_group_transition_out || state_index == _unload_as_submenu)
                     {
                         done = false;
                         m_needs_disposal = true;
@@ -1016,7 +1017,7 @@ extern "C" void gui_widget_render(long user_index, const s_gui_widget_render_dat
             bitmap_render_data.flags = FLAG(s_gui_widget_render_data::_render_texture_camera_bit);
             bitmap_render_data.texture_uv_offset.y = 0.0f;
             bitmap_render_data.texture_uv_offset.x = 0.0f;
-            bitmap_render_data.frame_buffer_blend_function = 3;
+            bitmap_render_data.frame_buffer_blend_function = c_rasterizer::_alpha_blend_alpha_blend;
             bitmap_render_data.explicit_shader_index = -1;
             render_bitmap(&bitmap_render_data, window_bounds);
             break;
@@ -1554,7 +1555,7 @@ static __forceinline float gui_keyframe_transition_progress(long transition_type
 static __forceinline void gui_keyframe_anchor_point(c_gui_widget *widget, short anchoring, const real_point2d *authored_point,
     real_point2d *point)
 {
-    if (anchoring >= 0 && anchoring < 10 && anchoring != 0)
+    if (anchoring >= 0 && anchoring < k_number_of_widget_anchor_settings && anchoring != _anchor_UNUSED)
         get_local_widget_coordinate_system_position_from_positioning(widget, anchoring, point);
     else
         *point = *authored_point;
@@ -1626,8 +1627,8 @@ extern "C" void apply_rotation_animation(c_gui_widget *widget, s_animation_trans
 
     real_point2d start_origin;
     if (keyframe0->coordinate_system_positioning >= 0)
-        if (keyframe0->coordinate_system_positioning < 10)
-            if (keyframe0->coordinate_system_positioning != 0)
+        if (keyframe0->coordinate_system_positioning < k_number_of_widget_anchor_settings)
+            if (keyframe0->coordinate_system_positioning != _anchor_UNUSED)
                 get_local_widget_coordinate_system_position_from_positioning(widget, keyframe0->coordinate_system_positioning, &start_origin);
             else
                 start_origin = keyframe0->local_rotation_origin;
@@ -1636,7 +1637,7 @@ extern "C" void apply_rotation_animation(c_gui_widget *widget, s_animation_trans
     else
         start_origin = keyframe0->local_rotation_origin;
     real_point2d end_origin;
-    if (keyframe1->coordinate_system_positioning >= 0 && keyframe1->coordinate_system_positioning < 10 && keyframe1->coordinate_system_positioning != 0)
+    if (keyframe1->coordinate_system_positioning >= 0 && keyframe1->coordinate_system_positioning < k_number_of_widget_anchor_settings && keyframe1->coordinate_system_positioning != _anchor_UNUSED)
         get_local_widget_coordinate_system_position_from_positioning(widget, keyframe1->coordinate_system_positioning, &end_origin);
     else
         end_origin = keyframe1->local_rotation_origin;

@@ -37,6 +37,7 @@
 #include "effects/particle_location_runtime_types.h"
 #include "effects/particle_definitions_globals.h"
 #include "visibility/visibility_projections_and_volumes.h"
+#include "effects/contrail_system.h"
 typedef char particle_location_size[(sizeof(s_particle_location_datum) == 0x60) ? 1 : -1];
 typedef char particle_location_m_matrix_offset[(offsetof(s_particle_location_datum, m_matrix) == 0x18) ? 1 : -1];
 typedef char particle_location_radius_offset[(offsetof(s_particle_location_datum, m_bounding_sphere_radius) == 0x5c) ? 1 : -1];
@@ -77,9 +78,9 @@ extern "C" void particle_emitter_render(c_particle_emitter *emitter, long pass)
     }
     float sort_bias = definition->get_sort_bias();
     e_transparent_sort_layer sort_layer = (e_transparent_sort_layer)particle->m_sort_layer;
-    if (pass == 2)
+    if (pass == _effect_pass_distortion)
         c_render_globals::set_distortion_visible(true);
-    if (pass == 0) {
+    if (pass == _effect_pass_opaque) {
         callback(gpu, -1);
         emitter->set_rendered_last_frame(true);
         return;

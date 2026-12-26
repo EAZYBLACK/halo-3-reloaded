@@ -766,7 +766,7 @@ long light_new_from_scenario(long definition_index, long scenario_light_index, b
     light_definition *definition = (light_definition *)tag_get('ligh', definition_index);
     long light_index = -1;
     bool create = true;
-    if (scenario_light_object->lightmap_type == 3 && !create_lightmap_lights)
+    if (scenario_light_object->lightmap_type == _scenario_light_lightmap_type_static && !create_lightmap_lights)
         create = false;
     if (definition->lens_flare_index != -1)
         create = true;
@@ -924,13 +924,13 @@ void light_update_state(long light_index)
     {
         object_index = light->attached_object_index;
         object = object_get(object_index);
-        unattached_weapon = object_header_get(object_index)->object_type == 2 && object->parent_object_index == -1;
+        unattached_weapon = object_header_get(object_index)->object_type == _object_type_weapon && object->parent_object_index == -1;
     }
     else if (light->unattached_object_index != -1)
     {
         object_index = light->unattached_object_index;
         object = object_get(object_index);
-        unattached_weapon = object_header_get(object_index)->object_type == 2 && object->parent_object_index == -1;
+        unattached_weapon = object_header_get(object_index)->object_type == _object_type_weapon && object->parent_object_index == -1;
     }
     bool active = false;
     if (!unattached_weapon)
@@ -1475,7 +1475,7 @@ void cinematic_light_object_internal(long object_index, long marker_id, long cin
     }
     real_point3d origin;
     object_marker marker;
-    if (marker_id != 0 && internal_object_get_markers_by_string_id(object_index, marker_id, &marker, 1, false) > 0)
+    if (marker_id != _string_id_empty_string && internal_object_get_markers_by_string_id(object_index, marker_id, &marker, 1, false) > 0)
         origin = marker.matrix.position;
     else
         origin = ((object_datum *)object_header_get(object_index)->object)->bounding_sphere_center;

@@ -86,10 +86,10 @@ void c_life_cycle_state_handler_leaving::enter(c_life_cycle_state_handler *from_
         if (!squad_session->disconnected() && squad_session->get_session_parameters()->m_parameters.ui_game_mode.get_allowed())
             game_mode = *squad_session->get_session_parameters()->m_parameters.ui_game_mode.get();
         else
-            game_mode = 2;
+            game_mode = _gui_game_setup_mode_multiplayer;
         handler->m_failure_game_mode = game_mode;
     }
-    network_group_session_set_disable_host_election(0);
+    network_group_session_set_disable_host_election(_network_session_closed_not_closed);
     if (g_network_join_data.join_queue_mode != _network_join_closed_to_all_joins) network_join_flush_join_queue();
     g_network_join_data.join_queue_mode = _network_join_closed_to_all_joins;
 }

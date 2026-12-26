@@ -11,6 +11,46 @@
 #include "tag_files/tag_types.h"
 #include "text/language_pack.h"
 
+enum
+{
+    _game_difficulty_enemy_damage_scale = 0,
+    _game_difficulty_enemy_vitality_scale,
+    _game_difficulty_enemy_shield_scale,
+    _game_difficulty_enemy_recharge_scale,
+    _game_difficulty_friend_damage_scale,
+    _game_difficulty_friend_vitality_scale,
+    _game_difficulty_friend_shield_scale,
+    _game_difficulty_friend_recharge_scale,
+    _game_difficulty_infection_form_toughness,
+    _game_difficulty_health_unused6,
+    _game_difficulty_rate_of_fire_scale,
+    _game_difficulty_fire_projectile_error_scale,
+    _game_difficulty_burst_error_scale,
+    _game_difficulty_new_target_delay_scale,
+    _game_difficulty_burst_separation_delay_scale,
+    _game_difficulty_target_tracking_bonus,
+    _game_difficulty_target_leading_bonus,
+    _game_difficulty_overcharge_chance_scale,
+    _game_difficulty_special_fire_delay_scale,
+    _game_difficulty_projectile_guidance_vs_player_scale,
+    _game_difficulty_melee_delay_bonus,
+    _game_difficulty_melee_delay_scale,
+    _game_difficulty_fire_unused6,
+    _game_difficulty_grenade_chance_scale,
+    _game_difficulty_grenade_timer_scale,
+    _game_difficulty_grenade_unused1,
+    _game_difficulty_grenade_unused2,
+    _game_difficulty_grenade_unused3,
+    _game_difficulty_major_normal_placement,
+    _game_difficulty_major_few_placement,
+    _game_difficulty_major_many_placement,
+    _game_difficulty_ram_player_chance,
+    _game_difficulty_unused2,
+    _game_difficulty_unused3,
+    _game_difficulty_unused4,
+    NUMBER_OF_GAME_DIFFICULTY_VALUES
+};
+
 enum e_player_character_type
 {
     _player_character_type_masterchief = 0,

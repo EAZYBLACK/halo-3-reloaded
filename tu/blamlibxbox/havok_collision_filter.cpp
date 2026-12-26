@@ -214,7 +214,7 @@ __forceinline bool c_group_filter::is_dead_environment_shape_key(
         long sink_class;
         long type;
         values_from_shape_key(&surface_index, &sink_class, &type, b_key);
-        if (type == 1 && sink_class != 5 && havok_group_soft_surface_sink_class_get((e_havok_group)havok_group_a) != sink_class)
+        if (type == 1 && sink_class != _soft_surface_sink_class_all && havok_group_soft_surface_sink_class_get((e_havok_group)havok_group_a) != sink_class)
         {
             result = true;
         }

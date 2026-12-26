@@ -406,13 +406,13 @@ void player_profile_interface_apply_settings(c_player_profile_interface *profile
             switch (g_xenon_profile_setting_ids[index]) {
             case XPROFILE_GAMERCARD_ZONE:
                 if (setting->data.type == XUSER_DATA_TYPE_INT32) {
-                    int value = 1;
+                    int value = _gamer_zone_rr;
                     switch (setting->data.nData) {
-                    case 0: value = 0; break;
-                    case 1: value = 1; break;
-                    case 2: value = 2; break;
-                    case 3: value = 3; break;
-                    case 4: value = 4; break;
+                    case 0: value = _gamer_zone_xbox1; break;
+                    case 1: value = _gamer_zone_rr; break;
+                    case 2: value = _gamer_zone_pro; break;
+                    case 3: value = _gamer_zone_family; break;
+                    case 4: value = _gamer_zone_underground; break;
                     }
                     profile->m_gamer_zone = value;
                 }
@@ -428,9 +428,9 @@ void player_profile_interface_apply_settings(c_player_profile_interface *profile
             case XPROFILE_OPTION_VOICE_THRU_SPEAKERS:
                 if (setting->data.type == XUSER_DATA_TYPE_INT32) {
                     switch (setting->data.nData) {
-                    case 0: profile->voice.guide_voice_through_speakers = 0; break;
-                    case 1: profile->voice.guide_voice_through_speakers = 1; break;
-                    case 2: profile->voice.guide_voice_through_speakers = 2; break;
+                    case 0: profile->voice.guide_voice_through_speakers = _guide_voice_through_speakers_off; break;
+                    case 1: profile->voice.guide_voice_through_speakers = _guide_voice_through_speakers_on; break;
+                    case 2: profile->voice.guide_voice_through_speakers = _guide_voice_through_speakers_both; break;
                     }
                 }
                 break;
@@ -644,9 +644,9 @@ void initialize_interface_with_xenon_global_gamercard_settings(const s_storage_b
     if (block->campaign_difficulty >= 0)
         profile->set_campaign_difficulty((e_campaign_difficulty_level)block->campaign_difficulty, false);
     profile->set_last_campaign_map_played_absolute_index((short)block->last_campaign_map_played_absolute_index, false);
-    for (long mode = 0; mode < 2; mode++) {
+    for (long mode = 0; mode < k_campaign_game_mode_count; mode++) {
         for (long level = 0; level < 32; level++) {
-            for (long difficulty = 0; difficulty < 4; difficulty++) {
+            for (long difficulty = 0; difficulty < k_campaign_difficulty_levels_count; difficulty++) {
                 profile->set_map_completed_at_difficulty_level(mode, level, (e_campaign_difficulty_level)difficulty,
                     ((block->maps_completed[mode][level] & (1 << difficulty)) != 0), false);
             }
@@ -659,7 +659,7 @@ void initialize_interface_with_xenon_global_gamercard_settings(const s_storage_b
     for (long map = 0; map < 32; map++) {
         short short_map = (short)map;
         profile->player_campaign_progress_set_map(short_map, (((1 << map) & block->campaign_map_flags) != 0), false);
-        for (long difficulty = 0; difficulty < 4; difficulty++) {
+        for (long difficulty = 0; difficulty < k_campaign_difficulty_levels_count; difficulty++) {
             short short_insertion_point = (short)difficulty;
             profile->player_campaign_progress_set_insertion_point(short_map, short_insertion_point,
                 (((1 << difficulty) & block->campaign_insertion_point_flags[map]) != 0), false);
@@ -735,17 +735,17 @@ void initialize_interface_with_xenon_global_gamercard_settings(const s_storage_b
     bool service_tag_failed_verification = block->service_tag_failed_verification;
     profile->dirty_or_from_gamercard(false);
     profile->m_appearance.service_tag_failed_verification = service_tag_failed_verification;
-    for (unsigned long model = 0; model < 2; model++) {
+    for (unsigned long model = 0; model < k_player_model_choice_count; model++) {
         for (unsigned long part = 0; part < 4; part++)
             profile->set_model_customization_selection((e_player_model_choice)model, part, block->model_customization_selections[model][part], false);
     }
     long voice_output_setting = block->voice_output_setting;
-    if (voice_output_setting >= 0 && voice_output_setting < 2) {
+    if (voice_output_setting >= 0 && voice_output_setting < k_voice_output_setting_count) {
         profile->dirty_or_from_gamercard(false);
         profile->voice.output_setting = (e_voice_output_setting)voice_output_setting;
     }
     long voice_mask = block->voice_mask;
-    if (voice_mask >= 0 && voice_mask < 2) {
+    if (voice_mask >= 0 && voice_mask < k_voice_mask_count) {
         profile->dirty_or_from_gamercard(false);
         profile->voice.voice_mask = voice_mask;
     }
@@ -758,7 +758,7 @@ void initialize_interface_with_xenon_global_gamercard_settings(const s_storage_b
         }
     }
     long spartan_program_best_milestone = block->spartan_program_best_milestone;
-    if (spartan_program_best_milestone >= 0 && spartan_program_best_milestone < 5) {
+    if (spartan_program_best_milestone >= 0 && spartan_program_best_milestone < k_experience_milestone_count) {
         profile->dirty_or_from_gamercard(false);
         profile->m_multiplayer.spartan_program_best_milestone = (e_experience_milestone)spartan_program_best_milestone;
     }

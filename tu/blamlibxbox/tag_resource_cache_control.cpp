@@ -270,7 +270,7 @@ void c_tag_resource_control_datum::set_state(e_tag_resource_control_datum_state 
 void c_tag_resource_cache_controller::begin_tracking_resource(long cache_resource_handle, bool tracked_externally) {
  long cache_handle=datum_new_at_index(this->m_resource_control_data,cache_resource_handle);
  c_tag_resource_control_datum resource=this->get_resource_control_from_handle(cache_handle);
- tag_cache_ctl_set_state(&resource, 0);
+ tag_cache_ctl_set_state(&resource, _tag_resource_control_state_unready);
  resource.set_flag(_tag_resource_control_tracked_externally_bit,false);
  bool available=resource.m_is_optional ? ((c_tag_resource_cache_file_datum_handler *)resource.m_resource_datum_handler)->any_optional_data(resource.m_external_resource_handle)
      : ((c_tag_resource_cache_file_datum_handler *)resource.m_resource_datum_handler)->any_pageable_data(resource.m_external_resource_handle);
@@ -291,7 +291,7 @@ extern "C" int tag_resource_cache_controller_required_resource_get_pageable_data
         unsigned short definition_index = (unsigned short)control_datum->page_handle;
         c_tag_resource_page_table *reservation_table = cache_controller->m_resource_page_table->m_page_table;
         int result = -1;
-        if (((s_tag_resource_page_datum *)reservation_table->m_resource_page_data->data)[definition_index].m_state >= 3)
+        if (((s_tag_resource_page_datum *)reservation_table->m_resource_page_data->data)[definition_index].m_state >= _tag_resource_page_state_valid)
             result = ((s_lruv_cache_block *)((s_data_array *)reservation_table->m_resource_page_lruv_cache.m_lruv_cache->blocks.block_data)->data)[definition_index].first_page_index;
         return result;
     }
@@ -343,7 +343,7 @@ void c_tag_resource_cache_controller::resource_decommit(long resource_handle)
     resource_prepare_for_unloading(resource_handle);
     resource_tear_down_references(resource_handle);
     c_tag_resource_control_datum resource = this->get_resource_control_from_handle(resource_handle);
-    tag_cache_ctl_set_state(&resource, 0);
+    tag_cache_ctl_set_state(&resource, _tag_resource_control_state_unready);
 }
 
 
@@ -552,7 +552,7 @@ static __forceinline bool tag_resource_cache_control_page_loaded(c_tag_resource_
     c_tag_resource_page_table_control_interface *table = controller->m_resource_page_table;
     s_data_array *pages = table->m_page_table->m_resource_page_data;
     s_tag_resource_page_datum *entry = &((s_tag_resource_page_datum *)pages->data)[definition];
-    return entry->m_state >= 3;
+    return entry->m_state >= _tag_resource_page_state_valid;
 }
 
 static __forceinline bool tag_resource_cache_control_optional_bit(long handle)
@@ -626,7 +626,7 @@ static __forceinline long tag_resource_cache_controller_optional_resource_get_op
         unsigned short definition = (unsigned short)datum->page_handle;
         c_tag_resource_page_table *table = controller->m_resource_page_table->m_page_table;
         long reservation = -1;
-        if (((s_tag_resource_page_datum *)table->m_resource_page_data->data)[definition].m_state >= 3)
+        if (((s_tag_resource_page_datum *)table->m_resource_page_data->data)[definition].m_state >= _tag_resource_page_state_valid)
             reservation = ((s_lruv_cache_block *)((s_data_array *)table->m_resource_page_lruv_cache.m_lruv_cache->blocks.block_data)->data)[definition].first_page_index;
         return reservation;
     }
@@ -736,7 +736,7 @@ void c_tag_resource_cache_controller::resource_prepare_for_unloading(long resour
             long owner = resource_handler->get_resource_owner(resource.m_external_resource_handle);
             m_resource_listener->unregister_resource(owner, resource_type, root);
         }
-        tag_cache_ctl_set_state(&resource, 3);
+        tag_cache_ctl_set_state(&resource, _tag_resource_control_state_fixupped);
     }
 }
 
@@ -850,9 +850,9 @@ static __forceinline void tag_resource_cache_control_rebuild_set_state(c_tag_res
     datum_data->m_state = _tag_resource_control_state_fixupped;
     if (old_state < 3)
         return;
-    if (old_state > 3)
+    if (old_state > _tag_resource_control_state_fixupped)
     {
-        if (old_state == 4)
+        if (old_state == _tag_resource_control_state_valid)
         {
             long index = resource->m_internal_resource_handle & 0xffff;
             long word = index >> 5;
@@ -936,7 +936,7 @@ void c_tag_resource_cache_controller::resource_update_state_to_valid(long resour
 
 static __forceinline bool tag_resource_cache_control_valid_state(const c_tag_resource_control_datum *resource)
 {
-    return resource->m_resource_datum->m_state >= 4;
+    return resource->m_resource_datum->m_state >= _tag_resource_control_state_valid;
 }
 
 // @address 0x95c20 tag_resource_cache_controller_fixup_resource

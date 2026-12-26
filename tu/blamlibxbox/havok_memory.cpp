@@ -153,23 +153,23 @@ extern "C" int havok_get_memory_condition_type(int)
     int runtime_condition;
     int havok_memory_condition_type;
     int worst_condition;
-    second_overflow_condition = 0;
+    second_overflow_condition = _havok_memory_condition_type_green;
     backup_overflow_pool = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.second_overflow_pool_memory);
     if (backup_overflow_pool != 0 && backup_overflow_pool->m_current_allocation_count > 0)
-        second_overflow_condition = 3;
-    overflow_condition = 0;
+        second_overflow_condition = _havok_memory_condition_type_red;
+    overflow_condition = _havok_memory_condition_type_green;
     primary_overflow_pool = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.overflow_pool_memory);
     if (primary_overflow_pool != 0 && primary_overflow_pool->m_current_allocation_count > 0)
-        overflow_condition = 3;
+        overflow_condition = _havok_memory_condition_type_red;
     active_runtime_pool = g_havok_memory_globals.runtime_pool_memory;
     if (active_runtime_pool != 0) {
-        runtime_condition = 3;
+        runtime_condition = _havok_memory_condition_type_red;
         runtime_fraction = havok_memory_runtime_pool_memory_fraction((phys_memory *)active_runtime_pool);
         if (runtime_fraction < 0.82f) {
-            runtime_condition = 2;
+            runtime_condition = _havok_memory_condition_type_orange;
             if (runtime_fraction < 0.78f) {
-                runtime_condition = 1;
-                if (runtime_fraction < 0.74f) runtime_condition = 0;
+                runtime_condition = _havok_memory_condition_type_yellow;
+                if (runtime_fraction < 0.74f) runtime_condition = _havok_memory_condition_type_green;
             }
         }
         havok_memory_condition_type = runtime_condition;
@@ -272,15 +272,15 @@ void havok_memory_garbage_collect(void)
 {
     int condition = havok_get_memory_condition_type(0);
     unsigned char oversize = havok_memory_has_oversize_allocations();
-    for (int level = !oversize; level < 7 && condition >= 2; ++level)
+    for (int level = !oversize; level < k_havok_reclaim_memory_level_count && condition >= _havok_memory_condition_type_orange; ++level)
     {
         int total_iterations = 0;
-        if (condition >= 3)
+        if (condition >= _havok_memory_condition_type_red)
             havok_display_stats(1);
         condition = havok_get_memory_condition_type(0);
-        for (int pass = 0; pass < 3 && condition >= 2; ++pass)
+        for (int pass = 0; pass < 3 && condition >= _havok_memory_condition_type_orange; ++pass)
         {
-            bool reclaim = level == 0 ? pass == 0 : pass == 2;
+            bool reclaim = level == _havok_reclaim_memory_level_critical ? pass == 0 : pass == 2;
             int force = pass > 1;
             int iterations = 0;
             while (true)
@@ -291,7 +291,7 @@ void havok_memory_garbage_collect(void)
                 condition = havok_get_memory_condition_type(0);
                 if (condition < 2)
                     break;
-                if (level == 0 && !oversize)
+                if (level == _havok_reclaim_memory_level_critical && !oversize)
                 {
                     pass = 3;
                     break;

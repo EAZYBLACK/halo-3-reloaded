@@ -378,7 +378,7 @@ static __forceinline void render_method_submit_set_data(float cubemap_blend_fact
     {
         for (long i = 0; i < 49; i++)
         {
-            if (k_global_shader_parameters[i].type == 2)
+            if (k_global_shader_parameters[i].type == _extern_volatile_per_bsp)
                 render_method_submit_single_extern(i);
         }
         g_render_method_submit_cached_definition_index = structure_bsp_index;
@@ -419,7 +419,7 @@ static __forceinline void render_method_submit_set_data_from_extern(float cubema
     {
         for (long i = 0; i < 49; i++)
         {
-            if (k_global_shader_parameters[i].type == 2)
+            if (k_global_shader_parameters[i].type == _extern_volatile_per_bsp)
                 render_method_submit_single_extern(i);
         }
         g_render_method_submit_cached_definition_index = structure_bsp_index;
@@ -545,9 +545,9 @@ bool c_command_buffer_cache::cache_if_needed_and_render(unsigned __int64 p0, con
     bool can_submit = false;
     if (use_command_buffers)
     {
-        if (mode > 0)
+        if (mode > _entry_point_default)
         {
-            if (mode <= 8)
+            if (mode <= _entry_point_static_lighting_prt_quadratic)
                 can_submit = true;
             else
                 can_submit = can_submit;
@@ -913,15 +913,15 @@ extern "C" void render_method_submit_build_declaration(long position, long secon
     {
     case _vertex_type_particle_model:
     case _vertex_type_chud_simple:
-        declaration->lighting = c_vertex_declaration_table::calculate_stride(1, 2);
+        declaration->lighting = c_vertex_declaration_table::calculate_stride(1, _transfer_prt_linear);
         declaration->secondary = 0;
         break;
     case _vertex_type_flat_world:
-        declaration->lighting = c_vertex_declaration_table::calculate_stride(1, 3);
+        declaration->lighting = c_vertex_declaration_table::calculate_stride(1, _transfer_prt_quadratic);
         declaration->secondary = 0;
         break;
     case _vertex_type_chud_fancy:
-        declaration->lighting = c_vertex_declaration_table::calculate_stride(1, 1);
+        declaration->lighting = c_vertex_declaration_table::calculate_stride(1, _transfer_prt_ambient_only);
         declaration->secondary = 0;
         break;
     case _vertex_type_flat_skinned:
@@ -1037,11 +1037,11 @@ extern "C" void render_method_submit_dynamic_cubemap(long sampler_index, long cu
     }
     c_rasterizer::set_sampler_address_mode(sampler_index, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp,
         c_rasterizer::_sampler_address_clamp);
-    if (g_rasterizer_sampler_filter_modes[sampler_index] != 0)
+    if (g_rasterizer_sampler_filter_modes[sampler_index] != c_rasterizer::_sampler_filter_trilinear)
     {
         if (sampler_index >= 0 && (unsigned int)sampler_index < 26)
-            g_rasterizer_sampler_filter_modes[sampler_index] = 0;
-        rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), sampler_index, 0, 0);
+            g_rasterizer_sampler_filter_modes[sampler_index] = c_rasterizer::_sampler_filter_trilinear;
+        rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), sampler_index, c_rasterizer::_sampler_filter_trilinear, c_rasterizer::_sampler_filter_trilinear);
     }
     D3DDevice *device = c_rasterizer::get_device();
     (c_rasterizer::get_device())->m_Pending.m_Mask[1] |= 1ui64 << 60;
@@ -1057,17 +1057,17 @@ extern "C" void render_method_submit_set_default_texture(D3DDevice *d3d_device, 
         D3DDevice_SetSamplerState(d3d_device, default_sampler, D3DSAMP_ADDRESSU, k_d3d_texture_address_modes[1]);
         D3DDevice_SetSamplerState(d3d_device, default_sampler, D3DSAMP_ADDRESSV, k_d3d_texture_address_modes[1]);
         D3DDevice_SetSamplerState(d3d_device, default_sampler, D3DSAMP_ADDRESSW, k_d3d_texture_address_modes[1]);
-        rasterizer_device_set_sampler_filter_modes(d3d_device, default_sampler, 2, 2);
+        rasterizer_device_set_sampler_filter_modes(d3d_device, default_sampler, c_rasterizer::_sampler_filter_bilinear, c_rasterizer::_sampler_filter_bilinear);
     }
     else
     {
         c_rasterizer::set_sampler_address_mode(default_sampler, c_rasterizer::_sampler_address_clamp,
             c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-        if (g_rasterizer_sampler_filter_modes[default_sampler] != 2)
+        if (g_rasterizer_sampler_filter_modes[default_sampler] != c_rasterizer::_sampler_filter_bilinear)
         {
             if (default_sampler >= 0 && (unsigned int)default_sampler < 26)
-                g_rasterizer_sampler_filter_modes[default_sampler] = 2;
-            rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), default_sampler, 2, 2);
+                g_rasterizer_sampler_filter_modes[default_sampler] = c_rasterizer::_sampler_filter_bilinear;
+            rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), default_sampler, c_rasterizer::_sampler_filter_bilinear, c_rasterizer::_sampler_filter_bilinear);
         }
     }
     int rasterizer_index = global_game_globals->rasterizer_globals_ref.index;
@@ -1078,9 +1078,9 @@ extern "C" void render_method_submit_set_default_texture(D3DDevice *d3d_device, 
         rasterizer_definition = 0;
     int default_texture_index;
     const s_tag_reference *material_textures = (const s_tag_reference *)((const c_rasterizer_globals *)rasterizer_definition)->m_material_textures_refs.address;
-    if (extern_index != 24)
+    if (extern_index != _render_method_extern_texture_cook_torrance_cc0236)
     {
-        if (extern_index != 25)
+        if (extern_index != _render_method_extern_texture_cook_torrance_dd0236)
         {
             default_texture_index = material_textures[1].index;
         }
@@ -1214,7 +1214,7 @@ void render_method_submit_apply_bindings(const s_render_method_postprocess_defin
     const auto *values = (const real_vector4d *)postprocess->m_real_constants.address;
     const long *integer_values = (const long *)postprocess->m_int_constants.address;
     unsigned long boolean_values = postprocess->m_bool_constants;
-    render_method_submit_apply_externs(plan, 1, false, last_sampler_textures);
+    render_method_submit_apply_externs(plan, _extern_volatile_per_shader, false, last_sampler_textures);
     for (const auto &binding : plan.ranges[_binding_texture])
     {
         long sampler = binding.destination_index + binding.bitmap_flags;
@@ -1295,7 +1295,7 @@ extern "C" void update_constants(long render_method_context_tag_index, real_vect
         const s_render_method_animated_parameter *animated = &((const s_render_method_animated_parameter *)overlay_block.address)[route->source_index];
         float value = evaluate_function(render_method_context_tag_index, animated);
         long type = animated->m_parameter_type;
-        if (type == 1)
+        if (type == _render_method_animated_parameter_type_color)
         {
             real_rgb_color color;
             animated->function.map_to_color_range_legacy(value, &color);
@@ -1310,20 +1310,20 @@ extern "C" void update_constants(long render_method_context_tag_index, real_vect
             value = animated->function.map_to_output_range_legacy(value);
             switch (type)
             {
-            case 2:
+            case _render_method_animated_parameter_type_scale_uniform:
                 constants[route->shader_source_index].j = value;
-            case 0:
-            case 3:
+            case _render_method_animated_parameter_type_value:
+            case _render_method_animated_parameter_type_scale_x:
                 constants[route->shader_source_index].i = value;
                 break;
-            case 4:
+            case _render_method_animated_parameter_type_scale_y:
                 constants[route->shader_source_index].j = value;
                 break;
-            case 5:
+            case _render_method_animated_parameter_type_translation_x:
                 constants[route->shader_source_index].k = value;
                 break;
-            case 6:
-            case 8:
+            case _render_method_animated_parameter_type_translation_y:
+            case _render_method_animated_parameter_type_alpha:
                 constants[route->shader_source_index].w = value;
                 break;
             }
@@ -1339,20 +1339,20 @@ void c_command_buffer_cache::set_dynamic_render_state(s_cached_command_buffer *c
 {
     c_command_buffer_cache *memory = &g_command_buffer_cache;
     long shader_entry_point;
-    if (entry_point == 8)
+    if (entry_point == _entry_point_static_lighting_prt_quadratic)
     {
         if (mesh->flags & FLAG(_mesh_has_vertex_color_bit))
-            shader_entry_point = 14;
+            shader_entry_point = _entry_point_vertex_color_lighting;
         else if (!memory->alternate_entry_point)
             shader_entry_point = k_mesh_part_type_entry_points[mesh->transfer_vector_vertex_type];
         else
-            shader_entry_point = 5;
+            shader_entry_point = _entry_point_static_lighting_sh;
     }
     else
         shader_entry_point = entry_point;
     const s_render_method_postprocess_definition *postprocess = render_method->get_postprocess_definition();
     const c_render_method *method = (const c_render_method *)render_method;
-    if (shader_entry_point != 1)
+    if (shader_entry_point != _entry_point_albedo)
     {
         if (method->flags & FLAG(c_render_method::k_shader_flag_atmosphere_custom_settings))
             atmosphere_fog_interface_set_atmosphere_constants_by_index(method->m_custom_setting_index);
@@ -1456,7 +1456,7 @@ bool render_method_submit_volatile_per_node(long render_method_context_tag_index
         {
             render_method_submit_apply_externs(
                 render_method_submit_get_binding_plan(shader_template, postprocess->m_template.index, entry_point),
-                0, using_command_buffers, c_rasterizer::x_last_sampler_textures);
+                _extern_volatile_per_node, using_command_buffers, c_rasterizer::x_last_sampler_textures);
             if (entry_point < postprocess->m_entry_points.count)
             {
                 const unsigned short *entry_points = (const unsigned short *)postprocess->m_entry_points.address;
@@ -1524,7 +1524,7 @@ extern "C" void render_method_submit_compute_constant_masks(c_command_buffer_cac
     const auto &plan = render_method_submit_get_binding_plan(shader_template, template_index, entry_point);
     for (const auto &route : plan.ranges[_binding_pixel_extern])
     {
-        if (route.extern_type == 0 || route.extern_type == 1)
+        if (route.extern_type == _extern_volatile_per_node || route.extern_type == _extern_volatile_per_shader)
         {
             rasterizer_entry->flags |= 0x200000;
             render_method_submit_constant_mask_set(pixel_mask, route.destination_index);
@@ -1532,7 +1532,7 @@ extern "C" void render_method_submit_compute_constant_masks(c_command_buffer_cac
     }
     for (const auto &route : plan.ranges[_binding_vertex_extern])
     {
-        if (route.extern_type == 0 || route.extern_type == 1)
+        if (route.extern_type == _extern_volatile_per_node || route.extern_type == _extern_volatile_per_shader)
         {
             rasterizer_entry->flags |= 0x200000;
             render_method_submit_constant_mask_set(vertex_mask, route.destination_index);
@@ -1540,7 +1540,7 @@ extern "C" void render_method_submit_compute_constant_masks(c_command_buffer_cac
     }
     for (const auto &route : plan.ranges[_binding_extern_sampler])
     {
-        if (route.extern_type == 0)
+        if (route.extern_type == _extern_volatile_per_node)
             rasterizer_entry->flags |= 0x200000;
     }
     const auto *textures = (const s_render_method_postprocess_texture *)postprocess->m_textures.address;
@@ -1583,7 +1583,7 @@ extern "C" void render_method_submit_compute_constant_masks(c_command_buffer_cac
             rasterizer_entry->flags |= 0x200000;
         }
     }
-    if (entry_point == 1)
+    if (entry_point == _entry_point_albedo)
     {
         pixel_mask[0] |= g_command_buffer_cache.pixel_constant_masks[0].groups;
         vertex_mask[0] |= g_command_buffer_cache.vertex_constant_mask.groups;
@@ -1632,7 +1632,7 @@ extern "C" bool set_extern_texture(D3DDevice *device, long sampler, long texture
     case 2:
         if (TEST_BIT(c_render_flags::g_last_window, c_render_flags::_tron_effect_bit))
         {
-            c_rasterizer::set_aliased_surface_as_texture(sampler, c_rasterizer::_surface_dynamic_accumulation);
+            c_rasterizer::set_aliased_surface_as_texture(sampler, c_rasterizer::_surface_depth_camera);
             result = true;
         }
         break;
@@ -1707,7 +1707,7 @@ extern "C" void submit_extern_texture(D3DDevice *device, s_command_buffer_resour
         {
             c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-            render_method_submit_filter(sampler, 1);
+            render_method_submit_filter(sampler, c_rasterizer::_sampler_filter_point);
             if (c_rasterizer::m_albedo_texture.valid())
             {
                 c_rasterizer::set_sampler_texture(sampler, c_rasterizer::m_albedo_texture);
@@ -1719,7 +1719,7 @@ extern "C" void submit_extern_texture(D3DDevice *device, s_command_buffer_resour
             }
             else
             {
-                c_rasterizer::e_surface surface = (c_rasterizer::e_surface)17;
+                c_rasterizer::e_surface surface = c_rasterizer::_surface_albedo;
                 c_rasterizer::set_aliased_surface_as_texture(sampler, surface);
                 c_render_surface *render_surface = g_rasterizer_surface_groups[surface].get_specialized_surface(surface);
                 scene_dimensions[0] = (float)render_surface->description.m_texture_width;
@@ -1732,7 +1732,7 @@ extern "C" void submit_extern_texture(D3DDevice *device, s_command_buffer_resour
         {
             c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-            render_method_submit_filter(sampler, 1);
+            render_method_submit_filter(sampler, c_rasterizer::_sampler_filter_point);
             if (c_rasterizer::m_normal_texture.valid())
             {
                 c_rasterizer::set_sampler_texture(sampler, c_rasterizer::m_normal_texture);
@@ -1744,7 +1744,7 @@ extern "C" void submit_extern_texture(D3DDevice *device, s_command_buffer_resour
             }
             else
             {
-                c_rasterizer::e_surface surface = (c_rasterizer::e_surface)19;
+                c_rasterizer::e_surface surface = c_rasterizer::_surface_normal;
                 c_rasterizer::set_aliased_surface_as_texture(sampler, surface);
                 c_render_surface *render_surface = g_rasterizer_surface_groups[surface].get_specialized_surface(surface);
                 scene_dimensions[0] = (float)render_surface->description.m_texture_width;
@@ -1757,8 +1757,8 @@ extern "C" void submit_extern_texture(D3DDevice *device, s_command_buffer_resour
         {
             c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-            render_method_submit_filter(sampler, 1);
-            c_rasterizer::set_aliased_surface_as_texture(sampler, (c_rasterizer::e_surface)3);
+            render_method_submit_filter(sampler, c_rasterizer::_sampler_filter_point);
+            c_rasterizer::set_aliased_surface_as_texture(sampler, c_rasterizer::_surface_depth_stencil);
             const render_camera *camera = render_method_submit_current_camera();
             float depth[4];
             render_method_submit_depth(camera, depth);
@@ -1768,16 +1768,16 @@ extern "C" void submit_extern_texture(D3DDevice *device, s_command_buffer_resour
     case _render_method_extern_texture_global_target_shadow_buffer1:
         c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-        render_method_submit_filter(sampler, 2);
-        if (c_rasterizer::surface_valid((c_rasterizer::e_surface)2))
-            c_rasterizer::set_aliased_surface_as_texture(sampler, (c_rasterizer::e_surface)2);
+        render_method_submit_filter(sampler, c_rasterizer::_sampler_filter_bilinear);
+        if (c_rasterizer::surface_valid(c_rasterizer::_surface_shadow_1))
+            c_rasterizer::set_aliased_surface_as_texture(sampler, c_rasterizer::_surface_shadow_1);
         else
             c_rasterizer::set_sampler_texture(sampler, render_method_submit_globals()->get_default_texture_rasterizer_texture_ref(0));
         break;
     case _render_method_extern_texture_global_target_texture_camera:
         c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-        render_method_submit_filter(sampler, 1);
+        render_method_submit_filter(sampler, c_rasterizer::_sampler_filter_point);
         break;
     case _render_method_extern_texture_dynamic_light_gel_0:
         {
@@ -1786,7 +1786,7 @@ extern "C" void submit_extern_texture(D3DDevice *device, s_command_buffer_resour
             {
                 c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_wrap,
                 c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
-                render_method_submit_filter(sampler, 0);
+                render_method_submit_filter(sampler, c_rasterizer::_sampler_filter_trilinear);
                 success = true;
             }
             if (!success)
@@ -1818,7 +1818,7 @@ extern "C" void submit_extern_texture(D3DDevice *device, s_command_buffer_resour
                 {
                     c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-                    render_method_submit_filter(sampler, 7);
+                    render_method_submit_filter(sampler, c_rasterizer::_sampler_filter_lightprobe_texture_array);
                     int enabled;
                     if ((unsigned char)((const bitmap_data *)bitmap->bitmaps.address)->depth == 8)
                     {
@@ -1855,7 +1855,7 @@ extern "C" void submit_extern_texture(D3DDevice *device, s_command_buffer_resour
                 {
                     c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_wrap,
                 c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
-                    render_method_submit_filter(sampler, 7);
+                    render_method_submit_filter(sampler, c_rasterizer::_sampler_filter_lightprobe_texture_array);
                 }
             }
         }
@@ -1870,27 +1870,27 @@ extern "C" void submit_extern_texture(D3DDevice *device, s_command_buffer_resour
         break;
     case _render_method_extern_scene_ldr_texture:
         {
-            c_rasterizer::set_aliased_surface_as_texture(sampler, (c_rasterizer::e_surface)13);
+            c_rasterizer::set_aliased_surface_as_texture(sampler, c_rasterizer::_surface_accum_LDR);
             c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-            render_method_submit_filter(sampler, 2);
+            render_method_submit_filter(sampler, c_rasterizer::_sampler_filter_bilinear);
             float dimensions[4];
-            c_render_surface *render_surface = g_rasterizer_surface_groups[13].get_specialized_surface((c_rasterizer::e_surface)13);
+            c_render_surface *render_surface = g_rasterizer_surface_groups[c_rasterizer::_surface_accum_LDR].get_specialized_surface(c_rasterizer::_surface_accum_LDR);
             dimensions[0] = (float)render_surface->description.m_texture_width;
-            dimensions[1] = (float)g_rasterizer_surface_groups[13].get_specialized_surface((c_rasterizer::e_surface)13)->description.m_texture_height;
+            dimensions[1] = (float)g_rasterizer_surface_groups[c_rasterizer::_surface_accum_LDR].get_specialized_surface(c_rasterizer::_surface_accum_LDR)->description.m_texture_height;
             c_rasterizer::get_device()->SetPixelShaderConstantF(14, dimensions, 1);
         }
         break;
     case _render_method_extern_scene_hdr_texture:
         {
-            c_rasterizer::set_aliased_surface_as_texture(sampler, (c_rasterizer::e_surface)14);
+            c_rasterizer::set_aliased_surface_as_texture(sampler, c_rasterizer::_surface_accum_HDR);
             c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-            render_method_submit_filter(sampler, 2);
+            render_method_submit_filter(sampler, c_rasterizer::_sampler_filter_bilinear);
             float dimensions[4];
-            c_render_surface *render_surface = g_rasterizer_surface_groups[14].get_specialized_surface((c_rasterizer::e_surface)14);
+            c_render_surface *render_surface = g_rasterizer_surface_groups[c_rasterizer::_surface_accum_HDR].get_specialized_surface(c_rasterizer::_surface_accum_HDR);
             dimensions[0] = (float)render_surface->description.m_texture_width;
-            dimensions[1] = (float)g_rasterizer_surface_groups[14].get_specialized_surface((c_rasterizer::e_surface)14)->description.m_texture_height;
+            dimensions[1] = (float)g_rasterizer_surface_groups[c_rasterizer::_surface_accum_HDR].get_specialized_surface(c_rasterizer::_surface_accum_HDR)->description.m_texture_height;
             c_rasterizer::get_device()->SetPixelShaderConstantF(14, dimensions, 1);
         }
         break;
@@ -1930,7 +1930,7 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_command_buf
     const real_vector4d *values = (const real_vector4d *)postprocess->m_real_constants.address;
     for (const auto &route : plan.ranges[_binding_extern_sampler])
     {
-        if (route.extern_type == 1)
+        if (route.extern_type == _extern_volatile_per_shader)
         {
             s_command_buffer_resource_snapshot *memory_entry = g_command_buffer_cache.new_resource_snapshot(request);
             if (memory_entry != 0)
@@ -1955,7 +1955,7 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_command_buf
             render_method_submit_set_address_mode(g_command_buffer_device, sampler, (c_rasterizer::e_sampler_address_mode)(texture->address_mode & 0xf),
                 (c_rasterizer::e_sampler_address_mode)(texture->address_mode >> 4), (c_rasterizer::e_sampler_address_mode)(texture->address_mode & 0xf));
             unsigned long filter = texture->filter_mode;
-            if (filter <= 7)
+            if (filter <= c_rasterizer::_sampler_filter_lightprobe_texture_array)
                 rasterizer_device_set_sampler_filter_modes(g_command_buffer_device, sampler, filter, filter);
             if (set_extern_texture(g_command_buffer_device, sampler, texture->extern_texture_mode) == 0)
             {
@@ -2132,7 +2132,7 @@ extern "C" void get_extern_constant(long extern_index, real_vector4d *constant)
         {
             long color_index;
             float alpha;
-            if (tls_game_globals()->options.game_mode == 3)
+            if (tls_game_globals()->options.game_mode == _game_mode_ui_shell)
             {
                 switch (extern_index)
                 {
@@ -2334,7 +2334,7 @@ unsigned char c_command_buffer_cache::record(s_cached_command_buffer *cached,
     bool success = false;
     bool transparent = tag_index != -1 &&
         ((const c_render_method *)tag_get(0, tag_index))
-            ->get_postprocess_definition()->m_blend_mode != 0;
+            ->get_postprocess_definition()->m_blend_mode != c_rasterizer::_alpha_blend_opaque;
     D3DTAGCOLLECTION *state;
     if (transparent)
     {
@@ -2356,14 +2356,14 @@ unsigned char c_command_buffer_cache::record(s_cached_command_buffer *cached,
     {
         long kind = part->transfer_vector_vertex_type;
         long entry_point;
-        if (mode == 8)
+        if (mode == _entry_point_static_lighting_prt_quadratic)
         {
             if (part->flags & FLAG(_mesh_has_vertex_color_bit))
-                entry_point = 14;
+                entry_point = _entry_point_vertex_color_lighting;
             else if (!g_command_buffer_cache.alternate_entry_point)
                 entry_point = k_mesh_part_type_entry_points[kind];
             else
-                entry_point = 5;
+                entry_point = _entry_point_static_lighting_sh;
         }
         else
             entry_point = mode;

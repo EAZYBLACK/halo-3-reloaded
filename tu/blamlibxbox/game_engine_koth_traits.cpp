@@ -37,18 +37,18 @@ void c_game_engine_infection_variant::set(const c_game_engine_infection_variant 
     else
         m_flags &= ~FLAG(_respawn_on_haven_move_bit);
     int safe_havens = variant->m_safe_havens;
-    if ((unsigned int)safe_havens <= 2)
+    if ((unsigned int)safe_havens <= _infection_safe_havens_random)
         m_safe_havens = safe_havens;
     else
         m_safe_havens = _infection_safe_havens_off;
     int next_zombie = variant->m_next_zombie;
-    if ((unsigned int)next_zombie <= 3)
+    if ((unsigned int)next_zombie <= _infection_next_zombie_random)
         m_next_zombie = next_zombie;
     else
         m_next_zombie = _infection_next_zombie_winner;
     int initial_zombie_count = variant->m_initial_zombie_count;
-    if ((unsigned int)initial_zombie_count > 16)
-        initial_zombie_count = 2;
+    if ((unsigned int)initial_zombie_count > _infection_initial_zombie_count_15)
+        initial_zombie_count = _infection_initial_zombie_count_1;
     m_initial_zombie_count = initial_zombie_count;
     short score = variant->m_safe_haven_movement_time;
     if (score < 0 || score > 120)
@@ -94,17 +94,17 @@ void c_game_engine_infection_variant::set(const s_game_engine_infection_variant_
     else
         m_flags &= ~FLAG(_respawn_on_haven_move_bit);
     int safe_havens = definition->safe_havens_settings;
-    if (safe_havens >= 0 && safe_havens <= 2)
+    if (safe_havens >= 0 && safe_havens <= _infection_safe_havens_random)
         m_safe_havens = safe_havens;
     else
         m_safe_havens = _infection_safe_havens_off;
     int next_zombie = definition->next_zombie_settings;
-    if (next_zombie >= 0 && next_zombie <= 3)
+    if (next_zombie >= 0 && next_zombie <= _infection_next_zombie_random)
         m_next_zombie = next_zombie;
     else
         m_next_zombie = _infection_next_zombie_winner;
     int initial_zombie_count = definition->initial_zombie_count;
-    if (initial_zombie_count >= 0 && initial_zombie_count <= 16)
+    if (initial_zombie_count >= 0 && initial_zombie_count <= _infection_initial_zombie_count_15)
         m_initial_zombie_count = initial_zombie_count;
     else
         m_initial_zombie_count = _infection_initial_zombie_count_1;
@@ -184,12 +184,12 @@ void c_game_engine_king_variant::decode(c_bitstream *packet)
         score = 100;
     m_score_to_win = score;
     unsigned long moving_hill = packet->read_integer("king-moving-hill", 4);
-    if (moving_hill <= 8)
+    if (moving_hill <= _koth_moving_hill_5_minute)
         m_moving_hill = (signed char)moving_hill;
     else
         m_moving_hill = _koth_moving_hill_30_seconds;
     unsigned long moving_hill_order = packet->read_integer("king-moving-hill-order", 2);
-    if (moving_hill_order <= 1)
+    if (moving_hill_order <= _koth_moving_hill_order_sequential)
         m_moving_hill_order = (signed char)moving_hill_order;
     else
         m_moving_hill_order = _koth_moving_hill_order_sequential;

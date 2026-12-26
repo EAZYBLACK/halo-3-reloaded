@@ -83,6 +83,19 @@ class c_restricted_memory;
 struct chud_curve_follower_2d;
 struct bitmap_data;
 
+// values of render_screen_flash::type
+enum
+{
+    _render_screen_flash_type_none = 0,
+    _render_screen_flash_type_lighten,
+    _render_screen_flash_type_darken,
+    _render_screen_flash_type_max,
+    _render_screen_flash_type_min,
+    _render_screen_flash_type_invert,
+    _render_screen_flash_type_tint,
+    NUMBER_OF_RENDER_SCREEN_FLASH_TYPES
+};
+
 struct render_screen_flash {
     long type;
     float intensity;
@@ -407,7 +420,7 @@ void player_effect_get_screen_flash(long user_index, render_screen_flash *__rest
     s_player_effect_globals *globals = (s_player_effect_globals *)g_player_effect_globals;
     screen_flash->intensity = 0.0f;
     if (globals->screen_fade_ticks != NONE) {
-        screen_flash->type = 2;
+        screen_flash->type = _render_screen_flash_type_darken;
         screen_flash->color.rgb = g_screen_fade_color;
         screen_flash->color.alpha = 1.0f;
         screen_flash->intensity = globals->screen_fade_ticks > 0
@@ -829,40 +842,40 @@ void player_effect_render(long user_index)
     {
         real_argb_color color = flash.color;
         switch (flash.type) {
-        case 0:
+        case _render_screen_flash_type_none:
             blend_mode = c_rasterizer::_alpha_blend_additive;
             real_rgb_color_scale(&color.rgb, intensity, &color.rgb);
             color.alpha = color.alpha * intensity;
             break;
-        case 1: {
+        case _render_screen_flash_type_lighten: {
             blend_mode = c_rasterizer::_alpha_blend_multiply;
             float bias = 1.0f - intensity;
             real_argb_color_scale(&color, intensity, &color);
             real_argb_color_bias(&color, bias, &color);
             break;
         }
-        case 2:
+        case _render_screen_flash_type_darken:
             blend_mode = c_rasterizer::_alpha_blend_alpha_blend;
             color.alpha = color.alpha * intensity;
             break;
-        case 3: {
+        case _render_screen_flash_type_max: {
             blend_mode = c_rasterizer::_alpha_blend_double_multiply;
             float bias = 1.0f - intensity;
             real_argb_color_scale(&color, intensity, &color);
             real_argb_color_bias(&color, bias, &color);
             break;
         }
-        case 4:
+        case _render_screen_flash_type_min:
             blend_mode = c_rasterizer::_alpha_blend_maximum;
             real_argb_color_scale(&color, intensity, &color);
             break;
-        case 5: {
+        case _render_screen_flash_type_invert: {
             blend_mode = c_rasterizer::_alpha_blend_multiply_add;
             color.alpha = color.alpha * intensity;
             real_argb_color_scale(&color, intensity, &color);
             break;
         }
-        case 6:
+        case _render_screen_flash_type_tint:
             blend_mode = c_rasterizer::_alpha_blend_inv_alpha_blend;
             color.alpha = color.alpha * (1.0f - intensity);
             break;

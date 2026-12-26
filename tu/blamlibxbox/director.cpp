@@ -176,17 +176,17 @@ void director_update(float dt)
 // @address 0x13aa70 director_get_effective_perspective
 int director_get_effective_perspective(c_director *object)
 {
-    int result = 3;
+    int result = _director_perspective_neutral;
     bool active = false;
     game_globals_storage *globals = game_globals;
     if (globals != 0 && globals->game_in_progress && !globals->initializing && globals->map_active)
         active = true;
     if (active) {
         result = ((c_camera *)&object->m_camera)->get_perspective();
-        if (result == 0 && object->m_change_camera_pause > k_real_zero_storage)
-            result = 1;
-        if (game_globals->options.game_mode == 3)
-            result = 3;
+        if (result == _director_perspective_first_person && object->m_change_camera_pause > k_real_zero_storage)
+            result = _director_perspective_third_person;
+        if (game_globals->options.game_mode == _game_mode_ui_shell)
+            result = _director_perspective_neutral;
     }
     return result;
 }
@@ -670,7 +670,7 @@ void saved_film_manager_update_snippet_authored_cameras(void)
         if (active != 0) {
             s_director_storage *directors = g_director_globals->directors;
             camera_mode = directors[user_index].get_director()->get_type();
-            if (camera_mode == 1) {
+            if (camera_mode == _director_mode_saved_film) {
                 bit = 1 << (user_index & 31);
                 if ((saved_film_manager_globals.authored_cam_set_for_user.m_storage[user_index >> 5] & bit) == 0) {
                     directors = g_director_globals->directors;
@@ -838,7 +838,7 @@ long c_director::player_get_next_player_with_a_unit(long avoid_player_index, lon
                 s_object_header_datum *header = (s_object_header_datum *)(headers + ((candidate_unit << 4) & 0xffff0));
 #endif
                 unsigned short object_flags = ((const biped_datum *)header->datum)->biped.flags;
-                if (header->object_type != 0 || (bool)((object_flags >> _biped_falling_to_his_death_bit) & 1) == 0) {
+                if (header->object_type != _object_type_biped || (bool)((object_flags >> _biped_falling_to_his_death_bit) & 1) == 0) {
                     if (player_index == always_player_index)
                         accept = true;
                     else if (player_index != avoid_player_index && (!match_alive_unit || unit_index != -1) &&

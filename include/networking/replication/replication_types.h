@@ -38,10 +38,30 @@ typedef char replication_allocation_block_size[(sizeof(void *) != 4 || ((sizeof(
 typedef char replication_allocation_block_data_offset[(sizeof(void *) != 4 || ((offsetof(s_replication_allocation_block, block_data) == 4) )) ? 1 : -1];
 
 // Known s_replication_allocation_block::block_type values.
-enum e_replication_entity_allocation_type
+enum e_network_game_memory_block_type
 {
-    _network_memory_block_forward_simulation_queue_element = 11,
-    _network_memory_block_forward_gamestate_element = 12
+    _network_memory_block_message_outgoing_fragment = 0,
+    _network_memory_block_message_incoming_fragment,
+    _network_memory_block_replication_entity_status_record,
+    _network_memory_block_replication_entity_update_record,
+    _network_memory_block_replication_entity_packet_record,
+    _network_memory_block_replication_event_header,
+    _network_memory_block_replication_event_payload,
+    _network_memory_block_replication_event_record,
+    _network_memory_block_replication_event_packet_record,
+    _network_memory_block_replication_control_motion,
+    _network_memory_block_replication_control_prediction,
+    _network_memory_block_forward_simulation_queue_element,
+    _network_memory_block_forward_gamestate_element,
+    _network_memory_block_simulation_synchronous_client_update,
+    _network_memory_block_simulation_entity_creation,
+    _network_memory_block_simulation_entity_state,
+    _network_memory_block_simulation_event,
+    _network_memory_block_simulation_queue_element,
+    _network_memory_block_logic_session_array,
+    _network_memory_block_logic_unsuitable_session_array,
+    _network_memory_block_session_join_request,
+    k_network_memory_block_count
 };
 
 // Entity creation/update metadata carried in the incoming request's 16-byte payload.

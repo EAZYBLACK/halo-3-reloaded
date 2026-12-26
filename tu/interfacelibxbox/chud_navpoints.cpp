@@ -73,9 +73,9 @@ void c_chud_navpoint_manager::submit_scripted_navpoints(long user_index)
                 const real_vector3d up = { 0.0f, 0.0f, 1.0f };
                 point_from_line3d(position, &up, m_scripted_navpoint_vertical_offsets[scripted_navpoint_index], &navpoint.position_worldspace);
                 navpoint.navpoint_identifier = scripted_navpoint_index;
-                navpoint.arrow_type = 2;
+                navpoint.arrow_type = _chud_navpoint_arrow_type_objective;
                 navpoint.icon_type = -1;
-                navpoint.color_type = 0;
+                navpoint.color_type = _chud_navpoint_color_type_normal;
                 navpoint.flags = (FLAG(_chud_navpoint_draw_offscreen_bit) | FLAG(_chud_navpoint_show_on_motion_sensor_bit) | FLAG(_chud_navpoint_can_display_distance_bit));
                 navpoint.alpha = 1.0f;
                 navpoint.navpoint_text[0] = 0;
@@ -180,9 +180,9 @@ void c_infection_engine::submit_nav_points(long user_index, long named_player_in
             s_chud_navpoint navpoint;
             navpoint.flags = FLAG(_chud_navpoint_draw_offscreen_bit);
             navpoint.navpoint_identifier = 0;
-            navpoint.arrow_type = 2;
-            navpoint.icon_type = 4;
-            navpoint.color_type = 0;
+            navpoint.arrow_type = _chud_navpoint_arrow_type_objective;
+            navpoint.icon_type = _chud_navpoint_icon_type_destination;
+            navpoint.color_type = _chud_navpoint_color_type_normal;
             navpoint.alpha = 1.0f;
             navpoint.navpoint_text[0] = 0;
             selected_area->get_center(&navpoint.position_worldspace);
@@ -234,7 +234,7 @@ extern "C" bool chud_build_text_geometry(s_widget_geometry *result_geometry, con
     bounds.y0 = 0;
     bounds.x1 = 1000;
     bounds.y1 = 1000;
-    long font = (text_widget_font > 0 ? text_widget_font : 0) < 10 ? (text_widget_font > 0 ? text_widget_font : 0) : 10;
+    long font = (text_widget_font > _terminal_font ? text_widget_font : _terminal_font) < _main_menu_font ? (text_widget_font > _terminal_font ? text_widget_font : _terminal_font) : _main_menu_font;
     draw.m_font_id = (e_font_id)font;
     draw.m_styled_font_header = font_get_header(font);
     draw.m_style = _text_style_plain;
@@ -283,7 +283,7 @@ long g_chud_navpoint_companion_search_timer;
 extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_manager *manager, long user_index, long named_player_index)
 {
     long player_index = player_index_from_user_index_render(user_index);
-    if (tls_game_globals()->options.game_mode == 1 && !game_is_cooperative() && manager->show_arbiter_ai_navpoint) {
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign && !game_is_cooperative() && manager->show_arbiter_ai_navpoint) {
         long object_index = manager->cached_arbiter_unit_index;
         if (object_index == -1 || !object_try_and_get_and_verify_type(object_index, _object_mask_unit) || !unit_is_arbiter(object_index))
             manager->cached_arbiter_unit_index = -1;
@@ -320,9 +320,9 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
                     s_chud_navpoint navpoint;
                     navpoint.alpha = 1.0f;
                     navpoint.navpoint_identifier = other_player_index;
-                    navpoint.arrow_type = 0;
+                    navpoint.arrow_type = _chud_navpoint_arrow_type_player;
                     navpoint.icon_type = -1;
-                    navpoint.color_type = 0;
+                    navpoint.color_type = _chud_navpoint_color_type_normal;
                     navpoint.navpoint_text[0] = 0;
                     s_player_navpoint_data *waypoint = &c_chud_manager::x_persistent_global_data->m_campaign_player_navpoint_data[waypoint_index];
                     c_static_wchar_string<4> name;
@@ -355,8 +355,8 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
                             point_from_line3d(&navpoint.position_worldspace, &up, 0.075f, &navpoint.position_worldspace);
                             valid = true;
                         }
-                        navpoint.icon_type = 1;
-                        navpoint.color_type = 3;
+                        navpoint.icon_type = _chud_navpoint_icon_type_dead_teammate;
+                        navpoint.color_type = _chud_navpoint_color_type_dead;
                     }
                     if (valid) manager->submit_navpoint(&navpoint);
                 }
@@ -367,9 +367,9 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
             s_chud_navpoint navpoint;
             navpoint.alpha = 1.0f;
             navpoint.navpoint_identifier = manager->cached_arbiter_unit_index;
-            navpoint.arrow_type = 0;
+            navpoint.arrow_type = _chud_navpoint_arrow_type_player;
             navpoint.icon_type = -1;
-            navpoint.color_type = 0;
+            navpoint.color_type = _chud_navpoint_color_type_normal;
             navpoint.flags = 0;
             navpoint.navpoint_text[0] = 0;
             unit_get_head_position(manager->cached_arbiter_unit_index, &navpoint.position_worldspace);
@@ -415,13 +415,13 @@ void c_chud_navpoint_manager::update(long user_index)
     int invalid_engine_index = 0;
     if (engine_index < 1)
         invalid_engine_index = 1;
-    else if (engine_index > 10)
+    else if (engine_index > _game_engine_type_infection)
         invalid_engine_index = 1;
     if (!invalid_engine_index && game_engines[engine_index] &&
         player_index_from_user_index_render(user_index) != -1)
         current_game_engine()->submit_nav_points(user_index, target);
     submit_scripted_navpoints(user_index);
-    if (tls_game_globals()->options.game_mode == 1)
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign)
         chud_navpoint_manager_submit_campaign_navpoints(this, user_index, target);
     long distanced = determine_distanced_navpoint(user_index);
     long first = -1;

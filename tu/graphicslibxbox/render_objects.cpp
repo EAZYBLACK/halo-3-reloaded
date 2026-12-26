@@ -1,4 +1,5 @@
 // graphicslibxbox/render_objects.obj: from the records 0x1638f8 0x1639e0 0x163b78 0x163df0 0x1641f8 0x1643b8 0x164458 0x1644b8 0x164540 0x164f90 0x165218 0x165350 0x165520 0x1655f0 0x165860 0x165998 0x16bd70 0x170880 0x170958 0x170a18 0x170aa8 0x170c98 0x172c48 0x172f50 0x1741d0 0x176110 0x17ec20 0x17f970 0x17fa98 0x180598 0x202a40 0x23d168 0x23d1f8 0x4470b0 0x447b60 0x447b78 0x468ef0 0x468f00 0x468f70 0x468fd0 0x469228 0x469290 0x4695d0 0x469638 0x4696b0 0x469b78 0x469d60 0x469e98 0x469fe0 0x46a1d8 0x46a278 0x46a290
+#include "tag_files/string_ids.h"
 #include "cseries/string_literal_pool.h"
 #include "cseries/pointer_utilities.h"
 #include "rasterizer/rasterizer_device_state.h"
@@ -163,6 +164,7 @@
 #include "tag_files/tag_groups.h"
 #include "interface/chud/chud_user_data_types.h"
 #include "game/director_perspective_types.h"
+#include "effects/contrail_system.h"
 
 struct s_shield_impact_parameters
 {
@@ -415,7 +417,7 @@ extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_refer
   c_sky_atm_parameters *element_tag =
       (c_sky_atm_parameters *)tag_get(0, scenario->global_atmosphere_settings.index);
 
-  if (game_globals->options.game_mode == 2 && scenario->atmosphere_palette.count <= 1) {
+  if (game_globals->options.game_mode == _game_mode_multiplayer && scenario->atmosphere_palette.count <= 1) {
     render_objects_clear_element_weights(element_tag);
     const char *name;
     c_atmosphere_setting *element = c_atmosphere_fog_interface::get_atmosphere_setting(starting_cluster_reference, &name);
@@ -775,8 +777,8 @@ void c_object_renderer::render_albedo(long mesh_part_flags)
 {
   c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
   if ((unsigned int)use_command_buffers != 0) {
-    if (g_rasterizer_alpha_blend_mode != 0) {
-      g_rasterizer_alpha_blend_mode = 0;
+    if (g_rasterizer_alpha_blend_mode != c_rasterizer::_alpha_blend_opaque) {
+      g_rasterizer_alpha_blend_mode = c_rasterizer::_alpha_blend_opaque;
       D3DDevice_SetRenderState_AlphaBlendEnable(g_rasterizer_device, 0);
     }
     render_objects_set_hiz_stencil_state(&g_command_buffer_cache);
@@ -1032,7 +1034,7 @@ void c_object_renderer::setup_shared_state_for_mesh_part(s_context_mesh_part *me
   long matrix_count = 1;
   s_model_skinning *skinning = render_objects_get_skinning(mesh_part->info->skinning_memory_designator);
   const s_model_skinning_matrix *matrices;
-  if (mesh->vertex_type == 2) {
+  if (mesh->vertex_type == _vertex_type_skinned) {
     matrices = render_objects_skinning_region_matrices(skinning, mesh_part->region_index, &matrix_count);
   } else {
     matrices = render_objects_skinning_rigid_matrix(skinning, mesh_part->region_index);
@@ -1091,7 +1093,7 @@ void c_object_renderer::render_object_context_mesh_part(s_context_mesh_part *mes
 // @address 0x180d10 lighting_interface_setup_object_lighting_for_entry_point
 extern "C" long lighting_interface_setup_object_lighting_for_entry_point(const render_lighting *lighting, long result, long type)
 {
-    if (type <= 8 || type == 13)
+    if (type <= _entry_point_static_lighting_prt_quadratic || type == _entry_point_lightmap_debug_mode)
     {
         s_cinematic_light_globals *globals = g_cinematic_light_globals;
         const render_lighting *entry = lighting;
@@ -1131,7 +1133,7 @@ void c_object_renderer::render_transparent_object_mesh_part(const void *user_dat
 {
   const s_object_render_context *context = (const s_object_render_context *)user_data;
   s_render_object_globals *globals = g_render_object_globals;
-  lighting_interface_setup_object_lighting_for_entry_point(context->lighting, 0, 5);
+  lighting_interface_setup_object_lighting_for_entry_point(context->lighting, 0, _entry_point_static_lighting_sh);
   rasterizer_set_shadow_stencil_ref(context->lod_transparency.model_alpha, 0, 1, 0);
   render_object_context_mesh_part(&globals->context_mesh_parts[user_context], _entry_point_static_lighting_prt_quadratic, FLAG(_render_object_mesh_part_transparent_bit), false);
   if (g_render_static_lighting_active == 0)
@@ -1145,14 +1147,14 @@ void c_object_renderer::render_object_context(long object_context_index, e_entry
   s_render_object_globals *globals = g_render_object_globals;
   s_object_render_context *context = &globals->object_render_contexts[object_context_index];
 
-  if (entry_point >= 5)
+  if (entry_point >= _entry_point_static_lighting_sh)
     lighting_interface_setup_object_lighting_for_entry_point(context->lighting, 0, entry_point);
 
   if (g_use_motion_blur_alpha_blend_mode != 0) {
     if ((context->use_special_alpha_constant & 1) != 0) {
-      if (g_rasterizer_alpha_blend_mode != 12) {
+      if (g_rasterizer_alpha_blend_mode != c_rasterizer::_alpha_blend_motion_blur_inhibit) {
         blend_state_value blend_state = { 0xe0001 };
-        g_rasterizer_alpha_blend_mode = 12;
+        g_rasterizer_alpha_blend_mode = c_rasterizer::_alpha_blend_motion_blur_inhibit;
         D3DDevice_SetRenderState_BlendFactor(g_rasterizer_device, -1);
         rasterizer_set_packed_blend_state(g_rasterizer_device, 0, blend_state);
       }
@@ -1171,9 +1173,9 @@ void c_object_renderer::render_object_context(long object_context_index, e_entry
     unsigned char apply_blend = reset_blend_modes_per_mesh_part_for_active_camo;
     s_context_mesh_part *part = &globals->context_mesh_parts[first];
     do {
-      if (apply_blend != 0 && g_rasterizer_alpha_blend_mode != 0) {
-        g_rasterizer_alpha_blend_mode = 0;
-        rasterizer_set_alpha_blend_mode(g_rasterizer_device, 0);
+      if (apply_blend != 0 && g_rasterizer_alpha_blend_mode != c_rasterizer::_alpha_blend_opaque) {
+        g_rasterizer_alpha_blend_mode = c_rasterizer::_alpha_blend_opaque;
+        rasterizer_set_alpha_blend_mode(g_rasterizer_device, c_rasterizer::_alpha_blend_opaque);
       }
       int part_stencil = ((unsigned long)part->flags >> _render_object_mesh_part_generates_heat_bit) & 1;
       if (part_stencil != current_stencil) {
@@ -1193,9 +1195,9 @@ void c_object_renderer::render_object_context(long object_context_index, e_entry
     } while (index < first + context->mesh_part_count);
   }
 
-  if (g_use_motion_blur_alpha_blend_mode != 0 && (context->use_special_alpha_constant & 1) != 0 && g_rasterizer_alpha_blend_mode != 11) {
-    g_rasterizer_alpha_blend_mode = 11;
-    rasterizer_set_alpha_blend_mode(g_rasterizer_device, 11);
+  if (g_use_motion_blur_alpha_blend_mode != 0 && (context->use_special_alpha_constant & 1) != 0 && g_rasterizer_alpha_blend_mode != c_rasterizer::_alpha_blend_motion_blur_static) {
+    g_rasterizer_alpha_blend_mode = c_rasterizer::_alpha_blend_motion_blur_static;
+    rasterizer_set_alpha_blend_mode(g_rasterizer_device, c_rasterizer::_alpha_blend_motion_blur_static);
   }
 }
 
@@ -1215,14 +1217,14 @@ bool c_object_renderer::add_transparent_mesh_part(
     long region_index, long skinning_memory_designator, const s_object_render_context *render_context, long mesh_part_index,
     real_point3d *origin, bool is_sky, unsigned char sort_layer, void (*render_callback)(const void *, long))
 {
-    if ((mesh->vertex_type) != 2 && (mesh->vertex_type) != 1)
+    if ((mesh->vertex_type) != _vertex_type_skinned && (mesh->vertex_type) != _vertex_type_rigid)
         return false;
     s_model_skinning *data = 0;
     if (skinning_memory_designator != -1 && (skinning_memory_designator & (int)0x80000000) == 0)
         data = (s_model_skinning *)&rasterizer_memory_get_globals()->buffer[skinning_memory_designator & 0xFFFFFFF];
     const s_model_skinning_matrix *skinning_matrix;
     long matrix_count;
-    if ((mesh->vertex_type) == 2)
+    if ((mesh->vertex_type) == _vertex_type_skinned)
         skinning_matrix = render_objects_skinning_region_matrices(data, region_index, &matrix_count);
     else
         skinning_matrix = render_objects_skinning_rigid_matrix(data, region_index);
@@ -1285,8 +1287,8 @@ extern "C" void player_view_queue_patchy_fog(c_player_view *view)
         render_objects_fog_point_from_line3d(&camera->position, &camera->forward, distance, &point);
         scale_vector3d(&camera->forward, -1.0f, &plane.normal);
         plane.distance = point.x * plane.normal.i + (point.y * plane.normal.j + point.z * plane.normal.k);
-        if (sort_layer == 0)
-            sort_layer = 2;
+        if (sort_layer == _transparent_sort_layer_invalid)
+            sort_layer = _transparent_sort_layer_normal;
         c_transparency_renderer::add_element(&point, &plane, 0.0f, (e_transparent_sort_layer)sort_layer,
             c_player_view::get_patchy_fog_callback(), view, 0, distance);
     }
@@ -1379,11 +1381,11 @@ extern "C" void render_objects_render_transparent_pass(c_player_view *view)
     c_transparency_renderer::add_element(&entry->transform.position, 0, 0.0f, _transparent_sort_layer_normal,
         rasterizer_implicit_object_render_callback, entry, -1, 0.0f);
   }
-  effects_render_pass(view->user_index, 1);
+  effects_render_pass(view->user_index, _effect_pass_transparent);
   render_player_view_sort_transparents();
   c_transparency_renderer::render(true);
   g_active_camo_resolve_pending = false;
-  bool using_albedo_sampler = c_rasterizer::surface_valid((c_rasterizer::e_surface)17);
+  bool using_albedo_sampler = c_rasterizer::surface_valid(c_rasterizer::_surface_albedo);
   g_using_albedo_sampler = using_albedo_sampler;
   int sampler_value = (using_albedo_sampler == 0);
   D3DDevice_SetPixelShaderConstantB(g_rasterizer_device, 0, &sampler_value, 1);
@@ -1423,7 +1425,7 @@ void c_object_renderer::render_active_camo_object_context(const void *user_data,
     {
         const bool saved_hdr_alpha_blend = c_rasterizer::g_HDR_alpha_blend;
         c_rasterizer::g_HDR_alpha_blend = false;
-        c_rasterizer::resolve_surface((c_rasterizer::e_surface)13, 0, &g_active_camo_resolve_bounds, g_active_camo_resolve_bounds.x0,
+        c_rasterizer::resolve_surface(c_rasterizer::_surface_accum_LDR, 0, &g_active_camo_resolve_bounds, g_active_camo_resolve_bounds.x0,
             g_active_camo_resolve_bounds.y0);
         c_rasterizer::g_HDR_alpha_blend = saved_hdr_alpha_blend;
         g_active_camo_resolve_pending = false;
@@ -1431,7 +1433,7 @@ void c_object_renderer::render_active_camo_object_context(const void *user_data,
     s_render_object_globals *globals = g_render_object_globals;
     const s_object_render_context *object_context = &globals->object_render_contexts[context_index];
     g_rasterizer_device->SetPixelShaderConstantF(233, (const float *)&g_active_camo_texture_bounds, 1);
-    lighting_interface_setup_object_lighting_for_entry_point(object_context->lighting, 0, 5);
+    lighting_interface_setup_object_lighting_for_entry_point(object_context->lighting, 0, _entry_point_static_lighting_sh);
     D3DDevice_SetRenderState_ColorWriteEnable(g_rasterizer_device, 15);
     D3DDevice_SetRenderState_ColorWriteEnable1(g_rasterizer_device, 15);
     if (active_camo_value < 255)
@@ -1448,10 +1450,10 @@ void c_object_renderer::render_active_camo_object_context(const void *user_data,
     constants.z = g_screenspace_scale_y;
     constants.w = 0.0f;
     g_rasterizer_device->SetPixelShaderConstantF(232, (const float *)&constants, 1);
-    if (g_rasterizer_alpha_blend_mode != 3)
+    if (g_rasterizer_alpha_blend_mode != c_rasterizer::_alpha_blend_alpha_blend)
     {
         D3DDevice *device = g_rasterizer_device;
-        g_rasterizer_alpha_blend_mode = 3;
+        g_rasterizer_alpha_blend_mode = c_rasterizer::_alpha_blend_alpha_blend;
         D3DDevice_SetRenderState_AlphaBlendEnable(device, 1);
         D3DDevice_SetRenderState_BlendOp(device, 0);
         D3DDevice_SetRenderState_SrcBlend(device, 6);
@@ -1509,7 +1511,7 @@ void c_object_renderer::submit_object_attachments(long user_index, long object_i
     {
         object_attachment_definition *attachment = &((object_attachment_definition *)definition->attachments.address)[attachment_index];
         object_attachment *datum_attachment = &datum_attachments[attachment_index];
-        if (datum_attachment->attachment_type != -1 && datum_attachment->attachment_type == 3)
+        if (datum_attachment->attachment_type != -1 && datum_attachment->attachment_type == _object_attachment_type_render_simple)
         {
             bool first_person = render_object_is_first_person(user_index, object_index);
             float intensity = 1.0f;
@@ -1517,7 +1519,7 @@ void c_object_renderer::submit_object_attachments(long user_index, long object_i
             long marker_count = 0;
             if (!first_person)
             {
-                if (attachment->marker_name == 0 || attachment->marker_name == 489)
+                if (attachment->marker_name == _string_id_empty_string || attachment->marker_name == _string_id_global__root)
                 {
                     marker_count = 1;
                     memcpy(&markers[0].matrix, object_get_node_matrix(object_index, 0), sizeof(real_matrix4x3));
@@ -1611,7 +1613,7 @@ void c_object_renderer::submit_object_mesh_parts_for_active_camo(s_object_render
                                                 [part->transparent_sorting_index].position;
                                     add_transparent_mesh_part(
                                         (const s_render_geometry *)render_geometry, (const s_mesh *)mesh, (const s_part *)part,
-                                        mesh_slot, object_info->skinning_memory_designator, render_context, mesh_part, &position, false, 3,
+                                        mesh_slot, object_info->skinning_memory_designator, render_context, mesh_part, &position, false, _transparent_sort_layer_post,
                                         render_shield_impact_mesh_part);
                                     g_render_object_globals->context_mesh_parts[mesh_part].shield_impact_parameters = (const s_shield_impact_parameters *)lighting;
                                 }
@@ -1636,7 +1638,7 @@ static __forceinline bool render_objects_submit_part_is_valid(
     const s_part *part,
     const geometry_material *materials)
 {
-    return part->type != 5 && part->render_method_index != -1 &&
+    return part->type != _geometry_part_type_lightmap_only && part->render_method_index != -1 &&
         materials[part->render_method_index].render_method.index != -1;
 }
 
@@ -1700,7 +1702,7 @@ void c_object_renderer::submit_object_mesh_parts(s_object_render_context *render
                                 if (submit_for_shield_impact) {
                                     add_transparent_mesh_part(
                                         (const s_render_geometry *)render_geometry, (const s_mesh *)mesh, (const s_part *)part,
-                                        mesh_slot, object_info->skinning_memory_designator, render_context, context_part, &position, false, 3,
+                                        mesh_slot, object_info->skinning_memory_designator, render_context, context_part, &position, false, _transparent_sort_layer_post,
                                         render_shield_impact_mesh_part);
                                     g_render_object_globals->context_mesh_parts[context_part].shield_impact_parameters = (const s_shield_impact_parameters *)lighting;
                                 }
@@ -1972,22 +1974,22 @@ void c_object_renderer::render_shield_impact_mesh_part(const void *user_data, lo
         render_method_submit_set_texture(0, shield->m_shield_impact_noise_texture1.index, 0);
         c_rasterizer::set_sampler_address_mode(
             0, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
-        if (g_rasterizer_sampler_filter_modes[0] != 2)
+        if (g_rasterizer_sampler_filter_modes[0] != c_rasterizer::_sampler_filter_bilinear)
         {
-            g_rasterizer_sampler_filter_modes[0] = 2;
-            rasterizer_device_set_sampler_filter_modes(g_rasterizer_device, 0, 2, 2);
+            g_rasterizer_sampler_filter_modes[0] = c_rasterizer::_sampler_filter_bilinear;
+            rasterizer_device_set_sampler_filter_modes(g_rasterizer_device, 0, c_rasterizer::_sampler_filter_bilinear, c_rasterizer::_sampler_filter_bilinear);
         }
         render_method_submit_set_texture(1, shield->m_shield_impact_noise_texture2.index, 0);
         c_rasterizer::set_sampler_address_mode(
             1, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
-        if (g_rasterizer_sampler_filter_modes[1] != 2)
+        if (g_rasterizer_sampler_filter_modes[1] != c_rasterizer::_sampler_filter_bilinear)
         {
-            g_rasterizer_sampler_filter_modes[1] = 2;
-            rasterizer_device_set_sampler_filter_modes(g_rasterizer_device, 1, 2, 2);
+            g_rasterizer_sampler_filter_modes[1] = c_rasterizer::_sampler_filter_bilinear;
+            rasterizer_device_set_sampler_filter_modes(g_rasterizer_device, 1, c_rasterizer::_sampler_filter_bilinear, c_rasterizer::_sampler_filter_bilinear);
         }
-        if (g_rasterizer_alpha_blend_mode != 1)
+        if (g_rasterizer_alpha_blend_mode != c_rasterizer::_alpha_blend_additive)
         {
-            g_rasterizer_alpha_blend_mode = 1;
+            g_rasterizer_alpha_blend_mode = c_rasterizer::_alpha_blend_additive;
             D3DDevice *device = g_rasterizer_device;
             D3DDevice_SetRenderState_AlphaBlendEnable(device, 1);
             D3DDevice_SetRenderState_BlendOp(device, 0);
@@ -2054,7 +2056,7 @@ static __forceinline void render_objects_instance_skinning_matrix(
 
 static __forceinline bool render_objects_instance_part_valid(const s_part *part, const geometry_material *materials)
 {
-    return part->type != 5 && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1;
+    return part->type != _geometry_part_type_lightmap_only && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1;
 }
 
 // @address 0x184248
@@ -2166,7 +2168,7 @@ static __forceinline void render_objects_build_lighting(
 static __forceinline D3DSurface *render_objects_get_hdr_surface()
 {
     c_rasterizer::g_HDR_alpha_blend = true;
-    return g_rasterizer_surface_groups[13].get_specialized_surface((c_rasterizer::e_surface)13)->surface;
+    return g_rasterizer_surface_groups[c_rasterizer::_surface_accum_LDR].get_specialized_surface(c_rasterizer::_surface_accum_LDR)->surface;
 }
 static __forceinline void render_objects_set_hdr_alpha_blend(bool enabled)
 {
@@ -2209,7 +2211,7 @@ static __forceinline void render_objects_clear_draw_counts()
 }
 static __forceinline const c_game_engine *get_active_game_engine()
 {
-    if (game_engine_globals->game_engine_index >= 1 && game_engine_globals->game_engine_index <= 10)
+    if (game_engine_globals->game_engine_index >= _game_engine_type_ctf && game_engine_globals->game_engine_index <= _game_engine_type_infection)
         return game_engines[game_engine_globals->game_engine_index];
     return 0;
 }
@@ -2297,7 +2299,7 @@ static void render_objects_apply_ambient_occlusion(c_player_view *view)
     rasterizer_setup_targets_static_lighting_alpha_blend(true, true);
     c_rasterizer::set_viewport(*vp, 0.0f, 1.0f);
     c_rasterizer::set_scissor_rect(vp);
-    c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)3);
+    c_rasterizer::set_aliased_surface_as_texture(0, c_rasterizer::_surface_depth_stencil);
 
     float params[32];
     memset(params, 0, sizeof(params));
@@ -2400,7 +2402,7 @@ void c_player_view::render()
 #endif
         D3DSurface *surface0 = render_objects_get_hdr_surface();
         D3DSurface *surface1 = render_objects_get_hdr_surface();
-        D3DSurface *surface2 = g_rasterizer_surface_groups[3].get_specialized_surface((c_rasterizer::e_surface)3)->surface;
+        D3DSurface *surface2 = g_rasterizer_surface_groups[c_rasterizer::_surface_depth_stencil].get_specialized_surface(c_rasterizer::_surface_depth_stencil)->surface;
         render_objects_build_lighting(&m_lights_view,
             user_index, player_window_index, surface0, surface1, surface2);
     }
@@ -2429,7 +2431,7 @@ void c_player_view::render()
         if (water || g_is_underwater != 0)
         {
             render_objects_set_hdr_alpha_blend(false);
-            c_rasterizer::resolve_surface((c_rasterizer::e_surface)13, 0, 0, 0, 0);
+            c_rasterizer::resolve_surface(c_rasterizer::_surface_accum_LDR, 0, 0, 0, 0);
             render_method_submit_single_extern(45);
             render_method_submit_single_extern(3);
             water_renderer_render_underwater_fog();
@@ -2455,7 +2457,7 @@ void c_player_view::render()
         {
             rasterizer_setup_targets_static_lighting_alpha_blend(false, true);
             rasterizer_setup_render_target_globals_with_exposure(1.0f, 1.0f, 1.0f, true);
-            c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
+            c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
             render_objects_render_hud_damage(hud_user_index);
         }
         render_setup_window(get_rasterizer_camera(), get_rasterizer_projection());
@@ -2491,7 +2493,7 @@ void c_player_view::render()
     const long debug_user_index = user_index;
     render_objects_render_game_engine_debug(debug_user_index);
     c_rasterizer::set_viewport(g_rasterizer_last_rectangles.viewport, 0.0f, 1.0f);
-    c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)7);
+    c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_depth_stencil_post);
     if (player_window_count > 1)
     {
         rectangle2d bounds = get_rasterizer_camera()->window_pixel_bounds;

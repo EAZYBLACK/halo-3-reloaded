@@ -69,8 +69,8 @@ bool game_conditions_allow_achievement(long game_options_absolute_player_index, 
     if (!game_is_playback()) {
         const game_options *options = &tls_game_globals()->options;
         if (game_options_absolute_player_index >= 0 && (unsigned long)game_options_absolute_player_index < 16) {
-            bool campaign = options->game_mode == 1;
-            bool multiplayer = options->game_mode == 2;
+            bool campaign = options->game_mode == _game_mode_campaign;
+            bool multiplayer = options->game_mode == _game_mode_multiplayer;
             s_hopper_information hopper = {};
             bool matchmaking = multiplayer && options->matchmade_game;
             unsigned short hopper_identifier;

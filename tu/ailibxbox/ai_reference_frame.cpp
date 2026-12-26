@@ -38,13 +38,13 @@ extern "C" bool object_is_mobile(long object_index)
     bool result = false;
     s_object_header *header = object_header_get(object_index);
     int object_type = header->object_type;
-    if (object_type != 7) {
-        if (object_type == 10 || object_type == 12)
+    if (object_type != _object_type_machine) {
+        if (object_type == _object_type_crate || object_type == _object_type_giant)
             result = true;
     } else {
         const machine_definition *machine_tag = TAG_GET('mach', const machine_definition, header->datum->definition_index);
         if ((machine_tag->flags & FLAG(_machine_is_pathfinding_stationary_bit)) == 0)
-            result = machine_tag->type != 0;
+            result = machine_tag->type != _machine_door;
     }
     return result;
 }
@@ -55,7 +55,7 @@ bool object_refresh_reference_frames(long runtime_object_index)
     if (object_is_mobile(runtime_object_index)) {
         scenario *globals = global_scenario;
         object_datum *object = object_get(runtime_object_index);
-        bool set_flag = object->identifier.m_type == 12;
+        bool set_flag = object->identifier.m_type == _object_type_giant;
         for (short index = 0; index < globals->ai_reference_frames.count; index++) {
             s_ai_reference_frame_definition *attachment = &((s_ai_reference_frame_definition *)globals->ai_reference_frames.address)[index];
             if (attachment->object_identifier.is_equal(&object->identifier)) {

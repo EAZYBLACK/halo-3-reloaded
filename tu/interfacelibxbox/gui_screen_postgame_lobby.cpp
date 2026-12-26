@@ -165,7 +165,7 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
   s_life_cycle_matchmaking_progress progress;
   network_life_cycle_get_matchmaking_progress(&progress);
   g_user_interface_matchmaking_progress = progress;
-  if (progress.type == 5)
+  if (progress.type == _life_cycle_matchmaking_progress_post_match)
    m_current_progress = progress;
 
   update_status(hopper_identifier, &hopper_information, &m_current_progress);
@@ -358,7 +358,7 @@ void c_gui_screen_postgame_lobby::update_timer(unsigned long current_millisecond
     s_hopper_information *hopper_information, s_life_cycle_matchmaking_progress *progress)
 {
  c_gui_widget *timer = this->get_child_widget(_gui_group, _string_id_gui__progress);
- bool timer_active = m_current_progress.type == 5 && progress->countdown_started && !m_current_progress.rematch_requested;
+ bool timer_active = m_current_progress.type == _life_cycle_matchmaking_progress_post_match && progress->countdown_started && !m_current_progress.rematch_requested;
  long seconds = timer_active ? progress->countdown_timer : 0;
  c_static_wchar_string<1024> text;
  text.print(L"%d", (seconds - 1) > 0 ? (seconds - 1) : 0);
@@ -375,13 +375,13 @@ void c_gui_screen_postgame_lobby::update_timer(unsigned long current_millisecond
   widget->set_visible(timer_active);
  if (timer_active && seconds != m_last_countdown_value)
  {
-  long sound_threshold = get_constants_datasource_integer(60);
+  long sound_threshold = get_constants_datasource_integer(_string_id_global__warn);
   if (seconds <= sound_threshold && seconds > 0)
    ::user_interface_play_sound((e_user_interface_sound_effect)(seconds == 1 ? _ui_global_sound_effect_alternate_countdown_timer_zero : _ui_global_sound_effect_alternate_countdown_timer), m_definition.sound_override_reference_index);
  }
  if (timer)
  {
-  if (m_current_progress.type == 5 && timer_active)
+  if (m_current_progress.type == _life_cycle_matchmaking_progress_post_match && timer_active)
   {
    long maximum = m_current_progress.countdown_timer;
    long old_maximum = m_maximum_seen_countdown_timer;

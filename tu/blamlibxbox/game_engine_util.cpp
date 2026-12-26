@@ -43,6 +43,7 @@
 #include "game/game_results_statistic_globals.h"
 #include "game/game_results_storage_types.h"
 #include "game/game_engine_display.h"
+#include "game/game_simulation_types.h"
 // @address 0x9a410 wcslen
 
 // @address 0xb07f0 ?current_game_engine@@YAPBVc_game_engine@@XZ
@@ -83,8 +84,8 @@ static __forceinline s_multiplayer_globals_definition *scenario_definition_get(v
 
 const c_game_engine *current_game_engine(void)
 {
-  if (((s_game_engine_globals *)tls_game_engine_globals())->game_engine_index >= 1 &&
-      ((s_game_engine_globals *)tls_game_engine_globals())->game_engine_index <= 10) {
+  if (((s_game_engine_globals *)tls_game_engine_globals())->game_engine_index >= _game_engine_type_ctf &&
+      ((s_game_engine_globals *)tls_game_engine_globals())->game_engine_index <= _game_engine_type_infection) {
     return game_engines[((s_game_engine_globals *)tls_game_engine_globals())->game_engine_index];
   }
   return 0;
@@ -205,7 +206,7 @@ static __forceinline bool game_engine_util_simulation_is_predicted(char simulati
 {
   bool result = false;
   switch (simulation) {
-  case 4:
+  case _game_simulation_distributed_client:
     result = true;
     break;
   }
@@ -329,7 +330,7 @@ long game_engine_get_game_object_definition_index(long game_object_index)
 extern "C" c_game_variant *game_engine_get_current_variant(void)
 {
   game_options *options = &tls_game_globals()->options;
-  return options->game_mode == 2 ? &options->multiplayer_variant : 0;
+  return options->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
 }
 
 // The first weapon the player's unit carries whose definition has this type.
@@ -354,7 +355,7 @@ long game_engine_get_carried_multiplayer_weapon_index(long player_index, long mu
 static __forceinline c_game_engine *game_engine_util_running_engine(void)
 {
   s_game_engine_globals *globals = (s_game_engine_globals *)tls_game_engine_globals();
-  if (globals->game_engine_index >= 1 && globals->game_engine_index <= 10)
+  if (globals->game_engine_index >= _game_engine_type_ctf && globals->game_engine_index <= _game_engine_type_infection)
     return game_engines[globals->game_engine_index];
   return 0;
 }
@@ -469,10 +470,10 @@ void game_engine_award_medal(
     if (!game_engine_util_bit_out_of_range(bit)) *kill_flags |= 1 << bit;
     if (word == -1) return;
     bool mode4 = false;
-    if ((unsigned char)tls_game_globals()->options.game_simulation == 4) mode4 = true;
+    if ((unsigned char)tls_game_globals()->options.game_simulation == _game_simulation_distributed_client) mode4 = true;
     if (mode4) return;
     s_game_engine_event_data d;
-    d.event_type = 1;
+    d.event_type = _game_engine_event_type_flavor;
     d.event = word;
     d.event_identifier = -1;
     d.audience_player_index = -1;
@@ -496,7 +497,7 @@ void game_engine_award_medal(
 static __forceinline c_game_variant *game_engine_util_current_session(void)
 {
   game_options *options = &tls_game_globals()->options;
-  return options->game_mode == 2 ? &options->multiplayer_variant : 0;
+  return options->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
 }
 
 #define GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, value, value_length) \
@@ -518,13 +519,13 @@ long parse_multiplayer_string_token(long player_index, const wchar_t *token, lon
     game_engine_get_player_name(event_data->effect_player_index, &name);
     GAME_ENGINE_UTIL_COPY_VALUE(result, destination, available_characters_to_write, name.get_string(), wcslen(name.get_string()));
   } else if (!ustrnfullcmp(L"#cause_team", token, token_length) && event_data) {
-    if ((event_data->event_type == 0 && (event_data->event == 46 || event_data->event == 24)) || event_data->cause_team_index != -1) {
+    if ((event_data->event_type == _game_engine_event_type_general && (event_data->event == _game_engine_general_event_game_start_team_notification || event_data->event == _game_engine_general_event_player_switched_team)) || event_data->cause_team_index != -1) {
       c_static_wchar_string<256> name;
       game_engine_get_team_name(event_data->cause_team_index, &name);
       GAME_ENGINE_UTIL_COPY_VALUE(result, destination, available_characters_to_write, name.get_string(), wcslen(name.get_string()));
     }
   } else if (!ustrnfullcmp(L"#effect_team", token, token_length) && event_data) {
-    if ((event_data->event_type == 0 && (event_data->event == 46 || event_data->event == 24)) || event_data->effect_team_index != -1) {
+    if ((event_data->event_type == _game_engine_event_type_general && (event_data->event == _game_engine_general_event_game_start_team_notification || event_data->event == _game_engine_general_event_player_switched_team)) || event_data->effect_team_index != -1) {
       c_static_wchar_string<256> name;
       game_engine_get_team_name(event_data->effect_team_index, &name);
       GAME_ENGINE_UTIL_COPY_VALUE(result, destination, available_characters_to_write, name.get_string(), wcslen(name.get_string()));

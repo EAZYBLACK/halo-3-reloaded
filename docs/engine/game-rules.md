@@ -14,18 +14,18 @@ A **game type** is the complete set of rules of a match. A **mode** is one of th
 
 ## One step of the rules
 
-[`game_engine_update`](../../tu/blamlibxbox/game_engine.cpp#L3839) runs once per game step, in this order:
+[`game_engine_update`](../../tu/blamlibxbox/game_engine.cpp#L3840) runs once per game step, in this order:
 
 | Order | Step | Start at |
 | --- | --- | --- |
-| 1 | The round clock and its announcements | [`game_engine_update_time`](../../tu/blamlibxbox/game_engine.cpp#L2631) |
+| 1 | The round clock and its announcements | [`game_engine_update_time`](../../tu/blamlibxbox/game_engine.cpp#L2632) |
 | 2 | The announcer's queue | [`game_engine_update_multiplayer_sound`](../../tu/blamlibxbox/game_engine_multiplayer_sounds.cpp#L184) |
 | 3 | Clean up dropped weapons, and bring back weapons and vehicles | [`c_candy_spawner::update`](../../tu/blamlibxbox/game_engine_candy_monitor.cpp#L258) |
-| 4 | Teleporters | [`teleporter_area_update_players`](../../tu/blamlibxbox/game_engine_teleporters.cpp#L400) |
-| 5 | Each player: the traits that apply now, time alive, and leaving a vehicle they may not use | [`game_engine_update_player`](../../tu/blamlibxbox/game_engine.cpp#L2559) |
+| 4 | Teleporters | [`teleporter_area_update_players`](../../tu/blamlibxbox/game_engine_teleporters.cpp#L401) |
+| 5 | Each player: the traits that apply now, time alive, and leaving a vehicle they may not use | [`game_engine_update_player`](../../tu/blamlibxbox/game_engine.cpp#L2560) |
 | 6 | The mode's own rules | The `update` of the mode's file |
-| 7 | Is there a winner? | [`game_engine_check_for_round_winner`](../../tu/blamlibxbox/game_engine.cpp#L2363) |
-| 8 | Turn events into words, sounds and medals | [`game_engine_events_update`](../../tu/blamlibxbox/game_engine_simulation.cpp#L357) |
+| 7 | Is there a winner? | [`game_engine_check_for_round_winner`](../../tu/blamlibxbox/game_engine.cpp#L2364) |
+| 8 | Turn events into words, sounds and medals | [`game_engine_events_update`](../../tu/blamlibxbox/game_engine_simulation.cpp#L344) |
 
 ## A round
 
@@ -37,7 +37,7 @@ A **game type** is the complete set of rules of a match. A **mode** is one of th
 
 A round ends for one of four reasons, tested in this order: time ran out, fewer than two sides have anyone alive or still able to come back, the mode itself says so, or somebody has the points. A machine that only [predicts](network.md#two-ways-to-share-a-game) never decides this. The clock itself asks the mode how much time is left, which is how "one more flag carry" can hold back the end.
 
-The match ends when the set number of rounds is played, when a side has won enough of them, when only one side is left because the others have gone, or after 32 rounds. All of that is in [`game_engine_end_round_with_winner`](../../tu/blamlibxbox/game_engine.cpp#L1081).
+The match ends when the set number of rounds is played, when a side has won enough of them, when only one side is left because the others have gone, or after 32 rounds. All of that is in [`game_engine_end_round_with_winner`](../../tu/blamlibxbox/game_engine.cpp#L1082).
 
 Time calls come at 30, 15, 5 and 1 minutes and at 30 and 10 seconds.
 
@@ -76,7 +76,7 @@ If somebody appears at an odd place, the question is therefore either "which poi
 
 ## From an event to a medal
 
-A mode only says "flag taken by this player". [`game_engine_events_update`](../../tu/blamlibxbox/game_engine_simulation.cpp#L357) waits 0.15 seconds, or two seconds for two kinds of event, so that several can be put in order. Then it looks up a response for each player: the one who did it, the one it happened to, their teams, or anyone. The response holds the text, the announcer line, the sound and the medal. Announcer lines wait in a queue of five, and a line that is five seconds late is dropped.
+A mode only says "flag taken by this player". [`game_engine_events_update`](../../tu/blamlibxbox/game_engine_simulation.cpp#L344) waits 0.15 seconds, or two seconds for two kinds of event, so that several can be put in order. Then it looks up a response for each player: the one who did it, the one it happened to, their teams, or anyone. The response holds the text, the announcer line, the sound and the medal. Announcer lines wait in a queue of five, and a line that is five seconds late is dropped.
 
 ## Weapons and vehicles that return
 
@@ -93,7 +93,7 @@ A Forge map is a list with room for 640 objects: those of the original map, chan
 | Holds | A copy of the game's memory, just under 8 MB | The state at the start, then every input |
 | Going back | Copy it back | Load the nearest copy before that moment and run forward from there |
 | Can fail when | The checksum is wrong | The version of the game computes something else |
-| Start at | [`game_state_save`](../../tu/blamlibxbox/game_state.cpp#L462) | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2235) |
+| Start at | [`game_state_save`](../../tu/blamlibxbox/game_state.cpp#L464) | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2239) |
 
 Two checkpoints are kept. After five deaths within eight seconds of one, the older is used. Because a film is played by running the game again, a film is also a test: if a change to the rules makes an old film end differently, the change was not harmless.
 
@@ -101,16 +101,16 @@ Two checkpoints are kept. After five deaths within eight seconds of one, the old
 
 | Question | Start at |
 | --- | --- |
-| Why did the round end? | [`game_engine_should_end_round`](../../tu/blamlibxbox/game_engine.cpp#L753) |
-| Why does the clock stand still? | [`c_ctf_engine::get_time_left_in_ticks`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1653) and the same function in the other modes |
+| Why did the round end? | [`game_engine_should_end_round`](../../tu/blamlibxbox/game_engine.cpp#L754) |
+| Why does the clock stand still? | [`c_ctf_engine::get_time_left_in_ticks`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1655) and the same function in the other modes |
 | Why was this rule not accepted? | [`c_game_variant::copy_from_and_validate`](../../tu/blamlibxbox/game_options.cpp#L9862), then [`c_game_engine_base_variant::validate`](../../tu/blamlibxbox/game_engine_traits.cpp#L392) |
 | Why did I spawn here? | [`game_engine_find_best_player_respawn_object_index`](../../tu/blamlibxbox/game_engine_spawning.cpp#L166) |
 | Why did this weapon not come back? | [`c_candy_spawner::update`](../../tu/blamlibxbox/game_engine_candy_monitor.cpp#L258) |
-| Why was there no medal or announcer? | [`find_event_response`](../../tu/blamlibxbox/game_engine_simulation.cpp#L450), then [`game_engine_update_multiplayer_sound`](../../tu/blamlibxbox/game_engine_multiplayer_sounds.cpp#L184) |
+| Why was there no medal or announcer? | [`find_event_response`](../../tu/blamlibxbox/game_engine_simulation.cpp#L437), then [`game_engine_update_multiplayer_sound`](../../tu/blamlibxbox/game_engine_multiplayer_sounds.cpp#L184) |
 | Why was there no achievement? | [`game_conditions_allow_achievement`](../../tu/blamlibxbox/game_achievements.cpp#L54) |
 | Why can this player not be thrown out? | [`game_grief_can_eject`](../../tu/blamlibxbox/game_grief.cpp#L82) |
-| Why this map in this playlist? | [`multiplayer_game_hoppers_pick_one_entry`](../../tu/blamlibxbox/multiplayer_game_hopper.cpp#L273) |
-| Why will this film not play? | [`saved_film_determinism_version_compatible`](../../tu/blamlibxbox/saved_film.cpp#L1481) |
+| Why this map in this playlist? | [`multiplayer_game_hoppers_pick_one_entry`](../../tu/blamlibxbox/multiplayer_game_hopper.cpp#L274) |
+| Why will this film not play? | [`saved_film_determinism_version_compatible`](../../tu/blamlibxbox/saved_film.cpp#L1485) |
 
 ## Names that mislead
 
@@ -127,8 +127,8 @@ Two checkpoints are kept. After five deaths within eight seconds of one, the old
 
 These look like mistakes, but the console game does exactly the same, so they belong to Halo 3 and not to this port. They were compared by reading the code, not in play.
 
-- In King of the Hill, a kill from inside the hill adds one to the same statistic twice ([`c_king_engine::player_killed_player`](../../tu/blamlibxbox/game_engine_king.cpp#L727)).
-- [`c_ctf_engine::validate_team_designator_for_new_map`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1024) fills in goals and flag stands with the two kinds the other way round from [`c_ctf_engine::initialize_for_new_round`](../../tu/blamlibxbox/game_engine_ctf.cpp#L271).
+- In King of the Hill, a kill from inside the hill adds one to the same statistic twice ([`c_king_engine::player_killed_player`](../../tu/blamlibxbox/game_engine_king.cpp#L728)).
+- [`c_ctf_engine::validate_team_designator_for_new_map`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1026) fills in goals and flag stands with the two kinds the other way round from [`c_ctf_engine::initialize_for_new_round`](../../tu/blamlibxbox/game_engine_ctf.cpp#L273).
 - [`game_engine_player_is_nearby`](../../tu/blamlibxbox/game_engine_candy_monitor.cpp#L933) takes a distance but always uses 3 units. Its only caller also asks for 3.
 - [`game_grief_can_eject`](../../tu/blamlibxbox/game_grief.cpp#L82) is told which player it is about but does not use it.
 

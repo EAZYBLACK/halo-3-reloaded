@@ -221,7 +221,7 @@ void muffins_render_opaque(long muffin_index, long entry_point)
         render_mesh_submit_compression((const s_compression_info *)model->render_geometry.compression_infos.address);
         unsigned long active_mask = g_active_structure_bsp_mask;
         render_method_submit_data(31 - _CountLeadingZeros(-active_mask & active_mask), &state->render_info);
-        if (entry_point >= 5)
+        if (entry_point >= _entry_point_static_lighting_sh)
             lighting_interface_setup_object_lighting_for_entry_point(&state->render_info.lighting, 0, entry_point);
         for (long piece_index = 0; piece_index < muffin->muffin_count; ++piece_index)
         {
@@ -262,7 +262,7 @@ void muffins_render_opaque(long muffin_index, long entry_point)
                     muffins_render_part *part = &((muffins_render_part *)mesh->parts.address)[part_index];
                     muffins_render_material *materials = (muffins_render_material *)model->materials.address;
                     bool opaque;
-                    if (part->type != 5 && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1)
+                    if (part->type != _geometry_part_type_lightmap_only && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1)
                         opaque = true;
                     else
                         opaque = false;
@@ -371,7 +371,7 @@ extern "C" void muffin_kill_muffin(s_muffin *piece, s_muffin_datum *muffin,
             }
             if (found)
             {
-                ::effect_new_attached_from_marker_name(piece_definition->death_effect.index, 0, 0, muffin->object_index,
+                ::effect_new_attached_from_marker_name(piece_definition->death_effect.index, 0, _string_id_empty_string, muffin->object_index,
                     (unsigned short)piece->attached_node_index, piece->marker_name, 1.0f, 1.0f, 0,
                     0, 0, _effect_not_deterministic);
                 return;

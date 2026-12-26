@@ -123,6 +123,7 @@
 #include "networking/logic/network_leaderboard_globals_types.h"
 #include "networking/messages/network_messages_session_parameters.h"
 #include "networking/messages/network_messages_synchronous_results.h"
+#include "networking/session/session_game_start_error_types.h"
 // @split_bss
 // @shared_bss 0x828274e0..0x8282be60
 // @shared_bss 0x828e64a4..0x828e64c8
@@ -264,12 +265,12 @@ void network_receive(void)
 
 static __forceinline bool network_send_mode_is_custom(long mode)
 {
-    return mode == 7 || mode == 8;
+    return mode == _simulation_world_type_distributed_authority || mode == _simulation_world_type_distributed_client;
 }
 
 static __forceinline bool network_send_mode_allows_object(long mode)
 {
-    return mode != 4 && mode != 6 && mode != 8;
+    return mode != _simulation_world_type_synchronous_game_client && mode != _simulation_world_type_synchronous_playback_client && mode != _simulation_world_type_distributed_client;
 }
 
 void network_send(void)
@@ -291,7 +292,7 @@ void network_send(void)
         if (!simulation_globals_get()->simulation_aborted) {
             c_simulation_world *session = simulation_globals_get()->world;
             long mode = session->m_world_type;
-            if (mode != 0 && game_in_progress() && network_send_mode_is_custom(mode) && network_send_mode_allows_object(mode))
+            if (mode != _simulation_world_type_none && game_in_progress() && network_send_mode_is_custom(mode) && network_send_mode_allows_object(mode))
                 session->m_distributed_world->m_entity_database.process_pending_updates();
         }
 #if defined(_XBOX) && !defined(__clang__)
@@ -482,7 +483,7 @@ void network_update_online_users(void)
                     if (!entry->is_online_enabled) {
                         bool valid_slot = false;
                         if (controller_globals().controller[user_index].m_user_index >= 0 && controller_globals().controller[user_index].m_user_index < 4)
-                            valid_slot = g_network_session_interface_local_users[controller_globals().controller[user_index].m_user_index].state == 2;
+                            valid_slot = g_network_session_interface_local_users[controller_globals().controller[user_index].m_user_index].state == _network_session_interface_user_state_zombie;
                         if (valid_slot)
                             attention = true;
                     }
@@ -772,7 +773,7 @@ static __forceinline bool network_globals_initialize_interface(c_network_session
     storage->peer.initialized = true;
     storage->peer.map_hopper_identifier = 0xffff;
     storage->peer.hopper_identifier = 0xffff;
-    storage->peer.hopper_error = 0;
+    storage->peer.hopper_error = _session_game_start_error_none;
     storage->film_reset_time = -1;
     for (unsigned long index = 0; index < 4; ++index)
         storage->users[index].desired_team_index = -1;
@@ -1033,8 +1034,8 @@ void network_dispose()
         network_storage_queue_clear();
         overlapped_task_block_until_finished(&g_online_guide_globals.compose);
         overlapped_task_block_until_finished(&g_online_guide_globals.find_friend);
-        g_online_lsp_globals.desired_state = 0;
-        if (g_online_lsp_globals.current_state == 2 || g_online_lsp_globals.current_state == 3)
+        g_online_lsp_globals.desired_state = _online_lsp_state_none;
+        if (g_online_lsp_globals.current_state == _online_lsp_state_search_succeeded || g_online_lsp_globals.current_state == _online_lsp_state_search_failed)
             reset_immediate();
         overlapped_task_block_until_finished(g_online_lsp_globals.search_task);
         reset_immediate();

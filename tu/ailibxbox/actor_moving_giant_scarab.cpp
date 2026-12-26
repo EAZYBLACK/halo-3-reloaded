@@ -30,6 +30,7 @@
 #include "units/unit_types.h"
 
 #include "ai/character_scarab_properties.h"
+#include "units/bipeds.h"
 
 static __forceinline float scarab_cosine(float angle)
 {
@@ -91,7 +92,7 @@ void stationary_steering_control(long actor_index, long unit_index, real_vector2
         if (normalize3d(&direction) == 0.0f)
             direction = actor->facing_vector;
     }
-    else if (!(actor->aim_type >= 3 && actor->aim_direction.get(actor_index, _ai_direction_mode_alignment, NULL, &direction, NULL, NULL)))
+    else if (!(actor->aim_type >= _aim_type_facing && actor->aim_direction.get(actor_index, _ai_direction_mode_alignment, NULL, &direction, NULL, NULL)))
     {
         direction = actor->facing_vector;
     }
@@ -224,7 +225,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                     {
                         actor_path *path = &actor->path;
                         real_point3d estimated;
-                        actor_estimate_position(actor->unit_index, 1, &path->steps[path->step_index].point.m_point, NULL, NULL, NULL, &estimated);
+                        actor_estimate_position(actor->unit_index, _unit_estimate_head_standing, &path->steps[path->step_index].point.m_point, NULL, NULL, NULL, &estimated);
                         real_vector3d direction;
                         if (actor->aim_direction.get(actor_index, _ai_direction_mode_alignment, &estimated, &direction, NULL, NULL))
                         {

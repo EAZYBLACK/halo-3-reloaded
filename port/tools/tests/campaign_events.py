@@ -3,12 +3,10 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from cache_ownership import ENGINE, definitions
+from cache_ownership import definitions
+import engine_names
 
 unit = "game_engine_simulation.cpp"
-source = (ENGINE / unit).read_text(encoding="utf-8")
-start = source.index("enum e_game_engine_event_response_category")
-categories = source[start:source.index("};", start) + 2]
 methods = definitions(unit, "game_engine_simulation_response_get game_engine_event_runtime find_event_response")
 
 fixture = r"""
@@ -60,9 +58,9 @@ int main() {
 """
 with tempfile.TemporaryDirectory() as folder:
     path = Path(folder) / "events.cpp"
-    path.write_text("\n".join([fixture, categories, *methods, checks]), encoding="utf-8")
+    path.write_text("\n".join([fixture, *methods, checks]), encoding="utf-8")
     exe = path.with_suffix(".exe")
-    subprocess.run(["clang++", "-std=c++17", "-fms-extensions", "-Wall", "-Wextra", "-Werror",
-                    path, "-o", exe], cwd=folder, check=True)
+    command = ["clang++", "-std=c++17", "-fms-extensions", "-Wall", "-Wextra", "-Werror", path]
+    subprocess.run([*command, *engine_names.arguments(command, folder), "-o", exe], cwd=folder, check=True)
     subprocess.run([exe], cwd=folder, check=True, timeout=5)
     print("Campaign and multiplayer event lookup passed.")

@@ -465,9 +465,9 @@ extern "C" bool test_object(long object_index, const s_object_header *object_hea
                     !(collision_flag_test(flags.collision_flags, _collision_test_ignore_non_camera_camera_collision_bit) && collision_flag_test(object->physics_flags, _object_physics_non_camera_collision_bit)) &&
                     !(collision_flag_test(flags.collision_flags, _collision_test_ignore_invisible_to_projectile_aiming_bit) && collision_flag_test(object->physics_flags, _object_physics_invisible_to_projectile_aiming_bit))) {
                     switch (type) {
-                    case 0: if (!(collision_flag_test(flags.collision_flags, _collision_test_ignore_dead_bipeds_bit) && collision_flag_test(object->damage_flags,
+                    case _object_type_biped: if (!(collision_flag_test(flags.collision_flags, _collision_test_ignore_dead_bipeds_bit) && collision_flag_test(object->damage_flags,
                         _object_dead_bit))) result = true; break;
-                    case 6: if (!(collision_flag_test(flags.collision_flags, _collision_test_ignore_non_collision_model_physics_bit)
+                    case _object_type_scenery: if (!(collision_flag_test(flags.collision_flags, _collision_test_ignore_non_collision_model_physics_bit)
                         && ((long)((const _scenery_datum *)object)->flags & FLAG(_scenery_non_collision_model_physics_bit)))) result = true; break;
                     case _object_type_crate:
                     if (!(collision_flag_test(flags.collision_flags, _collision_test_ignore_geometry_that_ignores_aoe_bit) && collision_flag_test(((const crate_datum *)object)->flags, _crate_does_not_block_aoe_bit)))
@@ -564,11 +564,11 @@ unsigned short collision_compute_object_cull_flags(long object_index)
     if ((unsigned char)((detail->physics_flags >> _object_physics_non_camera_collision_bit) & 1) != 0) flags |= FLAG(_object_collision_cull_non_camera_camera_collision_bit); else flags &= ~FLAG(_object_collision_cull_non_camera_camera_collision_bit);
     if ((unsigned char)((detail->physics_flags >> _object_physics_invisible_to_projectile_aiming_bit) & 1) != 0) flags |= FLAG(_object_collision_cull_not_for_projectile_aiming_bit); else flags &= ~FLAG(_object_collision_cull_not_for_projectile_aiming_bit);
     if ((unsigned char)(detail->flags >> 31) == 0) flags |= FLAG(_object_collision_cull_non_prt_bit);
-    if (kind == 0) {
+    if (kind == _object_type_biped) {
         if ((unsigned char)((detail->damage_flags >> _object_dead_bit) & 1) != 0) flags |= FLAG(_object_collision_cull_dead_bipeds_bit); else flags &= ~FLAG(_object_collision_cull_dead_bipeds_bit);
-    } else if (kind == 10) {
+    } else if (kind == _object_type_crate) {
         if ((unsigned char)((((const crate_datum *)detail)->flags >> _crate_does_not_block_aoe_bit) & 1) != 0) flags |= FLAG(_object_collision_cull_non_aoe_blocking_crates_bit); else flags &= ~FLAG(_object_collision_cull_non_aoe_blocking_crates_bit);
-    } else if (kind == 6) {
+    } else if (kind == _object_type_scenery) {
         if (((int)((const _scenery_datum *)detail)->flags & FLAG(_scenery_non_collision_model_physics_bit)) != 0) flags |= FLAG(_object_collision_cull_non_collision_model_physics_bit); else flags &= ~FLAG(_object_collision_cull_non_collision_model_physics_bit);
     }
     if (((1 << kind) & (_object_mask_mover | _object_mask_equipment | _object_mask_machine | _object_mask_crate)) != 0) return flags | 0x200;
@@ -684,7 +684,7 @@ bool collision_test_cluster(const structure_context *context, s_cluster_referenc
     s_collision_test_flags test_flags = flags;
     bool hit = false;
     // match: 0x29c388: without this identity rotation the bucket address add becomes add r29,r11,r19 instead of add r29,r19,r11
-    if (collision_flag_test(_rotl(test_flags.collision_flags, 0), 3))
+    if (collision_flag_test(_rotl(test_flags.collision_flags, 0), _collision_test_instanced_geometry_bit))
     {
         if (context->structure_bsp->import_version >= 3)
         {
@@ -1112,12 +1112,12 @@ void object_get_features_in_sphere(long object_index, s_collision_test_flags fla
             bool in_sphere = (magnitude_squared3d(&vec) <= combined_radius * combined_radius);
             if (in_sphere) {
                 switch (object->object_type) {
-                case 0:
-                case 1:
-                case 4:
-                case 6:
-                case 7:
-                case 8:
+                case _object_type_biped:
+                case _object_type_vehicle:
+                case _object_type_terminal:
+                case _object_type_scenery:
+                case _object_type_machine:
+                case _object_type_control:
                 case _object_type_crate:
                 case _object_type_giant: {
                     collision_model_instance instance;
@@ -1125,10 +1125,10 @@ void object_get_features_in_sphere(long object_index, s_collision_test_flags fla
                         collision_model_get_features_in_sphere(&instance, center, radius, height, width, features);
                     break;
                 }
-                case 2:
-                case 3:
-                case 5:
-                case 9:
+                case _object_type_weapon:
+                case _object_type_equipment:
+                case _object_type_projectile:
+                case _object_type_sound_scenery:
                 case _object_type_creature:
                 default:
                     break;
@@ -2154,7 +2154,7 @@ static bool projectile_player_contact(const s_collision_test_flags &flags, const
     if (flags.object_flags != (_collision_test_for_projectiles_flags.object_flags |
             _collision_test_objects_all_types_flags.object_flags | hit_registration::continuing_round) ||
         flags.collision_flags != _collision_test_for_projectiles_flags.collision_flags ||
-        header->object_type != 0 || object->parent_object_index != NONE ||
+        header->object_type != _object_type_biped || object->parent_object_index != NONE ||
         object->m_damage_flags.test(_object_dead_bit) ||
         ((const unit_datum *)object)->unit.player_index == NONE)
         return false;
@@ -2177,7 +2177,7 @@ static bool projectile_model_query(const s_collision_test_flags &flags, const s_
 {
     const bool recovered = projectile_player_contact(flags, header, object, instance, model_flags, point, vector, hit);
     const bool contact = recovered || collision_model_test_vector(instance, model_flags, point, vector, hit);
-    if (header->object_type == 0 && ignore_index != -1 && hit_evidence::port_hit_active(ignore_index))
+    if (header->object_type == _object_type_biped && ignore_index != -1 && hit_evidence::port_hit_active(ignore_index))
     {
         const unit_datum *unit = (const unit_datum *)object;
         const auto &p = object->relative_position;

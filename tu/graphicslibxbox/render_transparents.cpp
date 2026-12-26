@@ -36,7 +36,7 @@ extern "C" bool transparent_layer_and_z_sort_proc(unsigned short index_a, unsign
     s_transparent_types *b = &records[index_b];
     if (a->sort_layer != b->sort_layer)
         return a->sort_layer > b->sort_layer;
-    if (g_transparent_sort_mode == 2 && a->use_plane + b->use_plane == 1) {
+    if (g_transparent_sort_mode == _transparent_sort_method_point_plane_qsort && a->use_plane + b->use_plane == 1) {
         struct { real_point3d point; float pad; real_plane3d plane; } l;
         bool behind;
         bool in_front;

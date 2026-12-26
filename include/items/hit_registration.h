@@ -3,6 +3,8 @@
 
 #include "game/game_simulation_types.h"
 #include "game/player_flags.h"
+#include "game/game_types.h"
+#include "items/weapon_fire_types.h"
 
 // PC multiplayer. This is per-query state only, never a tag or a network flag.
 // Bits 1..14 of object_flags select object types. Only a marked projectile
@@ -30,8 +32,8 @@ namespace hit_registration
     {
         // weapon_update has already advanced the host's firing error on this
         // barrel. A client-originated event still needs its first increment.
-        return game_mode == 2 && simulation == _game_simulation_distributed_server && host_live_fire &&
-            prediction_type == 2 && (report == battle_rifle || report == carbine);
+        return game_mode == _game_mode_multiplayer && simulation == _game_simulation_distributed_server && host_live_fire &&
+            prediction_type == _barrel_prediction_type_instant && (report == battle_rifle || report == carbine);
     }
 
     inline bool can_check_entry(unsigned char report, float travelled, bool collided, bool player_shot,

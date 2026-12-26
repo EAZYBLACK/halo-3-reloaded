@@ -112,6 +112,9 @@
 #include "objects/object_header_access.h"
 #include "memory/data.h"
 #include "units/unit_inventory_inline.h"
+#include "game/game_simulation_types.h"
+#include "main/game_preferences_setting_types.h"
+#include "networking/session/network_session_interface_globals_types.h"
 
 struct projectile_datum;
 struct s_font_header;
@@ -303,7 +306,7 @@ static __forceinline void cinematics1_ai_globals_dialogue_enable(bool enable) { 
 static __forceinline bool cinematics1_game_is_playback()
 {
     bool result = false;
-    if (game_globals->options.game_simulation == 4) {
+    if (game_globals->options.game_simulation == _game_simulation_distributed_client) {
         result = true;
     }
     return result;
@@ -855,7 +858,7 @@ bool subtitle_should_render(void)
     int controller_slot;
     should_render = false;
     cached_language = get_current_language();
-    scenario_language = 0;
+    scenario_language = _language_english;
     if (!((global_scenario == 0))) {
         raw_scenario_language = global_game_globals->language;
         if (!cinematics_subtitle_range_0(raw_scenario_language))
@@ -870,7 +873,7 @@ bool subtitle_should_render(void)
         if (!((((unsigned char)controller_in_use) == 0))) {
             subtitle_setting = global_preferences_get_subtitle_setting(&controller_entry->m_player_profile);
             if (!(((unsigned int)subtitle_setting < 1))) {
-                if ((unsigned int)subtitle_setting == 1)
+                if ((unsigned int)subtitle_setting == _subtitle_setting_enabled)
                     should_render = true;
             } else {
                 should_render = ((scenario_language - cached_language) != 0);
@@ -921,19 +924,19 @@ static __forceinline long rasterizer_presentation_interval_to_d3d(long interval)
     long result = D3DPRESENT_INTERVAL_DEFAULT;
     switch (interval)
     {
-    case 1:
+    case _presentation_interval_one:
         result = D3DPRESENT_INTERVAL_ONE;
         break;
-    case 2:
+    case _presentation_interval_two:
         result = D3DPRESENT_INTERVAL_TWO;
         break;
-    case 3:
+    case _presentation_interval_three:
         result = D3DPRESENT_INTERVAL_THREE;
         break;
-    case 4:
+    case _presentation_interval_four:
         result = D3DPRESENT_INTERVAL_FOUR;
         break;
-    case 5:
+    case _presentation_interval_immediate:
         result = D3DPRESENT_INTERVAL_IMMEDIATE;
         break;
     default:
@@ -1315,10 +1318,10 @@ extern "C" bool cinematic_can_be_skipped(void)
             get_next_scenario_path(path, 256);
             if (path[0] != 0) {
                 long status = main_load_map_status_with_insertion_point(-1, path);
-                if (status <= 1) {
+                if (status <= _map_load_status_loading) {
                     loading = true;
                 } else {
-                    loading = status == 4;
+                    loading = status == _map_load_status_failed_to_load;
                 }
             }
             result = !loading;
@@ -1504,7 +1507,7 @@ extern "C" void cinematic_update(void)
         gain -= cinematic_get_fade_amount();
     }
     s_game_globals *game_globals = global_game_globals;
-    for (short class_index = 0; class_index < 54; ++class_index) {
+    for (short class_index = 0; class_index < NUMBER_OF_SOUND_CLASSES; ++class_index) {
         if (sound_class_is_valid(class_index)) {
             s_sound_globals_definition *options = game_globals->sound_globals.count() != 0 ? game_globals->sound_globals.begin() : 0;
             sound_classes *classes =
@@ -1668,7 +1671,7 @@ void cinematic_create_and_attach_players_weapon(long owner_object_index, long pa
         }
         if (weapons.count() == 0) {
             const object_header_datum *header = object_header_get(owner_object_index);
-            if (header->object_type == 0) {
+            if (header->object_type == _object_type_biped) {
                 const unit_definition *definition =
                     (const unit_definition *)
                         tag_get('unit', ((unit_datum *)header->datum)->object.definition_index);

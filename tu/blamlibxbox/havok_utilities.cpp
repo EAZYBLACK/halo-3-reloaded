@@ -1136,7 +1136,7 @@ extern "C" int havok_object_activation_region_calculate(long object_index, real_
 {
     long header_index = object_index & 0xffff;
     long rigid_body_size = _rigid_body_size_default;
-    int result = 3;
+    int result = _havok_group_crates;
     bool bounds_valid = false;
     bool filtered = false;
     s_object_header *header = &((s_object_header *)tls_object_header_data()->data)[header_index];
@@ -1336,18 +1336,18 @@ static __forceinline bool havok_utilities_group_test(unsigned long flags, long b
 static __forceinline int havok_utilities_rigid_group(bool large, long state)
 {
     int group;
-    if (state <= 1)
-        group = large ? 18 : 4;
-    else if (state >= 5)
-        group = large ? 17 : 5;
+    if (state <= _rigid_body_size_tiny)
+        group = large ? _havok_group_small_expensive_plant : _havok_group_small_crates;
+    else if (state >= _rigid_body_size_huge)
+        group = large ? _havok_group_expensive_plant : _havok_group_super_collidable_crates;
     else
-        group = large ? 17 : 3;
+        group = large ? _havok_group_expensive_plant : _havok_group_crates;
     return group;
 }
 // @address 0x26be98 havok_object_havok_group_estimate
 extern "C" int havok_object_havok_group_estimate(long object_index, long rigid_body_size)
 {
-    int group = 3;
+    int group = _havok_group_crates;
     s_object_header *header = (s_object_header *)&((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)];
     object_datum *object = header->datum;
     long type_mask = 1 << header->object_type;
@@ -1364,7 +1364,7 @@ extern "C" int havok_object_havok_group_estimate(long object_index, long rigid_b
         }
     } else if (type_mask & _object_mask_vehicle) {
         vehicle_definition *definition = (vehicle_definition *)tag_get('vehi', object->definition_index);
-        group = havok_utilities_group_test(definition->flags, _vehicle_in_huge_vehicle_physics_group_bit) ? 16 : 15;
+        group = havok_utilities_group_test(definition->flags, _vehicle_in_huge_vehicle_physics_group_bit) ? _havok_group_huge_vehicles : _havok_group_vehicles;
     } else if (type_mask & _object_mask_biped) {
         object = (object_datum *)object_get_and_verify_type(object_index, -1);
         if (havok_utilities_group_test(object->damage_flags, _object_dead_bit)) {
@@ -1374,17 +1374,17 @@ extern "C" int havok_object_havok_group_estimate(long object_index, long rigid_b
             // Right after death a ragdoll collides with more things than an old body does.
             if (program->is_super_collidable_ragdoll)
                 super_collidable = program->is_super_collidable_ragdoll(object_index);
-            group = super_collidable ? 13 : 14;
+            group = super_collidable ? _havok_group_super_collidable_ragdoll_bipeds : _havok_group_ragdoll_bipeds;
         } else {
-            group = 11;
+            group = _havok_group_bipeds;
         }
     } else if ((type_mask & _object_mask_machine) || (type_mask & _object_mask_giant)) {
-        group = havok_utilities_group_test(object->physics_flags, _object_is_early_mover_bit) ? 10 : 9;
+        group = havok_utilities_group_test(object->physics_flags, _object_is_early_mover_bit) ? _havok_group_early_mover_machines : _havok_group_machines;
     } else if (type_mask & _object_mask_item) {
         object = (object_datum *)object_get_and_verify_type(object_index, -1);
         havok_utilities_group_definition *definition = (havok_utilities_group_definition *)tag_get('obje', object->definition_index);
         if ((type_mask & _object_mask_equipment) && ((long)definition->equipment_flags & FLAG(_equipment_gravity_lift_collision_group_bit)))
-            group = 8;
+            group = _havok_group_gravity_lift;
         else
             group = (definition->flags >> _item_physics_model_based_collision_filter_bit & 1) | 6;
     }
@@ -1623,7 +1623,7 @@ extern "C" void calculate_havok_shape_properties(const phys_shape *shape, const 
                 const c_havok_component *component = havok_component_get(component_index);
                 const s_object_header *header = &((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(component->m_object_index)];
                 long object_type = header->object_type;
-                if (object_type == 0) {
+                if (object_type == _object_type_biped) {
                     const object_datum *datum = (const object_datum *)header->datum;
                     bool damaged = (datum->damage_flags & (1UL << _object_dead_bit)) != 0;
                     const biped_definition *biped = (const biped_definition *)tag_get(0, datum->definition_index);
@@ -1634,7 +1634,7 @@ extern "C" void calculate_havok_shape_properties(const phys_shape *shape, const 
                     global_material_type->m_index = biped_material;
                     return;
                 }
-                if (object_type == 11) {
+                if (object_type == _object_type_creature) {
                     const object_datum *datum = (const object_datum *)header->datum;
                     bool damaged = (datum->damage_flags & (1UL << _object_dead_bit)) != 0;
                     const _creature_definition *creature = (const _creature_definition *)tag_get(0, datum->definition_index);

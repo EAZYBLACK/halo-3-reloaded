@@ -144,7 +144,7 @@ void c_gui_screen_pregame_lobby_campaign::update_status()
         _string_id_gui__lobby_list, _string_id_global__name, _string_id_gui__start_game);
     unsigned long blocking_players = 0;
     bool start_status_is_seven =
-        ::user_interface_get_session_game_start_status(0, &blocking_players) == (e_session_game_start_status)7;
+        ::user_interface_get_session_game_start_status(0, &blocking_players) == _session_game_start_status_error;
     if (start_text)
     {
         long label = (long)c_gui_screen_pregame_lobby::get_start_status_text(::network_life_cycle_squad_local_peer_is_leader());
@@ -309,7 +309,7 @@ long c_gui_screen_pregame_lobby_campaign::get_start_button_name()
     bool resume = false;
     e_controller_index controller = user_interface_networking_get_saved_game_controller();
     const long max_coop_players = saved_game_files_get_max_coop_players();
-    if ((unsigned long)controller <= 3 &&
+    if ((unsigned long)controller <= _controller3 &&
         m_last_player_count >= 1 &&
         m_last_player_count <= max_coop_players &&
         user_interface_squad_get_local_player_count() == m_last_player_count)
@@ -359,7 +359,7 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long current_milliseco
             if (player_count >= 1 && player_count <= max_coop_players &&
                 user_interface_squad_get_local_player_count() == player_count)
             {
-                gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, 0);
+                gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, _gui_game_setup_mode_campaign);
                 controller = user_interface_networking_get_saved_game_controller();
                 if (controller == k_no_controller) {
                     m_use_saved_game_from_controller = k_no_controller;
@@ -377,10 +377,10 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long current_milliseco
     }
     bool loading = false;
     bool was_loading = m_progress_dialog_start_time_milliseconds != 0;
-    if ((unsigned long)controller <= 3)
+    if ((unsigned long)controller <= _controller3)
         m_use_saved_game_from_controller = controller;
     long saved_controller = m_use_saved_game_from_controller;
-    if (m_use_saved_game_from_controller >= 0 && saved_controller < 4)
+    if (m_use_saved_game_from_controller >= 0 && saved_controller < k_number_of_controllers)
     {
         const c_content_catalogue *catalogue = &g_content_catalogue_globals.user_catalogues[saved_controller];
         if (content_catalogue_has_storage_device(catalogue))

@@ -1,4 +1,5 @@
 // objectslibxbox/motor_system_biped.obj: from the records 0xe6440 0xe6660 0xe6c18 0xe8c70 0x10b210 0x10b4e0 0x10d7c8 0x10ee80 0x10f0d8 0x36d600 0x36daa0 0x36dc20 0x36dda0 0x36df68 0x36e6f8 0x36e968 0x36eab0 0x36f0d0 0x36f290 0x36f448
+#include "tag_files/string_ids.h"
 #include "physics/physics_constants_tls.h"
 #include "objects/object_reference_types.h"
 #include "physics/havok_group_types.h"
@@ -159,7 +160,7 @@ static __forceinline bool crouch_biped_is_running_invisible_crouched_uber_melee(
 {
     biped_datum *biped = ((biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped));
     bool is_running = false;
-    if (crouch_physics_get_mode(&biped->biped.physics) == 6 && (unsigned char)crouch_melee_is_running(&biped->biped.physics) != 0) {
+    if (crouch_physics_get_mode(&biped->biped.physics) == c_character_physics_component::_mode_melee && (unsigned char)crouch_melee_is_running(&biped->biped.physics) != 0) {
         is_running = true;
     }
     return is_running;
@@ -352,7 +353,7 @@ static __forceinline real_point3d *motor_system_biped_point3d_from_line3d(
 void biped_ground_plane_fix_transform_to_physics(long biped_index, real_matrix4x3 *world_matrix)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped);
-    if (biped->object.havok_component_index != -1 && biped->biped.physics.m_mode == 1) {
+    if (biped->object.havok_component_index != -1 && biped->biped.physics.m_mode == c_character_physics_component::_mode_ground) {
         biped_definition *definition = TAG_GET('bipd', biped_definition, biped->object.definition_index);
         float offset = definition->physics.collision_radius;
         const real_vector3d *plane = biped->biped.physics.get_mode_ground()->get_ground_plane();
@@ -736,7 +737,7 @@ void biped_falling_damage(long biped_index)
         scale = threshold;
     else
         scale = 1.0f;
-    if (game_globals->options.game_mode != 2 && biped->object.parent_object_index == -1) {
+    if (game_globals->options.game_mode != _game_mode_multiplayer && biped->object.parent_object_index == -1) {
         union {
             real_vector3d linear;
             real_point3d center;
@@ -764,7 +765,7 @@ void biped_falling_damage(long biped_index)
                 damage_compute_damage_owner_from_object_index(biped_index, &damage.damage_owner);
                 object_cause_damage(&damage, biped_index, -1, -1, -1, 0);
             }
-            if (game_globals->options.game_mode != 2
+            if (game_globals->options.game_mode != _game_mode_multiplayer
                 && motor_system_biped_input_test_flag(biped->object.object_flags, _object_outside_of_map_bit)
                 && biped->unit.player_index == -1
                 && !simulation_query_object_is_predicted(biped_index))
@@ -858,7 +859,7 @@ void biped_physics_update_crouch(long biped_index, s_character_physics_update_ou
                 if (candidate->object.parent_object_index == -1 && crouch_physics_flag_test(&candidate->object.damage_flags, _object_dead_bit))
                 {
                     object_marker marker;
-                    if (internal_object_get_markers_by_string_id(candidate_index, 177, &marker, 1, false) == 1)
+                    if (internal_object_get_markers_by_string_id(candidate_index, _string_id_global__body, &marker, 1, false) == 1)
                     {
                         float distance_squared = distance_squared3d(&origin, &marker.matrix.position);
                         if (distance_squared < closest_distance_squared)
@@ -872,7 +873,7 @@ void biped_physics_update_crouch(long biped_index, s_character_physics_update_ou
             if (closest_index != -1)
             {
                 object_marker marker;
-                if (internal_object_get_markers_by_string_id(closest_index, 177, &marker, 1, false) == 1)
+                if (internal_object_get_markers_by_string_id(closest_index, _string_id_global__body, &marker, 1, false) == 1)
                 {
                     biped_datum *closest = ((biped_datum *)object_get(closest_index));
                     if (motor_system_relaxation_state(closest_index) != 1 && game_can_create_additonal_ragdoll(_ragdoll_source_default))
@@ -956,9 +957,9 @@ static __forceinline const phys_shape *motor_system_biped_physics_definition_get
 }
 static __forceinline long motor_system_biped_game_difficulty_get()
 {
-    if (game_globals->options.game_mode == 1)
+    if (game_globals->options.game_mode == _game_mode_campaign)
         return game_globals->options.campaign_difficulty;
-    return 1;
+    return _campaign_difficulty_level_normal;
 }
 static __forceinline bool motor_system_biped_character_physics_flag(short flags)
 {
@@ -1078,7 +1079,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
     c_havok_component *havok_component = motor_system_biped_crouch_havok_component_get(biped->object.havok_component_index);
     const unsigned short *unit_animation_flags = (const unsigned short *)((const char *)biped + biped->unit.animation_storage.offset);
     const c_animation_manager *animation_manager = (const c_animation_manager *)((char *)animation_owner + biped->object.animation.offset);
-    bool c_stunned_data = animation_manager->get_state_name() == 182;
+    bool c_stunned_data = animation_manager->get_state_name() == _string_id_global__user_animation;
     const phys_shape *shape = NULL;
     float scale = 1.0f;
     float gravity = g_physics_constants->gravity;
@@ -1105,8 +1106,8 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
                 scale *= 1.0f - information->stun_movement_penalty * biped->unit.movement_stun;
             }
         }
-        if (motor_system_biped_initialize_flag_test(&definition->flags, _biped_random_speed_increase_bit) && biped->unit.aiming_speed == 0) {
-            float difficulty_scale = game_difficulty_get_value_by_difficulty(8, (short)motor_system_biped_game_difficulty_get());
+        if (motor_system_biped_initialize_flag_test(&definition->flags, _biped_random_speed_increase_bit) && biped->unit.aiming_speed == _unit_aiming_speed_alert) {
+            float difficulty_scale = game_difficulty_get_value_by_difficulty(_game_difficulty_infection_form_toughness, (short)motor_system_biped_game_difficulty_get());
             scale = 1.0f + difficulty_scale * ((float)((unsigned long)biped_index % 137) / 137.0f);
         }
     }
@@ -1130,7 +1131,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
     else
         stun_active = false;
     bool facing_constrained;
-    if (animation_manager->get_state_name() == 15 || animation_manager->get_state_name() == 16)
+    if (animation_manager->get_state_name() == _string_id_global__turn_left || animation_manager->get_state_name() == _string_id_global__turn_right)
         facing_constrained = true;
     else
         facing_constrained = false;

@@ -57,11 +57,11 @@ The game moves 30 times a second, and so do the shakes it gives the camera. This
 
 ### The extra player colors
 
-**Understood** · [`profile_swatch`](../../include/game/extended_player_colors.h#L12), [`player_colors_to_wire`](../../include/game/player_color_wire.h#L19)
+**Understood** · [`profile_swatch`](../../include/game/extended_player_colors.h#L12), [`player_colors_to_wire`](../../include/game/player_color_wire.h#L20)
 
 The setting is off by default and adds three choices: Jet Black, Black and Zombie. The number of Jet Black lies inside the console's list, which has 32 places. Those of Black and Zombie lie outside it, and an older version refuses a player with an unknown number.
 
-[`player_colors_to_wire`](../../include/game/player_color_wire.h#L19) solves this. It sends an ordinary color in its place, black or white, and hides a mark in the part of the message that describes the body the player has not chosen. A version that knows the mark puts the real color back. Others see the ordinary color. The player's saved look is not touched.
+[`player_colors_to_wire`](../../include/game/player_color_wire.h#L20) solves this. It sends an ordinary color in its place, black or white, and hides a mark in the part of the message that describes the body the player has not chosen. A version that knows the mark puts the real color back. Others see the ordinary color. The player's saved look is not touched.
 
 ### Settings inside the original menus
 
@@ -89,7 +89,7 @@ That is why both work at once, and why changing the button layout never changes 
 
 ### Ready-made game types
 
-**Understood** · [`custom_presets`](../../include/game/custom_game_presets.h#L6), [`presets`](../../include/game/custom_game_presets.inl#L104), [`custom_game_bots`](../../include/interface/custom_game_bots.h#L9)
+**Understood** · [`custom_presets`](../../include/game/custom_game_presets.h#L6), [`presets`](../../include/game/custom_game_presets.inl#L104), [`custom_game_bots`](../../include/interface/custom_game_bots.h#L10)
 
 The port offers 86 ready-made game types, such as Team SWAT, Fiesta, MLG and Grifball. They hold rules only, no maps, so a few need a matching map to make sense.
 
@@ -113,7 +113,7 @@ The clock for a search in matchmaking. It runs on when the game tries again, bec
 
 ### Bullets and players who move into them
 
-**Understood** · [`hit_registration`](../../include/items/hit_registration.h#L10), [`embedded_contact`](../../include/physics/projectile_contact.h#L16)
+**Understood** · [`hit_registration`](../../include/items/hit_registration.h#L12), [`embedded_contact`](../../include/physics/projectile_contact.h#L16)
 
 In multiplayer, a bullet moves in steps. A player can move over the tip of a bullet between two steps. The next step then starts inside the body and sees only the way out, so the hit was lost.
 
@@ -185,9 +185,9 @@ An object has a different number on each machine, so [`translate_entities`](../.
 
 ### The small rules of that mode
 
-**Understood** · [`campaign_gameplay`](../../include/networking/campaign_gameplay.h#L7)
+**Understood** · [`campaign_gameplay`](../../include/networking/campaign_gameplay.h#L8)
 
-Rules that were kept apart from the engine so they can be tested alone. [`pose_period`](../../include/networking/campaign_gameplay.h#L38) decides how often a character's pose is sent: several times a second when it is close, in view or in a fight, and once a second when it is far away. [`needs_refresh`](../../include/networking/campaign_gameplay.h#L96) asks the host again about something that is moving and has not been heard of for over a second, or that has just left a vehicle. [`nearby_in_loaded_section`](../../include/networking/campaign_gameplay.h#L15) lets a player who is close by stay where they are when the mission moves on.
+Rules that were kept apart from the engine so they can be tested alone. [`pose_period`](../../include/networking/campaign_gameplay.h#L39) decides how often a character's pose is sent: several times a second when it is close, in view or in a fight, and once a second when it is far away. [`needs_refresh`](../../include/networking/campaign_gameplay.h#L97) asks the host again about something that is moving and has not been heard of for over a second, or that has just left a vehicle. [`nearby_in_loaded_section`](../../include/networking/campaign_gameplay.h#L16) lets a player who is close by stay where they are when the mission moves on.
 
 ### A name kept for older code
 

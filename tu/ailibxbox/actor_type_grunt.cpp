@@ -1,6 +1,7 @@
 // ailibxbox/actor_type_grunt.obj: from the records 0x5752b8 0x575428 0x5755f8 0x575650 0x575770 0x575878 0x5758e8
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "ai/ai_direction.h"
 #include "ai/actor_type_grunt_types.h"
 #include <string.h>
@@ -29,6 +30,7 @@
 #include "ai/clump_iterator.h"
 #include "game/game_time_inlines.h"
 #include "memory/data.h"
+#include "ai/actor_types.h"
 
 static __forceinline bool actor_type_grunt_behavior_flee_setup(c_flee_state_data *flee_state, long actor_index, long leader_index, long ticks)
 {
@@ -64,7 +66,7 @@ short behavior_scared_by_leader_next(long actor_index, c_behavior_state *behavio
         direction.k = 0.0f;
         normalize3d(&direction);
         if (dot_product3d(&actor->facing_vector, &direction) > 0.8 &&
-            ::actor_impulse_submit(actor_index, 51, false, &direction)) {
+            ::actor_impulse_submit(actor_index, _string_id_global__berserk, false, &direction)) {
             joint_state->leader_played_berserk = true;
             result = -1;
         }
@@ -96,7 +98,7 @@ void behavior_scared_by_leader_control(long actor_index, c_behavior_state *behav
         real_vector3d direction;
         vector_from_points3d(&actor->position.head_position, &leader->position.head_position, &direction);
         normalize3d(&direction);
-        actor->aim_type = 3;
+        actor->aim_type = _aim_type_facing;
         actor->aim_direction.to_vector(&direction);
     }
 }
@@ -166,7 +168,7 @@ long behavior_scared_by_leader_activate(long actor_index, c_behavior_state *beha
 {
     long result = -1;
     actor_datum *actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
-    if (actor->type == 2) {
+    if (actor->type == _actor_grunt) {
         long clump_index = actor->clump_index;
         if (clump_index != -1) {
             long nearest_index = -1;
@@ -176,7 +178,7 @@ long behavior_scared_by_leader_activate(long actor_index, c_behavior_state *beha
             clump_actor_iterator_new(&iterator, clump);
             actor_datum *candidate;
             while ((candidate = clump_actor_iterator_next(&iterator)) != 0) {
-                if (candidate == actor || candidate->type != 0)
+                if (candidate == actor || candidate->type != _actor_elite)
                     continue;
                 float distance = distance3d(&actor->position.body_position, &candidate->position.body_position);
                 if (distance >= 1.0f || distance >= best_distance)
@@ -196,7 +198,7 @@ long behavior_scared_by_leader_activate(long actor_index, c_behavior_state *beha
                 }
             }
         }
-    } else if (actor->type == 0) {
+    } else if (actor->type == _actor_elite) {
         joint_invitation_iterator iterator;
         iterator.actor_index = actor_index;
         iterator.invitation_index = (short)result;

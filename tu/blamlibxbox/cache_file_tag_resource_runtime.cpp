@@ -65,6 +65,8 @@ static bool g_local_mod_resources;
 #include "cache/geometry_storage.h"
 #include "physics/collision_bsp_cache_types.h"
 #include "cache/physical_memory_map.h"
+#include "cache/indirect_cache_file_read_result_types.h"
+#include "cache/map_file_index_types.h"
 
 // @address 0x76b8d0 g_resource_runtime_manager
 extern "C" {
@@ -3172,7 +3174,7 @@ extern "C" bool cache_file_tag_resource_runtime_manager_try_to_open_shared_file(
 static __forceinline bool cache_file_tag_resource_active_game_state_file_valid()
 {
     long file_index = cache_file_table_of_contents.open_map_file_index;
-    return file_index >= 0 && (file_index >= 0 ? file_index < 15 : false);
+    return file_index >= 0 && (file_index >= 0 ? file_index < k_cached_map_files_count : false);
 }
 // @address 0x1c1f60 cache_file_tag_resource_runtime_manager_initialize_files
 extern "C" void cache_file_tag_resource_runtime_manager_initialize_files(c_cache_file_tag_resource_runtime_manager *manager, long game_mode)
@@ -3384,7 +3386,7 @@ extern "C" bool asynchronous_io_arena_open_file(c_asynchronous_io_arena *arena, 
     cache_file_tag_resource_runtime_file_reference_create(&file, file_name);
     c_static_string<256> full_path;
     file_location_get_full_path(file.location, file.path, full_path.get_buffer(), 256);
-    void *handle = CreateFileA(full_path.get_string(), 0x80000000, 3, 0, 3, 0x70000000, 0);
+    void *handle = CreateFileA(full_path.get_string(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED | FILE_FLAG_NO_BUFFERING | FILE_FLAG_RANDOM_ACCESS, 0);
     if (handle != (void *)-1) {
 #if !defined(_XBOX) || defined(__clang__)
         if (!port_cache_io_bind(arena->m_io_completion_port, handle, file_index)) {
@@ -3429,7 +3431,7 @@ extern "C" void cache_file_read_multiple_requests_synchronous(c_asynchronous_io_
         return;
     unsigned long magic = 0x1fffffff;
     do {
-        long result = 5;
+        long result = _indirect_cache_file_read_failure_unknown;
         if (request.decompressor_identifier == -1) {
             unsigned long count = (request.unaligned_read_size + magic) >> 29;
             unsigned long i = 0;
@@ -3441,7 +3443,7 @@ extern "C" void cache_file_read_multiple_requests_synchronous(c_asynchronous_io_
             }
         } else {
             bool success = false;
-            result = 3;
+            result = _indirect_cache_file_read_decompression_failure;
             output_buffer.m_address = request.storage.m_address;
             output_buffer.m_size = request.used_storage_size;
             c_cache_file_decompressor *decompressor = decompression_service->begin_decompression(
@@ -3451,7 +3453,7 @@ extern "C" void cache_file_read_multiple_requests_synchronous(c_asynchronous_io_
             c_asynchronous_io_marker *marker = read_stream.m_io_markers;
             do {
                 z--;
-                marker->io_status = 0;
+                marker->io_status = _asynchronous_io_failure;
                 ++marker;
             } while (z >= 0);
             read_stream.m_io_arena = io_arena;
@@ -3469,10 +3471,10 @@ extern "C" void cache_file_read_multiple_requests_synchronous(c_asynchronous_io_
                 if (request.valid_checksum == 0 || decompression_task.finish_and_verify_hash(&request.checksum))
                     success = true;
                 else
-                    result = 4;
+                    result = _indirect_cache_file_read_checksum_mismatch_failure;
             }
             if (success)
-                result = 0;
+                result = _indirect_cache_file_read_success;
             decompression_service->dispose_decompressor(request.location_identifier, request.decompressor_identifier, decompressor);
         }
         read_iterator->finished(request_index, result);
@@ -3772,7 +3774,7 @@ void * c_cache_file_tag_resource_runtime_manager::try_to_steal_memory(unsigned l
 
 // @address 0x3c1fc ??_7c_cache_file_resource_location_setup_iterator@@6B@
 
-static __forceinline bool cache_file_tag_resource_page_is_necessary(const s_tag_resource_page_datum *page) { return page->m_state >= 3; }
+static __forceinline bool cache_file_tag_resource_page_is_necessary(const s_tag_resource_page_datum *page) { return page->m_state >= _tag_resource_page_state_valid; }
 __forceinline void c_tag_resource_cache_new::prepare_for_disposal_from_old_map()
 {
     m_access_cache_thread_lock.lock_for_blocking_update();
@@ -4257,7 +4259,7 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
     {
         if (game_mode == _game_mode_ui_shell)
         {
-            if (previous_game_mode == 3)
+            if (previous_game_mode == _game_mode_ui_shell)
                 cache_file_tag_resource_runtime_manager_start_prefetching_map(manager, (short)manager->m_last_ui_prefetch_state.insertion_point_index, manager->m_last_ui_prefetch_state.map_name.get_string());
             else
                 cache_file_tag_resource_runtime_manager_start_prefetching_map(manager, (short)manager->m_last_game_prefetch_state.insertion_point_index, manager->m_last_game_prefetch_state.map_name.get_string());

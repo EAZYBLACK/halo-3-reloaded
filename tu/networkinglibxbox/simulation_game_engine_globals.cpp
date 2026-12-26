@@ -160,7 +160,7 @@ bool c_simulation_game_engine_globals_definition::build_baseline_state_data(
     bool result = false;
     if (entity_type() == game_engine_globals_get_simulation_entity_type()) {
         const c_game_engine *engine;
-        if (tls_game_engine_globals()->game_engine_index >= 1 && tls_game_engine_globals()->game_engine_index <= 10)
+        if (tls_game_engine_globals()->game_engine_index >= _game_engine_type_ctf && tls_game_engine_globals()->game_engine_index <= _game_engine_type_infection)
             engine = game_engines[tls_game_engine_globals()->game_engine_index];
         else
             engine = 0;
@@ -180,7 +180,7 @@ bool c_simulation_game_engine_globals_definition::build_updated_state_data(
     long type = game_engine_globals_get_simulation_entity_type();
     if (entity_type() == type) {
         const c_game_engine *engine;
-        if (tls_game_engine_globals()->game_engine_index >= 1 && tls_game_engine_globals()->game_engine_index <= 10)
+        if (tls_game_engine_globals()->game_engine_index >= _game_engine_type_ctf && tls_game_engine_globals()->game_engine_index <= _game_engine_type_infection)
             engine = game_engines[tls_game_engine_globals()->game_engine_index];
         else
             engine = 0;
@@ -572,7 +572,7 @@ void c_simulation_game_engine_event_definition::event_payload_encode(long event_
       ((c_bitstream *)output_packet)->write_integer(0,event_payload->event_quantity,0x20);
     }
   }
-  if (event_payload->event_type == 9) {
+  if (event_payload->event_type == _game_engine_event_type_territories) {
     ((c_bitstream *)output_packet)->write_integer(0,(int)event_payload->territory_index + 1,4);
   }
   return;
@@ -606,7 +606,7 @@ bool c_simulation_game_engine_event_definition::event_payload_decode(long payloa
         if (!packet->read_bool("value-one"))
             event->event_quantity = packet->read_integer("event-quantity", 32);
     }
-    if (event->event_type == 9)
+    if (event->event_type == _game_engine_event_type_territories)
         event->territory_index = (short)(packet->read_integer("territory-index", 4) - 1);
     else
         event->territory_index = 0;

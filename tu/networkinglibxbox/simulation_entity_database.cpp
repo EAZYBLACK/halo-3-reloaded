@@ -357,8 +357,8 @@ e_network_read_result c_simulation_entity_database::read_update_from_packet(long
             success = false;
         if (success) {
           *out_update_mask = update_mask;
-          simulation_entity_database_set_block(&blocks[*block_count], entity->state_data_size, 15, state_data);
-          simulation_entity_database_set_block(&blocks[*block_count + 1], 4, 11, queue_element);
+          simulation_entity_database_set_block(&blocks[*block_count], entity->state_data_size, _network_memory_block_simulation_entity_state, state_data);
+          simulation_entity_database_set_block(&blocks[*block_count + 1], 4, _network_memory_block_forward_simulation_queue_element, queue_element);
           *block_count = *block_count + 2;
           return _network_read_result_ok;
         }
@@ -429,16 +429,16 @@ e_network_read_result c_simulation_entity_database::read_creation_from_packet(lo
         if (success) {
             *out_entity_type = entity_type;
             *out_entity_initial_update_mask = update_mask;
-            blocks[*block_count].block_type = 14;
+            blocks[*block_count].block_type = _network_memory_block_simulation_entity_creation;
             blocks[*block_count].block_size = (short)creation_size;
             blocks[*block_count].block_data = creation_data;
-            blocks[*block_count + 1].block_type = 15;
+            blocks[*block_count + 1].block_type = _network_memory_block_simulation_entity_state;
             blocks[*block_count + 1].block_size = (short)state_size;
             blocks[*block_count + 1].block_data = state_data;
-            blocks[*block_count + 2].block_type = 12;
+            blocks[*block_count + 2].block_type = _network_memory_block_forward_gamestate_element;
             blocks[*block_count + 2].block_size = (short)gamestate_size;
             blocks[*block_count + 2].block_data = gamestate_index;
-            blocks[*block_count + 3].block_type = 11;
+            blocks[*block_count + 3].block_type = _network_memory_block_forward_simulation_queue_element;
             blocks[*block_count + 3].block_size = (short)queue_size;
             blocks[*block_count + 3].block_data = queue_element;
             *block_count += 4;

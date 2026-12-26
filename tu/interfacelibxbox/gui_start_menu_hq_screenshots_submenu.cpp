@@ -163,7 +163,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
             content_catalogue_trim_whitespace((unsigned short *)name_text.m_string);
             if (content_catalogue_has_storage_device(catalogue) &&
                 content_catalogue_verify_name_or_show_error(
-                    catalogue, (e_controller_index)m_keyboard_task->m_controller_index, name_text.m_string, 14))
+                    catalogue, (e_controller_index)m_keyboard_task->m_controller_index, name_text.m_string, _game_content_saved_screen_shot))
             {
                 ustrnzcpy(m_screenshot_name, name_text.m_string, 16);
                 m_state = _hq_screenshots_options_state_start_write_title;

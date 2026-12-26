@@ -1,6 +1,7 @@
 // blamlibxbox/animation_definitions.obj: from the records 0xe0028 0xe01e0 0xe0520 0xe09e8 0xe2080 0xe20f8 0xe2180 0xe8850 0xe88e0 0xe9830 0xeda90 0xeddc0 0x101fd0 0x1021d0 0x10a9f8 0x10f2f8 0x10f950 0x120980 0x120a90 0x1214b0 0x2fc010 0x2fc408 0x2fc468 0x2fc4c8 0x2fc658 0x2fc740 0x2fc828 0x2fc8d0 0x2fcb30 0x2fcbb8 0x2fcc58
 // @compiler xdk6130
 // @flags /TP /O2
+#include "tag_files/string_ids.h"
 #include "math/matrix_math_types.h"
 #include "cache/cache_file_tag_resource_runtime_interface.h"
 #include "animations/animation_definition_storage.h"
@@ -570,10 +571,10 @@ bool c_model_animation_graph::find_next_mode_ik_point(ik_point_iterator *iterato
     bool done = false;
     while (!done) {
         const c_animation_mode *mode = 0;
-        while (iterator->pass < 2 && !mode) {
+        while (iterator->pass < ik_point_iterator::_universal_mode_source_weapon && !mode) {
             switch (iterator->pass) {
-            case 0: mode = find_mode(iterator->mode_name); break;
-            case 1: mode = find_mode(200); break;
+            case ik_point_iterator::_source_mode_and_weapon: mode = find_mode(iterator->mode_name); break;
+            case ik_point_iterator::_source_mode_universal_weapon: mode = find_mode(_string_id_global__any); break;
             }
             if (!mode) {
                 ++iterator->pass;
@@ -607,7 +608,7 @@ bool c_model_animation_graph::find_next_weapon_ik_point(ik_point_iterator *itera
         const c_weapon_class *weapon_class = 0;
         while (iterator->pass < 4 && !weapon_class) {
             switch (iterator->pass) {
-            case 0:
+            case ik_point_iterator::_source_mode_and_weapon:
             {
                 const c_weapon_class *found_class = 0;
                 const c_animation_mode *mode = find_mode(iterator->mode_name);
@@ -616,25 +617,25 @@ bool c_model_animation_graph::find_next_weapon_ik_point(ik_point_iterator *itera
                 weapon_class = found_class;
                 break;
             }
-            case 1:
+            case ik_point_iterator::_source_mode_universal_weapon:
             {
                 const c_weapon_class *found_class = 0;
                 const c_animation_mode *mode = find_mode(iterator->mode_name);
                 if (mode)
-                    found_class = mode->find_class(200);
+                    found_class = mode->find_class(_string_id_global__any);
                 weapon_class = found_class;
                 break;
             }
-            case 2:
+            case ik_point_iterator::_universal_mode_source_weapon:
             {
                 const c_weapon_class *found_class = 0;
-                const c_animation_mode *mode = find_mode(200);
+                const c_animation_mode *mode = find_mode(_string_id_global__any);
                 if (mode)
                     found_class = mode->find_class(iterator->weapon_class_name);
                 weapon_class = found_class;
                 break;
             }
-            case 3: weapon_class = find_weapon_class(200, 200); break;
+            case ik_point_iterator::_universal_mode_universal_weapon: weapon_class = find_weapon_class(_string_id_global__any, _string_id_global__any); break;
             }
             if (!weapon_class) {
                 ++iterator->pass;
@@ -709,11 +710,11 @@ c_animation_id c_model_animation_graph::find_overlay(
     c_animation_id result;
     result.clear();
     if (mode_name == -1)
-        mode_name = 200;
+        mode_name = _string_id_global__any;
     if (weapon_class_name == -1)
-        weapon_class_name = 200;
+        weapon_class_name = _string_id_global__any;
     if (weapon_name == -1)
-        weapon_name = 200;
+        weapon_name = _string_id_global__any;
     long result_mode = -1;
     long result_class = -1;
     long result_type = -1;
@@ -777,7 +778,7 @@ c_animation_id c_model_animation_graph::find_damage_animation(long mode_name, lo
 // 0x2fc658
  e_foot_tracking_state c_model_animation_graph::find_foot_tracking_default_state(long foot_index, long mode_name) const
 {
-    long defaults = 0;
+    long defaults = _foot_tracking_default_off;
     e_foot_tracking_state result = k_foot_tracking_unlocked;
     long search_mode = mode_name;
     bool found = false;
@@ -792,13 +793,13 @@ c_animation_id c_model_animation_graph::find_damage_animation(long mode_name, lo
                 }
             }
         }
-        search_mode = 200;
+        search_mode = _string_id_global__any;
     }
     if (!found) {
         const s_foot_tracking_member *member = TAG_BLOCK_GET_ELEMENT(&m_foot_markers, foot_index, s_foot_tracking_member);
         defaults = member->default_setting;
     }
-    if (defaults == 1)
+    if (defaults == _foot_tracking_default_on)
         result = k_foot_tracking_locked;
     return result;
 }
@@ -897,7 +898,7 @@ extern "C" void model_animation_graph_get_axis_offsets(
     data.m_data = 0;
     data.m_data_sizes = 0;
     data.m_node_count = 0;
-    data.m_movement_data_type = 0;
+    data.m_movement_data_type = _animation_frame_info_none;
     if (graph->get_animation_data(reference, &data) && data.m_data_sizes->contains_movement_data())
     {
         const c_animation_data_sizes *sizes = data.m_data_sizes;
@@ -906,15 +907,15 @@ extern "C" void model_animation_graph_get_axis_offsets(
         long key_frame = animation_definitions_get_key_frame(animation);
         switch ((signed char)animation->frame_info_type)
         {
-        case 1:
+        case _animation_frame_info_xy_translation:
             if (component < 2)
                 animation_definitions_accumulate_movement<2>(movement, component, animation->frame_count, key_frame, total_movement, key_movement);
             break;
-        case 2:
+        case _animation_frame_info_xy_translation_yaw_rotation:
             if (component < 2)
                 animation_definitions_accumulate_movement<3>(movement, component, animation->frame_count, key_frame, total_movement, key_movement);
             break;
-        case 3:
+        case _animation_frame_info_xyz_translation_yaw_rotation:
             animation_definitions_accumulate_movement<4>(movement, component, animation->frame_count, key_frame, total_movement, key_movement);
             break;
         }

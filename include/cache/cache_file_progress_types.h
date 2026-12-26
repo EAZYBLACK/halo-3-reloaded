@@ -3,11 +3,14 @@
 
 enum e_scenario_type
 {
-    _scenario_type_solo = 0,
-    _scenario_type_multiplayer = 1,
-    _scenario_type_main_menu = 2,
-    _scenario_type_multiplayer_shared = 3,
-    _scenario_type_single_player_shared = 4
+    _scenario_type_invalid = -1,
+    _scenario_type_solo,
+    _scenario_type_multiplayer,
+    _scenario_type_main_menu,
+    _scenario_type_multiplayer_shared,
+    _scenario_type_single_player_shared,
+    _scenario_type_sounds_shared,
+    k_scenario_type_count
 };
 
 enum e_cache_file_progress_type

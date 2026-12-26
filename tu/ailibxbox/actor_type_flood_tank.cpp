@@ -50,11 +50,11 @@ short tank_morph_get_desire(long actor_index, const s_behavior_input *input, con
     short result = 0;
     int form = actor->morph.pending_form;
 
-    if (form != -1 && !motor_animation_busy(actor->unit_index) && actor_executing_layer(actor_index, 27) == -1)
+    if (form != -1 && !motor_animation_busy(actor->unit_index) && actor_executing_layer(actor_index, _melee_charge_behavior) == -1)
     {
-        if ((unsigned int)form >= 2)
+        if ((unsigned int)form >= _pureform_stealth)
         {
-            if ((unsigned int)form == 2)
+            if ((unsigned int)form == _pureform_stealth)
                 actor_morph_impl(actor_index, _pureform_stealth, actor->morph.pending_form_propagate, true);
         }
         else if (actor->pathfinding_timeslice)
@@ -119,10 +119,10 @@ short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_st
     actor_datum *actor = actor_get(actor_index);
     character_morph_properties *morph = character_definition_morph_properties_get(actor->character_index);
 
-    if (actor_executing_layer(actor_index, 38) == NONE && morph != 0)
+    if (actor_executing_layer(actor_index, _perimeter_behavior) == NONE && morph != 0)
     {
         bool path_executing = false;
-        if (actor->path.valid != 0 && actor->path_status == 1)
+        if (actor->path.valid != 0 && actor->path_status == _path_status_executing)
             path_executing = true;
         if (path_executing && actor->target_prop_index != NONE)
         {
@@ -195,7 +195,7 @@ short pureform_tank_distance_damage_morph_get_impulse(long actor_index, c_behavi
         threshold = morph->distance_damage_radius_inner;
     else
         threshold = morph->distance_damage_radius_outer;
-    if (actor_executing_layer(actor_index, 27) != NONE)
+    if (actor_executing_layer(actor_index, _melee_charge_behavior) != NONE)
         threshold *= 2.0f;
 
     if (!(prop_ref->distance >= threshold))

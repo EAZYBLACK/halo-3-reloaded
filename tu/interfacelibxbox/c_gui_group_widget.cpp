@@ -142,7 +142,7 @@ bool c_gui_group_widget::contains_submenu_control_definition(long submenu_name,
                 is_submenu |= (template_definition->core.flags & FLAG(s_list_widget_definition::_submenu_list_bit)) != 0;
             }
             if (is_submenu && (list_widget->override_definition.core.widget_identifier == submenu_name ||
-                ((list_widget->override_definition.core.widget_identifier == -1 || list_widget->override_definition.core.widget_identifier == 0) &&
+                ((list_widget->override_definition.core.widget_identifier == -1 || list_widget->override_definition.core.widget_identifier == _string_id_empty_string) &&
                  referenced_definition != 0 && referenced_definition->core.widget_identifier == submenu_name)))
             {
                 *submenu_definition = *list_widget;
@@ -185,7 +185,7 @@ void c_gui_button_key_widget::initialize(const s_button_key_block *button_key_bl
 bool c_gui_button_key_widget::get_string_by_string_id(long string_identifier, c_static_wchar_string<1024> *buffer)
 {
     bool result = false;
-    if (string_identifier != 0 && string_identifier != -1 && m_definition.string_list_tag_reference_index != -1)
+    if (string_identifier != _string_id_empty_string && string_identifier != -1 && m_definition.string_list_tag_reference_index != -1)
     {
         string_list_get_interface_string(m_definition.string_list_tag_reference_index, string_identifier, buffer);
 #if !defined(_XBOX) || defined(__clang__)

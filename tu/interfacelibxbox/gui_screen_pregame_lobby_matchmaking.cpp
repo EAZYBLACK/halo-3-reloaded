@@ -196,7 +196,7 @@ c_gui_screen_pregame_lobby_matchmaking::get_hopper_statistics(void)
 static __forceinline bool matchmaking_is_lobby_in_live_mode()
 {
     long advertisement = user_interface_networking_get_session_advertisement();
-    return (advertisement == 2) | (advertisement == 1) | (advertisement == 0);
+    return (advertisement == _network_advertise_xbox_live_invite_only) | (advertisement == _network_advertise_xbox_live_friends_only) | (advertisement == _network_advertise_xbox_live_public);
 }
 bool parse_xml_lobby_matchmaking_hopper(void *context, wchar_t *buffer, long buffer_length)
 {
@@ -204,11 +204,11 @@ bool parse_xml_lobby_matchmaking_hopper(void *context, wchar_t *buffer, long buf
     c_static_wchar_string<1024> string;
     c_gui_screen_pregame_lobby_matchmaking *lobby = (c_gui_screen_pregame_lobby_matchmaking *)context;
     long status = ::user_interface_matchmaking_hopper_catalog_load_status();
-    if (!matchmaking_is_lobby_in_live_mode() || status == 0)
+    if (!matchmaking_is_lobby_in_live_mode() || status == _hopper_load_status_none)
         success = lobby->get_string_by_string_id(_string_id_gui__matchmaking_hopper_switch_offline, &string);
-    else if (status == 1)
+    else if (status == _hopper_load_status_loading)
         success = lobby->get_string_by_string_id(_string_id_gui__matchmaking_hopper_switch_loading, &string);
-    else if (status == 3)
+    else if (status == _hopper_load_status_failed)
         success = lobby->get_string_by_string_id(_string_id_gui__matchmaking_hopper_switch_failed_to_load, &string);
     else
     {
@@ -413,7 +413,7 @@ void c_gui_screen_pregame_lobby_matchmaking::update_nightmap()
                     long height = (long)(definition->authored_bounds.y1 - definition->authored_bounds.y0);
                     if (width > 0 && height > 0)
                     {
-                        gui_custom_bitmap_widget_load_from_buffer((c_gui_custom_bitmap_widget *)bitmap_widget, true, buffer, buffer_size, 0);
+                        gui_custom_bitmap_widget_load_from_buffer((c_gui_custom_bitmap_widget *)bitmap_widget, true, buffer, buffer_size, _custom_bitmap_desired_aspect_ratio_stretch_to_fit);
                         c_gui_widget *child1 = this->get_child_widget(_gui_bitmap, _string_id_gui__nightmap_background);
                         if (child1)
                             child1->set_visible(false);

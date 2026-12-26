@@ -1,5 +1,6 @@
 // objectslibxbox/biped_posture_motor_program.obj: from the records 0xe0e80 0x38e8e0 0x38ea98 0x38eb08 0x38eca8
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "math/real_math.h"
 #include "units/motor_enums.h"
 #include "units/motor_program_state.h"
@@ -48,7 +49,7 @@ bool biped_posture_activate(long biped_index)
     biped_datum *datum = (biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped);
     posture_motor_state *block = (posture_motor_state *)((char *)datum + datum->unit.motor_offset);
     block->active = false;
-    if (datum->biped.physics.m_mode != 4) {
+    if (datum->biped.physics.m_mode != c_character_physics_component::_mode_posture) {
         block->generic_flags |= FLAG(_motor_generic_very_heavy_bit);
         ::havok_object_rebuild(biped_index, 0);
     }
@@ -81,7 +82,7 @@ e_motor_result external_biped_posture_submit(long unit_index,const c_motor_reque
     bool instant=request->m_posture.m_immediate;
     bool exit=request->m_posture.m_use_posture_physics;
     mover_datum *biped=posture_object_datum_get(unit_index);
-    long mode=instant?12:84;
+    long mode=instant?_string_id_global__idle:_string_id_global__enter;
     e_motor_result result=_motor_failed;
     if(posture!=-1) {
         if(instant) {
@@ -122,7 +123,7 @@ e_motor_program biped_posture_move(long biped_index, c_motor_request *new_progra
     s_character_physics_move_output_datum output;
     motor_system_biped_move(biped_index, false, false, false, false, &output);
     if (state->active) {
-        motor_animation_posture_exit_end(biped_index, 138, 226, 226, 31);
+        motor_animation_posture_exit_end(biped_index, _string_id_global__combat, _string_id_global__current, _string_id_global__current, _string_id_global__airborne);
         result = _motor_program_biped_airborne;
     }
     return result;
@@ -152,8 +153,8 @@ bool biped_posture_update(long object_index, struct s_animation_control_data *an
             s_character_physics_update_output_datum output;
             if (motor_system_biped_physics_preupdate_moving(object_index, &input, &output, false, false, 0.0f, false, false))
             {
-                control.state_desired = 12;
-                control.mode_desired = 226;
+                control.state_desired = _string_id_global__idle;
+                control.mode_desired = _string_id_global__current;
                 short motor_offset = datum->unit.motor_offset;
                 control.state_is_urgent = false;
                 posture_motor_state *state = (posture_motor_state *)((char *)datum + motor_offset);

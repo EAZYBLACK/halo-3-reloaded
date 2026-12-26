@@ -84,11 +84,11 @@ static const long k_ui_button_x = 12;
 static const long k_ui_button_y = 13;
 static const long k_ui_button_left_shoulder = 14;
 static const long k_ui_button_right_shoulder = 15;
-static const long k_ui_component_dpad_up = 8;
-static const long k_ui_component_dpad_down = 9;
-static const long k_ui_component_dpad_left = 10;
-static const long k_ui_component_dpad_right = 11;
-static const long k_ui_component_left_stick = 16;
+static const long k_ui_component_dpad_up = _controller_component_button_dpad_up;
+static const long k_ui_component_dpad_down = _controller_component_button_dpad_down;
+static const long k_ui_component_dpad_left = _controller_component_button_dpad_left;
+static const long k_ui_component_dpad_right = _controller_component_button_dpad_right;
+static const long k_ui_component_left_stick = _controller_component_stick_left_thumb;
 static const long k_ui_left_stick = 0;
 static const long k_ui_right_stick = 1;
 
@@ -237,7 +237,7 @@ void user_interface_set_last_campaign_level(e_campaign_id campaign_id, e_map_id 
   global_preferences_get_last_game_setup(&last_game_setup);
   last_game_setup.campaign.campaign_id = campaign_id;
   last_game_setup.campaign.map_id = map_id;
-  last_game_setup.campaign.valid = static_cast<unsigned long>(last_game_setup.campaign.difficulty) <= 3;
+  last_game_setup.campaign.valid = static_cast<unsigned long>(last_game_setup.campaign.difficulty) <= _campaign_difficulty_level_impossible;
   global_preferences_set_last_game_setup(&last_game_setup);
 }
 
@@ -492,7 +492,7 @@ void user_interface_controller_detached(e_controller_index controller_index)
 {
   if (user_interface_controller_is_player_profile_valid(controller_index) &&
       (user_interface_controller_is_unsigned_in_user(controller_get(controller_index)) ||
-       !game_in_progress() || tls_game_globals()->options.game_mode != 3)) {
+       !game_in_progress() || tls_game_globals()->options.game_mode != _game_mode_ui_shell)) {
     g_user_interface_controller_globals.controller_removed_dialog_required[controller_index] = 1;
     g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__controller_detached, 0, 0, controller_index, true, true);
   } else {
@@ -673,7 +673,7 @@ static __forceinline void user_interface_controller_configuration_initialize(s_p
   memset(configuration, 0, sizeof(*configuration));
   memset(&configuration->client.appearance, 0, sizeof(configuration->client.appearance));
   configuration->host.team_index = _multiplayer_team_first;
-  configuration->client.user_selected_team_index = 0;
+  configuration->client.user_selected_team_index = _multiplayer_team_first;
   configuration->client.repeated_play_coefficient = -1;
 }
 // match: 0x486908: restores intrinsic memset so the later name-clearing memset inlines as stores; without it c2 emits bl memset and swaps r24/r25.
@@ -775,7 +775,7 @@ static __forceinline bool user_interface_controller_progress_test(const c_player
 extern "C" long calculate_campaign_completion(c_player_profile_interface *player_profile)
 {
   long result = _campaign_progress_none;
-  long map_count = levels_get_campaign_level_count(1);
+  long map_count = levels_get_campaign_level_count(_campaign_id_default);
   if (0 < map_count) {
     bool completed[4][64];
     bool any_completed[4];

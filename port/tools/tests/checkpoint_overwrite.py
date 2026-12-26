@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 
 from cache_ownership import ENGINE, definitions
+import engine_names
 
 
 def run(tmp):
@@ -26,8 +27,8 @@ def run(tmp):
     (tmp / "checkpoint_paths.inl").write_text("\n".join(functions), encoding="utf-8")
     test = Path(__file__).resolve().with_suffix(".cpp")
     exe = tmp / "checkpoint_overwrite.exe"
-    subprocess.run(["clang++", "-std=c++17", "-fms-extensions", "-Wall", "-Wextra", "-Werror",
-                    "-I", tmp, test, "-o", exe], cwd=tmp, check=True)
+    command = ["clang++", "-std=c++17", "-fms-extensions", "-Wall", "-Wextra", "-Werror", "-I", tmp, test]
+    subprocess.run([*command, *engine_names.arguments(command, tmp), "-o", exe], cwd=tmp, check=True)
     subprocess.run([exe], cwd=tmp, check=True, timeout=5)
 
 

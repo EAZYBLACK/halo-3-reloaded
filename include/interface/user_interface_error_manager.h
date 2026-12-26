@@ -10,7 +10,11 @@
 // Categories for grouping queued GUI errors.
 enum e_gui_error_category
 {
-    k_gui_error_category_count = 4
+    _gui_error_category_default = 0,
+    _gui_error_category_networking,
+    _gui_error_category_storage,
+    _gui_error_category_controller,
+    k_gui_error_category_count
 };
 
 // The category enum fits in a single byte; alert lookup

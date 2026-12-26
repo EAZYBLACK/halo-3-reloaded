@@ -159,7 +159,7 @@ void c_start_menu_game_campaign::post_initialize()
     int driving_controller;
     c_controller_interface *controller_interface;
     driving_controller = (int)get_driving_controller();
-    if ((unsigned int)driving_controller <= 3)
+    if ((unsigned int)driving_controller <= _controller3)
     {
         controller_interface = controller_get((e_controller_index)driving_controller);
         if (controller_interface->is_signed_in_to_machine() &&
@@ -200,8 +200,8 @@ void c_start_menu_game_campaign::initialize_datasource()
                     else
                     {
                         game_globals_storage *globals = tls_game_globals();
-                        if (globals->options.game_mode == 1 && !game_is_cooperative() &&
-                            (((unsigned int)(globals->options.game_mode == 1 ? globals->options.campaign_active_primary_skulls : 0) & FLAG(_campaign_skull_primary_iron)) != 0))
+                        if (globals->options.game_mode == _game_mode_campaign && !game_is_cooperative() &&
+                            (((unsigned int)(globals->options.game_mode == _game_mode_campaign ? globals->options.campaign_active_primary_skulls : 0) & FLAG(_campaign_skull_primary_iron)) != 0))
                             item->set_disabled_element(_string_id_global__name, _string_id_global__revert_to_last_save);
                     }
                     const long max_coop_players = saved_game_files_get_max_coop_players();
@@ -293,9 +293,9 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
             long advertisement = user_interface_networking_get_session_advertisement();
             switch ((unsigned long)dialog_result_message->get_dialog_result())
             {
-            case _gui_dialog_choice_first: advertisement = 0; break;
-            case _gui_dialog_choice_second: advertisement = 1; break;
-            case _gui_dialog_choice_third: advertisement = 2; break;
+            case _gui_dialog_choice_first: advertisement = _network_advertise_xbox_live_public; break;
+            case _gui_dialog_choice_second: advertisement = _network_advertise_xbox_live_friends_only; break;
+            case _gui_dialog_choice_third: advertisement = _network_advertise_xbox_live_invite_only; break;
             }
             user_interface_networking_set_session_advertisement(advertisement);
             handled = true;

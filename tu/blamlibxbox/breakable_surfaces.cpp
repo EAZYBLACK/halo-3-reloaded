@@ -1285,9 +1285,9 @@ void breakable_surface_render_cracks(long structure_bsp_index, long instanced_ge
             c_rasterizer::set_sampler_texture(0, texture);
             c_rasterizer::set_sampler_address_mode(
                 0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
-            if (g_rasterizer_sampler_filter_modes[0] != 2) {
-                g_rasterizer_sampler_filter_modes[0] = 2;
-                rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, 2, 2);
+            if (g_rasterizer_sampler_filter_modes[0] != c_rasterizer::_sampler_filter_bilinear) {
+                g_rasterizer_sampler_filter_modes[0] = c_rasterizer::_sampler_filter_bilinear;
+                rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, c_rasterizer::_sampler_filter_bilinear, c_rasterizer::_sampler_filter_bilinear);
             }
             real_matrix4x3 node_matrix;
             if (instanced_geometry_instance_index == -1)
@@ -1494,7 +1494,7 @@ extern "C" bool scenario_soft_ceilings_object_is_on_kill_surface(long object_ind
                         unsigned long key = hits[hit_index].ID;
                         unsigned long group_index = key >> 16;
                         const s_structure_soft_ceiling *group = &design->groups[group_index];
-                        if (group->type == 1) {
+                        if (group->type == _soft_ceiling_type_soft_kill) {
                             unsigned long triangle_index = key & 0xffff;
                             const s_structure_soft_ceiling_triangle *triangle = &group->triangles[triangle_index];
                             float plane_distance;

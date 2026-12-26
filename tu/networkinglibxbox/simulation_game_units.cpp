@@ -1,3 +1,4 @@
+#include "game/game_simulation_types.h"
 #include "simulation/game_interface/simulation_game_units_melee_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/simulation_campaign_state.h"
@@ -110,6 +111,7 @@
 #include "units/unit_facing.h"
 #include "units/unit_seat_flags.h"
 #include "effects/effect_deterministic_types.h"
+#include "simulation/game_interface/simulation_game_action.h"
 union real_point3d;
 class c_bitstream;
 union real_rectangle3d;
@@ -175,6 +177,14 @@ struct s_simulation_unit_exit_vehicle_event_data {
     long parent_seat_index;
     bool detach_on_exit;
 };
+// values of s_simulation_unit_throw_initiate_event_data::throw_type, s_simulation_unit_throw_release_event_data::throw_type
+enum
+{
+    _simulation_throw_type_grenade = 0,
+    _simulation_throw_type_equipment,
+    k_simulation_throw_type_count
+};
+
 struct s_simulation_unit_throw_initiate_event_data {
     short throw_type;
     long grenade_definition_index;
@@ -579,7 +589,7 @@ bool c_simulation_unit_entity_definition::build_baseline_state_data(long creatio
         if (definition_index != -1) {
             const unit_definition *definition = (const unit_definition *)tag_get('unit', definition_index);
             short t = definition->grenade_type;
-            if (t >= 0 && t < 4) {
+            if (t >= 0 && t < k_unit_grenade_types_count) {
                 short k = definition->grenade_count;
                 if (k >= 0)
                     state->grenade_counts[t] = k;
@@ -841,8 +851,8 @@ long c_simulation_unit_throw_initiate_event_definition::minimum_required_bits(
     const s_simulation_unit_throw_initiate_event_data *event_data = (const s_simulation_unit_throw_initiate_event_data *)event->get_payload_data();
     long minimum_bits = 1;
     switch (event_data->throw_type) {
-    case 0: minimum_bits += 2; break;
-    case 1: minimum_bits += simulation_definition_table_index_bits(); break;
+    case _simulation_throw_type_grenade: minimum_bits += 2; break;
+    case _simulation_throw_type_equipment: minimum_bits += simulation_definition_table_index_bits(); break;
     }
     return minimum_bits;
 }
@@ -860,8 +870,8 @@ void c_simulation_unit_throw_initiate_event_definition::event_payload_encode(lon
     const s_simulation_unit_throw_initiate_event_data *event_data = (const s_simulation_unit_throw_initiate_event_data *)payload;
     packet->write_integer("unit-throw-type", event_data->throw_type, 1);
     switch (event_data->throw_type) {
-    case 0: packet->write_integer("grenade-type", event_data->grenade_definition_index, 2); break;
-    case 1: simulation_write_definition_index("unit-throw-definition-index", packet, event_data->grenade_definition_index); break;
+    case _simulation_throw_type_grenade: packet->write_integer("grenade-type", event_data->grenade_definition_index, 2); break;
+    case _simulation_throw_type_equipment: simulation_write_definition_index("unit-throw-definition-index", packet, event_data->grenade_definition_index); break;
     }
 }
 
@@ -871,13 +881,13 @@ bool c_simulation_unit_throw_initiate_event_definition::event_payload_decode(lon
     s_simulation_unit_throw_initiate_event_data *event_data = (s_simulation_unit_throw_initiate_event_data *)payload;
     bool result = true;
     event_data->throw_type = (short)packet->read_integer("unit-throw-type", 1);
-    if (event_data->throw_type >= 0 && event_data->throw_type < 2) {
+    if (event_data->throw_type >= 0 && event_data->throw_type < k_simulation_throw_type_count) {
         switch (event_data->throw_type) {
-        case 0: event_data->grenade_definition_index = packet->read_integer("grenade-type", 2); break;
-        case 1: event_data->grenade_definition_index = simulation_read_definition_index("grenade-definition-index", packet); break;
+        case _simulation_throw_type_grenade: event_data->grenade_definition_index = packet->read_integer("grenade-type", 2); break;
+        case _simulation_throw_type_equipment: event_data->grenade_definition_index = simulation_read_definition_index("grenade-definition-index", packet); break;
         }
-        if (event_data->throw_type == 0)
-            result = event_data->grenade_definition_index >= 0 && event_data->grenade_definition_index < 4;
+        if (event_data->throw_type == _simulation_throw_type_grenade)
+            result = event_data->grenade_definition_index >= 0 && event_data->grenade_definition_index < k_unit_grenade_types_count;
         else
             result = tag_try_and_get_unsafe('item', event_data->grenade_definition_index) != 0;
     } else {
@@ -899,8 +909,8 @@ long c_simulation_unit_throw_release_event_definition::minimum_required_bits(
     const s_simulation_unit_throw_initiate_event_data *event_data = (const s_simulation_unit_throw_initiate_event_data *)event->get_payload_data();
     long minimum_bits = 68;
     switch (event_data->throw_type) {
-    case 0: minimum_bits += 2; break;
-    case 1: minimum_bits += simulation_definition_table_index_bits(); break;
+    case _simulation_throw_type_grenade: minimum_bits += 2; break;
+    case _simulation_throw_type_equipment: minimum_bits += simulation_definition_table_index_bits(); break;
     }
     return minimum_bits;
 }
@@ -958,8 +968,8 @@ bool c_simulation_unit_melee_initiate_event_definition::event_payload_decode(lon
     bool result = true;
     event_data->player_melee_type = (short)packet->read_integer("melee-type", 2);
     event_data->melee_prediction_type = (short)packet->read_integer("prediction-type", 2);
-    result = result && event_data->player_melee_type > 0 && event_data->player_melee_type < 4;
-    result = result && event_data->melee_prediction_type >= 0 && event_data->melee_prediction_type < 3;
+    result = result && event_data->player_melee_type > _unit_melee_player_type_none && event_data->player_melee_type < k_unit_melee_player_type_count;
+    result = result && event_data->melee_prediction_type >= 0 && event_data->melee_prediction_type < k_unit_melee_prediction_type_count;
     return result;
 }
 
@@ -1002,8 +1012,8 @@ void c_simulation_vehicle_flip_event_definition::write_description_to_string(con
 bool c_simulation_vehicle_flip_event_definition::apply_game_event(long reference_gamestate_count, const long *gamestate_indices, long payload_size, const void *payload)
 {
     bool result = false;
-    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], 2);
-    long vehicle_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], 0x1003);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], _object_mask_vehicle);
+    long vehicle_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], _object_mask_unit);
     if (unit_index != -1 && vehicle_index != -1) {
         object_datum *vehicle = (object_datum *)object_get(vehicle_index);
         object_datum *unit = (object_datum *)object_get(unit_index);
@@ -1051,7 +1061,7 @@ long c_simulation_unit_pickup_event_definition::minimum_required_bits(
     const s_simulation_unit_pickup_event_data *event_data = (const s_simulation_unit_pickup_event_data *)event->get_payload_data();
     long minimum_bits = 3;
     minimum_bits += simulation_definition_table_index_bits();
-    if (event_data->pickup_type == 1)
+    if (event_data->pickup_type == _simulation_unit_pickup_type_ammo)
         minimum_bits += 16;
     return minimum_bits;
 }
@@ -1070,7 +1080,7 @@ void c_simulation_unit_pickup_event_definition::event_payload_encode(long payloa
     const s_simulation_unit_pickup_event_data *event_data = (const s_simulation_unit_pickup_event_data *)payload;
     packet->write_integer("unit-pickup-type", (short)event_data->pickup_type, 3);
     simulation_write_definition_index("unit-pickup-definition-index", packet, event_data->definition_index);
-    if (event_data->pickup_type == 1)
+    if (event_data->pickup_type == _simulation_unit_pickup_type_ammo)
         packet->write_raw_data("count", &event_data->count, 16);
 }
 
@@ -1099,7 +1109,7 @@ bool c_simulation_unit_pickup_event_definition::event_payload_decode(long payloa
     s_simulation_unit_pickup_event_data *event_data = (s_simulation_unit_pickup_event_data *)payload;
     event_data->pickup_type = (unsigned short)packet->read_integer("unit-pickup-type", 3);
     event_data->definition_index = simulation_read_definition_index("unit-pickup-definition-index", packet);
-    if (event_data->pickup_type == 1)
+    if (event_data->pickup_type == _simulation_unit_pickup_type_ammo)
         simulation_unit_read_raw_data(packet, "count", &event_data->count, 16);
     return true;
 }
@@ -1139,8 +1149,8 @@ void c_simulation_unit_equipment_pickup_event_definition::write_description_to_s
 // @address 0x44a818 ?apply_game_event@c_simulation_unit_equipment_pickup_event_definition@@UAA_NJPBJJPBX@Z
 bool c_simulation_unit_equipment_pickup_event_definition::apply_game_event(long reference_gamestate_count, const long *gamestate_indices, long payload_size, const void *payload)
 {
-    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], 0x1003);
-    long equipment_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], 8);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], _object_mask_unit);
+    long equipment_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], _object_mask_equipment);
     if (unit_index != -1 && equipment_index != -1 && unit_can_pickup_equipment(unit_index, equipment_index)) {
         action_request request;
         memset(&request, 0, sizeof(request));
@@ -1200,8 +1210,8 @@ bool c_simulation_unit_exit_vehicle_event_definition::apply_game_event(long refe
 {
     const s_simulation_unit_exit_vehicle_event_data *event_data = (const s_simulation_unit_exit_vehicle_event_data *)payload;
     bool result = false;
-    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], 0x1003);
-    long vehicle_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], 0x1003);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], _object_mask_unit);
+    long vehicle_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], _object_mask_unit);
     if (unit_index != -1 && vehicle_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (unit->object.parent_object_index != -1 && unit->object.parent_object_index == vehicle_index) {
@@ -1219,10 +1229,10 @@ bool c_simulation_unit_board_vehicle_event_definition::apply_game_event(long ref
 {
     const s_simulation_unit_board_vehicle_event_data *event_data = (const s_simulation_unit_board_vehicle_event_data *)payload;
     bool result = false;
-    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], 0x1003);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], _object_mask_unit);
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        long vehicle_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], 2);
+        long vehicle_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], _object_mask_vehicle);
         if (!unit->object.m_damage_flags.test(_object_dead_bit) && vehicle_index != -1) {
             if (event_data->boarding_seat_index != -1 && !action_executing(unit_index, _action_vehicle_board)) {
                 unit_datum *vehicle = (unit_datum *)object_get(vehicle_index);
@@ -1269,8 +1279,8 @@ bool c_simulation_unit_enter_vehicle_event_definition::apply_game_event(long ref
 {
     const s_simulation_unit_enter_vehicle_event_data *event_data = (const s_simulation_unit_enter_vehicle_event_data *)payload;
     bool result = false;
-    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], 0x1003);
-    long parent_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], 0x1003);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], _object_mask_unit);
+    long parent_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], _object_mask_unit);
     if (unit_index != -1 && parent_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         unit_datum *parent = (unit_datum *)object_get(parent_index);
@@ -1351,7 +1361,7 @@ bool c_simulation_unit_throw_initiate_event_definition::apply_game_event(long re
 {
     const s_simulation_unit_throw_initiate_event_data *event_data = (const s_simulation_unit_throw_initiate_event_data *)payload;
     bool result = false;
-    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], 1);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], _object_mask_biped);
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (!unit->object.m_damage_flags.test(_object_dead_bit)) {
@@ -1364,7 +1374,7 @@ bool c_simulation_unit_throw_initiate_event_definition::apply_game_event(long re
             action_request grenade_request;
             action_request throw_request;
             switch (event_data->throw_type) {
-            case 0: {
+            case _simulation_throw_type_grenade: {
                 memset(&grenade_request, 0, sizeof(grenade_request));
                 simulation_game_units_unit_set_desired_grenade_type(unit_index, (short)event_data->grenade_definition_index);
                 memset(&grenade_request, 0, sizeof(grenade_request));
@@ -1374,7 +1384,7 @@ bool c_simulation_unit_throw_initiate_event_definition::apply_game_event(long re
                 result = true;
                 break;
             }
-            case 1: {
+            case _simulation_throw_type_equipment: {
                 memset(&throw_request, 0, sizeof(throw_request));
                 memset(&throw_request, 0, sizeof(throw_request));
                 throw_request.type = _action_equipment;
@@ -1396,8 +1406,8 @@ void c_simulation_unit_throw_release_event_definition::event_payload_encode(long
     const s_simulation_unit_throw_release_event_data *event_data = (const s_simulation_unit_throw_release_event_data *)payload;
     packet->write_integer("unit-throw-type", event_data->throw_type, 1);
     switch (event_data->throw_type) {
-    case 0: packet->write_integer("grenade-type", event_data->grenade_type, 2); break;
-    case 1: simulation_write_definition_index("unit-throw-definition-index", packet, event_data->grenade_type); break;
+    case _simulation_throw_type_grenade: packet->write_integer("grenade-type", event_data->grenade_type, 2); break;
+    case _simulation_throw_type_equipment: simulation_write_definition_index("unit-throw-definition-index", packet, event_data->grenade_type); break;
     }
     simulation_write_quantized_position(packet, &event_data->aiming_origin, 16, false, 0);
     packet->write_integer("aiming-vector", quantize_unit_vector3d(&event_data->aiming_vector), 19);
@@ -1420,7 +1430,7 @@ bool c_simulation_unit_throw_release_event_definition::apply_game_event(long ref
 {
     const s_simulation_unit_throw_release_event_data *event_data = (const s_simulation_unit_throw_release_event_data *)payload;
     bool result = false;
-    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], 1);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], _object_mask_biped);
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         bool can_throw = true;
@@ -1449,7 +1459,7 @@ bool c_simulation_unit_throw_release_event_definition::apply_game_event(long ref
             action_request grenade_request;
             action_request throw_request;
             switch (event_data->throw_type) {
-            case 0: {
+            case _simulation_throw_type_grenade: {
                 memset(&grenade_request, 0, sizeof(grenade_request));
                 simulation_game_units_unit_set_desired_grenade_type(unit_index, (short)event_data->grenade_type);
                 memset(&grenade_request, 0, sizeof(grenade_request));
@@ -1462,7 +1472,7 @@ bool c_simulation_unit_throw_release_event_definition::apply_game_event(long ref
                 result = true;
                 break;
             }
-            case 1: {
+            case _simulation_throw_type_equipment: {
                 memset(&throw_request, 0, sizeof(throw_request));
                 memset(&throw_request, 0, sizeof(throw_request));
                 throw_request.type = _action_equipment;
@@ -1531,18 +1541,18 @@ bool c_simulation_unit_melee_initiate_event_definition::apply_game_event(long re
 {
     const s_simulation_unit_melee_initiate_event_data *event_data = (const s_simulation_unit_melee_initiate_event_data *)payload;
     long target_index = -1;
-    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], 1);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], _object_mask_biped);
     if (gamestate_indices[1] != -1)
-        target_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], 0x1003);
+        target_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], _object_mask_unit);
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         long melee_recovery_ticks = 0;
         long minimum_recovery_ticks = game_seconds_to_ticks_round(0.2f);
         if (unit->unit.player_index != -1)
             melee_recovery_ticks = player_get(unit->unit.player_index)->melee_suppression_timer;
-        if (!unit->object.m_damage_flags.test(_object_dead_bit) && event_data->melee_prediction_type != 1) {
+        if (!unit->object.m_damage_flags.test(_object_dead_bit) && event_data->melee_prediction_type != _unit_melee_prediction_client) {
             bool predicted = false;
-            if (game_globals->options.game_simulation == 4)
+            if (game_globals->options.game_simulation == _game_simulation_distributed_client)
                 predicted = true;
             if (predicted || melee_recovery_ticks < minimum_recovery_ticks) {
                 action_request request;
@@ -1554,10 +1564,10 @@ bool c_simulation_unit_melee_initiate_event_definition::apply_game_event(long re
                     simulation_weapon_prepare_for_interruption(current_weapon_index, 1, false);
                 if (desired_weapon_index != -1)
                     simulation_weapon_prepare_for_interruption(desired_weapon_index, 1, false);
-                simulation_game_units_interrupt_action(unit_index, 61);
-                simulation_game_units_interrupt_action(unit_index, 62);
-                simulation_game_units_interrupt_action(unit_index, 63);
-                simulation_game_units_interrupt_action(unit_index, 64);
+                simulation_game_units_interrupt_action(unit_index, _action_primary_weapon_primary_reload);
+                simulation_game_units_interrupt_action(unit_index, _action_primary_weapon_secondary_reload);
+                simulation_game_units_interrupt_action(unit_index, _action_secondary_weapon_primary_reload);
+                simulation_game_units_interrupt_action(unit_index, _action_secondary_weapon_secondary_reload);
                 memset(&request, 0, sizeof(request));
                 request.type = _action_melee_player;
                 request.melee_player.melee_player_type = event_data->player_melee_type;
@@ -1612,7 +1622,7 @@ bool c_simulation_vehicle_trick_event_definition::apply_game_event(long referenc
 {
     const s_simulation_vehicle_trick_event_data *event_data = (const s_simulation_vehicle_trick_event_data *)payload;
     bool result = false;
-    long vehicle_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], 2);
+    long vehicle_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], _object_mask_vehicle);
     if (vehicle_index != -1) {
         if (event_data->vehicle_trick_type >= 0 && event_data->vehicle_trick_type < k_vehicle_trick_type_count) {
             if (vehicle_get_type(vehicle_index) == _vehicle_type_alien_fighter) {
@@ -1943,22 +1953,22 @@ bool c_simulation_unit_pickup_event_definition::apply_game_event(long reference_
     const void *payload)
 {
     const s_simulation_unit_pickup_event_data *event = static_cast<const s_simulation_unit_pickup_event_data *>(payload);
-    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], 0x1003);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], _object_mask_unit);
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         long player = unit->unit.player_index;
         if (player != -1) {
             c_player_output_user_iterator iterator = {player, -1};
-            if ((short)event->pickup_type == 4 || (event->definition_index != -1 && tag_try_and_get_unsafe('item', event->definition_index))) {
+            if ((short)event->pickup_type == _simulation_unit_teleporter_blocked || (event->definition_index != -1 && tag_try_and_get_unsafe('item', event->definition_index))) {
                 switch ((short)event->pickup_type) {
-                case 0:
+                case _simulation_unit_pickup_type_weapon:
                     while (iterator.next()) simulation_game_units_item_message(&iterator, event->definition_index);
                     break;
-                case 2:
+                case _simulation_unit_pickup_type_grenade:
                     while (iterator.next()) chud_picked_up_grenade(iterator.m_output_user_index, event->definition_index);
                     equipment_definition_handle_pickup(unit->unit.player_index, event->definition_index);
                     break;
-                case 1: {
+                case _simulation_unit_pickup_type_ammo: {
                     const struct weapon_definition *definition =
                         (const struct weapon_definition *)tag_get('weap', event->definition_index);
                     if ((1 << definition->item.object.type) & _object_mask_weapon) {
@@ -1968,11 +1978,11 @@ bool c_simulation_unit_pickup_event_definition::apply_game_event(long reference_
                     while (iterator.next()) chud_picked_up_ammunition(iterator.m_output_user_index, event->definition_index, event->count);
                     break;
                 }
-                case 3:
+                case _simulation_unit_pickup_type_powerup:
                     while (iterator.next()) simulation_game_units_item_message(&iterator, event->definition_index);
                     equipment_definition_handle_pickup(unit->unit.player_index, event->definition_index);
                     break;
-                case 4:
+                case _simulation_unit_teleporter_blocked:
                     display_teleporter_blocked_message(player);
                     break;
                 }
@@ -1988,10 +1998,10 @@ bool c_simulation_unit_throw_release_event_definition::event_payload_decode(long
     s_simulation_unit_throw_release_event_data *event_data = (s_simulation_unit_throw_release_event_data *)payload;
     bool success = true;
     event_data->throw_type = (short)packet->read_integer("unit-throw-type", 1);
-    if (event_data->throw_type >= 0 && event_data->throw_type < 2) {
+    if (event_data->throw_type >= 0 && event_data->throw_type < k_simulation_throw_type_count) {
         switch (event_data->throw_type) {
-        case 0: event_data->grenade_type = packet->read_integer("grenade-type", 2); break;
-        case 1: event_data->grenade_type = simulation_read_definition_index("grenade-type", packet); break;
+        case _simulation_throw_type_grenade: event_data->grenade_type = packet->read_integer("grenade-type", 2); break;
+        case _simulation_throw_type_equipment: event_data->grenade_type = simulation_read_definition_index("grenade-type", packet); break;
         }
         ::simulation_read_quantized_position(packet, &event_data->aiming_origin, 16, 0);
         long aiming_quantization = (long)packet->read_integer("aiming-vector", 19);
@@ -2014,8 +2024,8 @@ bool c_simulation_unit_throw_release_event_definition::event_payload_decode(long
             event_data->target_gamestate_index = -1;
             event_data->target_model_index = -1;
         }
-        if (event_data->throw_type == 0)
-            success = event_data->grenade_type >= 0 && event_data->grenade_type < 4;
+        if (event_data->throw_type == _simulation_throw_type_grenade)
+            success = event_data->grenade_type >= 0 && event_data->grenade_type < k_unit_grenade_types_count;
         else
             success = tag_try_and_get_unsafe('item', event_data->grenade_type) != 0;
     }
@@ -2277,7 +2287,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
     bool result = false;
     long target_index = -1;
     short material_index = -1;
-    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], 1);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], _object_mask_biped);
     if (gamestate_indices[1] != -1)
         target_index = simulation_gamestate_entity_get_object_index(gamestate_indices[1]);
     long bsp_index = simulation_game_units_first_bsp_index(g_active_structure_bsp_mask);
@@ -2476,7 +2486,7 @@ static __forceinline void simulation_game_units_use_current_equipment(long unit_
 bool c_simulation_unit_equipment_use_event_definition::apply_game_event(long reference_gamestate_count, const long *gamestate_indices, long payload_size, const void *payload)
 {
     const s_simulation_unit_equipment_use_event_data *event_data = (const s_simulation_unit_equipment_use_event_data *)payload;
-    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], 0x1003);
+    long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[0], _object_mask_unit);
     if (unit_index != -1)
     {
         const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);

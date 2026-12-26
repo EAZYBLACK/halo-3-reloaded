@@ -58,6 +58,19 @@ enum
     _response_trigger_bit
 };
 
+// values of s_dialogue_reply_option::response_type
+enum
+{
+    _response_type_friend = 0,
+    _response_type_enemy,
+    _response_type_listener,
+    _response_type_joint,
+    _response_type_peer,
+    _response_type_leader,
+    _response_type_friend_infantry,
+    k_response_type_count
+};
+
 struct s_dialogue_reply_option {
     long vocalization_name;
     short flags;
@@ -65,6 +78,15 @@ struct s_dialogue_reply_option {
     short response_type;
     unsigned short dialogue_index;
 };
+// values of s_dialogue_vocalization::perception_type
+enum
+{
+    _dialogue_perception_type_none = 0,
+    _dialogue_perception_type_speaker,
+    _dialogue_perception_type_listener,
+    k_dialogue_perception_type_count
+};
+
 struct s_dialogue_vocalization {
     long vocalization_name;
     short parent_index;

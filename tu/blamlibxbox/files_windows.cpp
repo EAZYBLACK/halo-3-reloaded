@@ -142,7 +142,7 @@ bool file_open(s_file_reference *file, unsigned long flags, unsigned long *__res
         attributes = FILE_FLAG_RANDOM_ACCESS;
     if ((flags & FLAG(_file_open_sequential_scan_bit)) != 0)
         attributes = FILE_FLAG_SEQUENTIAL_SCAN;
-    handle = CreateFileA(path, access, share, 0, 3, attributes, 0);
+    handle = CreateFileA(path, access, share, 0, OPEN_EXISTING, attributes, 0);
     if (handle != 0 && handle != (void *)-1) {
         file->handle = handle;
         file->position = 0;
@@ -514,7 +514,7 @@ bool file_create(s_file_reference *file)
     bool success = false;
     file_location_get_full_path(file->location, file->path, path, 256);
     if (file->flags & FLAG(_has_filename_bit)) {
-        void *handle = CreateFileA(path, 0x40000000, 0, 0, 2, 128, 0);
+        void *handle = CreateFileA(path, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
         if (handle && handle != (void *)-1) {
             CloseHandle(handle);
             success = true;

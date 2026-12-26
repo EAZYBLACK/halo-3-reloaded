@@ -304,11 +304,11 @@ static __forceinline void simulation_gamestate_entities_dispose()
 }
 static __forceinline bool simulation_world_type_is_client(long type)
 {
-    return type != 4 && type != 6 && type != 8;
+    return type != _simulation_world_type_synchronous_game_client && type != _simulation_world_type_synchronous_playback_client && type != _simulation_world_type_distributed_client;
 }
 static __forceinline bool simulation_world_type_is_networked(long type)
 {
-    return type == 2 || type == 5 || type == 6;
+    return type == _simulation_world_type_local_playback || type == _simulation_world_type_synchronous_playback_authority || type == _simulation_world_type_synchronous_playback_client;
 }
 // @address 0x3b5110 ?is_out_of_sync@c_simulation_world@@QBA_NXZ
 
@@ -468,7 +468,7 @@ void simulation_reset(void)
     world->reset_world();
     long world_type = ((c_simulation_world *)g_simulation_globals.world)->m_world_type;
     bool proceed = true;
-    if (world_type == 2 || (unsigned long)(world_type - 4) <= 2)
+    if (world_type == _simulation_world_type_local_playback || (unsigned long)(world_type - 4) <= 2)
         proceed = false;
     if (proceed) {
         s_simulation_queue_gamestate_clear_data clear_data;
@@ -532,7 +532,7 @@ c_simulation_view *simulation_get_remote_view_by_channel(c_network_channel *chan
 bool simulation_campaign_starting_on_channel(c_network_channel *channel)
 {
     const game_globals_storage *game = tls_game_globals();
-    if (!game || game->options.game_mode != 1 || simulation_aborted())
+    if (!game || game->options.game_mode != _game_mode_campaign || simulation_aborted())
         return false;
 
     const c_simulation_view *view = simulation_get_remote_view_by_channel(channel);
@@ -803,7 +803,7 @@ void simulation_initialize_for_saved_game(long game_state_proc_flags)
     if (network_life_cycle_globals_get()->manager.get_current_state() == _life_cycle_state_in_game)
       network_life_cycle_globals_get()->life_cycle_state_handler_in_game.get_flags().bits |= FLAG(_life_cycle_state_handler_in_game_core_load_pending);
     network_life_cycle_end();
-    if (simulation_game_simulation_type_get() == 1 && ((c_simulation_world *)g_simulation_globals.world)->is_local()) {
+    if (simulation_game_simulation_type_get() == _game_simulation_local && ((c_simulation_world *)g_simulation_globals.world)->is_local()) {
       ((c_simulation_world *)g_simulation_globals.world)->disconnect();
       simulation_clear_errors();
     } else {
@@ -850,16 +850,16 @@ void simulation_initialize_for_saved_game(long game_state_proc_flags)
   case _simulation_world_type_synchronous_game_client:
   case _simulation_world_type_distributed_authority:
   case _simulation_world_type_distributed_client:
-    tls_game_globals()->options.game_playback = 0;
+    tls_game_globals()->options.game_playback = _game_playback_none;
     break;
   case _simulation_world_type_local_playback:
-    tls_game_globals()->options.game_playback = 1;
+    tls_game_globals()->options.game_playback = _game_playback_film;
     break;
   case _simulation_world_type_synchronous_playback_authority:
-    tls_game_globals()->options.game_playback = 2;
+    tls_game_globals()->options.game_playback = _game_playback_network_server;
     break;
   case _simulation_world_type_synchronous_playback_client:
-    tls_game_globals()->options.game_playback = 3;
+    tls_game_globals()->options.game_playback = _game_playback_network_client;
     break;
   default:
     // match: 0x3b5628: unreachable hint omits dead branch check
@@ -950,7 +950,7 @@ void simulation_abort_immediate(e_simulation_abort_reason abort_reason)
 #if !defined(_XBOX) || defined(__clang__)
         const game_globals_storage *game = tls_game_globals();
         PD_EVENT(PD_FAILURE, 1, abort_reason, world->m_world_type, world->m_world_state);
-        if (game && game->options.game_mode == 1 &&
+        if (game && game->options.game_mode == _game_mode_campaign &&
             (world->m_world_type == _simulation_world_type_synchronous_game_authority ||
                 world->m_world_type == _simulation_world_type_synchronous_game_client ||
                 world->m_world_type == _simulation_world_type_distributed_authority ||
@@ -1162,7 +1162,7 @@ extern "C" void saved_film_history_update_after_simulation_update(const simulati
     valid = true;
   if (!valid)
     return;
-  if (game_globals->options.game_mode != 2)
+  if (game_globals->options.game_mode != _game_mode_multiplayer)
     return;
   if (!game_is_playback())
     return;
@@ -1204,7 +1204,7 @@ extern "C" void saved_film_history_update_before_simulation_update(bool disable_
   if (game_globals && game_globals->game_in_progress && !game_globals->initializing &&
       game_globals->map_active)
     valid = true;
-  if (!valid || game_globals->options.game_mode != 2)
+  if (!valid || game_globals->options.game_mode != _game_mode_multiplayer)
     return;
   bool due = g_simulation_globals.world->m_next_update_number % 300 == 0 && !saved_film_history_globals.reverted_last_tick;
   if (!due)
@@ -1302,7 +1302,7 @@ static __forceinline void simulation_describe_status(char *buffer, long buffer_l
 void simulation_update(void)
 {
   if (g_simulation_globals.initialized && g_simulation_globals.simulation_aborted && game_in_progress()
-      && tls_game_globals()->options.game_mode == 3)
+      && tls_game_globals()->options.game_mode == _game_mode_ui_shell)
     main_menu_launch_force();
   if (g_simulation_globals.initialized && g_simulation_globals.simulation_deferred)
     g_simulation_globals.simulation_deferred = saved_film_manager_has_pending_global_state_change();
@@ -1322,7 +1322,7 @@ void simulation_update(void)
     if (!g_simulation_globals.simulation_aborted && !g_simulation_globals.simulation_deferred) {
       long world_type = ((c_simulation_world *)g_simulation_globals.world)->m_world_type;
       bool flush_queue = true;
-      if (world_type == 2 || (world_type >= 4 && world_type <= 6))
+      if (world_type == _simulation_world_type_local_playback || (world_type >= _simulation_world_type_synchronous_game_client && world_type <= _simulation_world_type_synchronous_playback_client))
         flush_queue = false;
       if (!flush_queue && ((c_simulation_world *)g_simulation_globals.world)->m_time_running
           && ((c_simulation_world *)g_simulation_globals.world)->m_world_state == _simulation_world_state_active
@@ -1338,7 +1338,7 @@ void simulation_update(void)
           && !g_simulation_globals.world->is_out_of_sync()) {
         long playback_type = tls_game_globals()->options.game_playback;
         bool update_failed = false;
-        if (playback_type == 1 || playback_type == 2) {
+        if (playback_type == _game_playback_film || playback_type == _game_playback_network_server) {
           long film_ticks_remaining = 0;
           if (saved_film_manager_globals.saved_film.get_film_state() == _saved_film_open_for_read) {
             film_ticks_remaining = saved_film_manager_globals.saved_film.get_ticks_remaining();
@@ -1378,7 +1378,7 @@ void simulation_update(void)
   }
   if (g_simulation_globals.initialized && g_simulation_globals.simulation_aborted) {
     long world_type = ((c_simulation_world *)g_simulation_globals.world)->m_world_type;
-    if (world_type != 0 && simulation_world_type_is_networked(world_type) && saved_film_manager_globals.saved_film.get_film_state() == _saved_film_open_for_read)
+    if (world_type != _simulation_world_type_none && simulation_world_type_is_networked(world_type) && saved_film_manager_globals.saved_film.get_film_state() == _saved_film_open_for_read)
       saved_film_manager_close();
   }
   if (g_simulation_globals.initialized && g_simulation_globals.must_close_saved_film) {
@@ -1614,7 +1614,7 @@ static __forceinline c_simulation_world *simulation_build_update_get_world()
 }
 static __forceinline bool simulation_world_type_is_playback(long type)
 {
-    return type == 7 || type == 8;
+    return type == _simulation_world_type_distributed_authority || type == _simulation_world_type_distributed_client;
 }
 __forceinline void c_simulation_world::gamestate_flush()
 {
@@ -1662,7 +1662,7 @@ extern "C" void simulation_build_update(bool build_for_simulation_in_progress, s
             }
         }
 #if !defined(_XBOX) || defined(__clang__)
-        if (determinism_failure && tls_game_globals()->options.game_mode == 1) {
+        if (determinism_failure && tls_game_globals()->options.game_mode == _game_mode_campaign) {
             char text[256];
             csnzprintf(text, sizeof(text),
                 "port: campaign: verification failed world=%ld received_update=%ld local_update=%ld received_time=%ld local_time=%ld received_seed=%08lx local_seed=%08lx\n",

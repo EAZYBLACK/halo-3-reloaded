@@ -1,6 +1,18 @@
 #ifndef GAME_GAME_RESULTS_TYPES_H
 #define GAME_GAME_RESULTS_TYPES_H
 
+enum e_medal_class
+{
+    _medal_class_special = 0,
+    _medal_class_role_spree,
+    _medal_class_spree,
+    _medal_class_multikill,
+    _medal_class_objectives,
+    _medal_class_circumstance,
+    _medal_class_finesse,
+    k_medal_class_count
+};
+
 // The per-player game results statistics. Names and order: the statistic definition table at 0x827450e0
 // (51 entries of {name, ...}; "games-played" ... "infection-time-as-human"), each enumerator the entry's name.
 // Repeated "king-unused" slots use ordinal suffixes; unnamed gaps retain their numeric positions.

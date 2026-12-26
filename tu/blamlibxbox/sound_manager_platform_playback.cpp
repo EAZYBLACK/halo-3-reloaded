@@ -41,14 +41,14 @@ const s_platform_sound_playback_definition *game_sound_get_platform_playback_def
         unsigned long type = playback_type(playback_designator);
         switch (type)
         {
-        case 0:
+        case _game_sound_platform_playback_tag:
             if (tag_get_group_tag(definition_index) == 'snd!')
             {
                 s_cache_file_sound_definition *definition = TAG_GET('snd!', s_cache_file_sound_definition, definition_index);
                 result = sound_definition_try_and_get_platform_playback(definition);
             }
             break;
-        case 1:
+        case _game_sound_platform_playback_global:
         {
             s_game_globals *globals = global_game_globals;
             s_sound_globals_definition *sounds = globals->sound_globals.count() ? globals->sound_globals.begin() : 0;
@@ -60,7 +60,7 @@ const s_platform_sound_playback_definition *game_sound_get_platform_playback_def
             }
             break;
         }
-        case 2:
+        case _game_sound_platform_playback_scenario:
         {
             scenario *scenario_data = global_scenario;
             if (scenario_data->sound_effect_collection_reference.index != -1)
@@ -90,13 +90,13 @@ long game_sound_find_platform_playback_by_label(long playback_label)
     if (playback_label != 0 && playback_label != -1)
     {
         if (playback_label == 243)
-            result = make_platform_playback_index(3, 0);
+            result = make_platform_playback_index(_game_sound_platform_playback_suppress, 0);
         else
         {
             scenario *scenario_data = global_scenario;
             long element = sound_effect_collection_find_playback(scenario_data->sound_effect_collection_reference.index, playback_label);
             if (element != -1)
-                result = make_platform_playback_index(2, element);
+                result = make_platform_playback_index(_game_sound_platform_playback_scenario, element);
         }
         if (result == -1)
         {
@@ -106,7 +106,7 @@ long game_sound_find_platform_playback_by_label(long playback_label)
             {
                 long element = sound_effect_collection_find_playback(sounds->sound_effect_collection_reference.index, playback_label);
                 if (element != -1)
-                    result = make_platform_playback_index(1, element);
+                    result = make_platform_playback_index(_game_sound_platform_playback_global, element);
             }
         }
     }

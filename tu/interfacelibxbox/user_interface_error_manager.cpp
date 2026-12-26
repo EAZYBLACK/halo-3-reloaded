@@ -350,10 +350,10 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
     }
     else
     {
-        for (long window_index = 0; window_index < 5; ++window_index)
+        for (long window_index = 0; window_index < k_number_of_render_windows; ++window_index)
         {
             window_alerts[window_index].queued_error = gui_error_manager_get_current_for_window(error_manager, (e_window_index)window_index);
-            if (window_index == 4)
+            if (window_index == _console_window)
             {
                 c_gui_queued_error *error = window_alerts[4].queued_error;
                 window_alerts[4].error_ui_type = error && !error->get_blocking() ? _string_id_gui__gui_alert_nonblocking : _string_id_gui__gui_alert_ingame_full;
@@ -364,7 +364,7 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
                 window_alerts[window_index].error_ui_type = _string_id_gui__gui_alert_ingame_full;
         }
     }
-    for (long window_index = 0; window_index < 5; ++window_index)
+    for (long window_index = 0; window_index < k_number_of_render_windows; ++window_index)
     {
         c_gui_queued_error *error = window_alerts[window_index].queued_error;
         c_gui_alert_screen_widget *current_screen = static_cast<c_gui_alert_screen_widget *>(gui_alert_screen_widget_get_current_alert_ui_for_window((e_window_index)window_index));
@@ -374,7 +374,7 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
         {
             int category = error->get_error_category();
             c_gui_queued_error *current_error = gui_alert_screen_widget_get_queued_error(current_screen);
-            int current_category = current_error ? current_error->get_error_category() : 0;
+            int current_category = current_error ? current_error->get_error_category() : _gui_error_category_default;
             higher_priority_pending = category > current_category ? 1 : 0;
         }
         else

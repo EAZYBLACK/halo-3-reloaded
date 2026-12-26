@@ -12,6 +12,14 @@ struct c_model_instance_group_member {
     unsigned long instance_placement_mask[2];
 };
 
+// values of c_model_instance_group::choice
+enum
+{
+    _choose_one_member = 0,
+    _choose_all_members,
+    k_number_of_choices
+};
+
 struct c_model_instance_group {
     long group_name;
     long choice;

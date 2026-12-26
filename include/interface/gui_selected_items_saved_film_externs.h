@@ -21,7 +21,7 @@ extern "C" bool ui_saved_game_item_metadata_get_metadata_text(const void *metada
 
 extern "C" long _InterlockedExchange(volatile long *target, long value);
 
-#include "saved_games/saved_game_file_category_types.h"
+#include "saved_games/metadata_file_type.h"
 #include "saved_games/saved_game_file_types.h"
 extern "C" {
 

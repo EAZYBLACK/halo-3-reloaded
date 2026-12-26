@@ -452,7 +452,7 @@ extern "C" void hs_effect_new_from_object_marker(long definition_index, long obj
         internal_object_get_markers_by_string_id(object_index, marker_id, &markers, 1, false) != 0) {
         long tag_storage;
         c_tag_index *tag = new (&tag_storage) c_tag_index(definition_index);
-        ::effect_new_attached_from_marker_name(*tag, 0, 0, object_index, -1, marker_id, 1.0f, 1.0f,
+        ::effect_new_attached_from_marker_name(*tag, 0, _string_id_empty_string, object_index, -1, marker_id, 1.0f, 1.0f,
             0, 0, 0, _effect_deterministic);
     }
 }
@@ -629,10 +629,10 @@ extern "C" void hs_object_destroy_folder_internal(int folder_index, s_tag_block 
             }
         } else if ((bits & _object_mask_weapon) != 0) {
             item_datum *bit2_datum = (item_datum *)object_get(object_index);
-            if (bit2_datum->inventory_state != 0 && bit2_datum->inventory_unit_index != -1)
+            if (bit2_datum->inventory_state != _item_inventory_state_free && bit2_datum->inventory_unit_index != -1)
                 keep = false;
         } else if ((bits & _object_mask_equipment) != 0) {
-            if (((item_datum *)object_get(object_index))->inventory_state != 0)
+            if (((item_datum *)object_get(object_index))->inventory_state != _item_inventory_state_free)
                 keep = false;
         }
         if (keep != 0)
@@ -785,7 +785,7 @@ void hs_damage_new(long definition_index, short flag_index)
 {
     bool is_predicted = false;
 
-    if (tls_game_globals()->options.game_simulation == 4) is_predicted = true;
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client) is_predicted = true;
     if (is_predicted == 0 && definition_index != -1 && tag_get_group_tag(definition_index) == 'jpt!')
     {
         scenario_cutscene_flag *flag = &global_scenario->cutscene_flags[(short)flag_index];

@@ -410,7 +410,7 @@ static bool g_cache_files_stopping;
 extern "C" void cache_files_copy_stop(const char *map_name)
 {
     long status = cache_files_get_file_status(map_name);
-    if (status == 2 || status == 1)
+    if (status == _cache_file_loading || status == _cache_file_pending)
     {
         if (map_names_are_equal(map_name, cache_file_copy_globals.current_request.map_name.m_string))
         {
@@ -613,7 +613,7 @@ extern "C" float cache_files_individual_map_progress(const char *map_name)
 void cache_files_copy_halt(void)
 {
     long countdown = cache_file_copy_globals.copy_state;
-    if (countdown == 0)
+    if (countdown == _cache_copy_state_idle)
         return;
     unsigned char at_limit = (countdown >= _cache_copy_state_halt);
     if (at_limit != 0)
@@ -1200,7 +1200,7 @@ extern "C" void cached_map_files_open_all(bool *out_all_files_valid)
                                              (const FILETIME *)&(&file->header)->creation_date) == 0;
                 }
 
-                if (valid && index != 0 && index != 1 && index != 2)
+                if (valid && index != _shared_file_mainmenu && index != _shared_file_multiplayer && index != _shared_file_campaign)
                 {
                     for (long level = 0; valid && level < 3; level++)
                     {
@@ -1787,7 +1787,7 @@ extern "C" long cache_files_copy_map(const char *map_name, long action)
     long status = cache_files_get_file_status(map_name);
     c_static_string<256> canonical_path;
     canonicalize_map_path(map_name, &canonical_path);
-    if (status == 0)
+    if (status == _cache_file_not_loaded)
     {
         bool request = false;
         if (!cache_files_running_off_dvd())
@@ -1797,7 +1797,7 @@ extern "C" long cache_files_copy_map(const char *map_name, long action)
         }
         else
         {
-            request = action <= 2;
+            request = action <= _cache_file_load_action_console_command;
         }
         if (request)
         {
@@ -1807,19 +1807,19 @@ extern "C" long cache_files_copy_map(const char *map_name, long action)
             result = 1;
         }
     }
-    else if (status == 2)
+    else if (status == _cache_file_loading)
     {
         if (map_names_are_equal(canonical_path.get_string(), cache_file_copy_globals.current_request.map_name.m_string))
             cache_file_copy_globals.current_request.action = action;
         result = 1;
     }
-    else if (status == 1)
+    else if (status == _cache_file_pending)
     {
         if (map_names_are_equal(canonical_path.get_string(), cache_file_copy_globals.pending_request.map_name.m_string))
             cache_file_copy_globals.pending_request.action = action;
         result = 1;
     }
-    else if (status == 3)
+    else if (status == _cache_file_loaded)
     {
         result = 1;
     }
@@ -1923,7 +1923,7 @@ extern "C" void cache_files_copy_do_work(void)
             cache_file_table_of_contents.pending_action = NONE;
         }
 
-        long index = cached_map_files_find_free_map(0, 1);
+        long index = cached_map_files_find_free_map(0, _scenario_type_multiplayer);
         if (cached_map_file_open_for_running_off_dvd(index, request->map_name.m_string))
         {
             cache_file_table_of_contents.pending_map_file_index = index;

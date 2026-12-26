@@ -118,14 +118,14 @@ static __forceinline bool actor_type_flood_stalker_path_executing(long actor_ind
 {
     bool result = false;
     actor_datum *actor = stalker_actor_get(actor_index);
-    if (actor->path.valid && actor->path_status == 1)
+    if (actor->path.valid && actor->path_status == _path_status_executing)
         result = true;
     return result;
 }
 static __forceinline bool actor_type_flood_stalker_path_finished(long actor_index)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
-    return actor->path_status == 2;
+    return actor->path_status == _path_status_finished;
 }
 static __forceinline long actor_type_flood_stalker_unit_type(long unit_index)
 {
@@ -140,7 +140,7 @@ static __forceinline void actor_type_flood_stalker_path_result_reset(long actor_
     actor->path.ignorable_object_flags.clear();
     if (reset_time)
     {
-        actor->path_error_stage = 0;
+        actor->path_error_stage = _path_error_stage_none;
         actor->path_error_num_thresholds = 0;
     }
 }
@@ -148,7 +148,7 @@ static __forceinline void actor_type_flood_stalker_path_clear(long actor_index)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
     actor_type_flood_stalker_path_result_reset(actor_index, true);
-    actor->path_status = 0;
+    actor->path_status = _path_status_undefined;
     actor->destination_orders.clear();
 }
 static __forceinline void actor_type_flood_stalker_actor_path_clear(actor_datum *actor)
@@ -156,9 +156,9 @@ static __forceinline void actor_type_flood_stalker_actor_path_clear(actor_datum 
     actor->path.valid = false;
     actor->path.ignorable_object_index = NONE;
     actor->path.ignorable_object_flags.clear();
-    actor->path_error_stage = 0;
+    actor->path_error_stage = _path_error_stage_none;
     actor->path_error_num_thresholds = 0;
-    actor->path_status = 0;
+    actor->path_status = _path_status_undefined;
     actor->destination_orders.clear();
 }
 }
@@ -176,7 +176,7 @@ short stealth_morph_get_desire(long actor_index, s_behavior_input const *input, 
             desire = 3;
             break;
         case _pureform_stealth:
-            if (actor->morph.pending_form_priority >= 1)
+            if (actor->morph.pending_form_priority >= _morph_priority_order_change)
                 desire = 3;
             else
                 actor_type_flood_stalker_cancel_morph(actor_index);
@@ -209,13 +209,13 @@ static __forceinline actor_datum *actor_type_flood_stalker_path_actor_get(long i
 }
 static __forceinline bool actor_type_flood_stalker_path_check_finished(long index)
 {
-    return actor_type_flood_stalker_path_actor_get(index)->path_status == 2;
+    return actor_type_flood_stalker_path_actor_get(index)->path_status == _path_status_finished;
 }
 static __forceinline bool actor_type_flood_stalker_path_check_executing(long index)
 {
     actor_datum *a = actor_type_flood_stalker_path_actor_get(index);
     bool result = false;
-    if (a->path.valid && a->path_status == 1)
+    if (a->path.valid && a->path_status == _path_status_executing)
         result = true;
     return result;
 }
@@ -283,8 +283,8 @@ bool stealth_morph_perform(long actor_index, c_behavior_state *data)
     bool should_morph = false;
     actor_datum *actor = stalker_actor_get(actor_index);
     short pending_form = actor->morph.pending_form;
-    if (pending_form != 0 && actor->morph.pending_form_priority < 1) {
-        if (pending_form == 1)
+    if (pending_form != _pureform_ranged && actor->morph.pending_form_priority < _morph_priority_order_change) {
+        if (pending_form == _pureform_tank)
             pathfind_to_tank(actor_index, &should_morph);
         else
             should_morph = true;
@@ -435,8 +435,8 @@ short behavior_stealth_stalk_next(long actor_index, c_behavior_state *data, c_be
         }
         bool charge = false;
         result = -2;
-        if (ref->status >= 1 && ref->status <= 2 && actor->arrived && ref->distance < properties->stalk_range_max &&
-            view->prop_class >= 6 && view->quantized_facing >= 3 && view->awareness_of_me < 0.8f)
+        if (ref->status >= _prop_status_acknowledged && ref->status <= _prop_status_becoming_orphaned && actor->arrived && ref->distance < properties->stalk_range_max &&
+            view->prop_class >= _prop_class_certain_orphan && view->quantized_facing >= _prop_facing_peripheral && view->awareness_of_me < 0.8f)
             charge = true;
         if (charge && ::behavior_melee_charge_get_desire(actor_index, 0, 0) > 0)
             result = -1;
@@ -459,22 +459,22 @@ void behavior_stealth_stalk_control(long actor_index, c_behavior_state *data)
             stalk_state->close = false;
         if (actor_type_flood_stalker_unit_type(actor->unit_index) != 7)
         {
-            actor->aim_type = 3;
+            actor->aim_type = _aim_type_facing;
             actor->aim_direction.to_movement();
         }
         else if (stalk_state->close)
         {
-            actor->aim_type = 4;
+            actor->aim_type = _aim_type_facing_fixed;
             actor->aim_direction.to_target();
         }
         else if (actor_type_flood_stalker_path_executing(actor_index))
         {
-            actor->aim_type = 3;
+            actor->aim_type = _aim_type_facing;
             actor->aim_direction.to_movement();
         }
         else
         {
-            actor->aim_type = 2;
+            actor->aim_type = _aim_type_default;
             actor->aim_direction.to_target();
         }
     }
@@ -502,7 +502,7 @@ short behavior_charge_recover_next(long actor_index, c_behavior_state *data, c_b
 void behavior_charge_recover_control(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
-    actor->aim_type = 2;
+    actor->aim_type = _aim_type_default;
     actor->aim_direction.to_movement();
 }
 
@@ -513,7 +513,7 @@ short behavior_stealth_stalk_group_get_desire(long actor_index, s_behavior_input
     unsigned short desire = 0;
     if (actor->target_prop_index != -1) {
         prop_ref_datum *prop = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
-        if (prop->line_of_sight >= 1)
+        if (prop->line_of_sight >= _ai_line_of_sight_occluded)
             desire = 3;
     }
     return desire;
@@ -539,19 +539,19 @@ short behavior_stealth_stalk_group_decide(long actor_index, short layer, c_behav
         {
             prop_view *view = prop_view_get(ref);
             bool fail = false;
-            if (ref->stimulus == _prop_stimulus_damage || (view && view->quantized_facing <= 0 && view->prop_class >= 11))
+            if (ref->stimulus == _prop_stimulus_damage || (view && view->quantized_facing <= _prop_facing_direct && view->prop_class >= _prop_class_attacking_enemy))
                 fail = true;
             if (fail)
             {
                 group_state->selected_child = -1;
-                group_state->child_status = 3;
+                group_state->child_status = _behavior_status_failed;
                 actor_datum *path_actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
                 path_actor->path.valid = 0;
                 path_actor->path.ignorable_object_index = -1;
                 path_actor->path.ignorable_object_flags.clear();
-                path_actor->path_error_stage = 0;
+                path_actor->path_error_stage = _path_error_stage_none;
                 path_actor->path_error_num_thresholds = 0;
-                path_actor->path_status = 0;
+                path_actor->path_status = _path_status_undefined;
                 path_actor->destination_orders.clear();
             }
         }
@@ -579,9 +579,9 @@ bool behavior_charge_recover_activate(long actor_index, c_behavior_state *data)
     actor->path.valid = false;
     actor->path.ignorable_object_index = -1;
     actor->path.ignorable_object_flags.clear();
-    actor->path_error_stage = 0;
+    actor->path_error_stage = _path_error_stage_none;
     actor->path_error_num_thresholds = 0;
-    actor->path_status = 0;
+    actor->path_status = _path_status_undefined;
     actor->destination_orders.clear();
     prop_ref_datum *ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
     object_header_datum *header = object_header_get(ref->object_index);
@@ -623,7 +623,7 @@ bool behavior_charge_recover_perform(long actor_index, c_behavior_state *data)
         context.panic_ideal_target_distance = 15.0f;
         context.maximum_search_range = 50.0f;
         context.target_hint_position = recover->hint_vector;
-        context.evaluation_mode = 7;
+        context.evaluation_mode = _firing_point_evaluation_mode_vehicle_cover;
         context.target_vector_avoid = false;
         firing_position_ref ref = actor_active_select_firing_position(actor_index, &context,
             &position, &index, (path_state *)path.m_path_state, &found);
@@ -654,7 +654,7 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
     if (actor->pathfinding_timeslice) {
         firing_position_evaluation_context context;
         memset(&context, 0, sizeof(context));
-        context.evaluation_mode = 0;
+        context.evaluation_mode = _firing_point_evaluation_mode_fight;
         context.flag_prefs = 6;
         context.manual_combat_range_min = properties ? properties->stalk_range_min : 3.0f;
         context.manual_combat_range_max = properties ? properties->stalk_range_max : 10.0f;
@@ -670,7 +670,7 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
         context.target_vector_avoid = true;
         context.target_line_of_sight_optional = true;
         context.target_hint_position = stalk->target_aiming_vector;
-        if (actor_type_flood_stalker_path_executing(actor_index) && actor->destination_orders.m_destination_type == 3) {
+        if (actor_type_flood_stalker_path_executing(actor_index) && actor->destination_orders.m_destination_type == _destination_firing_position) {
             firing_position_ref previous = actor->destination_orders.m_firing_position;
             if (!fp_ref_equals(previous, FP_REF_NONE)) {
                 context.former_position_valid = true;

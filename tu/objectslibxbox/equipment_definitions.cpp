@@ -13,7 +13,7 @@ e_equipment_type equipment_definition_get_type(long equipment_definition_index, 
     long found;
     long *p;
     equipment_definition *definition = TAG_GET('eqip', equipment_definition, equipment_definition_index);
-    order[0] = 0; order[1] = 1; order[2] = 2; order[3] = 3; order[4] = 4; order[5] = 5;
+    order[0] = _equipment_type_super_shield; order[1] = _equipment_type_multiplayer_powerup; order[2] = _equipment_type_spawner; order[3] = _equipment_type_proximity_mine; order[4] = _equipment_type_motion_tracker_noise; order[5] = _equipment_type_showme;
     p = order;
     found = 0;
     p[6] = 6; p[7] = 7; p[8] = 8;

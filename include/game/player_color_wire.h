@@ -3,6 +3,7 @@
 #if !defined(_XBOX) || defined(__clang__)
 #include "game/extended_player_colors.h"
 #include "game/player_configuration.h"
+#include "interface/player_model_choice.h"
 
 // Full membership and unit updates carry four 5-bit choices for each model.
 // Only the selected model is rendered. Use the inactive row of the packet
@@ -25,7 +26,7 @@ static inline void player_colors_to_wire(s_player_appearance &a, bool full)
             mask |= 1u << i;
         color = (signed char)compatible_color(color);
     }
-    if (!full || !mask || (unsigned)a.player_model_choice > 1) return;
+    if (!full || !mask || (unsigned)a.player_model_choice > _player_model_choice_elite) return;
     unsigned char *row = a.model_permutations[1 - a.player_model_choice];
     row[0] = 31;
     row[1] = 29;
@@ -35,7 +36,7 @@ static inline void player_colors_to_wire(s_player_appearance &a, bool full)
 
 static inline void player_colors_from_wire(s_player_appearance &a)
 {
-    if ((unsigned)a.player_model_choice > 1) return;
+    if ((unsigned)a.player_model_choice > _player_model_choice_elite) return;
     unsigned char *row = a.model_permutations[1 - a.player_model_choice];
     if (row[0] != 31 || row[1] != 29 || (row[2] & ~7) != 24 || (row[3] & ~7) != 16)
         return;

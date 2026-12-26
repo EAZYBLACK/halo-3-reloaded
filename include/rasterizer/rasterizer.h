@@ -55,6 +55,40 @@ extern "C" void emblem_draw_screen_quad(void *loading_screen, const real_point2d
 class c_rasterizer
 {
 public:
+    enum e_tiling_configuration
+    {
+        _tiling_config_1152x640_nomsaa = 0,
+        _tiling_config_1152x640_2xmsaa_2_tiles,
+        _tiling_config_1152x640_4xmsaa_4_tiles,
+        k_max_allowed_tiling_configuration = 2,
+        _tiling_config_1152x320_2xmsaa,
+        _tiling_config_576x320_4xmsaa,
+        _tiling_config_864x320_2xmsaa,
+        k_number_of_tiling_configs
+    };
+
+    enum e_render_mode
+    {
+        _render_mode_default = 0,
+        _render_mode_7e3,
+        _render_mode_gamma2,
+        _render_mode_xRGB,
+        k_number_of_render_modes
+    };
+
+    // How the 128 registers are split between vertex and pixel shaders (set_gprs_allocation): 1 = 48/80, 2 = the most a
+    // vertex shader needs and the rest to pixels, 3 = the other way round, 4 = 112/16, 5 = 75/53
+    enum e_gpr_allocation
+    {
+        _gpr_default_d3d = 0,
+        _gpr_default,
+        _gpr_max_to_pixel_shader,
+        _gpr_max_to_vertex_shader,
+        _gpr_all_to_vertex_shader,
+        _gpr_decorator_allocation,
+        _gpr_count
+    };
+
     static bool g_use_alpha_to_coverage;
     static real_vector2d g_tiling_viewport_offset;
     static long g_tiling_resolve_fragment_index;
@@ -68,7 +102,14 @@ public:
     static c_rasterizer_texture_ref m_albedo_texture;
     static unsigned char g_current_stencil_value;
     // Only the values units name are listed; the rest are used by number until they are settled.
-    enum e_splitscreen_res { _res_default = 0 };
+    enum e_splitscreen_res
+    {
+        _res_default = 0,
+        _res_half_width,
+        _res_half_size,
+        _res_8_x_3_half_height,
+        k_number_of_splitscreen_res_resolutions
+    };
 
     enum e_clear
     {
@@ -81,18 +122,79 @@ public:
         _clear_stencil = 1 << 5
     };
 
+    // One entry of g_surface_group_descriptions each. The auxiliary ones come in four sizes, picked by adding a
+    // resolution: a quarter of the screen, half that height, half that size, and 3/8 by half height for split screen.
     enum e_surface
     {
         _surface_none = 0,
-        _surface_display = 1,
-        _surface_depth_stencil = 3,
-        _surface_depth_stencil_multisample = 4,
-        _surface_accum_LDR = 13,
-        _surface_accum_HDR = 14,
-        _surface_accum_LDR_secondary = 15,
-        _surface_accum_HDR_secondary = 16,
-        _surface_distortion = 52,
-        _surface_dynamic_accumulation = 55,
+        _surface_display,
+        _surface_shadow_1,
+        _surface_depth_stencil,
+        _surface_depth_stencil_multisample,
+        _surface_depth_stencil_tron_edram,
+        _surface_depth_stencil_tron_edram_8x3,
+        _surface_depth_stencil_post,
+        _surface_depth_stencil_fill,
+        _surface_screenshot_composite_16f,
+        _surface_screenshot_composite_8bit,
+        _surface_screenshot_display,
+        _surface_screenshot_composite_16i,
+        _surface_accum_LDR,
+        _surface_accum_HDR,
+        _surface_post_LDR,
+        _surface_post_HDR,
+        _surface_albedo,
+        _surface_albedo_debug,
+        _surface_normal,
+        _surface_fullscreen_blur,
+        _surface_aux_bloom,
+        _surface_aux_bloom_half_height,
+        _surface_aux_bloom_half_size,
+        _surface_aux_bloom_8_x_3_half_height,
+        _surface_aux_chud_overlay,
+        _surface_aux_star,
+        _surface_aux_star_half_height,
+        _surface_aux_star_half_size,
+        _surface_aux_star_8_x_3_half_height,
+        _surface_aux_small,
+        _surface_aux_small_half_height,
+        _surface_aux_small_half_size,
+        _surface_aux_small_8_x_3_half_height,
+        _surface_aux_tiny,
+        _surface_aux_tiny_half_height,
+        _surface_aux_tiny_half_size,
+        _surface_aux_tiny_8_x_3_half_height,
+        _surface_aux_mini,
+        _surface_aux_mini_half_height,
+        _surface_aux_mini_half_size,
+        _surface_aux_mini_8_x_3_half_height,
+        _surface_aux_exposure_0,
+        _surface_aux_exposure_1,
+        _surface_aux_exposure_2,
+        _surface_aux_exposure_3,
+        _surface_aux_exposure_4,
+        _surface_aux_exposure_5,
+        _surface_aux_exposure_6,
+        _surface_aux_exposure_7,
+        _surface_aux_depth_of_field_high_rez,
+        _surface_aux_depth_of_field,
+        _surface_distortion,
+        _surface_depth_camera_depth,
+        _surface_depth_camera_stencil,
+        _surface_depth_camera,
+        _surface_aux_water_interaction_height,
+        _surface_aux_water_interaction_slope,
+        _surface_chud_turbulence,
+        _surface_splitscreen_half_height_0,
+        _surface_splitscreen_half_height_1,
+        _surface_splitscreen_8_x_3_half_height_0,
+        _surface_splitscreen_8_x_3_half_height_1,
+        _surface_splitscreen_half_size_0,
+        _surface_splitscreen_half_size_1,
+        _surface_splitscreen_half_size_2,
+        _surface_splitscreen_half_size_3,
+        _surface_cortana_effect,
+        k_number_of_surfaces
     };
 
     enum e_alpha_blend_mode
@@ -173,6 +275,12 @@ public:
         _sampler_filter_trilinear = 0,
         _sampler_filter_point,
         _sampler_filter_bilinear,
+        _sampler_filter_anisotropic_1,
+        _sampler_filter_anisotropic_2,
+        _sampler_filter_anisotropic_3,
+        _sampler_filter_anisotropic_4,
+        _sampler_filter_lightprobe_texture_array,
+        k_number_of_sampler_filter_modes
     };
 
     enum e_screen_resolution
@@ -181,11 +289,6 @@ public:
         k_number_of_screen_resolutions
     };
 
-    // The vertex/pixel shader GPR split (set_gprs_allocation): 0 = the default, 1 = 48/80, 2 = the vertex
-    // shaders' maximum, 3 = the pixel shaders' maximum, 4 = 112/16, 5 = 75/53. March names none of them.
-    enum e_gpr_allocation
-    {
-    };
 
     static D3DDevice *get_device() { return g_device; }
     static void set_use_floating_point_z_buffer(bool value) { m_use_floating_point_z_buffer = value; }
@@ -290,13 +393,7 @@ public:
     static void draw_debug_line2d(const real_point3d &point1, const real_point3d &point2, unsigned long color0, unsigned long color1);
     static void draw_debug_linestrip2d(const point2d *points, long point_count, unsigned long color);
 
-    enum e_tiling_configuration
-    {
-    };
 
-    enum e_render_mode
-    {
-    };
 
     static s_rasterizer_render_globals render_globals;
     static e_render_mode g_LDR_render_mode;

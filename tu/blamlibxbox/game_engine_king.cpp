@@ -51,6 +51,7 @@
 #include "tag_files/string_ids.h"
 #include "simulation/simulation_entity_types.h"
 #include "simulation/game_interface/simulation_game_engine_king.h"
+#include "game/game_simulation_types.h"
 typedef struct __regfix_ret_king_engine_player_get { player_datum * v; } __regfix_ret_king_engine_player_get;
 struct s_king_area_storage
 {
@@ -239,7 +240,7 @@ static __forceinline bool king_game_is_predicted()
 {
     game_globals_storage *globals = tls_game_globals();
     bool result = false;
-    if (globals->options.game_simulation == 4)
+    if (globals->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -337,12 +338,12 @@ static __forceinline s_multiplayer_object_properties *king_object_get_owner_data
 // @address 0x3007d8 king_initialize_areas
 extern "C" void king_initialize_areas(c_area_set<c_area, 10> *areas, long type_mask, long match_flags, long team_designator)
 {
-    areas->m_team_designator = 8;
+    areas->m_team_designator = _multiplayer_team_designator_neutral;
     areas->m_area_type_flags = _object_mask_koth_hill;
     areas->m_area_iteration_match_flags = FLAG(_multiplayer_object_koth_hill_area_bit);
     areas->update();
     bool predicted = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         predicted = true;
     if (!predicted) {
         c_area *selected_area = areas->find_selected_area();
@@ -396,14 +397,14 @@ template void c_area_set<c_area, 10>::update_areas();
 void c_king_engine::emit_game_start_event(long player_index) const
 {
     bool predicted = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         predicted = true;
     if (!predicted) {
         s_game_engine_event_data event;
-        event.event = 0;
+        event.event = _game_engine_king_event_game_start;
         event.event_quantity = 0;
         event.audience_player_index = player_index;
-        event.event_type = 6;
+        event.event_type = _game_engine_event_type_king;
         event.event_identifier = -1;
         event.cause_player_index = -1;
         event.cause_team_index = -1;
@@ -417,7 +418,7 @@ void c_king_engine::emit_game_start_event(long player_index) const
 static __forceinline const c_game_variant *king_current_game_variant()
 {
     game_options *options = &tls_game_globals()->options;
-    return options->game_mode == 2 ? &options->multiplayer_variant : 0;
+    return options->game_mode == _game_mode_multiplayer ? &options->multiplayer_variant : 0;
 }
 
 // @address 0x2ff008 ?initialize_for_new_map@c_king_engine@@UBA_NXZ
@@ -442,7 +443,7 @@ bool c_king_engine::initialize_for_new_round() const
     value = game_engine_king_variant_get_hill_move_in_seconds(king_variant);
     short factor = tls_game_time_globals()->tick_rate;
     engine->king().hill_timer = (int)value * (int)factor;
-    king_initialize_areas(&engine->king().the_hills, _object_mask_koth_hill, FLAG(_multiplayer_object_koth_hill_area_bit), 8);
+    king_initialize_areas(&engine->king().the_hills, _object_mask_koth_hill, FLAG(_multiplayer_object_koth_hill_area_bit), _multiplayer_team_designator_neutral);
     ((c_area_set<c_area, 10> *)&king_globals_get()->the_hills)->select_area((e_area_cycle_options)king_variant->m_moving_hill_order);
     return true;
 }
@@ -455,7 +456,7 @@ void c_king_engine::promote_to_simulation_authority() const
     if (!areas->find_selected_area()) {
         bool round_started = game->king().the_hills.m_area_count > 0;
         if (!round_started)
-            king_initialize_areas(areas, _object_mask_koth_hill, FLAG(_multiplayer_object_koth_hill_area_bit), 8);
+            king_initialize_areas(areas, _object_mask_koth_hill, FLAG(_multiplayer_object_koth_hill_area_bit), _multiplayer_team_designator_neutral);
         ((c_area_set<c_area, 10> *)&king_globals_get()->the_hills)
             ->select_area((e_area_cycle_options)king_variant->m_moving_hill_order);
     }
@@ -571,7 +572,7 @@ void c_king_engine::update() const
                 ((c_area_set<c_area, 10> *)&tls_game_engine_globals()->king().the_hills)
                     ->select_area((e_area_cycle_options)king_variant->m_moving_hill_order);
                 s_game_engine_event_data event;
-                king_engine_initialize_event(6, 4, &event);
+                king_engine_initialize_event(_game_engine_event_type_king, _game_engine_king_event_hill_move, &event);
                 game_engine_send_event(&event);
                 long *values = king_globals_get()->hill_kills.m_storage;
                 for (long i = 0; i < 16; ++i)
@@ -649,7 +650,7 @@ void king_engine_handle_hill_messages(long old_players_in_hill, long new_players
             }
         }
         s_game_engine_event_data event;
-        king_engine_initialize_event(6, ((game_engine_has_teams() ? -1 : 0) & 4) + 1, &event);
+        king_engine_initialize_event(_game_engine_event_type_king, ((game_engine_has_teams() ? -1 : 0) & 4) + 1, &event);
         if (player_index != -1)
             king_engine_set_event_cause_player_and_team(player_index, &event);
         game_engine_send_event(&event);
@@ -663,7 +664,7 @@ void king_engine_handle_hill_messages(long old_players_in_hill, long new_players
             player_datum *player = (player_datum *)iterator.datum;
             if (player->ticks_on_hill != 0 && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < k_maximum_teams) {
                 s_game_engine_event_data event;
-                king_engine_initialize_event(6, ((game_engine_has_teams() ? -1 : 0) & 4) + 2, &event);
+                king_engine_initialize_event(_game_engine_event_type_king, ((game_engine_has_teams() ? -1 : 0) & 4) + 2, &event);
                 king_engine_set_event_cause_player_and_team(iterator.iterator.index, &event);
                 game_engine_send_event(&event);
             }
@@ -686,18 +687,18 @@ void c_king_engine::submit_nav_points(long user_index, long named_player_index) 
             ? 64
             : 65;
         navpoint.navpoint_identifier = area->m_object_index;
-        navpoint.arrow_type = 2;
-        navpoint.icon_type = 8;
-        long color = 1;
+        navpoint.arrow_type = _chud_navpoint_arrow_type_objective;
+        navpoint.icon_type = _chud_navpoint_icon_type_hill;
+        long color = _chud_navpoint_color_type_neutral;
         if (mapped_index != -1) {
             player_datum *player = &((player_datum *)player_data->data)[(unsigned short)mapped_index];
             unsigned short teams = ::teams_in_hill_from_players_in_hill(globals->king().players_in_hill);
             if (count_bits(teams) == 1) {
                 long team_mask = 1 << player->configuration.host.team_index;
                 if (teams & team_mask)
-                    color = 0;
+                    color = _chud_navpoint_color_type_normal;
                 else if (teams & ~(1 << player->configuration.host.team_index))
-                    color = 2;
+                    color = _chud_navpoint_color_type_enemy;
             }
         }
         navpoint.color_type = color;
@@ -731,16 +732,16 @@ void c_king_engine::player_killed_player(
     game_engine_player_killed_player((void *)this, killing_player_index, killing_object_index, dead_player_index, friendly_fire, special_kill_flags, consecutive_kill_count);
     if (killing_player_index != -1) {
         if (king_engine_player_get_rfret(dead_player_index).v->ticks_on_hill > 0 && !friendly_fire && killing_player_index != dead_player_index)
-            king_engine_adjust_statistic(killing_player_index, 28);
+            king_engine_adjust_statistic(killing_player_index, _game_results_statistic_king_kills_to_hill);
         if (!friendly_fire && killing_player_index != dead_player_index && king_engine_player_get_rfret(killing_player_index).v->ticks_on_hill > 0)
-            king_engine_adjust_statistic(killing_player_index, 27);
+            king_engine_adjust_statistic(killing_player_index, _game_results_statistic_king_kills_from_hill);
         if (killing_player_index != dead_player_index && kill_points != 0) {
             game_results_insert_carry_event(killing_player_index, _game_results_event_carry_type_koth, -1);
             game_engine_adjust_player_score(killing_player_index, kill_points);
         }
         long absolute_index = datum_index_to_absolute_index(killing_player_index);
         if (!friendly_fire && killing_player_index != dead_player_index && king_engine_player_get_rfret(killing_player_index).v->ticks_on_hill > 0) {
-            king_engine_adjust_statistic(killing_player_index, 27);
+            king_engine_adjust_statistic(killing_player_index, _game_results_statistic_king_kills_from_hill);
             ++king_globals_get()->hill_kills[absolute_index];
             if (king_globals_get()->hill_kills[absolute_index] == 5) {
                 long event = 0;
