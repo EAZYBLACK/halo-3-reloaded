@@ -35,6 +35,7 @@
 #include "../runtime/diagnostics.h"
 #include "gpu_crt.h"
 #include "bc_decode.h"
+#include "dxbc_rows.h"
 #include "d3d11_mini.h"
 #include "../../shaders/shader_pack.h"
 #include "../../shaders/xenos_spirv_abi.h"
@@ -335,7 +336,7 @@ struct s_shader {
     uint16_t samplers[k_max_samplers]; // the group's sampler slot (128-319) per s slot
     uint32_t streams;         // the views at t32 up it reads vertex elements through (0: fetches none)
     uint8_t elements[k_max_elements]; // the element (xe_vertex_fetch) per view
-    uint32_t constants;       // the bytes of its float constants (b1, a pixel shader's b2) it reads at most
+    uint32_t rows[k_blocks][8]; // the rows of the constant blocks it reads (dxbc_rows.h)
     uint32_t exports;         // writes the memexport buffers (u4-u7); level10: the stores of an invocation
 };
 
@@ -359,6 +360,7 @@ struct s_pipeline_layout {
 struct s_pipeline {
     uint32_t bind_point;      // e_gpu_bind_point
     s_shader *stages[k_kind_count];
+    uint32_t rows[k_blocks][8]; // the rows of the constant blocks its shaders read
     ID3D11BlendState *blend;
     ID3D11BlendState *blend_again; // feature level 10_0: the targets `blend` cannot blend (again_draw)
     ID3D11DepthStencilState *depth_again; // that draw's: writes nothing
@@ -453,8 +455,9 @@ struct s_block {
     const s_buffer *source;
     uint32_t offset;
     uint32_t serial;          // the frame the copy was made in (the ring is rewritten every frame)
-    uint32_t size;            // the bytes `shadow` holds (what the buffer has, zeros after)
-    uint8_t *shadow;          // what the buffer holds: a range of equal bytes is not uploaded again (most draws)
+    uint32_t held[8];         // the rows the buffer has (a bit each; the others hold anything)
+    uint32_t same[8];         // of those, the rows known to equal the range bound
+    uint8_t *shadow;          // the range's bytes of the rows held: rows that did not change are not uploaded again
 };
 
 enum e_pass {
@@ -637,7 +640,6 @@ struct s_d3d11 {
     uint32_t writes[k_max_writes][4];
     uint32_t write_count;
     s_export_batch batch;
-    uint32_t block_seen[k_blocks]; // the bytes of each block compared for the range bound (upload_blocks)
 };
 
 struct RECT32 {
@@ -1601,42 +1603,31 @@ bool shader_reflect(s_d3d11 *d, s_shader *shader)
     return true;
 }
 
-// The bytes of constant buffer `slot` a module's code declares it reads (all of the block when it indexes it), 4096 when
-// the code cannot be read.
-uint32_t constants_read(const void *code, size_t size, uint32_t slot)
+// The rows of the constant blocks a module reads: all of them when its code cannot be walked, of a block it indexes those
+// it declares.
+void shader_rows(s_shader *shader)
 {
-    const uint8_t *in = (const uint8_t *)code;
-    const auto word = [in](size_t at) {
-        uint32_t v;
-        memcpy(&v, in + at, 4);
-        return v;
-    };
-    if (size < 32u || memcmp(in, "DXBC", 4) != 0)
-        return 4096u;
-    const uint32_t parts = word(28);
-    for (uint32_t i = 0; i < parts && 36u + 4u * (size_t)i <= size; i++) {
-        const size_t part = word(32 + 4 * i);
-        if (part + 16u > size)
-            return 4096u;
-        if (memcmp(in + part, "SHDR", 4) != 0 && memcmp(in + part, "SHEX", 4) != 0)
-            continue;
-        const size_t body = part + 8;
-        const uint32_t most = (uint32_t)((size - body) / 4u), words = word(body + 4) < most ? word(body + 4) : most;
-        for (uint32_t w = 2; w < words;) {
-            const uint32_t token = word(body + 4 * w), op = token & 0x7ffu;
-            const uint32_t length = op == 53u /* custom data */ ? (w + 1u < words ? word(body + 4 * w + 4) : 0u)
-                                                                : (token >> 24) & 0x7fu;
-            if (length == 0 || length > words - w)
-                return 4096u;
-            if (op == 89u /* dcl_constantbuffer: operand, slot, registers */ && length == 4u && word(body + 4 * w + 8) == slot) {
-                const uint32_t registers = word(body + 4 * w + 12);
-                return registers != 0 && registers < 256u ? registers * 16u : 4096u;
-            }
-            w += length;
-        }
-        return 0;
+    static_assert(k_blocks == s_dxbc_rows::k_slots, "blocks b0-b5");
+    s_dxbc_rows scan;
+    const bool walked = scan.scan(shader->code, shader->size);
+    if (walked)
+        scan.needed(shader->rows);
+    else
+        memset(shader->rows, 0xff, sizeof(shader->rows));
+    for (uint32_t i = 0; i < k_blocks; i++) {
+        uint32_t end = (k_block_size[i] + 15u) / 16u;
+        if (walked && (i == 1u || i == 2u) && scan.declared[i] < end)
+            end = scan.declared[i];
+        for (uint32_t row = end; row < 256u; row++)
+            shader->rows[i][row / 32u] &= ~(1u << (row % 32u));
     }
-    return 4096u;
+}
+
+void pipeline_rows(s_pipeline *pipeline, const s_shader *shader)
+{
+    for (uint32_t i = 0; i < k_blocks; i++)
+        for (uint32_t w = 0; w < 8u; w++)
+            pipeline->rows[i][w] |= shader->rows[i][w];
 }
 
 s_shader *shader_wrap(s_d3d11 *d, const void *code, size_t size)
@@ -1650,7 +1641,7 @@ s_shader *shader_wrap(s_d3d11 *d, const void *code, size_t size)
         free(shader);
         return 0;
     }
-    shader->constants = constants_read(code, size, shader->kind == k_kind_pixel ? 2u : 1u);
+    shader_rows(shader);
     return shader;
 }
 
@@ -2083,6 +2074,7 @@ s_pipeline *graphics_pipeline(s_d3d11 *d, const s_gpu_shader_stage *stages, uint
             return 0;
         }
         pipeline->stages[kind] = shader;
+        pipeline_rows(pipeline, shader);
     }
     if (pipeline->stages[k_kind_vertex] == 0) {
         log_text(d, "d3d11: a graphics pipeline without a vertex shader");
@@ -2467,10 +2459,13 @@ bool write_dynamic(s_d3d11 *d, ID3D11Buffer *buffer, const void *data, uint32_t 
 
 // The vertex elements of a draw as the shaders read them (dxbc.cpp xe_vertex_read), from the frontend's streams, elements and
 // layouts: the first word, stride and count of its vertices, the swizzle folded into the components' places.
-void vertex_plan(const xe_vertex_fetch *in, xe_vertex_fetch *out)
+// Only the elements of `used` (a bit each) are made.
+void vertex_plan(const xe_vertex_fetch *in, xe_vertex_fetch *out, uint32_t used)
 {
-    memset(out, 0, sizeof(*out));
-    for (uint32_t k = 0; k < 32u; k++) {
+    for (; used != 0; used &= used - 1u) {
+        const uint32_t k = (uint32_t)__builtin_ctz(used);
+        memset(&out->element[k], 0, sizeof(out->element[k]));
+        memset(out->denominator[k], 0, sizeof(out->denominator[k]));
         const xe_vertex_element &e = in->element[k];
         const xe_vertex_unpack &u = in->unpack[k];
         const uint32_t mode = (u.mode_flags >> XE_VF_MODE_SHIFT) & 3u;
@@ -2514,69 +2509,131 @@ void vertex_plan(const xe_vertex_fetch *in, xe_vertex_fetch *out)
 }
 
 // The fetch constants with the reciprocals of each 2D texture's size in derived[n].zw (dxbc.cpp note_size).
-void fetch_sizes(xe_fetch *fetch)
+void fetch_sizes(xe_fetch *fetch, uint32_t used)
 {
-    for (uint32_t n = 0; n < 32u; n++) {
+    for (; used != 0; used &= used - 1u) {
+        const uint32_t n = (uint32_t)__builtin_ctz(used);
         const uint32_t size = fetch->constants[n][2];
         const float inverse[2] = { 1.0f / (float)((size & 0x1fffu) + 1u), 1.0f / (float)(((size >> 13) & 0x1fffu) + 1u) };
         memcpy(&fetch->derived[n][2], inverse, sizeof(inverse));
     }
 }
 
-// The constant blocks a draw reads into b0-b5: copied from the frontend's ring when the range bound changed.
+// The next run of set bits of a block's rows at or after *row: its length, 0 when there is none.
+inline uint32_t next_rows(const uint32_t rows[8], uint32_t *row)
+{
+    uint32_t at = *row;
+    while (at < 256u && (rows[at / 32u] >> (at % 32u)) == 0)
+        at = (at | 31u) + 1u;
+    if (at >= 256u)
+        return 0;
+    at += (uint32_t)__builtin_ctz(rows[at / 32u] >> (at % 32u));
+    *row = at;
+    uint32_t end = at;
+    while (end < 256u) {
+        const uint32_t clear = ~rows[end / 32u] >> (end % 32u);
+        if (clear != 0) {
+            end += (uint32_t)__builtin_ctz(clear);
+            break;
+        }
+        end = (end | 31u) + 1u;
+    }
+    return end - at;
+}
+
+inline bool rows_within(const uint32_t a[8], const uint32_t b[8])
+{
+    uint32_t outside = 0;
+    for (uint32_t w = 0; w < 8u; w++)
+        outside |= a[w] & ~b[w];
+    return outside == 0;
+}
+
+void copy_rows(uint8_t *out, const uint8_t *in, const uint32_t rows[8], uint32_t size)
+{
+    for (uint32_t row = 0, count; (count = next_rows(rows, &row)) != 0; row += count) {
+        const uint32_t begin = row * 16u, end = begin + count * 16u;
+        if (begin < size)
+            memcpy(out + begin, in + begin, (end < size ? end : size) - begin);
+    }
+}
+
+bool equal_rows(const uint8_t *a, const uint8_t *b, const uint32_t rows[8], uint32_t size)
+{
+    for (uint32_t row = 0, count; (count = next_rows(rows, &row)) != 0; row += count) {
+        const uint32_t begin = row * 16u, end = begin + count * 16u;
+        if (begin < size && memcmp(a + begin, b + begin, (end < size ? end : size) - begin) != 0)
+            return false;
+    }
+    return true;
+}
+
+// The constant blocks a draw reads into b0-b5: from the frontend's ring when the range bound changed, the rows its shaders
+// read alone (the frontend writes no others: what the ring has there is an earlier draw's).
 void upload_blocks(s_d3d11 *d, const s_bind_state &b)
 {
-    // of the float constants, no more than the shaders read
-    uint32_t read[2] = {};
-    for (uint32_t kind = 0; kind < k_kind_count && b.pipeline != 0; kind++)
-        if (const s_shader *shader = b.pipeline->stages[kind]) {
-            uint32_t &most = read[kind == k_kind_pixel ? 1 : 0];
-            most = shader->constants > most ? shader->constants : most;
-        }
+    if (b.pipeline == 0)
+        return;
     for (uint32_t i = 0; i < k_blocks; i++) {
         const s_buffer *source = b.cb_buffer[i];
         const uint32_t offset = b.cb_offset[i];
         s_block &block = d->blocks[i];
-        const uint32_t want = i == 1u || i == 2u ? read[i - 1u] : k_block_size[i];
-        if (source == 0 || want == 0 ||
-            (block.source == source && block.offset == offset && block.serial == d->frame_serial && d->block_seen[i] >= want))
+        const uint32_t *want = b.pipeline->rows[i];
+        if (source == 0)
+            continue;
+        const bool bound = block.source == source && block.offset == offset && block.serial == d->frame_serial;
+        if (bound && rows_within(want, block.same))
             continue;
         if (source->mapped == 0) {
             if (report_once(d, k_report_block_source))
                 log_text(d, "d3d11: a constant block in device memory (read as zeros: blocks come from upload memory)");
             continue;
         }
-        const uint32_t size =
-            offset < source->allocated ? (source->allocated - offset < want ? source->allocated - offset : want) : 0u;
-        block.source = source;
-        block.offset = offset;
-        block.serial = d->frame_serial;
-        d->block_seen[i] = want;
-        // the same bytes as the buffer has (the ring repeats a block's contents at a new offset for most draws)
-        if (block.shadow != 0 && block.size != 0xffffffffu && block.size >= size && memcmp(block.shadow, source->mapped + offset, size) == 0) {
+        const uint32_t size = offset < source->allocated ? (source->allocated - offset < k_block_size[i]
+                                                                ? source->allocated - offset
+                                                                : k_block_size[i])
+                                                         : 0u;
+        const uint8_t *bytes = source->mapped + offset;
+        if (!bound) {
+            block.source = source;
+            block.offset = offset;
+            block.serial = d->frame_serial;
+            memset(block.same, 0, sizeof(block.same));
+        }
+        uint32_t rows[8];
+        for (uint32_t w = 0; w < 8u; w++)
+            rows[w] = want[w] | block.same[w];
+        // the same rows as the buffer has (the ring repeats a block's contents at a new offset)
+        if (rows_within(want, block.held) && equal_rows(block.shadow, bytes, want, size)) {
+            memcpy(block.same, rows, sizeof(rows));
             continue;
         }
-        static const uint8_t k_zeros[16] = {};
-        const void *bytes = size != 0 ? source->mapped + offset : k_zeros;
-        union {
-            xe_fetch fetch;
-            xe_vertex_fetch vertices;
-        } made;
+        D3D11_MAPPED_SUBRESOURCE mapped = {};
+        if (FAILED(d->context->lpVtbl->Map(d->context, block.buffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
+            continue;
+        copy_rows(block.shadow, bytes, rows, size);
         if (i == XE_BINDING_FETCH && size == sizeof(xe_fetch)) {
-            memcpy(&made.fetch, bytes, sizeof(xe_fetch));
-            fetch_sizes(&made.fetch);
-            bytes = &made;
+            static_assert(__builtin_offsetof(xe_fetch, derived) == 48u * 16u, "derived[n] is row 48 + n");
+            xe_fetch made;
+            copy_rows((uint8_t *)&made, bytes, rows, size);
+            fetch_sizes(&made, rows[1] >> 16 | rows[2] << 16);
+            copy_rows((uint8_t *)mapped.pData, (const uint8_t *)&made, rows, size);
         } else if (i == XE_BINDING_VERTEX_FETCH && size == sizeof(xe_vertex_fetch)) {
-            vertex_plan((const xe_vertex_fetch *)bytes, &made.vertices);
-            bytes = &made;
+            static_assert(__builtin_offsetof(xe_vertex_fetch, element) == 16u * 16u, "element[k] is row 16 + k");
+            xe_vertex_fetch made;
+            vertex_plan((const xe_vertex_fetch *)bytes, &made,
+                        (rows[0] >> 16 | rows[1] << 16) | (rows[1] >> 16 | rows[2] << 16) | (rows[2] >> 16 | rows[3] << 16));
+            uint32_t read[8];
+            memcpy(read, rows, sizeof(read));
+            read[0] &= ~0xffffu; // the streams went into the elements
+            copy_rows((uint8_t *)mapped.pData, (const uint8_t *)&made, read, size);
+        } else {
+            copy_rows((uint8_t *)mapped.pData, bytes, rows, size);
         }
-        if (!write_dynamic(d, block.buffer, bytes, size, want))
-            continue;
+        d->context->lpVtbl->Unmap(d->context, block.buffer, 0);
         d->stats.dynamic_states++; // (ftrace "dyn": constant blocks uploaded)
-        if (block.shadow != 0) {
-            memcpy(block.shadow, source->mapped + offset, size);
-            block.size = size;
-        }
+        memcpy(block.held, rows, sizeof(rows));
+        memcpy(block.same, rows, sizeof(rows));
     }
 }
 
@@ -5190,6 +5247,7 @@ gpu_pipeline_handle op_compute_pipeline_create_handle(s_gpu_backend *gpu, gpu_sh
         return GPU_NULL_HANDLE;
     pipeline->bind_point = k_gpu_bind_compute;
     pipeline->stages[k_kind_compute] = shader;
+    pipeline_rows(pipeline, shader);
     __atomic_fetch_add(&d->pipelines_created, 1u, __ATOMIC_RELAXED);
     return handle_of(pipeline);
 }
@@ -6042,8 +6100,6 @@ gpu_result create_device(s_d3d11 *d, const s_gpu_backend_create_info *info)
         if ((d->blocks[i].buffer = dynamic_constants(d, k_block_size[i])) == 0 ||
             (d->blocks[i].shadow = (uint8_t *)malloc(k_block_size[i])) == 0)
             return k_gpu_out_of_memory;
-        else
-            d->blocks[i].size = 0xffffffffu; // nothing written yet
     for (uint32_t i = 0; i < 3; i++)
         if ((d->swizzle_buffers[i] = dynamic_constants(d, k_max_textures * 4u)) == 0)
             return k_gpu_out_of_memory;
@@ -6227,8 +6283,8 @@ gpu_result backend_create(const s_gpu_backend_create_info *info, s_gpu_backend *
     d->log = info->log != 0 ? info->log : default_log;
     d->log_context = info->log != 0 ? info->log_context : 0;
     d->base.ops = &k_ops;
-    d->level10 = level10;
     d->base.lost_ptr = &d->lost;
+    d->level10 = level10;
     const gpu_result result = create_device(d, info);
     if (result != k_gpu_ok) {
         backend_destroy(d);

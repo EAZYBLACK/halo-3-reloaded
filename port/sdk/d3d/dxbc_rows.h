@@ -9,6 +9,7 @@ struct s_dxbc_rows {
     static constexpr uint32_t k_slots = 6; // b0-b5
     uint32_t rows[k_slots][8];             // a bit per row, 256 of them
     uint32_t whole;                        // the slots indexed by registers (bits): any row may be read
+    uint32_t declared[k_slots];            // the rows each slot declares
 
     const uint8_t *words;
     uint32_t end;
@@ -105,6 +106,8 @@ struct s_dxbc_rows {
                     return false;
                 // declarations (dcl_resource .. dcl_globalFlags, hs_decls .. hs_join_phase, dcl_stream ..
                 // dcl_resource_structured, dcl_gsinstances) read nothing
+                if (op == 89u && length == 4u && word(w + 2u) < k_slots) // dcl_constantbuffer: operand, slot, rows
+                    declared[word(w + 2u)] = word(w + 3u);
                 const bool declares = (op >= 88u && op <= 106u) || (op >= 113u && op <= 116u) || (op >= 143u && op <= 162u) ||
                                       op == 206u;
                 if (!declares) {
