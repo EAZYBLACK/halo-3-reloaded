@@ -769,8 +769,11 @@ const savesOf = async (c) => (await call('GET', '/sync/v1', undefined, c.token))
 const versionOf = async (c, item) => ((await savesOf(c))[item] || { version: 0 }).version;
 const download = (c, item) => new Promise((resolve, reject) => http.get({ host: '127.0.0.1', port: API,
     path: '/sync/v1/' + item, headers: { Authorization: 'Bearer ' + c.token } }, (res) => {
-    let size = 0;
-    res.on('data', (d) => (size += d.length)).on('end', () => resolve([res.statusCode, size]));
+    let size = 0, refusal = '';
+    res.on('data', (d) => {
+        size += d.length;
+        if (res.statusCode === 429) refusal += d;
+    }).on('end', () => resolve(refusal ? [res.statusCode, size, JSON.parse(refusal).detail] : [res.statusCode, size]));
 }).on('error', reject));
 
 // Downloads count for what was sent, and an account has a daily allowance of them.
@@ -808,10 +811,23 @@ async function downloadLimits(a) {
     assert.deepStrictEqual(await download(a, 'settings'), [200, 500], 'settings still go through');
     const full = Buffer.alloc(64 * 1024);
     assert.strictEqual((await putSave(a, 'settings', await versionOf(a, 'settings'), full))[0], 200);
-    let copies = 0;
-    while (copies < 2000 && (answer = await download(a, 'settings'))[0] === 200)
-        copies++;
+    // A client can finish reading before the server releases its transfer slot.
+    // Both limits return 429. Only the daily quota should end this test.
+    let copies = 0, busy = 0;
+    while (copies < 2000) {
+        answer = await download(a, 'settings');
+        if (answer[0] === 429 && answer[2] === 'Two transfers are already running. Try again in a moment.') {
+            assert.ok(++busy <= 20, 'transfer slots did not clear');
+            await pause(25);
+            continue;
+        }
+        if (answer[0] !== 200) break;
+        assert.strictEqual(answer[1], full.length);
+        ++copies;
+        busy = 0;
+    }
     assert.strictEqual(answer[0], 429, 'but not for ever');
+    assert.strictEqual(answer[2], 'Too many downloads today. Try again tomorrow.');
     assert.ok(copies > 400, copies + ' copies');
 }
 
