@@ -154,8 +154,9 @@ void c_main_menu_screen_widget::post_initialize()
         }
 #if !defined(_XBOX) || defined(__clang__)
         // Quit adds one entry after the campaign and locked rows are filtered.
-        // Fit it before restoring focus so the first item stays on screen too.
-        fit_extra_menu_option(get_child_list_widget(found->get_name()));
+        // Add its row before restoring focus so the first item stays on screen too.
+        // The panel has room for it below Theater: the retail rows keep their places.
+        fit_extra_menu_option(get_child_list_widget(found->get_name()), true);
 #endif
         long handle;
         if (id != -1 && (handle = found->get_first_element_handle()) != -1) {
