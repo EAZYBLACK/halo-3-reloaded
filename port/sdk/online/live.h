@@ -281,7 +281,7 @@ PORT_MS_ABI void port_achievements_restore(unsigned int user_index, unsigned int
 
 // ---- community bot telemetry (live.c) ----
 //
-// Settings > Privacy > Bot Training Telemetry defaults to Summary. Full requires selection. Never waits: queued
+// Settings > Privacy > Bot Training Telemetry defaults to Full on beta and dev, Off on stable. Never waits: queued
 // asynchronously on the Live worker thread, fails silently, and remembers 404 for older servers.
 // Tier 1: compact match JSON summary (~10-25 KB) -> POST /xlive/v1/bots/telemetry.
 PORT_MS_ABI void port_live_bot_telemetry_upload(const char *json, unsigned int len);

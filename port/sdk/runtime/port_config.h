@@ -61,7 +61,7 @@ enum port_setting {
     PORT_SETTING_CROSSHAIR_POSITION, // [display] crosshair_position HALO3_CROSSHAIR_POSITION lowered | centered  (live)
     PORT_SETTING_MAIN_MENU_SCENE, // [display] main_menu_scene HALO3_MAIN_MENU_SCENE classic | mythic (restart)
     PORT_SETTING_MULTIPLAYER_MOTION, // [display] multiplayer_motion HALO3_MULTIPLAYER_MOTION smooth | current   (live)
-    PORT_SETTING_PERFORMANCE_PROFILING, // [display] performance_profiling HALO3_PERFORMANCE_PROFILING 0 | 1
+    PORT_SETTING_PERFORMANCE_PROFILING, // [display] performance_profiling HALO3_PERFORMANCE_PROFILING auto | 0 | 1
     PORT_SETTING_PERFORMANCE_OVERLAY, // [display] performance_overlay HALO3_PERFORMANCE_OVERLAY off | fps | graph | detailed
     PORT_SETTING_AUDIO_BACKEND, // [audio]   backend        HALO3_AUDIO_BACKEND  auto | null | pulse | alsa | pipe | wasapi | winmm
     PORT_SETTING_AUDIO_CHANNELS, // [audio]  speakers       HALO3_AUDIO_CHANNELS 2 (stereo) | 6 (5.1 surround)
@@ -222,11 +222,11 @@ PORT_MS_ABI int port_config_campaign_bots(void);
 PORT_MS_ABI int port_config_custom_bots(void); // 0..15 bots in Custom Games lobbies
 PORT_MS_ABI int port_config_custom_bots_locked(void);
 PORT_MS_ABI void port_config_set_custom_bots(int count);
-// auto (the default) shares everything on a beta build. Stable builds keep diagnostics off and send match summaries.
+// auto shares diagnostics and full bot recordings on beta and dev. Both are off by default on stable.
 PORT_MS_ABI int port_config_diagnostics(void);
 PORT_MS_ABI unsigned port_config_bot_telemetry_epoch(void);
 PORT_MS_ABI int port_config_bot_telemetry(void); // 0 off, 1 summary, 2 full recording
-int port_config_sharing_notice(void); // 1 once: a beta build is sharing by default and the player has not been told
+int port_config_sharing_notice(void); // 1 once when beta or dev sharing is automatic and the player has not been told
 // [audio] bot_voice_commands: 1 when the host's bots take spoken squad commands from the microphone (default 0).
 PORT_MS_ABI int port_config_bot_voice(void);
 PORT_MS_ABI int port_config_bot_voice_feedback(void);

@@ -369,6 +369,25 @@ int main(void)
     present(2, 25000, 0, -1);
     port_perf_match_flush();
     CHECK(strstr(recorded, "Map ID 480") && !strstr(recorded, "Profiled frames") && !strstr(recorded, "first_buffer"));
+    // A dev upgrade should capture the next match without a manual save or an overlay.
+    port_perf_reset();
+    memset(&g_config, 0, sizeof(g_config));
+    copy_string(ini, sizeof(ini), "[network]\ndiagnostics = share\nbot_telemetry = full\nsharing_chosen = 1\n");
+    launch_name = "HALO3_RELEASE_VERSION";
+    launch_value = "dev-1237919a";
+    port_config_init();
+    CHECK(port_perf_enabled() && !port_config_performance_overlay());
+    port_perf_match_begin(520);
+    present(1, 25000, 0, -1);
+    present(2, 25000, 0, -1);
+    port_perf_match_flush();
+    CHECK(strstr(recorded, "Map ID 520") && strstr(recorded, "Profiled frames 1,"));
+    port_perf_reset();
+    memset(&g_config, 0, sizeof(g_config));
+    launch_value = "v1.0.0";
+    copy_string(ini, sizeof(ini), "[network]\ndiagnostics = auto\nbot_telemetry = auto\n");
+    port_config_init();
+    CHECK(!port_perf_enabled() && !port_profile_enabled());
     port_profile_shutdown();
     return 0;
 }
