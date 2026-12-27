@@ -12,7 +12,7 @@ void s_bot_now::look()
     const bool using_low_cover = !in_vehicle && now_tick < brain.retreat_until_tick &&
         brain.has_cover && brain.cover_crouch;
     const real_point3d sight_from = using_low_cover ?
-        stand_cover_eye(my_eye, my_pos.z, my_unit->unit.crouch_amount) : my_eye;
+        stand_cover_eye(my_eye, my_pos.z, my_unit->unit.crouch) : my_eye;
     // The target the bot already has, if still in view this tick (to hold onto it rather than flit between enemies).
     cur_target_unit_index = NONE;
     cur_target_unit = 0;

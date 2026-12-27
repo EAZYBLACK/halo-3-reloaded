@@ -41,7 +41,7 @@ struct s_pic_know {
 
 static const s_slayer_table *picture_slayer_table(int b)
 {
-    if (!g_map_memory.active || g_map_memory.engine != _game_engine_slayer || bot_ab_off(b, _bot_ab_slayer))
+    if (!g_map_memory.active || g_map_memory.engine != _game_engine_type_slayer || bot_ab_off(b, _bot_ab_slayer))
         return nullptr;
     return slayer_table(g_map_memory.engine, g_map_memory.map_id, g_map_memory.layout, game_engine_has_teams());
 }
