@@ -254,6 +254,9 @@ void port_sdl_gamepads_init(void)
         return;
     SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    // SDL reads its udev monitor only in SDL_PumpEvents, which is for the main thread and is never called here, so a
+    // controller connected later would not be found. Without udev SDL watches /dev/input from SDL_UpdateGamepads.
+    SDL_SetHint("SDL_JOYSTICK_DISABLE_UDEV", "1");
     if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
         char line[384];
         snprintf(line, sizeof(line), "port: input: SDL3 init failed (%s), using joydev\n", SDL_GetError());
