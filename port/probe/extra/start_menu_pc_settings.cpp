@@ -187,9 +187,11 @@ public:
         port_settings_row row;
         if (!rows->read(element, row) || !row.enabled) return false;
         rows->notice = nullptr;
-        if (row.id == PORT_ROW_PERF_COPY || row.id == PORT_ROW_PERF_SAVE) {
+        const bool match_report = row.id == PORT_ROW_MATCH_COPY || row.id == PORT_ROW_MATCH_SAVE;
+        if (match_report || row.id == PORT_ROW_PERF_COPY || row.id == PORT_ROW_PERF_SAVE) {
             rows->selected = element;
-            rows->notice = port_perf_export(row.id == PORT_ROW_PERF_SAVE);
+            rows->notice = match_report ? port_perf_match_export(row.id == PORT_ROW_MATCH_SAVE)
+                                        : port_perf_export(row.id == PORT_ROW_PERF_SAVE);
         } else if (row.id == PORT_ROW_BINDING) {
             rows->capturing = element;
             port_settings_listen(get_screen_index());

@@ -45,7 +45,7 @@ static port_setting_descriptor k_display_rows[] = {
     { PORT_SETTING_MAIN_MENU_SCENE, "Main Menu Scene", "Choose the Classic or Mythic main menu background.",
       { "classic", "mythic" }, { "Classic", "Mythic" } },
     { PORT_SETTING_PERFORMANCE_OVERLAY, "Performance Overlay",
-      "Show FPS, a five-second graph or draw thread and GPU timings. The overlay or Game Diagnostics keeps up to 30 seconds of timings in memory for reports.",
+      "Show FPS, a frame graph or CPU and GPU timings. The overlay or Game Diagnostics keeps your last multiplayer report locally and 30 seconds of frame details.",
       { "off", "fps", "graph", "detailed" }, { "Off", "FPS", "Frame Graph", "Detailed" } },
 };
 
@@ -678,7 +678,7 @@ PORT_MS_ABI int port_settings_row_count(int category)
         return 0;
     const port_settings_category *c = &k_categories[category];
     // the bindings themselves are Game Controls' keyboard map (start_menu_pc_settings.cpp), not rows
-    return c->row_count + (c->has_bindings ? 1 : 0) + (category == PORT_DISPLAY_CATEGORY ? 2 : 0);
+    return c->row_count + (c->has_bindings ? 1 : 0) + (category == PORT_DISPLAY_CATEGORY ? 4 : 0);
 }
 
 PORT_MS_ABI void port_settings_prepare(int category)
@@ -709,13 +709,22 @@ PORT_MS_ABI int port_settings_read(int category, int index, int focused, int slo
         return 1;
     }
     if (category == PORT_DISPLAY_CATEGORY) {
-        const int save = index != c->row_count;
-        row->id = save ? PORT_ROW_PERF_SAVE : PORT_ROW_PERF_COPY;
+        const int action = index - c->row_count;
+        const int save = action & 1;
         row->enabled = 1;
-        copy(row->text, sizeof(row->text), save ? "Save Performance Report" : "Copy Performance Summary");
-        copy(row->hint, sizeof(row->hint), save
-            ? "Save the last 30 seconds of timings, map ID, GPU and display settings to performance.txt in your game data folder. Replaces the previous report."
-            : "Copy recent timings, map ID, GPU and settings to paste into a bug report. Nothing is sent automatically.");
+        if (action < 2) {
+            row->id = save ? PORT_ROW_MATCH_SAVE : PORT_ROW_MATCH_COPY;
+            copy(row->text, sizeof(row->text), save ? "Save Last Match Report" : "Copy Last Match Summary");
+            copy(row->hint, sizeof(row->hint), save
+                ? "Save the last recorded multiplayer match and its CPU, GPU and frame timings to performance-match.txt. Replaces your previous export."
+                : "Copy a summary of your last recorded multiplayer match, including the worst frame and busiest CPU sample. Works after restarting the game.");
+        } else {
+            row->id = save ? PORT_ROW_PERF_SAVE : PORT_ROW_PERF_COPY;
+            copy(row->text, sizeof(row->text), save ? "Save Last 30 Seconds" : "Copy Last 30 Seconds");
+            copy(row->hint, sizeof(row->hint), save
+                ? "Save recent individual frames, including menus, to performance.txt in your game data folder. Replaces your previous frame report."
+                : "Copy a summary of the last 30 seconds, including menus. Nothing is sent automatically.");
+        }
         return 1;
     }
     if (c->has_bindings && index == c->row_count) {

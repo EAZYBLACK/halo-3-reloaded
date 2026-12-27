@@ -28,6 +28,9 @@ struct s_port_system_info {
 };
 PORT_HOST_IMPORT(void, GetSystemInfo, 4, (struct s_port_system_info *info));
 PORT_HOST_IMPORT(void *, GetCurrentThread, 0, (void));
+PORT_HOST_IMPORT(void *, GetCurrentProcess, 0, (void));
+PORT_HOST_IMPORT(int, GetProcessTimes, 20, (void *, unsigned long long *, unsigned long long *,
+                                           unsigned long long *, unsigned long long *));
 PORT_HOST_IMPORT(int, SetThreadPriority, 8, (void *thread, int priority));
 
 #define HEAP_ZERO_MEMORY 0x00000008ul
@@ -113,4 +116,11 @@ unsigned int port_gpu_cpu_count(void)
 double port_gpu_thread_cpu_ms(void)
 {
     return -1.0; // GetThreadTimes advances in scheduler quanta (15.6 ms): too coarse for a frame
+}
+
+double port_gpu_process_cpu_ms(void)
+{
+    unsigned long long created, exited, kernel, user;
+    if (!host_GetProcessTimes(host_GetCurrentProcess(), &created, &exited, &kernel, &user)) return -1.0;
+    return (double)(kernel + user) / 10000.0;
 }

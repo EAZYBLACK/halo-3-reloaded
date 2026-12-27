@@ -5,6 +5,9 @@
 
 static unsigned long long now = 1000000;
 static char clipboard[PORT_CLIPBOARD_MAX], file[160000];
+static char recorded[480000], exported_match[480000];
+static unsigned recordings, reads;
+static int process_available = 1;
 static unsigned copies, saves;
 static int clipboard_ok = 1, disk_error;
 
@@ -21,6 +24,7 @@ void PORT_MS_ABI port_diag_event(unsigned code, int a, int b, int c, int d)
 unsigned long long lan_host_microseconds(void) { return now; }
 unsigned port_gpu_cpu_count(void) { return 8; }
 double port_gpu_thread_cpu_ms(void) { return now / 4000.0; }
+double port_gpu_process_cpu_ms(void) { return process_available ? now / 500.0 : -1.0; }
 int port_clipboard_set(const char *text)
 {
     ++copies;
@@ -30,10 +34,27 @@ int port_clipboard_set(const char *text)
 }
 unsigned PORT_MS_ABI port_storage_data_write(const char *name, const void *data, unsigned size)
 {
+    if (!strcmp(name, "performance-last-match.txt") || !strcmp(name, "performance-match.txt")) {
+        if (disk_error || size >= sizeof(recorded)) return 1;
+        char *out = !strcmp(name, "performance-last-match.txt") ? recorded : exported_match;
+        if (out == recorded) ++recordings;
+        memcpy(out, data, size);
+        out[size] = 0;
+        return 0;
+    }
     ++saves;
     if (disk_error || strcmp(name, "performance.txt") || size >= sizeof(file)) return 1;
     memcpy(file, data, size);
     file[size] = 0;
+    return 0;
+}
+unsigned PORT_MS_ABI port_storage_data_read(const char *name, void *data, unsigned capacity, unsigned *size)
+{
+    ++reads;
+    if (strcmp(name, "performance-last-match.txt") || !recorded[0]) return 2;
+    *size = (unsigned)strlen(recorded);
+    if (*size > capacity) return 1;
+    memcpy(data, recorded, *size);
     return 0;
 }
 int PORT_MS_ABI port_storage_data_file(const char *name, char path[PORT_STORAGE_PATH])
@@ -69,7 +90,7 @@ int main(void)
         present(i, i == 20 ? 54000 : 25000, i-2, i == 22 ? 41.5f : 18.0f);
     CHECK(port_perf_read(&view) == PORT_PERF_DETAILED && view.target_us == 25000);
     CHECK(strstr(view.headline, "40 FPS") && strstr(view.headline, "54.0 ms"));
-    CHECK(strstr(view.detail, "GPU 18.0 ms"));
+    CHECK(strstr(view.detail, "GPU 18.0 ms") && strstr(view.detail, "CPU 25.0%"));
     unsigned peak = 0;
     for (int i = 0; i < PORT_PERF_BINS; ++i)
         if (view.peaks[i] > peak) peak = view.peaks[i];
@@ -82,7 +103,8 @@ int main(void)
     CHECK(strstr(clipboard, "pipeline 3.8 ms") && !strstr(clipboard, "private-folder"));
     CHECK(strstr(port_perf_export(1), "private-folder/performance.txt") && saves == 1);
     CHECK(strstr(file, ",123,2,54000,10000,1500,3800,2000,41500,"));
-    CHECK(strstr(file, ",18000,0,0,depth_pass,13250,37\n"));
+    CHECK(strstr(file, ",18000,0,0,depth_pass,13250,37,0,0\n"));
+    CHECK(strstr(file, "game_cpu_us,cpu_window_us"));
     CHECK(!strstr(file, ",41500,0,0,depth_pass"));
     CHECK(strstr(file, "\n0,123,2,25000,10000,1500,0,2000,-1,"));
     CHECK(!strstr(file, "private-folder"));
@@ -121,5 +143,91 @@ int main(void)
     diagnostics = 0;
     CHECK(!port_perf_enabled() && strstr(port_perf_export(0), "Turn on"));
 #endif
+    clipboard_ok = 1;
+    disk_error = 0;
+    port_perf_reset();
+    CHECK(strstr(port_perf_match_export(1), "No match") && !recordings);
+#ifdef PORT_GAME_DIAGNOSTICS
+    diagnostics = 1; // The same test must work without ever displaying the overlay.
+#endif
+    CHECK(port_perf_enabled());
+    present(1, 25000, 0, -1);
+    port_perf_map(490, 2);
+    port_perf_match_begin(490);
+    present(2, 1200000, 0, -1); // map load must not become the match peak
+    for (unsigned i = 3; i <= 1602; ++i)
+        present(i, i == 22 ? 80000 : 25000, i - 2, i == 24 ? 46.5f : 10.0f);
+    CHECK(!recordings && strstr(port_perf_match_export(0), "No match"));
+    port_perf_match_end();
+    port_perf_map(-1, 3);
+    for (unsigned i = 1603; i <= 3002; ++i)
+        present(i, i == 1603 ? 500000 : 25000, i - 2, 10.0f);
+    port_perf_match_flush();
+    port_perf_match_flush();
+    CHECK(recordings == 1 && strstr(recorded, "Map ID 490 | 40.05"));
+    CHECK(strstr(recorded, "1600 frames") && strstr(recorded, "1 over 50 ms"));
+    CHECK(strstr(recorded, "Worst frame 80.00 ms at 0.56 s | GPU 46.5 ms"));
+    CHECK(strstr(recorded, "Game CPU 25.0%") && strstr(recorded, "Busiest CPU sample 25.0%"));
+    CHECK(strstr(recorded, "1600 samples") && strstr(recorded, "game_cpu_pct"));
+    CHECK(!strstr(recorded, "private-folder") && !strstr(recorded, "partial"));
+    CHECK(strstr(port_perf_export(1), "Saved") && strstr(file, "map ID -1") && !strstr(file, "490,2,"));
+    port_perf_reset();
+#ifdef PORT_GAME_DIAGNOSTICS
+    diagnostics = 0;
+#else
+    CHECK(port_config_set(PORT_SETTING_PERFORMANCE_OVERLAY, "off") == 1);
+#endif
+    const unsigned prior_reads = reads;
+    CHECK(!port_perf_enabled() && strstr(port_perf_match_export(0), "copied"));
+    CHECK(reads == prior_reads + 1 && strstr(clipboard, "Worst frame 80.00 ms"));
+    CHECK(!strstr(clipboard, "end_ms") && !strstr(clipboard, "private-folder"));
+    CHECK(strstr(port_perf_match_export(1), "private-folder/performance-match.txt"));
+    CHECK(!strcmp(exported_match, recorded) && strstr(file, "map ID -1"));
+    port_perf_match_begin(100);
+    port_perf_match_flush();
+    CHECK(recordings == 1);
+    // Enable in the middle, then opt out before the match ends.
+    port_perf_match_begin(200);
+    CHECK(port_config_set(PORT_SETTING_PERFORMANCE_OVERLAY, "fps") == 1);
+    present(1, 25000, 0, -1);
+    present(2, 75000, 0, -1);
+    CHECK(port_config_set(PORT_SETTING_PERFORMANCE_OVERLAY, "off") == 1);
+    port_perf_reset();
+    port_perf_match_end();
+    port_perf_match_flush();
+    CHECK(recordings == 1);
+    // A long custom game crosses the timeline capacity. Retain the first
+    // hitch, a later hitch, all elapsed time and the final row on leaving.
+    port_perf_match_begin(300);
+    CHECK(port_config_set(PORT_SETTING_PERFORMANCE_OVERLAY, "graph") == 1);
+    process_available = 0;
+    present(1, 25000, 0, -1);
+    for (unsigned i = 2; i <= 1803; ++i)
+        present(i, i == 2 ? 2000000 : 1000000, i - 1, 18.0f);
+    CHECK(strstr(port_perf_match_export(0), "copied") && strstr(clipboard, "Map ID 490"));
+    port_perf_match_flush();
+    CHECK(recordings == 2 && strstr(recorded, "Map ID 300 | partial capture, 1803.00 s, 1802 frames"));
+    CHECK(strstr(recorded, "Game CPU n/a") && strstr(recorded, "Worst frame 2000.00 ms at 2.00 s | GPU 18.0 ms"));
+    CHECK(strstr(recorded, "\n3000.0,3000.0,2,") && strstr(recorded, "\n1803000.0,2000.0,2,"));
+    CHECK(strstr(exported_match, "Map ID 490"));
+    clipboard_ok = 0;
+    CHECK(strstr(port_perf_match_export(0), "unavailable"));
+    clipboard_ok = 1;
+    recorded[0] = '?';
+    CHECK(strstr(port_perf_match_export(1), "unreadable") && strstr(exported_match, "Map ID 490"));
+    recorded[0] = 'H';
+    // Postgame export can happen before map disposal. A failed automatic
+    // write must not make the player unknowingly share an older match.
+    disk_error = 1;
+    port_perf_match_begin(400);
+    present(1804, 25000, 0, -1);
+    present(1805, 55000, 0, -1);
+    port_perf_match_end();
+    CHECK(strstr(port_perf_match_export(1), "Could not save"));
+    CHECK(strstr(port_perf_match_export(0), "copied") && strstr(clipboard, "Map ID 400"));
+    CHECK(strstr(clipboard, "GPU n/a") && strstr(recorded, "Map ID 300"));
+    disk_error = 0;
+    CHECK(strstr(port_perf_match_export(1), "Saved") && strstr(exported_match, "Map ID 400"));
+    port_perf_match_flush();
     return 0;
 }

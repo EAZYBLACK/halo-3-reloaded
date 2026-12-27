@@ -16,6 +16,10 @@ typedef struct {
 PORT_MS_ABI int port_perf_read(port_perf_view *out);
 PORT_MS_ABI const char *port_perf_export(int save_file);
 PORT_MS_ABI void port_perf_map(int map_id, int game_mode);
+PORT_MS_ABI void port_perf_match_begin(int map_id);
+PORT_MS_ABI void port_perf_match_end(void);
+PORT_MS_ABI void port_perf_match_flush(void);
+PORT_MS_ABI const char *port_perf_match_export(int save_file);
 
 // Native renderer only. Timestamps are monotonic microseconds. A GPU measurement
 // belongs to a retired submission and can arrive several presents late.

@@ -126,11 +126,15 @@ After eligible signed-in matches, summaries include match details, combat statis
 
 ### Reporting a frame drop
 
-Within 30 seconds of a stutter, press **F1** or **Start** and open **Settings → Display**. Choose **Copy Performance Summary** to paste into a bug report, or **Save Performance Report** to attach `performance.txt`. The game shows where it saved the file. Each save replaces the previous report. Include what you were doing and where you were on the map.
+After a multiplayer match, press **F1** or **Start** and open **Settings → Display**. Choose **Copy Last Match Summary** to paste the numbers into a bug report, or **Save Last Match Report** to attach `performance-match.txt`. The report includes CPU and GPU timings over the match, when the worst frame happened and when the game used the most CPU. Mention what you were doing and where you were on the map.
 
-**Performance Overlay** defaults to **Off**. Choose **FPS**, **Frame Graph** for the last five seconds, or **Detailed** for draw thread CPU time and GPU time. Missing timings appear as **n/a**. The game keeps up to 30 seconds of timings in memory while the overlay or **Game Diagnostics** is on. If both were off, enable the overlay before trying to reproduce the drop.
+Turn on **Performance Overlay** or **Settings → Privacy → Game Diagnostics** before playing. Either one enables recording. The game keeps the last recorded multiplayer match locally in `performance-last-match.txt` when you leave the map. You can return to the lobby or restart the game before exporting. Export before finishing another match if you want to keep it. Recording partway through a match gives a partial report. Turning both options off stops recording and discards the unfinished capture.
 
-The summary includes the game version, hardware, display settings, map ID and timings. The file also includes individual frames. You decide whether to share either one. The separate **Settings → Privacy** options still apply to automatic diagnostics.
+For individual frames in any mode, use **Copy Last 30 Seconds** or **Save Last 30 Seconds** soon after the drop. This window includes menus. Saving writes `performance.txt`. Each export replaces its own previous file and shows the location.
+
+**Performance Overlay** defaults to **Off**. Choose **FPS**, **Frame Graph** for the last five seconds, or **Detailed**. CPU shows how much of your computer's total CPU capacity the game used. Draw shows CPU time on the rendering thread. GPU shows measured GPU time. Missing timings appear as **n/a**.
+
+Reports include the game version, hardware, display settings, map ID and timings. You decide whether to share these files. The separate **Settings → Privacy** options still apply to automatic diagnostics.
 
 ### Multiplayer colours
 

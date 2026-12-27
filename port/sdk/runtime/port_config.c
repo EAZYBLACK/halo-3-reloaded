@@ -162,7 +162,7 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
       k_multiplayer_motion, "smooth",
       "live multiplayer above 30 FPS: smooth (blend frames) or current (show the latest tick with less smoothing)" },
     { k_section_display, "performance_overlay", "HALO3_PERFORMANCE_OVERLAY", k_kind_choice, 1, 0, 0,
-      k_performance_modes, "off", "off, fps, graph or detailed. Keep up to 30 seconds of timings locally while enabled." },
+      k_performance_modes, "off", "off, fps, graph or detailed. Overlay or Game Diagnostics keeps the last multiplayer report locally and 30 seconds of frame details." },
     { k_section_audio, "backend", "HALO3_AUDIO_BACKEND", k_kind_text, 0, 0, 0, 0, "auto",
       "auto (the system's sound), null (no sound), pulse, alsa or pipe (Linux), wasapi or winmm (Windows)" },
     { k_section_audio, "speakers", "HALO3_AUDIO_CHANNELS", k_kind_choice, 0, 0, 0, k_audio_channels, "2",

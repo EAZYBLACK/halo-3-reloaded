@@ -7313,6 +7313,7 @@ void PORT_MS_ABI port_vulkan_device_shutdown(void)
     if (threaded) {
         record_stop({ [](const void *) { finish_frame(); gpu_wait_idle(g_gpu); }, nullptr, 0 });
     }
+    port_perf_match_flush();
     if (g_perf_active) port_perf_reset();
     g_perf_active = false;
     g_perf_frame = {};

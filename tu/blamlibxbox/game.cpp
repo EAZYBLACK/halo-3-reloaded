@@ -858,6 +858,9 @@ static __forceinline void game_set_random_seed_inline(unsigned long seed)
 // @address 0x1c71a8 ?game_dispose_from_old_map@@YAXXZ
 void game_dispose_from_old_map(void)
 {
+#if !defined(_XBOX) || defined(__clang__)
+    port_perf_match_flush();
+#endif
     game_globals_storage *globals = game_globals;
     globals->active_designer_zone_mask = 0;
     globals->active_cinematic_zone_mask = 0;
@@ -1419,6 +1422,11 @@ static __forceinline void game_simulation_notify_game_start()
 void game_start(e_game_create_mode mode)
 {
     game_globals->in_progress = true;
+#if !defined(_XBOX) || defined(__clang__)
+    const game_options &options = game_globals->options;
+    if (game_is_multiplayer_inline() && !options.game_playback)
+        port_perf_match_begin(options.map_id);
+#endif
     game_simulation_notify_game_start();
     int lock = ::tag_resources_lock_game();
     game_engine_game_starting();
@@ -1465,6 +1473,9 @@ void game_finish()
 {
     if (!game_globals->finished)
     {
+#if !defined(_XBOX) || defined(__clang__)
+        port_perf_match_end();
+#endif
         game_globals->finished = true;
         game_globals->finish_ticks = game_seconds_to_ticks_round_inline(7.0f);
         game_globals->finish_immediate = false;
