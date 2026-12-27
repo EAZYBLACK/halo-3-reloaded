@@ -88,6 +88,10 @@ jobs:
           clang -O1 port/tools/tests/display_settings.c port/sdk/runtime/start_menu_settings.c port/sdk/input/kbm_bindings.c -o display_settings.exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           .\display_settings.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          clang -O1 -DPORT_GAME_DIAGNOSTICS port/tools/tests/performance.c port/sdk/runtime/performance.c port/sdk/input/kbm_bindings.c -o performance.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\performance.exe
       - name: Check input timing and variable refresh rates
         run: |
           python -B port/tools/tests/input_wait.py

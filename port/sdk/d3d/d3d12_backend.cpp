@@ -2554,8 +2554,10 @@ gpu_result frame_begin(s_d3d12 *d)
     frame.results_serial = frame.serial;
     if (frame.timestamps_written && frame.timestamp_readback != 0 && d->timestamp_frequency != 0) {
         const uint64_t *stamps = (const uint64_t *)frame.timestamp_readback->mapped;
-        if (stamps[1] >= stamps[0])
+        if (stamps[1] >= stamps[0]) {
             d->stats.gpu_frame_ms = (float)((double)(stamps[1] - stamps[0]) * 1000.0 / (double)d->timestamp_frequency);
+            d->stats.timed_serial = frame.serial;
+        }
         if (port_diag_enabled() && d->stats.gpu_frame_ms >= 0 && d->stats.gpu_frame_ms < 1000000.0f)
             PD_MAX(PM_GPU_WORST_US, (unsigned)(d->stats.gpu_frame_ms * 1000.0f));
     }
@@ -4196,6 +4198,7 @@ void op_get_stats(const s_gpu_backend *gpu, s_gpu_stats *out)
 {
     const s_d3d12 *d = self_of(gpu);
     *out = d->stats;
+    out->frame_serial = d->frame_serial;
     out->memory_failures = __atomic_load_n(&d->memory_failures, __ATOMIC_RELAXED);
 }
 

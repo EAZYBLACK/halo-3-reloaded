@@ -67,6 +67,7 @@
 #include "d3d/d3dx_decode.h"
 #include "online/live.h"
 #include "runtime/port_config.h"
+#include "runtime/performance.h"
 #include "guide_controller_icon.h"
 #include "guide_layout.h"
 #include "slopbox_live_logo.h"
@@ -2586,6 +2587,55 @@ void draw_controls_map(s_frame *frame, const controls_map_view &view, int hover)
     frame->alpha = frame_alpha;
 }
 
+// One overlay per display. Use the same projection and state restoration as
+// the Guide, with independent opacity and no input or simulation callbacks.
+static void draw_performance(s_frame frame, const port_perf_view &view, int mode)
+{
+    frame.alpha = 1.0f;
+    frame.x = frame.y = 0.0f;
+    const bool graph = mode >= PORT_PERF_GRAPH;
+    const bool detail = mode == PORT_PERF_DETAILED;
+    const float right = graph ? 282.0f : 108.0f;
+    fill(&frame, 10, 8, right, detail ? 94 : graph ? 72 : 34, 0xbf08131f);
+    wchar_t line[80];
+    to_wide(view.headline, line, 80, false);
+    text(&frame, line, k_font_small, 18, 10, right - 3, 35, k_white, _text_justification_left, false);
+    if (!graph || !frame.white.valid() || !view.ceiling_us) return;
+
+    // One batch for the history. Each column retains its worst frame so a
+    // single hitch is still visible several seconds later.
+    static rasterizer_vertex_screen vertices[PORT_PERF_BINS * 6];
+    long count = 0;
+    const float scale = 32.0f / view.ceiling_us;
+    for (int i = 0; i < PORT_PERF_BINS; ++i) {
+        const unsigned us = view.peaks[i];
+        if (!us) continue;
+        const float height = us * scale;
+        const float left = fx(&frame, 18.0f + i * 4.0f);
+        const float top = fy(&frame, 66.0f - (height < 1 ? 1 : height));
+        const unsigned long color = ui_fill_color(view.target_us && us > view.target_us * 5 / 4
+            ? 0xffffae50 : 0xff72d6ef);
+        for (int j = 0; j < 6; ++j) {
+            auto &v = vertices[count++];
+            v.x = left + ((j == 1 || j == 2 || j == 4) ? 3.5f * frame.scale : 0);
+            v.y = (j == 2 || j == 4 || j == 5) ? fy(&frame, 66) : top;
+            v.u = v.v = 0.5f;
+            v.color = color;
+        }
+    }
+    rasterizer_dynamic_screen_geometry_parameters parameters;
+    screen_parameters(parameters, frame.white);
+    rasterizer_draw_dynamic_screen_triangles(&parameters, vertices, count);
+    if (view.target_us) {
+        const float target = 66.0f - scale * view.target_us;
+        fill(&frame, 18, target, right - 8, target + 1, 0xaaffffff);
+    }
+    if (detail) {
+        to_wide(view.detail, line, 80, false);
+        text(&frame, line, k_font_small, 18, 68, right - 3, 94, k_white, _text_justification_left, false);
+    }
+}
+
 } // namespace
 
 extern "C" unsigned long g_rasterizer_resolved_surface_mask[7];
@@ -2630,7 +2680,9 @@ extern "C" void guide_ingame_ui_render(void)
     controls_map_view map_view;
     int map_hover = 0;
     const bool map_shows = drawable && controls_map_snapshot(&map_view, &map_hover);
-    if (!guide && !toast_shows && !map_shows)
+    port_perf_view perf;
+    const int perf_mode = drawable && !guide && !map_shows ? port_perf_read(&perf) : PORT_PERF_OFF;
+    if (!guide && !toast_shows && !map_shows && !perf_mode)
         return; // nothing to draw: no state touched
     s_frame frame;
     frame.width = (float)c_rasterizer::render_globals.width;
@@ -2697,6 +2749,8 @@ extern "C" void guide_ingame_ui_render(void)
     bounds.y1 = (short)frame.height;
     c_rasterizer::begin(bounds, bounds);
 
+    if (perf_mode)
+        draw_performance(frame, perf, perf_mode);
     if (map_shows)
         draw_controls_map(&frame, map_view, map_hover);
     float card[2] = { 0.0f, 0.0f };

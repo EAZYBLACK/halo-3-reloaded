@@ -493,6 +493,11 @@ void op_get_stats(const s_gpu_backend *gpu, s_gpu_stats *out)
     out->memory_allocations = v->memory_allocations;
     out->buffers_reused = v->buffers_reused;
     out->gpu_frame_ms = v->gpu_frame_ms;
+    out->frame_serial = v->frame_serial;
+    out->timed_serial = v->timed_serial;
+    out->timed_pass = v->timed_pass;
+    out->timed_pass_us = v->timed_pass_us;
+    out->timed_pass_draws = v->timed_pass_draws;
     out->pipelines = b.pipelines;
     out->pipelines_skipped = b.pipelines_skipped;
     out->dynamic_states = b.dynamic_states;

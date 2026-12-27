@@ -1,0 +1,344 @@
+// Local frame history. Only an explicit menu action writes a file or uses the clipboard.
+#include "performance.h"
+#include "port_config.h"
+#include "diagnostics.h"
+#include "../d3d/gpu_crt.h"
+#include "../d3d/gpu_host.h"
+#include "../kernel/storage.h"
+#include "../online/lan_host.h"
+#include "../xam/clipboard.h"
+
+#ifdef _WIN32
+#include "../kernel/win32_host.h"
+PORT_HOST_IMPORT(void *, GetCurrentThread, 0, (void));
+PORT_HOST_IMPORT(int, GetThreadTimes, 20, (void *, unsigned long long *, unsigned long long *,
+                                          unsigned long long *, unsigned long long *));
+#endif
+
+enum { capacity = 32768, history_us = 30000000, graph_us = 5000000 };
+typedef struct {
+    unsigned long long end;
+    unsigned serial, interval, begin, draw, submit, pipeline;
+    int gpu, map, mode;
+    unsigned cpu, cpu_frames; // one total per half-second window, including on Windows
+    const char *pass;
+    unsigned pass_us, pass_draws;
+} sample;
+
+typedef struct {
+    unsigned next, count, width, height, cap;
+    char api[32], gpu[128];
+    port_perf_view view;
+    sample frames[capacity];
+} history;
+
+static history live;
+static unsigned char busy;
+static unsigned long long map_mode = ~0ull;
+static unsigned long long last_end, cpu_start, last_view;
+static unsigned last_serial, cpu_frames;
+static double cpu_base;
+
+PORT_MS_ABI void port_perf_map(int map, int mode)
+{
+    const unsigned long long pair = ((unsigned long long)(unsigned)mode << 32) | (unsigned)map;
+    __atomic_store_n(&map_mode, pair, __ATOMIC_RELAXED);
+}
+
+int port_perf_enabled(void)
+{
+    return port_config_performance_overlay() != PORT_PERF_OFF || port_diag_enabled();
+}
+
+// Never block the graphics thread on a report, clipboard owner or filesystem.
+static int enter(void) { return !__atomic_test_and_set(&busy, __ATOMIC_ACQUIRE); }
+static void leave(void) { __atomic_clear(&busy, __ATOMIC_RELEASE); }
+
+static double thread_ms(void)
+{
+#ifdef _WIN32
+    // Windows accounts in scheduler quanta. Only use differences over many frames.
+    unsigned long long creation, exit_time, kernel, user;
+    if (!host_GetThreadTimes(host_GetCurrentThread(), &creation, &exit_time, &kernel, &user)) return -1;
+    return (double)(kernel + user) / 10000.0;
+#else
+    return port_gpu_thread_cpu_ms();
+#endif
+}
+
+static sample *recent(history *h, unsigned age)
+{
+    return &h->frames[(h->next - 1u - age) % capacity];
+}
+
+static void clear_history(void)
+{
+    live.count = live.next = 0;
+    live.api[0] = live.gpu[0] = 0;
+    last_end = last_view = 0;
+    memset(&live.view, 0, sizeof(live.view));
+}
+
+void port_perf_reset(void)
+{
+    if (enter()) {
+        clear_history();
+        leave();
+    } else {
+        // One writer. The next present starts a new history after the reader finishes.
+        last_end = 0;
+    }
+}
+
+typedef struct {
+    unsigned frames, elapsed, peak, gpu_count, cpu_count;
+    unsigned long long gpu, cpu;
+    const sample *slowest;
+} totals;
+
+static void add(totals *t, const sample *s)
+{
+    ++t->frames;
+    t->elapsed += s->interval;
+    if (!t->slowest || s->interval > t->peak) {
+        t->peak = s->interval;
+        t->slowest = s;
+    }
+    if (s->gpu >= 0) {
+        ++t->gpu_count;
+        t->gpu += (unsigned)s->gpu;
+    }
+    t->cpu_count += s->cpu_frames;
+    t->cpu += s->cpu;
+}
+
+static void average(char out[24], unsigned long long sum, unsigned count)
+{
+    if (count) snprintf(out, 24, "%.1f ms", (double)sum / count / 1000.0);
+    else memcpy(out, "n/a", 4);
+}
+
+static void refresh_view(unsigned long long now, int mode)
+{
+    port_perf_view *v = &live.view;
+    memset(v, 0, sizeof(*v));
+    totals t = {0};
+    unsigned peak = 0;
+    for (unsigned i = 0; i < live.count; ++i) {
+        const sample *s = recent(&live, i);
+        const unsigned long long age = now - s->end;
+        if (age >= graph_us || (mode == PORT_PERF_FPS && age >= 500000)) break;
+        const unsigned bin = PORT_PERF_BINS - 1 - (unsigned)(age * PORT_PERF_BINS / graph_us);
+        if (s->interval > v->peaks[bin]) v->peaks[bin] = s->interval;
+        if (s->interval > peak) peak = s->interval;
+        if (age < 500000) add(&t, s);
+        else if (!t.cpu_count && s->cpu_frames && age < 1000000) {
+            t.cpu = s->cpu;
+            t.cpu_count = s->cpu_frames;
+        }
+    }
+    if (!t.elapsed) return;
+    const unsigned fps = (unsigned)(1000000.0 * t.frames / t.elapsed + 0.5);
+    if (mode == PORT_PERF_FPS) {
+        snprintf(v->headline, sizeof(v->headline), "%u FPS", fps);
+        return;
+    }
+    const unsigned mean = t.elapsed / t.frames;
+    v->target_us = live.cap ? 1000000 / live.cap : 0;
+    const unsigned base = v->target_us ? v->target_us : mean;
+    v->ceiling_us = peak > base * 2 ? peak : base * 2;
+    snprintf(v->headline, sizeof(v->headline), "%u FPS    %.1f ms    Peak %.1f ms", fps, mean / 1000.0, peak / 1000.0);
+    char cpu[24], gpu[24];
+    average(cpu, t.cpu, t.cpu_count);
+    average(gpu, t.gpu, t.gpu_count);
+    snprintf(v->detail, sizeof(v->detail), "Draw CPU %s     GPU %s", cpu, gpu);
+}
+
+// The renderer is the sole producer. Use the original submission serial, never
+// the current frame, for a GPU query that completed several frames later.
+void port_perf_present(const port_perf_frame *f)
+{
+    if (!enter()) return;
+    const unsigned long long now = f->ended;
+    if (!last_end || now <= last_end || now - last_end > history_us || f->serial <= last_serial) {
+        clear_history();
+        cpu_start = last_end = now;
+        last_serial = f->serial;
+        cpu_base = thread_ms();
+        cpu_frames = 0;
+        snprintf(live.api, sizeof(live.api), "%s", f->api);
+        snprintf(live.gpu, sizeof(live.gpu), "%s", f->gpu);
+        leave();
+        return;
+    }
+    if (f->timed_serial && f->gpu_ms >= 0 && f->gpu_ms < 30000) {
+        for (unsigned i = 0; i < live.count && i < 16; ++i) {
+            sample *old = recent(&live, i);
+            if (old->serial == f->timed_serial) {
+                old->gpu = (int)(f->gpu_ms * 1000.0f + 0.5f);
+                if (f->pass) {
+                    old->pass = f->pass;
+                    old->pass_us = f->pass_us;
+                    old->pass_draws = f->pass_draws;
+                }
+                break;
+            }
+        }
+    }
+    sample *s = &live.frames[live.next];
+    const unsigned long long pair = __atomic_load_n(&map_mode, __ATOMIC_RELAXED);
+    // Multiple command buffers can feed one present. A single timestamp pair
+    // would cover only its tail, so leave that GPU measurement unavailable.
+    *s = (sample){.end = now, .serial = f->serial == last_serial + 1 ? f->serial : 0,
+        .interval = (unsigned)(now - last_end), .gpu = -1,
+        .begin = f->begin_us, .pipeline = f->pipeline_us,
+        .draw = f->begun && f->submit >= f->begun ? (unsigned)(f->submit - f->begun) : 0,
+        .submit = (unsigned)(now - f->submit),
+        .mode = (int)(pair >> 32), .map = (int)pair};
+    ++cpu_frames;
+    if (now - cpu_start >= 500000) {
+        const double cpu = thread_ms();
+        if (cpu_base >= 0 && cpu >= cpu_base && cpu - cpu_base < 60000) {
+            s->cpu = (unsigned)((cpu - cpu_base) * 1000.0);
+            s->cpu_frames = cpu_frames;
+        }
+        cpu_start = now;
+        cpu_base = cpu;
+        cpu_frames = 0;
+    }
+    live.next = (live.next + 1) % capacity;
+    if (live.count < capacity) ++live.count;
+    while (live.count && now - recent(&live, live.count - 1)->end >= history_us) --live.count;
+    last_end = now;
+    last_serial = f->serial;
+    live.cap = f->cap;
+    live.width = f->width;
+    live.height = f->height;
+    const int mode = port_config_performance_overlay();
+    if (mode && now - last_view >= 200000) {
+        refresh_view(now, mode);
+        last_view = now;
+    }
+    leave();
+}
+
+PORT_MS_ABI int port_perf_read(port_perf_view *out)
+{
+    const int mode = port_config_performance_overlay();
+    if (!mode || !enter()) return 0;
+    *out = live.view;
+    leave();
+    return out->headline[0] ? mode : 0;
+}
+
+// Export only these values. Keep profile data, network identifiers, machine
+// paths, launch arguments and the rest of the log out of the shared text.
+static void summary(char *out, size_t size, history *h)
+{
+    totals t = {0};
+    unsigned over_50ms = 0, sampled = 0;
+    const sample *heaviest = NULL;
+    for (unsigned i = 0; i < h->count; ++i) {
+        const sample *s = recent(h, i);
+        add(&t, s);
+        if (s->interval > 50000) ++over_50ms;
+        if (s->pass) {
+            ++sampled;
+            if (!heaviest || s->pass_us > heaviest->pass_us) heaviest = s;
+        }
+    }
+    const sample *peak = t.slowest;
+    char cpu[24], gpu[24], peak_gpu[24];
+    average(cpu, t.cpu, t.cpu_count);
+    average(gpu, t.gpu, t.gpu_count);
+    average(peak_gpu, peak->gpu < 0 ? 0u : (unsigned)peak->gpu, peak->gpu >= 0);
+    char pass[192] = {0};
+    if (heaviest)
+        snprintf(pass, sizeof(pass), "Longest sampled GPU pass (across %u frames): %.48s %.2f ms, %u draws, %.2f s ago\n",
+            sampled, heaviest->pass, heaviest->pass_us / 1000.0, heaviest->pass_draws,
+            (recent(h, 0)->end - heaviest->end) / 1e6);
+    const char *version = port_config_release_version();
+#if defined(_WIN32)
+    const char *os = "Windows";
+#elif defined(__APPLE__)
+    const char *os = "macOS";
+#else
+    const char *os = "Linux";
+#endif
+    snprintf(out, size,
+        "Halo 3 Reloaded %s | %s | %s | %s | %u logical CPUs\n"
+        "Latest: %ux%u, cap %u (0 = uncapped), VSync %d (-1 = auto), interpolation %d\n"
+        "%.2f s, %u frames, %.1f FPS, %u over 50 ms | Mean draw CPU %s, GPU %s (%u samples)\n"
+        "Worst frame %.1f ms, %.2f s ago | map ID %d, mode %d | GPU %s\n"
+        "On that frame: draw span %.1f ms, frame begin %.1f ms, pipeline %.1f ms, submit/present %.1f ms\n"
+        "%sDraw distance %.0fx, AF %ux, AA %u, sharpening %u, shadows %u/%u, AO %u, reflections %u",
+        *version ? version : "(unversioned)", os, h->api, h->gpu, port_gpu_cpu_count(),
+        h->width, h->height, h->cap, port_config_vsync(), port_config_frame_interpolation(),
+        t.elapsed / 1e6, t.frames, 1e6 * t.frames / t.elapsed, over_50ms, cpu, gpu, t.gpu_count,
+        t.peak / 1000.0, (recent(h, 0)->end - peak->end) / 1e6, peak->map, peak->mode, peak_gpu,
+        peak->draw / 1000.0, peak->begin / 1000.0, peak->pipeline / 1000.0, peak->submit / 1000.0,
+        pass, (double)port_config_draw_distance(), port_config_anisotropy(), port_config_antialiasing(),
+        port_config_sharpening(), port_config_shadow_resolution(), port_config_shadow_quality(),
+        port_config_ambient_occlusion(), port_config_reflections());
+}
+
+static const char *save(history *h, const char *head)
+{
+    const size_t capacity_bytes = 2048 + h->count * 192u;
+    char *file = (char *)malloc(capacity_bytes);
+    if (!file) return "Not enough memory to save. Try Copy Performance Summary.";
+    size_t len = (size_t)snprintf(file, capacity_bytes,
+        "%s\n\nFrame times in microseconds, oldest first. Relative to the last present.\n"
+        "Draw span is elapsed time including frame begin and waits. Pipeline work can overlap it.\n"
+        "GPU -1 means unavailable, pending or split submission. CPU totals cover the preceding CPU frame count.\n"
+        "The longest GPU pass is shown only on frames with pass sampling. Blank means no sample.\n"
+        "age_us,map_id,mode,frame_us,draw_span_us,begin_us,pipeline_us,submit_present_us,gpu_us,cpu_total_us,cpu_frames,top_pass,pass_us,pass_draws\n", head);
+    for (unsigned i = h->count; i > 0; --i) {
+        const sample *s = recent(h, i - 1);
+        len += (size_t)snprintf(file + len, capacity_bytes - len,
+            "%u,%d,%d,%u,%u,%u,%u,%u,%d,%u,%u,%.48s,%u,%u\n", (unsigned)(recent(h, 0)->end - s->end),
+            s->map, s->mode, s->interval, s->draw, s->begin, s->pipeline, s->submit, s->gpu, s->cpu, s->cpu_frames,
+            s->pass ? s->pass : "", s->pass_us, s->pass_draws);
+    }
+    const unsigned result = port_storage_data_write("performance.txt", file, (unsigned)len);
+    free(file);
+    if (result) return "Could not save performance.txt. Check free space or try Copy Performance Summary.";
+    static char notice[256];
+    char path[PORT_STORAGE_PATH];
+    if (!port_storage_data_file("performance.txt", path) || strlen(path) > 200)
+        return "Saved performance.txt in your game data folder.";
+    snprintf(notice, sizeof(notice), "Saved %s", path);
+    return notice;
+}
+
+PORT_MS_ABI const char *port_perf_export(int save_file)
+{
+    if (!port_perf_enabled()) return "Turn on Performance Overlay, play for a few seconds, then try again.";
+    history *h = (history *)malloc(sizeof(history));
+    if (!h) return "Not enough memory for a performance report.";
+    if (!enter()) {
+        free(h);
+        return "Performance data is busy. Try again.";
+    }
+    // Copy just the occupied parts of the ring while the producer is excluded.
+    memcpy(h, &live, __builtin_offsetof(history, frames));
+    const unsigned first = h->count < h->next ? h->next - h->count : 0;
+    memcpy(h->frames + first, live.frames + first, (h->next - first) * sizeof(sample));
+    if (h->count > h->next) {
+        const unsigned tail = h->count - h->next;
+        memcpy(h->frames + capacity - tail, live.frames + capacity - tail, tail * sizeof(sample));
+    }
+    leave();
+    const char *message = "No recent frames. Play for a few seconds and try again.";
+    const unsigned long long now = lan_host_microseconds();
+    while (h->count && now - recent(h, h->count - 1)->end >= history_us) --h->count;
+    if (h->count) {
+        char text[PORT_CLIPBOARD_MAX];
+        summary(text, sizeof(text), h);
+        message = save_file ? save(h, text) : port_clipboard_set(text)
+            ? "Performance summary copied. Paste it into your bug report."
+            : "System clipboard unavailable. Use Save Performance Report instead.";
+    }
+    free(h);
+    return message;
+}

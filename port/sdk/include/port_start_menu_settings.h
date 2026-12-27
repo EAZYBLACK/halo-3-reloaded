@@ -32,7 +32,7 @@ PORT_MS_ABI const port_settings_category *port_settings_categories(int *count);
 
 #define PORT_SETTINGS_PANE_ID 0x72000000
 enum { PORT_SETTINGS_KIND_COLUMN = 0x73000000, PORT_SETTINGS_ARG_COLUMN, PORT_SETTINGS_ENABLED_COLUMN };
-enum { PORT_ROW_SETTING, PORT_ROW_BINDING, PORT_ROW_RESET };
+enum { PORT_ROW_SETTING, PORT_ROW_BINDING, PORT_ROW_RESET, PORT_ROW_PERF_COPY, PORT_ROW_PERF_SAVE };
 typedef struct {
     int id, arg, enabled;
     char text[64], detail[96], hint[256];

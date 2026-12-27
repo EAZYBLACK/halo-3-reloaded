@@ -86,6 +86,7 @@ static const char *const k_controller_aimings[] = { "original", "modern", 0 };
 static const char *const k_crosshair_positions[] = { "lowered", "centered", 0 };
 static const char *const k_main_menu_scenes[] = { "classic", "mythic", 0 };
 static const char *const k_multiplayer_motion[] = { "smooth", "current", 0 };
+static const char *const k_performance_modes[] = { "off", "fps", "graph", "detailed", 0 };
 static const char *const k_audio_channels[] = { "2", "6", 0 };
 
 #ifdef __APPLE__
@@ -160,6 +161,8 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
     { k_section_display, "multiplayer_motion", "HALO3_MULTIPLAYER_MOTION", k_kind_choice, 1, 0, 0,
       k_multiplayer_motion, "smooth",
       "live multiplayer above 30 FPS: smooth (blend frames) or current (show the latest tick with less smoothing)" },
+    { k_section_display, "performance_overlay", "HALO3_PERFORMANCE_OVERLAY", k_kind_choice, 1, 0, 0,
+      k_performance_modes, "off", "off, fps, graph or detailed. Keep up to 30 seconds of timings locally while enabled." },
     { k_section_audio, "backend", "HALO3_AUDIO_BACKEND", k_kind_text, 0, 0, 0, 0, "auto",
       "auto (the system's sound), null (no sound), pulse, alsa or pipe (Linux), wasapi or winmm (Windows)" },
     { k_section_audio, "speakers", "HALO3_AUDIO_CHANNELS", k_kind_choice, 0, 0, 0, k_audio_channels, "2",
@@ -293,6 +296,7 @@ static int exported(int setting)
            setting != PORT_SETTING_EXTENDED_COLORS && setting != PORT_SETTING_MAIN_MENU_SCENE &&
            setting != PORT_SETTING_CROSSHAIR_POSITION && setting != PORT_SETTING_MIC_DEVICE &&
            setting != PORT_SETTING_MULTIPLAYER_MOTION &&
+           setting != PORT_SETTING_PERFORMANCE_OVERLAY &&
            setting != PORT_SETTING_VARIABLE_REFRESH &&
            setting != PORT_SETTING_BOT_VOICE_FEEDBACK &&
            setting != PORT_SETTING_BOT_VOICE &&
@@ -349,6 +353,7 @@ static char g_text[CONFIG_TEXT_MAX];
 static unsigned int g_quality_cache[4];
 static unsigned long g_quality_revision;
 static unsigned long g_variable_refresh; // the revision it was read at, plus 1, and the value in the lowest bit
+static unsigned long g_performance_overlay;
 
 static void config_lock(void)
 {
@@ -1306,6 +1311,7 @@ void port_config_init(void)
         return;
     __atomic_store_n(&g_quality_revision, 0ul, __ATOMIC_RELEASE);
     __atomic_store_n(&g_variable_refresh, 0ul, __ATOMIC_RELAXED);
+    __atomic_store_n(&g_performance_overlay, 0ul, __ATOMIC_RELAXED);
     read_release_version();
     // 1. what the launch set, and the defaults
     for (int i = 0; i < PORT_SETTING_COUNT; i++) {
@@ -1643,6 +1649,23 @@ PORT_MS_ABI int port_config_variable_refresh(void)
 }
 
 PORT_MS_ABI int port_config_frame_interpolation(void) { return flag_now(PORT_SETTING_FRAME_INTERPOLATION, 1); }
+
+PORT_MS_ABI int port_config_performance_overlay(void)
+{
+    const unsigned long revision = (port_config_revision() + 1) << 2;
+    unsigned long cached = __atomic_load_n(&g_performance_overlay, __ATOMIC_RELAXED);
+    if ((cached & ~3ul) != revision) {
+        char value[PORT_CONFIG_VALUE];
+        config_lock();
+        current(PORT_SETTING_PERFORMANCE_OVERLAY, value);
+        config_unlock();
+        cached = revision;
+        for (int i = PORT_PERF_FPS; i <= PORT_PERF_DETAILED; ++i)
+            if (same(value, k_performance_modes[i])) cached |= i;
+        __atomic_store_n(&g_performance_overlay, cached, __ATOMIC_RELAXED);
+    }
+    return (int)(cached & 3);
+}
 
 PORT_MS_ABI float port_config_draw_distance(void)
 {

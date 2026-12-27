@@ -344,6 +344,19 @@ int main(void)
     CHECK(port_settings_change(display, subs, 1));
     CHECK(port_settings_read(display, subs, 0, 0, 0, &row) && !strcmp(row.detail, "On"));
     CHECK(writes == 0);
+    const int perf = find_row(PORT_SETTING_PERFORMANCE_OVERLAY);
+    CHECK(perf >= 0 && port_config_live(PORT_SETTING_PERFORMANCE_OVERLAY));
+    CHECK(!port_config_performance_overlay() && !exported(PORT_SETTING_PERFORMANCE_OVERLAY));
+    for (int i = PORT_PERF_FPS; i <= PORT_PERF_DETAILED; ++i) {
+        CHECK(port_settings_change(display, perf, 1));
+        CHECK(port_config_performance_overlay() == i);
+    }
+    CHECK(strstr(ini, "performance_overlay = detailed"));
+    CHECK(port_settings_change(display, perf, 1) && !port_config_performance_overlay());
+    const int copy_report = port_settings_row_count(display) - 2;
+    CHECK(port_settings_read(display, copy_report, 1, 0, 0, &row) && row.id == PORT_ROW_PERF_COPY);
+    CHECK(port_settings_read(display, copy_report + 1, 1, 0, 0, &row) && row.id == PORT_ROW_PERF_SAVE);
+    CHECK(!port_settings_change(display, copy_report, -1) && !port_settings_change(display, copy_report + 1, 1));
     const int motion = find_row(PORT_SETTING_MULTIPLAYER_MOTION);
     CHECK(motion >= 0 && port_config_live(PORT_SETTING_MULTIPLAYER_MOTION));
     CHECK(!port_config_current_multiplayer_motion());
