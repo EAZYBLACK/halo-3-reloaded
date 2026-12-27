@@ -115,7 +115,9 @@ build_host() {
   case $kind in
     c)
       local c_standard=()
-      if [ "$src" = port/sdk/runtime/hd_font.c ]; then c_standard=(-std=c23); fi # #embed
+      case "$src" in
+        port/sdk/runtime/hd_font.c|port/sdk/online/service_record_files.c) c_standard=(-std=c23) ;; # #embed
+      esac
       clang "${host_c[@]}" ${c_standard[@]+"${c_standard[@]}"} "${compile[@]}" ;;
     m)   clang -x objective-c -fobjc-arc "${host_c[@]}" "${compile[@]}" ;;
     cpp) clang++ "${host_cpp[@]}" "${compile[@]}" ;;

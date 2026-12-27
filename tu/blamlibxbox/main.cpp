@@ -812,15 +812,15 @@ extern "C" bool port_campaign_can_service_network()
         return false;
 
     const s_simulation_globals *simulation = simulation_globals_get();
-    if (!simulation->initialized || simulation->aborted || !simulation->world)
+    if (!simulation->initialized || simulation->simulation_aborted || !simulation->world)
         return false;
 
     const c_simulation_world *world = simulation->world;
     return (world->m_world_type == _simulation_world_type_synchronous_game_client ||
             world->m_world_type == _simulation_world_type_synchronous_game_authority) &&
-        world->m_world_state == _simulation_world_state_active && !world->m_immediate_update &&
+        world->m_world_state == _simulation_world_state_active && !world->m_time_immediate_update &&
         !world->synchronous_gamestate_write_in_progress() &&
-        world->update_queue_length < k_render_wait_max_pending_updates;
+        world->m_update_queue_length < k_render_wait_max_pending_updates;
 }
 
 extern "C" void port_campaign_service_network()
