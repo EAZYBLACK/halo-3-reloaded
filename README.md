@@ -32,8 +32,8 @@ Choose **Menu → Profiles → Repair profile** and select your gamertag. Halo R
 
 ### What you need
 
-- **Windows 10 or 11** (64-bit), **64-bit Linux**, or **macOS 14.4 or later**
-- **Graphics:** Linux requires Vulkan 1.3. Vulkan 1.3 is recommended on Windows, where Direct3D 11 and 12 are also available for testing. The Mac app includes MoltenVK for rendering through Metal.
+- **Windows Vista SP2 or later** (64-bit), **64-bit Linux**, or **macOS 14.4 or later**
+- **Graphics:** Linux requires Vulkan 1.2 (better with 1.3). An OpenGL option is also available for testing. Vulkan 1.3 is recommended on Windows, where Direct3D 10, 11 and 12 are also available for testing. The Mac app includes MoltenVK for rendering through Metal.
 - **Your Halo 3 disc image**: a `.iso` file, or a folder with the disc's files in it
 - **About 12 GB** of free space
 - *Optional:* the **Halo 3: ODST Disc 2** `.iso`. It adds the 13 extra multiplayer maps, which many online playlists need, and the Mythic main menu.
@@ -120,7 +120,7 @@ When reporting a problem, include your Windows version, beta build, which option
 
 After eligible signed-in matches, summaries include match details, combat statistics, map positions and routes. Hosts also report bot navigation outcomes, including failed crossings, landing times and recovery attempts. The server links reports using a stable player hash and adds skill information. These reports help improve bot behaviour. **Full Recording** also shares match playback. **Game Diagnostics** shares numeric crash, hardware, timing, network and gameplay events, with no names, chat or voice.
 
-- **Windows renderer:** In the launcher, open **Display** and select **Renderer**. **Auto** tries Vulkan first. Direct3D 12 and Direct3D 11 are experimental. Allow several minutes for shader setup on first use, especially on Direct3D 11. Both may stutter when you first encounter an effect or load a map. Return to Vulkan if performance is worse.
+- **Windows renderer:** In the launcher, open **Display** and select **Renderer**. **Auto** tries Vulkan first. Direct3D 12, Direct3D 11, Direct3D 10 and OpenGL are experimental; Direct3D 10 is for graphics cards without Direct3D 11. Allow several minutes for shader setup on first use, especially on Direct3D 11 and 10. They may stutter when you first encounter an effect or load a map. Return to Vulkan if performance is worse.
 - **Frame pacing** can be adjusted under **Settings → Display**. VSync Auto waits for the display only at 30 FPS. On Windows, choose **VSync On** and match **FPS Cap** to your monitor's refresh rate to let the display pace the game. A 60 FPS cap also matches a 59.94 Hz display. With VSync Off the game uses its own timer.
 - **G-SYNC and FreeSync:** first turn on variable refresh in your monitor's menu and your graphics driver, and set **Window Mode** to **Fullscreen**. Then turn on **Settings → Display → Variable Refresh**. The game shows each frame as soon as it is ready and stays just below your display's refresh rate (138 FPS at 144 Hz), or at your **FPS Cap** if that is lower. The game's fullscreen is a borderless window, so if G-SYNC doesn't start, choose the windowed and full screen option for it in NVIDIA Control Panel. If you see tearing, also set **VSync** to **On**. On Linux, set **FPS Cap** a few frames below your refresh rate yourself. The setting is off by default. It does nothing at a 30 FPS cap, and it can lower the frame rate on a slow processor.
 
@@ -252,7 +252,7 @@ Most settings are in-game under **Start Menu → Settings** and saved to `halo3.
 | --- | --- |
 | `--iso PATH` / `--disc PATH` | Retail `.iso` (XGD2/Redump, XGD3, raw XISO) or extracted disc folder (`HALO3_DISC`) |
 | `--data PATH` | Saves, profiles, `dlc/` and caches (`%LOCALAPPDATA%\halo3` on Windows, `~/.local/share/halo3` on Linux) |
-| `--renderer auto\|vulkan\|d3d12\|d3d11` | Renderer (Windows) |
+| `--renderer auto\|vulkan\|d3d12\|d3d11\|d3d10\|opengl` | Renderer (Windows) |
 | `--res WxH`, `--window-mode windowed\|borderless\|fullscreen`, `--fps N` | Display |
 | `--players 1..4`, `--coop-4p` | Local split-screen and 4-player Campaign co-op |
 | `--live URL`, `--lan` | Online server address, or System Link LAN |
