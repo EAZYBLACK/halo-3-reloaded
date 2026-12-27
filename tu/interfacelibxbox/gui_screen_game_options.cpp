@@ -99,11 +99,52 @@ class c_gui_selected_item;
 
 static __forceinline bool gui_screen_game_options_can_edit();
 
-static bool show_bot_count(long category)
+static bool show_host_options(long category)
 {
     return custom_game_bots::root(category) &&
         network_life_cycle_squad_session_get_ui_game_mode() == _gui_game_setup_mode_multiplayer &&
         gui_screen_game_options_can_edit();
+}
+
+// The host preferences listed after a root category's own options, in this order: Bot Count, then Bot Difficulty
+// beneath it. Each is kept in halo3.ini, never in the game variant.
+struct s_host_option
+{
+    long parameter, name, description, choice, count;
+    int(__cdecl *get)(void);
+    int(__cdecl *locked)(void);
+    void(__cdecl *set)(int);
+};
+static const s_host_option k_host_options[] = {
+    { custom_game_bots::parameter, custom_game_bots::name, custom_game_bots::description, custom_game_bots::choice,
+      custom_game_bots::count, port_config_custom_bots, port_config_custom_bots_locked, port_config_set_custom_bots },
+    { custom_game_bot_difficulty::parameter, custom_game_bot_difficulty::name, custom_game_bot_difficulty::description,
+      custom_game_bot_difficulty::choice, custom_game_bot_difficulty::count, port_config_bot_difficulty,
+      port_config_bot_difficulty_locked, port_config_set_bot_difficulty },
+};
+static const long k_host_option_count = (long)(sizeof(k_host_options) / sizeof(k_host_options[0]));
+
+static const s_host_option *host_option_by_parameter(long parameter)
+{
+    for (long i = 0; i < k_host_option_count; i++)
+        if (k_host_options[i].parameter == parameter)
+            return &k_host_options[i];
+    return 0;
+}
+
+static const s_host_option *host_option_by_name(long name)
+{
+    for (long i = 0; i < k_host_option_count; i++)
+        if (k_host_options[i].name == name)
+            return &k_host_options[i];
+    return 0;
+}
+
+// The host preference at row `index` of a root category whose own options are its first `options` rows, or none.
+static const s_host_option *host_option_at(long category, long options, long index)
+{
+    const long extra = index - options;
+    return extra >= 0 && extra < k_host_option_count && show_host_options(category) ? &k_host_options[extra] : 0;
 }
 
 bool c_gui_screen_game_options::get_string_by_string_id(long id, c_static_wchar_string<1024> *text)
@@ -119,6 +160,18 @@ bool c_gui_screen_game_options::get_string_by_string_id(long id, c_static_wchar_
             text->set(L"Off");
         else
             text->print(L"%ld", id - custom_game_bots::choice);
+    }
+    else if (id == custom_game_bot_difficulty::name)
+        text->set(L"Bot Difficulty");
+    else if (id == custom_game_bot_difficulty::description)
+        text->set(port_config_bot_difficulty_locked() ? L"Bot difficulty is set by the launch environment." :
+            L"How well bots play. Auto gives each bot its own level. Mixed draws Easy to Legendary for each bot.");
+    else if (id >= custom_game_bot_difficulty::choice &&
+             id < custom_game_bot_difficulty::choice + custom_game_bot_difficulty::count)
+    {
+        static const wchar_t *const k_levels[custom_game_bot_difficulty::count] = {
+            L"Auto", L"Easy", L"Normal", L"Heroic", L"Legendary", L"Mythic", L"Mixed" };
+        text->set(k_levels[id - custom_game_bot_difficulty::choice]);
     }
     else
         return c_gui_screen_widget::get_string_by_string_id(id, text);
@@ -222,9 +275,9 @@ static __forceinline const s_text_value_pair *gui_screen_game_options_text_value
 bool c_game_options_parameter_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (m_parameter == custom_game_bots::parameter)
+    if (const s_host_option *host = host_option_by_parameter(m_parameter))
     {
-        if (value_name != _string_id_global__value || (unsigned long)element_handle >= custom_game_bots::count)
+        if (value_name != _string_id_global__value || (unsigned long)element_handle >= (unsigned long)host->count)
             return false;
         *value = element_handle;
         return true;
@@ -248,14 +301,14 @@ bool c_game_options_parameter_datasource::get_integer_value(long element_handle,
 bool c_game_options_parameter_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (m_parameter == custom_game_bots::parameter)
+    if (const s_host_option *host = host_option_by_parameter(m_parameter))
     {
-        if ((unsigned long)element_handle >= custom_game_bots::count)
+        if ((unsigned long)element_handle >= (unsigned long)host->count)
             return false;
         if (value_name == _string_id_global__description)
-            *value = custom_game_bots::description;
+            *value = host->description;
         else if (value_name == _string_id_global__name || value_name == _string_id_global__value)
-            *value = custom_game_bots::choice + element_handle;
+            *value = host->choice + element_handle;
         else
             return false;
         return true;
@@ -290,8 +343,8 @@ bool c_game_options_parameter_datasource::get_string_id_value(long element_handl
 long c_game_options_parameter_datasource::get_current_item_count_internal(void)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (m_parameter == custom_game_bots::parameter)
-        return custom_game_bots::count;
+    if (const s_host_option *host = host_option_by_parameter(m_parameter))
+        return host->count;
 #endif
     long count;
     const s_text_value_pair_definition *definition = text_value_pair_definition_try_and_get(m_parameter);
@@ -332,13 +385,13 @@ bool c_game_options_category_datasource::get_string_id_value(long element_handle
     const s_variant_setting_edit_reference *reference = (m_interface_category >= 0 && m_interface_category < k_number_of_editable_game_engine_category_groups)
         ? gui_screen_game_options_variant_setting_edit_reference_try_and_get(m_interface_category) : 0;
 #if !defined(_XBOX) || defined(__clang__)
-    if (reference && element_handle == reference->editing_options_block.count && show_bot_count(m_interface_category))
+    if (const s_host_option *host = reference ? host_option_at(m_interface_category, reference->editing_options_block.count, element_handle) : 0)
     {
         switch (value_name)
         {
-        case _string_id_global__name: *value = custom_game_bots::name; return true;
-        case _string_id_global__description: *value = custom_game_bots::description; return true;
-        case _string_id_global__value: *value = custom_game_bots::choice + port_config_custom_bots(); return true;
+        case _string_id_global__name: *value = host->name; return true;
+        case _string_id_global__description: *value = host->description; return true;
+        case _string_id_global__value: *value = host->choice + host->get(); return true;
         default: return false;
         }
     }
@@ -433,13 +486,14 @@ bool c_game_options_category_datasource::get_element(long element_handle, void *
     const s_variant_setting_edit_reference *reference =
         (m_interface_category >= 0 && m_interface_category < k_number_of_editable_game_engine_category_groups) ? gui_screen_game_options_variant_setting_edit_reference_try_and_get(m_interface_category) : 0;
 #if !defined(_XBOX) || defined(__clang__)
-    if (element && element_size == sizeof(s_game_variant_category_block) && reference &&
-        element_handle == reference->editing_options_block.count && show_bot_count(m_interface_category))
+    const s_host_option *host = (element && element_size == sizeof(s_game_variant_category_block) && reference)
+        ? host_option_at(m_interface_category, reference->editing_options_block.count, element_handle) : 0;
+    if (host)
     {
         s_game_variant_category_block *bot = (s_game_variant_category_block *)element;
         memset(bot, 0, sizeof(*bot));
         bot->subcategory_tag.index = bot->player_trait_template_tag.index = bot->value_pair_tag.index = NONE;
-        bot->category_name = custom_game_bots::name;
+        bot->category_name = host->name;
         return true;
     }
 #endif
@@ -466,8 +520,8 @@ long c_game_options_category_datasource::get_current_item_count_internal(void)
     else
         count = 0;
 #if !defined(_XBOX) || defined(__clang__)
-    if (reference && show_bot_count(m_interface_category))
-        ++count;
+    if (reference && show_host_options(m_interface_category))
+        count += k_host_option_count;
 #endif
     return count;
 }
@@ -628,14 +682,14 @@ void c_gui_screen_game_options::initialize_datasource(void)
 #if !defined(_XBOX) || defined(__clang__)
                 if (!datasource->get_element(index, &element, sizeof(element)))
                     continue;
-                if (element.category_name == custom_game_bots::name)
+                if (const s_host_option *host = host_option_by_name(element.category_name))
                 {
                     void *storage = user_interface_malloc_tracked(sizeof(c_game_options_parameter_datasource), 0, 0);
                     if (storage)
                     {
                         c_gui_data *bots = new (storage) c_game_options_parameter_datasource(
-                            (e_game_variant_parameter)custom_game_bots::parameter);
-                        if (bots->initialize(custom_game_bots::name))
+                            (e_game_variant_parameter)host->parameter);
+                        if (bots->initialize(host->name))
                             add_datasource(bots);
                         else
                         {
@@ -1485,7 +1539,7 @@ void c_gui_screen_game_options::propagate_changes_from_newly_created_game_varian
 static __forceinline bool gui_screen_game_options_user_is_editing_setting(const c_gui_screen_game_options *screen)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (screen->m_editing_parameter == custom_game_bots::parameter)
+    if (host_option_by_parameter(screen->m_editing_parameter))
         return true;
 #endif
     return screen->m_editing_parameter >= 0 && screen->m_editing_parameter < k_number_of_editable_game_variant_parameters;
@@ -1668,16 +1722,16 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
             if (data->get_element(element_handle, &option, sizeof(option)))
             {
 #if !defined(_XBOX) || defined(__clang__)
-                if (option.category_name == custom_game_bots::name)
+                if (const s_host_option *host = host_option_by_name(option.category_name))
                 {
                     c_gui_list_widget *list = gui_widget_get_parent_list(list_item_widget);
-                    if (list && gui_screen_game_options_can_edit() && !port_config_custom_bots_locked() &&
-                        list->invoke_submenu(_string_id_gui__spinner, custom_game_bots::name, false))
+                    if (list && gui_screen_game_options_can_edit() && !host->locked() &&
+                        list->invoke_submenu(_string_id_gui__spinner, host->name, false))
                     {
-                        m_editing_parameter = custom_game_bots::parameter;
+                        m_editing_parameter = host->parameter;
                         c_gui_list_widget *spinner = list_item_widget->get_child_list_widget(_string_id_gui__spinner);
                         if (spinner)
-                            spinner->set_focused_element_handle(port_config_custom_bots(), false);
+                            spinner->set_focused_element_handle(host->get(), false);
                         handled = true;
                     }
                     break;
@@ -1792,10 +1846,10 @@ bool c_gui_screen_game_options::handle_list_item_chosen(
             c_gui_data *datasource = parent_list ? parent_list->get_data() : 0;
             long handle = focused_item ? focused_item->get_element_handle() : -1;
 #if !defined(_XBOX) || defined(__clang__)
-            if (m_editing_parameter == custom_game_bots::parameter)
+            if (const s_host_option *host = host_option_by_parameter(m_editing_parameter))
             {
-                if (datasource && show_bot_count(gui_screen_game_options_get_interface_setting(this)))
-                    port_config_set_custom_bots(handle);
+                if (datasource && show_host_options(gui_screen_game_options_get_interface_setting(this)))
+                    host->set(handle);
             }
             else
 #endif

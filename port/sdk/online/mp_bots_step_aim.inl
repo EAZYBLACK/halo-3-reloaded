@@ -17,11 +17,13 @@ void s_bot_now::aim()
 
     // The hand (k_bot_hand): how far off the point it means to aim at the crosshair is just now. The same slow,
     // smooth wander as above, never a shake, but as wide as the shot is hard, and wider or narrower by what the
-    // bot's own count of shots and hits says it must be to land no more than people do.
+    // bot's own count of shots and hits says it must be to land no more than people do (Bot Difficulty widens or
+    // narrows it further: bot_difficulty_hand_scale).
     const bool hand_on = !bot_ab_off(player_absolute_index, _bot_ab_hand);
     const s_bot_hand &hand = k_bot_hand[brain.skill_tier];
     const int hand_class = bot_hand_class(wep_use, holding_melee_only);
-    const float hand_loose = bot_hand_count(brain.skill_tier, player_absolute_index, hand_class, hand);
+    const float hand_loose = bot_hand_count(brain.skill_tier, player_absolute_index, hand_class, hand) *
+                             bot_difficulty_hand_scale(player_absolute_index);
     hand_yaw = brain.aim_drift_yaw; hand_pitch = brain.aim_drift_pitch;
     if (hand_on) {
         float amp = hand.steady;
@@ -154,7 +156,9 @@ void s_bot_now::aim()
         // Aim from a slightly old sighting of the target, carried forward along the way it was moving then. On a
         // target moving steadily that lands exactly on them. When they reverse a strafe or jump, the bot keeps
         // aiming where they would have been until its read catches up, and misses for that moment.
-        int delay = (hand_on ? hand.track_delay : skill.track_delay_ticks) + bot_reflex_lag_ticks(player_absolute_index);
+        // (Bot Difficulty makes the read older on Easy and newer on Legendary and Mythic, with the hand as without it.)
+        int delay = (hand_on ? bot_difficulty_track_delay(bot_difficulty_of(player_absolute_index), hand.track_delay)
+                             : skill.track_delay_ticks) + bot_reflex_lag_ticks(player_absolute_index);
         if (delay > brain.track_count - 1)
             delay = brain.track_count - 1;
         if (delay < 0)
