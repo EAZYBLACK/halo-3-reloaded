@@ -17,7 +17,8 @@ END = 'botsim M t=4010 ev=end'
 
 
 def score(number, value):
-    return f'botsim L t=4010 profile={number} score={value}'
+    seat = JOB['players'].index(number) if number in JOB['players'] else 9
+    return [f'botsim L t=4010 profile={number} p={seat}', f'botsim K t=4010 p={seat} score={value}']
 
 
 class WorkerTests(unittest.TestCase):
@@ -26,13 +27,16 @@ class WorkerTests(unittest.TestCase):
         board.feed(START)
         self.assertIsNone(board.feed('botsim K t=2700 p=2 score=20'))
         for i, n in reversed(list(enumerate(JOB['players']))):
-            board.feed(score(n, 25 - i))
+            for row in score(n, 25 - i):
+                board.feed(row)
         self.assertEqual(board.feed(END), dict(JOB, ticks=4010, scores=[25, 24, 23, 22, 21, 20]))
 
     def test_invalid(self):
-        for sequence in ([START, END], [START, score(7, 12)], [START, score(1, 20), score(1, 25)],
+        for sequence in ([START, END], [START, *score(7, 12)], [START, *score(1, 20), *score(1, 25)],
+                         [START, score(1, 20)[0], 'botsim K t=4000 p=1 score=20'],
+                         [START, score(1, 20)[0], 'botsim K t=4010 p=2 score=20'],
                          [START.replace('teams=0', 'teams=1')], [START.replace('320', '300')],
-                         [START, *[score(n, 2) for n in JOB['players']], END]):
+                         [START, *[row for n in JOB['players'] for row in score(n, 2)], END]):
             with self.assertRaises(ValueError):
                 board = league.Scoreboard(JOB)
                 for line in sequence:

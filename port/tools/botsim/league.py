@@ -17,13 +17,14 @@ class Scoreboard:
         self.job = job
         self.start = None
         self.end = None
+        self.seats = {}
         self.scores = {}
 
     def feed(self, line):
         lower = line.lower()
         if any(s in lower for s in ("out of memory", "device_lost", "device lost", "allocation failed")):
             raise RuntimeError("Game reported resource pressure")
-        match = re.search(r'botsim ([ML]) t=(\d+) (.*)', line)
+        match = re.search(r'botsim ([MLK]) t=(\d+) (.*)', line)
         if not match:
             return None
         kind, tick, data = match.groups()
@@ -36,11 +37,20 @@ class Scoreboard:
             self.start = tick
         elif kind == 'L':
             number = int(fields['profile'])
-            if self.start is None or number not in self.job['players'] or number in self.scores:
+            seat = int(fields['p'])
+            if (self.start is None or number not in self.job['players'] or number in self.seats.values()
+                    or seat in self.seats or not 0 <= seat < 16):
                 raise ValueError("Unexpected or repeated profile")
             if self.end is not None and tick != self.end:
                 raise ValueError("Mixed scoreboards")
             self.end = tick
+            self.seats[seat] = number
+        elif kind == 'K':
+            if self.end is None:
+                return None
+            number = self.seats.get(int(fields['p']))
+            if tick != self.end or not number or number in self.scores:
+                raise ValueError("Unmatched final score")
             self.scores[number] = int(fields['score'])
         elif fields.get('ev') == 'end':
             if self.start is None or tick != self.end or len(self.scores) != 6:

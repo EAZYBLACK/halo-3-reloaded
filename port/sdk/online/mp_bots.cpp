@@ -8401,27 +8401,16 @@ static void bots_shared_tick(long now_tick, s_data_array *players)
             game_engine_globals ? (int)game_engine_globals->game_engine_index : -1, g_map_memory.map_id);
         bot_tele_out(line);
     }
-    if (!in_round && g_sim_round_seen && !g_sim_round_over_logged) {
+    const bool finished = !in_round && g_sim_round_seen && !g_sim_round_over_logged;
+    const bool league_final = finished && bot_league_lineup() && !game_engine_has_teams();
+    if (finished) {
         g_sim_round_over_logged = true;
-        // A final scoreboard, including the simulated host. Periodic K lines can miss
-        // the winning kill and are never used to credit a league game.
-        if (bot_league_lineup() && !game_engine_has_teams()) {
-            c_data_iterator<player_datum> it;
-            it.begin(players);
-            while (it.next()) {
-                player_datum *pl = it.get_datum();
-                if (!pl || (pl->flags & 2) != 0)
-                    continue;
-                const int persona = bot_player_persona(pl->player_identifier);
-                csnzprintf(line, sizeof(line), "botsim L t=%ld profile=%d score=%ld\n",
-                    now_tick, persona + 1, game_engine_get_player_score(it.get_index(), true));
-                bot_tele_out(line);
-            }
+        if (!league_final) {
+            csnzprintf(line, sizeof(line), "botsim M t=%ld ev=end\n", now_tick);
+            bot_tele_out(line);
         }
-        csnzprintf(line, sizeof(line), "botsim M t=%ld ev=end\n", now_tick);
-        bot_tele_out(line);
     }
-    if ((now_tick % 300) == 0 || (!in_round && g_sim_round_over_logged && (now_tick % 30) == 0)) {
+    if (league_final || (now_tick % 300) == 0 || (!in_round && g_sim_round_over_logged && (now_tick % 30) == 0)) {
         c_data_iterator<player_datum> it;
         it.begin(players);
         while (it.next()) {
@@ -8431,6 +8420,13 @@ static void bots_shared_tick(long now_tick, s_data_array *players)
             long abs_index = it.get_index() & 0xFFFF;
             if (abs_index < 0 || abs_index >= 16)
                 continue;
+            // Pair each final scoreboard row with its permanent profile, including
+            // the AI driving the host. Earlier samples can miss the winning kill.
+            if (league_final) {
+                csnzprintf(line, sizeof(line), "botsim L t=%ld profile=%d p=%ld\n",
+                    now_tick, bot_player_persona(pl->player_identifier) + 1, abs_index);
+                bot_tele_out(line);
+            }
             // (kills= is what the game engine calls kills, which in some game types is the score; rk/rd/ra are the
             // kills, deaths and assists on the scoreboard.)
             c_game_statborg *sb = game_engine_get_statborg();
@@ -8449,6 +8445,10 @@ static void bots_shared_tick(long now_tick, s_data_array *players)
         if (game_engine_has_teams() && game_engine_globals) {
             csnzprintf(line, sizeof(line), "botsim R t=%ld engine=%d s0=%ld s1=%ld\n", now_tick,
                 (int)game_engine_globals->game_engine_index, bot_team_score(0), bot_team_score(1));
+            bot_tele_out(line);
+        }
+        if (league_final) {
+            csnzprintf(line, sizeof(line), "botsim M t=%ld ev=end\n", now_tick);
             bot_tele_out(line);
         }
         bot_play_log_flush();
