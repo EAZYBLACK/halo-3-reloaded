@@ -13,6 +13,7 @@
 //   - fxc's limits: a negation statement as a sign flip (fxc folds `-x` into a select's source as a negate modifier,
 //     which shader model 5.0 does not allow there: an internal compiler error), the dispatcher's `continue` out of a
 //     switch as `break` + xe_pc (no continue in a switch), HLSL 2021's select / or as macros.
+// shaderpack --dx10: the same in shader model 4.0, for Direct3D 10 hardware (dx10_line).
 #define TOOL_LIBRARY // shaderpack's entry point is in main.cpp
 #include "shaderpack.h"
 
@@ -78,9 +79,187 @@ static Str until_byte(Str s, char c) {
     return str_to(s, k);
 }
 
-// The Direct3D 12 module text in shader model 5.0 form (see the top); err when it cannot be (more textures or samplers
+// ---- shader model 4.0 (--dx10) ----
+//
+// For feature levels 10_0 and 10_1:
+//   - the vertex streams are typed buffers of words (raw views are optional there), half floats are taken apart by hand;
+//   - a vertex shader has 16 output registers: position, two of clip distances and one of the point sprite leave 12 for
+//     the 28 interface locations. No retail shader uses more than 12 at once, so the rare ones share (dx10_register);
+//   - a tessellation evaluation shader is a vertex shader whose instance p draws patch p as a grid of DX10_SEGMENTS
+//     segments an edge;
+//   - a memory exporting compute shader is a vertex shader too: instance i of vertex v draws the i-th word invocation v
+//     writes to one range as a point of an integer render target. The name of its cbuffer b7, XeExport<n>, tells the
+//     device the most words an invocation writes;
+//   - viewports are whole pixels: the vertex shader moves the picture to the exact one (cbuffer b8: scale, offset).
+// The device's side: port/sdk/d3d/d3d11_backend.cpp (level10).
+static const int DX10_REGISTERS = 12;
+static const int DX10_SEGMENTS = 8; // d3d11_backend.cpp k_patch_segments
+
+static const char DX10_PRELUDE[] =
+    "float xe_f16tof32(uint h) {\n"
+    "\tuint s = (h & 0x8000u) << 16u;\n"
+    "\tuint e = (h >> 10u) & 31u;\n"
+    "\tuint m = h & 1023u;\n"
+    "\tuint denormal = asuint(float(m) * asfloat(0x33800000u));\n"
+    "\tuint normal = ((e == 31u ? 255u : e + 112u) << 23u) | (m << 13u);\n"
+    "\treturn asfloat(s | (e == 0u ? denormal : normal));\n"
+    "}\n"
+    "uint xe_f32tof16(float v) {\n"
+    "\tuint b = asuint(v);\n"
+    "\tuint s = (b >> 16u) & 0x8000u;\n"
+    "\tuint a = b & 0x7FFFFFFFu;\n"
+    "\tuint denormal = uint(min(asfloat(a) * 16777216.0, 1024.0));\n"
+    "\tuint r = a < 0x38800000u ? denormal : ((a - 0x38000000u) >> 13u);\n"
+    "\tr = a >= 0x47800000u ? 0x7C00u : r;\n"
+    "\tr = a > 0x7F800000u ? 0x7E00u : r;\n"
+    "\treturn s | r;\n"
+    "}\n"
+    "#define f16tof32 xe_f16tof32\n"
+    "#define f32tof16 xe_f32tof16\n";
+
+// vertex v of the triangle domain's grid: row r holds 2 r + 1 triangles, wound as the tessellator's
+static const char DX10_GRID[] =
+    "float3 xe_grid_coord(uint v) {\n"
+    "\tint t = int(v / 3u);\n"
+    "\tuint c = v % 3u;\n"
+    "\tint row = int(sqrt(float(t) + 0.5));\n"
+    "\tint k = t - (row * row);\n"
+    "\tint column = k >> 1;\n"
+    "\tint down = c == 0u ? 0 : ((k & 1) == 0 ? 1 : (c == 1u ? 1 : 0));\n"
+    "\tint right = c == 0u ? 0 : ((k & 1) == 0 ? int(c) - 1 : 1);\n"
+    "\trow += down;\n"
+    "\tcolumn += right;\n"
+    "\treturn float3(float(XE_SEGMENTS - row), float(row - column), float(column)) / float(XE_SEGMENTS);\n"
+    "}\n";
+
+// (without branches: fxc copies it into every place that exports)
+static const char DX10_EXPORT[] =
+    "static int xe_export_count = 0;\n"
+    "static int xe_export_instance = 0;\n"
+    "static uint xe_export_word = 0u;\n"
+    "static uint xe_export_address = 0xFFFFFFFFu;\n"
+    "void xe_export_point(uint entry, uint address, uint value) {\n"
+    "\tbool ours = int(entry) == xe_export_target.x;\n"
+    "\tbool hit = ours && (xe_export_count == xe_export_instance);\n"
+    "\txe_export_word = hit ? value : xe_export_word;\n"
+    "\txe_export_address = hit ? address : xe_export_address;\n"
+    "\txe_export_count += ours ? 1 : 0;\n"
+    "}\n";
+
+static const char DX10_EXPORT_MAIN[] =
+    "struct XeExportPoint {\n"
+    "\tnointerpolation uint word : XEEXPORTWORD;\n"
+    "\tfloat4 position : SV_Position;\n"
+    "};\n"
+    "XeExportPoint main(uint xe_vertex_id : SV_VertexID, uint xe_instance_id : SV_InstanceID) {\n"
+    "\txe_export_instance = int(xe_instance_id);\n"
+    "\txe_main(uint3(xe_vertex_id, 0u, 0u));\n"
+    "\tint i = int(xe_export_address >> 2u) - xe_export_target.y;\n"
+    "\tint row = int(uint(i) / uint(xe_export_target.z));\n"
+    "\tfloat2 at = (float2(float(i - (row * xe_export_target.z)), float(row)) + 0.5) * float2(2.0, -2.0);\n"
+    "\tat = float2(-1.0, 1.0) + (at / float2(xe_export_target.zw));\n"
+    "\tXeExportPoint o;\n"
+    "\to.word = xe_export_word;\n"
+    "\to.position = float4(xe_export_address == 0xFFFFFFFFu ? (float2)-3.0 : at, 0.0, 1.0);\n"
+    "\treturn o;\n"
+    "}\n";
+
+// The register of an interface location, -1 when it has none. The retail shaders' sets: 0-11 (the water), 0-8 with
+// 16 and 17, 16 with 22, 0 with 24, 26 and 27.
+static int dx10_register(int location) {
+    if (location < DX10_REGISTERS) return location;
+    switch (location) {
+    case 16: return 9;
+    case 17: return 10;
+    case 22: return 0;
+    case 24: return 1;
+    case 26: return 2;
+    case 27: return 3;
+    default: return -1;
+    }
+}
+
+struct Dx10_State {
+    u32 locations; // that the module names
+    int exports;   // the places that export (up to four words each)
+    bool exporter; // a compute shader
+    int positions; // the places that take the viewport
+};
+
+// One line of the shader model 5.0 text in 4.0 form; false for a line left out.
+static bool dx10_line(Dx10_State *st, Str *text, Str *err) {
+    Str line = *text;
+    Str body = str_trim_space(line);
+    // the interface: 12 locations (the struct's others go), every use through the location's register
+    if (str_has_prefix(body, "float4 l") && str_contains(body, " : ") && str_has_suffix(body, ";")) {
+        int location = 0;
+        isize i = (isize)strlen("float4 l");
+        const isize digits = i;
+        while (i < body.n && body.p[i] >= '0' && body.p[i] <= '9') location = location * 10 + (body.p[i++] - '0');
+        if (i > digits && str_has_prefix(str_from(body, i), " : ")) return location < DX10_REGISTERS;
+    }
+    for (isize at = 0;;) {
+        isize k = str_index(str_from(line, at), ".l");
+        if (k < 0) break;
+        k += at + 2;
+        isize end = k;
+        int location = 0;
+        while (end < line.n && line.p[end] >= '0' && line.p[end] <= '9') location = location * 10 + (line.p[end++] - '0');
+        at = end;
+        if (end == k) continue;
+        const int reg = location < 32 ? dx10_register(location) : -1;
+        if (reg < 0) {
+            *err = afmt("interface location %d has no register", location);
+            return true;
+        }
+        st->locations |= 1u << location;
+        Str head = tfmt("%s%d", str_to(line, k), reg);
+        at = head.n;
+        line = tfmt("%s%s", head, str_from(line, end));
+    }
+    if (str_eq(body, "xe_out.position = xe_position;")) {
+        line = S("\txe_out.position = float4((xe_position.xy * xe_viewport.xy) + (xe_viewport.zw * xe_position.w), xe_position.zw);");
+        st->positions += 1;
+    } else if (str_has_prefix(body, "float2 radius = ") && str_has_suffix(body, " * c.position.w;")) { // the point sprites'
+        line = tfmt("%s * xe_viewport.xy;", str_to(line, line.n - 1));
+        st->positions += 1;
+    } else if (str_has_prefix(body, "XeInterface main(XeTessFactors ")) {
+        line = S("XeInterface main(uint xe_grid_vertex : SV_VertexID, uint xe_primitive_id : SV_InstanceID) {\n"
+                 "\tfloat3 xe_domain = xe_grid_coord(xe_grid_vertex);");
+    } else if (str_has_prefix(body, "[domain(") || str_has_prefix(body, "[numthreads(")) {
+        return false;
+    } else if (str_eq(body, "void main(uint3 xe_global_id : SV_DispatchThreadID) {")) {
+        line = S("void xe_main(uint3 xe_global_id) {");
+    } else if (str_has_prefix(body, "RWByteAddressBuffer xe_memexport_buffers[4]")) {
+        // (a pixel shader's exports are left out)
+        line = st->exporter ? S(DX10_EXPORT) : S("void xe_export_point(uint entry, uint address, uint value) {}");
+    }
+    // xe_memexport_write's four buffers: the entry picks the target
+    if (str_eq(body, "[branch] if (entry == 0u) xe_memexport_buffers[0].Store(address, value);")) {
+        line = S("\txe_export_point(entry, address, value);");
+    } else if (str_contains(line, "xe_memexport_buffers[")) {
+        if (str_has_prefix(body, "else ") && str_has_suffix(body, "].Store(address, value);")) return false;
+        *err = S("a memory export of another form");
+        return true;
+    }
+    *text = line;
+    return true;
+}
+
+static bool dx10_locations_ok(u32 locations) {
+    u32 used = 0;
+    for (int l = 0; l < 32; l++) {
+        if ((locations & (1u << l)) == 0) continue;
+        const u32 bit = 1u << dx10_register(l);
+        if (used & bit) return false;
+        used |= bit;
+    }
+    return true;
+}
+
+// The Direct3D 12 module text in shader model 5.0 or 4.0 form (see the top); err when it cannot be (more textures or samplers
 // than the device binds).
-bool dxbc_sm5(Str text, Str *out, Str *err) {
+bool dxbc_module(Str text, Str profile, bool dx10, Str *out, Str *err) {
     *out = {};
     *err = {};
     Array<Str> lines = str_split(text, "\n");
@@ -89,9 +268,20 @@ bool dxbc_sm5(Str text, Str *out, Str *err) {
     Map<Str, isize> tex = {};
     int nsmp = 0;
     bool ok = true;
+    Dx10_State st = {};
+    st.exporter = str_has_prefix(profile, "cs_");
+    if (dx10)
+        for (Str line : lines)
+            if (str_contains(line, "xe_memexport_store(")) st.exports += 1;
+    if (st.exports > 0) st.exports -= 1; // (the function itself)
     for (Str line : lines) {
         Str trimmed = str_trim_space(line);
         if (str_has_prefix(line, "#define XE_ROOT_SIGNATURE") || str_eq(trimmed, "[RootSignature(XE_ROOT_SIGNATURE)]")) continue;
+        if (dx10 && !dx10_line(&st, &line, err)) continue;
+        if (err->n > 0) {
+            ok = false;
+            break;
+        }
         if (str_contains(line, ", space0)")) line = str_replace_all(line, S(", space0)"), S(")"));
         // declarations
         if ((str_has_prefix(line, "Texture2D<float4> ") || str_has_prefix(line, "Texture3D<float4> ") ||
@@ -120,10 +310,10 @@ bool dxbc_sm5(Str text, Str *out, Str *err) {
             nsmp += 1;
         } else if (str_eq(line, "ByteAddressBuffer xe_vertex_streams[16] : register(t0, space2);")) {
             Buf sb = {};
-            for (int s = 0; s < 16; s++) sb_fmt(&sb, "ByteAddressBuffer xe_vertex_stream%d : register(t%d);\n", s, DXBC_STREAM_BASE + s);
+            for (int s = 0; s < 16; s++) sb_fmt(&sb, "%s xe_vertex_stream%d : register(t%d);\n", dx10 ? "Buffer<uint>" : "ByteAddressBuffer", s, DXBC_STREAM_BASE + s);
             sb.str("uint xe_stream_load(uint s, uint a) {\n\t[branch] switch (s) {\n");
-            for (int s = 0; s < 15; s++) sb_fmt(&sb, "\tcase %du: return xe_vertex_stream%d.Load(a);\n", s, s);
-            sb.str("\tdefault: return xe_vertex_stream15.Load(a);\n\t}\n}");
+            for (int s = 0; s < 15; s++) sb_fmt(&sb, "\tcase %du: return xe_vertex_stream%d.Load(%s);\n", s, s, dx10 ? "a >> 2u" : "a");
+            sb_fmt(&sb, "\tdefault: return xe_vertex_stream15.Load(%s);\n\t}\n}", dx10 ? "a >> 2u" : "a");
             line = str_temp_clone(sb.view());
             sb.b.free_all();
         } else if (str_eq(line, "RWByteAddressBuffer xe_memexport_buffers[4] : register(u0, space2);")) {
@@ -191,6 +381,15 @@ bool dxbc_sm5(Str text, Str *out, Str *err) {
     }
     lines.free_all();
     tex.free_all();
+    if (ok && dx10 && (str_has_prefix(profile, "vs_") || str_has_prefix(profile, "ds_")) && st.positions != 1 &&
+        str_contains(text, "XeInterface main(")) {
+        *err = S("a position written in another form");
+        ok = false;
+    }
+    if (ok && dx10 && !dx10_locations_ok(st.locations)) {
+        *err = afmt("interface locations %08x share a register", st.locations);
+        ok = false;
+    }
     if (!ok) {
         res.free_all();
         return false;
@@ -218,17 +417,33 @@ bool dxbc_sm5(Str text, Str *out, Str *err) {
     }
     Buf sb = {};
     sb.str(DXBC_PRELUDE);
+    if (dx10) {
+        sb.str(DX10_PRELUDE);
+        if (!str_has_prefix(profile, "ps_") && !st.exporter)
+            sb.str("cbuffer XeViewport : register(b8) {\n\tfloat4 xe_viewport;\n};\n");
+        if (str_has_prefix(profile, "ds_")) {
+            sb_fmt(&sb, "#define XE_SEGMENTS %d\n", DX10_SEGMENTS);
+            sb.str(DX10_GRID);
+        }
+        // the entry drawn, its first word, the target's width and height
+        if (st.exporter) sb_fmt(&sb, "cbuffer XeExport%d : register(b7) {\n\tint4 xe_export_target;\n};\n", st.exports * 4);
+    }
     for (isize i = 0; i < res.len; i++) {
         sb.str(res[i]);
         if (i + 1 < res.len) sb.byte('\n');
     }
+    if (dx10 && st.exporter) sb.str(DX10_EXPORT_MAIN);
     res.free_all();
     *out = sb.view();
     return true;
 }
 
-// A DXIL profile (vs_6_0) as its shader model 5.0 one (vs_5_0).
-Str dxbc_profile(Str profile) {
+// A DXIL profile (vs_6_0) as its shader model 5.0 one (vs_5_0), or 4.0 (without hull, domain and compute shaders).
+Str dxbc_profile(Str profile, bool dx10) {
+    if (dx10) {
+        if (str_has_prefix(profile, "ds_") || str_has_prefix(profile, "cs_")) return S("vs_4_0");
+        return afmt("%s_4_0", str_to(profile, 2));
+    }
     if (str_has_suffix(profile, "_6_0")) return afmt("%s_5_0", str_to(profile, profile.n - 4));
     return profile;
 }
@@ -339,11 +554,11 @@ static bool dxbc_compile(Str, Str, Str, Str, Slice<u8> *code, Str *err) {
 void dxbc_compile_module(Dxil_Compile_Pool *pool, isize i) {
     Dxil_Module *m = &pool->modules[i];
     Str text, cerr;
-    if (!dxbc_sm5(m->text, &text, &cerr)) {
-        m->error = afmt("shader model 5.0: %s", cerr);
+    if (!dxbc_module(m->text, m->profile, pool->dx10, &text, &cerr)) {
+        m->error = afmt("shader model %s: %s", pool->dx10 ? "4.0" : "5.0", cerr);
         return;
     }
-    Str profile = dxbc_profile(m->profile);
+    Str profile = dxbc_profile(m->profile, pool->dx10);
     Buf key_text = {};
     key_text.str(pool->dxc_version);
     key_text.byte(0);

@@ -1,6 +1,6 @@
 // port/tools/shaderpack: what its files share (main.cpp: options and the pack helpers; map.cpp: the .map reader;
 // microcode.cpp: the retail shaders; xenos.cpp: the version 3 pack; dxil.cpp: the version 4 pack; dxbc.cpp: its
-// Direct3D 11 form; glsl.cpp: its OpenGL form; spawn.cpp: running DXC / spirv-opt).
+// Direct3D 11 and 10 forms; glsl.cpp: its OpenGL form; spawn.cpp: running DXC / spirv-opt).
 #ifndef PORT_TOOLS_SHADERPACK_SHADERPACK_H
 #define PORT_TOOLS_SHADERPACK_SHADERPACK_H
 
@@ -36,6 +36,7 @@ struct Options {
     bool dxil;           // --dxil: the version 4 pack, the retail microcode translated to HLSL and compiled to DXIL
     Str dxil_work;       // --dxil-work DIR
     bool dxbc;           // --dxbc: the Direct3D 11 pack, as --dxil compiled to shader model 5.0 DXBC (dxbc.cpp)
+    bool dx10;           // --dx10 (with dxbc): the Direct3D 10 pack, shader model 4.0 (dxbc.cpp)
     bool glsl;           // --glsl: the OpenGL pack, as --dxil with GLSL 3.30 text for modules (glsl.cpp)
     bool out_given;
     bool progress; // --progress: emit "PROGRESS <0..100> <message>" lines for GUI launchers
@@ -249,6 +250,7 @@ struct Dxil_Compile_Pool {
     Str dxc_version;
     Str work;
     bool dxbc; // --dxbc: shader model 5.0 through D3DCompile (dxbc.cpp)
+    bool dx10; // --dx10: with dxbc, shader model 4.0
     bool glsl; // --glsl: GLSL text (glsl.cpp)
 };
 
@@ -256,10 +258,12 @@ struct Dxil_Compile_Pool {
 
 static const u32 DXBC_FORMAT = 0x43425844; // "DXBC" little-endian (shader_pack.h SHADER_PACK_MODULE_FORMAT_DXBC)
 
-// The Direct3D 12 module text in shader model 5.0 form (a heap string), or false and *err (more textures or samplers
-// than the device binds, or a form it does not know).
-bool dxbc_sm5(Str text, Str *out, Str *err);
-Str dxbc_profile(Str profile);
+static const u32 DX10_FORMAT = 0x34435844; // "DXC4" little-endian (shader_pack.h SHADER_PACK_MODULE_FORMAT_DXBC4)
+
+// The Direct3D 12 module text in shader model 5.0 form (4.0: dx10) (a heap string), or false and *err (more textures or
+// samplers than the device binds, or a form it does not know).
+bool dxbc_module(Str text, Str profile, bool dx10, Str *out, Str *err);
+Str dxbc_profile(Str profile, bool dx10);
 Str dxbc_check_container(Slice<u8> code);
 void dxbc_compile_module(Dxil_Compile_Pool *pool, isize i);
 Str dxbc_compiler_error();

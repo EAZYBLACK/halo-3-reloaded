@@ -234,7 +234,7 @@ bool validate_v3(s_shader_pack *pack, uint32_t version)
     if (version == SHADER_PACK_VERSION_XENOS_DXIL) {
         const s_shader_pack_file_header_v4 *h4 = (const s_shader_pack_file_header_v4 *)pack->data;
         if (h4->module_format != SHADER_PACK_MODULE_FORMAT_DXIL && h4->module_format != SHADER_PACK_MODULE_FORMAT_DXBC &&
-            h4->module_format != SHADER_PACK_MODULE_FORMAT_GLSL)
+            h4->module_format != SHADER_PACK_MODULE_FORMAT_DXBC4 && h4->module_format != SHADER_PACK_MODULE_FORMAT_GLSL)
             return fail("shader pack: version 4 with an unknown module format");
         if ((h4->point_gs_module != SHADER_PACK_NOT_FOUND && h4->point_gs_module >= h->module_count) ||
             (h4->root_signature_module != SHADER_PACK_NOT_FOUND && h4->root_signature_module >= h->module_count))

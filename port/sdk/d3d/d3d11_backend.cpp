@@ -17,7 +17,17 @@
 //     identical ones); no pipeline cache file;
 //   - what Direct3D 11 cannot do with a copy (scaled or converting blits, partial depth / stencil copies, rectangle
 //     clears, the letterboxed present) through d3d11_copy.hlsl, and the six compute helpers as shader model 5.0.
-// Diagnostics: HALO3_D3D11_DEBUG=1 makes the device with the debug layer; HALO3_D3D11_DEVICE=<n> picks an adapter.
+// It is also the Direct3D 10 backend (d3d10_gpu_backend_create, level10): the same API on a device of feature level 10_1
+// or 10_0 (GeForce 8, Radeon HD 2000, Intel HD Graphics and later), with a pack and passes in shader model 4.0
+// (shaderpack --dx10). What those levels lack is done as in the OpenGL 3.3 renderer:
+//   - no compute shaders: the helpers are pixel shaders; a memory exporting shader draws its words as points of an
+//     integer target, which a stream output writes into the buffer (export_points);
+//   - no tessellator: every patch is an instance of one grid (k_patch_segments);
+//   - no raw views: the vertex streams are typed buffers of words;
+//   - viewports are whole pixels: the shaders move the picture into the exact one (set_exact_viewport);
+//   - 10_0 blends all targets with the same factors (others by a second draw), and copies no depth by CopyResource.
+// Diagnostics: HALO3_D3D11_DEBUG=1 makes the device with the debug layer; HALO3_D3D11_DEVICE=<n> picks an adapter;
+// HALO3_D3D10_LEVEL=100 keeps the Direct3D 10 backend at feature level 10_0.
 #ifdef _WIN32
 
 #include "gpu_backend.h"
@@ -31,6 +41,7 @@
 #include "../runtime/port_runtime.h"
 
 #include "d3d11_shaders_dxbc.h"
+#include "d3d10_shaders_dxbc.h"
 
 PORT_HOST_IMPORT(void *, LoadLibraryA, 4, (const char *name));
 PORT_HOST_IMPORT(void *, GetProcAddress, 8, (void *module, const char *name));
@@ -48,12 +59,15 @@ const uint32_t k_group_samplers = 6u * XE_SAMPLER_VARIANT_STRIDE;     // 128-319
 const uint32_t k_blocks = XE_BINDING_VERTEX_FETCH + 1u;               // the six constant blocks b0-b5
 const uint32_t k_slot_swizzle = 6;                                    // b6: the shaders' texture swizzles
 const uint32_t k_slot_pass = 7;                                       // b7: the backend's own passes' constants
+const uint32_t k_slot_viewport = 8;                                   // b8: level10: the exact viewport
 const uint32_t k_max_textures = 32;                                   // a module's texture slots (dxbc.cpp)
 const uint32_t k_max_samplers = 16;
 const uint32_t k_stream_slot = 32;                                    // t32-t47: the vertex streams
 const uint32_t k_streams = XE_D3D12_VERTEX_STREAMS;
 const uint32_t k_exports = XE_D3D12_MEMEXPORT_BUFFERS;
 const uint32_t k_export_slot = 4;                                     // u4-u7: the memexport buffers
+const uint32_t k_patch_segments = 8;                                  // level10: a patch's edge (dxbc.cpp DX10_SEGMENTS)
+const uint32_t k_export_width = 2048;                                 // level10: words a row of the export targets
 const uint32_t k_occlusion_records = 1024;                            // per frame: gpu_occlusion_begin's records
 const uint32_t k_occlusion_record_queries = 8;                        // renderings one record counts
 const uint32_t k_identity_swizzle = 0x06050403u;                      // r, g, b, a (e_gpu_swizzle codes)
@@ -311,7 +325,7 @@ struct s_shader {
     uint16_t textures[k_max_textures]; // the group's image slot (0-127) per t slot
     uint16_t samplers[k_max_samplers]; // the group's sampler slot (128-319) per s slot
     uint32_t streams;         // reads the vertex streams (t32-t47)
-    uint32_t exports;         // writes the memexport buffers (u4-u7)
+    uint32_t exports;         // writes the memexport buffers (u4-u7); level10: the most words an invocation writes
 };
 
 enum e_layout_kind {
@@ -335,10 +349,13 @@ struct s_pipeline {
     uint32_t bind_point;      // e_gpu_bind_point
     s_shader *stages[k_kind_count];
     ID3D11BlendState *blend;
+    ID3D11BlendState *blend_again; // feature level 10_0: the targets `blend` cannot blend (again_draw)
+    ID3D11DepthStencilState *depth_again; // that draw's: writes nothing
     ID3D11DepthStencilState *depth;
     ID3D11RasterizerState *raster;
     uint32_t topology;
     uint32_t stencil_reference;
+    uint32_t grid;            // level10: patches drawn as instances of a grid
     uint32_t uses_blend_factor;
     uint32_t alpha_splat;
     float blend_factor[4];
@@ -436,6 +453,8 @@ enum e_pass {
     k_pass_copy_buffer,
     k_pass_pwl_decode,
     k_pass_pwl_encode,
+    k_pass_words_load,  // level10: the export targets
+    k_pass_words_point,
     k_pass_count,
 };
 
@@ -470,6 +489,14 @@ enum e_stage_slot {
     k_stage_count,
 };
 
+// level10: the words of a memory exported range while its shader draws them
+struct s_export_target {
+    ID3D11Texture2D *texture;
+    ID3D11RenderTargetView *rtv;
+    ID3D11ShaderResourceView *srv;
+    uint32_t rows;
+};
+
 struct s_d3d11 {
     s_gpu_backend base; // first: the seam's s_gpu_backend * is this object
     uint32_t lost;      // the device is gone for good (gpu_device_lost; report_device_removed sets it)
@@ -482,6 +509,7 @@ struct s_d3d11 {
     IDXGIFactory5 *factory;   // as IDXGIFactory1 (CreateSwapChain); factory2 / factory5 QueryInterface'd
     IDXGIFactory5 *factory2;
     IDXGIFactory5 *factory5;
+    uint32_t level10;         // the Direct3D 10 backend: feature level 10_1 or 10_0, shader model 4.0
     uint32_t feature_level;
     uint32_t debug;
     uint32_t tearing;
@@ -544,6 +572,13 @@ struct s_d3d11 {
     ID3D11DepthStencilState *copy_depth_state;
     ID3D11DepthStencilState *copy_stencil_states[8];
     s_array<s_staging> staging_pool;  // staging textures of applied readbacks, for the next
+    ID3D11Buffer *viewport_buffer;    // level10: b8
+    float viewport_exact[4];          // what it holds
+    ID3D11PixelShader *helpers_10[k_helper_count];
+    ID3D11VertexShader *fill_vs;
+    s_export_target export_targets[XE_D3D12_MEMEXPORT_BUFFERS];
+    ID3D11VertexShader *words_vs;     // the words of an export target ...
+    ID3D11GeometryShader *words_gs;   // ... and their stream output
     ID3D11ComputeShader *helpers[k_helper_count];
     uint32_t helper_failed[k_helper_count];
     uint32_t pipelines_created;
@@ -593,6 +628,8 @@ void log_text(s_d3d11 *d, const char *format, ...)
         length = (int)(sizeof(text) - 2);
     text[length] = '\n';
     text[length + 1] = '\0';
+    if (d->level10 && memcmp(text, "d3d11:", 6) == 0)
+        text[4] = '0';
     d->log(d->log_context, text);
 }
 
@@ -616,6 +653,7 @@ enum e_report {
     k_report_stream_export_alias,
     k_report_shader,
     k_report_restart,
+    k_report_blend,
 };
 
 bool report_once(s_d3d11 *d, uint32_t bit)
@@ -801,8 +839,9 @@ s_buffer *buffer_make(s_d3d11 *d, uint32_t size, uint32_t usage, uint32_t memory
         if (storage) {
             desc.BindFlags |= D3D11_BIND_SHADER_RESOURCE;
             if (memory == k_gpu_memory_gpu)
-                desc.BindFlags |= D3D11_BIND_UNORDERED_ACCESS;
-            desc.MiscFlags = D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS;
+                desc.BindFlags |= d->level10 ? D3D11_BIND_STREAM_OUTPUT : D3D11_BIND_UNORDERED_ACCESS;
+            if (!d->level10)
+                desc.MiscFlags = D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS;
         }
     }
     if (memory != k_gpu_memory_gpu) {
@@ -819,8 +858,14 @@ s_buffer *buffer_make(s_d3d11 *d, uint32_t size, uint32_t usage, uint32_t memory
         view.ViewDimension = D3D11_SRV_DIMENSION_BUFFEREX;
         view.BufferEx.NumElements = allocated / 4u;
         view.BufferEx.Flags = D3D11_BUFFEREX_SRV_FLAG_RAW;
+        if (d->level10) {
+            view = {};
+            view.Format = DXGI_FORMAT_R32_UINT;
+            view.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
+            view.Buffer.NumElements = allocated / 4u;
+        }
         result = d->device->lpVtbl->CreateShaderResourceView(d->device, buffer->buffer, &view, &buffer->srv);
-        if (SUCCEEDED(result) && memory == k_gpu_memory_gpu) {
+        if (SUCCEEDED(result) && memory == k_gpu_memory_gpu && !d->level10) {
             D3D11_UNORDERED_ACCESS_VIEW_DESC uav = {};
             uav.Format = DXGI_FORMAT_R32_TYPELESS;
             uav.ViewDimension = D3D11_UAV_DIMENSION_BUFFER;
@@ -1124,7 +1169,15 @@ s_image *image_make(s_d3d11 *d, const s_gpu_image_desc *in)
         } else if ((desc.usage & k_gpu_image_transfer_dst) != 0 && format_renderable(d, image->internal_format)) {
             bind |= D3D11_BIND_RENDER_TARGET; // a scaling or converting copy into it draws
         }
-        if ((desc.usage & k_gpu_image_storage) != 0) {
+        if ((desc.usage & k_gpu_image_storage) != 0 && d->level10) {
+            // (the helpers draw)
+            if (!format_has_support(d, image->internal_format, D3D11_FORMAT_SUPPORT_RENDER_TARGET)) {
+                log_text(d, "d3d11: format %s cannot be a storage image here", gpu_format_name(desc.format));
+                free(image);
+                return 0;
+            }
+            bind |= D3D11_BIND_RENDER_TARGET;
+        } else if ((desc.usage & k_gpu_image_storage) != 0) {
             if (!format_has_support(d, image->internal_format, D3D11_FORMAT_SUPPORT_TYPED_UNORDERED_ACCESS_VIEW)) {
                 log_text(d, "d3d11: format %s cannot be a storage image here", gpu_format_name(desc.format));
                 free(image);
@@ -1178,8 +1231,10 @@ s_image *image_make(s_d3d11 *d, const s_gpu_image_desc *in)
              make_view(d, image, &image->raw_view, k_gpu_view_2d, format.depth, depth);
     } else {
         ok = make_view(d, image, &image->view, desc.view_type, internal.format, swizzle_code(internal, desc.swizzle)) &&
-             make_view(d, image, &image->raw_view, desc.view_type == k_gpu_view_3d ? k_gpu_view_3d : k_gpu_view_2d,
-                       internal.format, swizzle_code(internal, 0));
+             // (10_0 views a cube only as a cube: no copy that draws reads one there)
+             ((desc.view_type == k_gpu_view_cube && d->feature_level < D3D_FEATURE_LEVEL_10_1) ||
+              make_view(d, image, &image->raw_view, desc.view_type == k_gpu_view_3d ? k_gpu_view_3d : k_gpu_view_2d,
+                        internal.format, swizzle_code(internal, 0)));
     }
     if (!ok || !make_target_views(d, image)) {
         image_release(d, image);
@@ -1433,12 +1488,18 @@ bool shader_reflect(s_d3d11 *d, s_shader *shader)
             terminated = rdef[c] == 0;
         if (!terminated)
             continue;
-        if (type == 7 /* D3D_SIT_BYTEADDRESS */ && starts_with(name, "xe_vertex_stream")) {
+        if ((type == 7 /* D3D_SIT_BYTEADDRESS */ || type == 2 /* D3D_SIT_TEXTURE: typed */) &&
+            starts_with(name, "xe_vertex_stream")) {
             shader->streams = 1;
             continue;
         }
         if (type == 8 /* D3D_SIT_UAV_RWBYTEADDRESS */) {
             shader->exports = 1;
+            continue;
+        }
+        if (type == 0 /* D3D_SIT_CBUFFER */ && starts_with(name, "XeExport")) {
+            const char *end;
+            shader->exports = parse_number(name + 8, &end); // (dxbc.cpp)
             continue;
         }
         if (!starts_with(name, "xe_tf"))
@@ -1594,9 +1655,17 @@ void pipeline_free(s_pipeline *pipeline)
     if (pipeline == 0)
         return;
     release(pipeline->blend);
+    release(pipeline->blend_again);
+    release(pipeline->depth_again);
     release(pipeline->depth);
     release(pipeline->raster);
     free(pipeline);
+}
+
+bool same_factors(const D3D11_RENDER_TARGET_BLEND_DESC &a, const D3D11_RENDER_TARGET_BLEND_DESC &b)
+{
+    return a.SrcBlend == b.SrcBlend && a.DestBlend == b.DestBlend && a.BlendOp == b.BlendOp &&
+           a.SrcBlendAlpha == b.SrcBlendAlpha && a.DestBlendAlpha == b.DestBlendAlpha && a.BlendOpAlpha == b.BlendOpAlpha;
 }
 
 // The fixed-function state objects of a graphics pipeline, from the neutral state.
@@ -1627,6 +1696,36 @@ bool graphics_states(s_d3d11 *d, const s_gpu_graphics_state &state, s_pipeline *
         target.SrcBlendAlpha = blend_factor(b.src_alpha, true, &uses_constant, &uses_alpha_constant);
         target.DestBlendAlpha = blend_factor(b.dst_alpha, true, &uses_constant, &uses_alpha_constant);
         target.BlendOpAlpha = b.alpha_op <= k_gpu_blend_op_max ? b.alpha_op + 1u : (UINT)D3D11_BLEND_OP_ADD;
+    }
+    // 10_0 has one set of factors for all targets, with an enable and a write mask for each: the targets that blend unlike
+    // the first are drawn by a second draw (again_draw)
+    D3D11_BLEND_DESC again = blend;
+    bool second = false;
+    if (d->feature_level < D3D_FEATURE_LEVEL_10_1) {
+        const D3D11_BLEND_DESC asked = blend;
+        const D3D11_RENDER_TARGET_BLEND_DESC *factors[2] = {}; // of the two draws
+        uint32_t draws[8] = {};
+        for (uint32_t i = 0; i < colors; i++) {
+            const D3D11_RENDER_TARGET_BLEND_DESC &target = blend.RenderTarget[i];
+            if (!target.BlendEnable || target.RenderTargetWriteMask == 0)
+                continue;
+            draws[i] = factors[0] == 0 || same_factors(target, *factors[0]) ? 0u : 1u;
+            if (factors[draws[i]] == 0)
+                factors[draws[i]] = &asked.RenderTarget[i];
+            else if (!same_factors(target, *factors[draws[i]]) && report_once(d, k_report_blend))
+                log_text(d, "d3d11: a pipeline blends its targets in three ways, of which feature level 10_0 gets two");
+        }
+        second = factors[1] != 0;
+        for (uint32_t pass = 0; pass < 2; pass++)
+            for (uint32_t i = 0; i < 8; i++) {
+                D3D11_RENDER_TARGET_BLEND_DESC &target = (pass == 0 ? blend : again).RenderTarget[i];
+                const UINT8 mask = draws[i] == pass ? target.RenderTargetWriteMask : (UINT8)0;
+                const BOOL enable = target.BlendEnable && mask != 0;
+                if (factors[pass] != 0)
+                    target = *factors[pass];
+                target.BlendEnable = enable;
+                target.RenderTargetWriteMask = mask;
+            }
     }
     if (uses_constant && uses_alpha_constant && report_once(d, k_report_constant_alpha))
         log_text(d, "d3d11: a pipeline blends with the constant color and its alpha alone, which Direct3D 11 cannot "
@@ -1664,10 +1763,22 @@ bool graphics_states(s_d3d11 *d, const s_gpu_graphics_state &state, s_pipeline *
         ops[f]->StencilFunc = compare_func(faces[f]->compare_op);
     }
     HRESULT result = d->device->lpVtbl->CreateBlendState(d->device, &blend, &pipeline->blend);
+    if (SUCCEEDED(result) && second)
+        result = d->device->lpVtbl->CreateBlendState(d->device, &again, &pipeline->blend_again);
     if (SUCCEEDED(result))
         result = d->device->lpVtbl->CreateRasterizerState(d->device, &raster, &pipeline->raster);
     if (SUCCEEDED(result))
         result = d->device->lpVtbl->CreateDepthStencilState(d->device, &depth, &pipeline->depth);
+    if (SUCCEEDED(result) && second) {
+        // depth and stencil are the first draw's to write: the second passes where that one did
+        if (state.depth_write && state.depth_compare == k_gpu_compare_less)
+            depth.DepthFunc = compare_func(k_gpu_compare_less_equal);
+        else if (state.depth_write && state.depth_compare == k_gpu_compare_greater)
+            depth.DepthFunc = compare_func(k_gpu_compare_greater_equal);
+        depth.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
+        depth.StencilWriteMask = 0;
+        result = d->device->lpVtbl->CreateDepthStencilState(d->device, &depth, &pipeline->depth_again);
+    }
     if (FAILED(result)) {
         note_memory_failure(d, result);
         log_text(d, "d3d11: a pipeline's state objects could not be made: %s %08x", hresult_text(result),
@@ -1688,11 +1799,16 @@ s_pipeline *graphics_pipeline(s_d3d11 *d, const s_gpu_shader_stage *stages, uint
     if (pipeline == 0)
         return 0;
     pipeline->bind_point = k_gpu_bind_graphics;
+    for (uint32_t i = 0; i < stage_count && d->level10; i++)
+        if (stages[i].stage == k_gpu_stage_tess_eval)
+            pipeline->grid = 1;
     for (uint32_t i = 0; i < stage_count; i++) {
         s_shader *shader = pointer_of<s_shader>(stages[i].module);
         if (shader == 0)
             continue;
-        const uint32_t kind = stages[i].stage == k_gpu_stage_vertex         ? (uint32_t)k_kind_vertex
+        if (pipeline->grid && (stages[i].stage == k_gpu_stage_vertex || stages[i].stage == k_gpu_stage_tess_control))
+            continue; // the evaluation shader is the vertex shader
+        const uint32_t kind = pipeline->grid && stages[i].stage == k_gpu_stage_tess_eval ? (uint32_t)k_kind_vertex : stages[i].stage == k_gpu_stage_vertex         ? (uint32_t)k_kind_vertex
                               : stages[i].stage == k_gpu_stage_fragment     ? (uint32_t)k_kind_pixel
                               : stages[i].stage == k_gpu_stage_tess_eval    ? (uint32_t)k_kind_domain
                               : stages[i].stage == k_gpu_stage_tess_control ? (uint32_t)k_kind_hull
@@ -1719,7 +1835,8 @@ s_pipeline *graphics_pipeline(s_d3d11 *d, const s_gpu_shader_stage *stages, uint
         return 0;
     }
     const bool tessellated = pipeline->stages[k_kind_hull] != 0;
-    pipeline->topology = topology_of(tessellated ? (uint32_t)k_gpu_topology_patch_list : state.topology,
+    pipeline->topology = pipeline->grid ? (uint32_t)D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST :
+                         topology_of(tessellated ? (uint32_t)k_gpu_topology_patch_list : state.topology,
                                      tessellated ? patch_control_points : 0u);
     if (state.topology == k_gpu_topology_triangle_fan && report_once(d, k_report_fan))
         log_text(d, "d3d11: a triangle fan pipeline (drawn as a list: the frontend expands fans, caps.triangle_fans)");
@@ -2004,7 +2121,7 @@ s_render_target *render_target_make(s_d3d11 *d, uint32_t width, uint32_t height,
 void stage_set_shader(s_d3d11 *d, uint32_t stage, IUnknown *shader)
 {
     s_stage_binding &s = d->stages[stage];
-    if (s.shader == shader)
+    if (s.shader == shader || (d->level10 && (stage == k_stage_hs || stage == k_stage_ds || stage == k_stage_cs)))
         return;
     s.shader = shader;
     ID3D11DeviceContext *c = d->context;
@@ -2052,13 +2169,20 @@ void bind_constant_buffers(s_d3d11 *d)
     buffers[k_slot_pass] = d->pass_buffer;
     buffers[k_slot_swizzle] = d->swizzle_buffers[0];
     c->lpVtbl->VSSetConstantBuffers(c, 0, 8, buffers);
-    c->lpVtbl->HSSetConstantBuffers(c, 0, 8, buffers);
-    c->lpVtbl->DSSetConstantBuffers(c, 0, 8, buffers);
+    if (d->level10)
+        c->lpVtbl->VSSetConstantBuffers(c, k_slot_viewport, 1, &d->viewport_buffer);
+    if (d->level10)
+        c->lpVtbl->GSSetConstantBuffers(c, k_slot_viewport, 1, &d->viewport_buffer);
+    if (!d->level10) {
+        c->lpVtbl->HSSetConstantBuffers(c, 0, 8, buffers);
+        c->lpVtbl->DSSetConstantBuffers(c, 0, 8, buffers);
+    }
     c->lpVtbl->GSSetConstantBuffers(c, 0, 8, buffers);
     buffers[k_slot_swizzle] = d->swizzle_buffers[1];
     c->lpVtbl->PSSetConstantBuffers(c, 0, 8, buffers);
     buffers[k_slot_swizzle] = d->swizzle_buffers[2];
-    c->lpVtbl->CSSetConstantBuffers(c, 0, 8, buffers);
+    if (!d->level10)
+        c->lpVtbl->CSSetConstantBuffers(c, 0, 8, buffers);
 }
 
 // A dynamic buffer's whole contents replaced (WRITE_DISCARD).
@@ -2181,7 +2305,7 @@ void bind_streams(s_d3d11 *d, uint32_t stage, const s_bind_state &b)
         s_buffer *buffer = b.streams[i];
         srvs[i] = buffer != 0 ? buffer->srv : 0;
         bool exported = false;
-        for (uint32_t e = 0; e < k_exports && buffer != 0 && !exported; e++)
+        for (uint32_t e = 0; e < k_exports && buffer != 0 && !exported && !d->level10; e++)
             exported = b.exports[e] == buffer;
         if (exported && buffer->srv != 0) {
             // read from a copy made now: the draw's export (its UAV) would unbind the buffer's own reading view
@@ -2227,6 +2351,8 @@ void bind_streams(s_d3d11 *d, uint32_t stage, const s_bind_state &b)
 // reading views everywhere: the stages' views are bound again before the next draw.
 void bind_exports(s_d3d11 *d, bool compute, s_buffer *const *exports)
 {
+    if (d->level10)
+        return; // (export_points)
     ID3D11UnorderedAccessView *uavs[XE_D3D12_MEMEXPORT_BUFFERS] = {};
     if (exports != 0) {
         for (uint32_t e = 0; e < k_exports; e++) {
@@ -2253,6 +2379,39 @@ void bind_exports(s_d3d11 *d, bool compute, s_buffer *const *exports)
         forget_textures(d);
 }
 
+// The greatest whole number not above a value (the host C library here has no floorf).
+int32_t floor_int(float value)
+{
+    const int32_t whole = (int32_t)value;
+    return whole - ((float)whole > value ? 1 : 0);
+}
+
+// level10: the whole pixels around the viewport asked for, and the scale and offset by which the vertex shaders
+// (dxbc.cpp XeViewport) move the picture into it. The game's viewports begin at half pixels.
+void set_exact_viewport(s_d3d11 *d)
+{
+    const D3D11_VIEWPORT &v = d->viewport;
+    D3D11_VIEWPORT whole = v;
+    float exact[4] = { 1.0f, 1.0f, 0.0f, 0.0f };
+    const int32_t left = floor_int(v.TopLeftX), top = floor_int(v.TopLeftY);
+    const int32_t right = -floor_int(-(v.TopLeftX + v.Width));
+    const int32_t bottom = -floor_int(-(v.TopLeftY + v.Height));
+    if (right > left && bottom > top && v.Width > 0.0f && v.Height > 0.0f) {
+        whole.TopLeftX = (float)left;
+        whole.TopLeftY = (float)top;
+        whole.Width = (float)(right - left);
+        whole.Height = (float)(bottom - top);
+        exact[0] = v.Width / whole.Width;
+        exact[1] = v.Height / whole.Height;
+        exact[2] = (2.0f * (v.TopLeftX - whole.TopLeftX) + v.Width) / whole.Width - 1.0f;
+        exact[3] = 1.0f - (2.0f * (v.TopLeftY - whole.TopLeftY) + v.Height) / whole.Height;
+    }
+    d->context->lpVtbl->RSSetViewports(d->context, 1, &whole);
+    if (memcmp(exact, d->viewport_exact, sizeof(exact)) != 0 &&
+        write_dynamic(d, d->viewport_buffer, exact, sizeof(exact), sizeof(exact)))
+        memcpy(d->viewport_exact, exact, sizeof(exact));
+}
+
 // The draw's or dispatch's bindings onto the context: shaders, constants, textures, streams, exports, state. False when
 // it cannot be drawn.
 bool prepare(s_d3d11 *d, uint32_t bind_point, const char *caller)
@@ -2275,6 +2434,14 @@ bool prepare(s_d3d11 *d, uint32_t bind_point, const char *caller)
         IUnknown *object = shader_object(d, cs);
         if (object == 0)
             return false;
+        if (d->level10) { // a vertex shader (export_points)
+            stage_set_shader(d, k_stage_vs, object);
+            stage_set_shader(d, k_stage_gs, 0);
+            bind_textures(d, k_stage_vs, cs, textures, 0);
+            if (cs->streams)
+                bind_streams(d, k_stage_vs, b);
+            return true;
+        }
         stage_set_shader(d, k_stage_cs, object);
         bind_exports(d, true, cs->exports ? b.exports : 0);
         bind_textures(d, k_stage_cs, cs, textures, 2);
@@ -2328,7 +2495,10 @@ bool prepare(s_d3d11 *d, uint32_t bind_point, const char *caller)
     }
     d->state_valid = 1;
     if (!d->viewport_valid) {
-        c->lpVtbl->RSSetViewports(c, 1, &d->viewport);
+        if (d->level10)
+            set_exact_viewport(d);
+        else
+            c->lpVtbl->RSSetViewports(c, 1, &d->viewport);
         d->viewport_valid = 1;
     }
     if (!d->scissor_valid) {
@@ -2357,13 +2527,30 @@ bool pass_ready(s_d3d11 *d, uint32_t pass)
         { k_d3d11_copy_buffer_dxbc, sizeof(k_d3d11_copy_buffer_dxbc) },
         { k_d3d11_copy_pwl_decode_dxbc, sizeof(k_d3d11_copy_pwl_decode_dxbc) },
         { k_d3d11_copy_pwl_encode_dxbc, sizeof(k_d3d11_copy_pwl_encode_dxbc) },
+        { 0, 0 },
+        { 0, 0 },
     };
+    static const s_code k_pixel_10[k_pass_count] = {
+        { k_d3d10_copy_color_dxbc, sizeof(k_d3d10_copy_color_dxbc) },
+        { k_d3d10_copy_present_dxbc, sizeof(k_d3d10_copy_present_dxbc) },
+        { k_d3d10_copy_depth_dxbc, sizeof(k_d3d10_copy_depth_dxbc) },
+        { k_d3d10_copy_stencil_dxbc, sizeof(k_d3d10_copy_stencil_dxbc) },
+        { k_d3d10_clear_dxbc, sizeof(k_d3d10_clear_dxbc) },
+        { k_d3d10_copy_buffer_dxbc, sizeof(k_d3d10_copy_buffer_dxbc) },
+        { k_d3d10_copy_pwl_decode_dxbc, sizeof(k_d3d10_copy_pwl_decode_dxbc) },
+        { k_d3d10_copy_pwl_encode_dxbc, sizeof(k_d3d10_copy_pwl_encode_dxbc) },
+        { k_d3d10_words_load_dxbc, sizeof(k_d3d10_words_load_dxbc) },
+        { k_d3d10_words_point_dxbc, sizeof(k_d3d10_words_point_dxbc) },
+    };
+    static const s_code k_vertex[2] = { { k_d3d11_copy_vs_dxbc, sizeof(k_d3d11_copy_vs_dxbc) },
+                                        { k_d3d10_copy_vs_dxbc, sizeof(k_d3d10_copy_vs_dxbc) } };
+    const s_code &code = d->level10 ? k_pixel_10[pass] : k_pixel[pass];
+    const s_code &vertex = k_vertex[d->level10 ? 1 : 0];
     HRESULT result = S_OK;
     if (d->pass_vs == 0)
-        result = d->device->lpVtbl->CreateVertexShader(d->device, k_d3d11_copy_vs_dxbc, sizeof(k_d3d11_copy_vs_dxbc), 0,
-                                                       &d->pass_vs);
+        result = d->device->lpVtbl->CreateVertexShader(d->device, vertex.code, vertex.size, 0, &d->pass_vs);
     if (SUCCEEDED(result))
-        result = d->device->lpVtbl->CreatePixelShader(d->device, k_pixel[pass].code, k_pixel[pass].size, 0,
+        result = d->device->lpVtbl->CreatePixelShader(d->device, code.code, code.size, 0,
                                                       (ID3D11PixelShader **)&d->passes[pass]);
     if (FAILED(result)) {
         log_text(d, "d3d11: the backend's pass %u could not be made: %s %08x", pass, hresult_text(result),
@@ -2376,6 +2563,24 @@ bool pass_ready(s_d3d11 *d, uint32_t pass)
 void pass_constants(s_d3d11 *d, const s_pass_constants &constants)
 {
     write_dynamic(d, d->pass_buffer, &constants, sizeof(constants), sizeof(constants));
+}
+
+// The fixed-function state of a pass: `rect` its viewport and scissor.
+void pass_state(s_d3d11 *d, uint32_t topology, ID3D11BlendState *blend, ID3D11DepthStencilState *depth,
+                uint32_t stencil_ref, const D3D11_RECT &rect)
+{
+    ID3D11DeviceContext *c = d->context;
+    c->lpVtbl->IASetPrimitiveTopology(c, topology);
+    c->lpVtbl->RSSetState(c, d->pass_raster);
+    static const float k_zero[4] = {};
+    c->lpVtbl->OMSetBlendState(c, blend != 0 ? blend : d->pass_blend, k_zero, 0xffffffffu);
+    c->lpVtbl->OMSetDepthStencilState(c, depth != 0 ? depth : d->pass_depth_off, stencil_ref);
+    d->state_valid = 0;
+    const D3D11_VIEWPORT viewport = { (float)rect.left, (float)rect.top, (float)(rect.right - rect.left),
+                                      (float)(rect.bottom - rect.top), 0.0f, 1.0f };
+    c->lpVtbl->RSSetViewports(c, 1, &viewport);
+    c->lpVtbl->RSSetScissorRects(c, 1, &rect);
+    d->viewport_valid = d->scissor_valid = 0; // the frontend's go back before its next draw
 }
 
 // One draw of a pass into the targets bound: `rect` its viewport and scissor, `t0` / `t1` its sources.
@@ -2396,17 +2601,7 @@ void pass_draw(s_d3d11 *d, uint32_t pass, ID3D11BlendState *blend, ID3D11DepthSt
     c->lpVtbl->PSSetShaderResources(c, 0, 2, srvs);
     c->lpVtbl->PSSetSamplers(c, 0, 1, &d->linear_clamp);
     d->stages[k_stage_ps].valid = 0;
-    c->lpVtbl->IASetPrimitiveTopology(c, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    c->lpVtbl->RSSetState(c, d->pass_raster);
-    static const float k_zero[4] = {};
-    c->lpVtbl->OMSetBlendState(c, blend != 0 ? blend : d->pass_blend, k_zero, 0xffffffffu);
-    c->lpVtbl->OMSetDepthStencilState(c, depth != 0 ? depth : d->pass_depth_off, stencil_ref);
-    d->state_valid = 0;
-    const D3D11_VIEWPORT viewport = { (float)rect.left, (float)rect.top, (float)(rect.right - rect.left),
-                                      (float)(rect.bottom - rect.top), 0.0f, 1.0f };
-    c->lpVtbl->RSSetViewports(c, 1, &viewport);
-    c->lpVtbl->RSSetScissorRects(c, 1, &rect);
-    d->viewport_valid = d->scissor_valid = 0; // the frontend's go back before its next draw
+    pass_state(d, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, blend, depth, stencil_ref, rect);
     c->lpVtbl->Draw(c, 3, 0);
     // the sources unbound (they may be targets next)
     ID3D11ShaderResourceView *none[2] = {};
@@ -2713,6 +2908,28 @@ void bind_index_buffer(s_d3d11 *d, s_buffer *buffer, uint32_t offset, uint32_t i
     d->stats.index_buffers++;
 }
 
+void occlusion_resume(s_d3d11 *d);
+void occlusion_suspend(s_d3d11 *d);
+
+// Feature level 10_0: whether the draw just made is to be made again for the targets that blend in another way. An
+// occlusion query counts the first.
+bool again_draw(s_d3d11 *d, uint32_t *made)
+{
+    const s_pipeline *pipeline = d->bind[0].pipeline;
+    if (pipeline->blend_again == 0)
+        return false;
+    if ((*made)++ != 0) {
+        occlusion_resume(d);
+        return false;
+    }
+    occlusion_suspend(d);
+    d->context->lpVtbl->OMSetDepthStencilState(d->context, pipeline->depth_again, d->stencil_wanted);
+    d->depth_set = pipeline->depth_again;
+    d->context->lpVtbl->OMSetBlendState(d->context, pipeline->blend_again, d->blend_factor_set, 0xffffffffu);
+    d->blend_set = pipeline->blend_again;
+    return true;
+}
+
 void draw_indexed(s_d3d11 *d, uint32_t index_count, uint32_t instance_count, uint32_t first_index,
                   int32_t vertex_offset, uint32_t first_instance)
 {
@@ -2726,6 +2943,13 @@ void draw_indexed(s_d3d11 *d, uint32_t index_count, uint32_t instance_count, uin
     }
     if (!prepare(d, k_gpu_bind_graphics, "gpu_cmd_draw_indexed"))
         return;
+    if (d->bind[0].pipeline->grid) { // (the indices are the patches' edge factors)
+        uint32_t made = 0;
+        do
+            d->context->lpVtbl->DrawInstanced(d->context, 3u * k_patch_segments * k_patch_segments, index_count / 3u, 0, 0);
+        while (again_draw(d, &made));
+        return;
+    }
     const uint32_t index_bytes = d->index_type == k_gpu_index_uint16 ? 2u : 4u;
     const uint64_t begin = (uint64_t)d->index_offset + (uint64_t)first_index * index_bytes;
     const uint64_t end = begin + (uint64_t)index_count * index_bytes;
@@ -2738,11 +2962,14 @@ void draw_indexed(s_d3d11 *d, uint32_t index_count, uint32_t instance_count, uin
                                              d->index_offset);
         d->index_valid = 1;
     }
-    if (instance_count == 1u && first_instance == 0u)
-        d->context->lpVtbl->DrawIndexed(d->context, index_count, first_index, vertex_offset);
-    else
-        d->context->lpVtbl->DrawIndexedInstanced(d->context, index_count, instance_count, first_index, vertex_offset,
-                                                 first_instance);
+    uint32_t made = 0;
+    do {
+        if (instance_count == 1u && first_instance == 0u)
+            d->context->lpVtbl->DrawIndexed(d->context, index_count, first_index, vertex_offset);
+        else
+            d->context->lpVtbl->DrawIndexedInstanced(d->context, index_count, instance_count, first_index, vertex_offset,
+                                                     first_instance);
+    } while (again_draw(d, &made));
 }
 
 void draw(s_d3d11 *d, uint32_t vertex_count, uint32_t instance_count, uint32_t first_vertex, uint32_t first_instance)
@@ -2753,10 +2980,157 @@ void draw(s_d3d11 *d, uint32_t vertex_count, uint32_t instance_count, uint32_t f
     }
     if (!prepare(d, k_gpu_bind_graphics, "gpu_cmd_draw"))
         return;
-    if (instance_count == 1u && first_instance == 0u)
-        d->context->lpVtbl->Draw(d->context, vertex_count, first_vertex);
-    else
-        d->context->lpVtbl->DrawInstanced(d->context, vertex_count, instance_count, first_vertex, first_instance);
+    if (d->bind[0].pipeline->grid) {
+        uint32_t made = 0;
+        do
+            d->context->lpVtbl->DrawInstanced(d->context, 3u * k_patch_segments * k_patch_segments, vertex_count / 3u, 0, 0);
+        while (again_draw(d, &made));
+        return;
+    }
+    uint32_t made = 0;
+    do {
+        if (instance_count == 1u && first_instance == 0u)
+            d->context->lpVtbl->Draw(d->context, vertex_count, first_vertex);
+        else
+            d->context->lpVtbl->DrawInstanced(d->context, vertex_count, instance_count, first_vertex, first_instance);
+    } while (again_draw(d, &made));
+}
+
+void bind_pass_targets(s_d3d11 *d, ID3D11RenderTargetView *rtv, ID3D11DepthStencilView *dsv);
+
+// level10: an export target of at least `rows` rows.
+bool export_target(s_d3d11 *d, s_export_target &target, uint32_t rows)
+{
+    if (target.rows >= rows)
+        return true;
+    release(target.srv);
+    release(target.rtv);
+    release(target.texture);
+    target.rows = 0;
+    D3D11_TEXTURE2D_DESC desc = {};
+    desc.Width = k_export_width;
+    desc.Height = align_up(rows, 64u);
+    desc.MipLevels = desc.ArraySize = 1;
+    desc.Format = DXGI_FORMAT_R32_UINT;
+    desc.SampleDesc.Count = 1;
+    desc.Usage = D3D11_USAGE_DEFAULT;
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
+    HRESULT result = d->device->lpVtbl->CreateTexture2D(d->device, &desc, 0, &target.texture);
+    if (SUCCEEDED(result))
+        result = d->device->lpVtbl->CreateRenderTargetView(d->device, target.texture, 0, &target.rtv);
+    if (SUCCEEDED(result))
+        result = d->device->lpVtbl->CreateShaderResourceView(d->device, target.texture, 0, &target.srv);
+    if (FAILED(result)) {
+        note_memory_failure(d, result);
+        log_text(d, "d3d11: a memory export target of %u rows could not be made: %s %08x", rows, hresult_text(result),
+                 (uint32_t)result);
+        return false;
+    }
+    target.rows = desc.Height;
+    return true;
+}
+
+// level10: the vertex shader that reads an export target and its stream output.
+bool words_ready(s_d3d11 *d)
+{
+    if (d->words_gs != 0)
+        return true;
+    static const D3D11_SO_DECLARATION_ENTRY k_entry = { 0, "XEWORDS", 0, 0, 4, 0 };
+    static const UINT k_stride = 16;
+    HRESULT result = S_OK;
+    if (d->words_vs == 0)
+        result = d->device->lpVtbl->CreateVertexShader(d->device, k_d3d10_words_store_dxbc,
+                                                       sizeof(k_d3d10_words_store_dxbc), 0, &d->words_vs);
+    if (SUCCEEDED(result))
+        result = d->device->lpVtbl->CreateGeometryShaderWithStreamOutput(
+            d->device, k_d3d10_words_store_dxbc, sizeof(k_d3d10_words_store_dxbc), &k_entry, 1, &k_stride, 1, 0, 0,
+            &d->words_gs);
+    if (FAILED(result))
+        log_text(d, "d3d11: the memory export's stream output could not be made: %s %08x", hresult_text(result),
+                 (uint32_t)result);
+    return SUCCEEDED(result);
+}
+
+// level10: a memory export dispatch. The compute shader is a vertex shader here (dxbc.cpp): instance i of vertex v draws
+// the i-th word invocation v writes as a point of an R32_UINT target that holds the exported range, whose words then go
+// back into the buffer. All ranges are drawn before the first is written: the shader reads what it updates.
+void export_points(s_d3d11 *d, uint32_t invocations)
+{
+    s_bind_state &b = d->bind[k_gpu_bind_compute];
+    if (!recording(d, "gpu_cmd_dispatch") || b.pipeline == 0)
+        return;
+    const s_shader *shader = b.pipeline->stages[k_kind_compute];
+    const s_buffer *system = b.cb_buffer[XE_BINDING_SYSTEM];
+    const uint32_t offset = b.cb_offset[XE_BINDING_SYSTEM];
+    if (shader == 0 || shader->exports == 0 || system == 0 || system->mapped == 0 || offset > system->allocated ||
+        system->allocated - offset < k_block_size[XE_BINDING_SYSTEM] || !words_ready(d) ||
+        !pass_ready(d, k_pass_words_point))
+        return;
+    uint32_t ranges[k_exports][4];
+    memcpy(ranges, ((const xe_system *)(system->mapped + offset))->memexport, sizeof(ranges));
+    uint32_t begins[k_exports] = {}, words[k_exports] = {}; // whole vertices of the stream output: four words
+    ID3D11DeviceContext *c = d->context;
+    for (uint32_t e = 0; e < k_exports; e++) {
+        const s_buffer *buffer = b.exports[e];
+        const uint32_t first = ranges[e][2] / 4u, count = ranges[e][1];
+        if (buffer == 0 || buffer->memory != k_gpu_memory_gpu || buffer->srv == 0 || count == 0 ||
+            first > buffer->allocated / 4u || count > buffer->allocated / 4u - first)
+            continue;
+        begins[e] = first & ~3u;
+        const uint32_t size = align_up(first + count, 4u) - begins[e];
+        if (!export_target(d, d->export_targets[e], (size + k_export_width - 1u) / k_export_width))
+            continue;
+        words[e] = size;
+        bind_pass_targets(d, d->export_targets[e].rtv, 0);
+        s_pass_constants constants = {};
+        constants.source_rect[0] = (int32_t)begins[e];
+        constants.source_rect[1] = (int32_t)k_export_width;
+        const D3D11_RECT rect = { 0, 0, (int32_t)k_export_width,
+                                  (int32_t)((size + k_export_width - 1u) / k_export_width) };
+        pass_draw(d, k_pass_words_load, 0, 0, 0, buffer->srv, 0, constants, rect);
+    }
+    for (uint32_t e = 0; e < k_exports; e++) {
+        if (words[e] == 0)
+            continue;
+        const s_export_target &target = d->export_targets[e];
+        bind_pass_targets(d, target.rtv, 0);
+        if (!prepare(d, k_gpu_bind_compute, "gpu_cmd_dispatch"))
+            break;
+        stage_set_shader(d, k_stage_ps, d->passes[k_pass_words_point]);
+        s_pass_constants constants = {};
+        constants.source_rect[0] = (int32_t)e;
+        constants.source_rect[1] = (int32_t)begins[e];
+        constants.source_rect[2] = (int32_t)k_export_width;
+        constants.source_rect[3] = (int32_t)target.rows;
+        pass_constants(d, constants);
+        const D3D11_RECT rect = { 0, 0, (int32_t)k_export_width, (int32_t)target.rows };
+        pass_state(d, D3D11_PRIMITIVE_TOPOLOGY_POINTLIST, 0, 0, 0, rect);
+        c->lpVtbl->DrawInstanced(c, invocations, shader->exports, 0, 0);
+    }
+    unbind_targets(d);
+    stage_set_shader(d, k_stage_vs, d->words_vs);
+    stage_set_shader(d, k_stage_gs, d->words_gs);
+    stage_set_shader(d, k_stage_ps, 0);
+    for (uint32_t e = 0; e < k_exports; e++) {
+        if (words[e] == 0)
+            continue;
+        const s_export_target &target = d->export_targets[e];
+        const UINT at = begins[e] * 4u;
+        s_pass_constants constants = {};
+        constants.source_rect[1] = (int32_t)k_export_width;
+        pass_constants(d, constants);
+        const D3D11_RECT rect = { 0, 0, 1, 1 };
+        pass_state(d, D3D11_PRIMITIVE_TOPOLOGY_POINTLIST, 0, 0, 0, rect);
+        c->lpVtbl->SOSetTargets(c, 1, &b.exports[e]->buffer, &at);
+        c->lpVtbl->VSSetShaderResources(c, 0, 1, &target.srv);
+        c->lpVtbl->Draw(c, words[e] / 4u, 0);
+    }
+    ID3D11Buffer *no_buffer = 0;
+    ID3D11ShaderResourceView *no_srv = 0;
+    const UINT zero = 0;
+    c->lpVtbl->SOSetTargets(c, 1, &no_buffer, &zero);
+    c->lpVtbl->VSSetShaderResources(c, 0, 1, &no_srv);
+    forget_textures(d); // binding the buffers for writing unbound their views
 }
 
 void dispatch(s_d3d11 *d, uint32_t x, uint32_t y, uint32_t z)
@@ -2765,6 +3139,10 @@ void dispatch(s_d3d11 *d, uint32_t x, uint32_t y, uint32_t z)
         end_rendering(d); // (a pass's images may be read or written here)
     else
         unbind_targets(d);
+    if (d->level10) {
+        export_points(d, x * y * z * 64u); // (the shaders' group size)
+        return;
+    }
     if (prepare(d, k_gpu_bind_compute, "gpu_cmd_dispatch"))
         d->context->lpVtbl->Dispatch(d->context, x, y, z);
 }
@@ -2779,7 +3157,7 @@ void xenos_bind_memory(s_d3d11 *d, const s_pipeline *pipeline, s_buffer *const *
     for (uint32_t e = 0; e < k_exports; e++) {
         b.exports[e] = exports != 0 ? exports[e] : 0;
         for (uint32_t s = 0; s < k_streams && b.exports[e] != 0; s++)
-            if (b.streams[s] == b.exports[e] && report_once(d, k_report_stream_export_alias))
+            if (b.streams[s] == b.exports[e] && !d->level10 && report_once(d, k_report_stream_export_alias))
                 log_text(d, "d3d11: a draw reads a vertex stream from the buffer it exports to (read from a copy)");
     }
 }
@@ -3167,7 +3545,8 @@ ID3D11RenderTargetView *transient_rtv(s_d3d11 *d, s_image *image, uint32_t level
 void depth_copy_rects(s_d3d11 *d, s_image *source, s_image *destination, const s_gpu_copy_rect *rects, uint32_t count)
 {
     const s_gpu_copy_rect &first = rects[0];
-    const bool whole = count == 1 && first.source_x == 0 && first.source_y == 0 && first.destination_x == 0 &&
+    const bool whole = d->feature_level >= D3D_FEATURE_LEVEL_10_1 && // (10_0 copies no depth)
+                       count == 1 && first.source_x == 0 && first.source_y == 0 && first.destination_x == 0 &&
                        first.destination_y == 0 && first.width == source->desc.width &&
                        first.height == source->desc.height && source->desc.width == destination->desc.width &&
                        source->desc.height == destination->desc.height &&
@@ -3283,7 +3662,7 @@ void copy_image(s_d3d11 *d, s_image *source, int32_t source_x, int32_t source_y,
     // scaled (nearest) or converted by value: a draw into the destination
     if ((destination->bind & D3D11_BIND_RENDER_TARGET) == 0 || !format_renderable(d, destination->internal_format) ||
         format_is_integer(source->internal_format) || format_is_integer(destination->internal_format) ||
-        source == destination) {
+        source->raw_view.srv == 0 || source == destination) {
         if (report_once(d, k_report_copy_format))
             log_text(d, "d3d11: a blit from %s into %s it cannot draw (skipped)", gpu_format_name(source->desc.format),
                      gpu_format_name(destination->desc.format));
@@ -3394,6 +3773,68 @@ ID3D11ComputeShader *helper_shader(s_d3d11 *d, uint32_t helper, const char *name
     return d->helpers[helper];
 }
 
+// level10: a helper drawn over a rectangle of the destination (the same HLSL as a pixel shader, d3d11_shaders.py).
+bool helper_draw(s_d3d11 *d, uint32_t helper, const char *name, ID3D11ShaderResourceView *t0,
+                 ID3D11ShaderResourceView *t1, s_image *destination, const void *constants, uint32_t size,
+                 uint32_t width, uint32_t height)
+{
+    struct s_code {
+        const uint8_t *code;
+        size_t size;
+    };
+    static const s_code k_code[k_helper_count] = {
+        { k_d3d10_edram_7e3_dxbc, sizeof(k_d3d10_edram_7e3_dxbc) },
+        { 0, 0 }, // (op_cmd_convert_pwl draws a pass)
+        { 0, 0 },
+        { k_d3d10_depth_pack_20e4_dxbc, sizeof(k_d3d10_depth_pack_20e4_dxbc) },
+        { k_d3d10_depth_pack_unorm24_dxbc, sizeof(k_d3d10_depth_pack_unorm24_dxbc) },
+        { k_d3d10_display_gamma_dxbc, sizeof(k_d3d10_display_gamma_dxbc) },
+        { k_d3d10_resolve_scale_dxbc, sizeof(k_d3d10_resolve_scale_dxbc) },
+        { k_d3d10_resolve_downscale_dxbc, sizeof(k_d3d10_resolve_downscale_dxbc) },
+    };
+    if (d->helper_failed[helper] || k_code[helper].code == 0)
+        return false;
+    HRESULT result = S_OK;
+    if (d->fill_vs == 0)
+        result = d->device->lpVtbl->CreateVertexShader(d->device, k_d3d10_fill_vs_dxbc, sizeof(k_d3d10_fill_vs_dxbc), 0,
+                                                       &d->fill_vs);
+    if (SUCCEEDED(result) && d->helpers_10[helper] == 0)
+        result = d->device->lpVtbl->CreatePixelShader(d->device, k_code[helper].code, k_code[helper].size, 0,
+                                                      &d->helpers_10[helper]);
+    if (FAILED(result)) {
+        log_text(d, "d3d11: the %s shader could not be made: %s %08x", name, hresult_text(result), (uint32_t)result);
+        d->helper_failed[helper] = 1;
+        return false;
+    }
+    bind_pass_targets(d, destination->rtv, 0);
+    D3D11_RECT rect = { 0, 0, (int32_t)width, (int32_t)height };
+    if (helper == k_helper_resolve_scale) { // its constants begin with the rectangle
+        int32_t area[4];
+        memcpy(area, constants, sizeof(area));
+        rect = { area[0], area[1], area[0] + area[2], area[1] + area[3] };
+    }
+    const uint32_t extent[4] = { width, height, 0, 0 };
+    if (constants == 0 || size == 0)
+        constants = extent, size = sizeof(extent);
+    write_dynamic(d, d->pass_buffer, constants, size, size);
+    ID3D11DeviceContext *c = d->context;
+    stage_set_shader(d, k_stage_vs, d->fill_vs);
+    stage_set_shader(d, k_stage_gs, 0);
+    stage_set_shader(d, k_stage_ps, d->helpers_10[helper]);
+    ID3D11ShaderResourceView *srvs[2] = { t0, t1 };
+    c->lpVtbl->PSSetShaderResources(c, 0, 2, srvs);
+    pass_state(d, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, 0, 0, 0, rect);
+    c->lpVtbl->Draw(c, 3, 0);
+    ID3D11ShaderResourceView *none[2] = {};
+    c->lpVtbl->PSSetShaderResources(c, 0, 2, none);
+    forget_textures(d);
+    unbind_targets(d);
+    return true;
+}
+
+// Whether the helpers can write an image.
+bool helper_target(const s_d3d11 *d, const s_image *image) { return d->level10 ? image->rtv != 0 : image->uav != 0; }
+
 // One helper dispatch: 8x8 groups over width x height of the destination's storage view; `constants` (size bytes) its
 // cbuffer.
 bool helper_pass(s_d3d11 *d, uint32_t helper, const char *name, ID3D11ShaderResourceView *t0,
@@ -3402,10 +3843,12 @@ bool helper_pass(s_d3d11 *d, uint32_t helper, const char *name, ID3D11ShaderReso
 {
     if (!recording(d, name) || destination == 0)
         return false;
-    if (destination->uav == 0) {
+    if (!helper_target(d, destination)) {
         log_text(d, "d3d11: %s into an image without storage use", name);
         return false;
     }
+    if (d->level10)
+        return helper_draw(d, helper, name, t0, t1, destination, constants, size, width, height);
     ID3D11ComputeShader *shader = helper_shader(d, helper, name);
     if (shader == 0)
         return false;
@@ -3848,6 +4291,8 @@ void op_set_checkpoint_describe(s_gpu_backend *gpu, gpu_checkpoint_describe_func
 
 uint32_t op_format_storage(s_gpu_backend *gpu, uint32_t format)
 {
+    if (self_of(gpu)->level10) // (the helpers draw)
+        return format_renderable(self_of(gpu), format) && !format_is_integer(format) ? 1u : 0u;
     return format_has_support(self_of(gpu), format, D3D11_FORMAT_SUPPORT_TYPED_UNORDERED_ACCESS_VIEW) ? 1u : 0u;
 }
 
@@ -4081,9 +4526,10 @@ gpu_shader op_pack_shader_module(s_gpu_backend *gpu, s_shader_pack *, uint32_t, 
 gpu_shader op_pack_xenos_module(s_gpu_backend *gpu, s_shader_pack *pack, uint32_t module_index)
 {
     s_d3d11 *d = self_of(gpu);
-    if (shader_pack_module_format(pack) != SHADER_PACK_MODULE_FORMAT_DXBC) {
+    if (shader_pack_module_format(pack) != d->base.caps.shader_module_format) {
         if (report_once(d, k_report_v2))
-            log_text(d, "d3d11: the shader pack's modules are not DXBC (halo3_shaders_dxbc.pack: shaderpack --dxbc)");
+            log_text(d, "d3d11: the shader pack is another renderer's (this one's: %s)",
+                     d->level10 ? "shaderpack --dx10" : "shaderpack --dxbc");
         return GPU_NULL_HANDLE;
     }
     const uint32_t count = shader_pack_module_count(pack);
@@ -4102,7 +4548,7 @@ gpu_shader op_pack_xenos_module(s_gpu_backend *gpu, s_shader_pack *pack, uint32_
         }
         shader = shader_wrap(d, code, size);
         if (shader == 0)
-            log_text(d, "d3d11: shader pack module %u is not a shader model 5.0 container", module_index);
+            log_text(d, "d3d11: shader pack module %u is not a DXBC container", module_index);
     }
     return handle_of(shader);
 }
@@ -4142,8 +4588,9 @@ s_gpu_pipeline *op_pack_compute_pipeline(s_gpu_backend *gpu, s_shader_pack *pack
 int op_xenos_layout(s_gpu_backend *gpu, s_shader_pack *pack, s_gpu_xenos_layout *out)
 {
     s_d3d11 *d = self_of(gpu);
-    if (pack != 0 && shader_pack_module_format(pack) != SHADER_PACK_MODULE_FORMAT_DXBC) {
-        log_text(d, "d3d11: the shader pack's modules are not DXBC (halo3_shaders_dxbc.pack: shaderpack --dxbc)");
+    if (pack != 0 && shader_pack_module_format(pack) != d->base.caps.shader_module_format) {
+        log_text(d, "d3d11: the shader pack is another renderer's (this one's: %s)",
+                 d->level10 ? "shaderpack --dx10" : "shaderpack --dxbc");
         return 0;
     }
     d->xenos_layout.kind = k_layout_xenos;
@@ -4169,7 +4616,7 @@ gpu_pipeline_handle op_compute_pipeline_create_handle(s_gpu_backend *gpu, gpu_sh
 {
     s_d3d11 *d = self_of(gpu);
     s_shader *shader = pointer_of<s_shader>(module);
-    if (shader == 0 || shader->kind != k_kind_compute || shader_object(d, shader) == 0)
+    if (shader == 0 || shader->kind != (uint32_t)(d->level10 ? k_kind_vertex : k_kind_compute) || shader_object(d, shader) == 0)
         return GPU_NULL_HANDLE;
     s_pipeline *pipeline = (s_pipeline *)calloc(1, sizeof(s_pipeline));
     if (pipeline == 0)
@@ -4612,7 +5059,7 @@ uint32_t op_cmd_convert_pwl(s_gpu_backend *gpu, s_gpu_image *source, s_gpu_image
 uint32_t op_cmd_downscale_image(s_gpu_backend *gpu, s_gpu_image *source, s_gpu_image *destination)
 {
     s_image *from = image_of(source), *to = image_of(destination);
-    if (to == 0 || from == 0 || to->uav == 0)
+    if (to == 0 || from == 0 || !helper_target(self_of(gpu), to))
         return 0;
     return helper_pass(self_of(gpu), k_helper_downscale, "gpu_cmd_downscale_image", from->raw_view.srv, 0, to, 0, 0,
                        to->desc.width, to->desc.height)
@@ -4627,7 +5074,7 @@ uint32_t op_cmd_pack_depth_stencil(s_gpu_backend *gpu, s_gpu_image *source, s_gp
     if (from == 0 || to == 0)
         return 0;
     if ((from->aspect & k_aspect_stencil) == 0 || from->sampled_view.srv == 0 ||
-        to->desc.format != k_gpu_format_r8g8b8a8_unorm || to->uav == 0 || to->desc.swizzle != 0) {
+        to->desc.format != k_gpu_format_r8g8b8a8_unorm || !helper_target(d, to) || to->desc.swizzle != 0) {
         log_text(d, "d3d11: gpu_cmd_pack_depth_stencil needs a sampled depth/stencil image and an R8G8B8A8_UNORM "
                     "storage image with the identity view");
         return 0;
@@ -4660,7 +5107,7 @@ uint32_t op_cmd_scale_image_rect(s_gpu_backend *gpu, s_gpu_image *source, s_gpu_
 {
     s_d3d11 *d = self_of(gpu);
     s_image *from = image_of(source), *to = image_of(destination);
-    if (from == 0 || to == 0 || parameters == 0 || to->uav == 0 || !scale_format(to->desc.format))
+    if (from == 0 || to == 0 || parameters == 0 || !helper_target(d, to) || !scale_format(to->desc.format))
         return 0;
     const void *constants = helper_constants(d, buffer_of(parameters), parameters_offset,
                                              GPU_SCALE_IMAGE_PARAMETERS_SIZE, "gpu_cmd_scale_image_rect");
@@ -4951,7 +5398,14 @@ gpu_result create_device(s_d3d11 *d, const s_gpu_backend_create_info *info)
     }
     // the debug layer (HALO3_D3D11_DEBUG=1, or the launch's validation request): needs the SDK layers installed
     const int32_t debug = environment_number("HALO3_D3D11_DEBUG", info->validation ? 1 : 0);
-    const UINT levels[1] = { D3D_FEATURE_LEVEL_11_0 };
+    UINT levels[2] = { D3D_FEATURE_LEVEL_11_0, 0 };
+    UINT level_count = 1;
+    if (d->level10) {
+        level_count = 0;
+        if (environment_number("HALO3_D3D10_LEVEL", 101) != 100)
+            levels[level_count++] = D3D_FEATURE_LEVEL_10_1;
+        levels[level_count++] = D3D_FEATURE_LEVEL_10_0;
+    }
     UINT level = 0;
     for (uint32_t attempt = 0; attempt < 2 && d->device == 0; attempt++) {
         const bool with_debug = debug > 0 && attempt == 0;
@@ -4960,7 +5414,7 @@ gpu_result create_device(s_d3d11 *d, const s_gpu_backend_create_info *info)
         if (debug <= 0 && attempt == 1)
             break;
         result = d3d11_create(adapter, adapter != 0 ? D3D_DRIVER_TYPE_UNKNOWN : D3D_DRIVER_TYPE_HARDWARE, 0,
-                               with_debug ? (UINT)D3D11_CREATE_DEVICE_DEBUG : 0u, levels, 1, D3D11_SDK_VERSION,
+                               with_debug ? (UINT)D3D11_CREATE_DEVICE_DEBUG : 0u, levels, level_count, D3D11_SDK_VERSION,
                                &d->device, &level, &d->context);
         if (SUCCEEDED(result))
             d->debug = with_debug ? 1u : 0u;
@@ -4971,13 +5425,14 @@ gpu_result create_device(s_d3d11 *d, const s_gpu_backend_create_info *info)
         DXGI_ADAPTER_DESC1 desc = {};
         adapter->lpVtbl->GetDesc1(adapter, &desc);
         adapter_name(desc, d->base.caps.device_name, sizeof(d->base.caps.device_name));
-        PD_EVENT(PD_GPU, desc.VendorId, desc.DeviceId, 0, 11);
+        PD_EVENT(PD_GPU, desc.VendorId, desc.DeviceId, 0, d->level10 ? 10 : 11);
         PD_EVENT(PD_DEVICE_MEMORY, -1, desc.DedicatedVideoMemory >> 20, -1, -1);
         release(adapter);
     }
     if (d->device == 0 || d->context == 0) {
-        log_text(d, "d3d11: %s makes no feature level 11_0 device: %s %08x",
-                 d->base.caps.device_name[0] != 0 ? d->base.caps.device_name : "no adapter", hresult_text(result),
+        log_text(d, "d3d11: %s makes no feature level %s device: %s %08x",
+                 d->base.caps.device_name[0] != 0 ? d->base.caps.device_name : "no adapter",
+                 d->level10 ? "10_0" : "11_0", hresult_text(result),
                  (uint32_t)result);
         return k_gpu_unsupported;
     }
@@ -4998,6 +5453,12 @@ gpu_result create_device(s_d3d11 *d, const s_gpu_backend_create_info *info)
     d->depth_format = format_has_support(d, k_gpu_format_d32_sfloat_s8_uint, D3D11_FORMAT_SUPPORT_DEPTH_STENCIL)
                           ? (uint32_t)k_gpu_format_d32_sfloat_s8_uint
                           : (uint32_t)k_gpu_format_d24_unorm_s8_uint;
+    // 10_0 leaves filtering 32-bit float depth to the device (shadow maps are filtered)
+    UINT depth_support = 0;
+    if (level < D3D_FEATURE_LEVEL_10_1 &&
+        (FAILED(d->device->lpVtbl->CheckFormatSupport(d->device, DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS, &depth_support)) ||
+         (depth_support & D3D11_FORMAT_SUPPORT_SHADER_SAMPLE) == 0))
+        d->depth_format = k_gpu_format_d24_unorm_s8_uint;
     if (environment_number("HALO3_D3D11_DEPTH24", 0) != 0)
         d->depth_format = k_gpu_format_d24_unorm_s8_uint; // half the depth bandwidth (slow integrated GPUs)
     // the constant buffers: the six blocks, the swizzles of the vertex / pixel / compute stages, the passes' (as large
@@ -5015,6 +5476,8 @@ gpu_result create_device(s_d3d11 *d, const s_gpu_backend_create_info *info)
                                    ? (uint32_t)sizeof(s_pass_constants)
                                    : GPU_DISPLAY_GAMMA_RAMP_SIZE;
     if ((d->pass_buffer = dynamic_constants(d, pass_size)) == 0)
+        return k_gpu_out_of_memory;
+    if (d->level10 && (d->viewport_buffer = dynamic_constants(d, sizeof(d->viewport_exact))) == 0)
         return k_gpu_out_of_memory;
     // the passes' fixed states
     D3D11_RASTERIZER_DESC raster = {};
@@ -5135,6 +5598,17 @@ void backend_destroy(s_d3d11 *d)
     release(d->pass_vs);
     for (uint32_t i = 0; i < k_helper_count; i++)
         release(d->helpers[i]);
+    for (uint32_t i = 0; i < k_helper_count; i++)
+        release(d->helpers_10[i]);
+    release(d->fill_vs);
+    release(d->viewport_buffer);
+    release(d->words_vs);
+    release(d->words_gs);
+    for (s_export_target &target : d->export_targets) {
+        release(target.srv);
+        release(target.rtv);
+        release(target.texture);
+    }
     release(d->linear_clamp);
     release(d->pass_raster);
     release(d->pass_depth_off);
@@ -5160,9 +5634,7 @@ void backend_destroy(s_d3d11 *d)
     free(d);
 }
 
-} // namespace
-
-extern "C" gpu_result d3d11_gpu_backend_create(const s_gpu_backend_create_info *info, s_gpu_backend **out_backend)
+gpu_result backend_create(const s_gpu_backend_create_info *info, s_gpu_backend **out_backend, bool level10)
 {
     *out_backend = 0;
     s_d3d11 *d = (s_d3d11 *)calloc(1, sizeof(s_d3d11));
@@ -5171,6 +5643,7 @@ extern "C" gpu_result d3d11_gpu_backend_create(const s_gpu_backend_create_info *
     d->log = info->log != 0 ? info->log : default_log;
     d->log_context = info->log != 0 ? info->log_context : 0;
     d->base.ops = &k_ops;
+    d->level10 = level10;
     d->base.lost_ptr = &d->lost;
     const gpu_result result = create_device(d, info);
     if (result != k_gpu_ok) {
@@ -5178,11 +5651,11 @@ extern "C" gpu_result d3d11_gpu_backend_create(const s_gpu_backend_create_info *
         return result;
     }
     s_gpu_caps &caps = d->base.caps;
-    caps.kind = k_gpu_backend_d3d11;
-    caps.name = "d3d11";
-    caps.api_name = "Direct3D 11";
-    caps.shader_module_format = SHADER_PACK_MODULE_FORMAT_DXBC;
-    caps.pipeline_cache_file = gpu_backend_pipeline_cache_file(k_gpu_backend_d3d11);
+    caps.kind = level10 ? k_gpu_backend_d3d10 : k_gpu_backend_d3d11;
+    caps.name = level10 ? "d3d10" : "d3d11";
+    caps.api_name = level10 ? "Direct3D 10" : "Direct3D 11";
+    caps.shader_module_format = level10 ? SHADER_PACK_MODULE_FORMAT_DXBC4 : SHADER_PACK_MODULE_FORMAT_DXBC;
+    caps.pipeline_cache_file = gpu_backend_pipeline_cache_file(caps.kind);
     caps.frames_in_flight = d->frame_count;
     caps.upload_ring_bytes = 0;
     caps.uniform_offset_alignment = 256;
@@ -5195,7 +5668,7 @@ extern "C" gpu_result d3d11_gpu_backend_create(const s_gpu_backend_create_info *
     caps.triangle_fans = 0;                  // the frontend draws fans as lists
     caps.clip_distance = 1;
     caps.geometry = 1;
-    caps.tessellation = 1;
+    caps.tessellation = 1;                   // (level10: k_patch_segments)
     caps.full_draw_index = 1;
     caps.sampler_mirror_clamp_to_edge = 1;   // D3D11_TEXTURE_ADDRESS_MIRROR_ONCE
     caps.pipeline_library = 0;
@@ -5216,6 +5689,18 @@ extern "C" gpu_result d3d11_gpu_backend_create(const s_gpu_backend_create_info *
              d->debug ? ", debug layer" : "", d->tearing ? ", tearing" : "");
     *out_backend = &d->base;
     return k_gpu_ok;
+}
+
+} // namespace
+
+extern "C" gpu_result d3d11_gpu_backend_create(const s_gpu_backend_create_info *info, s_gpu_backend **out_backend)
+{
+    return backend_create(info, out_backend, false);
+}
+
+extern "C" gpu_result d3d10_gpu_backend_create(const s_gpu_backend_create_info *info, s_gpu_backend **out_backend)
+{
+    return backend_create(info, out_backend, true);
 }
 
 

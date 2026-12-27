@@ -2865,6 +2865,19 @@ uint32_t edram_fixed16_host_format(bool four_channels)
     return known ? wide : four_channels ? k_gpu_format_r16g16b16a16_sfloat : k_gpu_format_r16g16_sfloat;
 }
 
+// 16-bit normalized, or float16 where that cannot be blended (Direct3D feature level 10_0 leaves it to the device).
+uint32_t gamma_host_format()
+{
+    static int blendable = -1;
+    if (blendable < 0) {
+        blendable = g_gpu->caps.kind != k_gpu_backend_d3d10 ||
+                    gpu_format_blendable_filterable(g_gpu, k_gpu_format_r16g16b16a16_unorm);
+        if (!blendable)
+            log_text("16-bit normalized render targets cannot be blended here: the gamma targets use float16\n");
+    }
+    return blendable ? k_gpu_format_r16g16b16a16_unorm : k_gpu_format_r16g16b16a16_sfloat;
+}
+
 uint32_t target_host_format(uint32_t d3d_format, uint32_t depth)
 {
     if (depth)
@@ -2872,7 +2885,7 @@ uint32_t target_host_format(uint32_t d3d_format, uint32_t depth)
     // a gamma target keeps the linear colors at 16 bits (xenia gamma_render_target_as_unorm16): blending is linear,
     // and the darks keep the precision their gamma codes have (codes 0-63 are 16 linear 8-bit levels)
     if (format_is_gamma(d3d_format))
-        return k_gpu_format_r16g16b16a16_unorm;
+        return gamma_host_format();
     switch (texel_layout(d3d_format)) {
     case k_xenos_format_2_10_10_10:
         return k_gpu_format_a2b10g10r10_unorm; // X in the low bits, as the Xenos lays it out
@@ -6526,6 +6539,7 @@ const char *module_format_name(uint32_t format)
 {
     return format == SHADER_PACK_MODULE_FORMAT_DXIL ? "DXIL"
          : format == SHADER_PACK_MODULE_FORMAT_DXBC ? "DXBC"
+         : format == SHADER_PACK_MODULE_FORMAT_DXBC4 ? "DXBC shader model 4.0"
          : format == SHADER_PACK_MODULE_FORMAT_GLSL ? "GLSL"
          : format == SHADER_PACK_MODULE_FORMAT_SPIRV ? "SPIR-V" : "unknown";
 }
@@ -7109,7 +7123,7 @@ int PORT_MS_ABI port_vulkan_device_startup(unsigned int back_buffer_width, unsig
                 port_write_error(module_format_name(shader_pack_module_format(g_pack)));
                 port_write_error(" modules, this renderer takes ");
                 port_write_error(module_format_name(g_gpu->caps.shader_module_format));
-                port_write_error(" (HALO3_SHADER_PACK, HALO3_SHADER_PACK_DXIL, HALO3_SHADER_PACK_DXBC or HALO3_SHADER_PACK_GLSL)\n");
+                port_write_error(" (HALO3_SHADER_PACK, HALO3_SHADER_PACK_DXIL, HALO3_SHADER_PACK_DXBC, HALO3_SHADER_PACK_DX10 or HALO3_SHADER_PACK_GLSL)\n");
                 why = "the shader pack is for another renderer";
             } else if (const char *rect_error = xe_rectangle_pack_error(g_pack, g_gpu->caps, rect_tess)) {
                 why = rect_error;
@@ -16400,7 +16414,8 @@ void prewarm_start()
     // Saved pipeline keys (observed, replayed per map by the workers): Vulkan, and Direct3D 12, whose pipeline state
     // objects are whole compiles a first draw would otherwise wait for (pso_get may run on any thread).
     if (g_gpu->caps.kind == k_gpu_backend_vulkan || g_gpu->caps.kind == k_gpu_backend_d3d12 ||
-        g_gpu->caps.kind == k_gpu_backend_d3d11 || g_gpu->caps.kind == k_gpu_backend_gl) {
+        g_gpu->caps.kind == k_gpu_backend_d3d11 || g_gpu->caps.kind == k_gpu_backend_d3d10 ||
+        g_gpu->caps.kind == k_gpu_backend_gl) {
         g_xe_link_layout_monitor = port_gpu_monitor_create();
         if (g_xe_link_layout_monitor != 0)
             xe_key_cache_load();
@@ -17057,6 +17072,7 @@ void xe_key_cache_load()
     g_xe_key_pack = xe_key_pack_signature();
     const char *api = g_gpu->caps.kind == k_gpu_backend_d3d12 ? ".d3d12" :
                       g_gpu->caps.kind == k_gpu_backend_d3d11 ? ".d3d11" :
+                      g_gpu->caps.kind == k_gpu_backend_d3d10 ? ".d3d10" :
                       g_gpu->caps.kind == k_gpu_backend_gl ? ".gl" : "";
     const bool legacy_keys = !*api && shader_pack_xenos_abi_version(g_pack) == XE_ABI_VERSION;
     snprintf(g_xe_key_file, sizeof(g_xe_key_file), "pipeline_keys%s.abi%u.%08x.bin", api,
@@ -17614,7 +17630,8 @@ void xe_memory_trim()
             }
         }
     } else if (!g_xe_libraries_on &&
-               (g_gpu->caps.kind == k_gpu_backend_d3d12 || g_gpu->caps.kind == k_gpu_backend_d3d11)) {
+               (g_gpu->caps.kind == k_gpu_backend_d3d12 || g_gpu->caps.kind == k_gpu_backend_d3d11 ||
+                g_gpu->caps.kind == k_gpu_backend_d3d10)) {
         // whole pipeline state objects (Direct3D 12): one no draw used for that long goes (once the frames that may
         // use it are done); a draw that needs it again makes it anew, as a failed one (xe_pipeline_found)
         for (uint32_t i = 0; i < g_xe_pipelines.count; i++) {

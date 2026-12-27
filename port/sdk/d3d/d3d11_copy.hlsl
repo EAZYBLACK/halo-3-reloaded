@@ -14,10 +14,17 @@
 //   CLEAR         clear_color into the four render targets (the blend state's write masks pick them) and the depth
 //                 clear_depth.x through the vertex depth (depth test always, write on), the stencil by the pipeline's
 //                 reference.
+// And for Direct3D 10 hardware (d3d11_backend.cpp level10), which has neither compute shaders nor writable buffers:
+//   FILL          the vertex shader of the helpers drawn as pixel shaders (d3d11_shaders.py), whose constants are b7;
+//   WORDS_LOAD    words of a buffer (from word source_rect.x, source_rect.y a row) into an R32_UINT target;
+//   WORDS_POINT   a point of that target: a word a memory exporting shader writes (dxbc.cpp XeExportPoint);
+//   WORDS_STORE   the target's words, four a vertex, for the stream output that writes them back.
+// The buffers it reads there are typed (SM4), not raw.
 // One vertex shader (vs_main) draws a triangle covering the viewport; the scissor keeps the destination rectangle.
 // The constants are b7 (b0-b6 stay the translated shaders'), the sources t0 / t1, the sampler s0.
 // Built into d3d11_shaders_dxbc.h with the compute helpers (do not edit that file by hand):
-//   python port/sdk/d3d/d3d11_shaders.py (fxc /T vs_5_0 /E vs_main, /T ps_5_0 /E ps_main /D <pass>, /O3 /WX)
+//   python port/sdk/d3d/d3d11_shaders.py (fxc /T vs_5_0 /E vs_main, /T ps_5_0 /E ps_main /D <pass>, /O3 /WX), which
+// builds d3d10_shaders_dxbc.h too (vs_4_0 / ps_4_0, /D SM4)
 
 cbuffer copy_constants : register(b7)
 {
@@ -37,8 +44,15 @@ SamplerState linear_clamp : register(s0);
 #ifdef COPY_DEPTH
 Texture2D<float> source_depth : register(t0);
 #endif
-#ifdef COPY_BUFFER
+#if defined(SM4) && (defined(COPY_BUFFER) || defined(WORDS_LOAD))
+Buffer<uint> source_buffer : register(t0);
+uint source_word(uint address) { return source_buffer.Load(address >> 2); }
+#elif defined(COPY_BUFFER)
 ByteAddressBuffer source_buffer : register(t0);
+uint source_word(uint address) { return source_buffer.Load(address); }
+#endif
+#ifdef WORDS_STORE
+Texture2D<uint> source_words : register(t0);
 #endif
 #ifdef COPY_STENCIL
 Texture2D<uint2> source_stencil : register(t1); // X24_TYPELESS_G8_UINT / X32_TYPELESS_G8X24_UINT: the stencil in .y
@@ -52,7 +66,11 @@ int2 source_texel(float2 position)
 float4 vs_main(uint id : SV_VertexID) : SV_Position
 {
     const float2 corner = float2((id << 1) & 2u, id & 2u);
+#ifdef FILL
+    return float4(corner * float2(2.0f, -2.0f) + float2(-1.0f, 1.0f), 0.0f, 1.0f);
+#else
     return float4(corner * float2(2.0f, -2.0f) + float2(-1.0f, 1.0f), clear_depth.x, 1.0f);
+#endif
 }
 
 #if defined(COPY_COLOR)
@@ -83,8 +101,26 @@ void ps_main(float4 position : SV_Position)
 float4 ps_main(float4 position : SV_Position) : SV_Target0
 {
     const uint2 p = uint2(position.xy) - uint2(destination_rect.xy);
-    const uint word = source_buffer.Load((uint)source_rect.x + (p.y * (uint)source_rect.y + p.x) * 4u);
+    const uint word = source_word((uint)source_rect.x + (p.y * (uint)source_rect.y + p.x) * 4u);
     return float4(uint4(word, word >> 8, word >> 16, word >> 24) & 0xffu) / 255.0f;
+}
+#elif defined(WORDS_LOAD)
+uint ps_main(float4 position : SV_Position) : SV_Target0
+{
+    const uint2 p = uint2(position.xy);
+    return source_word(((uint)source_rect.x + p.y * (uint)source_rect.y + p.x) * 4u);
+}
+#elif defined(WORDS_POINT)
+uint ps_main(nointerpolation uint word : XEEXPORTWORD) : SV_Target0
+{
+    return word;
+}
+#elif defined(WORDS_STORE)
+uint4 words_main(uint id : SV_VertexID) : XEWORDS
+{
+    const int2 at = int2((id * 4u) % (uint)source_rect.y, (id * 4u) / (uint)source_rect.y);
+    return uint4(source_words.Load(int3(at, 0)), source_words.Load(int3(at.x + 1, at.y, 0)),
+                 source_words.Load(int3(at.x + 2, at.y, 0)), source_words.Load(int3(at.x + 3, at.y, 0)));
 }
 #elif defined(COPY_PWL)
 // pwl_convert.hlsl's curves (xenia's PWLGammaToLinear / LinearToPWLGamma)

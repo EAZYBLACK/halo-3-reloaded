@@ -60,10 +60,10 @@ static const char *const k_sections[k_section_count] = { "display", "audio", "ne
 static const char *const k_window_modes[] = { "windowed", "borderless", "fullscreen", 0 };
 static const char *const k_vsync_modes[] = { "auto", "1", "0", 0 };
 #if defined(_WIN32)
-static const char *const k_renderers[] = { "auto", "vulkan", "d3d12", "d3d11", "opengl", 0 };
+static const char *const k_renderers[] = { "auto", "vulkan", "d3d12", "d3d11", "d3d10", "opengl", 0 };
 static const char *const k_https_providers[] = { "schannel", "openssl", 0 };
-#define PORT_RENDERER_COMMENT "the graphics API: auto (Vulkan), vulkan, d3d12 (Direct3D 12), d3d11 (Direct3D 11) or\n" \
-                              "opengl (OpenGL 3.1 or later); the game uses Vulkan when the one asked for cannot start"
+#define PORT_RENDERER_COMMENT "the graphics API: auto (Vulkan), vulkan, d3d12 (Direct3D 12), d3d11 (Direct3D 11),\n" \
+                              "d3d10 (Direct3D 10 graphics cards) or opengl (OpenGL 3.1 or later); the game uses Vulkan when the one asked for cannot start"
 #else
 static const char *const k_renderers[] = { "auto", "vulkan", "opengl", 0 }; // Direct3D is Windows only
 #define PORT_RENDERER_COMMENT "the graphics API: auto (Vulkan), vulkan or opengl (OpenGL 3.1 or later)"
@@ -1202,6 +1202,10 @@ static void find_shader_pack(const char *exe_directory, const char *data_directo
     // the Direct3D 11 renderer's DXBC pack (shaderpack --dxbc): no [paths] setting, HALO3_SHADER_PACK_DXBC or found
     dxil |= find_pack_file("HALO3_SHADER_PACK_DXBC", k_dxbc_names, 1, exe_directory, data_directory,
                            "Direct3D 11 shader pack");
+    // the Direct3D 10 renderer's (shaderpack --dx10), found the same way
+    static const char *const k_dx10_names[] = { "halo3_shaders_dx10.pack" };
+    dxil |= find_pack_file("HALO3_SHADER_PACK_DX10", k_dx10_names, 1, exe_directory, data_directory,
+                           "Direct3D 10 shader pack");
 #endif
     // the OpenGL renderer's GLSL pack (shaderpack --glsl), found the same way
     static const char *const k_glsl_names[] = { "halo3_shaders_glsl.pack" };

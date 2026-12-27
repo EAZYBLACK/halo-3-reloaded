@@ -1,6 +1,6 @@
 // port/tools/shaderpack: builds the PC shader pack of one or more retail Halo 3 .map files from their Xenos microcode.
 //
-//   shaderpack (--xenos | --dxil | --dxbc | --glsl) [--maps mainmenu,010_jungle | --all] [options]
+//   shaderpack (--xenos | --dxil | --dxbc | --dx10 | --glsl) [--maps mainmenu,010_jungle | --all] [options]
 //     --xenos          the version 3 pack (xenos.cpp): every retail shader translated from its Xenos microcode to SPIR-V
 //                      by port/tools/xenos_spirv (default --out tmp/shaders-work/halo3_shaders_xenos.pack)
 //     --xenos-abi 5|6|7  select the Xenos SPIR-V ABI (default 5; 7: ABI 5 as Vulkan 1.2 SPIR-V 1.5 with storage
@@ -13,11 +13,13 @@
 //                      DXIL by DXC ($DXC, default DXC_DEFAULT; default --out tmp/shaders-work/halo3_shaders_dxil.pack)
 //     --dxbc           the same pack for Direct3D 11: the HLSL in shader model 5.0 form, compiled by d3dcompiler_47.dll
 //                      (Windows only; module format DXBC; dxbc.cpp; default --out tmp/shaders-work/halo3_shaders_dxbc.pack)
+//     --dx10           the --dxbc pack in shader model 4.0, for Direct3D 10 hardware (module format DXC4; default
+//                      --out tmp/shaders-work/halo3_shaders_dx10.pack)
 //     --glsl           the same pack for OpenGL: the HLSL rewritten as GLSL 3.30 text the driver compiles (module format
 //                      GLSL; glsl.cpp; needs no compiler; default --out tmp/shaders-work/halo3_shaders_glsl.pack)
-//     --dxil-work DIR  with --dxil / --dxbc / --glsl: sources, containers, compiler logs and the compile cache (default
-//                      tmp/shaders-work/dxil, dxbc or glsl)
-//     --rebuild        with --dxil / --dxbc: ignore the compile cache (results are still stored there)
+//     --dxil-work DIR  with --dxil / --dxbc / --dx10 / --glsl: sources, containers, compiler logs and the compile cache
+//                      (default tmp/shaders-work/dxil, dxbc, dx10 or glsl)
+//     --rebuild        with --dxil / --dxbc / --dx10: ignore the compile cache (results are still stored there)
 //     --maps-dir DIR   retail maps (default local/h3disc/maps)
 //     --dlc-dir DIR    with --all: also the .map files in DIR and in its subdirectories, and the maps inside the
 //                      marketplace packages in DIR (may be given more than once)
@@ -100,6 +102,10 @@ int tool_main(Slice<Str> argv) {
         } else if (str_eq(a, "--dxbc")) {
             opts.dxil = true;
             opts.dxbc = true;
+        } else if (str_eq(a, "--dx10")) {
+            opts.dxil = true;
+            opts.dxbc = true;
+            opts.dx10 = true;
         } else if (str_eq(a, "--glsl")) {
             opts.dxil = true;
             opts.glsl = true;
@@ -122,13 +128,13 @@ int tool_main(Slice<Str> argv) {
         } else if (str_has_prefix(a, "-j")) {
             opts.jobs = parse_jobs(str_from(a, 2), a);
         } else {
-            fail("unknown argument %s (usage: shaderpack --xenos | --dxil | --dxbc | --glsl [--maps a,b | --all] [--maps-dir D] [--dlc-dir D] [--out F] [-j N] [--executable F] [--game F] [--xenos-abi 5|6|7] [--progress])", a);
+            fail("unknown argument %s (usage: shaderpack --xenos | --dxil | --dxbc | --dx10 | --glsl [--maps a,b | --all] [--maps-dir D] [--dlc-dir D] [--out F] [-j N] [--executable F] [--game F] [--xenos-abi 5|6|7] [--progress])", a);
         }
     }
     if (opts.all == (opts.maps.len > 0)) fail("give either --maps a,b,... or --all");
     if (opts.xenos && opts.dxil) fail("give either --xenos or --dxil");
-    if (opts.dxbc && opts.glsl) fail("give either --dxbc or --glsl");
-    if (!opts.xenos && !opts.dxil && !opts.survey && opts.dump.n == 0) fail("give --xenos, --dxil, --dxbc or --glsl");
+    if (opts.dxbc && opts.glsl) fail("give one of --dxbc, --dx10 and --glsl");
+    if (!opts.xenos && !opts.dxil && !opts.survey && opts.dump.n == 0) fail("give --xenos, --dxil, --dxbc, --dx10 or --glsl");
 
     // maps
     Array<Str> paths = {};
@@ -169,8 +175,8 @@ int tool_main(Slice<Str> argv) {
     mc.keep_code = opts.xenos || opts.dxil;
     if (opts.xenos && !opts.out_given) opts.out = S("tmp/shaders-work/halo3_shaders_xenos.pack");
     if (opts.dxil && !opts.out_given)
-        opts.out = opts.glsl ? S("tmp/shaders-work/halo3_shaders_glsl.pack") : opts.dxbc ? S("tmp/shaders-work/halo3_shaders_dxbc.pack") : S("tmp/shaders-work/halo3_shaders_dxil.pack");
-    if (opts.dxil_work.n == 0) opts.dxil_work = opts.glsl ? S("tmp/shaders-work/glsl") : opts.dxbc ? S("tmp/shaders-work/dxbc") : S("tmp/shaders-work/dxil");
+        opts.out = opts.glsl ? S("tmp/shaders-work/halo3_shaders_glsl.pack") : opts.dx10 ? S("tmp/shaders-work/halo3_shaders_dx10.pack") : opts.dxbc ? S("tmp/shaders-work/halo3_shaders_dxbc.pack") : S("tmp/shaders-work/halo3_shaders_dxil.pack");
+    if (opts.dxil_work.n == 0) opts.dxil_work = opts.glsl ? S("tmp/shaders-work/glsl") : opts.dx10 ? S("tmp/shaders-work/dx10") : opts.dxbc ? S("tmp/shaders-work/dxbc") : S("tmp/shaders-work/dxil");
     i64 start_maps = time_tick();
     Array<Map_Source> sources = {};
     for (Str p : paths) {

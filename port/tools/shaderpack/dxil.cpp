@@ -207,7 +207,7 @@ void dxil_compile_module(Dxil_Compile_Pool *pool, isize i) {
     write_entire_file(cache_path, data.data, data.len);
 }
 
-const char *api_name(bool dxbc, bool glsl) { return glsl ? "OpenGL" : dxbc ? "Direct3D 11" : "Direct3D 12"; }
+const char *api_name(bool dxbc, bool glsl) { return glsl ? "OpenGL" : opts.dx10 ? "Direct3D 10" : dxbc ? "Direct3D 11" : "Direct3D 12"; }
 
 void dxil_compile_worker(Dxil_Compile_Pool *pool) {
     isize total = pool->modules.len;
@@ -289,7 +289,7 @@ void dxil_build(Microcode_Set *mc, isize maps) {
     pool.results.resize(n);
     bool dxbc = opts.dxbc;
     bool glsl = opts.glsl;
-    const char *tag = glsl ? "--glsl" : dxbc ? "--dxbc" : "--dxil";
+    const char *tag = glsl ? "--glsl" : opts.dx10 ? "--dx10" : dxbc ? "--dxbc" : "--dxil";
     if (dxbc) {
         Str e = dxbc_compiler_error();
         if (e.n > 0) fail("%s", e);
@@ -339,7 +339,8 @@ void dxil_build(Microcode_Set *mc, isize maps) {
     }
     isize translated = modules.list.len;
     isize tess_vs = modules.add(glsl ? glsl_helper_tess_vs() : xenos::hlsl_helper_tess_vs(), S("vs_6_0"), S("main"), S("tessellation VS"));
-    isize tess_hs = modules.add(glsl ? glsl_helper_tess_tcs() : xenos::hlsl_helper_tess_hs(), S("hs_6_0"), S("main"), S("tessellation HS"));
+    // (shader model 4.0 has no hull shader: the slot repeats the vertex shader, and the device draws grids)
+    isize tess_hs = opts.dx10 ? tess_vs : modules.add(glsl ? glsl_helper_tess_tcs() : xenos::hlsl_helper_tess_hs(), S("hs_6_0"), S("main"), S("tessellation HS"));
     Array<u32> rect_masks = {};
     for (Dxil_Result &r : pool.results) {
         if (r.meta.model != xenos::Model_Vertex) continue;
@@ -374,6 +375,7 @@ void dxil_build(Microcode_Set *mc, isize maps) {
     cpool.modules = modules.list.slice();
     cpool.work = work;
     cpool.dxbc = dxbc;
+    cpool.dx10 = opts.dx10;
     cpool.glsl = glsl;
     cpool.dxc_version = glsl ? S("glsl.cpp") : dxbc ? S("d3dcompiler_47") : tool_version(opts.dxc);
     i64 t1 = time_tick();
@@ -455,7 +457,7 @@ void dxil_build(Microcode_Set *mc, isize maps) {
     header.put32((u32)tess_hs);
     header.put32((u32)rect_masks.len);
     header.put32(rect_offset);
-    header.put32(glsl ? GLSL_FORMAT : dxbc ? DXBC_FORMAT : DXIL_FORMAT);
+    header.put32(glsl ? GLSL_FORMAT : opts.dx10 ? DX10_FORMAT : dxbc ? DXBC_FORMAT : DXIL_FORMAT);
     header.put32((u32)point_gs);
     header.put32((u32)root_sig); // -1: SHADER_PACK_NOT_FOUND
     if (header.len() != (isize)DXIL_HEADER_SIZE) fail("internal: version 4 header is %d bytes", header.len());

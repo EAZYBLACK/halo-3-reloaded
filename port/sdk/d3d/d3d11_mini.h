@@ -180,6 +180,7 @@ enum {
     D3D11_BIND_INDEX_BUFFER = 0x2,
     D3D11_BIND_CONSTANT_BUFFER = 0x4,
     D3D11_BIND_SHADER_RESOURCE = 0x8,
+    D3D11_BIND_STREAM_OUTPUT = 0x10,
     D3D11_BIND_RENDER_TARGET = 0x20,
     D3D11_BIND_DEPTH_STENCIL = 0x40,
     D3D11_BIND_UNORDERED_ACCESS = 0x80,
@@ -337,6 +338,7 @@ struct D3D11_SHADER_RESOURCE_VIEW_DESC {
     DXGI_FORMAT Format;
     UINT ViewDimension;
     union {
+        struct { UINT FirstElement, NumElements; } Buffer;
         struct { UINT FirstElement, NumElements, Flags; } BufferEx;
         struct { UINT MostDetailedMip, MipLevels; } Texture2D;
         struct { UINT MostDetailedMip, MipLevels, FirstArraySlice, ArraySize; } Texture2DArray;
@@ -479,6 +481,15 @@ struct D3D11_BOX {
     UINT back;
 };
 
+struct D3D11_SO_DECLARATION_ENTRY {
+    UINT Stream;
+    const char *SemanticName;
+    UINT SemanticIndex;
+    UINT8 StartComponent;
+    UINT8 ComponentCount;
+    UINT8 OutputSlot;
+};
+
 struct D3D11_FEATURE_DATA_D3D10_X_HARDWARE_OPTIONS {
     BOOL ComputeShaders_Plus_RawAndStructuredBuffers_Via_Shader_4_x;
 };
@@ -600,7 +611,7 @@ struct ID3D11DeviceVtbl {
     d3d11_unused_method CreateInputLayout;
     HRESULT (D3D11_MINI_STDCALL *CreateVertexShader)(ID3D11Device *This, const void *code, SIZE_T size, void *linkage, ID3D11VertexShader **out);
     HRESULT (D3D11_MINI_STDCALL *CreateGeometryShader)(ID3D11Device *This, const void *code, SIZE_T size, void *linkage, ID3D11GeometryShader **out);
-    d3d11_unused_method CreateGeometryShaderWithStreamOutput;
+    HRESULT (D3D11_MINI_STDCALL *CreateGeometryShaderWithStreamOutput)(ID3D11Device *This, const void *code, SIZE_T size, const D3D11_SO_DECLARATION_ENTRY *entries, UINT entry_count, const UINT *strides, UINT stride_count, UINT rasterized_stream, void *linkage, ID3D11GeometryShader **out);
     HRESULT (D3D11_MINI_STDCALL *CreatePixelShader)(ID3D11Device *This, const void *code, SIZE_T size, void *linkage, ID3D11PixelShader **out);
     HRESULT (D3D11_MINI_STDCALL *CreateHullShader)(ID3D11Device *This, const void *code, SIZE_T size, void *linkage, ID3D11HullShader **out);
     HRESULT (D3D11_MINI_STDCALL *CreateDomainShader)(ID3D11Device *This, const void *code, SIZE_T size, void *linkage, ID3D11DomainShader **out);
@@ -670,7 +681,7 @@ struct ID3D11DeviceContextVtbl {
     void (D3D11_MINI_STDCALL *OMSetRenderTargetsAndUnorderedAccessViews)(ID3D11DeviceContext *This, UINT count, ID3D11RenderTargetView *const *targets, ID3D11DepthStencilView *depth, UINT uav_start, UINT uav_count, ID3D11UnorderedAccessView *const *uavs, const UINT *initial_counts);
     void (D3D11_MINI_STDCALL *OMSetBlendState)(ID3D11DeviceContext *This, ID3D11BlendState *state, const FLOAT factor[4], UINT sample_mask);
     void (D3D11_MINI_STDCALL *OMSetDepthStencilState)(ID3D11DeviceContext *This, ID3D11DepthStencilState *state, UINT stencil_ref);
-    d3d11_unused_method SOSetTargets;
+    void (D3D11_MINI_STDCALL *SOSetTargets)(ID3D11DeviceContext *This, UINT count, ID3D11Buffer *const *buffers, const UINT *offsets);
     d3d11_unused_method DrawAuto;
     d3d11_unused_method DrawIndexedInstancedIndirect;
     d3d11_unused_method DrawInstancedIndirect;
