@@ -14121,7 +14121,7 @@ bool xe_exported_texture_view(const s_port_vk_texture *texture, uint32_t image_d
     return true;
 }
 
-// A lock consumes the bytes immediately. Vulkan can put all of its copies after the exporting draws on the same
+// A lock consumes the bytes immediately. All of its copies can go after the exporting draws on the same
 // queue, then make the bytes visible to the CPU with one frame fence. The staging allocation is reused across locks.
 struct s_xe_readback_range {
     s_xe_export *exported;
@@ -14168,7 +14168,7 @@ void xe_readback_track(const s_xe_export &e)
 
 void xe_readback_prefetch()
 {
-    if (g_gpu->caps.kind != k_gpu_backend_vulkan || gpu_occlusion_active(g_gpu))
+    if (gpu_occlusion_active(g_gpu))
         return;
     for (s_xe_readback_snapshot &snapshot : g_xe_snapshots) {
         if (snapshot.base == 0 || g_frame_serial - snapshot.locked_frame > 120u)
@@ -14368,13 +14368,11 @@ struct s_xe_readbacks {
     {
         const s_xe_readback_range range = { &e, from, to, endian, take_ownership };
 #ifdef HALO3_64BIT
-        if (g_gpu->caps.kind == k_gpu_backend_vulkan) {
-            if (s_xe_readback_range *slot = ranges.push()) {
-                *slot = range;
-                return;
-            }
-            flush();
+        if (s_xe_readback_range *slot = ranges.push()) {
+            *slot = range;
+            return;
         }
+        flush();
 #endif
         download(range);
     }
