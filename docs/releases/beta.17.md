@@ -50,6 +50,15 @@ Open `service-record/index.html` in your Halo 3 data folder with a browser. The 
 - Added support for a **Lone Wolves bot league**. When enabled, the service schedules 1,250 six-player Slayer games a day, with five to ten appearances per bot. The bots play in the game engine, separately from player matches. The server counts each final scoreboard once towards the bots' wins, EXP and ratings.
 - Fixed a case where ending a Custom Game without scoring could roll back ranked wins and EXP earned in an earlier match.
 
+## Ultrawide split-screen
+
+Under **Settings > Gameplay / HUD**, you can now change the split-screen layout and HUD shapes independently. Both keep Halo 3's original look by default. Thanks to **tankermech** for [#43](https://github.com/madebyjordan/halo-3-reloaded/issues/43).
+
+- **Split-Screen Layout** starts on **Stacked**. Choose **Side by Side** for two full-height views. On a 5120×1440 display, each player gets a 2560×1440 view. With three players, player 1 takes the left half and players 2 and 3 share the right half, one above the other.
+- **Auto** uses Side by Side at 21:9 or wider and Stacked on narrower displays. Four players keep the original grid.
+- Set **Split-Screen HUD Shapes** to **Natural** to keep crosshairs round and HUD elements in proportion. In wide views, the HUD sits in the centre at 16:9 while the game still fills the view. Choose **Original** to stretch the HUD across each view.
+- At the original **1152×640** resolution, switching to Side by Side may need a restart or a resolution change.
+
 ## Graphics, menus and controllers
 
 - **Split-screen** no longer leaves other players' views frozen when the last player on screen has active camouflage.
