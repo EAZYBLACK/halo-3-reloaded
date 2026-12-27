@@ -56,8 +56,15 @@ At the end of a game its host uploads the whole carnage report to `/upload_serve
 port, as it once did to Bungie.net. The server reads each player's kills, deaths, assists, medals and kills per weapon
 from it and adds them to their career, kept in `DATA_DIR/careers.json` with the last 10 games: back it up with
 `accounts.json`. A report counts once, only for players with an account here, only when it comes from the address a
-player in it signed in from, and only when the server saw those players in a session together. The website's service
-record shows it (`career` in `/web/v1/players/<gamertag>`).
+player in it signed in from, and only when the server saw those players in a session together (below). The website's
+service record shows it (`career` in `/web/v1/players/<gamertag>`).
+
+## Who is in a session
+
+Every game in a lobby reports all of the lobby's players. A player counts as in the session once two reports agree:
+their own game's, and one from somebody who was in it before them (the host first). Results, careers and what friends
+see use only those players. The host can hand the session to anybody; a player inside can take it over for themselves
+when the host has gone. Only the host deletes it. An account has at most 8 sessions; the oldest makes room.
 
 The game's summary and damage counters normally agree. When the damage breakdown is incomplete, the service keeps
 the match totals and puts the difference under damage type 0, shown as **Other**. A summary stuck at the 1,023
