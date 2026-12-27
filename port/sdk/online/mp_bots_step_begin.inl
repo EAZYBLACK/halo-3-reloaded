@@ -312,6 +312,7 @@ bool s_bot_now::begin()
     cur_body = my_unit->object.body_vitality;
     // (As it knows them: a hit is answered a reaction time after it lands.)
     sense_own((int)player_absolute_index, &cur_shield, &cur_body);
+    previous_shield = brain.last_shield;
     took_damage = (cur_shield < brain.last_shield - 0.02f || cur_body < brain.last_body - 0.02f);
     hurt_sense = !bot_ab_off(player_absolute_index, _bot_ab_hurt);
     if (cur_shield > 1.05f && brain.last_shield <= 1.05f)

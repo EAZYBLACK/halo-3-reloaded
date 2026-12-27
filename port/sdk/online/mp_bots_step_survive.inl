@@ -122,6 +122,15 @@ void s_bot_now::survive()
                 // (Less bold against someone who has had the better of it all match.)
                 temper.bold + trade_bias - 0.6f * bot_char_wary_of((int)player_absolute_index,
                     best_enemy_unit ? (int)(best_enemy_handle & 0xFFFF) : (hitter_abs != NONE ? (int)hitter_abs : -1))));
+        // A burst down while the other shield is still full: try a step out of
+        // sight now. Missing that step must not start the normal cover cooldown.
+        // For a hit from out of view, use only the estimated direction of the
+        // shot, and only if the bot had already decided to break contact.
+        const bool short_break = answer_sense && can_recharge && took_damage && !holding_melee_only &&
+            !carried && !task.shy && !holding_objective && !objective_push && !task_inside &&
+            (best_enemy_unit ? best_threat.vehicle == NONE &&
+                bot_try_short_cover(previous_shield, cur_shield, enemy_shield, best_enemy_dist) :
+                wants_cover && hitter_abs != NONE && cur_shield > 0.38f);
         // An empty gun and a corner beside it: loaded round the corner, not in front of him.
         const bool load_only = (!wants_cover && stand.set && needs_reload && best_enemy_unit && !enemy_weak &&
             !holding_objective && best_enemy_dist > 4.5f);
@@ -140,7 +149,7 @@ void s_bot_now::survive()
             tele_event(now_tick, player_absolute_index, "wouldbreak", (long)(cur_shield * 100.0f),
                 best_enemy_unit ? (long)(foe_shield * 100.0f) : -1);
         }
-        if (wants_cover || load_only) {
+        if (wants_cover || load_only || short_break) {
             // Try immediate nearby geometry first (1.2..4.2 wu behind the closest wall, pillar, or crate) so bots
             // duck cleanly behind local cover instead of sprinting across open rooms to distant waypoints.
             const real_point3d *keep_near = (objective_focus && (task_goto || task_inside)) ? &task.pos : 0;
@@ -156,16 +165,19 @@ void s_bot_now::survive()
                     extra_t[extra_n++] = vis_enemy_pos[vi];
             }
             // (The spot it already has beside where it is fighting, if that is still out of his sight.)
-            const bool stepped_in = stand_way_out(stand, stand_view, brain.threat_pos, &cover_pos, &need_crouch);
-            bool got_cover = stepped_in || (!load_only && bot_find_local_cover(my_pos, brain.threat_pos, me->unit_index,
-                keep_near, &cover_pos, extra_t, extra_n, &need_crouch));
-            if (!got_cover && !load_only) {
+            const bool short_exit = short_break &&
+                stand_short_exit(stand, stand_view, brain.threat_pos, extra_t, extra_n, &cover_pos, &need_crouch);
+            const bool stepped_in = !short_exit && (wants_cover || load_only) &&
+                stand_way_out(stand, stand_view, brain.threat_pos, &cover_pos, &need_crouch);
+            bool got_cover = stepped_in || short_exit || (wants_cover && bot_find_local_cover(my_pos,
+                brain.threat_pos, me->unit_index, keep_near, &cover_pos, extra_t, extra_n, &need_crouch));
+            if (!got_cover && wants_cover) {
                 need_crouch = false;
                 int from_node = nav_find_nearest_reachable(my_pos, me->unit_index, &brain, now_tick);
                 got_cover = find_cover_position(my_pos, brain.threat_pos, from_node, -1, &cover_pos, &cover_node, 0,
                     keep_near, places_sense ? g_pic_threat[player_absolute_index & 15] : 0);
             }
-            if (got_cover && early_break &&
+            if (got_cover && early_break && !short_exit &&
                 bot_approach_cost(bot_surface_place(my_pos), cover_pos, vec_dist(my_pos, cover_pos)) > 7.0f)
                 got_cover = false;
             if (got_cover) {
@@ -174,12 +186,17 @@ void s_bot_now::survive()
                         best_enemy_unit ? (long)(best_enemy_unit->object.shield_vitality * 100.0f) : -1);
                 if (stepped_in)
                     tele_event(now_tick, player_absolute_index, "stepin", load_only ? 1 : 0, (long)(cur_shield * 100.0f));
+                if (short_exit)
+                    tele_event(now_tick, player_absolute_index, "stepback", (long)(cur_shield * 100.0f),
+                        (long)(vec_dist_2d(my_pos, cover_pos) * 100.0f));
                 brain.retreat_until_tick = now_tick + (load_only ? 110 : (can_recharge || keep_away) ? 300 : 75);
                 brain.retreat_started_tick = now_tick;
-                brain.retreat_early = early_break;
+                // Against a visible opponent who still has a full shield, wait for
+                // recharge. The quick look back out is for a shot from out of view.
+                brain.retreat_early = early_break && !best_enemy_unit;
                 brain.retreat_load = load_only;
                 // (One burst down and out of sight is not a reason to wait for a full shield: see below.)
-                brain.retreat_exit_shield = (early_break && cur_shield > 0.62f) ? 2.0f : 0.75f;
+                brain.retreat_exit_shield = (brain.retreat_early && cur_shield > 0.62f) ? 2.0f : 0.75f;
                 brain.cover_repicks = 0;
                 brain.cover_tried[0] = brain.cover_tried[1] = brain.cover_tried[2] = brain.cover_tried[3] = 0;
                 brain.cover_pos = cover_pos;
@@ -198,7 +215,7 @@ void s_bot_now::survive()
                         sense_age((int)(player_absolute_index & 15), cur_shield, now_tick), now_tick);
                 tele_event(now_tick, player_absolute_index, "retreat", (long)(cur_shield * 100.0f),
                     (long)(vec_dist_2d(my_pos, cover_pos) * 100.0f));
-            } else {
+            } else if (wants_cover || load_only) {
                 brain.cover_check_tick = now_tick + 20;
             }
         }
@@ -249,6 +266,7 @@ void s_bot_now::survive()
                 brain.cover_pos = cover_pos;
                 brain.cover_node = cover_node;
                 brain.has_cover = true;
+                brain.cover_crouch = false;
                 brain.cover_check_tick = now_tick + 15;
                 brain.route_tick = 0;
                 brain.hold_until_tick = 0;
@@ -306,7 +324,12 @@ void s_bot_now::survive()
         } else if (now_tick >= brain.cover_check_tick) {
             brain.cover_check_tick = now_tick + 15;
             // Standing in the chosen cover and still being looked at: it is not cover.
-            bool exposed = (brain.has_cover && vec_dist_2d(my_pos, brain.cover_pos) < 1.3f &&
+            const float to_cover = vec_dist_2d(my_pos, brain.cover_pos);
+            // Give a short step time to finish. Still caught just short of it a second
+            // later (e.g. blocked by another player), allow the usual repick.
+            bool exposed = (brain.has_cover && to_cover < 1.3f &&
+                (brain.cover_node >= 0 || bot_cover_arrived(brain.cover_node, to_cover) ||
+                    now_tick - brain.retreat_started_tick >= 30) &&
                 (best_enemy_unit != 0 || (now_tick < brain.hide_until_tick && now_tick - brain.big_tick <= 2)));
             if (!brain.has_cover || exposed) {
                 bool give_up_cover = false;
@@ -365,7 +388,7 @@ void s_bot_now::survive()
     // Caught in the open at the cover spot by someone who can see the bot: fight (and look for better cover)
     // rather than stand there.
     running_to_cover = (retreating && brain.has_cover &&
-        !(best_enemy_unit != 0 && vec_dist_2d(my_pos, brain.cover_pos) < 1.0f));
+        !(best_enemy_unit && !brain.cover_crouch && bot_cover_arrived(brain.cover_node, vec_dist_2d(my_pos, brain.cover_pos))));
     reasoning_answer={};
     if (reasoning) {
         s_brain_view view={};

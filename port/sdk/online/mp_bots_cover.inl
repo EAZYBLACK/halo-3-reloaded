@@ -10,6 +10,23 @@
 // just behind a corner so the bot can recharge and re-peek naturally. Only when caught in wide-open ground with
 // no nearby geometry does the caller fall back to waypoint-graph cover.
 
+// A stand's hiding spot can be just 0.9 units from where it fires. A waypoint's arrival
+// tolerance would call that retreat finished before the bot had even moved.
+static const float k_local_cover_stop = 0.16f;
+
+static bool bot_cover_arrived(int node, float distance)
+{
+    return distance <= (node < 0 ? k_local_cover_stop : 1.0f);
+}
+
+// One chance per shield loss to take a short step before a losing trade becomes
+// desperate. Leave close fights, even trades and objective decisions alone.
+static bool bot_try_short_cover(float before, float shield, float theirs, float distance)
+{
+    return distance >= 4.0f && before > 0.70f && shield <= 0.70f && shield > 0.38f &&
+        theirs >= 0.85f && theirs - shield >= 0.20f;
+}
+
 // Probes local geometry around `my_pos` for an immediate spot (1.2..4.2 wu) that breaks line-of-sight from
 // `threat_pos` (and penalizes/avoids exposure to additional visible threats `extra_threats[0..extra_count-1]`).
 // Slope-aware (follows ramps/steps) and crouch-aware (low half-walls/crates are accepted as valid crouch cover

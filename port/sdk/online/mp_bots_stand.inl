@@ -302,3 +302,56 @@ static bool stand_way_out(const s_bot_stand &s, const s_stand_view &v, const rea
     *crouch = s.duck;
     return true;
 }
+
+static bool sense_footstep(int self, long unit, long tick, real_point3d *pos);
+
+// A player caught crossing a doorway can be safe again with a single step.
+// Try the way it came, then either side of the line of fire. Test the floor
+// again: the old position could have been in midair, or on a moving lift.
+static bool stand_short_exit(const s_bot_stand &s, const s_stand_view &v, const real_point3d &threat, const real_point3d *others,
+    int count, real_point3d *out, bool *crouch)
+{
+    const float d = vec_dist_2d(v.pos, threat);
+    if (d < 1.0f)
+        return false;
+    const float x = (threat.x - v.pos.x) / d, y = (threat.y - v.pos.y) / d;
+    const auto try_step = [&](real_point3d p) {
+        const real_point3d top = { p.x, p.y, v.pos.z + 0.55f };
+        const real_vector3d down = { 0.0f, 0.0f, -1.10f };
+        float t, level;
+        if (!bot_ray_solid(top, down, v.unit, &t, &level) || level < (g_phys.walk_k > 0.3f ? g_phys.walk_k : k_bot_steep))
+            return false;
+        p.z = top.z + down.k * t;
+        if (bot_out_of_bounds(p) || (g_surf.ready && surf_find_support(p, 0.05f, 0.40f, 0.40f) < 0))
+            return false;
+        if (stand_sees(threat, k_stand_eye, p, k_stand_low, v.enemy_unit, v.unit))
+            return false;
+        const bool duck = stand_sees(threat, k_stand_eye, p, k_stand_eye, v.enemy_unit, v.unit);
+        for (int i = 0; i < count; ++i)
+            if (!stand_hidden(v, others[i], p, duck))
+                return false;
+        for (int i = 0; i < g_hazard_count; ++i)
+            if (vec_dist_2d(p, g_hazards[i].pos) < g_hazards[i].radius && fabsf(p.z - g_hazards[i].pos.z) < 1.6f)
+                return false;
+        if (!nav_walk_clear(v.pos, p, v.unit, 0.5f))
+            return false;
+        *out = p;
+        *crouch = duck;
+        return true;
+    };
+    if (s.set && vec_dist_2d(v.pos, s.hide) <= 1.5f && fabsf(s.hide.z - v.pos.z) <= 0.55f && try_step(s.hide))
+        return true;
+    for (int age = 15; age <= 30; age += 15) {
+        real_point3d p;
+        if (!sense_footstep(v.self, v.unit, v.now - age, &p) || fabsf(p.z - v.pos.z) > 0.55f)
+            continue;
+        const float step = vec_dist_2d(v.pos, p);
+        if (step > 0.3f && step <= 1.5f && try_step(p))
+            return true;
+    }
+    static const float steps[] = { 0.9f, -0.9f, 1.45f, -1.45f };
+    for (float step : steps)
+        if (try_step({ v.pos.x - y * step, v.pos.y + x * step, v.pos.z }))
+            return true;
+    return false;
+}
