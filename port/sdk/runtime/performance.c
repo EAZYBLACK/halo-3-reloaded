@@ -226,7 +226,7 @@ void port_perf_present(const port_perf_frame *f)
         if (port_profile_enabled()) {
             clear_probes();
             submitting.count = submitting.retired = submitting.last_retired = submitting.truncated = 0;
-            memset(&recent_profile, 0, sizeof(recent_profile));
+            clear_recent_profile();
         }
         cpu_start = last_end = now;
         last_serial = f->serial;
@@ -396,7 +396,6 @@ PORT_MS_ABI const char *port_perf_export(int save_file)
         return "Performance data is busy. Try again.";
     }
     // Copy just the occupied parts of the ring while the producer is excluded.
-    if (profile) memcpy(profile, &recent_profile, sizeof(*profile));
     memcpy(h, &live, __builtin_offsetof(history, frames));
     const unsigned first = h->count < h->next ? h->next - h->count : 0;
     memcpy(h->frames + first, live.frames + first, (h->next - first) * sizeof(sample));
@@ -404,10 +403,15 @@ PORT_MS_ABI const char *port_perf_export(int save_file)
         const unsigned tail = h->count - h->next;
         memcpy(h->frames + capacity - tail, live.frames + capacity - tail, tail * sizeof(sample));
     }
-    leave();
-    const char *message = "No recent frames. Play for a few seconds and try again.";
     const unsigned long long now = lan_host_microseconds();
     while (h->count && now - recent(h, h->count - 1)->end >= history_us) --h->count;
+    const int complete = !profile || snapshot_recent(profile, h);
+    leave();
+    if (!complete) {
+        free(h);
+        return "Not enough memory for an accurate rolling profile. Try Copy Last 30 Seconds.";
+    }
+    const char *message = "No recent frames. Play for a few seconds and try again.";
     if (h->count) {
         char text[PORT_CLIPBOARD_MAX];
         summary(text, sizeof(text), h);

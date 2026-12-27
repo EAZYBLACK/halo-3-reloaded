@@ -2255,7 +2255,6 @@ static __forceinline void game_tick_destroy_update(simulation_update *update)
 }
 
 #if !defined(_XBOX) || defined(__clang__)
-#include "memory/tls_effect_data.h"
 #include "phys/phys_dynamics.h"
 #include "phys/phys_island.h"
 static void profile_simulation_load(long tick)
@@ -2270,9 +2269,7 @@ static void profile_simulation_load(long tick)
     }
     const auto *objects = tls_object_header_data();
     const auto *actors = tls_actor_data();
-    const auto *particles = *tls_particle_data_address();
-    port_profile_world(tick, objects ? objects->actual_count : -1, actors ? actors->actual_count : -1,
-                       bodies, particles ? particles->actual_count : -1);
+    port_profile_world(tick, objects ? objects->actual_count : -1, actors ? actors->actual_count : -1, bodies);
 }
 #endif
 

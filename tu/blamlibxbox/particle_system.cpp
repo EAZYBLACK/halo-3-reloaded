@@ -1,5 +1,8 @@
 // blamlibxbox/particle_system.obj: from the records 0x142920 0x142f48 0x145528 0x149b38 0x149d40 0x149ed8 0x149ff0 0x14a108 0x14a218 0x14b438 0x152750 0x180980 0x2b3d58 0x2b3df8 0x2b3e18 0x2b3e30 0x2b3f08 0x2b3fc0 0x2b4060 0x2b4148 0x2b41f0 0x2b4290 0x2b63d0 0x300578 0x45f2e0 0x45f4d8 0x45fe40 0x45fec8 0x70a1d0 0x70a1f0 0x70c990 0x70c9c0
 #include "effects/particle_array_globals.h"
+#if !defined(_XBOX) || defined(__clang__)
+#include "main/port_profile.h"
+#endif
 #include "game/player_control_globals.h"
 #include "render/render_objects.h"
 #include "cseries/cseries_types.h"
@@ -228,6 +231,10 @@ static __forceinline bool particle_system_test_long_flag(unsigned long flags, lo
 }
 void c_particle_system::frame_advance_all(float dt)
 {
+#if !defined(_XBOX) || defined(__clang__)
+    // The render thread owns the particle systems, including GPU emitters.
+    int particles = 0;
+#endif
     float render_delta = g_player_render_tuning.delta;
     if (!(render_delta >= 0.001f))
         render_delta = 0.001f;
@@ -255,12 +262,18 @@ void c_particle_system::frame_advance_all(float dt)
             keep = false;
         }
         if (keep) {
+#if !defined(_XBOX) || defined(__clang__)
+            particles += system->m_count;
+#endif
             if ((short)system->m_count > 0 && particle_system_test_long_flag(particle->flags2, 12))
                 c_render_globals::set_depth_fade_active(true);
             if ((short)system->m_count > 0 && particle_system_test_long_flag(particle->flags2, 13))
                 c_render_globals::set_distortion_active(true);
         }
     }
+#if !defined(_XBOX) || defined(__clang__)
+    port_profile_particles(particles);
+#endif
 }
 static __forceinline long particle_system_first_active_user()
 {

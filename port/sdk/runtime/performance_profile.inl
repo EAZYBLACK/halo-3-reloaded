@@ -15,7 +15,7 @@ typedef struct {
 } zone_sum;
 typedef struct {
     int tick, objects, actors, bodies, particles;
-    prof_time observed;
+    prof_time observed, particles_observed;
 } scene_load;
 typedef struct {
     zone_sum zones[pp_count];
@@ -82,6 +82,47 @@ static profile_match_log deep;
 static profile_recent_log recent_profile;
 static profile_hitch submitting;
 
+// A save can cut through any second. Keep only the per-frame work needed
+// to rebuild that boundary, aligned by age with the rolling frame history.
+enum { work_page = 256 };
+static profile_work *rolling_pages[capacity / work_page];
+static unsigned rolling_size, rolling_next, rolling_count;
+
+static profile_work *rolling_work(unsigned index)
+{
+    return &rolling_pages[index / work_page][index % work_page];
+}
+
+static void clear_recent_profile(void)
+{
+    rolling_next = rolling_count = 0;
+    memset(&recent_profile, 0, sizeof(recent_profile));
+}
+
+static void release_rolling_work(void)
+{
+    for (unsigned i = 0; i < rolling_size / work_page; ++i) free(rolling_pages[i]);
+    rolling_next = rolling_count = rolling_size = 0;
+}
+
+static void remember_work(const profile_work *work)
+{
+    if (rolling_count >= live.count) rolling_count = live.count - 1;
+    // Grow at a page boundary without copying seconds of samples on the renderer.
+    if (!(rolling_next % work_page) && rolling_size < capacity && rolling_size - rolling_count < work_page) {
+        profile_work *page = (profile_work *)malloc(work_page * sizeof(*page));
+        if (page) {
+            unsigned at = rolling_next / work_page;
+            for (unsigned i = rolling_size / work_page; i > at; --i) rolling_pages[i] = rolling_pages[i - 1];
+            rolling_pages[at] = page;
+            rolling_size += work_page;
+        } else if (!rolling_size) return;
+    }
+    *rolling_work(rolling_next) = *work;
+    rolling_next = (rolling_next + 1) % rolling_size;
+    if (rolling_count < rolling_size) ++rolling_count;
+}
+
 static void pp_lock_data(unsigned char *lock)
 {
     while (__atomic_test_and_set(lock, __ATOMIC_ACQUIRE)) port_spin_wait_hint();
@@ -121,12 +162,27 @@ PORT_MS_ABI void port_profile_step(port_profile_probe *p, unsigned zone)
     *p = (port_profile_probe){wall, cpu, cycles, tid, zone, epoch};
 }
 
-PORT_MS_ABI void port_profile_world(int tick, int objects, int actors, int bodies, int particles)
+PORT_MS_ABI void port_profile_world(int tick, int objects, int actors, int bodies)
 {
     if (!port_profile_enabled()) return;
     const prof_time now = lan_host_microseconds();
     pp_lock_data(&work_busy);
-    pending_work.scene = (scene_load){tick, objects, actors, bodies, particles, now};
+    scene_load *scene = &pending_work.scene;
+    scene->tick = tick;
+    scene->objects = objects;
+    scene->actors = actors;
+    scene->bodies = bodies;
+    scene->observed = now;
+    pp_unlock_data(&work_busy);
+}
+
+PORT_MS_ABI void port_profile_particles(int count)
+{
+    if (!port_profile_enabled()) return;
+    const prof_time now = lan_host_microseconds();
+    pp_lock_data(&work_busy);
+    pending_work.scene.particles = count;
+    pending_work.scene.particles_observed = now;
     pp_unlock_data(&work_busy);
 }
 
@@ -248,7 +304,8 @@ static void switch_profiler(int on)
     latest.data.end = 0;
     submitting.count = submitting.retired = submitting.last_retired = submitting.truncated = 0;
     pp_unlock_data(&sensor_busy);
-    memset(&recent_profile, 0, sizeof(recent_profile));
+    clear_recent_profile();
+    if (!on) release_rolling_work();
     if (on) {
         __atomic_store_n(&profiling, 1u, __ATOMIC_RELEASE);
         if (!sensor_monitor) sensor_monitor = port_gpu_monitor_create();
@@ -259,7 +316,10 @@ static void switch_profiler(int on)
 
 void port_profile_shutdown(void)
 {
+    while (!enter()) port_spin_wait_hint();
     __atomic_store_n(&profiling, 0u, __ATOMIC_RELEASE);
+    release_rolling_work();
+    leave();
     __atomic_store_n(&sensor_stop, 1u, __ATOMIC_RELEASE);
     wake_sampler();
     if (sensor_worker) port_gpu_thread_join(sensor_worker);
@@ -386,12 +446,14 @@ static void collect_profile(const sample *s, int playing, prof_time match_start,
     memcpy(work.zones, pending_work.zones, sizeof(work.zones));
     work.scene = pending_work.scene;
     if (work.scene.observed > s->end) work.scene.observed = 0;
+    if (!work.scene.particles_observed || work.scene.particles_observed > s->end) work.scene.particles = -1;
     memset(pending_work.zones, 0, sizeof(pending_work.zones));
     pp_unlock_data(&work_busy);
     work.draws = f->draws;
     work.indices = f->indices;
     work.vertices = f->vertices;
     work.pipeline_events = f->pipeline_events;
+    remember_work(&work);
     prof_time second = s->end / 1000000;
     profile_second *recent = &recent_profile.seconds[second % pp_recent];
     if (recent->period.end / 1000000 != second) {
@@ -479,7 +541,7 @@ static int append_profile(char *report, size_t bytes, size_t *length, const prof
     len += (size_t)n_; \
 } while (0)
     PP_WRITE("\nProfiled frames %u, system samples %u, thread capacity exceeded %d\n"
-        "CPU and elapsed times are distinct. Calls are charged when they finish. Nested waits overlap their caller.\n"
+        "CPU and elapsed times are distinct. Calls are charged when they finish. Nested waits and bot decisions overlap their caller.\n"
         "Game audio covers main-loop work. Commands cover renderer work. Windows thread times are coarse. Cycles are optional.\n"
         "Missing CPU reads are counted. A blank is unavailable. Unmeasured work includes other threads and driver work.\n"
         "stage,calls,wall_ms,cpu_ms,cycles,missing_cpu_reads\n", log->frames, log->sensor_samples, log->overflow);
@@ -505,14 +567,14 @@ static int append_profile(char *report, size_t bytes, size_t *length, const prof
     PP_WRITE("\nTimeline in milliseconds. Latest sensor sample per window. -1 means unavailable. System GPU is a device or busiest-engine reading and can differ from the game adapter.\n"
         "Windows CPU MHz is a processor average and CPU limit is an OS frequency cap. Linux uses CPU0 and package throttle counter changes.\n"
         "Thermal state on macOS is 0 nominal through 3 critical. GPU limit is a thermal slowdown or critical alarm where supported.\n"
-        "Scene counts use the last completed simulation snapshot at the slowest frame. Draw requests, elements and pipeline events are window totals.\n"
+        "Scene counts at the slowest frame use the latest simulation tick and render-thread particle system counts. Draw requests, elements and pipeline events are window totals.\n"
         "end_ms,frames,peak_ms,draws,vertices,indices,pipeline_events,tick,objects,actors,active_bodies,particles,sensor_end_ms,sensor_window_ms,game_cpu_pct,system_cpu_pct,system_gpu_pct,cpu_mhz,gpu_mhz,cpu_c,gpu_c,thermal_state,cpu_limit,gpu_limit,hottest_thread,one_core_pct");
     for (unsigned z = 1; z < pp_count; ++z) PP_WRITE(",%s_cpu_ms,%s_wall_ms", zone_name[z], zone_name[z]);
     PP_WRITE("\n");
     for (unsigned i = 0; i < log->count; ++i) {
         const profile_period *p = &log->periods[i];
         scene_load c = p->work.scene;
-        if (!c.observed) c.tick = c.objects = c.actors = c.bodies = c.particles = -1;
+        if (!c.observed) c.tick = c.objects = c.actors = c.bodies = -1;
         PP_WRITE("%.1f,%u,%.3f,%u,%.0f,%.0f,%u,%d,%d,%d,%d,%d,", (p->end - start) / 1000.0, p->frames, p->max_frame / 1000.0,
                  p->work.draws, (double)p->work.vertices, (double)p->work.indices, p->work.pipeline_events,
                  c.tick, c.objects, c.actors, c.bodies, c.particles);
@@ -541,7 +603,7 @@ static int append_profile(char *report, size_t bytes, size_t *length, const prof
         if (c->observed && c->observed <= h->end)
             PP_WRITE("tick %d (%.2f ms old), objects %d, actors %d, active bodies %d, particles %d\n",
                 c->tick, (h->end - c->observed) / 1000.0, c->objects, c->actors, c->bodies, c->particles);
-        else PP_WRITE("scene n/a\n");
+        else PP_WRITE("simulation n/a, particles %d\n", c->particles);
         PP_WRITE("Vertices %.0f, indices %.0f, pipeline events %u\n", (double)h->work.vertices,
                  (double)h->work.indices, h->work.pipeline_events);
         PP_WRITE("stage,wall_us,cpu_us,cycles\n");
@@ -566,6 +628,27 @@ static int append_profile(char *report, size_t bytes, size_t *length, const prof
     }
 #undef PP_WRITE
     *length = len;
+    return 1;
+}
+
+// Called under the same short lock as the frame copy. Later seconds are
+// already complete. Never prorate a spike across the surviving frames.
+static int snapshot_recent(profile_recent_log *out, history *h)
+{
+    memcpy(out, &recent_profile, sizeof(*out));
+    if (!h->count) return 1;
+    const prof_time first = recent(h, h->count - 1)->end / 1000000;
+    profile_period *p = &out->seconds[first % pp_recent].period;
+    if (!p->frames || p->end / 1000000 != first) return 1;
+    unsigned kept = 0;
+    while (kept < h->count && recent(h, h->count - 1 - kept)->end / 1000000 == first) ++kept;
+    if (p->frames <= kept) return 1;
+    if (rolling_count < h->count) return 0;
+    memset(p, 0, sizeof(*p));
+    for (unsigned i = 0; i < kept; ++i) {
+        unsigned age = h->count - 1 - i;
+        add_profile_frame(p, recent(h, age), rolling_work((rolling_next + rolling_size - 1 - age) % rolling_size));
+    }
     return 1;
 }
 

@@ -20,7 +20,8 @@ typedef struct port_profile_probe {
 } port_profile_probe;
 int PERF_CALL port_profile_enabled(void);
 void PERF_CALL port_profile_step(port_profile_probe *probe, unsigned zone);
-void PERF_CALL port_profile_world(int tick, int objects, int actors, int bodies, int particles);
+void PERF_CALL port_profile_world(int tick, int objects, int actors, int bodies);
+void PERF_CALL port_profile_particles(int count);
 #ifdef __cplusplus
 }
 #endif

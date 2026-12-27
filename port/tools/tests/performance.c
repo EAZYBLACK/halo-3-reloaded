@@ -281,13 +281,20 @@ int main(void)
     port_profile_sample();
     for (unsigned i = 2; i <= 1602; ++i) {
         port_profile_probe p = {0};
+        if (i == 403) {
+            // A single bot decision on the oldest retained frame.
+            port_profile_step(&p, pp_bots);
+            thread_us += 100;
+            now += 150;
+        }
         port_profile_step(&p, pp_ai);
         thread_us += 500;
         now += 1000;
         port_profile_step(&p, pp_wait_record);
         if (i == 5) now += 90000;
         port_profile_step(&p, pp_none);
-        port_profile_world((int)i, 140, 9, 28, 236);
+        port_profile_particles(236);
+        port_profile_world((int)i, 140, 9, 28);
         present(i, 24000, i - 2, 16.0f);
         if (i == 7) {
             const port_profile_pass spans[] = {{"depth_test", 1024, 1024, 8, 18, 3500},
@@ -311,6 +318,14 @@ int main(void)
     CHECK(strstr(recorded, ",75,62,3690,1250,-1,59,-1,-1,0,") && strstr(recorded, ",50.00,50,ai "));
     CHECK(!strstr(recorded, "87654321") && !strstr(recorded, "65432187"));
     CHECK(strstr(port_perf_export(1), "Saved") && !strstr(file, "light_test"));
+    CHECK(strstr(file, "1200 frames,") && strstr(file, "Profiled frames 1200,"));
+    CHECK(strstr(file, "ai,1200,1200.000,600.000,") && strstr(file, "command_wait,1200,0.000,"));
+    CHECK(strstr(file, "bots,1,0.150,0.100,"));
+    // Export again without presenting. Part of the oldest second has expired.
+    now += 50000;
+    CHECK(strstr(port_perf_export(1), "Saved") && strstr(file, "1198 frames,"));
+    CHECK(strstr(file, "Profiled frames 1198,") && strstr(file, "ai,1198,1198.000,599.000,"));
+    CHECK(strstr(file, "bots,0,0.000,") && !strstr(file, "bots,150,100,"));
     CHECK(strstr(port_perf_match_export(0), "copied") && strstr(clipboard, "Map ID 320"));
     CHECK(strstr(clipboard, "Largest measured CPU total ai") && strstr(clipboard, "Largest wait total command_wait"));
     // The first submission retires before present, the second after it.
