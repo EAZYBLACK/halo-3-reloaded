@@ -89,6 +89,17 @@ internal static class LeagueStatusTest
             board.Select("", true, 0, false).Count != 1000) throw new Exception("Incorrect leaderboard");
         board.Read(now.AddDays(1));
         if (board.ActiveToday != 0 || board.Ranked != 3) throw new Exception("Bad standings at midnight");
+        string original = "{\"asOf\":1798395374000,\"1\":{\"4\":146,\"5\":32}," +
+            "\"11\":{\"2\":34,\"3\":20,\"4\":12},\"4294901769\":{\"63\":2.79}}";
+        string combined = "{\"1\":{\"4\":147,\"5\":32},\"11\":{\"2\":35,\"3\":21,\"4\":13}," +
+            "\"4294901769\":{\"63\":2.80},\"botLeagueOrigin\":" + original + ",\"botLeagueBank\":[\"" + id + "\"]}";
+        File.WriteAllText(file, "{\"0009B07000008001\":" + combined + ",\"0009B07000008100\"" + row + "}");
+        board.Read(now);
+        var server = board.Select("", false, 0, false, true).Single();
+        if (board.Unavailable || board.ActiveToday != 2 || board.Ranked != 2 || board.Rows[0].Skill != 13 ||
+            board.Rows[0].CareerExp != 115 || board.Rows[0].Games != 35 || board.Rows[0].Wins != 21 ||
+            server.Skill != 12 || server.CareerExp != 114 || server.Games != 34 || server.Wins != 20 || server.Today != 0)
+            throw new Exception("Server and combined standings differ from their respective records");
         DateTime start = now.Date.AddHours(20);
         if (LeagueMonitor.Project(100, 60, start, start) != 325 ||
             LeagueMonitor.Project(1249, 60, start, start) != 1250 ||

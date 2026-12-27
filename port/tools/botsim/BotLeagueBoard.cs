@@ -14,7 +14,7 @@ using System.Windows.Forms;
 internal sealed class BotStanding
 {
     internal string Name, Tag;
-    internal int Rank, Skill, Games, Wins, Today;
+    internal int Rank, Skill, Games, Wins, Today, CareerExp;
     internal double Rating;
     internal double WinRate { get { return Games == 0 ? 0 : (double)Wins / Games; } }
 }
@@ -23,6 +23,8 @@ internal sealed class BotStandings
 {
     internal const int Size = 1000;
     internal List<BotStanding> Rows = new List<BotStanding>();
+    internal List<BotStanding> ServerRows = new List<BotStanding>();
+    internal DateTime SnapshotUtc;
     internal int ActiveToday, Ranked;
     internal bool Unavailable;
     private readonly MatchCollection roster;
@@ -47,6 +49,23 @@ internal sealed class BotStandings
         return "0009B0700000" + suffix.ToString("X4");
     }
 
+    private static void Fill(BotStanding bot, Dictionary<string, object> record)
+    {
+        var playlist = (Dictionary<string, object>)record["11"];
+        var rating = (Dictionary<string, object>)record["4294901769"]; // 0xffff0009
+        bot.Games = Convert.ToInt32(playlist["2"]);
+        bot.Wins = Convert.ToInt32(playlist["3"]);
+        bot.Skill = Convert.ToInt32(playlist["4"]);
+        // The server stores mu in units of the initial standard deviation.
+        bot.Rating = Math.Round(Convert.ToDouble(rating["63"]) * 8.3333, 2, MidpointRounding.AwayFromZero);
+        if (record.ContainsKey("1")) {
+            var global = (Dictionary<string, object>)record["1"];
+            int earned = Convert.ToInt32(global["4"]);
+            int penalty = global.ContainsKey("5") ? Convert.ToInt32(global["5"]) : 0;
+            bot.CareerExp = Math.Max(0, earned - penalty);
+        }
+    }
+
     private void Load(DateTime now)
     {
         DateTime modified = File.GetLastWriteTimeUtc(file);
@@ -60,23 +79,37 @@ internal sealed class BotStandings
         }
         string prefix = (now.Date - new DateTime(1970, 1, 1)).Days.ToString(CultureInfo.InvariantCulture) + "-";
         var rows = new List<BotStanding>(Size);
+        var originals = new List<BotStanding>(150);
+        long asOf = 0;
         for (int n = 1; n <= Size; n++) {
             var profile = roster[n - 1].Groups;
             var bot = new BotStanding { Name = profile[1].Value, Tag = profile[2].Value };
             Dictionary<string, object> record;
             if (stats.TryGetValue(Profile(n), out record)) {
-                var playlist = (Dictionary<string, object>)record["11"];
-                var rating = (Dictionary<string, object>)record["4294901769"]; // 0xffff0009
-                bot.Games = Convert.ToInt32(playlist["2"]);
-                bot.Wins = Convert.ToInt32(playlist["3"]);
-                bot.Skill = Convert.ToInt32(playlist["4"]);
-                // The server stores mu in units of the initial standard deviation.
-                bot.Rating = Math.Round(Convert.ToDouble(rating["63"]) * 8.3333, 2, MidpointRounding.AwayFromZero);
+                Fill(bot, record);
+                if (record.ContainsKey("botLeagueOrigin")) {
+                    var original = (Dictionary<string, object>)record["botLeagueOrigin"];
+                    var server = new BotStanding { Name = bot.Name, Tag = bot.Tag };
+                    Fill(server, original);
+                    originals.Add(server);
+                    asOf = Convert.ToInt64(original["asOf"]);
+                }
                 foreach (string id in (System.Collections.IEnumerable)record["botLeagueBank"])
                     if (id.StartsWith(prefix, StringComparison.Ordinal)) bot.Today++;
             }
             rows.Add(bot);
         }
+        SnapshotUtc = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(asOf);
+        ServerRows = Rank(originals);
+        Rows = Rank(rows);
+        Ranked = Rows.Count(b => b.Games > 0);
+        ActiveToday = Rows.Count(b => b.Today > 0);
+        day = now.Date;
+        stamp = modified;
+    }
+
+    private static List<BotStanding> Rank(List<BotStanding> rows)
+    {
         rows = rows.OrderByDescending(b => b.Skill).ThenByDescending(b => b.Rating)
                    .ThenByDescending(b => b.Wins).ThenBy(b => b.Name, StringComparer.OrdinalIgnoreCase).ToList();
         BotStanding previous = null;
@@ -88,11 +121,7 @@ internal sealed class BotStandings
                      previous.Wins == b.Wins ? previous.Rank : ranked;
             previous = b;
         }
-        Rows = rows;
-        Ranked = ranked;
-        ActiveToday = rows.Count(b => b.Today > 0);
-        day = now.Date;
-        stamp = modified;
+        return rows;
     }
 
     internal void Read(DateTime now)
@@ -106,10 +135,10 @@ internal sealed class BotStandings
         }
     }
 
-    internal List<BotStanding> Select(string query, bool includeUnplayed, int column, bool descending)
+    internal List<BotStanding> Select(string query, bool includeUnplayed, int column, bool descending, bool serverOnly = false)
     {
         string search = query.Trim();
-        var list = Rows.Where(b => (includeUnplayed || b.Games != 0) &&
+        var list = (serverOnly ? ServerRows : Rows).Where(b => (includeUnplayed || b.Games != 0) &&
             (b.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 ||
              b.Tag.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0));
         Func<BotStanding, IComparable> key;
@@ -122,6 +151,7 @@ internal sealed class BotStandings
             case 6: key = b => b.Wins; break;
             case 7: key = b => b.WinRate; break;
             case 8: key = b => b.Today; break;
+            case 9: key = b => b.CareerExp; break;
             default: key = b => b.Rank; break;
         }
         var ordered = list.OrderBy(b => b.Games == 0);
@@ -139,6 +169,8 @@ internal sealed class LeagueBoard : Form
     private readonly StandingsGrid table = new StandingsGrid();
     private readonly TextBox search = new TextBox();
     private readonly CheckBox showAll = new CheckBox();
+    private readonly CheckBox serverOnly = new CheckBox();
+    private readonly Label mode = new Label(), snapshot = new Label();
     private readonly Label count = new Label();
     private readonly BotStandings standings;
     private readonly Color ink = Color.FromArgb(241, 247, 255), muted = Color.FromArgb(166, 187, 208);
@@ -165,14 +197,16 @@ internal sealed class LeagueBoard : Form
         BackColor = Color.FromArgb(15, 28, 43);
         ForeColor = ink;
         Font = new Font("Segoe UI", 10);
-        ClientSize = new Size(Px(830), Px(565));
-        MinimumSize = new Size(Px(620), Px(380));
+        ClientSize = new Size(Px(940), Px(583));
+        MinimumSize = new Size(Px(830), Px(380));
 
-        Controls.Add(new Label { Text = "LONE WOLVES    /    LOCAL RANKS", ForeColor = blue,
-            Font = new Font("Segoe UI", 9, FontStyle.Bold), Bounds = Box(18, 16, 302, 21) });
+        mode.ForeColor = blue;
+        mode.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+        mode.Bounds = Box(18, 16, 430, 21);
+        Controls.Add(mode);
         Controls.Add(new Label { Text = "Leaderboard", Bounds = Box(16, 38, 300, 40),
             Font = new Font("Segoe UI", 21, FontStyle.Bold) });
-        count.Bounds = Box(319, 42, 492, 30);
+        count.Bounds = Box(429, 42, 492, 30);
         count.Anchor = AnchorStyles.Right | AnchorStyles.Top;
         count.TextAlign = ContentAlignment.MiddleRight;
         count.ForeColor = green;
@@ -185,12 +219,26 @@ internal sealed class LeagueBoard : Form
         search.TextChanged += delegate { Reload(true); };
         Controls.Add(search);
         showAll.Text = "Include unplayed bots";
-        showAll.Bounds = Box(624, 89, 185, 26);
+        showAll.Bounds = Box(734, 89, 185, 26);
         showAll.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         showAll.CheckedChanged += delegate { Reload(true); };
         Controls.Add(showAll);
+        serverOnly.Text = "Server only";
+        serverOnly.Bounds = Box(606, 89, 121, 26);
+        serverOnly.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        serverOnly.CheckedChanged += delegate {
+            showAll.Enabled = !serverOnly.Checked;
+            table.Columns[8].Visible = !serverOnly.Checked;
+            if (sortColumn == 8 && serverOnly.Checked) {
+                table.Columns[8].HeaderCell.SortGlyphDirection = SortOrder.None;
+                sortColumn = 0;
+                descending = false;
+            }
+            Reload(true);
+        };
+        Controls.Add(serverOnly);
 
-        table.Bounds = Box(20, 131, 790, 369);
+        table.Bounds = Box(20, 131, 900, 369);
         table.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         table.BorderStyle = BorderStyle.None;
         table.BackgroundColor = BackColor;
@@ -214,8 +262,8 @@ internal sealed class LeagueBoard : Form
         table.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle {
             BackColor = Color.FromArgb(37, 59, 82), ForeColor = muted,
             Font = new Font("Segoe UI", 9, FontStyle.Bold), Alignment = DataGridViewContentAlignment.MiddleCenter };
-        string[] labels = { "#", "Gamertag", "Tag", "Skill", "Rating", "Games", "Wins", "Win %", "Today" };
-        int[] widths = { 57, 173, 64, 71, 88, 80, 75, 85, 80 };
+        string[] labels = { "#", "Gamertag", "Tag", "Skill", "Rating", "Games", "Wins", "Win %", "Today", "Career EXP" };
+        int[] widths = { 57, 173, 64, 71, 88, 80, 75, 85, 80, 110 };
         for (int i = 0; i < labels.Length; i++) {
             var col = new DataGridViewTextBoxColumn { HeaderText = labels[i], Width = Px(widths[i]),
                 SortMode = DataGridViewColumnSortMode.Programmatic };
@@ -230,7 +278,8 @@ internal sealed class LeagueBoard : Form
             table.Columns.Add(col);
         }
         table.Columns[4].ToolTipText = "Estimated TrueSkill mean, on the scale where a new bot starts at 25.";
-        table.Columns[8].ToolTipText = "Matches played today, counted from midnight UTC.";
+        table.Columns[8].ToolTipText = "Bot-only matches played since midnight UTC.";
+        table.Columns[9].ToolTipText = "Career EXP earned across all playlists after quit penalties.";
         table.CellValueNeeded += CellValue;
         table.ColumnHeaderMouseClick += delegate(object sender, DataGridViewCellMouseEventArgs e) {
             if (e.ColumnIndex < 0) return;
@@ -240,8 +289,13 @@ internal sealed class LeagueBoard : Form
             Reload(true);
         };
         Controls.Add(table);
+        snapshot.Bounds = Box(18, 512, 900, 21);
+        snapshot.ForeColor = blue;
+        snapshot.Font = new Font("Segoe UI", 9);
+        snapshot.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+        Controls.Add(snapshot);
         Controls.Add(new Label { Text = "Ranked by skill, then rating and wins. Top-three finishes count as wins, including ties.",
-            ForeColor = muted, Font = new Font("Segoe UI", 9), Bounds = Box(18, 513, 790, 39),
+            ForeColor = muted, Font = new Font("Segoe UI", 9), Bounds = Box(18, 535, 900, 38),
             Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom });
         KeyPreview = true;
         KeyDown += delegate(object sender, KeyEventArgs e) {
@@ -259,8 +313,16 @@ internal sealed class LeagueBoard : Form
         int top = reset ? 0 : Math.Max(0, table.FirstDisplayedScrollingRowIndex);
         string selected = !reset && table.CurrentRow != null && table.CurrentRow.Selected ?
             visible[table.CurrentRow.Index].Name : null;
-        visible = standings.Select(search.Text, showAll.Checked, sortColumn, descending);
+        bool hasServer = standings.ServerRows.Count > 0;
+        serverOnly.Enabled = hasServer;
+        bool online = hasServer && serverOnly.Checked;
+        mode.Text = "LONE WOLVES    /    " + (online ? "SERVER ONLY" : hasServer ? "SERVER + LOCAL" : "LOCAL RANKS");
+        snapshot.Text = hasServer ? "Server snapshot   \u00b7   " + standings.SnapshotUtc.ToString("dd MMM yyyy HH:mm 'UTC'") +
+            (online ? "   \u00b7   Before local matches" : "   \u00b7   Includes provisional bot-only results") :
+            "Local bot-only matches";
+        visible = standings.Select(search.Text, showAll.Checked, sortColumn, descending, online);
         count.Text = stale ? "Waiting for local standings" :
+            online ? string.Format("{0:N0} server profiles   \u00b7   {1:N0} shown", standings.ServerRows.Count, visible.Count) :
             string.Format("{0:N0} ranked   \u00b7   {1:N0} played today   \u00b7   {2:N0} shown",
                           standings.Ranked, standings.ActiveToday, visible.Count);
         table.Columns[sortColumn].HeaderCell.SortGlyphDirection = descending ? SortOrder.Descending : SortOrder.Ascending;
@@ -289,6 +351,7 @@ internal sealed class LeagueBoard : Form
             case 6: e.Value = b.Wins; break;
             case 7: e.Value = played ? b.WinRate.ToString("0.#%") : "\u2014"; break;
             case 8: e.Value = b.Today; break;
+            case 9: e.Value = b.CareerExp; break;
         }
     }
 }

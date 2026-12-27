@@ -218,11 +218,70 @@ function apply(result, now, { stats, matches, rules, rateCounted }, archived = f
     return 'counted';
 }
 
+function archiveFiles(folder) {
+    return fs.readdirSync(folder).filter(n => /^\d{5}-\d{1,4}\.json$/.test(n))
+        .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+}
+
+function archivedGame(folder, name) {
+    const file = path.join(folder, name);
+    if (fs.statSync(file).size > 1024) throw Error('Oversized saved result');
+    const result = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (result.id + '.json' !== name) throw Error('Wrong saved fixture');
+    return result;
+}
+
+// An optional read-only snapshot of the original bots. Only the offline
+// scorer uses this. Keep each bot's server values for comparison in the UI.
+function originalProfiles({ asOf, profiles }, now = Date.now()) {
+    if (!Number.isSafeInteger(asOf) || asOf < 1 || asOf > now + 60000 ||
+        !profiles || Object.keys(profiles).length !== 150)
+        throw Error('Incomplete or invalid server snapshot');
+    const stats = new Map();
+    for (let n = 1; n <= 150; ++n) {
+        const id = botId(n);
+        const row = profiles[id];
+        const global = row?.[1], playlist = row?.[11], rating = row?.[0xffff0009];
+        if (!global || !playlist || !rating || Object.keys(row).length !== 3 ||
+            ![4, 5, 6, 7, 8, 9, 10, 11].every(k => Number.isSafeInteger(global[k])) ||
+            ![1, 2, 3, 4, 5].every(k => Number.isSafeInteger(playlist[k]) && playlist[k] >= 0) ||
+            playlist[3] > playlist[2] || playlist[4] < 1 || playlist[4] > 50 ||
+            !Number.isFinite(rating[63]) || !Number.isFinite(rating[64]) || rating[64] <= 0)
+            throw Error('Invalid bot profile ' + n);
+        stats.set(id, { ...row, botLeagueBank: [], botLeagueOrigin: { asOf, ...row } });
+    }
+    return stats;
+}
+
+// Start again from the server values rather than adding a baseline to
+// already-rated rows. All six ratings depend on everyone else's starting
+// skill, so even the new bots need their results replayed in order.
+function refreshBank(context, root, folder, now) {
+    const file = path.join(root, 'standings', 'online.json');
+    if (!fs.existsSync(file)) return false;
+    const snapshot = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const last = context.stats.get(botId(1))?.botLeagueOrigin?.asOf;
+    if (last && snapshot.asOf <= last) return false;
+    const stats = originalProfiles(snapshot, now);
+    const replay = { ...context, stats, matches: new Map() };
+    for (const name of archiveFiles(folder))
+        apply(archivedGame(folder, name), now, replay, true);
+    for (const [id, row] of context.stats) {
+        const receipts = new Set(stats.get(id)?.botLeagueBank);
+        if ((row.botLeagueBank || []).some(game => !receipts.has(game)))
+            throw Error('A previously scored game is missing from the archive');
+    }
+    context.stats.clear();
+    for (const [id, row] of stats) context.stats.set(id, row);
+    return true;
+}
+
 // The Windows worker keeps each original result. The local standings are
 // provisional. Only game results travel to the service, never local totals.
 function bank(context, root, result, now = Date.now()) {
     const folder = path.join(root, 'results');
     fs.mkdirSync(folder, { recursive: true });
+    const refreshed = refreshBank(context, root, folder, now);
     if (result) {
         if (!Number.isSafeInteger(result.finishedAt) || result.finishedAt > now)
             throw Error('Invalid completion time');
@@ -239,8 +298,8 @@ function bank(context, root, result, now = Date.now()) {
         }
         if (apply(result, now, context, true) === 'busy')
             throw Error('Unexpected active match in local standings');
-        context.flush();
     }
+    if (refreshed || result) context.flush();
     const files = new Set(fs.readdirSync(folder));
     return nextJob(now, id => files.has(id + '.json'));
 }
@@ -248,17 +307,13 @@ function bank(context, root, result, now = Date.now()) {
 // Import a private, closed archive in fixture order before new jobs are
 // served. Work in small batches and leave the original scoreboards intact.
 function archiveReader(folder) {
-    const files = fs.readdirSync(folder).filter(n => /^\d{5}-\d{1,4}\.json$/.test(n))
-        .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    const files = archiveFiles(folder);
     let index = 0;
     return function advance(context, now, queue) {
         const completed = [];
         while (index + completed.length < files.length && completed.length < 32) {
             const name = files[index + completed.length];
-            const file = path.join(folder, name);
-            if (fs.statSync(file).size > 1024) throw Error('Oversized saved result');
-            const result = JSON.parse(fs.readFileSync(file, 'utf8'));
-            if (result.id + '.json' !== name) throw Error('Wrong saved fixture');
+            const result = archivedGame(folder, name);
             if (apply(result, now, context, true) === 'busy') break;
             completed.push(result);
         }
@@ -325,4 +380,4 @@ function start(context) {
     setInterval(tick, 10000).unref();
 }
 
-module.exports = { plan, botId, exchange, apply, poll, start, bank, archiveReader };
+module.exports = { plan, botId, exchange, apply, poll, start, bank, archiveReader, originalProfiles };

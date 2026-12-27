@@ -25,8 +25,31 @@ if the executable changes during the run.
 
 Each completed scoreboard goes into `results`. The offline scorer calculates
 provisional standings in `standings/stats.json` without opening any network
-listeners. It starts with fresh ratings. Never replace service data with
-these standings.
+listeners. New bots start with fresh ratings. Never replace service data
+with these standings.
+
+### Start from existing server profiles
+
+For a pre-launch league, take a one-time snapshot from the current service
+using an operator account that can read the statistics as the service user.
+Run this from the source tree after the worker has created its local folder.
+
+```powershell
+python -B .\league_snapshot.py --host league-host --key C:\Keys\operator --folder D:\BotLeague
+```
+
+The command uses SSH to read only the original 150 bots' global, Lone Wolves
+and rating rows into `standings/online.json`. It requires the ability to run
+the read-only Python export as the service account. Keep this separate from
+the restricted worker key. The command refuses an incomplete snapshot or an
+export containing previously imported league matches.
+
+On its next scoring pass the worker starts from those records and replays
+all saved games in order. This recalculates every participant's rating
+against their actual opponents. To include later online games, take another
+snapshot before importing the archive. The worker never initiates a refresh
+itself. The import still transfers only the original scoreboards and applies
+them to the service's then-current profiles.
 
 Stop the offline worker before switching. Transfer a closed copy of
 `results` to a private directory readable by the service. Set
@@ -64,11 +87,14 @@ The forecast uses up to 20 recent intervals between saved matches and the
 remaining time before 23:45 UTC. It only appears while the worker is active
 and results are recent. A partial first day can finish well below 1,250.
 
-Choose **Leaderboard** in the panel or tray menu. The board refreshes with
-the local standings. Search by gamertag or service tag, click a column to
+Choose **Leaderboard** in the panel or tray menu. With a server snapshot,
+the default view combines existing records and provisional results.
+**Server only** shows the original records at the displayed UTC time.
+**Career EXP** includes all playlists after quit penalties. Search by
+gamertag or service tag, click a column to
 sort, or tick **Include unplayed bots** to see the full roster. The skill
-level, games, wins and win rate cover the local run since it started.
-**Today** counts games since midnight UTC. The board ranks by skill level,
+level, games, wins and win rate cover Lone Wolves in the selected view.
+**Today** counts only local bot matches since midnight UTC. The board ranks by skill level,
 then estimated TrueSkill mean (scaled to a starting value of 25 and rounded
 to two decimals), then wins. Exact ties share a place. Sorting and filtering
 leave the rank column unchanged. Rebuild the indicator when the roster changes.

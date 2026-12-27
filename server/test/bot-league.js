@@ -138,4 +138,47 @@ try {
 } finally {
     fs.rmSync(root, { recursive: true, force: true });
 }
-console.log('bot league passed: 90 schedules, daily accounting, archive replay and restart recovery');
+const seeded = fs.mkdtempSync(path.join(os.tmpdir(), 'h3-profiles-'));
+try {
+    const folder = path.join(seeded, 'standings');
+    fs.mkdirSync(folder);
+    const local = { ...ctx, matches: new Map(), stats: new Map(), flush() {} };
+    const mixed = jobs.find(j => j.players.some(n => n <= 150) && j.players.some(n => n > 150));
+    const veteran = botId(mixed.players.find(n => n <= 150));
+    const newcomer = botId(mixed.players.find(n => n > 150));
+    const before = { 1: { 4: 230, 5: 14, 6: 1600000000, 7: 44, 8: 1670000000, 9: 300, 10: 330, 11: 123 },
+        11: { 1: 89, 2: 97, 3: 63, 4: 40, 5: 63 }, [0xffff0009]: { 63: 4, 64: 0.2 } };
+    const snapshot = { asOf: now - 1, profiles: Object.fromEntries(ids.slice(0, 150).map(id => [id, before])) };
+    const saved = { ...won(mixed), finishedAt: now };
+    bank(local, seeded, saved, now);
+    const write = data => fs.writeFileSync(path.join(folder, 'online.json'), JSON.stringify(data));
+    write(snapshot);
+    bank(local, seeded, null, now);
+    const row = local.stats.get(veteran);
+    assert.equal(row[11][2], 98);
+    assert.equal(row[1][10], 331);
+    assert.equal(row[1][5], 14);
+    assert.ok(row[0xffff0009][63] > 3.9);
+    assert.equal(row.botLeagueOrigin[11][4], 40);
+    assert.equal(row.botLeagueOrigin[11][2], 97);
+    assert.deepEqual(row.botLeagueBank, [saved.id]);
+    assert.equal(local.stats.get(newcomer)[11][2], 1);
+    assert.equal(local.stats.get(newcomer).botLeagueOrigin, undefined);
+    assert.equal([...local.stats.values()].filter(r => r.botLeagueOrigin).length, 150);
+    assert.equal([...local.stats.values()].filter(r => r.botLeagueBank.length).length, 6);
+    bank(local, seeded, saved, now);
+    assert.equal(local.stats.get(veteran)[11][2], 98);
+    snapshot.asOf++;
+    before[11][2] = 101;
+    write(snapshot);
+    bank(local, seeded, null, now);
+    assert.equal(local.stats.get(veteran)[11][2], 102);
+    assert.equal(local.stats.get(newcomer)[11][2], 1);
+    write({ ...snapshot, asOf: now + 1, profiles: { ...snapshot.profiles, human: before } });
+    assert.throws(() => bank(local, seeded, null, now), /snapshot/);
+    assert.equal(local.stats.get(veteran)[11][2], 102);
+    assert.ok(!local.stats.has('human'));
+} finally {
+    fs.rmSync(seeded, { recursive: true, force: true });
+}
+console.log('bot league passed: schedules, accounting, archive replay, server profiles and restart recovery');
