@@ -147,6 +147,10 @@ unsigned long port_config_value(int setting, char *out, unsigned long capacity);
 const char *port_config_default(int setting);
 // A setting that applies at the next launch has been changed from the value this run started with.
 int port_config_restart_pending(int setting);
+// What the renderer the game started with cannot do: the reason, as the setting's row in the menu gives it (0: it can).
+// The renderer says so when it starts. The setting keeps its value, for a launch with one that can.
+void port_config_set_unavailable(int setting, const char *why);
+const char *port_config_unavailable(int setting);
 // Changes the setting (not a locked one): `value` in any form halo3.ini takes ("on", "Fullscreen", " 60 "). Returns 1
 // when it changed, 0 when it already had that value or is locked, -1 for a value it cannot take. A live setting applies
 // at once (port_config_revision changes). halo3.ini is written by port_config_save.

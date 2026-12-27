@@ -1540,6 +1540,7 @@ extern "C" gpu_result vulkan_gpu_backend_create(const s_gpu_backend_create_info 
     caps.sampler_mirror_clamp_to_edge = self->vk->sampler_mirror_clamp_to_edge;
     caps.pipeline_library = device.pipeline_library;
     caps.pipeline_library_fast_link = device.pipeline_library_fast_link;
+    caps.scene_effects = 1;
     caps.dynamic_draw_state = device.dynamic_draw_state;
     caps.max_stage_samplers = limits.maxPerStageDescriptorSamplers < limits.maxDescriptorSetSamplers
                                   ? limits.maxPerStageDescriptorSamplers : limits.maxDescriptorSetSamplers;
@@ -1550,6 +1551,7 @@ extern "C" gpu_result vulkan_gpu_backend_create(const s_gpu_backend_create_info 
     caps.max_dynamic_uniform_buffers = limits.maxDescriptorSetUniformBuffersDynamic;
     caps.max_bind_groups = limits.maxBoundDescriptorSets;
     self->base.ops = &k_ops;
+    self->base.lost_ptr = &self->vk->loss_reported;
     self->base.frame_index_ptr = &self->vk->frame_index;
     self->base.rendering_ptr = &self->vk->rendering;
     self->base.rendering_width_ptr = &self->vk->rendering_width;

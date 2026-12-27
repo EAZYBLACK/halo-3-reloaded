@@ -63,7 +63,7 @@ static const port_setting_descriptor k_graphics_rows[] = {
       { "original", "soft" }, { "Original", "Soft" } },
     { PORT_SETTING_AMBIENT_OCCLUSION, "Ambient Occlusion", "Shades corners and where objects meet the ground.",
       { "off", "medium", "high" }, { "Off (Original)", "Medium", "High" } },
-    { PORT_SETTING_REFLECTIONS, "Reflections", "Sharper reflections in metal and glass. Needs Vulkan. Restart after turning it on.",
+    { PORT_SETTING_REFLECTIONS, "Reflections", "Sharper reflections in metal and glass. Restart after turning it on.",
       { "original", "512", "1024" }, { "Original", "High (512)", "Ultra (1024)" } },
     { PORT_SETTING_SPLITSCREEN_QUALITY, "Split-Screen Quality", "Keeps full single-player graphics detail in split-screen instead of console reductions.",
       { "0", "1" }, { "Original", "Full" } },
@@ -601,6 +601,12 @@ static void setting_item(const port_setting_descriptor *row, port_settings_row *
     append(locked_why, why_capacity, port_config_variable(row->setting));
     append(locked_why, why_capacity, ": a launch option wins over the settings.");
 
+    const char *unavailable = port_config_unavailable(row->setting);
+    if (unavailable) {
+        copy(item->detail, sizeof(item->detail), row->names[0]); // (the game's own look, which is what it draws)
+        item->enabled = 0;
+        copy(locked_why, why_capacity, unavailable);
+    }
     if (row->setting == PORT_SETTING_MAIN_MENU_SCENE && !g_mythic_menu_available) {
         copy(item->detail, sizeof(item->detail), "Classic");
         item->enabled = 0;
