@@ -56,7 +56,7 @@ PORT_MS_ABI int port_settings_kbm_category(void);
 PORT_MS_ABI int port_settings_listed_count(void);
 // The keyboard map's view of the bindings (port/sdk/input/kbm_bindings.h codes): every action's two inputs
 // (`out`: PORT_SETTINGS_ACTIONS x 2), an input's and an action's names, and whether an action is fixed (Pause).
-#define PORT_SETTINGS_ACTIONS 26
+#define PORT_SETTINGS_ACTIONS 28
 PORT_MS_ABI void port_settings_binding_codes(unsigned char *out);
 PORT_MS_ABI const char *port_settings_code_label(int code);
 PORT_MS_ABI const char *port_settings_action_label(int action);

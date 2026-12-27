@@ -928,7 +928,9 @@ void reflection_side(uint32_t index, uint32_t face, const void *key, const s_por
         }
         if (t.buffer != 0) {
             t.depth_format = 0;
-            if (depth != 0 && depth->image != 0 && depth->width == r.size && depth->height == r.size &&
+            // (the other renderers cannot copy depth into memory: the side then has no distances, as past the far plane)
+            if ((g_gpu->caps.kind == k_gpu_backend_vulkan || g_gpu->caps.kind == k_gpu_backend_d3d12) &&
+                depth != 0 && depth->image != 0 && depth->width == r.size && depth->height == r.size &&
                 (depth->scale != 0 ? depth->scale : g_res_scale) == scale &&
                 (depth->host_format == k_gpu_format_d32_sfloat_s8_uint || depth->host_format == k_gpu_format_d24_unorm_s8_uint)) {
                 logical_sync(depth);

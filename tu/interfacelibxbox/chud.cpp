@@ -4577,6 +4577,10 @@ void chud_draw_screen(long user_index)
             if (draw_widgets)
                 chud_navpoint_manager_draw(&c_chud_manager::x_persistent_user_data[user_index].m_navpoint_manager, user_index);
             c_chud_manager::x_persistent_user_data[user_index].m_messaging_manager.draw(user_index);
+#if !defined(_XBOX) || defined(__clang__)
+            if (user_index == 0 && fade > 0.5f) // the keyboard is the first player's; a faded HUD leaves it to the overlay
+                chud_draw_text_chat(user_index);
+#endif
             c_chud_manager::x_persistent_user_data[user_index].m_shared_data.cortana_effect.render_debug(user_index);
         }
     }

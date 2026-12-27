@@ -662,6 +662,11 @@ enum e_shader_pack_rect_stages shader_pack_xenos_rect_stages(s_shader_pack *pack
 #define SHADER_PACK_MODULE_FORMAT_SPIRV 0x56525053u /* "SPRV": SPIR-V modules (versions 2 and 3) */
 #define SHADER_PACK_MODULE_FORMAT_DXBC 0x43425844u  /* "DXBC": shader model 5.0 containers for Direct3D 11 (version 4
                                                        * layout, shaderpack --dxbc; no root signature module) */
+#define SHADER_PACK_MODULE_FORMAT_DXBC4 0x34435844u /* "DXC4": shader model 4.0 containers for Direct3D 10 hardware
+                                                       * (version 4 layout, shaderpack --dx10; no root signature, the
+                                                       * tessellation and memory export modules are vertex shaders) */
+#define SHADER_PACK_MODULE_FORMAT_GLSL 0x4c534c47u  /* "GLSL": GLSL 3.30 text for OpenGL without a #version line, padded
+                                                       * with newlines (version 4 layout, shaderpack --glsl) */
 
 struct s_shader_pack_file_header_v4 {
     struct s_shader_pack_file_header_v3 v3; /* version SHADER_PACK_VERSION_XENOS_DXIL, header_size 116 */

@@ -2,6 +2,7 @@
 // game poll drains window input before reading it. The window lock keeps dispatch, focus resets and sampling ordered
 // when the render thread also pumps events.
 #include "port_input.h"
+#include "text_chat.h"
 #include "../runtime/diagnostics.h"
 #include "../include/port_start_menu_settings.h"
 #include "../runtime/port_config.h"
@@ -1171,6 +1172,24 @@ int port_input_keyboard_state(port_input_gamepad *out)
             down[code] = 0;
             g_masked[code] = held_now(code);
         }
+    }
+    // the text chat's bindings open it as they go down, wherever the game is being played or watched, and in a lobby
+    // where the key is none of the menu's (text_chat.h)
+    static unsigned char chat_down[2];
+    const int chat_play = port_kbm_has_camera(role);
+    const int chat_menu = !chat_play && !port_kbm_guide_context(role) && port_text_chat_in_menus();
+    for (int team = 0; team < 2; team++) {
+        int pressed = 0;
+        for (int slot = 0; slot < PORT_KBM_BINDS; slot++) {
+            const int code = g_bindings.codes[team ? PORT_KBM_CHAT_TEAM : PORT_KBM_CHAT_ALL][slot];
+            if (code == PORT_KBM_WHEEL)
+                pressed |= down[PORT_KBM_WHEEL_UP] | down[PORT_KBM_WHEEL_DOWN];
+            else if (code > PORT_KBM_NONE && code < PORT_KBM_CODE_COUNT && !(chat_menu && g_layout[code].controls))
+                pressed |= down[code];
+        }
+        if (pressed && !chat_down[team] && (chat_play || chat_menu))
+            port_text_chat_open(team);
+        chat_down[team] = pressed != 0;
     }
     // look: the pointer motion since the last poll; raw mouse look leaves it to port_input_mouse_look
     const int raw = port_input_mouse_raw();

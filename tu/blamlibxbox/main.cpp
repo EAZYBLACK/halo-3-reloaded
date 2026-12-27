@@ -462,6 +462,9 @@ extern "C" {
 #include "networking/transport/transport_globals.h"
 
 #include "networking/online/online_guide.h"
+#if !defined(_XBOX) || defined(__clang__)
+#include "networking/text_chat.h"
+#endif
 
 #include "multithreading/thread_system_globals.h"
 
@@ -3011,6 +3014,7 @@ void main_loop_body()
         network_receive();
         network_update();
 #if !defined(_XBOX) || defined(__clang__)
+        text_chat_update();
         port_profile_step(&profile, pp_none);
 #endif
         simulation_update();

@@ -7,6 +7,7 @@
 #include "../runtime/diagnostics.h"
 #include "../runtime/performance.h"
 #include "../online/lan_host.h"
+#include "dxbc_rows.h"
 #include "frame_pacing.h"
 #include "geometry_cache.h"
 #include "renderer_exit.h"
@@ -332,7 +333,8 @@ struct s_shader_entry {
     uint32_t dedup_index;   // 0 unchecked, 1 no literals, otherwise index in g_xe_dedup_literals + 2
     s_shader_pack_xenos xenos_meta;
     s_gpu_pipeline *xenos_compute;
-    uint32_t shell_local_fetches; // unnormalized point fetches of the current framebuffer row
+    uint32_t shell_local_fetches; // point fetches of the current framebuffer row
+    uint32_t shell_sized_fetches; // those of them normalized by c14.y, which must be the frame's height
     uint32_t shell_loop_mask;
     bool shell_coordinates;
     bool shell_uses_origin;
@@ -2884,6 +2886,19 @@ uint32_t edram_fixed16_host_format(bool four_channels)
     return known ? wide : four_channels ? k_gpu_format_r16g16b16a16_sfloat : k_gpu_format_r16g16_sfloat;
 }
 
+// 16-bit normalized, or float16 where that cannot be blended (Direct3D feature level 10_0 leaves it to the device).
+uint32_t gamma_host_format()
+{
+    static int blendable = -1;
+    if (blendable < 0) {
+        blendable = g_gpu->caps.kind != k_gpu_backend_d3d10 ||
+                    gpu_format_blendable_filterable(g_gpu, k_gpu_format_r16g16b16a16_unorm);
+        if (!blendable)
+            log_text("16-bit normalized render targets cannot be blended here: the gamma targets use float16\n");
+    }
+    return blendable ? k_gpu_format_r16g16b16a16_unorm : k_gpu_format_r16g16b16a16_sfloat;
+}
+
 uint32_t target_host_format(uint32_t d3d_format, uint32_t depth)
 {
     if (depth)
@@ -2891,7 +2906,7 @@ uint32_t target_host_format(uint32_t d3d_format, uint32_t depth)
     // a gamma target keeps the linear colors at 16 bits (xenia gamma_render_target_as_unorm16): blending is linear,
     // and the darks keep the precision their gamma codes have (codes 0-63 are 16 linear 8-bit levels)
     if (format_is_gamma(d3d_format))
-        return k_gpu_format_r16g16b16a16_unorm;
+        return gamma_host_format();
     switch (texel_layout(d3d_format)) {
     case k_xenos_format_2_10_10_10:
         return k_gpu_format_a2b10g10r10_unorm; // X in the low bits, as the Xenos lays it out
@@ -6545,6 +6560,8 @@ const char *module_format_name(uint32_t format)
 {
     return format == SHADER_PACK_MODULE_FORMAT_DXIL ? "DXIL"
          : format == SHADER_PACK_MODULE_FORMAT_DXBC ? "DXBC"
+         : format == SHADER_PACK_MODULE_FORMAT_DXBC4 ? "DXBC shader model 4.0"
+         : format == SHADER_PACK_MODULE_FORMAT_GLSL ? "GLSL"
          : format == SHADER_PACK_MODULE_FORMAT_SPIRV ? "SPIR-V" : "unknown";
 }
 
@@ -6669,26 +6686,35 @@ void set_viewport_scissor(const s_port_vk_draw *draw)
 // Track just the vertical component that changes between strip and frame coordinates. Each component is
 // ordinary data, signed PsParamGen Y, abs(Y), c108.y, or their sum. A conditional write can lose a proof.
 // Unknown control flow, addressing or use of an unadjusted Y leaves the ordinary replay in charge.
+// The frame's row is followed into a normalized coordinate too: (row + 0.5) / c14.y, as the materials read the albedo.
 bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &ps,
                              const uint32_t *code, uint32_t dwords, bool host, bool dynamic_loops)
 {
-    enum row { ordinary, signed_y, local_y, origin, frame_y, uncertain };
+    enum row { ordinary, signed_y, local_y, origin, frame_y, uncertain, half, height, rcp_height, centre_y, texel_y };
     row regs[64][4] = {};
     if (ps.param_gen < 64)
         regs[ps.param_gen][1] = signed_y;
-    const auto dependent = [](row r) { return r != ordinary && r != frame_y; };
+    const auto dependent = [](row r) { return r == signed_y || r == local_y || r == origin || r == uncertain; };
     const auto join = [&](row a, row b) {
         return a == b ? a : dependent(a) || dependent(b) ? uncertain : ordinary;
     };
     const auto word = [&](uint32_t i) { return host ? code[i] : __builtin_bswap32(code[i]); };
-    uint32_t sampled = 0, not_local = 0, first_branch = ~0u, loop_mask = 0;
+    uint32_t sampled = 0, not_local = 0, sized = 0, first_branch = ~0u, loop_mask = 0;
     bool check_loops = false;
     // After a branch, only admit instructions that consume invariant values. Forget tracked frame rows
     // there (a preceding write could have been skipped), and never introduce a dependent register.
     // This also proves loop back edges without depending on an execution count.
-    bool literal108 = false;
-    for (uint32_t d = 0; d < ps.def_count; ++d)
+    bool literal108 = false, literal14 = false;
+    for (uint32_t d = 0; d < ps.def_count; ++d) {
         literal108 |= ps.defs[d].reg == 108;
+        literal14 |= ps.defs[d].reg == 14;
+    }
+    const auto constant = [&](uint32_t reg, uint32_t lane) {
+        if (reg == 14 && lane == 1 && !literal14) return height;
+        for (uint32_t d = 0; d < ps.def_count; ++d)
+            if (ps.defs[d].reg == reg) return ps.defs[d].value[lane] == 0x3f000000u ? half : ordinary;
+        return ordinary;
+    };
     uint32_t limit = dwords / 3;
     for (uint32_t pc = 0; pc < limit * 2; ++pc) {
         const uint32_t i = pc / 2 * 3;
@@ -6701,7 +6727,7 @@ bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &p
                 first_branch = pc;
                 for (auto &reg : regs)
                     for (auto &r : reg)
-                        if (r == frame_y) r = ordinary;
+                        if (!dependent(r)) r = ordinary;
             }
             if (op == 7 || op == 8)
                 loop_mask |= 1u << ((cf >> 16) & 31);
@@ -6729,7 +6755,10 @@ bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &p
                     if (dependent(src[(a >> (26 + axis * 2)) & 3]))
                         return false;
                 sampled |= 1u << ((a >> 20) & 31);
-                if (dim != 1 || !(a & (1u << 25)) || src[(a >> 28) & 3] != frame_y || ((c >> 21) & 31))
+                const row v = src[(a >> 28) & 3];
+                if (dim == 1 && !(a & (1u << 25)) && v == texel_y && !((c >> 21) & 31))
+                    sized |= 1u << ((a >> 20) & 31);
+                else if (dim != 1 || !(a & (1u << 25)) || v != frame_y || ((c >> 21) & 31))
                     not_local |= 1u << ((a >> 20) & 31);
                 row *dst = regs[(a >> 12) & 63];
                 for (uint32_t j = 0; j < 4; ++j)
@@ -6749,6 +6778,10 @@ bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &p
                 // aL starts at zero. For these lighting loops, check every possible value at the draw.
                 return (b & (1u << 29)) || !dynamic_loops || (reg <= 108 && 108 - reg <= 63);
             };
+            const auto relative = [&](uint32_t s) {
+                const bool first = s == 0 || (s == 1 ? c >> 31 : (c >> 30) == 3);
+                return (b & (1u << (first ? 31 : 30))) != 0;
+            };
             const auto operand = [&](uint32_t s, uint32_t lane) {
                 const uint32_t shift = 16 - s * 8, reg = (c >> shift) & 255;
                 lane = (lane + (b >> (shift + lane * 2))) & 3;
@@ -6763,6 +6796,8 @@ bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &p
                     if (indirect_origin(s, reg)) return uncertain;
                     if (!literal108 && reg == 108) r = origin;
                 }
+                if (!(c & (1u << (31 - s))) && r == ordinary && !relative(s))
+                    r = constant(reg, lane);
                 if ((b & (1u << (26 - s))) && r != ordinary)
                     return dependent(r) ? uncertain : ordinary;
                 return r;
@@ -6777,6 +6812,10 @@ bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &p
                     if (first_branch != ~0u) return false;
                     result[j] = frame_y;
                     entry.shell_uses_origin = true;
+                } else if (vec == 0 && ((x == frame_y && y == half) || (x == half && y == frame_y))) {
+                    result[j] = centre_y;
+                } else if (vec == 1 && ((x == centre_y && y == rcp_height) || (x == rcp_height && y == centre_y))) {
+                    result[j] = texel_y;
                 } else if ((vec == 2 || vec == 3) && x == y) { // mov = max(src,src)
                     result[j] = x;
                 } else {
@@ -6805,12 +6844,15 @@ bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &p
                     return false;
             }
             if (!output && first_branch == ~0u) {
+                // rcp, unless clamped to 0..1
+                const row reciprocal = scalar >= 17 && scalar <= 19 && !(a & (1u << 25)) && operand(2, 3) == height
+                                           ? rcp_height : ordinary;
                 for (uint32_t j = 0; j < 4; ++j) {
                     row &v = regs[a & 63][j], &s = regs[(a >> 8) & 63][j];
                     if (vm & (1u << j))
                         v = predicated ? join(v, result[j]) : result[j];
                     if (sm & (1u << j))
-                        s = predicated ? join(s, ordinary) : ordinary;
+                        s = predicated ? join(s, reciprocal) : reciprocal;
                 }
             }
         }
@@ -6821,6 +6863,7 @@ bool shell_pixel_coordinates(s_shader_entry &entry, const s_shader_pack_xenos &p
     }
     entry.shell_loop_mask = check_loops ? loop_mask : 0;
     entry.shell_local_fetches = sampled & ~not_local;
+    entry.shell_sized_fetches = sized;
     return true;
 }
 #endif
@@ -7127,7 +7170,7 @@ int PORT_MS_ABI port_vulkan_device_startup(unsigned int back_buffer_width, unsig
                 port_write_error(module_format_name(shader_pack_module_format(g_pack)));
                 port_write_error(" modules, this renderer takes ");
                 port_write_error(module_format_name(g_gpu->caps.shader_module_format));
-                port_write_error(" (HALO3_SHADER_PACK, HALO3_SHADER_PACK_DXIL or HALO3_SHADER_PACK_DXBC)\n");
+                port_write_error(" (HALO3_SHADER_PACK, HALO3_SHADER_PACK_DXIL, HALO3_SHADER_PACK_DXBC, HALO3_SHADER_PACK_DX10 or HALO3_SHADER_PACK_GLSL)\n");
                 why = "the shader pack is for another renderer";
             } else if (const char *rect_error = xe_rectangle_pack_error(g_pack, g_gpu->caps, rect_tess)) {
                 why = rect_error;
@@ -7136,6 +7179,11 @@ int PORT_MS_ABI port_vulkan_device_startup(unsigned int back_buffer_width, unsig
                     log_text(rect_error);
                     port_write_error("\n");
                 }
+            } else if (kind == k_gpu_backend_gl && g_window && i + 1u < kind_count &&
+                       gpu_surface_create(g_gpu, (uint32_t)port_window_system(), port_window_native_display(),
+                                          (uintptr_t)port_window_native_window()) != k_gpu_ok) {
+                // (a window takes one pixel format for good, which may not be the contexts'; the surface is made again below)
+                why = "the window cannot be drawn to";
             } else if (abi6 && !gpu_fp_supports_xenos_abi6(vk)) {
                 why = "the device lacks ABI 6 buffer address or descriptor indexing support";
             } else {
@@ -7640,6 +7688,11 @@ void PORT_MS_ABI port_vk_record_release(void)
 {
     if (record_remote() && record_owner())
         __atomic_store_n(&g_record.owner, 0u, __ATOMIC_RELEASE);
+#if defined(_WIN32) || defined(__linux__) // (the systems with an OpenGL backend)
+    // OpenGL's context belongs to one thread: the next owner waits for it otherwise
+    if (g_gpu != 0 && g_gpu->caps.kind == k_gpu_backend_gl)
+        gl_gpu_release_thread(g_gpu);
+#endif
 }
 
 // A CPU writer can reuse a movie plane or a dynamic buffer after its D3D
@@ -7772,6 +7825,7 @@ void PORT_MS_ABI port_vk_shader_register(const void *object, uint32_t stage, con
         entry->shell_coordinates = false;
         entry->shell_loop_mask = 0;
         entry->shell_local_fetches = 0;
+        entry->shell_sized_fetches = 0;
 #endif
         // its pipeline library compiled now, on a worker, rather than when a draw first needs it
         if (entry->xenos != SHADER_PACK_NOT_FOUND)
@@ -8134,6 +8188,13 @@ void PORT_MS_ABI port_vk_release_texture(const void *key)
 }
 
 #ifdef HALO3_64BIT
+// The renderers the shell's scene is drawn once on: those that gather a multisampled depth view in one pass (the
+// enlarged surfaces need it every frame; as rectangle copies it costs more than the strips).
+static bool shell_renderer()
+{
+    return g_gpu && (g_vk || g_gpu->caps.kind == k_gpu_backend_d3d11);
+}
+
 void PORT_MS_ABI port_vk_shell_analyze_shader(const void *object, const uint32_t *code, uint32_t words, int host, int dynamic_loops)
 {
     if (record_remote()) {
@@ -8143,7 +8204,7 @@ void PORT_MS_ABI port_vk_shell_analyze_shader(const void *object, const uint32_t
     }
     s_shader_entry *entry = shader_entry(object);
     s_shader_pack_xenos ps;
-    if (g_vk && entry && shader_pack_get_xenos(g_pack, entry->xenos, &ps))
+    if (shell_renderer() && entry && shader_pack_get_xenos(g_pack, entry->xenos, &ps))
         entry->shell_coordinates = shell_pixel_coordinates(*entry, ps, code, words, host != 0, dynamic_loops != 0);
 }
 
@@ -8169,18 +8230,18 @@ int PORT_MS_ABI port_vk_shell_available()
     if (record_remote()) {
         return record_read([&] { return port_vk_shell_available(); });
     }
-    return g_vk && g_xenos && !g_active_query && !g_export.base && g_present_resolve < 0;
+    return shell_renderer() && g_xenos && !g_active_query && !g_export.base && g_present_resolve < 0;
 }
 
 // A shadow projection uses normalized point samples at (abs(VPOS) + c108 + 0.5) / frame size
 // for depth and normals. Its filtered shadow-map samples have independent caster coordinates.
 int PORT_MS_ABI port_vk_shell_draw(const void *vertex, const void *pixel, uint32_t scene_samples,
                                    uint32_t forbidden_samples, uint32_t point_samples, int origin,
-                                   int local_view, const float *screen_texel, uint32_t width, uint32_t height,
-                                   const uint32_t *loops, int first_band)
+                                   int local_view, const float *screen_texel, const float *frame_size, uint32_t width,
+                                   uint32_t height, const uint32_t *loops, int first_band)
 {
     if (record_remote()) {
-        return record_read([&] { return port_vk_shell_draw(vertex, pixel, scene_samples, forbidden_samples, point_samples, origin, local_view, screen_texel, width, height, loops, first_band); });
+        return record_read([&] { return port_vk_shell_draw(vertex, pixel, scene_samples, forbidden_samples, point_samples, origin, local_view, screen_texel, frame_size, width, height, loops, first_band); });
     }
     s_shader_entry *v = shader_entry(vertex), *p = shader_entry(pixel);
     s_shader_pack_xenos vs, ps;
@@ -8200,6 +8261,8 @@ int PORT_MS_ABI port_vk_shell_draw(const void *vertex, const void *pixel, uint32
                            hash == 0x976088e5dff7478dull || hash == 0xa44ffcf65780e30bull ||
                            hash == 0xacd294913419838cull;
     uint32_t local_fetches = p->shell_local_fetches;
+    if (frame_size[0] != (float)width || frame_size[1] != (float)height)
+        local_fetches &= ~p->shell_sized_fetches;
     if (first_band) {
         const uint64_t vertex_hash = ((uint64_t)v->hash_hi << 32) | v->hash_lo;
         if (g_res_scale != 1 || vertex_hash != 0x2167141e54bf4353ull || hash != 0x56518515a8d18d79ull)
@@ -8260,8 +8323,10 @@ int PORT_MS_ABI port_vk_shell_begin(const s_port_vk_surface *surfaces, uint32_t 
                 uint32_t bw, bh, bytes, alias_bytes;
                 gpu_format_block_info(target_host_format(surface.d3d_format, 0), &bw, &bh, &bytes);
                 gpu_format_block_info(target_host_format(alias.d3d_format, 0), &bw, &bh, &alias_bytes);
-                // These views must be able to carry every band's contents in either direction.
-                if (!bytes || bytes != alias_bytes || alias.width != surface.width) return 0;
+                // These views must be able to carry every band's contents in either direction, unless the bracket
+                // clears them before it reads them (reserved).
+                if (!bytes || !alias_bytes || alias.width != surface.width ||
+                    (bytes != alias_bytes && !(surface.reserved && alias.reserved))) return 0;
             }
         }
         uint32_t index;
@@ -10554,11 +10619,20 @@ static bool apple_sync_active()
 #endif
 }
 
+// Whether the backend's GPU frame time is the GPU's work alone, as the pacer's delay needs. Direct3D 11 / 10 and OpenGL
+// send a frame's commands while the CPU still records it: their timestamps span the recording too, and a delay sized by
+// them grows the next measurement, up to the pacer's 50 ms a frame.
+static bool jit_gpu_time_known()
+{
+    const uint32_t kind = g_gpu->caps.kind;
+    return kind != k_gpu_backend_d3d11 && kind != k_gpu_backend_d3d10 && kind != k_gpu_backend_gl;
+}
+
 static gpu_result submit_present_frame(bool readback)
 {
     const uint32_t fps = port_vk_frame_rate();
     if (g_perf_active) g_perf_frame.cap = fps;
-    const bool active = !readback && !g_swapchain_fifo &&
+    const bool active = !readback && !g_swapchain_fifo && jit_gpu_time_known() &&
                         __atomic_load_n(&g_record.jit_active, __ATOMIC_ACQUIRE) != 0;
     const bool single_submit = g_record.jit_last_frame_serial != 0 &&
                                g_frame_serial == g_record.jit_last_frame_serial + 1u;
@@ -12892,11 +12966,33 @@ void xe_scan_module_rows(const uint32_t *code, size_t words, s_xe_rows rows[k_xe
     free(ids);
 }
 
-// The rows a pack module reads (walked on its first use). SPIR-V only: a DXIL module (version 4) is not walked, so its
-// draws upload every row of the blocks (NULL, as for a module that cannot be walked).
+// xe_scan_module_rows for a DXBC module.
+void xe_scan_dxbc_rows(const void *code, size_t size, s_xe_rows rows[k_xe_block_count])
+{
+    static_assert(k_xe_block_count == s_dxbc_rows::k_slots, "blocks b0-b5");
+    memset(rows, 0, sizeof(s_xe_rows) * k_xe_block_count);
+    s_dxbc_rows scan;
+    uint32_t needed[s_dxbc_rows::k_slots][8];
+    const bool ok = scan.scan(code, size);
+    if (ok)
+        scan.needed(needed);
+    for (uint32_t b = 0; b < k_xe_block_count; b++) {
+        if (!ok) {
+            xe_rows_add(&rows[b], b, 0, ~0u);
+            continue;
+        }
+        for (uint32_t r = 0; r < k_xe_block_size[b] / 16u; r++)
+            rows[b].bits[r / 32u] |= needed[b][r / 32u] & (1u << (r % 32u));
+    }
+}
+
+// The rows a pack module reads (walked on its first use). SPIR-V and DXBC: a DXIL module (version 4) or GLSL is not walked,
+// so its draws upload every row of the blocks (NULL, as for a module that cannot be walked).
 const s_xe_rows *xe_module_rows(uint32_t module)
 {
-    if (module == SHADER_PACK_NOT_FOUND || shader_pack_module_format(g_pack) != SHADER_PACK_MODULE_FORMAT_SPIRV)
+    const uint32_t format = shader_pack_module_format(g_pack);
+    const bool dxbc = format == SHADER_PACK_MODULE_FORMAT_DXBC || format == SHADER_PACK_MODULE_FORMAT_DXBC4;
+    if (module == SHADER_PACK_NOT_FOUND || (format != SHADER_PACK_MODULE_FORMAT_SPIRV && !dxbc))
         return 0;
     uint32_t index;
     if (map_find(&g_xe_module_rows_index, module + 1u, &index))
@@ -12909,7 +13005,10 @@ const s_xe_rows *xe_module_rows(uint32_t module)
     prewarm_lock(); // the prewarm workers load modules too (gpu_pack_xenos_module)
     const uint32_t *code = shader_pack_module_code(g_pack, module, &size);
     prewarm_unlock();
-    xe_scan_module_rows(code, code != 0 ? size / 4u : 0u, entry->rows);
+    if (dxbc)
+        xe_scan_dxbc_rows(code, code != 0 ? size : 0u, entry->rows);
+    else
+        xe_scan_module_rows(code, code != 0 ? size / 4u : 0u, entry->rows);
     map_set(&g_xe_module_rows_index, module + 1u, g_xe_module_rows.count - 1u);
     return entry->rows;
 }
@@ -14085,7 +14184,7 @@ bool xe_exported_texture_view(const s_port_vk_texture *texture, uint32_t image_d
     return true;
 }
 
-// A lock consumes the bytes immediately. Vulkan can put all of its copies after the exporting draws on the same
+// A lock consumes the bytes immediately. All of its copies can go after the exporting draws on the same
 // queue, then make the bytes visible to the CPU with one frame fence. The staging allocation is reused across locks.
 struct s_xe_readback_range {
     s_xe_export *exported;
@@ -14132,7 +14231,7 @@ void xe_readback_track(const s_xe_export &e)
 
 void xe_readback_prefetch()
 {
-    if (g_gpu->caps.kind != k_gpu_backend_vulkan || gpu_occlusion_active(g_gpu))
+    if (gpu_occlusion_active(g_gpu))
         return;
     for (s_xe_readback_snapshot &snapshot : g_xe_snapshots) {
         if (snapshot.base == 0 || g_frame_serial - snapshot.locked_frame > 120u)
@@ -14332,13 +14431,11 @@ struct s_xe_readbacks {
     {
         const s_xe_readback_range range = { &e, from, to, endian, take_ownership };
 #ifdef HALO3_64BIT
-        if (g_gpu->caps.kind == k_gpu_backend_vulkan) {
-            if (s_xe_readback_range *slot = ranges.push()) {
-                *slot = range;
-                return;
-            }
-            flush();
+        if (s_xe_readback_range *slot = ranges.push()) {
+            *slot = range;
+            return;
         }
+        flush();
 #endif
         download(range);
     }
@@ -14677,6 +14774,8 @@ bool xe_stream(const s_port_vk_stream &stream, unsigned slot, s_vertex_range *ra
         g_converted_bytes[stream.key == 0 ? k_converted_user_pointer : k_converted_dynamic] += copy;
     }
     xe_location(g_xe_ring_address[gpu_frame_index(g_gpu)], offset - lead, &out->address_lo, &out->address_hi);
+    if (g_gpu->caps.kind == k_gpu_backend_d3d11 || g_gpu->caps.kind == k_gpu_backend_d3d10)
+        out->address_hi = lead; // (its shaders do not read it: the bytes the backend need not send, bind_streams)
     *out_buffer = ring_buffer();
     out->size_bytes = lead + copy;
     return true;
@@ -16417,7 +16516,8 @@ void prewarm_start()
     // Saved pipeline keys (observed, replayed per map by the workers): Vulkan, and Direct3D 12, whose pipeline state
     // objects are whole compiles a first draw would otherwise wait for (pso_get may run on any thread).
     if (g_gpu->caps.kind == k_gpu_backend_vulkan || g_gpu->caps.kind == k_gpu_backend_d3d12 ||
-        g_gpu->caps.kind == k_gpu_backend_d3d11) {
+        g_gpu->caps.kind == k_gpu_backend_d3d11 || g_gpu->caps.kind == k_gpu_backend_d3d10 ||
+        g_gpu->caps.kind == k_gpu_backend_gl) {
         g_xe_link_layout_monitor = port_gpu_monitor_create();
         if (g_xe_link_layout_monitor != 0)
             xe_key_cache_load();
@@ -16887,10 +16987,15 @@ bool xe_key_resolve_formats(s_gpu_graphics_state &state)
     return true;
 }
 
+// OpenGL's programs do not hold the draw state (op_graphics_state_static_key keeps the topology alone), so a key that
+// was observed with pipeline libraries, whose cull / depth / stencil state is missing, is as good as a whole one.
+bool xe_keys_without_state() { return g_gpu->caps.kind == k_gpu_backend_gl; }
+
 // Both exact-pack files and the portable seed go through the same device, state
 // and shader checks. Only a successful lookup of the entire key can serve a draw.
 void xe_queue_replay(s_xe_pipeline_key key, bool monolithic)
 {
+    monolithic |= xe_keys_without_state();
     if ((!g_xe_libraries_on && !monolithic) || !xe_key_resolve_formats(key.state))
         return;
     if (g_xe_dynamic_state && monolithic)
@@ -16974,7 +17079,7 @@ void xe_queue_portable_seed()
         s_entry e;
         memcpy(&e, entries + i * sizeof(e), sizeof(e));
         const bool monolithic = (e.kind & k_xe_key_monolithic) != 0;
-        if ((!g_xe_libraries_on && !monolithic) || e.state >= counts[1])
+        if ((!g_xe_libraries_on && !monolithic && !xe_keys_without_state()) || e.state >= counts[1])
             continue;
         s_xe_pipeline_key key = {};
         key.kind = e.kind & ~k_xe_key_monolithic;
@@ -17068,7 +17173,9 @@ void xe_key_cache_load()
 {
     g_xe_key_pack = xe_key_pack_signature();
     const char *api = g_gpu->caps.kind == k_gpu_backend_d3d12 ? ".d3d12" :
-                      g_gpu->caps.kind == k_gpu_backend_d3d11 ? ".d3d11" : "";
+                      g_gpu->caps.kind == k_gpu_backend_d3d11 ? ".d3d11" :
+                      g_gpu->caps.kind == k_gpu_backend_d3d10 ? ".d3d10" :
+                      g_gpu->caps.kind == k_gpu_backend_gl ? ".gl" : "";
     const bool legacy_keys = !*api && shader_pack_xenos_abi_version(g_pack) == XE_ABI_VERSION;
     snprintf(g_xe_key_file, sizeof(g_xe_key_file), "pipeline_keys%s.abi%u.%08x.bin", api,
              shader_pack_xenos_abi_version(g_pack), shader_pack_table_crc(g_pack));
@@ -17142,6 +17249,10 @@ void xe_key_cache_load()
     }
     free(file);
     xe_replay_index_shaders();
+    // OpenGL: only the keys of shaders the game registers (the loading map's). A program is compiled from text and its
+    // binary kept: all of them would take minutes and hundreds of megabytes.
+    if (xe_keys_without_state() && g_xe_shader_registered != 0)
+        g_prewarm.replay_head = g_xe_replay.count;
     // Keep Vulkan's background seed walk. Registered map shaders take priority.
     // Direct3D builds only promoted or requested keys when the index is available.
     if (g_gpu->caps.kind != k_gpu_backend_vulkan && g_xe_shader_registered)
@@ -17621,7 +17732,8 @@ void xe_memory_trim()
             }
         }
     } else if (!g_xe_libraries_on &&
-               (g_gpu->caps.kind == k_gpu_backend_d3d12 || g_gpu->caps.kind == k_gpu_backend_d3d11)) {
+               (g_gpu->caps.kind == k_gpu_backend_d3d12 || g_gpu->caps.kind == k_gpu_backend_d3d11 ||
+                g_gpu->caps.kind == k_gpu_backend_d3d10)) {
         // whole pipeline state objects (Direct3D 12): one no draw used for that long goes (once the frames that may
         // use it are done); a draw that needs it again makes it anew, as a failed one (xe_pipeline_found)
         for (uint32_t i = 0; i < g_xe_pipelines.count; i++) {
@@ -17890,7 +18002,32 @@ void xe_memexport_views_ranges(const s_shader_pack_xenos &cs, const s_shader_ent
     sync.count = 0;
     xe_memexport_sync_ranges(cs, (uint64_t)cs_entry->hash_hi << 32 | cs_entry->hash_lo, tagged_sys, tagged_fetch,
                              read_slots, sync);
-    vulkan_gpu_memexport_ranges(g_gpu, sync.ranges, sync.count);
+    if (g_gpu->caps.kind == k_gpu_backend_vulkan) {
+        vulkan_gpu_memexport_ranges(g_gpu, sync.ranges, sync.count);
+        return;
+    }
+    // Direct3D 10: the bytes written, and those read in the buffers the table has
+    uint32_t ranges[64][4], count = 0;
+    for (uint32_t i = 0; i < sync.count; i++) {
+        const auto &range = sync.ranges[i];
+        uint32_t entry = 0;
+        for (; entry < XE_D3D12_MEMEXPORT_BUFFERS; entry++) {
+            const auto &m = tagged_sys.memexport[entry];
+            const uint64_t base = (uint64_t)m[3] << 32 | m[2];
+            if (m[1] != 0 && (range.write ? range.base >= base && range.end <= base + (uint64_t)m[1] * 4u
+                                          : range.base >> 32 == m[3]))
+                break;
+        }
+        if (entry == XE_D3D12_MEMEXPORT_BUFFERS && !range.write)
+            continue; // of a buffer it does not export to
+        if (entry == XE_D3D12_MEMEXPORT_BUFFERS || count == 64u)
+            return; // not one entry's: all of the ranges
+        ranges[count][0] = entry;
+        ranges[count][1] = (uint32_t)range.base;
+        ranges[count][2] = (uint32_t)range.end;
+        ranges[count++][3] = range.write;
+    }
+    gpu_memexport_ranges(g_gpu, ranges, count);
 }
 
 // A memexport vertex shader's compute pipeline (one per module: the same module makes the same pipeline). With the
@@ -17996,7 +18133,7 @@ void xenos_memexport_draw(s_draw_geometry draw, uint64_t dirty_mask, const s_sha
         xe_memexport_sync_ranges(cs, (uint64_t)cs_entry->hash_hi << 32 | cs_entry->hash_lo, sys, *vf_ptr, read_slots, sync);
         gpu_fp_dispatch_memexport(g_vk, (count + 63u) / 64u, sync.ranges, sync.count);
     } else {
-        if (g_gpu->caps.kind == k_gpu_backend_vulkan)
+        if (g_gpu->caps.kind == k_gpu_backend_vulkan || g_gpu->caps.kind == k_gpu_backend_d3d10)
             xe_memexport_views_ranges(cs, cs_entry, sys, *vf_ptr, export_slots & live->rows[k_xe_block_vertex_fetch].bits[0],
                                       stream_views);
         gpu_cmd_dispatch(g_gpu, (count + 63u) / 64u, 1, 1);

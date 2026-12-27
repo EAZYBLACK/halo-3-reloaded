@@ -155,7 +155,7 @@ static void lobby_fit_row(c_gui_widget *widget, float authored_delta, float disp
 }
 
 static void append_menu_row(c_gui_list_widget *list, c_gui_list_item_widget **items,
-    float top, float screen_top, float pitch, float screen_pitch, bool apart);
+    float top, float screen_top, float pitch, float screen_pitch, bool apart, bool below);
 
 // With the last row set apart from the others: the pitch of the n rows above it from top, one more than there were
 // (upper and lower are the two retail rows just above it). They reach as far down as the retail rows could at their
@@ -169,7 +169,7 @@ static float menu_row_pitch_above(long n, float top, const real_rectangle2d &upp
     return pitch < spacing ? pitch : spacing;
 }
 
-void fit_extra_menu_option(c_gui_list_widget *list)
+void fit_extra_menu_option(c_gui_list_widget *list, bool below)
 {
     // Only expand a full, single-column retail list. Other layouts retain
     // their existing slots and the list widget's built-in scrolling.
@@ -211,17 +211,23 @@ void fit_extra_menu_option(c_gui_list_widget *list)
     const s_runtime_core_widget_definition *upper = n > 2 ? items[n - 3]->get_core_definition() : nullptr;
     const s_runtime_core_widget_definition *lower = n > 2 ? items[n - 2]->get_core_definition() : nullptr;
     const float gap = lower ? last->authored_bounds.y0 - lower->authored_bounds.y1 : 0;
-    const bool apart = lower && gap > 0 && gap > lower->authored_bounds.y0 - upper->authored_bounds.y1 + 0.5f;
+    const bool apart = !below && lower && gap > 0 && gap > lower->authored_bounds.y0 - upper->authored_bounds.y1 + 0.5f;
     float pitch = apart ? menu_row_pitch_above(n, top, upper->authored_bounds, lower->authored_bounds,
         last->authored_bounds) : (last->authored_bounds.y1 - top) / (n + 1);
     float screen_pitch = apart ? menu_row_pitch_above(n, screen_top, upper->runtime_bounds, lower->runtime_bounds,
         last->runtime_bounds) : (last->runtime_bounds.y1 - screen_top) / (n + 1);
+    if (below)
+    {
+        const s_runtime_core_widget_definition *before = items[n - 2]->get_core_definition();
+        pitch = last->authored_bounds.y0 - before->authored_bounds.y0;
+        screen_pitch = last->runtime_bounds.y0 - before->runtime_bounds.y0;
+    }
     if (pitch <= 0 || screen_pitch <= 0) return;
-    append_menu_row(list, rows, top, screen_top, pitch, screen_pitch, apart);
+    append_menu_row(list, rows, top, screen_top, pitch, screen_pitch, apart, below);
 }
 
 static void append_menu_row(c_gui_list_widget *list, c_gui_list_item_widget **items,
-    float top, float screen_top, float pitch, float screen_pitch, bool apart)
+    float top, float screen_top, float pitch, float screen_pitch, bool apart, bool below)
 {
     const s_tag_block &slots = list->m_definition.list_items;
     const long n = slots.count;
@@ -236,6 +242,12 @@ static void append_menu_row(c_gui_list_widget *list, c_gui_list_item_widget **it
     items[n]->create_and_add_children_from_skin_definition(skin, items[n]->m_definition.animation_collection_reference_index,
         (short)items[n]->get_core_definition()->render_depth_bias);
     if (list->m_definition.rows == n) ++list->m_definition.rows;
+    if (below)
+    {
+        // It starts at the last row's position: one row down, the others stay.
+        lobby_fit_row(items[n], pitch, screen_pitch, pitch, screen_pitch);
+        return;
+    }
     // The extra row starts at the old last row's position, which is where it stays when that row was set apart.
     // Otherwise move it first, while that bar still has its original bounds.
     for (long i = apart ? n - 1 : n; i >= 0; --i)

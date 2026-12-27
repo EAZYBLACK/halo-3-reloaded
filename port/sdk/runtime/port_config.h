@@ -56,6 +56,7 @@ enum port_setting {
     PORT_SETTING_REFLECTIONS, // [display] reflections HALO3_REFLECTIONS original | 512 | 1024 (live)
     PORT_SETTING_SPLITSCREEN_QUALITY, // [display] splitscreen_quality HALO3_SPLITSCREEN_QUALITY 0 | 1            (live)
     PORT_SETTING_SPLITSCREEN_SYMMETRIC_HUD, // [display] splitscreen_symmetric_hud HALO3_SPLITSCREEN_SYMMETRIC_HUD (live)
+    PORT_SETTING_SCOREBOARD_HOST, // [display] scoreboard_host HALO3_SCOREBOARD_HOST 0 | 1                       (live)
     PORT_SETTING_EXTENDED_COLORS, // [display] extended_colors HALO3_EXTENDED_COLORS (live)
     PORT_SETTING_FIELD_OF_VIEW, // [display] field_of_view  HALO3_FOV            70 (Halo 3's own) .. 90 degrees  (live)
     PORT_SETTING_CROSSHAIR_POSITION, // [display] crosshair_position HALO3_CROSSHAIR_POSITION lowered | centered  (live)
@@ -92,6 +93,8 @@ enum port_setting {
     PORT_SETTING_CAMPAIGN_LEADER, // [network] campaign_prefer_leader HALO3_CAMPAIGN_PREFER_LEADER 0 | 1      (live)
     PORT_SETTING_CAMPAIGN_PREDICTED, // [network] campaign_predicted HALO3_CAMPAIGN_PREDICTED 0 | 1               (live)
     PORT_SETTING_SERVICE_RECORD, // [network] service_record HALO3_SERVICE_RECORD 0 | 1 (Local Match History)      (live)
+    PORT_SETTING_TEXT_CHAT,     // [network] text_chat      HALO3_TEXT_CHAT      0 | 1                            (live)
+    PORT_SETTING_TEXT_CHAT_SIZE, // [network] text_chat_size HALO3_TEXT_CHAT_SIZE small | normal | large | extra_large (live)
     PORT_SETTING_MODDED_MAPS,   // [network] modded_maps    HALO3_MODDED_MAPS   0 | 1 (offline, restart)
 #if defined(_WIN32)
     PORT_SETTING_HTTPS_PROVIDER, // [network] https_provider HALO3_HTTPS_PROVIDER schannel | openssl (restart)
@@ -193,6 +196,7 @@ PORT_MS_ABI unsigned int port_config_ambient_occlusion(void); // 0 off (original
 PORT_MS_ABI unsigned int port_config_reflections(void); // texels a side: 0 original, 512, 1024 (live)
 PORT_MS_ABI int port_config_splitscreen_full_quality(void); // 0 original console reductions, 1 full quality
 PORT_MS_ABI int port_config_splitscreen_symmetric_hud(void); // 0 retail TV overscan, 1 symmetric per viewport
+PORT_MS_ABI int port_config_scoreboard_host(void); // 1: the scoreboard names the host
 PORT_MS_ABI int port_config_extended_colors(void);
 // 1: a Custom Games lobby you host has a Playlist row, for the playlists in playlists.ini (port/sdk/online/playlists.h)
 PORT_MS_ABI int port_config_lobby_playlists(void);
@@ -243,6 +247,8 @@ PORT_MS_ABI int port_config_bot_voice(void);
 PORT_MS_ABI int port_config_bot_voice_feedback(void);
 PORT_MS_ABI int port_config_upnp(void);        // 1: forward the Live UDP port on the router (UPnP / NAT-PMP), 0 off
 PORT_MS_ABI int port_config_campaign_leader(void); // 1: a campaign host handoff picks the party leader among equally good hosts
+PORT_MS_ABI int port_config_text_chat(void); // 1: the text chat (port/sdk/input/text_chat.h)
+PORT_MS_ABI float port_config_text_chat_size(void); // the scale of its text, 1: normal
 PORT_MS_ABI int port_config_campaign_predicted(void); // 1: campaign co-op games this machine hosts use the predicted netcode
 PORT_MS_ABI int port_config_lobby_friends(void); // 1: the lobbies show the friends online under the roster, 0 off
 // 1: each multiplayer game a signed-in player finishes is added to <data>/service-record (port/sdk/online/service_record.h)

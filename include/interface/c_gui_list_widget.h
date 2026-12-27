@@ -137,7 +137,8 @@ public:
 typedef char gui_list_widget_size[(sizeof(void *) != 4 || ((sizeof(c_gui_list_widget) == 0x140) )) ? 1 : -1];
 
 #if !defined(_XBOX) || defined(__clang__)
-void fit_extra_menu_option(c_gui_list_widget *list);
+// Shows one entry more than the list has rows: all in the old height, or `below` the others, which stay in place.
+void fit_extra_menu_option(c_gui_list_widget *list, bool below = false);
 #endif
 
 // Functions defined in tu/interfacelibxbox/c_gui_list_widget.cpp.

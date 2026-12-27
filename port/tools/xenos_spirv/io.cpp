@@ -872,11 +872,23 @@ static u32 fetch_gamma(T *t, u32 fc, u32 r) {
     Builder *b = &t->b;
     u32 uv4 = b->t_uvec[4];
     u32 m = ubo_dword(t, t->u_fetch, 1, fc * 4 + 0);
+    // most textures have no gamma: a branch the whole draw takes one side of
+    u32 res = local_var(b, t->t_v4);
+    store(b, res, r);
+    u32 any = op1(b, OpINotEqual, t->t_b, {m, const_u32(b, 0)});
+    u32 then_l = id(b);
+    u32 merge = id(b);
+    op0(b, OpSelectionMerge, {merge, 0});
+    branch_cond(b, any, then_l, merge);
+    label(b, then_l);
     u32 bits = op1(b, OpBitwiseAnd, uv4,
                    {op1(b, OpCompositeConstruct, uv4, {m, m, m, m}),
                     const_composite(b, uv4, {const_u32(b, 1), const_u32(b, 2), const_u32(b, 4), const_u32(b, 8)})});
     u32 mask = op1(b, OpINotEqual, b->t_bvec[4], {bits, const_usplat(b, 4, 0)});
-    return select(b, t->t_v4, mask, pwl_gamma_to_linear(t, r), r);
+    store(b, res, select(b, t->t_v4, mask, pwl_gamma_to_linear(t, r), r));
+    branch(b, merge);
+    label(b, merge);
+    return load(b, t->t_v4, res);
 }
 
 // getWeights: bilinear lerp factors fract(coord * size + offset - 0.5) (Xenia: the 0.5 is folded into the offsets)

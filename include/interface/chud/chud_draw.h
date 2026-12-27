@@ -51,5 +51,8 @@ void chud_apply_widget_animation_definition(float time, s_chud_animation_definit
 
 extern "C" bool chud_generate_damage_flash_texture(long user_index);
 extern "C" void chud_draw_screen_saved_film(int user_index);
+#if !defined(_XBOX) || defined(__clang__)
+void chud_draw_text_chat(long user_index); // networking/text_chat.h
+#endif
 
 #endif // INTERFACE_CHUD_CHUD_DRAW_H
