@@ -4,6 +4,7 @@
 #include "../include/port_context_settings.h"
 #include "../input/port_input.h"
 #include "../xhv/xhv_voice.h"
+#include "../online/playlists.h"
 #include "port_config.h"
 #include "../kernel/storage.h"
 #include "config_host.h"
@@ -83,6 +84,9 @@ static const port_setting_descriptor k_gameplay_rows[] = {
     { PORT_SETTING_NATIVE_STREAMING, "Native Streaming",
       "Use native map and sound reads. Turn off to use the compatibility reader.",
       { "0", "1" }, { "Off", "On" } },
+    { PORT_SETTING_LOBBY_PLAYLISTS, "Lobby Playlists",
+      "Adds a Playlist row to the Custom Games lobby you host. A playlist picks the game type and map, and the next after each game; left stick click or F2 picks another. See playlists.ini.",
+      { "0", "1" }, { "Off", "On" } },
     { PORT_SETTING_CROSSHAIR_POSITION, "Crosshair Position",
       "Lowered: Halo 3's own reticle below center. Centered: moves the first-person reticle and aim to the middle of the screen.",
       { "lowered", "centered" }, { "Lowered (Original)", "Centered" } },
@@ -117,6 +121,7 @@ static const port_setting_descriptor k_context_rows[PORT_CONTEXT_COUNT] = {
     [PORT_CONTEXT_BACKFILL] = { PORT_SETTING_BOT_BACKFILL, "Bot Backfill",
       "Fill empty slots after a short search, wait 45 seconds for people first, or play with humans only.",
       { "normal", "delay", "off" }, { "Normal", "Delay 45s", "Humans Only" } },
+    // [PORT_CONTEXT_PLAYLIST]: no setting. Its values are playlists.ini's playlists (port_context_read).
 };
 
 // The volumes have no list: they step ten percent at a time (volume_step).
@@ -663,17 +668,51 @@ PORT_MS_ABI int port_context_read(int option, port_settings_row *row)
     if ((unsigned)option >= PORT_CONTEXT_COUNT || !row)
         return 0;
     __builtin_memset(row, 0, sizeof(*row));
+    if (option == PORT_CONTEXT_PLAYLIST) {
+        // The playlist the Custom Games lobby plays, for this run only: Off, or one of playlists.ini's.
+        row->id = PORT_ROW_SETTING;
+        row->enabled = 1;
+        copy(row->text, sizeof(row->text), "Playlist");
+        row->arg = port_playlists_choice(row->detail, sizeof(row->detail));
+        if (!row->detail[0])
+            copy(row->detail, sizeof(row->detail), "Off");
+        return 1;
+    }
     setting_item(&k_context_rows[option], row, 1);
     return 1;
+}
+
+PORT_MS_ABI int port_context_offered(int option)
+{
+    if ((unsigned)option >= PORT_CONTEXT_COUNT)
+        return 0;
+    return option != PORT_CONTEXT_PLAYLIST || port_config_lobby_playlists();
 }
 
 PORT_MS_ABI int port_context_change(int option, int step)
 {
     if ((unsigned)option >= PORT_CONTEXT_COUNT || (step != 1 && step != -1))
         return 0;
+    if (option == PORT_CONTEXT_PLAYLIST) // (nothing to save; with Lobby Playlists turned off, nothing to choose)
+        return port_context_offered(option) && port_playlists_choose(step);
     if (!setting_step(&k_context_rows[option], step))
         return 0;
     port_config_save();
+    return 1;
+}
+
+PORT_MS_ABI int port_context_playlist_next(void)
+{
+    return port_context_offered(PORT_CONTEXT_PLAYLIST) && port_playlists_next();
+}
+
+PORT_MS_ABI int port_context_playlist_hint(char *text, unsigned int size)
+{
+    char name[PORT_PLAYLIST_NAME];
+    if (!text || !size || !port_context_offered(PORT_CONTEXT_PLAYLIST) || !port_playlists_choice(name, sizeof(name)))
+        return 0;
+    // As the game's own prompts do, for the input used last.
+    copy(text, size, port_input_last_source_is_kbm() ? "F2: Next Game" : "Left Stick Click: Next Game");
     return 1;
 }
 
@@ -786,6 +825,8 @@ PORT_MS_ABI void port_settings_reset_defaults(void)
     int changed = 0;
     // Moving these options out of the PC pages doesn't change reset coverage.
     for (int i = 0; i < PORT_CONTEXT_COUNT; ++i) {
+        if (!k_context_rows[i].label)
+            continue; // the Playlist row: no setting
         const int setting = k_context_rows[i].setting;
         if (!port_config_locked(setting))
             changed |= port_config_set(setting, port_config_default(setting)) > 0;

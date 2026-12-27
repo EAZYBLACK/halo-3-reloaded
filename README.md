@@ -184,6 +184,12 @@ Start the game and sign in to import Forge maps, game variants and screenshots. 
 
 Put an original Xbox 360 Halo 3 `usermap…` save or a plain Forge `.blf` in **`forge/` inside your Halo 3 data folder**, then restart and choose the variant in Forge or Custom Games. The game extracts a `.blf` beside the original save automatically. Install its base map first. **Save As** creates a single big-endian `.blf` you can share. See [Forge map locations and formats](MODDING.md#xbox-360-forge-maps).
 
+### Lobby playlists
+
+Open **Start Menu > Settings > Gameplay / HUD > Lobby Playlists** and turn it on to play matchmaking-style playlists in a Custom Games lobby you host, offline and against the lobby's bots. The lobby then has a **Playlist** row above **Start Game**. Press **A** on it to step through **Off** and each playlist. The playlist it shows picks the game type and map, as Halo 3's matchmaking playlists did. Click the **left stick** (or press **F2**) for another game from it straight away, as the line under the lobby's privacy status says. After each game, the next one is picked when you return to the lobby. Choose **Off** to stop. Your bots and every other lobby setting stay as you set them. Games played from a playlist are Custom Games like any other.
+
+The playlists are in **`playlists.ini` in your Halo 3 data folder**. It is created the first time you use the row, with Halo 3's **Social** playlists and **MLG**: Social Slayer, Rumble Pit, Social Skirmish, MLG, Social (a mix of the three Social playlists) and MLG FFA. They use only the game's own game types, the Custom Games presets and the installed maps, so they work straight away. The maps of the ODST Disc 2 are passed over when it is not installed. The row lists the playlists in the file's order, the file is read again each time the row changes, and its comments describe the format. A playlist can also name your own game types and map variants, such as the MLG v8 ones once they have been imported (see [Xbox 360 saves](#xbox-360-saves)), or point to a playlist folder of the Halo 3 matchmaking archives (`Gametypes/<name>/` and `Maps/<name>/`, each holding an Xbox 360 package). It can also mix several playlists. If a game cannot be loaded, the reason is written to `halo3.log`.
+
 ### Offline map mods
 
 Open **Start Menu → Settings → Network → Modded Maps**, turn it on, then restart the game. You can also set `HALO3_MODDED_MAPS=1` for a single launch. Halo 3 Online and System Link stay disabled for that session.

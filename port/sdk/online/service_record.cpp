@@ -150,9 +150,9 @@ void record(const c_game_results *results)
     game->time = (unsigned long long)_time64(0);
     // The results name the map variant ("MLG Guardian 8"); the map's own name ("Guardian") comes from its level.
     copy_utf8(game->map_variant, sizeof(game->map_variant), (const wchar_t *)results->map_name, 32);
-    s_datum level;
-    if (levels_try_and_get_datum(g_level_globals.multiplayer_levels, (int)results->map_id, &level))
-        copy_utf8(game->map, sizeof(game->map), level.display_name, 32);
+    s_level_datum level;
+    if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, (int)results->map_id, &level))
+        copy_utf8(game->map, sizeof(game->map), level.name, 32);
     if (!game->map[0])
         memcpy(game->map, game->map_variant, sizeof(game->map));
     // The map as it comes has no variant name of its own: one named for its map alone, or with a number ("Rat's Nest

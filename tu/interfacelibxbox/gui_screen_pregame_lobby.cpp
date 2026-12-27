@@ -122,7 +122,13 @@ enum e_session_game_start_error;
 
 bool c_gui_screen_pregame_lobby::get_string_by_string_id(long id, c_static_wchar_string<1024> *text)
 {
-    return pc_context_settings::resolve(id, text) || c_gui_screen_widget::get_string_by_string_id(id, text);
+    if (pc_context_settings::resolve(id, text))
+        return true;
+    if (!c_gui_screen_widget::get_string_by_string_id(id, text))
+        return false;
+    if (get_gui_game_mode() == _gui_game_setup_mode_multiplayer)
+        pc_context_settings::playlist_hint(id, text);
+    return true;
 }
 
 // Keep the menu header, status line and button prompts in place. The items
@@ -149,7 +155,19 @@ static void lobby_fit_row(c_gui_widget *widget, float authored_delta, float disp
 }
 
 static void append_menu_row(c_gui_list_widget *list, c_gui_list_item_widget **items,
-    float top, float screen_top, float pitch, float screen_pitch);
+    float top, float screen_top, float pitch, float screen_pitch, bool apart);
+
+// With the last row set apart from the others: the pitch of the n rows above it from top, one more than there were
+// (upper and lower are the two retail rows just above it). They reach as far down as the retail rows could at their
+// spacing, which leaves the gap above the last row (and the divider in it) clear, and are no further apart than those.
+static float menu_row_pitch_above(long n, float top, const real_rectangle2d &upper, const real_rectangle2d &lower,
+    const real_rectangle2d &last)
+{
+    const float spacing = lower.y0 - upper.y0, gap = last.y0 - lower.y1; // (both > 0)
+    const float bottom = last.y0 - (gap - spacing * (long)(gap / spacing));
+    const float pitch = (bottom - top) / n;
+    return pitch < spacing ? pitch : spacing;
+}
 
 void fit_extra_menu_option(c_gui_list_widget *list)
 {
@@ -188,14 +206,22 @@ void fit_extra_menu_option(c_gui_list_widget *list)
     const s_runtime_core_widget_definition *first = items[0]->get_core_definition();
     const s_runtime_core_widget_definition *last = items[n - 1]->get_core_definition();
     float top = first->authored_bounds.y0, screen_top = first->runtime_bounds.y0;
-    float pitch = (last->authored_bounds.y1 - top) / (n + 1);
-    float screen_pitch = (last->runtime_bounds.y1 - screen_top) / (n + 1);
+    // The rows share the space down to the last row's bottom. A last row set apart from the others (a lobby's Start
+    // Game, under a divider) keeps its place instead, and the others share the space above it.
+    const s_runtime_core_widget_definition *upper = n > 2 ? items[n - 3]->get_core_definition() : nullptr;
+    const s_runtime_core_widget_definition *lower = n > 2 ? items[n - 2]->get_core_definition() : nullptr;
+    const float gap = lower ? last->authored_bounds.y0 - lower->authored_bounds.y1 : 0;
+    const bool apart = lower && gap > 0 && gap > lower->authored_bounds.y0 - upper->authored_bounds.y1 + 0.5f;
+    float pitch = apart ? menu_row_pitch_above(n, top, upper->authored_bounds, lower->authored_bounds,
+        last->authored_bounds) : (last->authored_bounds.y1 - top) / (n + 1);
+    float screen_pitch = apart ? menu_row_pitch_above(n, screen_top, upper->runtime_bounds, lower->runtime_bounds,
+        last->runtime_bounds) : (last->runtime_bounds.y1 - screen_top) / (n + 1);
     if (pitch <= 0 || screen_pitch <= 0) return;
-    append_menu_row(list, rows, top, screen_top, pitch, screen_pitch);
+    append_menu_row(list, rows, top, screen_top, pitch, screen_pitch, apart);
 }
 
 static void append_menu_row(c_gui_list_widget *list, c_gui_list_item_widget **items,
-    float top, float screen_top, float pitch, float screen_pitch)
+    float top, float screen_top, float pitch, float screen_pitch, bool apart)
 {
     const s_tag_block &slots = list->m_definition.list_items;
     const long n = slots.count;
@@ -210,9 +236,9 @@ static void append_menu_row(c_gui_list_widget *list, c_gui_list_item_widget **it
     items[n]->create_and_add_children_from_skin_definition(skin, items[n]->m_definition.animation_collection_reference_index,
         (short)items[n]->get_core_definition()->render_depth_bias);
     if (list->m_definition.rows == n) ++list->m_definition.rows;
-    // The extra row starts at the old last row's position. Move it first,
-    // while that bar still has its original bounds.
-    for (long i = n; i >= 0; --i)
+    // The extra row starts at the old last row's position, which is where it stays when that row was set apart.
+    // Otherwise move it first, while that bar still has its original bounds.
+    for (long i = apart ? n - 1 : n; i >= 0; --i)
     {
         const auto *core = items[i == n ? n - 1 : i]->get_child_bitmap_widget(0)->get_core_definition();
         float y = (core->authored_bounds.y0 + core->authored_bounds.y1) * 0.5f;
@@ -1148,6 +1174,10 @@ c_gui_bitmap_widget *c_gui_screen_pregame_lobby::create_bitmap_widget(const s_ru
 // @address 0x4f4778 ?initialize_datasource@c_gui_screen_pregame_lobby@@UAAXXZ
 // PC build only: on Xbox the image holds one body for this name, c_gui_screen_matchmaking_searching::initialize_datasource.
 #if !defined(_XBOX) || defined(__clang__)
+// Whether the Custom Games lobby was last built with the Playlist row's setting on (update builds it again when the
+// setting changes).
+static bool g_lobby_playlist_offered;
+
 void c_gui_screen_pregame_lobby::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
@@ -1162,11 +1192,15 @@ void c_gui_screen_pregame_lobby::initialize_datasource()
         }
     }
     const long mode = get_gui_game_mode();
-    if (mode == _gui_game_setup_mode_campaign || mode == _gui_game_setup_mode_matchmaking)
+    if (mode == _gui_game_setup_mode_multiplayer)
+        g_lobby_playlist_offered = port_context_offered(PORT_CONTEXT_PLAYLIST) != 0;
+    if (mode == _gui_game_setup_mode_campaign || mode == _gui_game_setup_mode_matchmaking || mode == _gui_game_setup_mode_multiplayer)
     {
         c_gui_list_widget *list = get_child_list_widget(_string_id_gui__lobby_list);
         pc_context_settings::install(this, list,
-            mode == _gui_game_setup_mode_campaign ? PORT_CONTEXT_COOP : PORT_CONTEXT_BACKFILL, _string_id_gui__start_game);
+            mode == _gui_game_setup_mode_campaign ? PORT_CONTEXT_COOP :
+            mode == _gui_game_setup_mode_matchmaking ? PORT_CONTEXT_BACKFILL : PORT_CONTEXT_PLAYLIST,
+            _string_id_gui__start_game);
         if (list && list->get_datasource_name() == pc_context_settings::data_id)
             fit_extra_menu_option(list);
     }
@@ -1208,6 +1242,16 @@ extern "C" e_map_id gui_pregame_lobby_get_current_map_id()
 // @address 0x50ae20 ?update@c_gui_screen_pregame_lobby@@UAAXK@Z
 void c_gui_screen_pregame_lobby::update(unsigned long current_milliseconds)
 {
+#if !defined(_XBOX) || defined(__clang__)
+    // Lobby playlists: turning the setting on or off (in Settings, over the lobby) adds or takes away the Playlist
+    // row. Once the lobby is on top again, outside a countdown, it is built again as the game reloads a screen, with
+    // its rows spaced to suit.
+    if (get_gui_game_mode() == _gui_game_setup_mode_multiplayer &&
+        (port_context_offered(PORT_CONTEXT_PLAYLIST) != 0) != g_lobby_playlist_offered &&
+        g_window_manager.get_topmost_screen(_console_window) == this && !transitioning_in() && !transitioning_out() &&
+        !::user_interface_squad_in_or_after_countdown())
+        reload_next_frame();
+#endif
     if (user_interface_squad_exists() && user_interface_get_session_game_mode() == _session_game_mode_pregame) {
         bool is_leader = ::network_life_cycle_squad_local_peer_is_leader();
         bool in_countdown = ::user_interface_squad_in_or_after_countdown();
@@ -1448,6 +1492,15 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
     bool bypass_base = false;
     bool handled = false;
     bool in_countdown = ::user_interface_squad_in_or_after_countdown();
+#if !defined(_XBOX) || defined(__clang__)
+    // Lobby playlists: in the Custom Games lobby, clicking the left stick (which the lobby has no other use for) picks
+    // another game of the playlist being played.
+    if (message->m_event_type == _event_type_button_press &&
+        message->m_component == _controller_component_button_left_thumb && !in_countdown &&
+        get_gui_game_mode() == _gui_game_setup_mode_multiplayer && ::network_life_cycle_squad_local_peer_is_leader() &&
+        port_context_playlist_next())
+        return true;
+#endif
     if (message->m_event_type == _event_type_tab_left || message->m_event_type == _event_type_tab_right) {
         if (!in_countdown) {
             c_gui_widget *player_list = this->get_child_widget(_gui_list, _string_id_gui__lobby_list);
