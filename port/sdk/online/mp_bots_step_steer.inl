@@ -165,7 +165,8 @@ void s_bot_now::steer()
         }
     } else if (running_to_cover) {
         // Run for cover (the aim stays on the enemy if one is in view, so the bot shoots back as it goes).
-        float hdist = walk_toward(nav_target, active_phys_cross ? 0.08f : 0.45f);
+        const bool local = brain.cover_node < 0 && vec_dist_sq(nav_target, brain.cover_pos) < 0.01f;
+        float hdist = walk_toward(nav_target, active_phys_cross ? 0.08f : local ? k_local_cover_stop : 0.45f);
         trying_to_travel = (hdist > 0.8f);
         // Leaving a fight under fire: one jump on the way out makes the last shots harder to land.
         if (now_tick - brain.retreat_started_tick < 20 && now_tick - brain.last_damage_tick <= 10 &&

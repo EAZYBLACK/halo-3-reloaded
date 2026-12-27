@@ -1456,6 +1456,7 @@ struct s_bot_brain {
     int cover_node;
     bool has_cover;
     bool cover_crouch;                // low-wall/crate cover that requires crouching to break LOS
+    long cover_arrival_tick;          // first arrival at the current local spot, or -1
     long cover_check_tick;
     // Holding a position
     bool hold_on_arrival;             // the roaming destination is a spot to hold once reached

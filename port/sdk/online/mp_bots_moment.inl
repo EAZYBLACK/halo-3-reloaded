@@ -184,6 +184,19 @@ static void sense_own(int abs, float *shield, float *body)
     *body = m.players[abs & 15].body;
 }
 
+// Its own footsteps, to get back round the corner it just came out of.
+static bool sense_footstep(int self, long unit, long tick, real_point3d *pos)
+{
+    if (tick < 0)
+        return false;
+    const s_bot_moment &m = g_moments[tick & (k_moments - 1)];
+    const s_obj_player &p = m.players[self & 15];
+    if (m.tick != tick || !p.alive || p.unit != unit)
+        return false;
+    *pos = p.pos;
+    return true;
+}
+
 // Simulation log: how long ago this player's shield really got this low (it may be up again since).
 static long sense_age(int player, float shield, long now)
 {

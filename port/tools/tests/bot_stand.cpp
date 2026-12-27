@@ -60,6 +60,19 @@ static bool inside(const real_point3d &p)
     return false;
 }
 static int surf_find_support(const real_point3d &p, float, float, float) { return inside(p) ? -1 : 0; }
+static int surf_find(const real_point3d &p, int, float) { return inside(p) ? -1 : 0; }
+static bool path_blocked;
+static bool nav_walk_clear(const real_point3d &a, const real_point3d &b, long, float)
+{
+    return !path_blocked && !cast({a.x,a.y,a.z+0.48f}, {b.x-a.x,b.y-a.y,b.z-a.z}, nullptr);
+}
+static real_point3d previous;
+static bool sense_footstep(int, long unit, long tick, real_point3d *pos)
+{
+    if (unit != 1 || tick != 85) return false;
+    *pos = previous;
+    return true;
+}
 static int bot_surface_place(const real_point3d &) { return -1; }
 static struct { bool ready; } g_surf = { true };
 static struct { bool ready; int count; } g_places;
@@ -73,6 +86,7 @@ static unsigned bot_rand() { return 7; }
 static char last_event[16];
 static void tele_event(long, long, const char *what, long, long) { snprintf(last_event, sizeof(last_event), "%s", what); }
 #include "../../sdk/online/mp_bots_hurt.inl"
+#include "../../sdk/online/mp_bots_cover.inl"
 #include "../../sdk/online/mp_bots_stand.inl"
 
 static s_stand_view look(real_point3d me, real_point3d him, float ideal = 7)
@@ -138,6 +152,66 @@ static void rooms(float angle)
     v.others = &flank;
     assert(!stand_find(v, &s, &score));
 }
+static void short_breaks(float angle)
+{
+    turn = angle;
+    const s_stand_view v = look(world(0, 0), world(8, 0));
+    s_bot_stand s = {};
+    real_point3d out;
+    bool duck = false;
+    auto step = [&](const real_point3d *other = nullptr) {
+        return stand_short_exit(s, v, v.enemy, other, other ? 1 : 0, &out, &duck);
+    };
+    previous = v.pos;
+    box_count = 0;
+    assert(!step());
+    assert(!bot_find_local_cover(v.pos, v.enemy, v.unit, nullptr, &out));
+    box_count = 1;
+    boxes[0] = { 1.0f, 0.45f, 2.4f, 1.7f, 3.0f };
+    assert(step() && !duck && vec_dist_2d(out, world(0, .9f)) < .01f);
+    assert(!bot_cover_arrived(-1, vec_dist_2d(out, v.pos)));
+    assert(bot_cover_arrived(-1, .15f) && bot_cover_arrived(7, .9f));
+    long arrival = -1;
+    assert(!bot_cover_wait_for_view(7, .1f, 110, 101, arrival) && arrival == -1);
+    assert(!bot_cover_wait_for_view(-1, .4f, 111, 102, arrival) && arrival == -1);
+    assert(bot_cover_wait_for_view(-1, .1f, 112, 103, arrival) && arrival == 112);
+    assert(bot_cover_wait_for_view(-1, .1f, 120, 111, arrival));
+    assert(!bot_cover_wait_for_view(-1, .1f, 121, 112, arrival));
+    assert(!bot_cover_wait_for_view(-1, .3f, 122, 113, arrival));
+    assert(!bot_cover_wait_for_view(-1, .1f, 123, 114, arrival) && arrival == 112);
+    arrival = -1;
+    assert(!bot_cover_wait_for_view(-1, .1f, 124, 124, arrival));
+    assert(stand_hidden(v, v.enemy, out, duck));
+    // An exposed step, a blocked walk or a live grenade must rule out the exit.
+    const real_point3d other = world(0, 4);
+    assert(!step(&other));
+    path_blocked = true;
+    assert(!step());
+    path_blocked = false;
+    g_hazards[0] = {world(0, 1), 1.0f};
+    g_hazard_count = 1;
+    assert(!step());
+    g_hazard_count = 0;
+    previous = world(-.4f, 1.1f);
+    assert(step() && vec_dist_2d(out, previous) < .01f);
+    s.set = true;
+    s.hide = world(0, 1.2f);
+    assert(step() && vec_dist_2d(out, s.hide) < .01f);
+    boxes[0].top = .46f;
+    assert(step() && duck && stand_hidden(v, v.enemy, out, true));
+    const real_point3d eye = {out.x, out.y, out.z + .52f};
+    const real_point3d chest = world(8, 0, .44f);
+    assert(bot_has_los(stand_cover_eye(eye, out.z, 0.f), chest, 1, 2));
+    assert(!bot_has_los(stand_cover_eye(eye, out.z, 1.f), chest, 1, 2));
+    assert(fabsf(stand_cover_eye(world(0, 0, 3.52f), 3.f, .5f).z - 3.43f) < .001f);
+    assert(bot_try_short_cover(.80f, .67f, 1.f, 8.f));
+    assert(!bot_try_short_cover(.68f, .55f, 1.f, 8.f));
+    assert(!bot_try_short_cover(.80f, .67f, 1.f, 2.f));
+    assert(!bot_try_short_cover(.80f, .67f, .75f, 8.f));
+    assert(!bot_should_disengage_for_cover(.67f, true, 1.f, 8.f, false, false, false, true, 1, true, 0.f));
+    assert(bot_should_disengage_for_cover(.20f, true, 1.f, 8.f, false, false, false, true, 1, true, 0.f));
+}
+
 static void through_a_fight()
 {
     turn = 0.4f;
@@ -207,6 +281,7 @@ int main()
     for (int k = 0; k < 24; k++) {
         rooms(0.2618f * (float)k + 0.01f);
         shots(0.2618f * (float)k + 0.01f);
+        short_breaks(0.2618f * (float)k + 0.01f);
     }
     through_a_fight();
     puts("bot stand: ok");

@@ -118,6 +118,7 @@ struct s_bot_now : s_bot_self {
     bool other_has_shots = {};
     int carried_count = {};  // weapons it carries
     float cur_shield = {};  // 0 to 1 and over
+    float previous_shield = {};  // last turn's reading, on the same reaction delay
     float cur_body = {};
     bool can_recharge = {};  // this game type gives shields back
     bool took_damage = {};  // since its last turn
