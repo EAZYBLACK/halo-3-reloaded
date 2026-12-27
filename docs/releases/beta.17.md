@@ -2,7 +2,7 @@
 
 You can now host a rotation of Custom Games, set the bots to Mythic and look back through every carnage report afterwards. Text chat works in the lobby and in game. We've also added two experimental renderers and a way to save a performance report for an entire match.
 
-Behind the scenes, we've restored thousands of original engine names. That work helped us find two places where the PC version could read the wrong data when loading objects or checking which parts of a map a light or sound could reach.
+Behind the scenes, we've restored thousands of original engine names.
 
 ## Custom Games
 
