@@ -137,7 +137,7 @@ void copy_weapon_names(port_service_record_game *game)
             continue;
         c_static_wchar_string<1024> name;
         name.m_string[0] = 0;
-        if (text_group_get_string(shared->ui_damage_reporting_list.index, g_damage_reporting_type_string_list[i], &name))
+        if (string_list_get_interface_string(shared->ui_damage_reporting_list.index, g_damage_reporting_type_string_list[i], &name))
             copy_utf8(game->weapon_names[i], PORT_SERVICE_RECORD_TEXT, name.m_string, 1024);
     }
 }
