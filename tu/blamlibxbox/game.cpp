@@ -1,5 +1,6 @@
 #if !defined(_XBOX) || defined(__clang__)
 #include "main/port_diagnostics.h"
+#include "main/port_performance.h"
 #include "cache/cache_files.h"
 #include "memory/crc.h"
 #include "networking/logic/storage/network_http_request_hash.h"
@@ -898,6 +899,7 @@ extern "C" void game_dispose_from_old_structure_bsp(const game_options *options)
 void game_initialize_for_new_map(const game_options *options)
 {
 #if !defined(_XBOX) || defined(__clang__)
+    port_perf_map(options->map_id, options->game_mode);
     PD_ADD(PM_MAP_LOADS, 1);
     if (port_diag_enabled()) port_diag_game(options->game_instance, options->map_id, options->simulation_type);
     if (options->game_mode == 1)

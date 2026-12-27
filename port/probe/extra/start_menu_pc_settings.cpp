@@ -29,6 +29,7 @@
 #include "interface/user_interface_window_manager.h"
 #include "port_start_menu_settings.h"
 #include "runtime/port_config.h"
+#include "runtime/performance.h"
 #include "networking/campaign_netcode_setting.h"
 #include "input/kbm_bindings.h"
 #include "xam/guide.h"
@@ -186,7 +187,10 @@ public:
         port_settings_row row;
         if (!rows->read(element, row) || !row.enabled) return false;
         rows->notice = nullptr;
-        if (row.id == PORT_ROW_BINDING) {
+        if (row.id == PORT_ROW_PERF_COPY || row.id == PORT_ROW_PERF_SAVE) {
+            rows->selected = element;
+            rows->notice = port_perf_export(row.id == PORT_ROW_PERF_SAVE);
+        } else if (row.id == PORT_ROW_BINDING) {
             rows->capturing = element;
             port_settings_listen(get_screen_index());
         } else {

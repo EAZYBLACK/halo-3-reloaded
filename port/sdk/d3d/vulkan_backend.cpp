@@ -5609,11 +5609,15 @@ extern "C" VkResult vulkan_frame_begin(s_vulkan_backend *backend)
     }
     if (frame.timestamps_written) {
         // the slot's fence has signalled: its frame command buffer's GPU time
+        backend->timed_serial = 0;
+        backend->timed_pass = nullptr;
         if (backend->pass_trace_period == 0) {
             uint64_t stamps[2] = { 0, 0 };
             if (vk.vkGetQueryPoolResults(backend->device, frame.timestamp_pool, 0, 2, sizeof(stamps), stamps,
-                                         sizeof(stamps[0]), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS && stamps[1] >= stamps[0])
+                                         sizeof(stamps[0]), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS && stamps[1] >= stamps[0]) {
                 backend->gpu_frame_ms = (float)((double)(stamps[1] - stamps[0]) * backend->timestamp_period / 1.0e6);
+                backend->timed_serial = frame.serial;
+            }
         } else {
             const uint32_t qcount = frame.pass_trace_next_query >= 2u && frame.pass_trace_next_query <= VULKAN_GPU_PASS_TRACE_QUERIES
                                         ? frame.pass_trace_next_query : 2u;
@@ -5621,8 +5625,10 @@ extern "C" VkResult vulkan_frame_begin(s_vulkan_backend *backend)
             memset(stamps, 0, sizeof(stamps[0]) * qcount);
             if (vk.vkGetQueryPoolResults(backend->device, frame.timestamp_pool, 0, qcount, sizeof(stamps[0]) * qcount,
                                          stamps, sizeof(stamps[0]), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
-                if (stamps[1] >= stamps[0])
+                if (stamps[1] >= stamps[0]) {
                     backend->gpu_frame_ms = (float)((double)(stamps[1] - stamps[0]) * backend->timestamp_period / 1.0e6);
+                    backend->timed_serial = frame.serial;
+                }
                 if (frame.serial != 0 && (frame.serial % backend->pass_trace_period) == 0 &&
                     frame.pass_trace_spans != 0 && frame.pass_trace_span_count != 0) {
                     const double tick_us = (double)backend->timestamp_period / 1.0e3;
@@ -5664,6 +5670,11 @@ extern "C" VkResult vulkan_frame_begin(s_vulkan_backend *backend)
                     for (uint32_t k = 0; k < top; k++) {
                         const uint32_t idx = order[k];
                         const s_vulkan_gpu_pass_span &sp = frame.pass_trace_spans[idx];
+                        if (k == 0 && backend->timed_serial && span_us[idx]) {
+                            backend->timed_pass = sp.kind;
+                            backend->timed_pass_us = span_us[idx];
+                            backend->timed_pass_draws = sp.draws;
+                        }
                         if (k < 4 && port_diag_enabled()) {
                             // Only a fixed engine pass label, never a shader or asset name, determines this ID.
                             unsigned id = 2166136261u;

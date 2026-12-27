@@ -1,0 +1,125 @@
+// CPU-only frame recorder test. No GPU, real profiles, disk writes or system clipboard.
+#include "settings_fixture.h"
+#include "../../sdk/runtime/performance.h"
+#include "../../sdk/xam/clipboard.h"
+
+static unsigned long long now = 1000000;
+static char clipboard[PORT_CLIPBOARD_MAX], file[160000];
+static unsigned copies, saves;
+static int clipboard_ok = 1, disk_error;
+
+#ifdef PORT_GAME_DIAGNOSTICS
+static int diagnostics;
+int PORT_MS_ABI port_diag_enabled(void) { return diagnostics; }
+void PORT_MS_ABI port_diag_revoke(void) { diagnostics = 0; }
+void PORT_MS_ABI port_diag_event(unsigned code, int a, int b, int c, int d)
+{
+    (void)code; (void)a; (void)b; (void)c; (void)d;
+}
+#endif
+
+unsigned long long lan_host_microseconds(void) { return now; }
+unsigned port_gpu_cpu_count(void) { return 8; }
+double port_gpu_thread_cpu_ms(void) { return now / 4000.0; }
+int port_clipboard_set(const char *text)
+{
+    ++copies;
+    if (strlen(text) >= sizeof(clipboard)) return 0;
+    memcpy(clipboard, text, strlen(text) + 1);
+    return clipboard_ok;
+}
+unsigned PORT_MS_ABI port_storage_data_write(const char *name, const void *data, unsigned size)
+{
+    ++saves;
+    if (disk_error || strcmp(name, "performance.txt") || size >= sizeof(file)) return 1;
+    memcpy(file, data, size);
+    file[size] = 0;
+    return 0;
+}
+int PORT_MS_ABI port_storage_data_file(const char *name, char path[PORT_STORAGE_PATH])
+{
+    snprintf(path, PORT_STORAGE_PATH, "private-folder/%s", name);
+    return 1;
+}
+
+static void present(unsigned serial, unsigned interval, unsigned timed_serial, float gpu_ms)
+{
+    now += interval;
+    port_perf_frame frame = {
+        .serial = serial, .timed_serial = timed_serial, .gpu_ms = gpu_ms,
+        .pass = timed_serial == 19 ? "depth_pass" : 0, .pass_us = 13250, .pass_draws = 37,
+        .width = 1280, .height = 800, .cap = 40, .api = "Vulkan", .gpu = "Test GPU",
+        .begun = now - 12000, .submit = now - 2000, .ended = now,
+        .begin_us = 1500, .pipeline_us = interval > 50000 ? 3800 : 0
+    };
+    port_perf_present(&frame);
+}
+
+int main(void)
+{
+    port_config_init();
+    port_perf_view view;
+    CHECK(!port_perf_enabled() && !port_perf_read(&view));
+    CHECK(strstr(port_perf_export(0), "Turn on") && !copies && !saves);
+    CHECK(port_config_set(PORT_SETTING_PERFORMANCE_OVERLAY, "detailed") == 1 && port_perf_enabled());
+    CHECK(strstr(port_perf_export(1), "No recent") && !saves);
+    port_perf_map(123, 2);
+    present(1, 25000, 0, -1);
+    for (unsigned i = 2; i <= 80; ++i)
+        present(i, i == 20 ? 54000 : 25000, i-2, i == 22 ? 41.5f : 18.0f);
+    CHECK(port_perf_read(&view) == PORT_PERF_DETAILED && view.target_us == 25000);
+    CHECK(strstr(view.headline, "40 FPS") && strstr(view.headline, "54.0 ms"));
+    CHECK(strstr(view.detail, "GPU 18.0 ms"));
+    unsigned peak = 0;
+    for (int i = 0; i < PORT_PERF_BINS; ++i)
+        if (view.peaks[i] > peak) peak = view.peaks[i];
+    CHECK(peak == 54000 && !copies && !saves);
+    CHECK(strstr(port_perf_export(0), "copied") && copies == 1 && !saves);
+    CHECK(strstr(clipboard, "Test GPU") && strstr(clipboard, "1280x800"));
+    CHECK(strstr(clipboard, "1 over 50 ms"));
+    CHECK(strstr(clipboard, "map ID 123, mode 2 | GPU 41.5 ms"));
+    CHECK(strstr(clipboard, "depth_pass 13.25 ms, 37 draws"));
+    CHECK(strstr(clipboard, "pipeline 3.8 ms") && !strstr(clipboard, "private-folder"));
+    CHECK(strstr(port_perf_export(1), "private-folder/performance.txt") && saves == 1);
+    CHECK(strstr(file, ",123,2,54000,10000,1500,3800,2000,41500,"));
+    CHECK(strstr(file, ",18000,0,0,depth_pass,13250,37\n"));
+    CHECK(!strstr(file, ",41500,0,0,depth_pass"));
+    CHECK(strstr(file, "\n0,123,2,25000,10000,1500,0,2000,-1,"));
+    CHECK(!strstr(file, "private-folder"));
+    // Two GPU submissions for the hitch. A timestamp for just its tail must not be attributed to it.
+    present(82, 80000, 80, 17.0f);
+    present(83, 25000, 82, 1.0f);
+    CHECK(strstr(port_perf_export(0), "copied") && strstr(clipboard, "GPU n/a"));
+    port_perf_map(124, 2);
+    for (unsigned i = 84; i <= 1300; ++i)
+        present(i, 25000, 0, -1);
+    CHECK(strstr(port_perf_export(1), "Saved") && strstr(file, "1200 frames"));
+    CHECK(!strstr(file, ",123,") && !strstr(file, "41500,") && strstr(file, "map ID 124"));
+    CHECK(!strstr(file, "depth_pass") && !strstr(file, "Longest sampled"));
+    CHECK(port_perf_read(&view) && strstr(view.headline, "Peak 25.0 ms") && strstr(view.detail, "GPU n/a"));
+    clipboard_ok = 0;
+    disk_error = 1;
+    CHECK(strstr(port_perf_export(0), "unavailable"));
+    CHECK(strstr(port_perf_export(1), "Could not save"));
+    now += 31000000;
+    CHECK(strstr(port_perf_export(0), "No recent"));
+    port_perf_reset();
+    CHECK(!port_perf_read(&view));
+#ifdef PORT_GAME_DIAGNOSTICS
+    // An unexpected stutter can still be reported with the overlay hidden.
+    CHECK(port_config_set(PORT_SETTING_PERFORMANCE_OVERLAY, "off") == 1);
+    diagnostics = 1;
+    clipboard_ok = 1;
+    const unsigned before = copies;
+    CHECK(port_perf_enabled());
+    // Cross the physical end of the ring, then verify both halves of the snapshot.
+    for (unsigned i = 1; i <= 32772; ++i)
+        present(i, i == 32768 ? 60000 : 25000, 0, -1);
+    CHECK(!port_perf_read(&view) && copies == before);
+    CHECK(strstr(port_perf_export(0), "copied") && strstr(clipboard, "Worst frame 60.0 ms"));
+    CHECK(strstr(clipboard, "0.10 s ago"));
+    diagnostics = 0;
+    CHECK(!port_perf_enabled() && strstr(port_perf_export(0), "Turn on"));
+#endif
+    return 0;
+}

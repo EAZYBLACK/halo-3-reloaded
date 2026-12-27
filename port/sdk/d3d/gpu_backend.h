@@ -360,6 +360,10 @@ struct s_gpu_stats {
     uint32_t memory_allocations;
     uint32_t buffers_reused;          /* buffer creations served from the pool of retired ones */
     float gpu_frame_ms;               /* GPU time of the last finished frame (timestamps), < 0 when unknown */
+    uint32_t frame_serial;             /* recording being submitted */
+    uint32_t timed_serial;             /* recording measured by gpu_frame_ms, 0 before any result */
+    const char *timed_pass;            /* static engine label, null unless this recording sampled GPU passes */
+    uint32_t timed_pass_us, timed_pass_draws;
     /* binds the frame command buffers recorded and those skipped as repeats */
     uint32_t pipelines, pipelines_skipped;
     uint32_t dynamic_states;          /* binds of a library pipeline whose dynamic state changed */

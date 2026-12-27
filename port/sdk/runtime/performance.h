@@ -1,0 +1,39 @@
+#pragma once
+#include "port_abi.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// A single display-wide overlay, independent of simulation ticks and player viewports.
+enum { PORT_PERF_BINS = 64 };
+typedef struct {
+    char headline[72], detail[72];
+    unsigned peaks[PORT_PERF_BINS]; // five seconds, microseconds, oldest first
+    unsigned target_us, ceiling_us;
+} port_perf_view;
+
+PORT_MS_ABI int port_perf_read(port_perf_view *out);
+PORT_MS_ABI const char *port_perf_export(int save_file);
+PORT_MS_ABI void port_perf_map(int map_id, int game_mode);
+
+// Native renderer only. Timestamps are monotonic microseconds. A GPU measurement
+// belongs to a retired submission and can arrive several presents late.
+typedef struct {
+    unsigned serial, timed_serial;
+    float gpu_ms;
+    const char *pass; // static engine label from an existing GPU pass sample, or null
+    unsigned pass_us, pass_draws;
+    unsigned width, height, cap;
+    const char *api, *gpu;
+    unsigned long long begun, submit, ended;
+    unsigned begin_us, pipeline_us;
+} port_perf_frame;
+
+int port_perf_enabled(void);
+void port_perf_present(const port_perf_frame *frame);
+void port_perf_reset(void);
+
+#ifdef __cplusplus
+}
+#endif

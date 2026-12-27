@@ -499,6 +499,9 @@ struct s_vulkan_backend {
     uint32_t memory_allocations; /* vkAllocateMemory calls so far (HALO3_FRAME_STATS) */
     float timestamp_period;      /* nanoseconds per timestamp tick; 0: no GPU frame times */
     float gpu_frame_ms;          /* GPU time of the last finished frame command buffer (timestamps), -1: none */
+    uint32_t timed_serial;
+    const char *timed_pass;     /* static label of the longest pass, only on sampled frames */
+    uint32_t timed_pass_us, timed_pass_draws;
     VkPipelineCache pipeline_cache;
     uint32_t pipelines_created; /* graphics and compute pipelines made through pipeline_cache (its contents grew) */
 

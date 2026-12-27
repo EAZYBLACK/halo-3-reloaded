@@ -1986,8 +1986,10 @@ gpu_result frame_begin(s_d3d11 *d)
         if (d->context->lpVtbl->GetData(d->context, frame.timestamp_disjoint, &disjoint, sizeof(disjoint), 0) == S_OK &&
             d->context->lpVtbl->GetData(d->context, frame.timestamp_begin, &begin, sizeof(begin), 0) == S_OK &&
             d->context->lpVtbl->GetData(d->context, frame.timestamp_end, &end, sizeof(end), 0) == S_OK &&
-            !disjoint.Disjoint && disjoint.Frequency != 0 && end >= begin)
+            !disjoint.Disjoint && disjoint.Frequency != 0 && end >= begin) {
             d->stats.gpu_frame_ms = (float)((double)(end - begin) * 1000.0 / (double)disjoint.Frequency);
+            d->stats.timed_serial = frame.serial;
+        }
         if (port_diag_enabled() && d->stats.gpu_frame_ms >= 0 && d->stats.gpu_frame_ms < 1000000.0f)
             PD_MAX(PM_GPU_WORST_US, (unsigned)(d->stats.gpu_frame_ms * 1000.0f));
         frame.timestamps_written = 0;
@@ -3935,6 +3937,7 @@ void op_get_stats(const s_gpu_backend *gpu, s_gpu_stats *out)
 {
     const s_d3d11 *d = self_of(gpu);
     *out = d->stats;
+    out->frame_serial = d->frame_serial;
     out->memory_failures = __atomic_load_n(&d->memory_failures, __ATOMIC_RELAXED);
 }
 

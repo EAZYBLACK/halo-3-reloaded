@@ -5,6 +5,8 @@
 // Vulkan or Direct3D 12. Vulkan supplies the native graphics bind and cropped depth resolve paths.
 #include "vulkan_device.h"
 #include "../runtime/diagnostics.h"
+#include "../runtime/performance.h"
+#include "../online/lan_host.h"
 #include "frame_pacing.h"
 #include "geometry_cache.h"
 #include "renderer_exit.h"
@@ -729,6 +731,8 @@ struct s_frame_stats {
     float *intervals;            // [g_frame_stats_window] milliseconds
 };
 s_frame_stats g_frame_stats;
+port_perf_frame g_perf_frame;
+bool g_perf_active;
 // Vertex bytes converted on the CPU, by path: user-pointer streams, rewritten (dynamic) buffers, first uploads of
 // static buffers, rectangle lists (HALO3_FRAME_STATS reports them per frame).
 enum { k_converted_user_pointer, k_converted_dynamic, k_converted_static, k_converted_rectangles };
@@ -2091,14 +2095,15 @@ void record_stop(s_record_command terminal)
 long long pipeline_stats_begin()
 {
     if (g_frame_stats_window != 0) return frame_stats_now();
-    return port_diag_enabled() ? -(long long)port_diag_timer() : 0;
+    return g_perf_active || port_diag_enabled() ? -(long long)lan_host_microseconds() : 0;
 }
 
 void pipeline_stats_end(long long started)
 {
     PD_ADD(PM_SHADER_BUILDS, 1);
     if (started < 0) {
-        const unsigned us = port_diag_timer() - (unsigned)(-started);
+        const unsigned us = (unsigned)lan_host_microseconds() - (unsigned)(-started);
+        if (g_perf_active) g_perf_frame.pipeline_us += us;
         if (port_diag_enabled()) {
             PD_MAX(PM_PIPELINE_MAX_US, us);
             PD_EVENT(PD_PIPELINE, -1, us, us > 2000, 0);
@@ -2109,6 +2114,7 @@ void pipeline_stats_end(long long started)
     if (started == 0)
         return;
     const double ms = frame_stats_ms(started, frame_stats_now());
+    if (g_perf_active && ms > 0 && ms < 1000000) g_perf_frame.pipeline_us += (unsigned)(ms * 1000);
     s_pipeline_stats &p = g_pipeline_stats;
     if (ms > 0 && ms < 1000000) PD_MAX(PM_PIPELINE_MAX_US, (unsigned)(ms*1000));
     PD_EVENT(PD_PIPELINE, p.count + 1, (int)(ms * 1000), p.over_2ms, 0);
@@ -2575,10 +2581,21 @@ bool begin_frame()
 {
     if (g_frame_open)
         return true;
+    const bool measure = g_window && port_perf_enabled();
+    if (!measure && g_perf_active) {
+        port_perf_reset();
+        g_perf_frame = {};
+    }
+    g_perf_active = measure;
+    const auto begin_us = measure ? lan_host_microseconds() : 0;
     const bool track_jit = __atomic_load_n(&g_record.jit_active, __ATOMIC_RELAXED) != 0;
     const long long begun = (g_frame_trace.on || track_jit) ? frame_stats_now() : 0;
     if (gpu_frame_begin(g_gpu) != k_gpu_ok)
         return false;
+    if (measure) {
+        if (!g_perf_frame.begun) g_perf_frame.begun = begin_us;
+        g_perf_frame.begin_us += (unsigned)(lan_host_microseconds() - begin_us);
+    }
     if (begun != 0) {
         const long long ended = frame_stats_now();
         if (g_frame_trace.on) {
@@ -7296,6 +7313,9 @@ void PORT_MS_ABI port_vulkan_device_shutdown(void)
     if (threaded) {
         record_stop({ [](const void *) { finish_frame(); gpu_wait_idle(g_gpu); }, nullptr, 0 });
     }
+    if (g_perf_active) port_perf_reset();
+    g_perf_active = false;
+    g_perf_frame = {};
     if (g_gpu == 0) {
         if (g_window) {
             port_window_close();
@@ -10511,6 +10531,7 @@ static bool apple_sync_active()
 static gpu_result submit_present_frame(bool readback)
 {
     const uint32_t fps = port_vk_frame_rate();
+    if (g_perf_active) g_perf_frame.cap = fps;
     const bool active = !readback && !g_swapchain_fifo &&
                         __atomic_load_n(&g_record.jit_active, __ATOMIC_ACQUIRE) != 0;
     const bool single_submit = g_record.jit_last_frame_serial != 0 &&
@@ -10736,6 +10757,7 @@ void PORT_MS_ABI port_vk_present(const void *front_buffer)
         }
     }
     const long long submit_start = g_frame_stats_window != 0 ? frame_stats_now() : 0;
+    if (g_perf_active) g_perf_frame.submit = lan_host_microseconds();
 #ifdef HALO3_64BIT
     xe_readback_prefetch();
 #endif
@@ -10746,6 +10768,7 @@ void PORT_MS_ABI port_vk_present(const void *front_buffer)
     const gpu_result submitted = submit_present_frame(capture || g_resolve_dump_count != 0);
     g_frame_open = 0;
     if (submitted != k_gpu_ok) {
+        if (g_perf_active) g_perf_frame = {};
         PD_ADD(PM_GPU_ERRORS, 1);
         PD_EVENT(PD_GPU_ERROR, 2, submitted, g_presented, 0);
 #ifdef HALO3_64BIT
@@ -10755,6 +10778,8 @@ void PORT_MS_ABI port_vk_present(const void *front_buffer)
     }
     if (acquired) {
         gpu_result result = gpu_swapchain_present(g_gpu);
+        if (g_perf_active && (result == k_gpu_ok || result == k_gpu_suboptimal))
+            g_perf_frame.ended = lan_host_microseconds();
         if (result != k_gpu_ok) {
             if (result != k_gpu_suboptimal && result != k_gpu_out_of_date)
                 PD_ADD(PM_GPU_ERRORS, 1);
@@ -10763,10 +10788,31 @@ void PORT_MS_ABI port_vk_present(const void *front_buffer)
 #ifdef _WIN32
         __atomic_store_n(&g_display_pacing, result == k_gpu_ok && g_swapchain_fifo, __ATOMIC_RELEASE);
 #endif
-        if (result == k_gpu_device_lost)
+        if (result == k_gpu_device_lost) {
+            if (g_perf_active) g_perf_frame = {};
             return;
+        }
         if (result == k_gpu_out_of_date || result == k_gpu_suboptimal)
             create_swapchain();
+    }
+    if (g_perf_active) {
+        if (g_perf_frame.ended) {
+            s_gpu_stats stats = {};
+            gpu_get_stats(g_gpu, &stats);
+            g_perf_frame.serial = stats.frame_serial;
+            g_perf_frame.timed_serial = stats.timed_serial;
+            g_perf_frame.gpu_ms = stats.gpu_frame_ms;
+            g_perf_frame.pass = stats.timed_pass;
+            g_perf_frame.pass_us = stats.timed_pass_us;
+            g_perf_frame.pass_draws = stats.timed_pass_draws;
+            const uint32_t extent = __atomic_load_n(&g_presented_extent, __ATOMIC_RELAXED);
+            g_perf_frame.width = extent & 0xffff;
+            g_perf_frame.height = extent >> 16;
+            g_perf_frame.api = g_gpu->caps.api_name;
+            g_perf_frame.gpu = g_gpu->caps.device_name;
+            port_perf_present(&g_perf_frame);
+        }
+        g_perf_frame = {};
     }
     if (port_diag_enabled() && g_presented % 30u == 0) {
         s_gpu_stats diag = {};

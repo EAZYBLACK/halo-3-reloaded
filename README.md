@@ -124,6 +124,14 @@ After eligible signed-in matches, summaries include match details, combat statis
 - **Frame pacing** can be adjusted under **Settings → Display**. VSync Auto waits for the display only at 30 FPS. On Windows, choose **VSync On** and match **FPS Cap** to your monitor's refresh rate to let the display pace the game. A 60 FPS cap also matches a 59.94 Hz display. With VSync Off the game uses its own timer.
 - **G-SYNC and FreeSync:** first turn on variable refresh in your monitor's menu and your graphics driver, and set **Window Mode** to **Fullscreen**. Then turn on **Settings → Display → Variable Refresh**. The game shows each frame as soon as it is ready and stays just below your display's refresh rate (138 FPS at 144 Hz), or at your **FPS Cap** if that is lower. The game's fullscreen is a borderless window, so if G-SYNC doesn't start, choose the windowed and full screen option for it in NVIDIA Control Panel. If you see tearing, also set **VSync** to **On**. On Linux, set **FPS Cap** a few frames below your refresh rate yourself. The setting is off by default. It does nothing at a 30 FPS cap, and it can lower the frame rate on a slow processor.
 
+### Reporting a frame drop
+
+Within 30 seconds of a stutter, press **F1** or **Start** and open **Settings → Display**. Choose **Copy Performance Summary** to paste into a bug report, or **Save Performance Report** to attach `performance.txt`. The game shows where it saved the file. Each save replaces the previous report. Include what you were doing and where you were on the map.
+
+**Performance Overlay** defaults to **Off**. Choose **FPS**, **Frame Graph** for the last five seconds, or **Detailed** for draw thread CPU time and GPU time. Missing timings appear as **n/a**. The game keeps up to 30 seconds of timings in memory while the overlay or **Game Diagnostics** is on. If both were off, enable the overlay before trying to reproduce the drop.
+
+The summary includes the game version, hardware, display settings, map ID and timings. The file also includes individual frames. You decide whether to share either one. The separate **Settings → Privacy** options still apply to automatic diagnostics.
+
 ### Multiplayer colours
 
 With Extended Colors enabled, Black and Zombie are shared with updated players in lobbies and games. Older players and compact session previews use Jet Black and White as fallbacks. A player can see the new colours without turning on the extended picker.

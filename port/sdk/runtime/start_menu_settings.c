@@ -44,6 +44,9 @@ static port_setting_descriptor k_display_rows[] = {
       { "0", "1", "2" }, { "Auto", "On", "Off" } },
     { PORT_SETTING_MAIN_MENU_SCENE, "Main Menu Scene", "Choose the Classic or Mythic main menu background.",
       { "classic", "mythic" }, { "Classic", "Mythic" } },
+    { PORT_SETTING_PERFORMANCE_OVERLAY, "Performance Overlay",
+      "Show FPS, a five-second graph or draw thread and GPU timings. The overlay or Game Diagnostics keeps up to 30 seconds of timings in memory for reports.",
+      { "off", "fps", "graph", "detailed" }, { "Off", "FPS", "Frame Graph", "Detailed" } },
 };
 
 static const port_setting_descriptor k_graphics_rows[] = {
@@ -197,7 +200,7 @@ static const port_setting_descriptor k_privacy_rows[] = {
 
 #define ROW_COUNT(rows) (int)(sizeof(rows) / sizeof((rows)[0]))
 static const port_settings_category k_categories[] = {
-    [PORT_DISPLAY_CATEGORY] = { "Display", "Window mode, resolution, frame rate, brightness and subtitles.", k_display_rows, ROW_COUNT(k_display_rows), 0 },
+    [PORT_DISPLAY_CATEGORY] = { "Display", "Window mode, resolution, frame rate, brightness, subtitles and performance reports.", k_display_rows, ROW_COUNT(k_display_rows), 0 },
     { "Graphics", "Image quality, draw distance and split-screen detail.", k_graphics_rows, ROW_COUNT(k_graphics_rows), 0 },
     { "Gameplay / HUD", "Field of view, crosshair position, extended colors and split-screen HUD margins.", k_gameplay_rows, ROW_COUNT(k_gameplay_rows), 0 },
     { "Audio", "Stereo or 5.1 speakers, the volume of music, dialogue, sound effects, menus and voice chat, the microphone and bot voice commands.", k_audio_rows, ROW_COUNT(k_audio_rows), 0 },
@@ -675,7 +678,7 @@ PORT_MS_ABI int port_settings_row_count(int category)
         return 0;
     const port_settings_category *c = &k_categories[category];
     // the bindings themselves are Game Controls' keyboard map (start_menu_pc_settings.cpp), not rows
-    return c->row_count + (c->has_bindings ? 1 : 0);
+    return c->row_count + (c->has_bindings ? 1 : 0) + (category == PORT_DISPLAY_CATEGORY ? 2 : 0);
 }
 
 PORT_MS_ABI void port_settings_prepare(int category)
@@ -703,6 +706,16 @@ PORT_MS_ABI int port_settings_read(int category, int index, int focused, int slo
         const int length = (int)text_length(row->hint), live = (int)sizeof(k_live) - 1;
         if (c->has_bindings && length >= live && same_text(row->hint + length - live, k_live))
             row->hint[length - live] = 0;
+        return 1;
+    }
+    if (category == PORT_DISPLAY_CATEGORY) {
+        const int save = index != c->row_count;
+        row->id = save ? PORT_ROW_PERF_SAVE : PORT_ROW_PERF_COPY;
+        row->enabled = 1;
+        copy(row->text, sizeof(row->text), save ? "Save Performance Report" : "Copy Performance Summary");
+        copy(row->hint, sizeof(row->hint), save
+            ? "Save the last 30 seconds of timings, map ID, GPU and display settings to performance.txt in your game data folder. Replaces the previous report."
+            : "Copy recent timings, map ID, GPU and settings to paste into a bug report. Nothing is sent automatically.");
         return 1;
     }
     if (c->has_bindings && index == c->row_count) {

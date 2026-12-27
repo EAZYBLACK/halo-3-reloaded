@@ -61,6 +61,7 @@ enum port_setting {
     PORT_SETTING_CROSSHAIR_POSITION, // [display] crosshair_position HALO3_CROSSHAIR_POSITION lowered | centered  (live)
     PORT_SETTING_MAIN_MENU_SCENE, // [display] main_menu_scene HALO3_MAIN_MENU_SCENE classic | mythic (restart)
     PORT_SETTING_MULTIPLAYER_MOTION, // [display] multiplayer_motion HALO3_MULTIPLAYER_MOTION smooth | current   (live)
+    PORT_SETTING_PERFORMANCE_OVERLAY, // [display] performance_overlay HALO3_PERFORMANCE_OVERLAY off | fps | graph | detailed
     PORT_SETTING_AUDIO_BACKEND, // [audio]   backend        HALO3_AUDIO_BACKEND  auto | null | pulse | alsa | pipe | wasapi | winmm
     PORT_SETTING_AUDIO_CHANNELS, // [audio]  speakers       HALO3_AUDIO_CHANNELS 2 (stereo) | 6 (5.1 surround)
     PORT_SETTING_MIC_DEVICE,    // [audio]   microphone     HALO3_MIC_DEVICE     off | default | <device id>      (live)
@@ -171,6 +172,8 @@ unsigned long port_config_revision(void);
 // The live settings as they are now.
 int port_config_window_mode(void);  // port_window_mode
 unsigned long port_config_fps_cap(void); // 0 uncapped, 30..1000
+enum { PORT_PERF_OFF, PORT_PERF_FPS, PORT_PERF_GRAPH, PORT_PERF_DETAILED };
+PORT_MS_ABI int port_config_performance_overlay(void);
 PORT_MS_ABI int port_config_frame_interpolation(void);
 int port_config_vsync(void);        // -1 auto (on at 30 FPS, off above), 0 off, 1 on
 PORT_MS_ABI int port_config_variable_refresh(void); // 1: the display follows the game's frames (off by default)
