@@ -101,7 +101,6 @@ typedef struct pl_line {
 typedef struct pl_playlist {
     int name;        // pool offsets, -1 for none
     int folder;
-    int key;
     int lines_first, lines_count;
     int gametypes_first, gametypes_count; // gametypes = (else the folder's)
     int maps_first, maps_count;           // maps = (else the folder's)
@@ -118,7 +117,6 @@ static pl_line g_lines[PL_LINES];
 static int g_line_count;
 static pl_playlist g_playlists[PL_PLAYLISTS];
 static int g_playlist_count;
-static int g_stop_key;
 static char g_data_directory[PL_PATH];
 static char g_file[PL_FILE_CAPACITY + 1];
 
@@ -202,21 +200,6 @@ static int pl_list(const char *start, const char *end, int *count)
     return first;
 }
 
-// "F5" -> 5; 0 when it is none.
-static int pl_key(const char *start, const char *end)
-{
-    pl_trim(&start, &end);
-    if (end - start < 2 || pl_lower(*start) != 'f')
-        return 0;
-    int n = 0;
-    for (const char *p = start + 1; p < end; p++) {
-        if (*p < '0' || *p > '9')
-            return 0;
-        n = n * 10 + (*p - '0');
-    }
-    return n >= 1 && n <= 12 ? n : 0;
-}
-
 static int pl_is(const char *start, const char *end, const char *word)
 {
     pl_trim(&start, &end);
@@ -230,14 +213,13 @@ static int pl_is(const char *start, const char *end, const char *word)
 }
 
 static const char k_default_playlists[] =
-    "; Lobby playlists (Settings > Gameplay / HUD > Lobby Playlists). In a Custom Games lobby you host, press a\n"
-    "; playlist's key and it picks the game type and map, as Halo 3's matchmaking playlists did. After each game it\n"
-    "; picks the next one when the lobby comes back. The bots and every other lobby setting stay as you set them.\n"
-    "; This file is read again at each key press.\n"
+    "; Lobby playlists (Settings > Gameplay / HUD > Lobby Playlists). In a Custom Games lobby you host, the Playlist\n"
+    "; row (above Start Game) steps through these with A, in this order, and the one it shows picks the game type and\n"
+    "; map, as Halo 3's matchmaking playlists did. Clicking the left stick, or F2, picks another. After each game it\n"
+    "; picks the next one when the lobby comes back. Off stops it. The bots and every other lobby setting stay as you\n"
+    "; set them. This file is read again each time the row changes and before each game.\n"
     ";\n"
-    "; [Name]                     a playlist, named in the notice\n"
-    "; key = F5                   its key, F2 to F12 (by default F1 opens the Start Menu, F8 records bots, F11\n"
-    ";                            switches the window mode and F12 may be taken by Steam)\n"
+    "; [Name]                     a playlist, as the row names it\n"
     "; game type * 2 = map, map   a game type and the maps it is played on. Every game type and map pair is as\n"
     ";                            likely as any other, unless * N gives a line its own share (2 comes up twice as\n"
     ";                            often as 1). A line whose maps are * uses the playlist's maps.\n"
@@ -254,30 +236,21 @@ static const char k_default_playlists[] =
     "; Pit, Guardian, ...). Case, spaces and punctuation do not count. The playlists below need only the game: Citadel,\n"
     "; Ghost Town, Heretic, Rat's Nest, Standoff and the other maps of Halo 3: ODST's Disc 2 are passed over when it is\n"
     "; not installed.\n"
-    ";\n"
-    "; [settings]\n"
-    "; stop_key = F9              stops the playlist\n"
-    "\n"
-    "[settings]\n"
-    "stop_key = F9\n"
     "\n"
     "; Social Slayer: 4 vs 4 team slayer.\n"
     "[Social Slayer]\n"
-    "key = F2\n"
     "gametypes = Team Slayer, Team BRs, Team Rockets, Team Duals\n"
     "maps = Construct, Guardian, High Ground, Last Resort, Narrows, The Pit, Valhalla, Citadel, Ghost Town, Heretic, "
     "Longshore, Rat's Nest, Standoff\n"
     "\n"
     "; Rumble Pit: free-for-all.\n"
     "[Rumble Pit]\n"
-    "key = F3\n"
     "gametypes = Slayer, Swords, Oddball, Crazy King, Juggernaut\n"
     "maps = Construct, Epitaph, Guardian, Isolation, Narrows, Snowbound, The Pit, Assembly, Blackout, Citadel, "
     "Cold Storage, Foundry, Ghost Town, Heretic, Rat's Nest, Sandbox, Standoff\n"
     "\n"
     "; Social Skirmish: team objective games (flag, bomb, territories, VIP, oddball).\n"
     "[Social Skirmish]\n"
-    "key = F4\n"
     "gametypes = Multi Flag, Multi Flag BRs, One Flag, Neutral Bomb, One Bomb, Territories, Land Grab, VIP, "
     "Team Oddball\n"
     "maps = Construct, Guardian, High Ground, Isolation, Last Resort, Narrows, Valhalla, Blackout, Citadel, "
@@ -285,7 +258,6 @@ static const char k_default_playlists[] =
     "\n"
     "; MLG: Major League Gaming's competitive rules, from the Custom Games presets.\n"
     "[MLG]\n"
-    "key = F5\n"
     "MLG Team Slayer = The Pit, Narrows, Construct, Guardian, Heretic\n"
     "MLG Team Ball = Guardian, The Pit\n"
     "MLG Team King = Construct, Guardian\n"
@@ -293,17 +265,14 @@ static const char k_default_playlists[] =
     "\n"
     "; Social: a bit of everything, team slayer most often.\n"
     "[Social]\n"
-    "key = F6\n"
     "mix = Social Slayer * 2, Rumble Pit, Social Skirmish\n"
     "\n"
     "; MLG's free-for-all.\n"
     "[MLG FFA]\n"
-    "key = F7\n"
     "MLG FFA = Guardian, The Pit, Construct, Citadel, Heretic, Blackout\n"
     "\n"
     "; With the MLG v8 game types and map variants imported, a playlist can name them, for example:\n"
     ";[MLG v8]\n"
-    ";key = F10\n"
     ";MLG TS 8 = MLG Amplified 8, MLG Narrows 8, MLG Heretic 8, MLG Pit 8\n"
     ";MLG CStruct TS8 = MLG Cons TS 8\n"
     ";MLG King 8 = MLG Cons King 8\n"
@@ -314,7 +283,6 @@ static const char k_default_playlists[] =
     "; With the Halo 3 matchmaking archives (not included), a playlist can read a playlist folder's game types and\n"
     "; maps (each game type is played on each of its maps), for example:\n"
     ";[Social Slayer]\n"
-    ";key = F2\n"
     ";folder = Matchmaking Playlists/Social Slayer\n";
 
 // Enumerates a folder's subfolders (the names) into tokens.
@@ -369,7 +337,6 @@ static void pl_parse(void)
     g_token_count = 0;
     g_line_count = 0;
     g_playlist_count = 0;
-    g_stop_key = 7;
     pl_playlist *current = 0;
     int in_settings = 0;
     const char *p = g_file;
@@ -410,18 +377,14 @@ static void pl_parse(void)
             continue;
         const char *value = equals + 1, *value_end = end;
         pl_trim(&value, &value_end);
-        if (in_settings) {
-            if (pl_is(start, equals, "stop_key"))
-                g_stop_key = pl_key(value, value_end);
-            continue;
-        }
+        if (in_settings)
+            continue; // (an earlier version's stop_key)
         if (!current)
             continue;
         int count;
-        if (pl_is(start, equals, "key")) {
-            current->key = pl_key(value, value_end);
-        } else if (pl_is(start, equals, "ranked")) {
-            // An earlier version's: a playlist's games are Custom Games, never ranked.
+        if (pl_is(start, equals, "key") || pl_is(start, equals, "ranked")) {
+            // An earlier version's: its F key (the Playlist row chooses it now), and whether its games were ranked
+            // (a playlist's games are Custom Games, never ranked).
         } else if (pl_is(start, equals, "folder")) {
             current->folder = value < value_end ? pl_intern(value, (unsigned int)(value_end - value)) : -1;
         } else if (pl_is(start, equals, "gametypes")) {
@@ -509,13 +472,77 @@ PORT_MS_ABI int port_playlists_info(int index, port_playlist_info *info)
     for (; name[n] && n + 1 < sizeof(info->name); n++)
         info->name[n] = name[n];
     info->name[n] = 0;
-    info->key = playlist->key;
     return 1;
 }
 
-PORT_MS_ABI int port_playlists_stop_key(void)
+// ---- the Playlist row's choice ----
+
+static char g_choice[PORT_PLAYLIST_NAME]; // "" for Off
+static int g_choice_index;                // its place in the file when it was chosen
+static int g_next;                        // Next Game was asked for (port_playlists_take_next)
+
+PORT_MS_ABI int port_playlists_choice(char *name, unsigned int size)
 {
-    return g_stop_key;
+    if (name && size) {
+        unsigned int n = 0;
+        for (; g_choice[n] && n + 1 < size; n++)
+            name[n] = g_choice[n];
+        name[n] = 0;
+    }
+    return g_choice[0] ? 1 + g_choice_index % 29 : 0;
+}
+
+PORT_MS_ABI int port_playlists_choose(int step)
+{
+    // The row's places: Off (-1), then each playlist in the file's order. A choice no longer in the file counts as Off.
+    // (Names are matched exactly, as the game side matches them: two that differ only in case are two places.)
+    const int count = port_playlists_load();
+    int place = -1;
+    port_playlist_info info;
+    for (int i = 0; g_choice[0] && place < 0 && i < count; i++) {
+        unsigned int n = 0;
+        if (!port_playlists_info(i, &info))
+            continue;
+        while (info.name[n] && info.name[n] == g_choice[n])
+            n++;
+        if (info.name[n] == g_choice[n])
+            place = i;
+    }
+    int next = place + (step < 0 ? -1 : 1);
+    if (next >= count)
+        next = -1;
+    else if (next < -1)
+        next = count - 1;
+    g_next = 0; // (a new choice picks a game of its own)
+    if (next < 0 || !port_playlists_info(next, &info)) {
+        const int changed = g_choice[0] != 0;
+        g_choice[0] = 0;
+        g_choice_index = 0;
+        return changed;
+    }
+    __builtin_memcpy(g_choice, info.name, sizeof(g_choice));
+    g_choice_index = next;
+    return 1;
+}
+
+PORT_MS_ABI void port_playlists_choose_off(void)
+{
+    g_choice[0] = 0;
+    g_choice_index = 0;
+    g_next = 0;
+}
+
+PORT_MS_ABI int port_playlists_next(void)
+{
+    g_next = g_choice[0] != 0;
+    return g_next;
+}
+
+PORT_MS_ABI int port_playlists_take_next(void)
+{
+    const int next = g_next;
+    g_next = 0;
+    return next;
 }
 
 // ---- the variant files ----

@@ -216,8 +216,8 @@ static const config_setting k_settings[PORT_SETTING_COUNT] = {
     { k_section_network, "lobby_friends", "HALO3_LOBBY_FRIENDS", k_kind_flag, 1, 0, 0, 0, "0",
       "the lobbies list your friends online under the players, with what they are doing and an Invite: 1 on, 0 off" },
     { k_section_network, "lobby_playlists", "HALO3_LOBBY_PLAYLISTS", k_kind_flag, 1, 0, 0, 0, "0",
-      "in a Custom Games lobby you host, the keys of the playlists in playlists.ini (in the data folder) pick the game\n"
-      "type and map, as matchmaking did, and the next ones after each game: 1 on, 0 off" },
+      "a Custom Games lobby you host has a Playlist row, which plays one of the playlists in playlists.ini (in the data\n"
+      "folder): it picks the game type and map, as matchmaking did, and the next ones after each game: 1 on, 0 off" },
     { k_section_network, "campaign_prefer_leader", "HALO3_CAMPAIGN_PREFER_LEADER", k_kind_flag, 1, 0, 0, 0, "0",
       "prefer the party leader when campaign host candidates have equal network scores: 1 on, 0 off" },
     { k_section_network, "campaign_predicted", "HALO3_CAMPAIGN_PREDICTED", k_kind_flag, 1, 0, 0, 0, "0",

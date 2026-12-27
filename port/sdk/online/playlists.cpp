@@ -1,9 +1,10 @@
 // port/sdk/online/playlists.cpp: lobby playlists' game side (playlists.h). From the squad session's idle, every frame:
-// in the Custom Games lobby this PC hosts, a playlist's key picks a game of it and sets it as the lobby's game variant
-// and map variant (as choosing them in the lobby does); the stop key ends the playlist. Once a game the playlist picked
-// is under way, the next game is picked when the lobby comes back. The games are Custom Games like any other (their
-// results are left as the game makes them). Leaving Custom Games ends the playlist. Keys pressed anywhere else are not
-// kept for later.
+// in the Custom Games lobby this PC hosts, a playlist the Playlist row chooses has a game of it picked at once, set as
+// the lobby's game variant and map variant (as choosing them in the lobby does), and Next Game (clicking the left
+// stick, which the lobby screen asks for, or F2, taken here) picks another; Off ends the playlist. Once a game the
+// playlist picked is under way, the next game is picked when the lobby comes back. The games are Custom Games like any
+// other (their results are left as the game makes them). Leaving Custom Games, or turning Lobby Playlists off, ends the
+// playlist and sets the row back to Off.
 #include "cseries/cseries.h"
 #include "cseries/crt_xdk.h"
 #include "game/custom_game_presets.h"
@@ -35,15 +36,16 @@ typedef char playlists_map_variant_size[sizeof(s_blffile_map_variant) == PORT_PL
 namespace {
 
 const unsigned long k_settle_ms = 1500; // the lobby back for this long before the next game is picked
+const int k_next_key = 2;               // F2: Next Game
 
-char g_active[PORT_PLAYLIST_NAME];      // the playlist being played, "" for none
+char g_active[PORT_PLAYLIST_NAME];      // the playlist being played, "" for none (else the row's choice)
 bool g_game_picked = false;             // the game under way is the playlist's
 bool g_pick_pending = false;            // pick the next game when the lobby is back
 unsigned long g_idle_since = 0;         // when the lobby came back
 e_network_session_mode g_last_mode = _network_session_mode_none;
-unsigned int g_presses[13];
-unsigned long g_presses_time = 0;
 unsigned int g_seed = 0;
+unsigned int g_next_presses = 0;        // F2's presses so far
+unsigned long g_next_presses_time = 0;  // when they were last read
 port_playlist_pick g_pick;              // large: kept off the stack
 s_blffile_game_variant g_game_file;
 s_blffile_map_variant g_map_file;
@@ -116,33 +118,16 @@ void map_name(char *out, unsigned int size, const c_map_variant &variant)
         memcpy(out, base, length + 1);
 }
 
-void key_name(char out[8], int key)
-{
-    out[0] = 'F';
-    if (key >= 10) {
-        out[1] = '1';
-        out[2] = (char)('0' + key - 10);
-        out[3] = 0;
-    } else {
-        out[1] = (char)('0' + key);
-        out[2] = 0;
-    }
-}
-
-// The F keys pressed since the last frame, as bits 1..12. After a pause (no squad session for a while) the counts
-// start over, so a press from then is not taken now.
-unsigned int take_presses()
+// Whether F2 (Next Game) was pressed since the last frame. After a pause (no squad session for a while) the count
+// starts over, so a press from then is not taken now.
+bool take_next_key()
 {
     const unsigned long now = GetTickCount();
-    const bool fresh = g_presses_time != 0 && now - g_presses_time < 1000;
-    g_presses_time = now | 1;
-    unsigned int pressed = 0;
-    for (int key = 1; key <= 12; key++) {
-        const unsigned int count = port_input_function_presses(key);
-        if (fresh && count != g_presses[key])
-            pressed |= 1u << key;
-        g_presses[key] = count;
-    }
+    const bool fresh = g_next_presses_time != 0 && now - g_next_presses_time < 1000;
+    g_next_presses_time = now | 1;
+    const unsigned int count = port_input_function_presses(k_next_key);
+    const bool pressed = fresh && count != g_next_presses;
+    g_next_presses = count;
     return pressed;
 }
 
@@ -156,15 +141,15 @@ int find_playlist(const char *name, port_playlist_info *info)
     return -1;
 }
 
-void stop(bool notice)
+// Ends the playlist, and sets the Playlist row back to Off.
+void stop()
 {
-    if (g_active[0] && notice) {
-        guide_toast_post(GUIDE_TOAST_NOTICE, g_active, "Playlist stopped", "", "");
+    if (g_active[0])
         log_line(g_active, " stopped", 0);
-    }
     g_active[0] = 0;
     g_game_picked = false;
     g_pick_pending = false;
+    port_playlists_choose_off();
 }
 
 // ---- the game's own names, for a name no file has ----
@@ -249,10 +234,11 @@ long stock_map_id(const char *name)
     return -1;
 }
 
-// Picks a game of playlist `index` and sets it in the lobby. A pick whose variants do not load or whose map is not
-// installed is passed over for another: up to 24 times, enough for a playlist half of whose maps are a DLC pack's that
-// is not installed.
-bool apply(int index, const port_playlist_info &info)
+// Picks a game of playlist `index` and sets it in the lobby, named in a notice when `notice` (the next game, after one;
+// a game picked when the row changes shows in the lobby's Game and Map). A pick whose variants do not load or whose
+// map is not installed is passed over for another: up to 24 times, enough for a playlist half of whose maps are a DLC
+// pack's that is not installed.
+bool apply(int index, const port_playlist_info &info, bool notice)
 {
     for (int attempt = 0; attempt < 24; attempt++) {
         g_seed = g_seed * 1664525u + 1013904223u + (unsigned int)_time64(0) + (unsigned int)GetTickCount();
@@ -294,7 +280,7 @@ bool apply(int index, const port_playlist_info &info)
             log_line("game type not set: ", g_pick.gametype, 0);
             continue;
         }
-        char gametype[PORT_PLAYLIST_NAME], map[PORT_PLAYLIST_NAME], text[PORT_PLAYLIST_NAME * 2 + 8], hint[64];
+        char gametype[PORT_PLAYLIST_NAME], map[PORT_PLAYLIST_NAME], text[PORT_PLAYLIST_NAME * 2 + 8];
         copy_utf8(gametype, sizeof(gametype), g_game_variant.get_name(), 16);
         map_name(map, sizeof(map), g_map_variant);
         if (!gametype[0])
@@ -306,18 +292,8 @@ bool apply(int index, const port_playlist_info &info)
             for (const char *s = *part; *s && n + 1 < sizeof(text); s++)
                 text[n++] = *s;
         text[n] = 0;
-        char again[8], stop_key[8];
-        key_name(again, info.key);
-        const int stop_number = port_playlists_stop_key();
-        key_name(stop_key, stop_number);
-        n = 0;
-        const char *hint_parts[5] = { again, ": another game", stop_number ? "    " : "", stop_number ? stop_key : "",
-            stop_number ? ": stop playlist" : "" };
-        for (int p = 0; p < (info.key ? 5 : 0); p++)
-            for (const char *s = hint_parts[p]; *s && n + 1 < sizeof(hint); s++)
-                hint[n++] = *s;
-        hint[n] = 0;
-        guide_toast_post(GUIDE_TOAST_NOTICE, info.name, text, "", hint);
+        if (notice)
+            guide_toast_post(GUIDE_TOAST_NOTICE, info.name, text, "", "");
         log_line(info.name, ": ", text);
         return true;
     }
@@ -326,13 +302,21 @@ bool apply(int index, const port_playlist_info &info)
     return false;
 }
 
-void start(int index, const port_playlist_info &info)
+// Plays the playlist the row now shows.
+void start(const char *name)
 {
-    strncpy(g_active, info.name, sizeof(g_active) - 1);
-    g_active[sizeof(g_active) - 1] = 0;
+    port_playlist_info info;
+    const int index = find_playlist(name, &info);
+    if (index < 0) {
+        log_line(name, " is no longer in playlists.ini", 0);
+        stop();
+        return;
+    }
+    memcpy(g_active, info.name, sizeof(g_active));
+    g_game_picked = false;
     g_pick_pending = false;
-    if (!apply(index, info))
-        stop(false);
+    if (!apply(index, info, false))
+        stop();
 }
 
 } // namespace
@@ -344,9 +328,9 @@ extern "C" void port_playlist_session_idle(void *network_session)
     c_network_session *session = (c_network_session *)network_session;
     if (session->m_session_type != _network_session_type_squad)
         return;
-    const unsigned int pressed = take_presses();
+    const bool next_key = take_next_key(); // (every frame: a press anywhere else is not kept for the lobby)
     if (!port_config_lobby_playlists()) {
-        stop(false);
+        stop(); // turned off
         return;
     }
     if (!session->is_host() || !session->established())
@@ -361,7 +345,7 @@ extern "C" void port_playlist_session_idle(void *network_session)
     g_last_mode = mode;
 
     if (!custom_games) {
-        stop(false); // left Custom Games
+        stop(); // left Custom Games
         return;
     }
     if (mode == _network_session_mode_in_game && g_active[0] && !g_game_picked) {
@@ -376,30 +360,32 @@ extern "C" void port_playlist_session_idle(void *network_session)
     if (last_mode != _network_session_mode_idle)
         g_idle_since = now;
     g_game_picked = false;
-    if (pressed) {
-        port_playlists_load(); // as the file is now
-        const int stop_key = port_playlists_stop_key();
-        if (stop_key && (pressed & (1u << stop_key))) {
-            stop(true);
-            return;
-        }
-        port_playlist_info info;
-        for (int i = 0; port_playlists_info(i, &info); i++)
-            if (info.key && (pressed & (1u << info.key))) {
-                start(i, info);
-                return;
-            }
+    char chosen[PORT_PLAYLIST_NAME];
+    port_playlists_choice(chosen, sizeof(chosen));
+    if (strcmp(chosen, g_active)) {
+        // The Playlist row changed: the playlist it shows now, or Off.
+        if (g_active[0])
+            log_line(g_active, " stopped", 0);
+        g_active[0] = 0;
+        g_pick_pending = false;
+        if (chosen[0])
+            start(chosen);
+        return;
     }
-    if (g_active[0] && g_pick_pending && now - g_idle_since >= k_settle_ms) {
+    // Another game: Next Game asked for one now (not in the countdown), or a game has ended (once the lobby has been
+    // back a moment).
+    const bool next = (port_playlists_take_next() != 0 || next_key) && !user_interface_squad_in_or_after_countdown();
+    if (g_active[0] && (next || (g_pick_pending && now - g_idle_since >= k_settle_ms))) {
         g_pick_pending = false;
         port_playlist_info info;
         const int index = find_playlist(g_active, &info);
         if (index < 0) {
+            guide_toast_post(GUIDE_TOAST_NOTICE, g_active, "Playlist stopped", "", "It is no longer in playlists.ini");
             log_line(g_active, " is no longer in playlists.ini", 0);
-            stop(true);
+            stop();
             return;
         }
-        if (!apply(index, info))
-            stop(false);
+        if (!apply(index, info, !next))
+            stop();
     }
 }

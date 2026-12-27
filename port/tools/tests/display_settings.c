@@ -26,6 +26,24 @@ unsigned PORT_MS_ABI xhv_voice_devices(xhv_voice_device *out, unsigned capacity)
     return 0;
 }
 unsigned PORT_MS_ABI xhv_voice_refresh(void) { return 0; }
+// The Playlist row's choice (port/sdk/online/playlists_files.c), over a playlists.ini of two playlists.
+static const char *const k_playlists[] = { "Social Slayer", "MLG" };
+static int playlist_place = -1; // Off
+PORT_MS_ABI int port_playlists_choice(char *name, unsigned int size)
+{
+    snprintf(name, size, "%s", playlist_place < 0 ? "" : k_playlists[playlist_place]);
+    return playlist_place + 1;
+}
+PORT_MS_ABI int port_playlists_choose(int step)
+{
+    playlist_place += step;
+    if (playlist_place > 1) playlist_place = -1;
+    if (playlist_place < -1) playlist_place = 1;
+    return 1;
+}
+PORT_MS_ABI int port_playlists_next(void) { return playlist_place >= 0; }
+static int kbm_last = 1;
+PORT_MS_ABI int port_input_last_source_is_kbm(void) { return kbm_last; }
 
 static int find_row(int setting)
 {
@@ -109,6 +127,23 @@ static int check_context_settings(void)
     CHECK(port_context_change(PORT_CONTEXT_BACKFILL, 1) && port_config_bot_backfill() == 1);
     CHECK(port_context_change(PORT_CONTEXT_BACKFILL, 1) && port_config_bot_backfill() == 2);
     CHECK(port_context_read(PORT_CONTEXT_BACKFILL, &row) && !strcmp(row.detail, "Humans Only"));
+    CHECK(port_context_offered(PORT_CONTEXT_BACKFILL) && !port_context_offered(PORT_CONTEXT_COUNT));
+    CHECK(!port_context_offered(PORT_CONTEXT_PLAYLIST) && !port_context_change(PORT_CONTEXT_PLAYLIST, 1));
+    CHECK(!port_context_playlist_next());
+    CHECK(port_config_set(PORT_SETTING_LOBBY_PLAYLISTS, "1") > 0 && port_context_offered(PORT_CONTEXT_PLAYLIST));
+    CHECK(port_context_read(PORT_CONTEXT_PLAYLIST, &row) && !strcmp(row.text, "Playlist"));
+    CHECK(!strcmp(row.detail, "Off") && row.arg == 0 && row.enabled);
+    CHECK(port_context_change(PORT_CONTEXT_PLAYLIST, 1) && port_context_read(PORT_CONTEXT_PLAYLIST, &row));
+    CHECK(!strcmp(row.detail, "Social Slayer") && row.arg == 1);
+    CHECK(port_context_playlist_next()); // (Social Slayer being played)
+    char hint[64];
+    CHECK(port_context_playlist_hint(hint, sizeof(hint)) && !strcmp(hint, "F2: Next Game"));
+    kbm_last = 0;
+    CHECK(port_context_playlist_hint(hint, sizeof(hint)) && !strcmp(hint, "Left Stick Click: Next Game"));
+    CHECK(port_context_change(PORT_CONTEXT_PLAYLIST, -1) && port_context_read(PORT_CONTEXT_PLAYLIST, &row));
+    CHECK(!strcmp(row.detail, "Off") && row.arg == 0);
+    CHECK(!port_context_playlist_next() && !port_context_playlist_hint(hint, sizeof(hint))); // (no playlist)
+    CHECK(port_config_set(PORT_SETTING_LOBBY_PLAYLISTS, "0") > 0 && !port_context_offered(PORT_CONTEXT_PLAYLIST));
     CHECK(port_settings_read(privacy, 0, 1, 0, 0, &row) && !strcmp(row.detail, "Match Summary"));
     unsigned epoch = port_config_bot_telemetry_epoch();
     CHECK(port_settings_change(privacy, 0, -1) && port_config_bot_telemetry() == 0);
