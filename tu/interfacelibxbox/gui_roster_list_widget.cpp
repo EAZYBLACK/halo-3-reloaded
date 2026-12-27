@@ -13,6 +13,9 @@
 #include "interface/c_gui_text_widget.h"
 #include "interface/gui_widget.h"
 #include "interface/c_gui_list_widget.h"
+#include "tag_files/string_ids.h"
+#include "interface/bitmap_widget_definition.h"
+#include "interface/gui_roster_data.h"
 // c_gui_roster_list_widget::update_render_state (gui_roster_list_widget.obj)
 // @address 0x5050b0 ?update_render_state@c_gui_roster_list_widget@@UAAXK@Z
 // @address 0x573c8 ??_7c_gui_roster_list_widget@@6B@
@@ -24,36 +27,36 @@
 // @address 0x4a1760 ?update_render_state@c_gui_widget@@UAAXK@Z
 // @address 0x49b570 ?tint_widget_to_change_color@@YAXPAVc_gui_widget@@J_N@Z
 
-c_gui_roster_list_widget::c_gui_roster_list_widget(bool game_roster_is_local_party, bool is_team_game)
+c_gui_roster_list_widget::c_gui_roster_list_widget(bool game_roster_is_local_party, bool remote_team_game)
 {
-    m_game_roster_is_local_party = game_roster_is_local_party;
-    m_team_game = false;
-    m_show_party_indicators = false;
+    m_game_roster_is_local_party_internal = game_roster_is_local_party;
+    m_is_team_game_internal = false;
+    m_show_party_bar_internal = false;
     for (long i = 0; i < 16; i = i + 1)
     {
-        m_teams[i].active = false;
-        m_teams[i].color = -1;
-        m_teams[i].change_start_time = 0;
-        m_teams[i].display_until = 0;
+        m_temporary_team[i].temporary_team_change_active = false;
+        m_temporary_team[i].desired_team = -1;
+        m_temporary_team[i].set_time = 0;
+        m_temporary_team[i].lying_end_time = 0;
     }
 }
 
 __forceinline void c_gui_roster_list_widget::update_team_mode()
 {
-    if (m_game_roster_is_local_party)
+    if (m_game_roster_is_local_party_internal)
     {
-        m_team_game = user_interface_networking_should_show_teams();
-        m_team_switching_enabled = user_interface_networking_is_team_switching_allowed();
+        m_is_team_game_internal = user_interface_networking_should_show_teams();
+        m_team_switching_enabled = user_interface_networking_should_allow_team_switching();
     }
     if (!m_team_switching_enabled)
     {
         for (long team_index = 0; team_index < 16; team_index++)
         {
-            if (m_teams[team_index].active)
+            if (m_temporary_team[team_index].temporary_team_change_active)
             {
-                m_teams[team_index].active = false;
-                m_teams[team_index].change_start_time = 0;
-                m_teams[team_index].display_until = 0;
+                m_temporary_team[team_index].temporary_team_change_active = false;
+                m_temporary_team[team_index].set_time = 0;
+                m_temporary_team[team_index].lying_end_time = 0;
             }
         }
     }
@@ -69,38 +72,38 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
     update_team_mode();
     if (data)
     {
-        for (c_gui_widget *list_item = gui_widget_find_child_by_name(this, _gui_list_item_widget); list_item;
-            list_item = gui_widget_get_next_list_item(list_item, 1))
+        for (c_gui_widget *list_item = gui_widget_get_first_child_widget_by_type(this, _gui_list_item); list_item;
+            list_item = gui_widget_get_next_list_item_widget(list_item, 1))
         {
-            c_gui_bitmap_widget *base_color_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 295);
-            c_gui_bitmap_widget *rank_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 952);
-            c_gui_text_widget *name_text = (c_gui_text_widget *)list_item->get_child_widget(_gui_text_widget, 668);
-            c_gui_text_widget *name_text_focused = (c_gui_text_widget *)list_item->get_child_widget(_gui_text_widget, 0x10000 + 949);
-            c_gui_bitmap_widget *status_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 11);
-            c_gui_widget *searching_text = list_item->get_child_widget(_gui_text_widget, 280);
-            c_gui_widget *searching_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 280);
-            c_gui_widget *joining_text = list_item->get_child_widget(_gui_text_widget, 0x10000 + 962);
-            c_gui_widget *joining_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 962);
-            c_gui_widget *joining_bitmap_1 = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 963);
-            c_gui_widget *joining_bitmap_2 = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 964);
-            c_gui_widget *empty_text = list_item->get_child_widget(_gui_text_widget, 0x10000 + 965);
-            c_gui_widget *empty_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 965);
-            c_gui_widget *voice_talking_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 984);
-            c_gui_bitmap_widget *voice_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 985);
-            c_gui_widget *player_bitmap_0 = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 950);
-            c_gui_widget *player_bitmap_1 = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 951);
-            c_gui_bitmap_widget *skill_bitmap_0 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 954);
-            c_gui_bitmap_widget *skill_bitmap_1 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 955);
-            c_gui_bitmap_widget *experience_bitmap_0 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 956);
-            c_gui_bitmap_widget *experience_bitmap_1 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 957);
-            c_gui_bitmap_widget *player_bitmap_2 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 966);
-            c_gui_bitmap_widget *player_bitmap_3 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 967);
+            c_gui_bitmap_widget *base_color_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 295);
+            c_gui_bitmap_widget *rank_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 952);
+            c_gui_text_widget *name_text = (c_gui_text_widget *)list_item->get_child_widget(_gui_text, _string_id_global__name);
+            c_gui_text_widget *name_text_focused = (c_gui_text_widget *)list_item->get_child_widget(_gui_text, 0x10000 + 949);
+            c_gui_bitmap_widget *status_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 11);
+            c_gui_widget *searching_text = list_item->get_child_widget(_gui_text, _string_id_global__press_a_to_join);
+            c_gui_widget *searching_bitmap = list_item->get_child_widget(_gui_bitmap, _string_id_global__press_a_to_join);
+            c_gui_widget *joining_text = list_item->get_child_widget(_gui_text, 0x10000 + 962);
+            c_gui_widget *joining_bitmap = list_item->get_child_widget(_gui_bitmap, 0x10000 + 962);
+            c_gui_widget *joining_bitmap_1 = list_item->get_child_widget(_gui_bitmap, 0x10000 + 963);
+            c_gui_widget *joining_bitmap_2 = list_item->get_child_widget(_gui_bitmap, 0x10000 + 964);
+            c_gui_widget *empty_text = list_item->get_child_widget(_gui_text, 0x10000 + 965);
+            c_gui_widget *empty_bitmap = list_item->get_child_widget(_gui_bitmap, 0x10000 + 965);
+            c_gui_widget *voice_talking_bitmap = list_item->get_child_widget(_gui_bitmap, 0x10000 + 984);
+            c_gui_bitmap_widget *voice_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 985);
+            c_gui_widget *player_bitmap_0 = list_item->get_child_widget(_gui_bitmap, 0x10000 + 950);
+            c_gui_widget *player_bitmap_1 = list_item->get_child_widget(_gui_bitmap, 0x10000 + 951);
+            c_gui_bitmap_widget *skill_bitmap_0 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 954);
+            c_gui_bitmap_widget *skill_bitmap_1 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 955);
+            c_gui_bitmap_widget *experience_bitmap_0 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 956);
+            c_gui_bitmap_widget *experience_bitmap_1 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 957);
+            c_gui_bitmap_widget *player_bitmap_2 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 966);
+            c_gui_bitmap_widget *player_bitmap_3 = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 967);
             long element_handle = list_item->get_element_handle();
             long team_index = -1;
             long player_state = 0;
             long status_frame = -1;
-            long status_type = 0;
-            long voice_state = 0;
+            long status_type = c_gui_roster_data::_voice_state_none;
+            long voice_state = c_gui_roster_data::_voice_state_none;
             long experience_frame = -1;
             long skill_frame = -1;
             long rank_flags = 0;
@@ -136,7 +139,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                     selectable_item_count++;
 
                 for (c_gui_widget *child = list_item->get_children(); child; child = child->get_next())
-                    gui_widget_set_alternate_state(child, voice == 1);
+                    gui_widget_set_use_alternate_ambient_state(child, voice == c_gui_roster_data::_voice_state_has_voice);
 
                 list_item->set_enabled(player_present);
                 searching_bitmap->set_visible(player_searching);
@@ -147,8 +150,8 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                 joining_text->set_visible(player_joining);
                 empty_bitmap->set_visible(player_empty);
                 empty_text->set_visible(player_empty);
-                voice_bitmap->set_visible(voice == 2 || voice == 3 || voice == 4);
-                voice_talking_bitmap->set_visible(voice == 3 || voice == 4);
+                voice_bitmap->set_visible(voice == c_gui_roster_data::_voice_state_talking || voice == c_gui_roster_data::_voice_state_away_in_private_chat || voice == c_gui_roster_data::_voice_state_muted);
+                voice_talking_bitmap->set_visible(voice == c_gui_roster_data::_voice_state_away_in_private_chat || voice == c_gui_roster_data::_voice_state_muted);
 
                 if (TEST_BIT(rank_flags, 2))
                     rank_frame = 3;
@@ -181,13 +184,13 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                     // TU2 (12070): matchmaking rows draw the rank icons with explicit shader -2
                     // (see c_gui_bitmap_widget::assemble_render_data).
                     if (matchmaking_row)
-                        experience_bitmap_0->m_definition.flags |= 0x400;
+                        experience_bitmap_0->m_definition.flags |= FLAG(s_bitmap_widget_definition::_render_as_au2_playlist_rating);
                     else
-                        experience_bitmap_0->m_definition.flags &= ~0x400;
+                        experience_bitmap_0->m_definition.flags &= ~FLAG(s_bitmap_widget_definition::_render_as_au2_playlist_rating);
                     if (matchmaking_row)
-                        experience_bitmap_1->m_definition.flags |= 0x400;
+                        experience_bitmap_1->m_definition.flags |= FLAG(s_bitmap_widget_definition::_render_as_au2_playlist_rating);
                     else
-                        experience_bitmap_1->m_definition.flags &= ~0x400;
+                        experience_bitmap_1->m_definition.flags &= ~FLAG(s_bitmap_widget_definition::_render_as_au2_playlist_rating);
                 }
 
                 player_bitmap_2->set_visible(player_present);
@@ -196,28 +199,28 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                 {
                     // TU2 (12070): and these two with explicit shader -3.
                     if (matchmaking_row)
-                        player_bitmap_2->m_definition.flags |= 0x800;
+                        player_bitmap_2->m_definition.flags |= FLAG(s_bitmap_widget_definition::_render_as_au2_rank_tray);
                     else
-                        player_bitmap_2->m_definition.flags &= ~0x800;
+                        player_bitmap_2->m_definition.flags &= ~FLAG(s_bitmap_widget_definition::_render_as_au2_rank_tray);
                     if (matchmaking_row)
-                        player_bitmap_3->m_definition.flags |= 0x800;
+                        player_bitmap_3->m_definition.flags |= FLAG(s_bitmap_widget_definition::_render_as_au2_rank_tray);
                     else
-                        player_bitmap_3->m_definition.flags &= ~0x800;
+                        player_bitmap_3->m_definition.flags &= ~FLAG(s_bitmap_widget_definition::_render_as_au2_rank_tray);
                 }
 
-                if (voice == 2)
+                if (voice == c_gui_roster_data::_voice_state_talking)
                     voice_bitmap->set_sprite_frame(0);
-                else if (voice == 3)
+                else if (voice == c_gui_roster_data::_voice_state_away_in_private_chat)
                     voice_bitmap->set_sprite_frame(1);
-                else if (voice == 4)
+                else if (voice == c_gui_roster_data::_voice_state_muted)
                     voice_bitmap->set_sprite_frame(2);
 
-                if (status == 2)
+                if (status == c_gui_roster_data::_voice_state_talking)
                 {
                     status_bitmap->set_visible(true);
                     status_bitmap->set_sprite_frame(5);
                 }
-                else if (status == 3)
+                else if (status == c_gui_roster_data::_voice_state_away_in_private_chat)
                 {
                     status_bitmap->set_visible(true);
                     status_bitmap->set_sprite_frame(6);
@@ -227,12 +230,12 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                     status_bitmap->set_visible(true);
                     status_bitmap->set_sprite_frame(status_frame);
                 }
-                else if (status == 1)
+                else if (status == c_gui_roster_data::_voice_state_has_voice)
                 {
                     status_bitmap->set_visible(true);
                     status_bitmap->set_sprite_frame(4);
                 }
-                else if (status == 4)
+                else if (status == c_gui_roster_data::_voice_state_muted)
                 {
                     status_bitmap->set_visible(true);
                     status_bitmap->set_sprite_frame(7);
@@ -244,7 +247,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
 
                 if (team_game)
                 {
-                    bool team_valid = team_index != -1 && m_teams[team_index].active;
+                    bool team_valid = team_index != -1 && m_temporary_team[team_index].temporary_team_change_active;
                     if (team_valid)
                     {
                         c_static_wchar_string<1024> team_text;
@@ -253,7 +256,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                         wchar_t team_suffix[2] = { 0xe105, 0 };
                         team_text.append(team_prefix);
                         team_text.append(L" ");
-                        game_engine_get_team_name(m_teams[team_index].color, &team_name);
+                        game_engine_get_team_name(m_temporary_team[team_index].desired_team, &team_name);
                         team_text.append(team_name.get_string());
                         team_text.append(L" ");
                         team_text.append(team_suffix);
@@ -265,7 +268,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                 if (!text_set)
                 {
                     c_static_wchar_string<1024> player_name;
-                    if (data->get_text_value(element_handle, 686, &player_name))
+                    if (data->get_text_value(element_handle, _string_id_global__player_name, &player_name))
                     {
                         name_text->set_text(player_name.get_string());
                         name_text_focused->set_text(player_name.get_string());
@@ -288,14 +291,14 @@ void c_gui_roster_list_widget::update_render_state(unsigned long current_millise
     if (!data)
         return;
 
-    for (c_gui_widget *list_item = gui_widget_find_child_by_name(this, _gui_list_item_widget); list_item;
-        list_item = gui_widget_get_next_list_item(list_item, 1))
+    for (c_gui_widget *list_item = gui_widget_get_first_child_widget_by_type(this, _gui_list_item); list_item;
+        list_item = gui_widget_get_next_list_item_widget(list_item, 1))
     {
-        c_gui_widget *base_color_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 295);
-        c_gui_widget *rank_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 952);
-        c_gui_bitmap_widget *party_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 969);
-        c_gui_widget *name_text = list_item->get_child_widget(_gui_text_widget, 668);
-        c_gui_widget *service_tag_text = list_item->get_child_widget(_gui_text_widget, 0x10000 + 973);
+        c_gui_widget *base_color_bitmap = list_item->get_child_widget(_gui_bitmap, 0x10000 + 295);
+        c_gui_widget *rank_bitmap = list_item->get_child_widget(_gui_bitmap, 0x10000 + 952);
+        c_gui_bitmap_widget *party_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap, 0x10000 + 969);
+        c_gui_widget *name_text = list_item->get_child_widget(_gui_text, _string_id_global__name);
+        c_gui_widget *service_tag_text = list_item->get_child_widget(_gui_text, 0x10000 + 973);
         long element_handle = list_item->get_element_handle();
         long team_index = -1;
         long player_missing = 0;
@@ -308,22 +311,22 @@ void c_gui_roster_list_widget::update_render_state(unsigned long current_millise
             data->get_integer_value(element_handle, 0x10000 + 295, &base_color))
         {
             bool player_present = player_missing == 0;
-            bool team_game = m_team_game;
+            bool team_game = m_is_team_game_internal;
             long team_color = -1;
             base_color_bitmap->set_visible(player_present);
             rank_bitmap->set_visible(player_present);
-            party_bitmap->set_visible(player_present && m_show_party_indicators && party_index > 0);
+            party_bitmap->set_visible(player_present && m_show_party_bar_internal && party_index > 0);
             if (team_game)
             {
-                bool team_active = team_index != -1 && (m_teams[team_index].active || m_teams[team_index].display_until >= current_milliseconds);
+                bool team_active = team_index != -1 && (m_temporary_team[team_index].temporary_team_change_active || m_temporary_team[team_index].lying_end_time >= current_milliseconds);
                 if (team_active)
                 {
-                    team_color = m_teams[team_index].color;
+                    team_color = m_temporary_team[team_index].desired_team;
                 }
                 else
                 {
                     long color = -1;
-                    if (data->get_integer_value(list_item->get_element_handle(), 278, &color))
+                    if (data->get_integer_value(list_item->get_element_handle(), _string_id_global__team, &color))
                         team_color = color;
                 }
             }
@@ -335,17 +338,17 @@ void c_gui_roster_list_widget::update_render_state(unsigned long current_millise
 #if !defined(_XBOX) || defined(__clang__)
             if (!team_game && player_color_needs_custom_tint(color)) {
                 // Both name layers are visible during a focus transition.
-                c_gui_widget *focused = list_item->get_child_widget(_gui_text_widget, 0x10000 + 949);
+                c_gui_widget *focused = list_item->get_child_widget(_gui_text, 0x10000 + 949);
                 tint_widget_to_change_color(focused, color, false);
-                c_gui_widget *status = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 11);
+                c_gui_widget *status = list_item->get_child_widget(_gui_bitmap, 0x10000 + 11);
                 if (status) {
                     real_argb_color ink;
-                    status->get_animated_state()->color.rgb = get_tint_color(0, color, &ink)->rgb;
+                    status->get_animated_state()->color.rgb = get_tint_color(_tint_color_type_text_widget_player, color, &ink)->rgb;
                 }
             }
 #endif
             tint_widget_to_change_color(service_tag_text, color, team_game);
-            party_bitmap->m_sequence_override = party_index - 1;
+            party_bitmap->m_override_sprite_sequence = party_index - 1;
         }
     }
 }

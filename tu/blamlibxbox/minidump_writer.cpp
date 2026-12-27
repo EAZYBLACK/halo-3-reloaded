@@ -32,6 +32,7 @@ struct s_thread_information;
 
 #include "cseries/minidump_directory_types.h"
 
+// The original calls this c_minidump_writer.
 struct s_minidump_writer
 {
     c_minidump_file_output_interface *device;
@@ -42,7 +43,7 @@ struct s_minidump_writer
     long byte_swap;
     void (*progress)(float percent);
     s_minidump_entry entries[8];
-    s_minidump_memory_range memory_ranges[64];
+    s_secure_memory_region memory_ranges[64];
     unsigned long entry_count;
     unsigned long context_rva;
     unsigned long memory_range_count;
@@ -80,8 +81,8 @@ extern "C" int minidump_writer_get_caller_address()
 }
 #endif
 
-// @address 0x2bd0c8 minidump_writer_write_system_info
-extern "C" bool minidump_writer_write_system_info(s_minidump_writer *writer)
+// @address 0x2bd0c8 minidump_writer_write_system_information_stream
+extern "C" bool minidump_writer_write_system_information_stream(s_minidump_writer *writer)
 {
     bool result = false;
     if (writer->device->is_valid() && writer->name_list != NULL)
@@ -91,9 +92,9 @@ extern "C" bool minidump_writer_write_system_info(s_minidump_writer *writer)
         memset(&info, 0, sizeof(info));
         writer->name_list->get_system_information(&info);
         info.csd_version_rva = writer->device->tell() + 56;
-        minidump_writer_add_directory_entry(writer, writer->device->tell(), sizeof(info), 7);
+        minidump_writer_update_stream_directory(writer, writer->device->tell(), sizeof(info), 7);
         if (writer->byte_swap == 0)
-            xenon_minidump_endian_swap_system_info(&info);
+            change_system_info_struct_endianness(&info);
         bool written = writer->device->write(&info, sizeof(info));
         writer->name_list->get_system_version_string(csd_version, sizeof(csd_version));
         result = written && minidump_writer_write_string(writer, csd_version);
@@ -114,8 +115,8 @@ static bool minidump_writer_write_thread_list_header(s_minidump_writer *writer, 
     return result;
 }
 
-// @address 0x2bd230 minidump_writer_write_thread_list
-extern "C" bool minidump_writer_write_thread_list(s_minidump_writer *writer)
+// @address 0x2bd230 minidump_writer_write_thread_list_stream
+extern "C" bool minidump_writer_write_thread_list_stream(s_minidump_writer *writer)
 {
     bool result = false;
     if (writer->device->is_valid() && writer->name_list != NULL)
@@ -127,7 +128,7 @@ extern "C" bool minidump_writer_write_thread_list(s_minidump_writer *writer)
         memset(threads, 0, sizeof(threads));
         writer->name_list->begin_thread_dump();
         writer->name_list->get_thread_id_array(thread_ids, 64, &thread_count);
-        minidump_writer_add_directory_entry(writer, writer->device->tell(), thread_count * 48 + 4, 3);
+        minidump_writer_update_stream_directory(writer, writer->device->tell(), thread_count * 48 + 4, 3);
         bool success = true;
         success = success && minidump_writer_write_thread_list_header(writer, thread_count);
         for (unsigned long thread_index = 0; thread_index < thread_count; thread_index++)
@@ -150,14 +151,14 @@ extern "C" bool minidump_writer_write_thread_list(s_minidump_writer *writer)
                 thread->context.gpr[1] = stack_pointer;
             }
         }
-        success = success && minidump_writer_write_thread_entries(writer, threads, thread_count);
-        result = success && minidump_writer_write_thread_contexts(writer, threads, thread_count);
+        success = success && minidump_writer_write_thread_information(writer, threads, thread_count);
+        result = success && minidump_writer_write_thread_context(writer, threads, thread_count);
         writer->name_list->end_thread_dump();
     }
     return result;
 }
 
-static __forceinline bool minidump_writer_add_memory_range(s_minidump_writer *writer, const s_minidump_memory_range *range)
+static __forceinline bool minidump_writer_add_memory_range(s_minidump_writer *writer, const s_secure_memory_region *range)
 {
     bool result = false;
     if (writer->memory_range_count < 64)
@@ -169,8 +170,8 @@ static __forceinline bool minidump_writer_add_memory_range(s_minidump_writer *wr
     return result;
 }
 
-// @address 0x2bd4c0 minidump_writer_write_thread_entries
-extern "C" bool minidump_writer_write_thread_entries(s_minidump_writer *writer, s_thread_information *threads, long thread_count)
+// @address 0x2bd4c0 minidump_writer_write_thread_information
+extern "C" bool minidump_writer_write_thread_information(s_minidump_writer *writer, s_thread_information *threads, long thread_count)
 {
     bool result = false;
     if (writer->device->is_valid())
@@ -190,16 +191,16 @@ extern "C" bool minidump_writer_write_thread_entries(s_minidump_writer *writer, 
             thread->stack_data_size = thread->stack.size;
             if (writer->stream_format == 0)
             {
-                s_minidump_memory_range range;
-                range.base = thread->stack.base;
+                s_secure_memory_region range;
+                range.offset = thread->stack.base;
                 range.size = thread->stack.size;
                 result = result && minidump_writer_add_memory_range(writer, &range);
             }
             if (writer->byte_swap == 0)
-                xenon_minidump_endian_swap_thread((s_minidump_thread *)thread);
+                change_thread_struct_endianness((s_minidump_thread *)thread);
             result = result && writer->device->write(thread, 48);
             if (writer->byte_swap == 0)
-                xenon_minidump_endian_swap_thread((s_minidump_thread *)thread);
+                change_thread_struct_endianness((s_minidump_thread *)thread);
             index++;
             context_rva += sizeof(thread->context);
             thread++;
@@ -208,8 +209,8 @@ extern "C" bool minidump_writer_write_thread_entries(s_minidump_writer *writer, 
     return result;
 }
 
-// @address 0x2bd648 minidump_writer_write_thread_contexts
-extern "C" bool minidump_writer_write_thread_contexts(s_minidump_writer *writer, const s_thread_information *threads, long thread_count)
+// @address 0x2bd648 minidump_writer_write_thread_context
+extern "C" bool minidump_writer_write_thread_context(s_minidump_writer *writer, const s_thread_information *threads, long thread_count)
 {
     bool result = false;
     if (writer->device->is_valid())
@@ -238,8 +239,8 @@ extern "C" bool minidump_writer_write_thread_contexts(s_minidump_writer *writer,
     return result;
 }
 
-// @address 0x2bd738 minidump_writer_write_module_list
-extern "C" bool minidump_writer_write_module_list(s_minidump_writer *writer)
+// @address 0x2bd738 minidump_writer_write_module_list_loaded
+extern "C" bool minidump_writer_write_module_list_loaded(s_minidump_writer *writer)
 {
     bool result = false;
     unsigned long count = 0;
@@ -248,8 +249,8 @@ extern "C" bool minidump_writer_write_module_list(s_minidump_writer *writer)
     if (writer->device->is_valid() && writer->name_list != NULL)
     {
         writer->name_list->get_loaded_module_count(&count);
-        minidump_writer_add_directory_entry(writer, writer->device->tell(), count * sizeof(_MINIDUMP_MODULE) + 4, 4);
-        result = main_write_uint32_value(writer, count);
+        minidump_writer_update_stream_directory(writer, writer->device->tell(), count * sizeof(_MINIDUMP_MODULE) + 4, 4);
+        result = minidump_writer_write_unsigned_long(writer, count);
         long module_size = count * sizeof(_MINIDUMP_MODULE);
         long base = writer->device->tell() + module_size;
         unsigned long name_offset = 0;
@@ -265,7 +266,7 @@ extern "C" bool minidump_writer_write_module_list(s_minidump_writer *writer)
             entry.module_name_rva = base + name_offset;
             name_offset += (strlen(name) + 3) * 2;
             if (writer->byte_swap == 0)
-                xenon_minidump_endian_swap_module(&entry);
+                change_module_struct_endianness(&entry);
             result = writer->device->write(&entry, sizeof(entry));
             index++;
         }
@@ -273,8 +274,8 @@ extern "C" bool minidump_writer_write_module_list(s_minidump_writer *writer)
     return result;
 }
 
-// @address 0x2bd918 minidump_writer_write_module_names
-extern "C" bool minidump_writer_write_module_names(s_minidump_writer *writer)
+// @address 0x2bd918 minidump_writer_write_module_list_names
+extern "C" bool minidump_writer_write_module_list_names(s_minidump_writer *writer)
 {
     unsigned long index = 0;
     unsigned long count = 0;
@@ -311,18 +312,18 @@ extern "C" bool minidump_writer_write_exception_stream(s_minidump_writer *writer
     {
         MINIDUMP_EXCEPTION_STREAM stream;
         memset(&stream, 0, sizeof(stream));
-        minidump_writer_initialize_exception_stream(writer, &stream);
+        minidump_writer_get_exception_information_internal(writer, &stream);
         writer->name_list->update_exception_information(&stream);
         if (writer->byte_swap == 0)
-            xenon_minidump_endian_swap_exception_stream(&stream);
-        minidump_writer_add_directory_entry(writer, writer->device->tell(), sizeof(stream), 6);
+            change_exception_stream_endianness(&stream);
+        minidump_writer_update_stream_directory(writer, writer->device->tell(), sizeof(stream), 6);
         result = writer->device->write(&stream, sizeof(stream));
     }
     return result;
 }
 
-// @address 0x2bdaf8 minidump_writer_write_version_block
-extern "C" bool minidump_writer_write_version_block(s_minidump_writer *writer)
+// @address 0x2bdaf8 minidump_writer_write_misc_info_stream
+extern "C" bool minidump_writer_write_misc_info_stream(s_minidump_writer *writer)
 {
     bool result = false;
     if (writer->device->is_valid() && writer->name_list != NULL)
@@ -339,7 +340,7 @@ extern "C" bool minidump_writer_write_version_block(s_minidump_writer *writer)
             block.process_user_time = _byteswap_ulong(block.process_user_time);
             block.size_of_info = _byteswap_ulong(block.size_of_info);
         }
-        minidump_writer_add_directory_entry(writer, writer->device->tell(), sizeof(block), 15);
+        minidump_writer_update_stream_directory(writer, writer->device->tell(), sizeof(block), 15);
         result = writer->device->write(&block, sizeof(block));
     }
     return result;
@@ -362,7 +363,7 @@ extern "C" bool minidump_writer_write_string(s_minidump_writer *writer, const ch
         }
         *destination = 0;
         long length = wcslen(buffer);
-        bool header_written = main_write_uint32_value(writer, length * sizeof(wchar_t));
+        bool header_written = minidump_writer_write_unsigned_long(writer, length * sizeof(wchar_t));
         if (writer->byte_swap == 0)
         {
             for (wchar_t *character = buffer; *character != 0; character++)
@@ -374,8 +375,8 @@ extern "C" bool minidump_writer_write_string(s_minidump_writer *writer, const ch
     return result;
 }
 
-// @address 0x2bf658 minidump_writer_initialize_exception_stream
-extern "C" void minidump_writer_initialize_exception_stream(s_minidump_writer *writer, MINIDUMP_EXCEPTION_STREAM *stream)
+// @address 0x2bf658 minidump_writer_get_exception_information_internal
+extern "C" void minidump_writer_get_exception_information_internal(s_minidump_writer *writer, MINIDUMP_EXCEPTION_STREAM *stream)
 {
     if (stream == NULL)
         return;
@@ -392,8 +393,8 @@ extern "C" void minidump_writer_initialize_exception_stream(s_minidump_writer *w
     stream->thread_context.rva = rva;
 }
 
-// @address 0x2bf738 minidump_writer_add_directory_entry
-extern "C" void minidump_writer_add_directory_entry(s_minidump_writer *writer, long rva, long data_size, long stream_type)
+// @address 0x2bf738 minidump_writer_update_stream_directory
+extern "C" void minidump_writer_update_stream_directory(s_minidump_writer *writer, long rva, long data_size, long stream_type)
 {
     if (writer->entry_count < 8)
     {
@@ -407,21 +408,21 @@ extern "C" void minidump_writer_add_directory_entry(s_minidump_writer *writer, l
 struct s_main_block_writer;
 struct s_main_block_writer;
 
-// @address 0x2bdc50 minidump_writer_write_memory_list
-extern "C" int minidump_writer_write_memory_list(s_minidump_writer *writer)
+// @address 0x2bdc50 minidump_writer_write_memory_stream
+extern "C" int minidump_writer_write_memory_stream(s_minidump_writer *writer)
 {
     int result = 0;
     if (writer->device->is_valid() && writer->name_list != NULL)
     {
         long stream_format = writer->stream_format;
         if (stream_format == 0)
-            result = main_write_memory_list_stream((s_main_block_writer *)writer);
+            result = minidump_writer_write_memory_inclusive_internal_no_committed((s_main_block_writer *)writer);
         else if (stream_format == 1)
-            result = main_write_minidump_memory_list((s_main_block_writer *)writer);
+            result = minidump_writer_write_memory_inclusive_internal_committed((s_main_block_writer *)writer);
         else if (stream_format == 2)
-            result = main_write_minidump_memory_list_excluding_sections((s_main_block_writer *)writer);
+            result = minidump_writer_write_memory_exclusive_internal_committed((s_main_block_writer *)writer);
         else if (stream_format == 3)
-            result = main_write_minidump_memory64_list((s_main_block_writer *)writer);
+            result = minidump_writer_write_memory_fulldump_internal_committed((s_main_block_writer *)writer);
     }
     return result;
 }

@@ -3,8 +3,8 @@
 
 struct s_medal_info
 {
-    long priority;
-    short order;
+    long medal_class;
+    short rank;
     short pad;
 };
 

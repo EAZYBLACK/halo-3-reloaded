@@ -3,10 +3,10 @@
 
 enum e_online_session_search_status
 {
-    _online_session_search_status_none,
-    _online_session_search_status_pending,
-    _online_session_search_status_success,
-    _online_session_search_status_failure
+    _online_session_search_none,
+    _online_session_search_in_progress,
+    _online_session_search_complete,
+    _online_session_search_failed
 };
 
 #endif // NETWORKING_ONLINE_ONLINE_SESSION_SEARCH_TYPES_H

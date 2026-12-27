@@ -6,15 +6,15 @@
 // take a hidden result pointer.
 class c_animation_id {
 public:
-    __forceinline c_animation_id() : m_graph_index(-1), m_animation_index(-1) {}
+    __forceinline c_animation_id() : m_subgraph(-1), m_index(-1) {}
     __forceinline ~c_animation_id() {}
-    __forceinline void clear() { m_graph_index = -1; m_animation_index = -1; }
-    __forceinline bool valid() const { return m_animation_index >= 0; }
+    __forceinline void clear() { m_subgraph = -1; m_index = -1; }
+    __forceinline bool valid() const { return m_index >= 0; }
     // March 827dd710: compare the subgraph, then the animation within it.
-    bool operator!=(const c_animation_id &other) const { return m_graph_index != other.m_graph_index || m_animation_index != other.m_animation_index; }
+    bool operator!=(const c_animation_id &rsa) const { return m_subgraph != rsa.m_subgraph || m_index != rsa.m_index; }
 
-    union { short m_graph_index; short graph_index; };
-    union { short m_animation_index; short animation_index; };
+    short m_subgraph;
+    short m_index;
 };
 
 typedef char animation_id_size_must_be_4[(sizeof(c_animation_id) == 4) ? 1 : -1];

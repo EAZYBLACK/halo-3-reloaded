@@ -9,28 +9,29 @@ extern "C" void *_blkmov(void *dst, const void *src, unsigned long size);
 
 class c_exposure {
 public:
-  long index0;
-  long surface;
-  float previous;
-  float current;
+    static long m_next_render_target;
+  long m_render_target_index;           // where this frame measures its brightness
+  long m_previous_render_target_index;  // and where the frame before did, read back a frame later
+  float m_prev_exposure;
+  float m_exposure;
 #ifdef HALO3_64BIT
   unsigned long last_update_interval;
 #else
-  float timer;
+  float m_exposure_velocity;
 #endif
-  float samples[60];
-  long next_index;
+  float m_exposure_buffer[60];
+  long m_buffer_index;
 public:
-  void set_exposure(float exposure)
+  void set_exposure(float initial_exposure)
   {
 #ifdef HALO3_64BIT
       this->last_update_interval = ~0ul;
 #else
-      this->timer = 0.0f;
+      this->m_exposure_velocity = 0.0f;
 #endif
-      this->current = exposure;
-      float *history = this->samples;
-      history[0] = exposure;
+      this->m_exposure = initial_exposure;
+      float *history = this->m_exposure_buffer;
+      history[0] = initial_exposure;
       _blkmov(history + 1, history, 236);
   }
 
@@ -39,15 +40,26 @@ public:
 };
 
 struct structure_camera_fx_palette_entry {
+    // bits of structure_camera_fx_palette_entry::flags
+    enum e_flags
+    {
+        _force_exposure_bit = 0,
+        _force_auto_exposure_bit,
+        _override_exposure_bounds_bit,
+        _override_inherent_bloom_bit,
+        _override_bloom_intensity_bit,
+        k_num_flags
+    };
+
     string_id name;
-    s_tag_reference camera_fx;
+    s_tag_reference camera_fx_tag;
     unsigned char flags;
     float forced_exposure;
-    float forced_auto_exposure_screen_brightness;
-    float minimum;
-    float maximum;
-    float bloom_threshold;
-    float bloom_brightness;
+    float forced_auto_exposure_brightness;
+    float exposure_min;
+    float exposure_max;
+    float inherent_bloom;
+    float bloom_intensity;
 };
 
 typedef char structure_camera_fx_palette_entry_flags_offset[(offsetof(structure_camera_fx_palette_entry, flags) == 20) ? 1 : -1];
@@ -55,21 +67,21 @@ typedef char structure_camera_fx_palette_entry_size[(sizeof(structure_camera_fx_
 
 class c_camera_fx_values : public c_exposure {
 public:
-    float exposure_boost;
-    float exposure_sensitivity, white_point, bloom_intensity, bloom_threshold, bloom_brightness;
-    float parameter144, parameter160, parameter176;
-    unsigned short parameter192;
+    float m_exposure_boost;
+    float m_auto_exposure_sensitivity, m_exposure_anti_bloom, m_bloom_point, m_bloom_inherent, m_bloom_intensity;
+    float m_bling_intensity, m_bling_size, m_bling_angle;
+    unsigned short m_bling_count;
     unsigned short reserved302;
-    real_rgb_color color_balance, color_contrast, color_saturation;
-    float exposure_offset, exposure_scale, exposure_result;
+    real_rgb_color m_bloom_large_color, m_bloom_medium_color, m_bloom_small_color;
+    float m_self_illum_preferred, m_self_illum_scale, m_self_illum_exposure;
 
     static float g_HDR_target_stops;
 
     void set(const c_camera_fx_settings *settings);
 
     const c_camera_fx_settings::s_real_exposure_parameter *update(
-        const c_camera_fx_settings *base, const structure_camera_fx_palette_entry *palette,
-        const c_camera_fx_settings *scenario_settings, const c_camera_fx_settings *game_settings, float value);
+        const c_camera_fx_settings *script_settings, const structure_camera_fx_palette_entry *cluster_palette_entry,
+        const c_camera_fx_settings *scenario_settings, const c_camera_fx_settings *default_settings, float exposure_boost);
 };
 
 #endif // RENDER_CAMERA_FX_VALUES_H

@@ -41,8 +41,8 @@ enum e_transport_platform;
 // @address 0x3b7010 ?transport_secure_connection_status@@YA?AW4e_transport_secure_connection@@PBUtransport_address@@@Z
 // @address 0x82c160 ?g_network_join_data@@3Us_networking_join_data@@A
 // @address 0x10eb728 ?g_voice_queue@@3Vc_voice_queue@@A
-// @address 0x136378 network_observer_is_join_in_progress
-// @address 0x1363d0 network_observer_is_peer_joining
+// @address 0x136378 network_join_is_any_join_in_progress_or_join_queue_active
+// @address 0x1363d0 network_join_is_any_join_in_progress
 // @address 0x1364c0 ?record_throughput_bandwidth@c_network_observer@@AAAXJJJJ@Z
 // @address 0x3e6250 ?is_peer_joining_this_session@c_network_session@@QBA_NXZ
 // @address 0x453740 ?add_event@c_network_time_statistics@@QAAXJ@Z
@@ -73,8 +73,8 @@ enum e_transport_platform;
 // @address 0x3f2c08 ?allocate_observer@c_network_observer@@AAAJW4e_network_observer_owner@@PBUs_transport_secure_address@@@Z
 // @address 0x3b6e58 ?transport_secure_address_compare@@YA_NPBUs_transport_secure_address@@0@Z
 // @address 0x3f4718 ?handle_packet_event@c_network_observer@@QAAXPAVc_network_channel@@W4e_network_packet_event@@JJJ@Z
-// @address 0x3f4948 network_observer_initialize_stream_bandwidth
-// @address 0x3f4a70 network_observer_update_stream_bandwidth
+// @address 0x3f4948 network_observer_stream_balance_set_observer_bandwidth
+// @address 0x3f4a70 network_observer_stream_balance_all_stream_bandwidth
 // @address 0x3f54e8 ?stream_initialize@c_network_observer@@AAAXJ@Z
 // @address 0x3f5680 ?stream_set_bandwidth@c_network_observer@@AAAXJJ@Z
 // @address 0x3f5760 ?bandwidth_monitor_events@c_network_observer@@AAAXJJJ@Z
@@ -100,15 +100,15 @@ enum e_transport_platform;
 #include "networking/delivery/network_channel.h"
 
 #include "networking/network_configuration_types.h"
-typedef char observer_owner_offset_1[(offsetof(s_network_session_peer, properties.host_badness) == 0xcc) ? 1 : -1];
+typedef char observer_owner_offset_1[(offsetof(s_network_session_peer, properties.client_badness_rating) == 0xcc) ? 1 : -1];
 typedef char observer_owner_offset_2[(offsetof(s_network_session_peer, user_player_indices) == 0x104) ? 1 : -1];
 typedef char observer_owner_offset_3[
-    (offsetof(c_network_session_membership, m_current_membership.players) +
-        offsetof(s_network_session_player, configuration.client.player_flags) == 0x1234) ? 1 : -1];
+    (offsetof(c_network_session_membership, m_shared_network_membership.players) +
+        offsetof(s_network_session_player, player_data.client.ban_flags) == 0x1234) ? 1 : -1];
 #include "networking/online/voice_interface_types.h"
 #include "networking/network_time_types.h"
 extern "C" {
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 }
 struct s_voice_interface_globals;
 struct s_network_configuration;
@@ -118,7 +118,6 @@ struct s_network_configuration;
 
 #include "networking/logic/network_join_queue_types.h"
 
-enum e_voice_repeater_usage { _voice_repeater_usage_none, _voice_repeater_usage_one, _voice_repeater_usage_two };
 
 
 class c_network_observer_owner
@@ -146,11 +145,6 @@ public:
 #if !defined(_XBOX) || defined(__clang__)
 #include "simulation/simulation.h"
 #endif
-enum
-{
-    _observer_qos_attempted_bit = 3,
-    _observer_qos_succeeded_bit = 4,
-};
 
 static __forceinline c_network_session *network_observer_life_cycle_get_squad_session(void)
 {
@@ -172,13 +166,13 @@ static __forceinline c_network_session *network_observer_life_cycle_get_session_
 {
   c_network_session *result = 0;
   if (g_network_life_cycle_globals.initialized)
-    result = g_network_life_cycle_globals.manager.m_target_squad_session;
+    result = g_network_life_cycle_globals.manager.m_target_session;
   return result;
 }
 
 static __forceinline bool network_observer_session_established(const c_network_session *session)
 {
-  return (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
+  return (unsigned long)session->m_local_state >= _network_session_state_peer_established && (unsigned long)session->m_local_state < _network_session_state_election;
 }
 
 static __forceinline e_network_join_queue_mode network_observer_join_get_join_queue_mode(void)
@@ -192,9 +186,9 @@ static __forceinline long network_observer_join_number_of_joins_in_queue(void)
 }
 
 // 0x126490
-bool network_observer_is_join_in_progress(void)
+bool network_join_is_any_join_in_progress_or_join_queue_active(void)
 {
-  bool join_in_progress = network_observer_is_peer_joining();
+  bool join_in_progress = network_join_is_any_join_in_progress();
   if (!join_in_progress)
   {
     e_network_join_queue_mode join_queue_mode = network_observer_join_get_join_queue_mode();
@@ -208,7 +202,7 @@ bool network_observer_is_join_in_progress(void)
 }
 
 // 0x1264e8
-bool network_observer_is_peer_joining(void)
+bool network_join_is_any_join_in_progress(void)
 {
   c_network_session *squad_session = network_observer_life_cycle_get_squad_session();
   c_network_session *group_session = network_observer_life_cycle_get_group_session();
@@ -228,23 +222,23 @@ struct transport_address;
 inline float c_network_time_statistics::average_values_per_second()
 {
     check_interval_rollover();
-    return (float)m_stored_total.total_values * m_period_reciprocal;
+    return (float)m_stored_total.total_values * m_period_inverse_seconds;
 }
 static __forceinline void network_observer_statistics_reset(c_network_time_statistics *statistics)
 {
     statistics->m_total_events = 0;
     statistics->m_total_values = 0;
-    statistics->m_interval_start = 0;
-    memset(&statistics->m_current, 0, sizeof(statistics->m_current));
+    statistics->m_current_interval_start_timestamp = 0;
+    memset(&statistics->m_current_interval, 0, sizeof(statistics->m_current_interval));
     statistics->m_next_interval_index = 0;
-    memset(statistics->m_intervals, 0, sizeof(statistics->m_intervals));
+    memset(statistics->m_stored_intervals, 0, sizeof(statistics->m_stored_intervals));
     memset(&statistics->m_stored_total, 0, sizeof(statistics->m_stored_total));
 }
 static __forceinline void network_observer_statistics_initialize(c_network_time_statistics *statistics, long period_duration_msec)
 {
     statistics->m_period_duration_msec = period_duration_msec;
     statistics->m_interval_duration_msec = statistics->m_period_duration_msec / 20;
-    statistics->m_period_reciprocal = 1000.0f / (float)statistics->m_period_duration_msec;
+    statistics->m_period_inverse_seconds = 1000.0f / (float)statistics->m_period_duration_msec;
     network_observer_statistics_reset(statistics);
 }
 
@@ -252,8 +246,8 @@ namespace
 {
     static __forceinline unsigned long network_observer_time_get()
     {
-        if (g_network_time_globals.enabled)
-            return g_network_time_globals.time;
+        if (network_time_globals.time_locked)
+            return network_time_globals.time_locked_timestamp;
         return GetTickCount();
     }
     static __forceinline long network_observer_time_since(unsigned long time)
@@ -271,7 +265,7 @@ namespace
     static __forceinline void network_observer_voice_set_repeater_use(e_voice_repeater_usage usage)
     {
         if (g_voice_interface_globals.initialized)
-            g_voice_interface_globals.repeater_usage = usage;
+            g_voice_interface_globals.repeater_use = usage;
     }
 }
 
@@ -288,7 +282,7 @@ static __forceinline void network_observer_secure_connection_terminate(const tra
     if (transport_address_get_insecure_xbox_address(address, &insecure_address))
     {
         e_transport_secure_connection status = transport_secure_connection_status(address);
-        if (status == _transport_secure_connection_pending || status == _transport_secure_connection_connected)
+        if (status == _transport_secure_connection_connecting || status == _transport_secure_connection_established)
             XNetUnregisterInAddr(insecure_address.s_addr);
     }
 }
@@ -301,18 +295,18 @@ class c_network_message_handler;
 __forceinline void c_network_observer::stream_dispose(long observer_index, bool disconnected, const char *reason)
     {
         s_channel_observer *observer = &m_channel_observers[observer_index];
-        if (disconnected && !g_network_configuration.observer.disable_disconnection_badness &&
-            observer->voice_active && observer->voice_talker)
+        if (disconnected && !g_network_configuration.observer.disable_bad_connectivity_anticheating &&
+            observer->stream.active && observer->stream.is_simulation)
             quality_statistics_report_badness(observer_index, true, reason);
-        if (observer->voice_talker)
+        if (observer->stream.is_simulation)
             network_observer_bandwidth_monitor_stop(observer_index);
-        observer->voice_active = false;
+        observer->stream.active = false;
     }
 
 
 static __forceinline const s_online_managed_session *network_observer_managed_session_get(long session_index)
 {
-  return &online_session_manager_globals.sessions[session_index];
+  return &online_session_manager_globals.managed_sessions[session_index];
 }
 
 namespace
@@ -320,14 +314,14 @@ namespace
   static inline bool network_observer_session_class_is_squad_established(long session_index)
   {
     bool established = false;
-    if (network_observer_managed_session_get(session_index)->session_class == 2)
+    if (network_observer_managed_session_get(session_index)->session_class == _network_session_class_xbox_live)
       established = true;
     return established;
   }
   static inline bool network_observer_session_is_squad(long session_index)
   {
     bool squad = false;
-    bool squad_bit = (network_observer_managed_session_get(session_index)->flags >> 1) & 1;
+    bool squad_bit = (network_observer_managed_session_get(session_index)->flags >> _online_managed_session_master_bit) & 1;
     if (squad_bit)
       squad = true;
     return squad;
@@ -336,38 +330,38 @@ namespace
   {
     if (g_voice_interface_globals.initialized)
     {
-      g_voice_interface_globals.game_channel_count = channel_count;
-      g_voice_interface_globals.lobby_channel_count = voice_channel_count;
+      g_voice_interface_globals.outgoing_channel_count_in_game = channel_count;
+      g_voice_interface_globals.outgoing_channel_count_out_of_game = voice_channel_count;
     }
   }
 }
 
 // global random seed
 
-inline long c_network_observer::stream_get_current_latency_threshold(long observer_index, bool probing) const
+inline long c_network_observer::stream_get_current_latency_threshold(long observer_index, bool growing) const
 {
     const s_channel_observer *observer = &m_channel_observers[observer_index];
     long overhead;
-    if (!observer->voice_talker)
-        overhead = m_configuration->stream_latency_overhead;
+    if (!observer->stream.is_simulation)
+        overhead = m_configuration->stream_growth_out_of_game_maximum_rtt_increase_msec;
     else
-        overhead = probing ? m_configuration->stream_latency_overhead_probe : m_configuration->stream_latency_overhead_host;
+        overhead = growing ? m_configuration->stream_growth_simulation_maximum_rtt_increase_msec : m_configuration->stream_non_growth_simulation_maximum_rtt_increase_msec;
     return overhead;
 }
 
 inline void c_network_observer::stream_backoff_update(long observer_index, long backoff_tolerance_bps, long maximum_backoff_level, long backoff_time)
 {
     s_channel_observer *observer = &m_channel_observers[observer_index];
-    if (abs(observer->stream_bandwidth_bps - observer->stream_maximum_bandwidth_bps) > backoff_tolerance_bps)
-        observer->backoff_level = 1;
+    if (abs(observer->stream.current_bandwidth_bps - observer->stream.maximum_bandwidth_bps) > backoff_tolerance_bps)
+        observer->stream.maximum_bandwidth_find_duplicate_count = 1;
     else
-        observer->backoff_level = observer->backoff_level + 2 > maximum_backoff_level ? maximum_backoff_level : observer->backoff_level + 2;
-    observer->backoff_time = network_observer_time_get();
-    observer->backoff_duration = backoff_time * observer->backoff_level;
-    observer->stream_maximum_bandwidth_bps = observer->stream_bandwidth_bps;
-    observer->failed_probes = 1;
-    observer->stream_minimum_bandwidth_bps = observer->stream_bandwidth_bps;
-    stream_set_bandwidth(observer_index, observer->stream_minimum_bandwidth_bps);
+        observer->stream.maximum_bandwidth_find_duplicate_count = observer->stream.maximum_bandwidth_find_duplicate_count + 2 > maximum_backoff_level ? maximum_backoff_level : observer->stream.maximum_bandwidth_find_duplicate_count + 2;
+    observer->stream.time_to_grow_bandwidth_base = network_observer_time_get();
+    observer->stream.time_to_grow_bandwidth_delta = backoff_time * observer->stream.maximum_bandwidth_find_duplicate_count;
+    observer->stream.maximum_bandwidth_bps = observer->stream.current_bandwidth_bps;
+    observer->stream.consecutive_probe_failures = 1;
+    observer->stream.allocated_bandwidth_bps = observer->stream.current_bandwidth_bps;
+    stream_set_bandwidth(observer_index, observer->stream.allocated_bandwidth_bps);
 }
 
 static inline long network_observer_clamp_bps_64(int64 n)
@@ -398,10 +392,10 @@ static inline long network_observer_stream_clamp_growth_shift(long probes, long 
 
 inline void c_network_observer::stream_probe_overhead(long observer_index, long *overhead) const
 {
-    if (!m_channel_observers[observer_index].voice_talker)
-        *overhead = m_configuration->stream_latency_overhead;
+    if (!m_channel_observers[observer_index].stream.is_simulation)
+        *overhead = m_configuration->stream_growth_out_of_game_maximum_rtt_increase_msec;
     else
-        *overhead = m_configuration->stream_latency_overhead_probe;
+        *overhead = m_configuration->stream_growth_simulation_maximum_rtt_increase_msec;
 }
 
 // 0x123978
@@ -435,90 +429,90 @@ void c_network_observer::stream_update()
     unsigned long streams_to_probe = 0;
     bool probe_all = false;
 
-    long backoff_failures = m_configuration->stream_backoff_failures;
-    long stream_period = m_configuration->stream_period;
-    long minimum_deviation = m_configuration->stream_minimum_deviation;
-    long growth_threshold_bps = m_configuration->stream_growth_threshold_bps;
-    long growth_minimum_bps = m_configuration->stream_growth_minimum_bps;
-    long backoff_time = m_configuration->stream_backoff_time;
-    long loss_average_shift = m_configuration->stream_loss_average_shift;
-    long loss_deviation_shift = m_configuration->stream_loss_deviation_shift;
-    long latency_threshold_base = m_configuration->stream_latency_threshold_base;
-    long loss_threshold_base = m_configuration->stream_loss_threshold_base;
-    long loss_minimum_deviation = m_configuration->stream_loss_minimum_deviation;
-    long loss_minimum_spread = m_configuration->stream_loss_minimum_spread;
-    long backoff_tolerance_bps = m_configuration->stream_backoff_tolerance_bps;
-    long maximum_backoff_level = m_configuration->stream_maximum_backoff_level;
+    long backoff_failures = m_configuration->stream_probe_failure_limit;
+    long stream_period = m_configuration->mini_period_minimum_duration;
+    long minimum_deviation = m_configuration->mini_period_minimum_rtt_deviation;
+    long growth_threshold_bps = m_configuration->stream_wants_more_bandwidth_fudge_factor;
+    long growth_minimum_bps = m_configuration->stream_wants_more_bandwidth_fudge_factor_small;
+    long backoff_time = m_configuration->stream_rebalance_interval_msec;
+    long loss_average_shift = m_configuration->packet_loss_rate_gain_bits;
+    long loss_deviation_shift = m_configuration->packet_loss_rate_deviation_gain_bits;
+    long latency_threshold_base = m_configuration->maximum_rtt_increase_msec;
+    long loss_threshold_base = m_configuration->maximum_lost_packet_rate_increase;
+    long loss_minimum_deviation = m_configuration->minimum_packet_loss_deviation;
+    long loss_minimum_spread = m_configuration->minimum_probe_packet_loss_deviation;
+    long backoff_tolerance_bps = m_configuration->stream_maximum_bandwidth_maximum_delta;
+    long maximum_backoff_level = m_configuration->stream_maximum_bandwidth_skip_max;
 
-    long growth_base_bps = m_configuration->stream_parameters[0].growth_base_bps;
-    long growth_shift = m_configuration->stream_parameters[0].growth_shift;
-    long maximum_growth_shift = m_configuration->stream_parameters[0].maximum_growth_shift;
-    long probe_time = m_configuration->stream_parameters[0].probe_time;
-    long recover_time = m_configuration->stream_parameters[0].recover_time;
-    long settle_time = m_configuration->stream_parameters[0].settle_time;
-    float settle_scale = m_configuration->stream_parameters[0].settle_scale;
-    long backoff_bps = m_configuration->stream_parameters[0].backoff_bps;
-    long stable_time = m_configuration->stream_parameters[0].stable_time;
-    long overprobe_minimum_bps = m_configuration->stream_parameters[0].overprobe_minimum_bps;
-    long overprobe_maximum_bps = m_configuration->stream_parameters[0].overprobe_maximum_bps;
-    long overprobe_percentage = m_configuration->stream_parameters[0].overprobe_percentage;
+    long growth_base_bps = m_configuration->stream_parameters[_observer_expansion_state_stable].growth_base_bps;
+    long growth_shift = m_configuration->stream_parameters[_observer_expansion_state_stable].growth_shift;
+    long maximum_growth_shift = m_configuration->stream_parameters[_observer_expansion_state_stable].maximum_growth_shift;
+    long probe_time = m_configuration->stream_parameters[_observer_expansion_state_stable].probe_time;
+    long recover_time = m_configuration->stream_parameters[_observer_expansion_state_stable].recover_time;
+    long settle_time = m_configuration->stream_parameters[_observer_expansion_state_stable].settle_time;
+    float settle_scale = m_configuration->stream_parameters[_observer_expansion_state_stable].settle_scale;
+    long backoff_bps = m_configuration->stream_parameters[_observer_expansion_state_stable].backoff_bps;
+    long stable_time = m_configuration->stream_parameters[_observer_expansion_state_stable].stable_time;
+    long overprobe_minimum_bps = m_configuration->stream_parameters[_observer_expansion_state_stable].overprobe_minimum_bps;
+    long overprobe_maximum_bps = m_configuration->stream_parameters[_observer_expansion_state_stable].overprobe_maximum_bps;
+    long overprobe_percentage = m_configuration->stream_parameters[_observer_expansion_state_stable].overprobe_percentage;
 
-    long measurement_elapsed = network_observer_time_since(m_time_of_bandwidth_measurement);
-    bool measure_bandwidth = measurement_elapsed >= m_configuration->stream_bandwidth_interval;
-    bool bandwidth_changed = m_stream_bandwidth_changed;
-    m_stream_bandwidth_changed = false;
+    long measurement_elapsed = network_observer_time_since(m_stream_period_start_timestamp);
+    bool measure_bandwidth = measurement_elapsed >= m_configuration->stream_period_maximum_msec;
+    bool bandwidth_changed = m_stream_period_restart_flag;
+    m_stream_period_restart_flag = false;
     if (measure_bandwidth)
-        m_time_of_bandwidth_measurement = network_observer_time_get();
+        m_stream_period_start_timestamp = network_observer_time_get();
 
-    bool period_elapsed = network_observer_time_since(m_time_of_period) >= stream_period;
+    bool period_elapsed = network_observer_time_since(m_stream_mini_period_start_timestamp) >= stream_period;
     if (period_elapsed)
-        m_time_of_period = network_observer_time_get();
+        m_stream_mini_period_start_timestamp = network_observer_time_get();
 
     if (stream_check_stream_channel_connections(&channels_changed))
     {
         measure_bandwidth = true;
         bandwidth_changed = true;
-        m_stream_settle = true;
-        m_stream_rebalance = true;
+        m_stream_abort_growth = true;
+        m_stream_needs_rebalancing = true;
     }
 
-    if (network_observer_is_join_in_progress())
-        m_stream_settle = true;
+    if (network_join_is_any_join_in_progress_or_join_queue_active())
+        m_stream_abort_growth = true;
 
     if (period_elapsed)
-        m_stream_stable = true;
+        m_stream_all_streams_are_stable = true;
 
     for (observer_index = 0; observer_index < 32; observer_mask <<= 1, observer_index++)
     {
         s_channel_observer *observer = &m_channel_observers[observer_index];
-        if (observer->state != _observer_state_none && observer->voice_active)
+        if (observer->state != _observer_state_none && observer->stream.active)
         {
-            if ((observer->voice_talker || observer->stream_packet_rate_limited) &&
-                (observer->backoff_time == 0 || network_observer_time_since(observer->backoff_time) >= observer->backoff_duration))
+            if ((observer->stream.is_simulation || observer->stream.is_load_bearing) &&
+                (observer->stream.time_to_grow_bandwidth_base == 0 || network_observer_time_since(observer->stream.time_to_grow_bandwidth_base) >= observer->stream.time_to_grow_bandwidth_delta))
             {
                 long desired_bps;
-                if (observer->stream_packet_rate_halved)
-                    desired_bps = m_configuration->stream_desired_high_priority_bps;
-                else if (observer->voice_listener)
-                    desired_bps = m_configuration->stream_desired_low_priority_bps;
+                if (observer->stream.is_simulation_client)
+                    desired_bps = m_configuration->stream_distributed_client_upstream_bandwidth_bps;
+                else if (observer->stream.is_simulation_authority)
+                    desired_bps = m_configuration->stream_distributed_host_upstream_bandwidth_bps;
                 else
-                    desired_bps = m_configuration->stream_desired_bps;
+                    desired_bps = m_configuration->stream_out_of_game_upstream_bandwidth_bps;
 
-                if (observer->stream_minimum_bandwidth_bps < desired_bps)
+                if (observer->stream.allocated_bandwidth_bps < desired_bps)
                 {
-                    observer->stream_minimum_bandwidth_bps = desired_bps;
-                    observer->backoff_time = network_observer_time_get();
-                    if (observer->backoff_duration == 0)
-                        observer->backoff_duration = backoff_time;
-                    m_stream_rebalance = true;
+                    observer->stream.allocated_bandwidth_bps = desired_bps;
+                    observer->stream.time_to_grow_bandwidth_base = network_observer_time_get();
+                    if (observer->stream.time_to_grow_bandwidth_delta == 0)
+                        observer->stream.time_to_grow_bandwidth_delta = backoff_time;
+                    m_stream_needs_rebalancing = true;
                 }
             }
 
-            if (observer->stream_timeout_disabled && observer->stream_voice_active)
+            if (observer->stream.is_synchronous && observer->stream.is_synchronous_joining)
                 voice_active = true;
-            if (observer->voice_listener)
+            if (observer->stream.is_simulation_authority)
                 any_low_priority = true;
-            if (observer->stream_packet_rate_halved)
+            if (observer->stream.is_simulation_client)
                 any_high_priority = true;
 
             stream_count++;
@@ -526,143 +520,143 @@ void c_network_observer::stream_update()
 
             if (stable_bandwidth_bps != -1)
             {
-                if (observer->stream_maximum_bandwidth_bps > m_configuration->stream_maximum_bandwidth_bps)
+                if (observer->stream.maximum_bandwidth_bps > m_configuration->stream_maximum_bps)
                     stable_bandwidth_bps = -1;
                 else
-                    stable_bandwidth_bps += observer->stream_maximum_bandwidth_bps;
+                    stable_bandwidth_bps += observer->stream.maximum_bandwidth_bps;
             }
 
-            observer->stream_requires_more_bandwidth = observer->voice_talker || observer->stream_packet_rate_limited && m_stream_state != 0;
-            if (observer->voice_talker)
+            observer->stream.saturate_stream = observer->stream.is_simulation || observer->stream.is_load_bearing && m_probe_state != _observer_probe_state_none;
+            if (observer->stream.is_simulation)
                 host_count++;
-            else if (observer->stream_packet_rate_limited)
+            else if (observer->stream.is_load_bearing)
                 client_count++;
 
-            long throughput_bps = (long)(observer->throughput_statistics.average_values_per_second() * 8.0f);
+            long throughput_bps = (long)(observer->transmitted_bytes_statistics.average_values_per_second() * 8.0f);
             total_bandwidth_bps = network_observer_clamp_bps_64((int64)total_bandwidth_bps + (int64)throughput_bps);
 
             bool wants_to_grow;
-            if (observer->stream_requires_more_bandwidth)
+            if (observer->stream.saturate_stream)
                 wants_to_grow = true;
-            else if (observer->stream_packet_rate_limited)
-                wants_to_grow = observer->stream_bandwidth_bps < observer->stream_minimum_bandwidth_bps;
+            else if (observer->stream.is_load_bearing)
+                wants_to_grow = observer->stream.current_bandwidth_bps < observer->stream.allocated_bandwidth_bps;
             else if (throughput_bps > growth_threshold_bps)
-                wants_to_grow = throughput_bps >= observer->stream_bandwidth_bps - growth_threshold_bps;
+                wants_to_grow = throughput_bps >= observer->stream.current_bandwidth_bps - growth_threshold_bps;
             else
-                wants_to_grow = throughput_bps >= observer->stream_bandwidth_bps - growth_minimum_bps;
+                wants_to_grow = throughput_bps >= observer->stream.current_bandwidth_bps - growth_minimum_bps;
 
-            if (!observer->stream_probed &&
-                observer->stream_bandwidth_bps < observer->stream_minimum_bandwidth_bps &&
-                observer->stream_requires_more_bandwidth)
+            if (!observer->stream.has_completed_initial_probe &&
+                observer->stream.current_bandwidth_bps < observer->stream.allocated_bandwidth_bps &&
+                observer->stream.saturate_stream)
             {
                 streams_requiring_bandwidth_mask |= observer_mask;
                 requiring_count++;
             }
 
-            if (wants_to_grow && observer->stream_bandwidth_bps < observer->stream_minimum_bandwidth_bps)
+            if (wants_to_grow && observer->stream.current_bandwidth_bps < observer->stream.allocated_bandwidth_bps)
             {
                 streams_wants_to_grow |= observer_mask;
-                observer->stream_wants_to_grow = true;
-                if (observer->stream_probed == 1 && (observer->failed_probes == 0 || m_configuration->stream_ignore_failures))
+                observer->stream.stream_requires_more_bandwidth = true;
+                if (observer->stream.has_completed_initial_probe == 1 && (observer->stream.consecutive_probe_failures == 0 || m_configuration->fast_probe_failed_streams))
                 {
                     streams_probeable |= observer_mask;
                     probeable_count++;
                 }
-                if (observer->latency_threshold == -1 || observer->loss_threshold == -1)
+                if (observer->stream.congest_at_rtt_msec == -1 || observer->stream.congest_at_lost_packet_rate == -1)
                     thresholds_unknown = true;
             }
             else
             {
-                observer->stream_wants_to_grow = false;
+                observer->stream.stream_requires_more_bandwidth = false;
             }
 
-            if (observer->failed_probes != 0)
+            if (observer->stream.consecutive_probe_failures != 0)
                 streams_failed |= observer_mask;
 
-            if (observer->stream_minimum_bandwidth_bps != m_configuration->stream_minimum_bandwidth_bps &&
-                observer->stream_maximum_bandwidth_bps > m_configuration->stream_maximum_bandwidth_bps)
+            if (observer->stream.allocated_bandwidth_bps != m_configuration->stream_minimum_bps &&
+                observer->stream.maximum_bandwidth_bps > m_configuration->stream_maximum_bps)
             {
                 streams_unstable |= observer_mask;
             }
 
             if (period_elapsed)
             {
-                if (observer->previous_interval_latency != 0 &&
-                    observer->latency_average_maximum <= observer->previous_interval_latency)
+                if (observer->stream.mini_period_last_maximum_average_rtt != 0 &&
+                    observer->stream.mini_period_maximum_average_rtt <= observer->stream.mini_period_last_maximum_average_rtt)
                 {
-                    m_stream_unstable_mask &= ~observer_mask;
+                    m_streams_that_are_still_growing &= ~observer_mask;
                 }
 
-                if (observer->latency_deviation_maximum != -1)
-                    observer->latency_idle_deviation += (observer->latency_deviation_maximum - observer->latency_idle_deviation) >>
-                        m_configuration->stream_latency_average_shift;
+                if (observer->stream.mini_period_maximum_average_rtt_fast_deviation != -1)
+                    observer->average_rtt_deviation_msec += (observer->stream.mini_period_maximum_average_rtt_fast_deviation - observer->average_rtt_deviation_msec) >>
+                        m_configuration->stream_rtt_average_gain_bits;
 
                 do
                 {
 
-                    long packets = observer->packets_received;
-                    packets += observer->packets_lost;
+                    long packets = observer->stream.mini_period_delivered_packet_count;
+                    packets += observer->stream.mini_period_lost_packet_count;
                     long packet_loss = -1;
                     if (packets > 0)
-                        packet_loss = observer->packets_lost * 100 / packets;
+                        packet_loss = observer->stream.mini_period_lost_packet_count * 100 / packets;
 
                     if (packet_loss == -1)
                         break;
 
-                    if (m_configuration->stream_packet_loss_percentage != 0 && packet_loss >= m_configuration->stream_packet_loss_percentage)
+                    if (m_configuration->packet_loss_spike_threshold != 0 && packet_loss >= m_configuration->packet_loss_spike_threshold)
                     {
-                        if (packets >= m_configuration->stream_packet_loss_minimum_packets)
-                            observer->packet_loss_events++;
-                        if (packets >= m_configuration->stream_packet_loss_minimum_packets || m_configuration->stream_packet_loss_ignore != 0)
+                        if (packets >= m_configuration->packet_loss_spike_minimum_packet_count)
+                            observer->stream.packet_loss_spike_count++;
+                        if (packets >= m_configuration->packet_loss_spike_minimum_packet_count || m_configuration->packet_loss_spike_skip_averaging_any_spike != 0)
                             break;
                     }
 
-                    long loss_delta = packet_loss - observer->loss_average;
-                    observer->loss_accumulator += loss_delta;
-                    observer->loss_average = observer->loss_accumulator >> loss_average_shift;
-                    observer->loss_deviation += (abs(loss_delta) - observer->loss_deviation) >> loss_deviation_shift;
-                    observer->loss_deviation = MAX(loss_minimum_spread, observer->loss_deviation);
+                    long loss_delta = packet_loss - observer->stream.average_lost_packet_rate;
+                    observer->stream.average_lost_packet_rate_unshifted += loss_delta;
+                    observer->stream.average_lost_packet_rate = observer->stream.average_lost_packet_rate_unshifted >> loss_average_shift;
+                    observer->stream.average_lost_packet_rate_deviation += (abs(loss_delta) - observer->stream.average_lost_packet_rate_deviation) >> loss_deviation_shift;
+                    observer->stream.average_lost_packet_rate_deviation = MAX(loss_minimum_spread, observer->stream.average_lost_packet_rate_deviation);
 
-                    if (observer->loss_average < observer->period_loss_minimum)
-                        observer->period_loss_minimum = observer->loss_average;
-                    if (observer->loss_average > observer->period_loss_maximum)
-                        observer->period_loss_maximum = observer->loss_average;
+                    if (observer->stream.average_lost_packet_rate < observer->stream.period_minimum_lost_packet_rate)
+                        observer->stream.period_minimum_lost_packet_rate = observer->stream.average_lost_packet_rate;
+                    if (observer->stream.average_lost_packet_rate > observer->stream.period_maximum_lost_packet_rate)
+                        observer->stream.period_maximum_lost_packet_rate = observer->stream.average_lost_packet_rate;
 
-                    if (observer->baseline_loss != -1 && abs(observer->loss_average - observer->baseline_loss) > observer->loss_deviation)
-                        m_stream_stable = false;
+                    if (observer->stream.mini_period_initial_lost_packet_rate != -1 && abs(observer->stream.average_lost_packet_rate - observer->stream.mini_period_initial_lost_packet_rate) > observer->stream.average_lost_packet_rate_deviation)
+                        m_stream_all_streams_are_stable = false;
                 } while (false);
 
-                int64 interval_total = (int64)observer->interval_counts[0] + (int64)observer->interval_counts[1] + (int64)observer->interval_counts[2];
+                int64 interval_total = (int64)observer->stream.mini_period_bits_transmitted_game + (int64)observer->stream.mini_period_bits_transmitted_fill + (int64)observer->stream.mini_period_bits_transmitted_voice;
                 if (interval_total > 0)
                 {
-                    observer->interval_percentages[0] = (long)((int64)observer->interval_counts[0] * 100 / interval_total);
-                    observer->interval_percentages[1] = (long)((int64)observer->interval_counts[1] * 100 / interval_total);
-                    observer->interval_percentages[2] = (long)((int64)observer->interval_counts[2] * 100 / interval_total);
+                    observer->stream.packet_data_game_ratio = (long)((int64)observer->stream.mini_period_bits_transmitted_game * 100 / interval_total);
+                    observer->stream.packet_data_fill_ratio = (long)((int64)observer->stream.mini_period_bits_transmitted_fill * 100 / interval_total);
+                    observer->stream.packet_data_voice_ratio = (long)((int64)observer->stream.mini_period_bits_transmitted_voice * 100 / interval_total);
                 }
                 else
                 {
-                    observer->interval_percentages[0] = 0;
-                    observer->interval_percentages[1] = 0;
-                    observer->interval_percentages[2] = 0;
+                    observer->stream.packet_data_game_ratio = 0;
+                    observer->stream.packet_data_fill_ratio = 0;
+                    observer->stream.packet_data_voice_ratio = 0;
                 }
 
-                observer->packets_received = 0;
-                observer->packets_lost = 0;
-                observer->previous_interval_latency = observer->latency_average_maximum;
-                observer->latency_deviation_maximum = observer->latency_deviation;
-                observer->baseline_loss = observer->loss_average;
-                observer->interval_counts[0] = 0;
-                observer->interval_counts[1] = 0;
-                observer->interval_counts[2] = 0;
-                observer->baseline_latency = observer->latency_average;
-                observer->latency_average_maximum = observer->latency_average;
+                observer->stream.mini_period_delivered_packet_count = 0;
+                observer->stream.mini_period_lost_packet_count = 0;
+                observer->stream.mini_period_last_maximum_average_rtt = observer->stream.mini_period_maximum_average_rtt;
+                observer->stream.mini_period_maximum_average_rtt_fast_deviation = observer->average_rtt_fast_deviation_msec;
+                observer->stream.mini_period_initial_lost_packet_rate = observer->stream.average_lost_packet_rate;
+                observer->stream.mini_period_bits_transmitted_game = 0;
+                observer->stream.mini_period_bits_transmitted_fill = 0;
+                observer->stream.mini_period_bits_transmitted_voice = 0;
+                observer->stream.mini_period_initial_rtt_msec = observer->average_rtt_msec;
+                observer->stream.mini_period_maximum_average_rtt = observer->average_rtt_msec;
             }
 
-            if (observer->baseline_latency != -1)
+            if (observer->stream.mini_period_initial_rtt_msec != -1)
             {
-                long latency_change = abs(observer->latency_average - observer->baseline_latency);
-                if (latency_change > m_configuration->stream_latency_spike_percentage * MAX(minimum_deviation, observer->latency_idle_deviation) / 100)
-                    m_stream_stable = false;
+                long latency_change = abs(observer->average_rtt_msec - observer->stream.mini_period_initial_rtt_msec);
+                if (latency_change > m_configuration->stream_stability_deviation_multiplier * MAX(minimum_deviation, observer->average_rtt_deviation_msec) / 100)
+                    m_stream_all_streams_are_stable = false;
             }
 
             if (measure_bandwidth)
@@ -673,140 +667,140 @@ void c_network_observer::stream_update()
                     long sent_bps = 0;
                     if (measurement_elapsed > 0)
                     {
-                        sent_bps = network_observer_clamp_bps_64((int64)observer->period_bytes_sent * 8000 / (int64)measurement_elapsed);
-                        received_bps = network_observer_clamp_bps_64((int64)observer->period_bytes_received * 8000 / (int64)measurement_elapsed);
+                        sent_bps = network_observer_clamp_bps_64((int64)observer->stream.period_throughput_bytes * 8000 / (int64)measurement_elapsed);
+                        received_bps = network_observer_clamp_bps_64((int64)observer->stream.period_transmission_bytes * 8000 / (int64)measurement_elapsed);
                         total_sent_bps = network_observer_clamp_bps_64((int64)total_sent_bps + (int64)sent_bps);
-                        if (observer->voice_talker)
+                        if (observer->stream.is_simulation)
                             bandwidth_monitor_events(observer_index, received_bps, sent_bps);
-                        if (sent_bps > observer->stream_bandwidth_bps)
-                            sent_bps = observer->stream_bandwidth_bps;
+                        if (sent_bps > observer->stream.current_bandwidth_bps)
+                            sent_bps = observer->stream.current_bandwidth_bps;
                     }
 
-                    bool saturated = !observer->stream_saturated || sent_bps >= m_configuration->stream_saturated_bps;
-                    if (saturated && !observer->stream_packet_rate_limiting)
+                    bool saturated = !observer->stream.period_bandwidth_restricted || sent_bps >= m_configuration->stream_throughput_satiated_bandwidth_bps;
+                    if (saturated && !observer->stream.current_packet_rate_limiting)
                         saturated_count++;
 
-                    if (observer->latency_threshold == -1 ||
-                        observer->period_latency_maximum - observer->period_latency_minimum <= MAX(observer->latency_idle_deviation, observer->latency_drift))
+                    if (observer->stream.congest_at_rtt_msec == -1 ||
+                        observer->stream.period_maximum_average_rtt_msec - observer->stream.period_minimum_average_rtt_msec <= MAX(observer->average_rtt_deviation_msec, observer->average_rtt_interval_msec))
                     {
                         long latency_overhead = stream_get_current_latency_threshold(observer_index, false);
-                        long latency_threshold = (observer->latency_average + latency_overhead +
-                            MAX(observer->latency_idle_deviation, observer->latency_drift) + latency_threshold_base) *
-                            m_configuration->stream_latency_threshold_percentage / 100;
-                        if (observer->latency_threshold == -1 || !observer->latency_threshold_valid ||
-                            latency_threshold < observer->latency_threshold)
+                        long latency_threshold = (observer->average_rtt_msec + latency_overhead +
+                            MAX(observer->average_rtt_deviation_msec, observer->average_rtt_interval_msec) + latency_threshold_base) *
+                            m_configuration->stream_congestion_rtt_multiplier / 100;
+                        if (observer->stream.congest_at_rtt_msec == -1 || !observer->stream.congest_at_rtt_locked ||
+                            latency_threshold < observer->stream.congest_at_rtt_msec)
                         {
-                            observer->latency_threshold_valid = true;
-                            observer->latency_threshold = latency_threshold;
+                            observer->stream.congest_at_rtt_locked = true;
+                            observer->stream.congest_at_rtt_msec = latency_threshold;
                         }
                     }
 
-                    observer->stream_received_bps = received_bps;
-                    observer->stream_sent_bps = sent_bps;
+                    observer->stream.recent_period_transmission_bps = received_bps;
+                    observer->stream.recent_period_throughput_bps = sent_bps;
                 }
 
-                if (observer->loss_threshold == -1 || observer->best_loss_bandwidth_bps == -1 ||
-                    observer->period_loss_maximum - observer->period_loss_minimum <= observer->loss_deviation)
+                if (observer->stream.congest_at_lost_packet_rate == -1 || observer->stream.last_known_good_lost_packet_rate_bandwidth_bps == -1 ||
+                    observer->stream.period_maximum_lost_packet_rate - observer->stream.period_minimum_lost_packet_rate <= observer->stream.average_lost_packet_rate_deviation)
                 {
-                    long previous_loss_threshold = observer->loss_threshold;
-                    long loss_deviation = MAX(loss_minimum_deviation, observer->loss_deviation);
-                    long current_loss_average = observer->loss_average;
+                    long previous_loss_threshold = observer->stream.congest_at_lost_packet_rate;
+                    long loss_deviation = MAX(loss_minimum_deviation, observer->stream.average_lost_packet_rate_deviation);
+                    long current_loss_average = observer->stream.average_lost_packet_rate;
                     long loss_threshold = current_loss_average +
-                        current_loss_average * m_configuration->stream_loss_average_percentage / 100 +
-                        loss_deviation * m_configuration->stream_loss_deviation_percentage / 100 + loss_threshold_base;
+                        current_loss_average * m_configuration->packet_loss_deviation_adjustment / 100 +
+                        loss_deviation * m_configuration->packet_rate_deviation_adjustment / 100 + loss_threshold_base;
 
-                    if (observer->loss_threshold == -1 || observer->best_loss_bandwidth_bps == -1 ||
-                        loss_threshold - observer->best_loss_deviation < observer->best_loss_threshold)
+                    if (observer->stream.congest_at_lost_packet_rate == -1 || observer->stream.last_known_good_lost_packet_rate_bandwidth_bps == -1 ||
+                        loss_threshold - observer->stream.last_known_good_lost_packet_rate_deviation < observer->stream.last_known_good_lost_packet_rate)
                     {
-                        observer->loss_threshold = loss_threshold;
+                        observer->stream.congest_at_lost_packet_rate = loss_threshold;
                     }
 
-                    if (observer->best_loss_bandwidth_bps != -1 && loss_threshold >= observer->best_loss_threshold)
+                    if (observer->stream.last_known_good_lost_packet_rate_bandwidth_bps != -1 && loss_threshold >= observer->stream.last_known_good_lost_packet_rate)
                     {
-                        if (loss_threshold - observer->best_loss_deviation <= previous_loss_threshold &&
-                            observer->best_loss_bandwidth_bps < observer->stream_bandwidth_bps)
+                        if (loss_threshold - observer->stream.last_known_good_lost_packet_rate_deviation <= previous_loss_threshold &&
+                            observer->stream.last_known_good_lost_packet_rate_bandwidth_bps < observer->stream.current_bandwidth_bps)
                         {
-                            observer->best_loss_bandwidth_bps = observer->stream_bandwidth_bps;
+                            observer->stream.last_known_good_lost_packet_rate_bandwidth_bps = observer->stream.current_bandwidth_bps;
                         }
                     }
                     else
                     {
-                        observer->best_loss_threshold = loss_threshold;
-                        observer->best_loss_deviation = loss_deviation;
-                        observer->best_loss_bandwidth_bps = observer->stream_bandwidth_bps;
+                        observer->stream.last_known_good_lost_packet_rate = loss_threshold;
+                        observer->stream.last_known_good_lost_packet_rate_deviation = loss_deviation;
+                        observer->stream.last_known_good_lost_packet_rate_bandwidth_bps = observer->stream.current_bandwidth_bps;
                     }
                 }
 
-                observer->period_bytes_received = 0;
-                observer->period_bytes_sent = 0;
-                observer->period_latency_minimum = 9999;
-                observer->period_latency_maximum = 0;
-                observer->period_start_latency = observer->latency_average;
-                observer->period_loss_minimum = 100;
-                observer->period_loss_maximum = 0;
+                observer->stream.period_transmission_bytes = 0;
+                observer->stream.period_throughput_bytes = 0;
+                observer->stream.period_minimum_average_rtt_msec = 9999;
+                observer->stream.period_maximum_average_rtt_msec = 0;
+                observer->stream.period_start_average_rtt_msec = observer->average_rtt_msec;
+                observer->stream.period_minimum_lost_packet_rate = 100;
+                observer->stream.period_maximum_lost_packet_rate = 0;
             }
 
-            if (observer->voice_talker || observer->stream_packet_rate_limited)
+            if (observer->stream.is_simulation || observer->stream.is_load_bearing)
             {
-                if (observer->latency_threshold != -1 && observer->latency_average > observer->latency_threshold)
+                if (observer->stream.congest_at_rtt_msec != -1 && observer->average_rtt_msec > observer->stream.congest_at_rtt_msec)
                 {
                     congested_streams |= observer_mask;
                 }
-                else if (observer->voice_talker && m_configuration->stream_congestion_maximum_latency != 0 &&
-                    observer->latency_average >= m_configuration->stream_congestion_maximum_latency)
+                else if (observer->stream.is_simulation && m_configuration->maximum_rtt_for_automatic_congestion != 0 &&
+                    observer->average_rtt_msec >= m_configuration->maximum_rtt_for_automatic_congestion)
                 {
-                    long packet_rate = (long)observer->stream_packet_rate;
-                    if (packet_rate >= m_configuration->stream_congestion_minimum_rate)
+                    long packet_rate = (long)observer->stream.current_packet_rate;
+                    if (packet_rate >= m_configuration->minimum_packet_rate_for_automatic_congestion)
                         congested_streams |= observer_mask;
                 }
 
-                if (observer->loss_threshold != -1 && observer->loss_average > observer->loss_threshold)
+                if (observer->stream.congest_at_lost_packet_rate != -1 && observer->stream.average_lost_packet_rate > observer->stream.congest_at_lost_packet_rate)
                     congested_streams |= observer_mask;
             }
         }
     }
 
-    m_stream_has_host = host_count != 0;
+    m_has_simulation_stream = host_count != 0;
 
     if (measure_bandwidth && !bandwidth_changed)
         record_throughput_bandwidth(total_sent_bps, stream_count, saturated_count, measurement_elapsed);
 
-    if (m_stream_state == 0 && total_bandwidth_bps > m_stream_peak_bandwidth_bps)
-        m_stream_peak_bandwidth_bps = total_bandwidth_bps;
+    if (m_probe_state == _observer_probe_state_none && total_bandwidth_bps > m_bandwidth_maximum_throughput_bps)
+        m_bandwidth_maximum_throughput_bps = total_bandwidth_bps;
 
     bool throttle_expired = true;
-    if (m_time_of_throttle != -1)
+    if (m_time_of_end_of_last_probe != -1)
     {
         if (!any_high_priority)
         {
-            m_time_of_throttle = -1;
+            m_time_of_end_of_last_probe = -1;
         }
-        else if (m_throttle_duration == -1)
+        else if (m_time_to_delay_next_probe == -1)
         {
             throttle_expired = false;
-            long throttle_duration = m_configuration->stream_throttle_time_per_stream * (stream_count - 1) + m_configuration->stream_throttle_base_time;
-            m_throttle_duration = throttle_duration +
-                random_range(get_local_random_seed_address(), -m_configuration->stream_throttle_random_percentage,
-                    m_configuration->stream_throttle_random_percentage) *
+            long throttle_duration = m_configuration->client_probe_additional_client_delay_msec * (stream_count - 1) + m_configuration->client_probe_base_delay_msec;
+            m_time_to_delay_next_probe = throttle_duration +
+                random_range(get_local_random_seed_address(), -m_configuration->client_probe_variability,
+                    m_configuration->client_probe_variability) *
                     throttle_duration / 100;
         }
-        else if (network_observer_time_since(m_time_of_throttle) < m_throttle_duration)
+        else if (network_observer_time_since(m_time_of_end_of_last_probe) < m_time_to_delay_next_probe)
         {
             throttle_expired = false;
         }
         else
         {
-            m_time_of_throttle = -1;
-            m_throttle_duration = -1;
+            m_time_of_end_of_last_probe = -1;
+            m_time_to_delay_next_probe = -1;
         }
     }
 
-    if (m_configuration->stream_exclude_probed)
+    if (m_configuration->round_robin_probes)
     {
-        unsigned long unprobed_streams = streams_wants_to_grow & ~m_stream_probed_mask;
+        unsigned long unprobed_streams = streams_wants_to_grow & ~m_recently_probed_streams;
         if (unprobed_streams == 0)
         {
-            m_stream_probed_mask = 0;
+            m_recently_probed_streams = 0;
         }
         else
         {
@@ -816,173 +810,173 @@ void c_network_observer::stream_update()
         }
     }
 
-    long expansion_state = m_stream_expansion_state;
-    if (m_stream_state == 0)
+    long expansion_state = m_expansion_state;
+    if (m_probe_state == _observer_probe_state_none)
     {
-        m_stream_settle = false;
+        m_stream_abort_growth = false;
         if (congested_streams != 0)
         {
-            m_stream_state = 5;
+            m_probe_state = _observer_probe_state_throttle;
             m_time_of_probe = -1;
         }
-        else if (!m_stream_rebalance && network_observer_time_since(m_time_of_expansion) < backoff_time)
+        else if (!m_stream_needs_rebalancing && network_observer_time_since(m_time_of_expansion) < backoff_time)
         {
             if (thresholds_unknown)
             {
-                expansion_state = 0;
+                expansion_state = _observer_expansion_state_stable;
             }
-            else if (network_observer_is_join_in_progress())
+            else if (network_join_is_any_join_in_progress_or_join_queue_active())
             {
-                expansion_state = 0;
-                m_stream_settle = true;
+                expansion_state = _observer_expansion_state_stable;
+                m_stream_abort_growth = true;
             }
-            else if (!m_stream_stable)
+            else if (!m_stream_all_streams_are_stable)
             {
-                expansion_state = 0;
+                expansion_state = _observer_expansion_state_stable;
             }
             else if (streams_wants_to_grow == 0)
             {
-                expansion_state = 0;
+                expansion_state = _observer_expansion_state_stable;
             }
             else if (!throttle_expired)
             {
-                expansion_state = 0;
+                expansion_state = _observer_expansion_state_stable;
             }
             else if (streams_requiring_bandwidth_mask != 0)
             {
-                expansion_state = 1;
+                expansion_state = _observer_expansion_state_initial;
             }
             else if (streams_probeable != 0 && probeable_count > 1 && (streams_wants_to_grow & ~streams_probeable) == 0)
             {
-                expansion_state = 2;
-                if (m_stream_expansion_state != 2)
+                expansion_state = _observer_expansion_state_fast;
+                if (m_expansion_state != _observer_expansion_state_fast)
                     reset_successful_probes = true;
             }
             else
             {
-                expansion_state = 3;
+                expansion_state = _observer_expansion_state_slow;
             }
         }
         else
         {
-            m_stream_rebalance = false;
-            expansion_state = 4;
+            m_stream_needs_rebalancing = false;
+            expansion_state = _observer_expansion_state_balance;
             m_time_of_expansion = network_observer_time_get();
         }
     }
 
-    switch (m_stream_expansion_state)
+    switch (m_expansion_state)
     {
-    case 0:
-        if (m_stream_state == 0 && expansion_state != 0)
-            m_stream_expansion_state = expansion_state;
+    case _observer_expansion_state_stable:
+        if (m_probe_state == _observer_probe_state_none && expansion_state != _observer_expansion_state_stable)
+            m_expansion_state = expansion_state;
         break;
-    case 1:
-        if (m_stream_state == 0)
+    case _observer_expansion_state_initial:
+        if (m_probe_state == _observer_probe_state_none)
         {
-            if (expansion_state != 1)
+            if (expansion_state != _observer_expansion_state_initial)
             {
-                m_stream_expansion_state = expansion_state;
+                m_expansion_state = expansion_state;
             }
             else
             {
-                m_stream_state = 1;
+                m_probe_state = _observer_probe_state_start;
                 m_time_of_probe = -1;
                 streams_to_probe = streams_requiring_bandwidth_mask;
                 streams_probeable = streams_requiring_bandwidth_mask;
                 probe_all = (streams_failed & streams_requiring_bandwidth_mask) == 0;
             }
         }
-        growth_base_bps = m_configuration->stream_parameters[1].growth_base_bps;
-        growth_shift = m_configuration->stream_parameters[1].growth_shift;
-        maximum_growth_shift = m_configuration->stream_parameters[1].maximum_growth_shift;
-        probe_time = m_configuration->stream_parameters[1].probe_time;
-        recover_time = m_configuration->stream_parameters[1].recover_time;
-        settle_time = m_configuration->stream_parameters[1].settle_time;
-        settle_scale = m_configuration->stream_parameters[1].settle_scale;
-        backoff_bps = m_configuration->stream_parameters[1].backoff_bps;
-        stable_time = m_configuration->stream_parameters[1].stable_time;
-        overprobe_minimum_bps = m_configuration->stream_parameters[1].overprobe_minimum_bps;
-        overprobe_maximum_bps = m_configuration->stream_parameters[1].overprobe_maximum_bps;
-        overprobe_percentage = m_configuration->stream_parameters[1].overprobe_percentage;
+        growth_base_bps = m_configuration->stream_parameters[_observer_expansion_state_initial].growth_base_bps;
+        growth_shift = m_configuration->stream_parameters[_observer_expansion_state_initial].growth_shift;
+        maximum_growth_shift = m_configuration->stream_parameters[_observer_expansion_state_initial].maximum_growth_shift;
+        probe_time = m_configuration->stream_parameters[_observer_expansion_state_initial].probe_time;
+        recover_time = m_configuration->stream_parameters[_observer_expansion_state_initial].recover_time;
+        settle_time = m_configuration->stream_parameters[_observer_expansion_state_initial].settle_time;
+        settle_scale = m_configuration->stream_parameters[_observer_expansion_state_initial].settle_scale;
+        backoff_bps = m_configuration->stream_parameters[_observer_expansion_state_initial].backoff_bps;
+        stable_time = m_configuration->stream_parameters[_observer_expansion_state_initial].stable_time;
+        overprobe_minimum_bps = m_configuration->stream_parameters[_observer_expansion_state_initial].overprobe_minimum_bps;
+        overprobe_maximum_bps = m_configuration->stream_parameters[_observer_expansion_state_initial].overprobe_maximum_bps;
+        overprobe_percentage = m_configuration->stream_parameters[_observer_expansion_state_initial].overprobe_percentage;
         break;
-    case 2:
-        if (m_stream_state == 5)
+    case _observer_expansion_state_fast:
+        if (m_probe_state == _observer_probe_state_throttle)
         {
-            m_stream_expansion_state = 3;
+            m_expansion_state = _observer_expansion_state_slow;
         }
-        else if (m_stream_state == 0)
+        else if (m_probe_state == _observer_probe_state_none)
         {
-            if (expansion_state != 2)
+            if (expansion_state != _observer_expansion_state_fast)
             {
-                m_stream_expansion_state = expansion_state;
+                m_expansion_state = expansion_state;
             }
             else
             {
                 m_time_of_probe = -1;
                 streams_to_probe = streams_wants_to_grow;
                 probe_all = true;
-                m_stream_state = 1;
+                m_probe_state = _observer_probe_state_start;
             }
         }
-        growth_base_bps = m_configuration->stream_parameters[2].growth_base_bps;
-        growth_shift = m_configuration->stream_parameters[2].growth_shift;
-        maximum_growth_shift = m_configuration->stream_parameters[2].maximum_growth_shift;
-        probe_time = m_configuration->stream_parameters[2].probe_time;
-        recover_time = m_configuration->stream_parameters[2].recover_time;
-        settle_time = m_configuration->stream_parameters[2].settle_time;
-        settle_scale = m_configuration->stream_parameters[2].settle_scale;
-        backoff_bps = m_configuration->stream_parameters[2].backoff_bps;
-        stable_time = m_configuration->stream_parameters[2].stable_time;
-        overprobe_minimum_bps = m_configuration->stream_parameters[2].overprobe_minimum_bps;
-        overprobe_maximum_bps = m_configuration->stream_parameters[2].overprobe_maximum_bps;
-        overprobe_percentage = m_configuration->stream_parameters[2].overprobe_percentage;
+        growth_base_bps = m_configuration->stream_parameters[_observer_expansion_state_fast].growth_base_bps;
+        growth_shift = m_configuration->stream_parameters[_observer_expansion_state_fast].growth_shift;
+        maximum_growth_shift = m_configuration->stream_parameters[_observer_expansion_state_fast].maximum_growth_shift;
+        probe_time = m_configuration->stream_parameters[_observer_expansion_state_fast].probe_time;
+        recover_time = m_configuration->stream_parameters[_observer_expansion_state_fast].recover_time;
+        settle_time = m_configuration->stream_parameters[_observer_expansion_state_fast].settle_time;
+        settle_scale = m_configuration->stream_parameters[_observer_expansion_state_fast].settle_scale;
+        backoff_bps = m_configuration->stream_parameters[_observer_expansion_state_fast].backoff_bps;
+        stable_time = m_configuration->stream_parameters[_observer_expansion_state_fast].stable_time;
+        overprobe_minimum_bps = m_configuration->stream_parameters[_observer_expansion_state_fast].overprobe_minimum_bps;
+        overprobe_maximum_bps = m_configuration->stream_parameters[_observer_expansion_state_fast].overprobe_maximum_bps;
+        overprobe_percentage = m_configuration->stream_parameters[_observer_expansion_state_fast].overprobe_percentage;
         break;
-    case 3:
-        if (m_stream_state == 0)
+    case _observer_expansion_state_slow:
+        if (m_probe_state == _observer_probe_state_none)
         {
-            if (expansion_state != 3)
+            if (expansion_state != _observer_expansion_state_slow)
             {
-                m_stream_expansion_state = expansion_state;
+                m_expansion_state = expansion_state;
             }
             else
             {
                 m_time_of_probe = -1;
                 streams_to_probe = streams_wants_to_grow;
                 probe_all = false;
-                m_stream_state = 1;
+                m_probe_state = _observer_probe_state_start;
             }
         }
-        growth_base_bps = m_configuration->stream_parameters[3].growth_base_bps;
-        growth_shift = m_configuration->stream_parameters[3].growth_shift;
-        maximum_growth_shift = m_configuration->stream_parameters[3].maximum_growth_shift;
-        probe_time = m_configuration->stream_parameters[3].probe_time;
-        recover_time = m_configuration->stream_parameters[3].recover_time;
-        settle_time = m_configuration->stream_parameters[3].settle_time;
-        settle_scale = m_configuration->stream_parameters[3].settle_scale;
-        backoff_bps = m_configuration->stream_parameters[3].backoff_bps;
-        stable_time = m_configuration->stream_parameters[3].stable_time;
-        overprobe_minimum_bps = m_configuration->stream_parameters[3].overprobe_minimum_bps;
-        overprobe_maximum_bps = m_configuration->stream_parameters[3].overprobe_maximum_bps;
-        overprobe_percentage = m_configuration->stream_parameters[3].overprobe_percentage;
+        growth_base_bps = m_configuration->stream_parameters[_observer_expansion_state_slow].growth_base_bps;
+        growth_shift = m_configuration->stream_parameters[_observer_expansion_state_slow].growth_shift;
+        maximum_growth_shift = m_configuration->stream_parameters[_observer_expansion_state_slow].maximum_growth_shift;
+        probe_time = m_configuration->stream_parameters[_observer_expansion_state_slow].probe_time;
+        recover_time = m_configuration->stream_parameters[_observer_expansion_state_slow].recover_time;
+        settle_time = m_configuration->stream_parameters[_observer_expansion_state_slow].settle_time;
+        settle_scale = m_configuration->stream_parameters[_observer_expansion_state_slow].settle_scale;
+        backoff_bps = m_configuration->stream_parameters[_observer_expansion_state_slow].backoff_bps;
+        stable_time = m_configuration->stream_parameters[_observer_expansion_state_slow].stable_time;
+        overprobe_minimum_bps = m_configuration->stream_parameters[_observer_expansion_state_slow].overprobe_minimum_bps;
+        overprobe_maximum_bps = m_configuration->stream_parameters[_observer_expansion_state_slow].overprobe_maximum_bps;
+        overprobe_percentage = m_configuration->stream_parameters[_observer_expansion_state_slow].overprobe_percentage;
         break;
-    case 4:
-        if (m_stream_state == 0)
+    case _observer_expansion_state_balance:
+        if (m_probe_state == _observer_probe_state_none)
         {
-            m_stream_expansion_state = network_observer_update_stream_bandwidth(this, total_bandwidth_bps, stable_bandwidth_bps,
+            m_expansion_state = network_observer_stream_balance_all_stream_bandwidth(this, total_bandwidth_bps, stable_bandwidth_bps,
                 streams_unstable == 0 && stream_count > 0, voice_active, stream_count, host_count, client_count,
                 streams_wants_to_grow, requiring_count);
-            m_stream_probed_mask = 0;
+            m_recently_probed_streams = 0;
         }
         break;
     }
 
-    switch (m_stream_state)
+    switch (m_probe_state)
     {
-    case 1:
-        if (m_stream_settle)
+    case _observer_probe_state_start:
+        if (m_stream_abort_growth)
         {
-            m_stream_state = 0;
+            m_probe_state = _observer_probe_state_none;
             m_time_of_probe = -1;
         }
         else
@@ -993,10 +987,10 @@ void c_network_observer::stream_update()
             long probe_class = -1;
             long probe_count = 0;
             long maximum_growth_bps;
-            if (total_bandwidth_bps < m_stream_bandwidth_cap_bps && m_stream_low_bandwidth)
-                maximum_growth_bps = m_configuration->stream_maximum_growth_low_bps;
+            if (total_bandwidth_bps < m_allocated_upstream_bandwidth && m_bandwidth_estimate_reliable)
+                maximum_growth_bps = m_configuration->maximum_aggressive_total_growth_bandwidth_bps;
             else
-                maximum_growth_bps = m_configuration->stream_maximum_growth_bps;
+                maximum_growth_bps = m_configuration->maximum_cautious_total_growth_bandwidth_bps;
 
             observer_mask = 1;
             for (observer_index = 0; observer_index < 32; observer_mask <<= 1, observer_index++)
@@ -1004,16 +998,16 @@ void c_network_observer::stream_update()
                 s_channel_observer *observer = &m_channel_observers[observer_index];
                 if (streams_to_probe & observer_mask)
                 {
-                    long current_bandwidth_bps = observer->stream_bandwidth_bps;
-                    long successful_probes = observer->successful_probes;
+                    long current_bandwidth_bps = observer->stream.current_bandwidth_bps;
+                    long successful_probes = observer->stream.consecutive_probe_successes;
                     long maximum_shift = maximum_growth_shift;
-                    if (observer->stream_timeout_disabled && observer->stream_voice_active)
-                        maximum_shift = m_configuration->stream_maximum_growth_shift_voice;
+                    if (observer->stream.is_synchronous && observer->stream.is_synchronous_joining)
+                        maximum_shift = m_configuration->synchronous_joining_maximum_stream_growth_shift;
 
                     long stream_growth_shift = network_observer_stream_clamp_growth_shift(successful_probes, growth_shift, maximum_shift);
-                    long total_growth_shift = total_bandwidth_bps >> m_configuration->stream_total_growth_shift;
-                    if (total_growth_shift > m_configuration->stream_maximum_total_growth_shift)
-                        total_growth_shift = m_configuration->stream_maximum_total_growth_shift;
+                    long total_growth_shift = total_bandwidth_bps >> m_configuration->stream_growth_base_upstream_shift;
+                    if (total_growth_shift > m_configuration->stream_growth_base_upstream_shift_max)
+                        total_growth_shift = m_configuration->stream_growth_base_upstream_shift_max;
                     stream_growth_shift = MAX(total_growth_shift, stream_growth_shift);
 
                     long growth_bps = growth_base_bps << stream_growth_shift;
@@ -1024,8 +1018,8 @@ void c_network_observer::stream_update()
                     {
                         lowest_bandwidth_bps = current_bandwidth_bps;
                         lowest_target_bps = target_bps;
-                        probe_class = observer->successful_probes > m_configuration->stream_maximum_probe_class
-                            ? m_configuration->stream_maximum_probe_class : observer->successful_probes;
+                        probe_class = observer->stream.consecutive_probe_successes > m_configuration->maximum_consecutive_probe_successes
+                            ? m_configuration->maximum_consecutive_probe_successes : observer->stream.consecutive_probe_successes;
                         probe_mask = observer_mask;
                         probe_count = 1;
                     }
@@ -1034,7 +1028,7 @@ void c_network_observer::stream_update()
 
             if (probe_count <= 0)
             {
-                m_stream_state = 0;
+                m_probe_state = _observer_probe_state_none;
                 m_time_of_probe = -1;
                 break;
             }
@@ -1042,7 +1036,7 @@ void c_network_observer::stream_update()
             if (probe_all)
             {
                 unsigned long candidates = streams_to_probe;
-                if (m_configuration->stream_exclude_probed)
+                if (m_configuration->round_robin_probes)
                     candidates |= streams_probeable;
                 else
                     probe_class = -1;
@@ -1059,12 +1053,12 @@ void c_network_observer::stream_update()
                         s_channel_observer *candidate = &m_channel_observers[observer_index];
                         if ((candidates & observer_mask) && !(grow_mask & observer_mask))
                         {
-                            const long &candidate_bps = candidate->stream_bandwidth_bps;
-                            long candidate_class = candidate->successful_probes > m_configuration->stream_maximum_probe_class
-                                ? m_configuration->stream_maximum_probe_class : candidate->successful_probes;
+                            const long &candidate_bps = candidate->stream.current_bandwidth_bps;
+                            long candidate_class = candidate->stream.consecutive_probe_successes > m_configuration->maximum_consecutive_probe_successes
+                                ? m_configuration->maximum_consecutive_probe_successes : candidate->stream.consecutive_probe_successes;
                             if (candidate_bps < lowest_target_bps && candidate_bps >= lowest_bandwidth_bps &&
-                                candidate_bps < candidate->stream_minimum_bandwidth_bps &&
-                                candidate_bps < m_configuration->stream_maximum_probe_bps &&
+                                candidate_bps < candidate->stream.allocated_bandwidth_bps &&
+                                candidate_bps < m_configuration->stream_minimum_great_bandwidth_bps &&
                                 (probe_class == -1 || candidate_class == probe_class))
                             {
                                 grow_mask |= observer_mask;
@@ -1084,12 +1078,12 @@ void c_network_observer::stream_update()
                 }
             }
 
-            m_stream_probed_mask |= probe_mask;
+            m_recently_probed_streams |= probe_mask;
 
             long overprobe_bps = network_observer_overprobe_pin(
                                      (int64)total_bandwidth_bps * (int64)overprobe_percentage / 100, overprobe_minimum_bps, overprobe_maximum_bps) /
                 probe_count;
-            if (m_configuration->stream_limit_overprobe)
+            if (m_configuration->check_single_stream_overprobe)
             {
                 observer_mask = 1;
                 for (observer_index = 0; observer_index < 32; observer_mask <<= 1, observer_index++)
@@ -1098,7 +1092,7 @@ void c_network_observer::stream_update()
                     {
                         s_channel_observer *observer = &m_channel_observers[observer_index];
                         long limit_bps = network_observer_overprobe_pin(
-                            (int64)observer->stream_bandwidth_bps * (int64)overprobe_percentage * (int64)host_count / 100, overprobe_minimum_bps,
+                            (int64)observer->stream.current_bandwidth_bps * (int64)overprobe_percentage * (int64)host_count / 100, overprobe_minimum_bps,
                             overprobe_maximum_bps);
                         if (limit_bps / probe_count < overprobe_bps)
                             overprobe_bps = limit_bps / probe_count;
@@ -1113,18 +1107,18 @@ void c_network_observer::stream_update()
                 {
                     s_channel_observer *observer = &m_channel_observers[observer_index];
                     if (reset_successful_probes)
-                        observer->successful_probes = 0;
+                        observer->stream.consecutive_probe_successes = 0;
 
                     long bandwidth_bps = lowest_target_bps;
-                    if (bandwidth_bps > observer->stream_minimum_bandwidth_bps)
-                        bandwidth_bps = observer->stream_minimum_bandwidth_bps;
-                    bandwidth_bps = MAX(bandwidth_bps, m_configuration->stream_minimum_bandwidth_bps);
-                    observer->probe_bandwidth_bps = observer->stream_bandwidth_bps;
+                    if (bandwidth_bps > observer->stream.allocated_bandwidth_bps)
+                        bandwidth_bps = observer->stream.allocated_bandwidth_bps;
+                    bandwidth_bps = MAX(bandwidth_bps, m_configuration->stream_minimum_bps);
+                    observer->stream.probe_previous_bandwidth = observer->stream.current_bandwidth_bps;
                     long latency_overhead;
                     stream_probe_overhead(observer_index, &latency_overhead);
-                    long latency_deviation = MAX(observer->latency_idle_deviation, observer->latency_drift);
-                    observer->probe_latency_threshold = observer->latency_average + latency_deviation + latency_overhead + latency_threshold_base;
-                    observer->overprobe_bps = overprobe_bps;
+                    long latency_deviation = MAX(observer->average_rtt_deviation_msec, observer->average_rtt_interval_msec);
+                    observer->stream.probe_maximum_rtt_msec = observer->average_rtt_msec + latency_deviation + latency_overhead + latency_threshold_base;
+                    observer->stream.overprobe_bps = overprobe_bps;
                     stream_set_bandwidth(observer_index, network_observer_clamp_bps_64((int64)bandwidth_bps + (int64)overprobe_bps));
                 }
             }
@@ -1132,24 +1126,24 @@ void c_network_observer::stream_update()
             for (observer_index = 0; observer_index < 32; observer_index++)
             {
                 s_channel_observer *observer = &m_channel_observers[observer_index];
-                if (observer->state != _observer_state_none && observer->voice_active)
+                if (observer->state != _observer_state_none && observer->stream.active)
                 {
-                    if (m_configuration->stream_latency_spike_scaled)
-                        observer->spike_latency_threshold = observer->latency_average +
-                            m_configuration->stream_latency_spike_percentage * observer->latency_idle_deviation / 100;
+                    if (m_configuration->use_deviation_only_for_related_rtt_timeout)
+                        observer->stream.related_probe_maximum_rtt_msec = observer->average_rtt_msec +
+                            m_configuration->stream_stability_deviation_multiplier * observer->average_rtt_deviation_msec / 100;
                     else
-                        observer->spike_latency_threshold = observer->latency_average + MAX(observer->latency_idle_deviation, observer->latency_drift);
+                        observer->stream.related_probe_maximum_rtt_msec = observer->average_rtt_msec + MAX(observer->average_rtt_deviation_msec, observer->average_rtt_interval_msec);
                 }
             }
 
             m_time_of_probe = network_observer_time_get();
-            m_stream_unstable_duration = 0;
-            m_stream_state = 2;
-            m_stream_bandwidth_changed = true;
+            m_time_of_probe_delay = 0;
+            m_probe_state = _observer_probe_state_probe;
+            m_stream_period_restart_flag = true;
         }
         break;
 
-    case 2:
+    case _observer_probe_state_probe:
     {
         long probe_elapsed = network_observer_time_since(m_time_of_probe);
         unsigned long probe_congested = congested_streams;
@@ -1157,16 +1151,16 @@ void c_network_observer::stream_update()
         bool all_spiking = false;
         if (congested || probe_elapsed >= recover_time)
         {
-            if (m_stream_unstable_mask != 0)
-                m_stream_unstable_duration = probe_elapsed;
+            if (m_streams_that_are_still_growing != 0)
+                m_time_of_probe_delay = probe_elapsed;
 
             observer_mask = 1;
             for (observer_index = 0; observer_index < 32; observer_mask <<= 1, observer_index++)
             {
                 s_channel_observer *observer = &m_channel_observers[observer_index];
-                if (observer->state != _observer_state_none && observer->voice_active &&
-                    observer->probe_bandwidth_bps != -1 && observer->probe_latency_threshold != -1 &&
-                    observer->latency_average > observer->probe_latency_threshold)
+                if (observer->state != _observer_state_none && observer->stream.active &&
+                    observer->stream.probe_previous_bandwidth != -1 && observer->stream.probe_maximum_rtt_msec != -1 &&
+                    observer->average_rtt_msec > observer->stream.probe_maximum_rtt_msec)
                 {
                     congested = true;
                     probe_congested |= observer_mask;
@@ -1175,7 +1169,7 @@ void c_network_observer::stream_update()
         }
         else
         {
-            m_stream_unstable_mask = active_streams;
+            m_streams_that_are_still_growing = active_streams;
         }
 
         if (congested)
@@ -1186,9 +1180,9 @@ void c_network_observer::stream_update()
             for (observer_index = 0; observer_index < 32; observer_mask <<= 1, observer_index++)
             {
                 s_channel_observer *observer = &m_channel_observers[observer_index];
-                if (observer->state != _observer_state_none && observer->voice_active)
+                if (observer->state != _observer_state_none && observer->stream.active)
                 {
-                    if (observer->spike_latency_threshold == -1 || observer->latency_average <= observer->spike_latency_threshold)
+                    if (observer->stream.related_probe_maximum_rtt_msec == -1 || observer->average_rtt_msec <= observer->stream.related_probe_maximum_rtt_msec)
                     {
                         all_spiking = false;
                     }
@@ -1203,38 +1197,38 @@ void c_network_observer::stream_update()
                 all_spiking = false;
         }
 
-        if (!congested && !m_stream_stable)
-            m_stream_unstable_duration = probe_elapsed;
+        if (!congested && !m_stream_all_streams_are_stable)
+            m_time_of_probe_delay = probe_elapsed;
 
-        if (congested || m_stream_settle)
+        if (congested || m_stream_abort_growth)
         {
             observer_mask = 1;
             for (observer_index = 0; observer_index < 32; observer_mask <<= 1, observer_index++)
             {
                 s_channel_observer *observer = &m_channel_observers[observer_index];
-                if (observer->state != _observer_state_none && observer->voice_active)
+                if (observer->state != _observer_state_none && observer->stream.active)
                 {
-                    if (observer->probe_bandwidth_bps != -1)
+                    if (observer->stream.probe_previous_bandwidth != -1)
                     {
-                        if (!m_stream_settle && (m_configuration->stream_always_count_failure || (probe_congested & observer_mask)))
+                        if (!m_stream_abort_growth && (m_configuration->fail_all_member_probes_together || (probe_congested & observer_mask)))
                         {
-                            observer->successful_probes = 0;
-                            observer->failed_probes++;
+                            observer->stream.consecutive_probe_successes = 0;
+                            observer->stream.consecutive_probe_failures++;
                         }
-                        observer->overprobe_bps = 0;
-                        stream_set_bandwidth(observer_index, observer->probe_bandwidth_bps);
-                        observer->probe_bandwidth_bps = -1;
+                        observer->stream.overprobe_bps = 0;
+                        stream_set_bandwidth(observer_index, observer->stream.probe_previous_bandwidth);
+                        observer->stream.probe_previous_bandwidth = -1;
                         streams_backed_off |= observer_mask;
                     }
                     else
                     {
-                        if (!all_spiking && (m_configuration->stream_backoff_on_spike == 0 || observer->spike_latency_threshold == -1 ||
-                            observer->latency_average <= observer->spike_latency_threshold))
+                        if (!all_spiking && (m_configuration->stream_fail_all_failed_related_probes == 0 || observer->stream.related_probe_maximum_rtt_msec == -1 ||
+                            observer->average_rtt_msec <= observer->stream.related_probe_maximum_rtt_msec))
                         {
                             continue;
                         }
-                        observer->successful_probes = 0;
-                        observer->failed_probes++;
+                        observer->stream.consecutive_probe_successes = 0;
+                        observer->stream.consecutive_probe_failures++;
                         streams_backed_off |= observer_mask;
                     }
                 }
@@ -1242,7 +1236,7 @@ void c_network_observer::stream_update()
 
             if (!congested)
             {
-                m_stream_state = 0;
+                m_probe_state = _observer_probe_state_none;
                 m_time_of_probe = -1;
                 break;
             }
@@ -1250,47 +1244,47 @@ void c_network_observer::stream_update()
             {
                 if (all_spiking && any_low_priority)
                 {
-                    if (m_stream_total_bandwidth_average == -1)
-                        m_stream_total_bandwidth_average = m_stream_bandwidth_cap_bps;
-                    m_stream_total_bandwidth_average += (total_bandwidth_bps - m_stream_total_bandwidth_average) >> m_configuration->stream_total_average_shift;
+                    if (m_bandwidth_congestion_bps == -1)
+                        m_bandwidth_congestion_bps = m_allocated_upstream_bandwidth;
+                    m_bandwidth_congestion_bps += (total_bandwidth_bps - m_bandwidth_congestion_bps) >> m_configuration->stream_congestion_bandwidth_average_gain_bits;
                 }
-                m_stream_state = 3;
+                m_probe_state = _observer_probe_state_settle;
             }
 
             m_time_of_probe = -1;
         }
-        else if ((unsigned long)network_observer_time_since(m_time_of_probe) >= probe_time + m_stream_unstable_duration)
+        else if ((unsigned long)network_observer_time_since(m_time_of_probe) >= probe_time + m_time_of_probe_delay)
         {
             for (observer_index = 0; observer_index < 32; observer_index++)
             {
                 s_channel_observer *observer = &m_channel_observers[observer_index];
-                if (observer->state != _observer_state_none && observer->voice_active)
+                if (observer->state != _observer_state_none && observer->stream.active)
                 {
-                    if (observer->probe_bandwidth_bps != -1)
+                    if (observer->stream.probe_previous_bandwidth != -1)
                     {
-                        observer->stream_probed = 1;
-                        observer->failed_probes = 0;
-                        observer->successful_probes++;
-                        if (observer->overprobe_bps != 0)
+                        observer->stream.has_completed_initial_probe = 1;
+                        observer->stream.consecutive_probe_failures = 0;
+                        observer->stream.consecutive_probe_successes++;
+                        if (observer->stream.overprobe_bps != 0)
                         {
-                            stream_set_bandwidth(observer_index, observer->stream_bandwidth_bps - observer->overprobe_bps);
-                            observer->overprobe_bps = 0;
+                            stream_set_bandwidth(observer_index, observer->stream.current_bandwidth_bps - observer->stream.overprobe_bps);
+                            observer->stream.overprobe_bps = 0;
                         }
-                        observer->stream_maximum_bandwidth_bps = MAX(observer->stream_maximum_bandwidth_bps, observer->stream_bandwidth_bps);
-                        observer->probe_bandwidth_bps = -1;
-                        observer->probe_latency_threshold = -1;
+                        observer->stream.maximum_bandwidth_bps = MAX(observer->stream.maximum_bandwidth_bps, observer->stream.current_bandwidth_bps);
+                        observer->stream.probe_previous_bandwidth = -1;
+                        observer->stream.probe_maximum_rtt_msec = -1;
                     }
-                    observer->spike_latency_threshold = -1;
+                    observer->stream.related_probe_maximum_rtt_msec = -1;
                 }
             }
-            m_stream_state = 0;
+            m_probe_state = _observer_probe_state_none;
             m_time_of_probe = -1;
-            m_time_of_throttle = network_observer_time_get();
+            m_time_of_end_of_last_probe = network_observer_time_get();
         }
         break;
     }
 
-    case 3:
+    case _observer_probe_state_settle:
     {
         bool settled = false;
         if (m_time_of_probe == -1)
@@ -1303,19 +1297,19 @@ void c_network_observer::stream_update()
             for (observer_index = 0; observer_index < 32; observer_index++)
             {
                 s_channel_observer *observer = &m_channel_observers[observer_index];
-                if (observer->state != _observer_state_none && observer->voice_active)
+                if (observer->state != _observer_state_none && observer->stream.active)
                 {
-                    observer->latency_time = network_observer_time_get();
-                    if (observer->probe_bandwidth_bps != -1)
+                    observer->last_acknowledgement_timestamp = network_observer_time_get();
+                    if (observer->stream.probe_previous_bandwidth != -1)
                     {
-                        stream_set_bandwidth(observer_index, observer->probe_bandwidth_bps);
-                        observer->probe_bandwidth_bps = -1;
+                        stream_set_bandwidth(observer_index, observer->stream.probe_previous_bandwidth);
+                        observer->stream.probe_previous_bandwidth = -1;
                     }
-                    observer->probe_latency_threshold = -1;
-                    observer->spike_latency_threshold = -1;
+                    observer->stream.probe_maximum_rtt_msec = -1;
+                    observer->stream.related_probe_maximum_rtt_msec = -1;
                 }
             }
-            m_stream_state = 4;
+            m_probe_state = _observer_probe_state_recover;
             m_time_of_probe = -1;
         }
         else
@@ -1323,16 +1317,16 @@ void c_network_observer::stream_update()
             for (observer_index = 0; observer_index < 32; observer_index++)
             {
                 s_channel_observer *observer = &m_channel_observers[observer_index];
-                if (observer->state != _observer_state_none && observer->voice_active &&
-                    (observer->voice_talker || observer->stream_packet_rate_limited) && observer->probe_bandwidth_bps == -1)
+                if (observer->state != _observer_state_none && observer->stream.active &&
+                    (observer->stream.is_simulation || observer->stream.is_load_bearing) && observer->stream.probe_previous_bandwidth == -1)
                 {
-                    long current_bps = observer->stream_bandwidth_bps;
+                    long current_bps = observer->stream.current_bandwidth_bps;
                     long bandwidth_bps = (long)(current_bps * settle_scale + 0.5f);
-                    bandwidth_bps = MAX(bandwidth_bps, m_configuration->stream_minimum_bandwidth_bps);
-                    bandwidth_bps = bandwidth_bps > observer->stream_minimum_bandwidth_bps ? observer->stream_minimum_bandwidth_bps : bandwidth_bps;
-                    observer->probe_bandwidth_bps = current_bps;
+                    bandwidth_bps = MAX(bandwidth_bps, m_configuration->stream_minimum_bps);
+                    bandwidth_bps = bandwidth_bps > observer->stream.allocated_bandwidth_bps ? observer->stream.allocated_bandwidth_bps : bandwidth_bps;
+                    observer->stream.probe_previous_bandwidth = current_bps;
                     if (bandwidth_bps < current_bps)
-                        observer->stream_sent_bps = -1;
+                        observer->stream.recent_period_throughput_bps = -1;
                     stream_set_bandwidth(observer_index, bandwidth_bps);
                 }
             }
@@ -1340,17 +1334,17 @@ void c_network_observer::stream_update()
         break;
     }
 
-    case 4:
+    case _observer_probe_state_recover:
     {
         bool recovered = false;
         if (congested_streams != 0)
         {
-            m_stream_state = 5;
+            m_probe_state = _observer_probe_state_throttle;
             m_time_of_probe = -1;
         }
         else
         {
-            if (!m_stream_settle)
+            if (!m_stream_abort_growth)
             {
                 if (m_time_of_probe == -1)
                 {
@@ -1359,17 +1353,17 @@ void c_network_observer::stream_update()
                 }
                 if (network_observer_time_since(m_time_of_probe) < stable_time / 2)
                 {
-                    m_stream_unstable_mask = active_streams;
-                    if (!m_stream_stable)
-                        m_stream_unstable_duration = network_observer_time_since(m_time_of_probe);
+                    m_streams_that_are_still_growing = active_streams;
+                    if (!m_stream_all_streams_are_stable)
+                        m_time_of_probe_delay = network_observer_time_since(m_time_of_probe);
                     break;
                 }
-                if (!m_stream_stable || m_stream_unstable_mask != 0)
+                if (!m_stream_all_streams_are_stable || m_streams_that_are_still_growing != 0)
                 {
-                    m_stream_unstable_duration = network_observer_time_since(m_time_of_probe);
+                    m_time_of_probe_delay = network_observer_time_since(m_time_of_probe);
                     break;
                 }
-                if ((unsigned long)network_observer_time_since(m_time_of_probe) < m_stream_unstable_duration + stable_time)
+                if ((unsigned long)network_observer_time_since(m_time_of_probe) < m_time_of_probe_delay + stable_time)
                     break;
                 recovered = congested_streams == 0;
             }
@@ -1382,23 +1376,23 @@ void c_network_observer::stream_update()
             for (observer_index = 0; observer_index < 32; observer_index++)
             {
                 s_channel_observer *observer = &m_channel_observers[observer_index];
-                if (observer->state != _observer_state_none && observer->voice_active)
-                    observer->throttle_count = 0;
+                if (observer->state != _observer_state_none && observer->stream.active)
+                    observer->stream.consecutive_congested_bandwidth_throttles = 0;
             }
-            m_stream_state = 0;
+            m_probe_state = _observer_probe_state_none;
             m_time_of_probe = -1;
-            m_time_of_throttle = network_observer_time_get();
+            m_time_of_end_of_last_probe = network_observer_time_get();
             break;
         }
     }
         // fall through
 
-    case 5:
+    case _observer_probe_state_throttle:
         if (any_low_priority && congested_streams == active_streams)
         {
-            if (m_stream_total_bandwidth_average == -1)
-                m_stream_total_bandwidth_average = m_stream_bandwidth_cap_bps;
-            m_stream_total_bandwidth_average += (total_bandwidth_bps - m_stream_total_bandwidth_average) >> m_configuration->stream_total_average_shift;
+            if (m_bandwidth_congestion_bps == -1)
+                m_bandwidth_congestion_bps = m_allocated_upstream_bandwidth;
+            m_bandwidth_congestion_bps += (total_bandwidth_bps - m_bandwidth_congestion_bps) >> m_configuration->stream_congestion_bandwidth_average_gain_bits;
         }
 
         while (congested_streams != 0)
@@ -1408,60 +1402,60 @@ void c_network_observer::stream_update()
             for (observer_index = 0; observer_index < 32; observer_mask <<= 1, observer_index++)
             {
                 s_channel_observer *observer = &m_channel_observers[observer_index];
-                if (observer->state != _observer_state_none && observer->voice_active && (observer->voice_talker || observer->stream_packet_rate_limited))
+                if (observer->state != _observer_state_none && observer->stream.active && (observer->stream.is_simulation || observer->stream.is_load_bearing))
                 {
-                    long acknowledged_bps = (long)(observer->acknowledged_statistics.average_values_per_second() * 8.0f);
+                    long acknowledged_bps = (long)(observer->acknowledged_bytes_statistics.average_values_per_second() * 8.0f);
                     long bandwidth_bps;
                     if (congested_streams & observer_mask)
                     {
-                        bandwidth_bps = network_observer_clamp_bps_64((int64)observer->stream_bandwidth_bps * (int64)m_configuration->stream_congested_percentage / 100);
+                        bandwidth_bps = network_observer_clamp_bps_64((int64)observer->stream.current_bandwidth_bps * (int64)m_configuration->throttle_congested_stream_bandwidth_multiplier / 100);
                         bandwidth_bps = bandwidth_bps > acknowledged_bps ? acknowledged_bps : bandwidth_bps;
-                        bandwidth_bps = bandwidth_bps > observer->stream_bandwidth_bps - backoff_bps
-                            ? observer->stream_bandwidth_bps - backoff_bps : bandwidth_bps;
-                        bandwidth_bps = MAX(bandwidth_bps, m_configuration->stream_minimum_bandwidth_bps);
-                        bandwidth_bps = bandwidth_bps > observer->stream_minimum_bandwidth_bps ? observer->stream_minimum_bandwidth_bps : bandwidth_bps;
-                        if (m_configuration->stream_clear_threshold_on_congestion)
-                            observer->latency_threshold_valid = false;
-                        observer->successful_probes = 0;
-                        observer->throttle_count++;
-                        observer->failed_probes = m_configuration->stream_count_throttle_as_failure != false;
+                        bandwidth_bps = bandwidth_bps > observer->stream.current_bandwidth_bps - backoff_bps
+                            ? observer->stream.current_bandwidth_bps - backoff_bps : bandwidth_bps;
+                        bandwidth_bps = MAX(bandwidth_bps, m_configuration->stream_minimum_bps);
+                        bandwidth_bps = bandwidth_bps > observer->stream.allocated_bandwidth_bps ? observer->stream.allocated_bandwidth_bps : bandwidth_bps;
+                        if (m_configuration->release_throttle_lock_on_first_congest)
+                            observer->stream.congest_at_rtt_locked = false;
+                        observer->stream.consecutive_probe_successes = 0;
+                        observer->stream.consecutive_congested_bandwidth_throttles++;
+                        observer->stream.consecutive_probe_failures = m_configuration->mark_throttled_stream_with_one_failure != false;
                     }
                     else
                     {
-                        bandwidth_bps = network_observer_clamp_bps_64((int64)observer->stream_bandwidth_bps * (int64)m_configuration->stream_uncongested_percentage / 100);
-                        bandwidth_bps = MAX(bandwidth_bps, m_configuration->stream_minimum_bandwidth_bps);
-                        bandwidth_bps = bandwidth_bps > observer->stream_minimum_bandwidth_bps ? observer->stream_minimum_bandwidth_bps : bandwidth_bps;
+                        bandwidth_bps = network_observer_clamp_bps_64((int64)observer->stream.current_bandwidth_bps * (int64)m_configuration->throttle_noncongested_stream_bandwidth_multiplier / 100);
+                        bandwidth_bps = MAX(bandwidth_bps, m_configuration->stream_minimum_bps);
+                        bandwidth_bps = bandwidth_bps > observer->stream.allocated_bandwidth_bps ? observer->stream.allocated_bandwidth_bps : bandwidth_bps;
                     }
 
-                    if (observer->best_loss_bandwidth_bps != -1 &&
-                        (bandwidth_bps <= observer->best_loss_bandwidth_bps || bandwidth_bps <= m_configuration->stream_minimum_bandwidth_bps))
+                    if (observer->stream.last_known_good_lost_packet_rate_bandwidth_bps != -1 &&
+                        (bandwidth_bps <= observer->stream.last_known_good_lost_packet_rate_bandwidth_bps || bandwidth_bps <= m_configuration->stream_minimum_bps))
                     {
-                        observer->best_loss_bandwidth_bps = -1;
+                        observer->stream.last_known_good_lost_packet_rate_bandwidth_bps = -1;
                     }
 
-                    m_stream_bandwidth_changed = true;
-                    observer->stream_sent_bps = -1;
-                    if (bandwidth_bps != observer->stream_bandwidth_bps)
+                    m_stream_period_restart_flag = true;
+                    observer->stream.recent_period_throughput_bps = -1;
+                    if (bandwidth_bps != observer->stream.current_bandwidth_bps)
                     {
-                        if (m_configuration->stream_debug_bandwidth)
-                            observer->throughput_statistics.average_values_per_second();
+                        if (m_configuration->generate_stream_events)
+                            observer->transmitted_bytes_statistics.average_values_per_second();
                         stream_set_bandwidth(observer_index, bandwidth_bps);
                         bandwidth_reduced = true;
                     }
                     else if (congested_streams & observer_mask)
                     {
-                        observer->latency_threshold_valid = false;
+                        observer->stream.congest_at_rtt_locked = false;
                     }
                 }
             }
 
-            if (bandwidth_reduced || congested_streams == 0xFFFFFFFF || !m_configuration->stream_retry_congestion)
+            if (bandwidth_reduced || congested_streams == 0xFFFFFFFF || !m_configuration->do_collateral_last_resort_throttle)
                 break;
             congested_streams = 0xFFFFFFFF;
         }
 
-        m_stream_rebalance = true;
-        m_stream_state = 3;
+        m_stream_needs_rebalancing = true;
+        m_probe_state = _observer_probe_state_settle;
         m_time_of_probe = -1;
         break;
     }
@@ -1472,8 +1466,8 @@ void c_network_observer::stream_update()
         for (observer_index = 0; observer_index < 32; observer_mask *= 2, observer_index++)
         {
             s_channel_observer *observer = &m_channel_observers[observer_index];
-            if ((streams_backed_off & observer_mask) && observer->state != _observer_state_none && observer->voice_active &&
-                observer->failed_probes >= backoff_failures)
+            if ((streams_backed_off & observer_mask) && observer->state != _observer_state_none && observer->stream.active &&
+                observer->stream.consecutive_probe_failures >= backoff_failures)
             {
                 stream_backoff_update(observer_index, backoff_tolerance_bps, maximum_backoff_level, backoff_time);
             }
@@ -1482,10 +1476,10 @@ void c_network_observer::stream_update()
 }
 
 // 0x125e10
-bool c_network_observer::stream_check_stream_channel_connections(bool *all_streams_changed)
+bool c_network_observer::stream_check_stream_channel_connections(bool *out_reset_streams)
 {
     bool any_stream_changed = false;
-    bool use_stream_control = m_stream_control;
+    bool use_stream_control = m_online_network_environment;
     bool all_changed = true;
     bool simulation_attached = false;
     bool voice_changed = false;
@@ -1520,41 +1514,41 @@ bool c_network_observer::stream_check_stream_channel_connections(bool *all_strea
                 voice_disabled = true;
 
             c_network_channel *channel = &observer->channel;
-            if (observer->voice_active)
+            if (observer->stream.active)
             {
-                was_attached = observer->voice_talker;
+                was_attached = observer->stream.is_simulation;
                 if (!stream_control || !channel->connected() ||
-                    channel->simulation_attached() != observer->voice_talker ||
-                    channel->simulation_is_authority() != observer->voice_listener)
+                    channel->simulation_attached() != observer->stream.is_simulation ||
+                    channel->simulation_is_authority() != observer->stream.is_simulation_authority)
                 {
                     stream_dispose(observer_index, !channel->connected(), "connection disconnected");
                     changed = true;
                 }
             }
-            if (channel->connected() && stream_control && !observer->voice_active)
+            if (channel->connected() && stream_control && !observer->stream.active)
             {
                 stream_initialize(observer_index);
                 changed = true;
             }
 
-            if (observer->voice_active)
+            if (observer->stream.active)
             {
-                if (!was_attached && observer->voice_talker)
+                if (!was_attached && observer->stream.is_simulation)
                     simulation_attached = true;
-                if (client != observer->stream_packet_rate_limited)
+                if (client != observer->stream.is_load_bearing)
                 {
-                    observer->stream_packet_rate_limited = client;
-                    if (!observer->voice_talker)
+                    observer->stream.is_load_bearing = client;
+                    if (!observer->stream.is_simulation)
                         changed = true;
                 }
-                if (voice != observer->stream_timeout_disabled || voice_active != observer->stream_voice_active)
+                if (voice != observer->stream.is_synchronous || voice_active != observer->stream.is_synchronous_joining)
                 {
-                    if (voice_active != observer->stream_voice_active)
+                    if (voice_active != observer->stream.is_synchronous_joining)
                         voice_changed = true;
                     changed = true;
-                    observer->stream_timeout_disabled = voice;
-                    observer->stream_voice_active = voice_active;
-                    observer->stream_initialized = false;
+                    observer->stream.is_synchronous = voice;
+                    observer->stream.is_synchronous_joining = voice_active;
+                    observer->stream.has_set_initial_bandwidth = false;
                 }
             }
 
@@ -1573,7 +1567,7 @@ bool c_network_observer::stream_check_stream_channel_connections(bool *all_strea
         bool group_session = false;
         for (long owner_index = 0; owner_index <= 2; owner_index++)
         {
-            long session_index = m_owners[owner_index].session_index;
+            long session_index = m_owners[owner_index].managed_session_index;
             if (session_index != -1 && network_observer_session_class_is_squad_established(session_index) && !network_observer_session_is_squad(session_index))
             {
                 group_session = true;
@@ -1583,21 +1577,21 @@ bool c_network_observer::stream_check_stream_channel_connections(bool *all_strea
         for (long observer_index = 0; observer_index < 32; observer_index++)
         {
             s_channel_observer *observer = &m_channel_observers[observer_index];
-            if (observer->state != _observer_state_none && observer->voice_active && observer->voice_talker)
+            if (observer->state != _observer_state_none && observer->stream.active && observer->stream.is_simulation)
             {
                 if (!group_session)
                 {
-                    if (observer->voice_listener)
-                        observer->quality_statistics_active[0] = true;
+                    if (observer->stream.is_simulation_authority)
+                        observer->badness_was_ever_game_squad_host = true;
                     else
-                        observer->quality_statistics_active[1] = true;
+                        observer->badness_was_ever_game_squad_client = true;
                 }
                 else
                 {
-                    if (observer->voice_listener)
-                        observer->quality_statistics_active[2] = true;
+                    if (observer->stream.is_simulation_authority)
+                        observer->badness_was_ever_game_group_host = true;
                     else
-                        observer->quality_statistics_active[3] = true;
+                        observer->badness_was_ever_game_group_client = true;
                 }
             }
         }
@@ -1608,37 +1602,37 @@ bool c_network_observer::stream_check_stream_channel_connections(bool *all_strea
         for (long observer_index = 0; observer_index < 32; observer_index++)
         {
             s_channel_observer *observer = &m_channel_observers[observer_index];
-            if (observer->state != _observer_state_none && observer->voice_active &&
-                observer->voice_talker && observer->stream_timeout_disabled)
+            if (observer->state != _observer_state_none && observer->stream.active &&
+                observer->stream.is_simulation && observer->stream.is_synchronous)
             {
-                observer->stream_initialized = false;
+                observer->stream.has_set_initial_bandwidth = false;
             }
         }
     }
 
-    *all_streams_changed = all_changed;
+    *out_reset_streams = all_changed;
     return any_stream_changed;
 }
 
 // 0x1265d8
-void c_network_observer::record_throughput_bandwidth(long sent_bps, long stream_count, long saturated_count, long elapsed_msec)
+void c_network_observer::record_throughput_bandwidth(long throughput_bps, long stream_count, long satiated_stream_count, long period_duration)
 {
   if (stream_count > 0) {
-    bool saturated = (float)saturated_count > m_configuration->stream_saturated_ratio * (float)stream_count;
-    if (m_time_of_bandwidth_probe == -1 || m_bandwidth_probing != saturated) {
-      m_bandwidth_probing = saturated;
-      m_time_of_bandwidth_probe = network_observer_time_get();
+    bool saturated = (float)satiated_stream_count > m_configuration->stream_throughput_satiated_stream_fraction * (float)stream_count;
+    if (m_bandwidth_satiation_timestamp == -1 || m_bandwidth_satiation_setting != saturated) {
+      m_bandwidth_satiation_setting = saturated;
+      m_bandwidth_satiation_timestamp = network_observer_time_get();
     }
-    if (network_observer_time_since(m_time_of_bandwidth_probe) >= m_configuration->stream_saturated_interval) {
-      m_bandwidth_probe_counts[m_bandwidth_probing]++;
-      m_time_of_bandwidth_probe = network_observer_time_get();
+    if (network_observer_time_since(m_bandwidth_satiation_timestamp) >= m_configuration->stream_satiation_timeout_msec) {
+      m_bandwidth_satiation_count[m_bandwidth_satiation_setting]++;
+      m_bandwidth_satiation_timestamp = network_observer_time_get();
     }
   }
-  if (sent_bps > m_stream_peak_bandwidth_bps)
-    m_stream_peak_bandwidth_bps = sent_bps;
-  if (m_stream_total_bandwidth_average != -1 && sent_bps > m_stream_total_bandwidth_average)
-    m_stream_total_bandwidth_average += (sent_bps - m_stream_total_bandwidth_average) >>
-        m_configuration->stream_total_average_shift;
+  if (throughput_bps > m_bandwidth_maximum_throughput_bps)
+    m_bandwidth_maximum_throughput_bps = throughput_bps;
+  if (m_bandwidth_congestion_bps != -1 && throughput_bps > m_bandwidth_congestion_bps)
+    m_bandwidth_congestion_bps += (throughput_bps - m_bandwidth_congestion_bps) >>
+        m_configuration->stream_congestion_bandwidth_average_gain_bits;
 }
 
 // 0x126758
@@ -1651,22 +1645,22 @@ void c_network_observer::update_voice_repeater_use()
     for (long observer_index = 0; observer_index < 32; observer_index++)
     {
         s_channel_observer *observer = &m_channel_observers[observer_index];
-        if (observer->state != _observer_state_none && observer->voice_active)
+        if (observer->state != _observer_state_none && observer->stream.active)
         {
-            host_use = host_use | (observer->voice_talker && observer->voice_listener);
-            client_use = client_use | (observer->voice_talker && observer->voice_repeater);
+            host_use = host_use | (observer->stream.is_simulation && observer->stream.is_simulation_authority);
+            client_use = client_use | (observer->stream.is_simulation && observer->stream.recent_period_bandwidth_restricted);
         }
     }
     if (host_use)
     {
         if (forced)
-            usage = _voice_repeater_usage_two;
+            usage = _voice_repeater_usage_forced;
         else
-            usage = _voice_repeater_usage_one;
+            usage = _voice_repeater_usage_preferred;
     }
-    else if (g_network_configuration.voice_repeater_enabled && (forced || client_use))
+    else if (g_network_configuration.clients_can_be_preferred_consumers_of_voice_repeater && (forced || client_use))
     {
-        usage = _voice_repeater_usage_one;
+        usage = _voice_repeater_usage_preferred;
     }
     network_observer_voice_set_repeater_use((e_voice_repeater_usage)usage);
 }
@@ -1676,13 +1670,13 @@ void c_network_observer::update_voice_repeater_use()
 bool network_owner_entry_is_pending(c_network_session_membership *membership, long index)
 {
   bool result = false;
-  s_network_session_peer *entry = &membership->m_current_membership.peers[index];
-  if (entry->properties.host_badness > g_network_configuration.observer.time)
+  s_network_session_peer *entry = &membership->m_shared_network_membership.peers[index];
+  if (entry->properties.client_badness_rating > g_network_configuration.observer.client_badness_rating_threshold)
     result = true;
   else {
     for (unsigned long i = 0; i < 4; i++) {
       long item_index = entry->user_player_indices[i];
-      if (item_index != -1 && (membership->m_current_membership.players[item_index].configuration.client.player_flags & 0x20)) {
+      if (item_index != -1 && (membership->m_shared_network_membership.players[item_index].player_data.client.ban_flags & FLAG(_network_banhammer_bad_client_bit))) {
         result = true;
         break;
       }
@@ -1700,8 +1694,8 @@ bool c_network_observer::initialize_observer(c_network_observer *observer, c_net
 {
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x3f1a80: the five interfaces load off the
-    // network_globals_message_handler base, not the argument registers
-    c_network_message_handler **globals = (c_network_message_handler **)network_globals_message_handler;
+    // g_network_message_handler base, not the argument registers
+    c_network_message_handler **globals = (c_network_message_handler **)g_network_message_handler;
     message_handler = globals[0];
     message_gateway = ((c_network_message_gateway **)globals)[-1];
     message_types = ((c_network_message_type_collection **)globals)[-2];
@@ -1716,23 +1710,23 @@ bool c_network_observer::initialize_observer(c_network_observer *observer, c_net
     for (unsigned long owner_index = 0; owner_index < 4; owner_index++)
     {
         observer->m_owners[owner_index].owner = 0;
-        observer->m_owners[owner_index].session_index = -1;
+        observer->m_owners[owner_index].managed_session_index = -1;
     }
-    observer->m_bandwidth_statistics.initialize(observer->m_configuration->time_statistics_interval);
-    observer->m_stream_bandwidth_changed = true;
-    observer->m_stream_expansion_pending = false;
-    observer->m_stream_expansion_blocked = false;
-    observer->m_time_of_bandwidth_measurement = network_observer_time_get();
-    observer->m_time_of_period = network_observer_time_get();
+    observer->m_bandwidth_statistics.initialize(observer->m_configuration->bandwidth_interval);
+    observer->m_stream_period_restart_flag = true;
+    observer->m_stream_period_restart_abort_expansion_flag = false;
+    observer->m_stream_period_restart_record_congestion_flag = false;
+    observer->m_stream_period_start_timestamp = network_observer_time_get();
+    observer->m_stream_mini_period_start_timestamp = network_observer_time_get();
     for (long observer_index = 0; observer_index < 32; observer_index++)
         observer->clear_observer(observer_index);
-    observer->m_stream_expansion_state = 0;
+    observer->m_expansion_state = _observer_expansion_state_stable;
     observer->m_time_of_expansion = network_observer_time_get();
-    observer->m_stream_probed_mask = 0;
-    observer->m_stream_state = 0;
+    observer->m_recently_probed_streams = 0;
+    observer->m_probe_state = _observer_probe_state_none;
     observer->m_time_of_probe = -1;
-    observer->m_stream_bandwidth_cap_bps = -1;
-    observer->m_stream_total_bandwidth_average = -1;
+    observer->m_allocated_upstream_bandwidth = -1;
+    observer->m_bandwidth_congestion_bps = -1;
     observer->set_online_network_environment(false);
     return true;
 }
@@ -1740,46 +1734,46 @@ bool c_network_observer::initialize_observer(c_network_observer *observer, c_net
 // 0x3d8f98
 void c_network_observer::reset_bandwidth()
 {
-    // match: 0x3f1c58: without it g_network_time_globals is reloaded (lbz/cmplwi) after self-> stores and the branch flips bne->beq
+    // match: 0x3f1c58: without it network_time_globals is reloaded (lbz/cmplwi) after self-> stores and the branch flips bne->beq
     c_network_observer *__restrict self = this;
-    self->m_bandwidth_minimum_bps = self->m_configuration->bandwidth_minimum_bps;
-    self->m_bandwidth_growth_bps = 1024;
-    self->m_stream_peak_bandwidth_bps = -1;
-    self->m_time_of_bandwidth_probe = -1;
-    self->m_bandwidth_probing = false;
-    memset(self->m_bandwidth_probe_counts, 0, sizeof(self->m_bandwidth_probe_counts));
+    self->m_bandwidth_known_good_kbps = self->m_configuration->bandwidth_known_good_minimum_kbps;
+    self->m_bandwidth_known_bad_kbps = 1024;
+    self->m_bandwidth_maximum_throughput_bps = -1;
+    self->m_bandwidth_satiation_timestamp = -1;
+    self->m_bandwidth_satiation_setting = false;
+    memset(self->m_bandwidth_satiation_count, 0, sizeof(self->m_bandwidth_satiation_count));
     self->m_bandwidth_statistics.reset();
-    self->m_bandwidth_safe_bps = self->m_bandwidth_bps / 1024 - self->m_configuration->bandwidth_safety_margin_kbps;
-    self->m_bandwidth_safe_bps = self->m_bandwidth_safe_bps > self->m_bandwidth_minimum_bps ? self->m_bandwidth_safe_bps : self->m_bandwidth_minimum_bps;
-    self->m_bandwidth_successful_bps = 0;
-    self->m_bandwidth_unsafe_bps = 0;
-    self->m_bandwidth_satiation_fraction = 0.0f;
-    self->m_bandwidth_satiation_average = 0.0f;
-    self->m_time_of_bandwidth_measurement = network_observer_time_get();
-    self->m_time_of_period = network_observer_time_get();
-    self->m_stream_bandwidth_changed = true;
-    self->m_time_of_bandwidth_reset = network_observer_time_get();
+    self->m_bandwidth_target_kbps = self->m_bandwidth_estimated_bps / 1024 - self->m_configuration->bandwidth_initial_backoff_kbps;
+    self->m_bandwidth_target_kbps = self->m_bandwidth_target_kbps > self->m_bandwidth_known_good_kbps ? self->m_bandwidth_target_kbps : self->m_bandwidth_known_good_kbps;
+    self->m_allocated_observer_count = 0;
+    self->m_allocated_bandwidth_bps = 0;
+    self->m_allocated_rate_authority = 0.0f;
+    self->m_allocated_rate_client = 0.0f;
+    self->m_stream_period_start_timestamp = network_observer_time_get();
+    self->m_stream_mini_period_start_timestamp = network_observer_time_get();
+    self->m_stream_period_restart_flag = true;
+    self->m_stream_reset_timestamp = network_observer_time_get();
     for (long observer_index = 0; observer_index < 32; observer_index++)
     {
         s_channel_observer *observer = &self->m_channel_observers[observer_index];
         if (observer->state != _observer_state_none)
         {
-            if (observer->voice_active)
+            if (observer->stream.active)
                 network_observer_stream_dispose(observer_index);
-            memset(observer->bandwidth_events, 0, sizeof(observer->bandwidth_events));
+            memset(observer->bandwidth_event_counters, 0, sizeof(observer->bandwidth_event_counters));
         }
     }
 }
 
 // 0x3d91d0
-void c_network_observer::quality_statistics_get_ratings(long *connectivity, long *host_badness, long *client_badness)
+void c_network_observer::quality_statistics_get_ratings(long *out_connectivity_badness_rating, long *out_host_badness_rating, long *out_client_badness_rating)
 {
     long maximum_host_badness = 0;
     long maximum_client_badness = 0;
     long connectivity_count = 0;
     for (long word = 0; word < 2; ++word)
     {
-        unsigned __int64 bits = m_network_quality_statistics.quality_statistics.connectivity[word];
+        unsigned __int64 bits = m_quality_statistics.quality_statistics.connectivity[word];
         for (long bit = 0; bit < 64; ++bit)
         {
             if (bits & 1)
@@ -1790,11 +1784,11 @@ void c_network_observer::quality_statistics_get_ratings(long *connectivity, long
     long connectivity_rating = connectivity_count * 100 / 128;
     for (long type = 0; type < 2; ++type)
     {
-        s_network_observer_quality_statistics *statistics = &m_network_quality_statistics.quality_statistics.type[type];
+        s_network_quality_session_statistics *statistics = &m_quality_statistics.quality_statistics.type[type];
         long client_count = 0;
         for (long word = 0; word < 2; ++word)
         {
-            unsigned __int64 bits = statistics->client_badness[word];
+            unsigned __int64 bits = statistics->client_badness_history[word];
             for (long bit = 0; bit < 64; ++bit)
             {
                 if (bits & 1)
@@ -1808,7 +1802,7 @@ void c_network_observer::quality_statistics_get_ratings(long *connectivity, long
         long host_count = 0;
         for (long word = 0; word < 2; ++word)
         {
-            unsigned __int64 bits = statistics->host_badness[word];
+            unsigned __int64 bits = statistics->host_badness_history[word];
             for (long bit = 0; bit < 64; ++bit)
             {
                 if (bits & 1)
@@ -1820,9 +1814,9 @@ void c_network_observer::quality_statistics_get_ratings(long *connectivity, long
         if (host_rating > maximum_host_badness)
             maximum_host_badness = host_rating;
     }
-    *connectivity = connectivity_rating;
-    *host_badness = maximum_host_badness;
-    *client_badness = maximum_client_badness;
+    *out_connectivity_badness_rating = connectivity_rating;
+    *out_host_badness_rating = maximum_host_badness;
+    *out_client_badness_rating = maximum_client_badness;
 }
 
 // 0x3d9318
@@ -1833,56 +1827,56 @@ static __forceinline void network_observer_quality_connectivity_add(s_network_ob
     statistics->connectivity[0] = (statistics->connectivity[0] << 1) | (unsigned int)bad;
 }
 
-void c_network_observer::quality_statistics_notify_established_connectivity(long observer_index, bool good)
+void c_network_observer::quality_statistics_notify_established_connectivity(long observer_index, bool connected)
 {
     s_channel_observer *observer = &m_channel_observers[observer_index];
-    if (!observer->quality_statistics_ignored && !observer->quality_statistics_connectivity_reported)
+    if (!observer->is_bad_client && !observer->badness_reported_connectivity)
     {
-        network_observer_quality_connectivity_add(&m_network_quality_statistics.quality_statistics, !good);
-        observer->quality_statistics_connectivity_reported = true;
+        network_observer_quality_connectivity_add(&m_quality_statistics.quality_statistics, !connected);
+        observer->badness_reported_connectivity = true;
     }
 }
 
 // @address 0x3f1fd8 c_network_observer::quality_statistics_notify_peer_left (guessed name)
 // TU2: a peer leaving with an active voice channel is still reported as a graceful leave,
 // and its machine is now marked excluded in the current game results.
-void c_network_observer::quality_statistics_notify_peer_left(e_network_observer_owner owner, long observer_index)
+void c_network_observer::quality_statistics_notify_peer_left_gracefully(e_network_observer_owner owner_type, long observer_index)
 {
-    (void)owner;
+    (void)owner_type;
     s_channel_observer *observer = &m_channel_observers[observer_index];
-    if (observer->voice_active && observer->voice_talker) {
+    if (observer->stream.active && observer->stream.is_simulation) {
         quality_statistics_report_badness(find_observer_index_by_observer(observer), false, k_network_peer_leave_quality_reason);
         s_machine_identifier machine_identifier;
-        memcpy(&machine_identifier, observer->secure_identifier.identifier, sizeof(machine_identifier));
-        game_results_notify_machine_left(&machine_identifier);
+        memcpy(&machine_identifier, observer->remote_secure_address.identifier, sizeof(machine_identifier));
+        game_results_notify_machine_left_gracefully(&machine_identifier);
     }
 }
 
 // 0x3d9388
-void c_network_observer::quality_statistics_report_badness(long observer_index, bool bad, const char *reason)
+void c_network_observer::quality_statistics_report_badness(long observer_index, bool bad_not_good, const char *reason)
 {
     s_channel_observer *observer = &m_channel_observers[observer_index];
-    if (observer->quality_statistics_ignored)
+    if (observer->is_bad_client)
         return;
-    if (!observer->quality_statistics_reported[0] && observer->quality_statistics_active[0])
+    if (!observer->badness_reported_squad_host && observer->badness_was_ever_game_squad_host)
     {
-        network_observer_record_badness(m_network_quality_statistics.quality_statistics.type[0].host_badness, bad);
-        observer->quality_statistics_reported[0] = true;
+        network_observer_record_badness(m_quality_statistics.quality_statistics.type[0].host_badness_history, bad_not_good);
+        observer->badness_reported_squad_host = true;
     }
-    if (!observer->quality_statistics_reported[1] && observer->quality_statistics_active[1])
+    if (!observer->badness_reported_squad_client && observer->badness_was_ever_game_squad_client)
     {
-        network_observer_record_badness(m_network_quality_statistics.quality_statistics.type[0].client_badness, bad);
-        observer->quality_statistics_reported[1] = true;
+        network_observer_record_badness(m_quality_statistics.quality_statistics.type[0].client_badness_history, bad_not_good);
+        observer->badness_reported_squad_client = true;
     }
-    if (!observer->quality_statistics_reported[2] && observer->quality_statistics_active[2])
+    if (!observer->badness_reported_group_host && observer->badness_was_ever_game_group_host)
     {
-        network_observer_record_badness(m_network_quality_statistics.quality_statistics.type[1].host_badness, bad);
-        observer->quality_statistics_reported[2] = true;
+        network_observer_record_badness(m_quality_statistics.quality_statistics.type[1].host_badness_history, bad_not_good);
+        observer->badness_reported_group_host = true;
     }
-    if (!observer->quality_statistics_reported[3] && observer->quality_statistics_active[3])
+    if (!observer->badness_reported_group_client && observer->badness_was_ever_game_group_client)
     {
-        network_observer_record_badness(m_network_quality_statistics.quality_statistics.type[1].client_badness, bad);
-        observer->quality_statistics_reported[3] = true;
+        network_observer_record_badness(m_quality_statistics.quality_statistics.type[1].client_badness_history, bad_not_good);
+        observer->badness_reported_group_client = true;
     }
 }
 
@@ -1898,31 +1892,31 @@ long c_network_observer::observer_channel_find_by_network_channel(e_network_obse
 
 
 // 0x3d9568
-void c_network_observer::observer_channel_send_message(e_network_observer_owner owner, long observer_index, bool direct,
-    e_network_message_type message_type, long message_size, const void *message)
+void c_network_observer::observer_channel_send_message(e_network_observer_owner owner_type, long observer_channel_index, bool out_of_band,
+    e_network_message_type message_type, long message_size, const void *message_payload)
 {
-    s_channel_observer *observer = &m_channel_observers[observer_index];
-    if (direct)
+    s_channel_observer *observer = &m_channel_observers[observer_channel_index];
+    if (out_of_band)
     {
         transport_address address;
         bool ready = false;
-        if (transport_address_valid(&observer->secure_address))
+        if (transport_address_valid(&observer->secure_connection_address))
         {
-            address = observer->secure_address;
+            address = observer->secure_connection_address;
             ready = true;
         }
         else
         {
-            ready = build_secure_connection(owner, (bool)(_rotl(observer->flags, 27) & 1), &observer->secure_identifier, &address);
+            ready = build_secure_connection(owner_type, (bool)(_rotl(observer->flags, 32 - _observer_use_new_security_bit) & 1), &observer->remote_secure_address, &address);
         }
         if (ready)
-            m_message_gateway->send_message_directed(&address, message_type, message_size, message);
+            m_message_gateway->send_message_directed(&address, message_type, message_size, message_payload);
     }
     else if (!observer->channel.closed())
     {
-        if ((observer->message_type_flags & (1i64 << message_type)) != 0)
-            observer->message_type_flags &= ~(1i64 << message_type);
-        observer->channel.m_message_queue.send_message(message_type, message_size, message);
+        if ((observer->message_backlog_mask & (1i64 << message_type)) != 0)
+            observer->message_backlog_mask &= ~(1i64 << message_type);
+        observer->channel.m_message_queue.send_message(message_type, message_size, message_payload);
     }
 }
 
@@ -1932,38 +1926,38 @@ static __forceinline long network_observer_voice_get_observer_stream_index(long 
     return g_voice_interface_globals.observer_channel_peer_indices[observer_index];
 }
 
-static __forceinline bool network_voice_data_available(long observer_index)
+static __forceinline bool network_voice_data_available(long peer_index)
 {
     bool available = false;
     if (g_voice_interface_globals.initialized && voice_lifecycle_valid())
     {
-        long stream_index = network_observer_voice_get_observer_stream_index(observer_index);
+        long stream_index = network_observer_voice_get_observer_stream_index(peer_index);
         if (stream_index != -1)
             available = g_voice_queue.has_packets_to_transmit(stream_index);
     }
     return available;
 }
 
-static __forceinline long network_voice_get_data_size(long observer_index)
+static __forceinline long network_voice_get_data_size(long peer_index)
 {
     long data_size = 0;
     if (g_voice_interface_globals.initialized && voice_lifecycle_valid())
     {
-        long stream_index = network_observer_voice_get_observer_stream_index(observer_index);
+        long stream_index = network_observer_voice_get_observer_stream_index(peer_index);
         if (stream_index != -1)
             data_size = g_voice_queue.get_peer_voice_stream_size(stream_index);
     }
     return data_size;
 }
 
-static __forceinline long network_voice_data_get(long observer_index, void *buffer, long buffer_size)
+static __forceinline long network_voice_data_get(long peer_index, void *audio_data, long maximum_size)
 {
     long voice_data_bytes = 0;
     if (g_voice_interface_globals.initialized && voice_lifecycle_valid())
     {
-        long stream_index = network_observer_voice_get_observer_stream_index(observer_index);
+        long stream_index = network_observer_voice_get_observer_stream_index(peer_index);
         if (stream_index != -1)
-            voice_data_bytes = g_voice_queue.encode_peer_voice_stream(stream_index, (unsigned char *)buffer, buffer_size);
+            voice_data_bytes = g_voice_queue.encode_peer_voice_stream(stream_index, (unsigned char *)audio_data, maximum_size);
     }
     return voice_data_bytes;
 }
@@ -1975,22 +1969,22 @@ inline bool c_network_observer::observer_desires_heartbeat(long observer_index) 
     const c_network_channel *channel = &observer->channel;
     if (channel->established())
     {
-        long time_since_receive = network_observer_time_since(channel->last_activity_time(_network_channel_activity_send_sequenced_packet));
-        if (time_since_receive >= m_configuration->heartbeat_interval_msec)
+        long time_since_receive = network_observer_time_since(channel->last_activity_time(_network_channel_activity_send_sequenced));
+        if (time_since_receive >= m_configuration->heartbeat_send_timeout)
             desires_heartbeat = true;
     }
     return desires_heartbeat;
 }
 
-inline long c_network_observer::voice_data_build(long observer_index, long voice_data_bytes, void *voice_data_buffer) const
+inline long c_network_observer::voice_data_build(long observer_index, long max_size, void *voice_data_buffer) const
 {
-    return network_voice_data_get(observer_index, voice_data_buffer, voice_data_bytes);
+    return network_voice_data_get(observer_index, voice_data_buffer, max_size);
 }
 
 // 0x3d9688
-bool c_network_observer::channel_should_send_packet(c_network_channel *channel, bool game_data_pending, bool force_heartbeat,
-    bool send_sequenced, bool *out_send_sequenced_packet, bool *out_force_fill_packet,
-    long *out_game_data_size_bytes, long *out_voice_data_size_bytes, long voice_packet_bytes, void *voice_data_buffer)
+bool c_network_observer::channel_should_send_packet(c_network_channel *channel, bool immediate_data_available, bool delay_safe_data_available,
+    bool data_requires_acknowledgement, bool *out_send_sequenced_packet, bool *out_force_fill_packet,
+    long *out_game_data_size_bytes, long *out_voice_data_size_bytes, long voice_data_buffer_size, void *voice_data_buffer)
 {
     s_channel_observer *observer = find_observer_by_channel(channel);
     long observer_index = find_observer_index_by_observer(observer);
@@ -2000,8 +1994,8 @@ bool c_network_observer::channel_should_send_packet(c_network_channel *channel, 
     bool heartbeat = false;
     if (observer_desires_heartbeat(observer_index))
     {
-        force_heartbeat = true;
-        send_sequenced = true;
+        delay_safe_data_available = true;
+        data_requires_acknowledgement = true;
         heartbeat = true;
     }
 
@@ -2013,7 +2007,7 @@ bool c_network_observer::channel_should_send_packet(c_network_channel *channel, 
     bool stream_fill = false;
     float packet_rate = -1.0f;
     long stream_bandwidth_bps = -1;
-    if (observer->voice_active && !heartbeat && observer->stream_requires_more_bandwidth)
+    if (observer->stream.active && !heartbeat && observer->stream.saturate_stream)
     {
         stream_fill = true;
         simulation = true;
@@ -2023,14 +2017,14 @@ bool c_network_observer::channel_should_send_packet(c_network_channel *channel, 
     {
         if (simulation)
         {
-            if (observer->voice_active)
-                packet_rate = observer->stream_packet_rate;
+            if (observer->stream.active)
+                packet_rate = observer->stream.current_packet_rate;
             else if (channel->simulation_attached())
             {
 #if !defined(_XBOX) || defined(__clang__)
                 // capped (from Summer's halo-3 port, v0.10.2): retail sends every frame, which floods at high FPS
-                const float sim_rate = g_network_configuration.observer.simulation_packet_rate;
-                if (game_data_pending)
+                const float sim_rate = g_network_configuration.observer.voice_maximum_packet_rate;
+                if (immediate_data_available)
                     packet_rate = sim_rate * 2.0f; // 60 Hz: 0ms added delay for 30 Hz ticks
                 else if (voice_available)
                     packet_rate = sim_rate;        // 30 Hz
@@ -2041,11 +2035,11 @@ bool c_network_observer::channel_should_send_packet(c_network_channel *channel, 
 #endif
             }
             else
-                packet_rate = g_network_configuration.observer.simulation_packet_rate;
+                packet_rate = g_network_configuration.observer.voice_maximum_packet_rate;
         }
-        else if (!game_data_pending)
+        else if (!immediate_data_available)
         {
-            if (force_heartbeat && observer->voice_active && (observer->stream_packet_rate_limited || observer->voice_talker))
+            if (delay_safe_data_available && observer->stream.active && (observer->stream.is_load_bearing || observer->stream.is_simulation))
                 packet_rate = 4.0f;
             else
                 packet_rate = 0.0f;
@@ -2056,11 +2050,11 @@ bool c_network_observer::channel_should_send_packet(c_network_channel *channel, 
     {
         long safety_range = channel->get_connection_safe_sequence_range();
         long safety_remaining = channel->get_connection_safe_sequence_range_remaining();
-        float safety_fraction = (float)safety_remaining / ((float)safety_range * m_configuration->safe_sequence_threshold);
+        float safety_fraction = (float)safety_remaining / ((float)safety_range * m_configuration->safety_window_threshold);
         if (safety_fraction < 1.0f)
         {
-            float safe_packet_rate = m_configuration->safe_packet_rate_minimum +
-                (1.0f - safety_fraction) * (m_configuration->safe_packet_rate_maximum - m_configuration->safe_packet_rate_minimum);
+            float safe_packet_rate = m_configuration->safety_packet_interval +
+                (1.0f - safety_fraction) * (m_configuration->safety_packet_maximum_interval - m_configuration->safety_packet_interval);
             if (packet_rate <= 0.0f || packet_rate >= 1.0f / safe_packet_rate)
                 packet_rate = 1.0f / safe_packet_rate;
         }
@@ -2068,19 +2062,19 @@ bool c_network_observer::channel_should_send_packet(c_network_channel *channel, 
 
     if (simulation)
     {
-        if (observer->voice_active)
-            stream_bandwidth_bps = observer->stream_bandwidth_bps;
+        if (observer->stream.active)
+            stream_bandwidth_bps = observer->stream.current_bandwidth_bps;
         else
             stream_bandwidth_bps = -1;
     }
     if (simulation)
-        send_sequenced = true;
+        data_requires_acknowledgement = true;
 
-    long elapsed_msec = (long)(current_time - observer->stream_last_packet_time);
+    long elapsed_msec = (long)(current_time - observer->last_packet_slot_timestamp);
     if (elapsed_msec < 0)
     {
         elapsed_msec = 0;
-        observer->stream_last_packet_time = current_time;
+        observer->last_packet_slot_timestamp = current_time;
     }
 
     bool send;
@@ -2118,20 +2112,20 @@ bool c_network_observer::channel_should_send_packet(c_network_channel *channel, 
     if (send && safe_packet_interval >= 0)
     {
 #if !defined(_XBOX) || defined(__clang__)
-        if (safe_packet_interval > 0 && observer->voice_active)
+        if (safe_packet_interval > 0 && observer->stream.active)
 #else
         if (safe_packet_interval > 0)
 #endif
         {
-            unsigned long next_time = observer->stream_last_packet_time + (unsigned long)safe_packet_interval;
+            unsigned long next_time = observer->last_packet_slot_timestamp + (unsigned long)safe_packet_interval;
             if ((unsigned long)(current_time - next_time) >= (unsigned long)safe_packet_interval)
-                observer->stream_last_packet_time = current_time;
+                observer->last_packet_slot_timestamp = current_time;
             else
-                observer->stream_last_packet_time = next_time;
+                observer->last_packet_slot_timestamp = next_time;
         }
         else
         {
-            observer->stream_last_packet_time = current_time;
+            observer->last_packet_slot_timestamp = current_time;
         }
     }
     if (send)
@@ -2147,12 +2141,12 @@ bool c_network_observer::channel_should_send_packet(c_network_channel *channel, 
         if (voice_available)
         {
             float voice_fraction = 1.0f;
-            if (game_data_pending)
+            if (immediate_data_available)
             {
                 c_network_channel_simulation_interface *const *simulation_storage = channel->simulation_interface_storage();
                 if (*simulation_storage)
                 {
-                    bool authority = *simulation_storage && (*simulation_storage)->m_authority;
+                    bool authority = *simulation_storage && (*simulation_storage)->m_simulation_is_authority;
                     if (authority)
                         voice_fraction = m_configuration->voice_fraction_authority;
                     else
@@ -2160,7 +2154,7 @@ bool c_network_observer::channel_should_send_packet(c_network_channel *channel, 
                 }
                 else
                 {
-                    voice_fraction = m_configuration->voice_fraction_unattached;
+                    voice_fraction = m_configuration->voice_fraction_non_simulation;
                 }
             }
             long voice_packet_size;
@@ -2174,7 +2168,7 @@ bool c_network_observer::channel_should_send_packet(c_network_channel *channel, 
             {
                 voice_packet_size = 512;
             }
-            if (observer->voice_active && voice_packet_size < voice_data_available_bytes)
+            if (observer->stream.active && voice_packet_size < voice_data_available_bytes)
                 stream_packet_bandwidth_restricted(observer_index);
             voice_data_bytes = voice_data_build(observer_index, voice_packet_size, voice_data_buffer);
         }
@@ -2194,7 +2188,7 @@ bool c_network_observer::channel_should_send_packet(c_network_channel *channel, 
 
         if (c_network_link::adjust_packet_size(false, voice_data_bytes, &game_data_size_bytes))
         {
-            *out_send_sequenced_packet = send_sequenced;
+            *out_send_sequenced_packet = data_requires_acknowledgement;
             *out_force_fill_packet = force_fill_packet;
             *out_game_data_size_bytes = game_data_size_bytes;
             *out_voice_data_size_bytes = voice_data_bytes;
@@ -2220,14 +2214,14 @@ bool c_network_observer::voice_data_available(long observer_index, bool potentia
 }
 
 // 0x3d9cd0
-bool c_network_observer::observer_channel_backlogged(e_network_observer_owner owner, long observer_index, e_network_message_type message_type) const
+bool c_network_observer::observer_channel_backlogged(e_network_observer_owner owner_type, long observer_index, e_network_message_type message_type) const
 {
-    const c_network_observer::s_channel_observer *observer = get_observer(owner, observer_index);
+    const c_network_observer::s_channel_observer *observer = get_observer(owner_type, observer_index);
     const c_network_channel *channel = &observer->channel;
     bool backlogged = false;
     if (channel->connected())
     {
-        if (!(observer->message_type_flags & (1i64 << message_type)))
+        if (!(observer->message_backlog_mask & (1i64 << message_type)))
             backlogged = channel->get_message_space_available() * 4 < channel->get_message_space_maximum_size_bytes();
         else
             backlogged = channel->get_message_space_available() * 4 < channel->get_message_space_maximum_size_bytes() * 3;
@@ -2236,16 +2230,16 @@ bool c_network_observer::observer_channel_backlogged(e_network_observer_owner ow
 }
 
 // 0x3d9d58
-bool c_network_observer::observer_channel_currently_alive(e_network_observer_owner owner, long observer_index) const
+bool c_network_observer::observer_channel_currently_alive(e_network_observer_owner owner_type, long observer_index) const
 {
-    const s_channel_observer *observer = get_observer(owner, observer_index);
+    const s_channel_observer *observer = get_observer(owner_type, observer_index);
     const c_network_channel *channel = &observer->channel;
     bool alive = false;
     if (channel->connected())
     {
-        long first_age = network_observer_time_since(channel->last_activity_time(_network_channel_activity_send_sequenced_packet));
-        long second_age = network_observer_time_since(channel->last_activity_time(_network_channel_activity_packet_delivery));
-        if (first_age < m_configuration->channel_activity_first_timeout && second_age >= m_configuration->channel_activity_second_timeout)
+        long first_age = network_observer_time_since(channel->last_activity_time(_network_channel_activity_send_sequenced));
+        long second_age = network_observer_time_since(channel->last_activity_time(_network_channel_activity_receive_acknowledgement));
+        if (first_age < m_configuration->connection_alive_send_timeout && second_age >= m_configuration->connection_alive_receive_timeout)
             alive = false;
         else
             alive = true;
@@ -2253,13 +2247,13 @@ bool c_network_observer::observer_channel_currently_alive(e_network_observer_own
     return alive;
 }
 
-long c_network_observer::allocate_observer(e_network_observer_owner owner, const s_transport_secure_address *address)
+long c_network_observer::allocate_observer(e_network_observer_owner owner_type, const s_transport_secure_address *remote_secure_address)
 {
     long result = -1;
     for (long existing_index = 0; existing_index < 32; existing_index++)
     {
         s_channel_observer *observer = &m_channel_observers[existing_index];
-        if (observer->state != _observer_state_none && transport_secure_address_compare(address, &observer->secure_identifier))
+        if (observer->state != _observer_state_none && transport_secure_address_compare(remote_secure_address, &observer->remote_secure_address))
         {
             result = existing_index;
             break;
@@ -2294,52 +2288,52 @@ long c_network_observer::allocate_observer(e_network_observer_owner owner, const
         {
         s_channel_observer *observer = &m_channel_observers[index];
         char name[256];
-        const s_channel_configuration *channel_configuration = &g_network_configuration.channel_configuration;
-        transport_secure_address_to_string(address, name, 256, false, false);
+        const s_channel_configuration *channel_configuration = &g_network_configuration.delivery;
+        transport_secure_address_to_string(remote_secure_address, name, 256, false, false);
         observer->channel.allocate(8, name, m_link, this, m_message_gateway, m_message_handler, m_message_types, channel_configuration);
-        observer->channel.set_connection_packet_timeout(m_configuration->stream_initial_packet_timeout);
+        observer->channel.set_connection_packet_timeout(m_configuration->initial_timeout);
         observer->state = _observer_state_idle;
-        observer->state_change_time = network_observer_time_get();
+        observer->state_entry_timestamp = network_observer_time_get();
         observer->owner_connection_identifier = -1;
-        observer->secure_identifier = *address;
-        observer->last_inactive_time = network_observer_time_get();
-        observer->undesired_time = 0;
-        observer->drained_time = 0;
-        observer->latency_time = -1;
-        observer->latency_average = -1;
-        observer->latency_drift = 0;
-        observer->latency_idle_deviation = g_network_configuration.initial_latency_deviation;
-        observer->latency_deviation = g_network_configuration.initial_latency_deviation;
-        long packet_timeout = m_configuration->stream_initial_packet_timeout;
-        observer->packet_timeout = packet_timeout;
+        observer->remote_secure_address = *remote_secure_address;
+        observer->last_inactive_timestamp = network_observer_time_get();
+        observer->undesired_connection_timestamp = 0;
+        observer->undesired_connection_empty_timestamp = 0;
+        observer->last_acknowledgement_timestamp = -1;
+        observer->average_rtt_msec = -1;
+        observer->average_rtt_interval_msec = 0;
+        observer->average_rtt_deviation_msec = g_network_configuration.initial_latency_deviation_msec;
+        observer->average_rtt_fast_deviation_msec = g_network_configuration.initial_latency_deviation_msec;
+        long packet_timeout = m_configuration->initial_timeout;
+        observer->current_timeout_msec = packet_timeout;
         observer->channel.set_connection_packet_timeout(packet_timeout);
-        network_observer_statistics_initialize(&observer->packet_statistics, m_configuration->time_statistics_interval);
-        network_observer_statistics_initialize(&observer->throughput_statistics, m_configuration->time_statistics_interval);
-        network_observer_statistics_initialize(&observer->acknowledged_statistics, m_configuration->time_statistics_interval);
-        observer->receive_window.initialize(m_configuration->window_statistics_count);
-        observer->send_window.initialize(m_configuration->window_statistics_count);
-        observer->reconnection_attempts = 0;
-        observer->secure_connection_failure_flags = 0;
+        network_observer_statistics_initialize(&observer->received_bytes_statistics, m_configuration->bandwidth_interval);
+        network_observer_statistics_initialize(&observer->transmitted_bytes_statistics, m_configuration->bandwidth_interval);
+        network_observer_statistics_initialize(&observer->acknowledged_bytes_statistics, m_configuration->bandwidth_interval);
+        observer->packet_loss_statistics.initialize(m_configuration->loss_detection_window_size);
+        observer->packet_warning_statistics.initialize(m_configuration->loss_detection_window_size);
+        observer->connection_attempts = 0;
+        observer->secure_connection_discarded_owner_mask = 0;
         observer->secure_connection_owner = -1;
-        discard_secure_connection(index, false, _network_channel_closure_reason_none);
-        observer->quality_statistics_connectivity_reported = false;
-        observer->quality_statistics_reported[0] = false;
+        discard_secure_connection(index, false, _network_channel_reason_none);
+        observer->badness_reported_connectivity = false;
+        observer->badness_reported_squad_host = false;
         result = index;
-        observer->quality_statistics_reported[1] = false;
-        observer->quality_statistics_reported[2] = false;
-        observer->quality_statistics_reported[3] = false;
-        observer->quality_statistics_active[0] = false;
-        observer->quality_statistics_active[1] = false;
-        observer->quality_statistics_active[2] = false;
-        observer->quality_statistics_active[3] = false;
+        observer->badness_reported_squad_client = false;
+        observer->badness_reported_group_host = false;
+        observer->badness_reported_group_client = false;
+        observer->badness_was_ever_game_squad_host = false;
+        observer->badness_was_ever_game_squad_client = false;
+        observer->badness_was_ever_game_group_host = false;
+        observer->badness_was_ever_game_group_client = false;
         }
     }
     if (result != -1)
     {
         s_channel_observer *found = &m_channel_observers[result];
-        found->owner_flags |= (1 << owner);
-        if ((found->flags & 2) != 0)
-            m_owners[owner].owner->notify_observer_connection(result, found->owner_connection_identifier, true);
+        found->owner_flags |= (1 << owner_type);
+        if ((found->flags & FLAG(_observer_owners_connected_bit)) != 0)
+            m_owners[owner_type].owner->notify_observer_connection(result, found->owner_connection_identifier, true);
     }
     return result;
 }
@@ -2349,13 +2343,13 @@ void c_network_observer::release_observer(long observer_index)
 {
     s_channel_observer *observer = &m_channel_observers[observer_index];
     quality_statistics_report_badness(observer_index, false, "connection closed");
-    discard_secure_connection(observer_index, false, _network_channel_closure_reason_observer_released);
+    discard_secure_connection(observer_index, false, _network_channel_reason_observer_owners_released);
     if (observer->channel.allocated())
         observer->channel.deallocate();
-    if (observer->remote_machine_index != -1)
+    if (observer->qos_attempt_index != -1)
     {
-        transport_qos_delete(observer->remote_machine_index);
-        observer->remote_machine_index = -1;
+        transport_qos_delete(observer->qos_attempt_index);
+        observer->qos_attempt_index = -1;
     }
     clear_observer(observer_index);
 }
@@ -2374,22 +2368,22 @@ void c_network_observer::update_observer_secure_state(long observer_index)
         case _observer_state_securing:
         {
             e_transport_secure_connection status = get_secure_connection_status(observer_index);
-            if (status == _transport_secure_connection_connected)
+            if (status == _transport_secure_connection_established)
                 change_observer_state(observer_index, _observer_state_waiting);
-            else if (status != _transport_secure_connection_pending)
+            else if (status != _transport_secure_connection_connecting)
             {
-                discard_secure_connection(observer_index, true, _network_channel_closure_reason_none);
+                discard_secure_connection(observer_index, true, _network_channel_reason_none);
                 change_observer_state(observer_index, _observer_state_idle);
-                observer->reconnection_attempts++;
+                observer->connection_attempts++;
             }
             break;
         }
         default:
-            if (get_secure_connection_status(observer_index) != _transport_secure_connection_connected)
+            if (get_secure_connection_status(observer_index) != _transport_secure_connection_established)
             {
-                discard_secure_connection(observer_index, false, _network_channel_closure_reason_security_lost);
+                discard_secure_connection(observer_index, false, _network_channel_reason_observer_security_lost);
                 change_observer_state(observer_index, _observer_state_idle);
-                observer->reconnection_attempts = 0;
+                observer->connection_attempts = 0;
             }
             break;
         }
@@ -2409,7 +2403,7 @@ void c_network_observer::update_observer_connection_state(long observer_index)
         case _observer_state_idle:
         case _observer_state_securing:
         case _observer_state_waiting:
-        case _observer_state_ready:
+        case _observer_state_connect_ready:
         case _observer_state_disconnected:
             break;
         case _observer_state_connecting:
@@ -2421,33 +2415,33 @@ void c_network_observer::update_observer_connection_state(long observer_index)
                 bool connection_failed = false;
                 switch (channel->closure_reason())
                 {
-                case 1:
-                case 2:
-                case 5:
+                case _network_channel_reason_link_destroyed:
+                case _network_channel_reason_link_refused_listening:
+                case _network_channel_reason_connect_refuse:
                     connection_failed = true;
                     break;
-                case 9:
-                    discard_secure_connection(observer_index, true, _network_channel_closure_reason_none);
+                case _network_channel_reason_destination_unreachable:
+                    discard_secure_connection(observer_index, true, _network_channel_reason_none);
                     change_observer_state(observer_index, _observer_state_idle);
-                    observer->reconnection_attempts = 0;
+                    observer->connection_attempts = 0;
                     break;
                 default:
                     break;
                 }
                 if (connection_failed)
                 {
-                    discard_secure_connection(observer_index, true, _network_channel_closure_reason_observer_refused);
+                    discard_secure_connection(observer_index, true, _network_channel_reason_observer_fatal_refusal);
                     change_observer_state(observer_index, _observer_state_dead);
                 }
                 else if (observer->state == _observer_state_connecting)
                 {
-                    change_observer_state(observer_index, _observer_state_ready);
-                    observer->reconnection_attempts++;
+                    change_observer_state(observer_index, _observer_state_connect_ready);
+                    observer->connection_attempts++;
                 }
                 else
                 {
                     change_observer_state(observer_index, _observer_state_disconnected);
-                    observer->reconnection_attempts++;
+                    observer->connection_attempts++;
                 }
             }
             break;
@@ -2459,7 +2453,7 @@ void c_network_observer::update_observer_connection_state(long observer_index)
                 else
                 {
                     change_observer_state(observer_index, _observer_state_disconnected);
-                    observer->reconnection_attempts = 0;
+                    observer->connection_attempts = 0;
                 }
             }
             break;
@@ -2467,7 +2461,7 @@ void c_network_observer::update_observer_connection_state(long observer_index)
             // match: 0x3f31d8: unreachable hint omits dead branch check
             __assume(0);
         }
-        if ((observer->flags & 2) != 0 &&
+        if ((observer->flags & FLAG(_observer_owners_connected_bit)) != 0 &&
             (!channel->connected() || channel->get_identifier() != observer->owner_connection_identifier))
         {
             for (long owner_index = 0; owner_index < 4; owner_index++)
@@ -2478,20 +2472,20 @@ void c_network_observer::update_observer_connection_state(long observer_index)
                     owner->notify_observer_connection(observer_index, observer->owner_connection_identifier, false);
                 }
             }
-            observer->flags &= ~2;
+            observer->flags &= ~FLAG(_observer_owners_connected_bit);
             observer->owner_connection_identifier = -1;
         }
-        if ((observer->flags & 2) == 0 && observer->state == _observer_state_connected)
+        if ((observer->flags & FLAG(_observer_owners_connected_bit)) == 0 && observer->state == _observer_state_connected)
         {
-            observer->last_inactive_time = network_observer_time_get();
-            observer->packet_statistics.reset();
-            observer->throughput_statistics.reset();
-            observer->acknowledged_statistics.reset();
-            observer->receive_window.reset();
-            observer->send_window.reset();
-            observer->stream_last_packet_time = network_observer_time_get() - 1000;
-            observer->flags |= 4;
-            observer->flags |= 2;
+            observer->last_inactive_timestamp = network_observer_time_get();
+            observer->received_bytes_statistics.reset();
+            observer->transmitted_bytes_statistics.reset();
+            observer->acknowledged_bytes_statistics.reset();
+            observer->packet_loss_statistics.reset();
+            observer->packet_warning_statistics.reset();
+            observer->last_packet_slot_timestamp = network_observer_time_get() - 1000;
+            observer->flags |= FLAG(_observer_ever_connected_bit);
+            observer->flags |= FLAG(_observer_owners_connected_bit);
             observer->owner_connection_identifier = channel->get_identifier();
             for (long owner_index = 0; owner_index < 4; owner_index++)
             {
@@ -2506,13 +2500,13 @@ void c_network_observer::update_observer_connection_state(long observer_index)
 }
 
 // 0x3da878
-void c_network_observer::change_observer_state(long observer_index, e_observer_state state)
+void c_network_observer::change_observer_state(long observer_index, e_observer_state new_state)
 {
     s_channel_observer *observer = &m_channel_observers[observer_index];
-    if (observer->state != state)
+    if (observer->state != new_state)
     {
-        observer->state = state;
-        observer->state_change_time = network_observer_time_get();
+        observer->state = new_state;
+        observer->state_entry_timestamp = network_observer_time_get();
         if (observer->state == _observer_state_dead)
         {
             for (long owner = 0; owner < 4; owner++)
@@ -2534,23 +2528,23 @@ void c_network_observer::update_observer_timeout(long observer_index)
         c_network_channel *channel = &observer->channel;
         if (channel->connected())
         {
-            long time_since_activity = network_observer_time_since(channel->last_activity_time(_network_channel_activity_send_packet));
-            if (time_since_activity < m_configuration->channel_activity_timeout)
+            long time_since_activity = network_observer_time_since(channel->last_activity_time(_network_channel_activity_send));
+            if (time_since_activity < m_configuration->connection_active_send_timeout)
             {
                 active = true;
-                long time_since_inactivity = network_observer_time_since(observer->last_inactive_time);
-                long time_since_receive = network_observer_time_since(channel->last_activity_time(_network_channel_activity_receive_packet));
+                long time_since_inactivity = network_observer_time_since(observer->last_inactive_timestamp);
+                long time_since_receive = network_observer_time_since(channel->last_activity_time(_network_channel_activity_receive));
                 bool timed_out = false;
-                if (observer->voice_active && (!observer->voice_talker || !observer->stream_timeout_disabled))
+                if (observer->stream.active && (!observer->stream.is_simulation || !observer->stream.is_synchronous))
                 {
-                    if (time_since_inactivity >= m_configuration->stream_inactivity_timeout &&
-                        time_since_receive >= m_configuration->stream_receive_timeout)
+                    if (time_since_inactivity >= m_configuration->connection_drop_minimum_active_time &&
+                        time_since_receive >= m_configuration->connection_drop_receive_timeout)
                         timed_out = true;
                 }
                 else
                 {
-                    if (time_since_inactivity >= m_configuration->inactivity_timeout &&
-                        time_since_receive >= m_configuration->receive_timeout)
+                    if (time_since_inactivity >= m_configuration->synchronous_connection_drop_minimum_active_time &&
+                        time_since_receive >= m_configuration->synchronous_connection_drop_receive_timeout)
                         timed_out = true;
                 }
                 if (timed_out) {
@@ -2560,12 +2554,12 @@ void c_network_observer::update_observer_timeout(long observer_index)
                         simulation_campaign_starting_on_channel(channel))
                         return;
 #endif
-                    channel->close(_network_channel_closure_reason_timeout);
+                    channel->close(_network_channel_reason_observer_timeout);
                 }
             }
         }
         if (!active)
-            observer->last_inactive_time = network_observer_time_get();
+            observer->last_inactive_timestamp = network_observer_time_get();
     }
 }
 
@@ -2581,7 +2575,7 @@ static __forceinline void *observer_datum_try_and_get(const s_data_array *data, 
     {
         long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(index);
         long identifier = DATUM_INDEX_TO_IDENTIFIER(index);
-        if (absolute_index < data->first_unallocated)
+        if (absolute_index < data->count)
         {
             s_datum_header *header = (s_datum_header *)(data->data + absolute_index * data->size);
             if (header->identifier != 0 && header->identifier == identifier)
@@ -2597,7 +2591,7 @@ static __forceinline bool observer_qos_attempt_is_complete(long qos_index)
     bool complete = true;
     if (transport_qos_globals.initialized)
     {
-        s_transport_qos_attempt *qos = (s_transport_qos_attempt *)observer_datum_try_and_get(transport_qos_globals.data, qos_index);
+        s_transport_qos_attempt *qos = (s_transport_qos_attempt *)observer_datum_try_and_get(transport_qos_globals.qos_attempt_data, qos_index);
         assert(qos->qos);
         if (qos)
             complete = qos->qos->unresolved == 0;
@@ -2612,25 +2606,25 @@ void c_network_observer::update_observer_qos(long observer_index)
     bool qos_in_progress = false;
     for (unsigned long index = 0; index < NUMBEROF(m_channel_observers); index++)
     {
-        if (m_channel_observers[index].state == _observer_state_connected && m_channel_observers[index].remote_machine_index != -1)
+        if (m_channel_observers[index].state == _observer_state_connected && m_channel_observers[index].qos_attempt_index != -1)
         {
             qos_in_progress = true;
             break;
         }
     }
 
-    if (TEST_BIT(observer->flags, _observer_qos_attempted_bit) && !TEST_BIT(observer->flags, _observer_qos_succeeded_bit) &&
+    if (TEST_BIT(observer->flags, _observer_qos_complete_bit) && !TEST_BIT(observer->flags, _observer_qos_successful_bit) &&
         observer->state == _observer_state_connected)
     {
-        SET_BIT(observer->flags, _observer_qos_attempted_bit, false);
+        SET_BIT(observer->flags, _observer_qos_complete_bit, false);
     }
-    if (TEST_BIT(observer->flags, _observer_qos_attempted_bit) && TEST_BIT(observer->flags, _observer_qos_succeeded_bit) &&
+    if (TEST_BIT(observer->flags, _observer_qos_complete_bit) && TEST_BIT(observer->flags, _observer_qos_successful_bit) &&
         observer->state == _observer_state_dead)
     {
-        SET_BIT(observer->flags, _observer_qos_succeeded_bit, false);
+        SET_BIT(observer->flags, _observer_qos_successful_bit, false);
     }
 
-    if (!qos_in_progress && observer->remote_machine_index == -1 && !TEST_BIT(observer->flags, _observer_qos_attempted_bit))
+    if (!qos_in_progress && observer->qos_attempt_index == -1 && !TEST_BIT(observer->flags, _observer_qos_complete_bit))
     {
         if (observer->state == _observer_state_connected)
         {
@@ -2639,44 +2633,44 @@ void c_network_observer::update_observer_qos(long observer_index)
             for (long owner_index = 0; owner_index < k_network_observer_owner_count; owner_index++)
             {
                 s_transport_session_description description;
-                if (TEST_BIT(observer->owner_flags, owner_index) && m_owners[owner_index].session_index != -1 &&
-                    ::managed_session_get_security_information(m_owners[owner_index].session_index, false, &description, 0))
+                if (TEST_BIT(observer->owner_flags, owner_index) && m_owners[owner_index].managed_session_index != -1 &&
+                    ::managed_session_get_security_information(m_owners[owner_index].managed_session_index, false, &description, 0))
                 {
-                    target.session_id = description.secure_identifier;
-                    memcpy(&target.key, &description.secure_key, sizeof(target.key));
-                    memcpy(&target.address, &observer->secure_identifier, sizeof(target.address));
+                    target.id = description.id;
+                    memcpy(&target.key, &description.key, sizeof(target.key));
+                    memcpy(&target.address, &observer->remote_secure_address, sizeof(target.address));
                     target_found = true;
                     break;
                 }
             }
             if (target_found)
-                observer->remote_machine_index = transport_qos_target_new(_transport_qos_type_default, 1, &target, -1);
+                observer->qos_attempt_index = transport_qos_target_new(_transport_qos_type_default, 1, &target, -1);
         }
         else if (observer->state == _observer_state_dead)
         {
             quality_statistics_notify_established_connectivity(observer_index, false);
-            SET_BIT(observer->flags, _observer_qos_succeeded_bit, false);
-            SET_BIT(observer->flags, _observer_qos_attempted_bit, true);
+            SET_BIT(observer->flags, _observer_qos_successful_bit, false);
+            SET_BIT(observer->flags, _observer_qos_complete_bit, true);
         }
     }
 
-    if (observer->remote_machine_index != -1 && observer_qos_attempt_is_complete(observer->remote_machine_index))
+    if (observer->qos_attempt_index != -1 && observer_qos_attempt_is_complete(observer->qos_attempt_index))
     {
-        bool success = transport_qos_get_result(observer->remote_machine_index, 0, &observer->qos_result);
+        bool success = transport_qos_get_result(observer->qos_attempt_index, 0, &observer->qos_result);
         if (success)
         {
             observer->qos_result.data_block = 0;
             observer->qos_result.data_block_size = 0;
-            SET_BIT(observer->flags, _observer_qos_succeeded_bit, true);
+            SET_BIT(observer->flags, _observer_qos_successful_bit, true);
         }
-        if (!observer->quality_statistics_ignored && !observer->quality_statistics_connectivity_reported)
+        if (!observer->is_bad_client && !observer->badness_reported_connectivity)
         {
-            network_observer_quality_connectivity_add(&m_network_quality_statistics.quality_statistics, !success);
-            observer->quality_statistics_connectivity_reported = true;
+            network_observer_quality_connectivity_add(&m_quality_statistics.quality_statistics, !success);
+            observer->badness_reported_connectivity = true;
         }
-        transport_qos_delete(observer->remote_machine_index);
-        observer->remote_machine_index = -1;
-        SET_BIT(observer->flags, _observer_qos_attempted_bit, true);
+        transport_qos_delete(observer->qos_attempt_index);
+        observer->qos_attempt_index = -1;
+        SET_BIT(observer->flags, _observer_qos_complete_bit, true);
     }
 }
 
@@ -2693,40 +2687,40 @@ bool c_network_observer::update_undesired_connection_timers(long observer_index,
         else
             channel->close(closure_reason);
     }
-    if (observer->undesired_time == 0)
-        observer->undesired_time = network_observer_time_get();
-    long time_since_undesired = network_observer_time_since(observer->undesired_time);
-    bool timed_out = time_since_undesired > g_network_configuration.observer.undesired_connection_timeout;
+    if (observer->undesired_connection_timestamp == 0)
+        observer->undesired_connection_timestamp = network_observer_time_get();
+    long time_since_undesired = network_observer_time_since(observer->undesired_connection_timestamp);
+    bool timed_out = time_since_undesired > g_network_configuration.observer.maximum_undesired_connection_timeout_msec;
     if (drained)
     {
-        if (observer->drained_time == 0)
-            observer->drained_time = network_observer_time_get();
-        long time_since_drained = network_observer_time_since(observer->drained_time);
-        timed_out = timed_out || time_since_drained > g_network_configuration.observer.undesired_connection_drained_timeout;
+        if (observer->undesired_connection_empty_timestamp == 0)
+            observer->undesired_connection_empty_timestamp = network_observer_time_get();
+        long time_since_drained = network_observer_time_since(observer->undesired_connection_empty_timestamp);
+        timed_out = timed_out || time_since_drained > g_network_configuration.observer.minimum_undesired_connection_timeout_msec;
     }
     else
     {
-        observer->drained_time = 0;
+        observer->undesired_connection_empty_timestamp = 0;
     }
-    timed_out = timed_out || !transport_address_valid(&observer->secure_address);
+    timed_out = timed_out || !transport_address_valid(&observer->secure_connection_address);
     return timed_out;
 }
 
 // 0x3db288
-float c_network_observer::packet_rate_get_maximum_given_bandwidth_bps(long bandwidth_bps, bool high_overhead, bool limit) const
+float c_network_observer::packet_rate_get_maximum_given_bandwidth_bps(long bandwidth_bps, bool is_simulation, bool is_client) const
 {
-    (void)limit; // PC broadband: allow full packet rate on client->host streams
+    (void)is_client; // PC broadband: allow full packet rate on client->host streams
     float maximum_packet_rate = packet_rate_maximum();
     float packet_rate = 0.0f;
-    long overhead = 45 + (high_overhead ? m_configuration->stream_packet_overhead_high : m_configuration->stream_packet_overhead_low);
+    long overhead = 45 + (is_simulation ? m_configuration->desired_payload_bytes_simulation : m_configuration->desired_payload_bytes_out_of_game);
     float ratio = (float)bandwidth_bps / (float)(overhead << 3);
-    long count = m_configuration->stream_packet_rate_count;
+    long count = m_configuration->packet_rate_multiplier_count;
     long index = 0;
     if (index < count - 1)
     {
         do
         {
-            float threshold = maximum_packet_rate * m_configuration->stream_packet_rate_thresholds[index];
+            float threshold = maximum_packet_rate * m_configuration->packet_rate_multipliers[index];
             if (ratio >= threshold)
             {
                 packet_rate = threshold;
@@ -2736,7 +2730,7 @@ float c_network_observer::packet_rate_get_maximum_given_bandwidth_bps(long bandw
         } while (index < count - 1);
     }
     if (packet_rate == 0.0f)
-        packet_rate = maximum_packet_rate * m_configuration->stream_packet_rate_thresholds[count - 1];
+        packet_rate = maximum_packet_rate * m_configuration->packet_rate_multipliers[count - 1];
     return packet_rate;
 }
 
@@ -2748,23 +2742,23 @@ bool c_network_observer::acquire_secure_connection(long observer_index)
     e_transport_secure_connection status = get_secure_connection_status(observer_index);
     switch (status)
     {
-    case _transport_secure_connection_pending:
-    case _transport_secure_connection_connected:
+    case _transport_secure_connection_connecting:
+    case _transport_secure_connection_established:
         acquired = true;
         break;
     default:
-        discard_secure_connection(observer_index, false, _network_channel_closure_reason_none);
+        discard_secure_connection(observer_index, false, _network_channel_reason_none);
         break;
     }
     if (!acquired)
     {
-        for (long owner_index = 0; owner_index < 4; owner_index++)
+        for (long owner_index = 0; owner_index < k_network_observer_owner_count; owner_index++)
         {
             if ((observer->owner_flags & (1 << owner_index)) != 0 &&
-                (observer->secure_connection_failure_flags & (1 << owner_index)) == 0)
+                (observer->secure_connection_discarded_owner_mask & (1 << owner_index)) == 0)
             {
                 if (build_secure_connection((e_network_observer_owner)owner_index,
-                    (bool)(_rotl(observer->flags, 27) & 1), &observer->secure_identifier, &observer->secure_address))
+                    (bool)(_rotl(observer->flags, 32 - _observer_use_new_security_bit) & 1), &observer->remote_secure_address, &observer->secure_connection_address))
                 {
                     observer->secure_connection_owner = owner_index;
                     acquired = true;
@@ -2777,41 +2771,41 @@ bool c_network_observer::acquire_secure_connection(long observer_index)
 }
 
 // 0x3db438
-bool c_network_observer::build_secure_connection(e_network_observer_owner owner, bool include_private,
-    const s_transport_secure_address *secure_address, transport_address *address) const
+bool c_network_observer::build_secure_connection(e_network_observer_owner owner_type, bool use_new_security_key,
+    const s_transport_secure_address *remote_secure_address, transport_address *secure_connection_address) const
 {
     bool result = false;
-    long session_index = m_owners[owner].session_index;
+    long session_index = m_owners[owner_type].managed_session_index;
     s_transport_session_description description;
     transport_address remote_address;
     if (session_index != -1 &&
         ::managed_session_get_security_information(
-            session_index, include_private, &description, 0) &&
-        transport_secure_address_decode(&description, secure_address, 1000, &remote_address) &&
+            session_index, use_new_security_key, &description, 0) &&
+        transport_secure_address_decode(&description, remote_secure_address, 1000, &remote_address) &&
         transport_secure_connection_initiate(&remote_address))
     {
-        memcpy(address, &remote_address, sizeof(remote_address));
+        memcpy(secure_connection_address, &remote_address, sizeof(remote_address));
         result = true;
     }
     if (!result)
-        memset(address, 0, sizeof(*address));
+        memset(secure_connection_address, 0, sizeof(*secure_connection_address));
     return result;
 }
 
 // 0x3db510
-void c_network_observer::discard_secure_connection(long observer_index, bool failed, e_network_channel_closure_reason closure_reason)
+void c_network_observer::discard_secure_connection(long observer_index, bool connection_failed, e_network_channel_closure_reason channel_closure_reason)
 {
     s_channel_observer *observer = &m_channel_observers[observer_index];
     c_network_channel *channel = &observer->channel;
     if (!channel->closed())
-        channel->close(closure_reason);
-    if (transport_address_valid(&observer->secure_address))
+        channel->close(channel_closure_reason);
+    if (transport_address_valid(&observer->secure_connection_address))
     {
-        m_message_gateway->send_pending_messages_to_address(&observer->secure_address);
-        if (failed && observer->secure_connection_owner >= 0 && observer->secure_connection_owner < 4)
-            observer->secure_connection_failure_flags |= 1 << observer->secure_connection_owner;
-        network_observer_secure_connection_terminate(&observer->secure_address);
-        memset(&observer->secure_address, 0, sizeof(observer->secure_address));
+        m_message_gateway->send_pending_messages_to_address(&observer->secure_connection_address);
+        if (connection_failed && observer->secure_connection_owner >= 0 && observer->secure_connection_owner < k_network_observer_owner_count)
+            observer->secure_connection_discarded_owner_mask |= 1 << observer->secure_connection_owner;
+        network_observer_secure_connection_terminate(&observer->secure_connection_address);
+        memset(&observer->secure_connection_address, 0, sizeof(observer->secure_connection_address));
     }
 }
 
@@ -2819,31 +2813,31 @@ void c_network_observer::discard_secure_connection(long observer_index, bool fai
 void c_network_observer::handle_connect_request(const transport_address *incoming_address, const s_network_message_connect_request *message)
 {
     long refuse_reason;
-    if (transport_secure_connection_status(incoming_address) != _transport_secure_connection_connected)
+    if (transport_secure_connection_status(incoming_address) != _transport_secure_connection_established)
     {
-        refuse_reason = 4;
+        refuse_reason = _network_connect_refuse_reason_security_failed;
     }
     else
     {
-        unsigned long request_flags = message->flags;
-        unsigned long new_channel_flags = (request_flags >> 1) & 1;
+        unsigned long request_flags = message->requested_channel_flags;
+        unsigned long new_channel_flags = (request_flags >> _observer_owners_connected_bit) & 1;
         if ((request_flags & 1) != 0)
-            new_channel_flags |= 2;
+            new_channel_flags |= FLAG(_observer_owners_connected_bit);
         else
-            new_channel_flags &= ~2;
+            new_channel_flags &= ~FLAG(_observer_owners_connected_bit);
         if ((request_flags & 4) != 0)
-            new_channel_flags |= 4;
+            new_channel_flags |= FLAG(_observer_ever_connected_bit);
         else
-            new_channel_flags &= ~4;
+            new_channel_flags &= ~FLAG(_observer_ever_connected_bit);
         if ((request_flags & 8) != 0)
-            new_channel_flags |= 8;
+            new_channel_flags |= FLAG(_observer_qos_complete_bit);
         else
-            new_channel_flags &= ~8;
+            new_channel_flags &= ~FLAG(_observer_qos_complete_bit);
         bool known_flags = (_CountLeadingZeros(new_channel_flags & ~15) >> 5) & 1;
         bool flags_valid = known_flags && ((new_channel_flags & 1) == 0 || (new_channel_flags & 2) == 0);
         if (!flags_valid)
         {
-            refuse_reason = 1;
+            refuse_reason = _network_connect_refuse_reason_invalid_channel_flags;
         }
         else
         {
@@ -2861,7 +2855,7 @@ void c_network_observer::handle_connect_request(const transport_address *incomin
                 {
                     s_channel_observer *observer = &m_channel_observers[observer_index];
                     if (observer->state == _observer_state_none ||
-                        !transport_secure_address_compare(&incoming_secure_address, &observer->secure_identifier) ||
+                        !transport_secure_address_compare(&incoming_secure_address, &observer->remote_secure_address) ||
                         observer->owner_flags == 0)
                     {
                         continue;
@@ -2872,7 +2866,7 @@ void c_network_observer::handle_connect_request(const transport_address *incomin
                     if (channel_state != _network_channel_state_none && channel_state != _network_channel_state_empty)
                         channel_address = observer->channel.m_remote_address;
                     unsigned long channel_remote_identifier = observer->channel.get_remote_identifier();
-                    unsigned long identifier_delta = message->identifier - channel_remote_identifier;
+                    unsigned long identifier_delta = message->channel_identifier - channel_remote_identifier;
                     bool channel_closed = channel_state <= _network_channel_state_closed;
                     if (!channel_closed)
                     {
@@ -2883,21 +2877,21 @@ void c_network_observer::handle_connect_request(const transport_address *incomin
                             managed_session_retrieve_security_information(&channel_address, _transport_platform_xenon,
                                 &existing_session_description, &existing_secure_address);
                             transport_secure_connection_status(&channel_address);
-                            observer->channel.close(_network_channel_closure_reason_connect_reinitiate);
+                            observer->channel.close(_network_channel_reason_connect_reinitiated);
                         }
                         else if (channel_remote_identifier != -1 && identifier_delta != 0)
                         {
-                            observer->channel.close(_network_channel_closure_reason_connect_reinitiate);
+                            observer->channel.close(_network_channel_reason_connect_reinitiated);
                         }
                     }
                     if (observer->channel.closed())
                     {
                         transport_secure_connection_initiate(incoming_address);
-                        observer->secure_address = *incoming_address;
+                        observer->secure_connection_address = *incoming_address;
                         observer->secure_connection_owner = -1;
                         for (long owner_index = 0; owner_index < k_network_observer_owner_count; owner_index++)
                         {
-                            if (m_owners[owner_index].session_index == session_index)
+                            if (m_owners[owner_index].managed_session_index == session_index)
                             {
                                 observer->secure_connection_owner = owner_index;
                                 break;
@@ -2905,10 +2899,10 @@ void c_network_observer::handle_connect_request(const transport_address *incomin
                         }
                         observer->channel.open(incoming_address, false, 0xffffffff);
                         change_observer_state(observer_index, _observer_state_connecting);
-                        observer->reconnection_attempts = 0;
+                        observer->connection_attempts = 0;
                         update_observer_connection_state(observer_index);
                     }
-                    observer->channel.establish(message->identifier);
+                    observer->channel.establish(message->channel_identifier);
                     update_observer_secure_state(observer_index);
                     update_observer_connection_state(observer_index);
                     success = true;
@@ -2917,13 +2911,13 @@ void c_network_observer::handle_connect_request(const transport_address *incomin
                 if (success)
                     return;
             }
-            refuse_reason = 3;
+            refuse_reason = _network_connect_refuse_reason_unknown_stranger;
         }
     }
     s_network_message_connect_refuse refuse;
-    refuse.remote_identifier = message->identifier;
-    refuse.reason = refuse_reason;
-    m_message_gateway->send_message_directed(incoming_address, _network_message_type_connect_refuse, sizeof(refuse), &refuse);
+    refuse.remote_channel_identifier = message->channel_identifier;
+    refuse.connect_refuse_reason = refuse_reason;
+    m_message_gateway->send_message_directed(incoming_address, _network_message_connect_refuse, sizeof(refuse), &refuse);
 }
 // 0x3db9b0
 void c_network_observer::handle_packet_event(c_network_channel *channel, e_network_packet_event packet_event, long sequence_number,
@@ -2933,119 +2927,119 @@ void c_network_observer::handle_packet_event(c_network_channel *channel, e_netwo
     long size = packet_size_bytes;
 
     if (round_trip_msec != -1 && (packet_event == _network_packet_event_acknowledged ||
-        packet_event == _network_packet_event_delivered || packet_event == _network_packet_event_acknowledged_late))
+        packet_event == _network_packet_event_retired_acknowledged || packet_event == _network_packet_event_acknowledged_after_lost))
     {
-        observer->acknowledged_statistics.add_event(size);
-        if (observer->voice_active)
-            observer->period_bytes_sent += size;
+        observer->acknowledged_bytes_statistics.add_event(size);
+        if (observer->stream.active)
+            observer->stream.period_throughput_bytes += size;
 
-        if (observer->latency_time != -1)
+        if (observer->last_acknowledgement_timestamp != -1)
         {
-            long time_since_latency = network_observer_time_since(observer->latency_time);
-            long latency_change = round_trip_msec - observer->latency_average;
-            long drift_change = time_since_latency - observer->latency_drift;
-            observer->latency_average += latency_change >> m_configuration->stream_latency_average_shift;
-            observer->latency_deviation += (abs(latency_change) - observer->latency_deviation) >>
-                g_network_configuration.latency_deviation_shift;
-            observer->latency_drift += drift_change >> m_configuration->stream_latency_average_shift;
+            long time_since_latency = network_observer_time_since(observer->last_acknowledgement_timestamp);
+            long latency_change = round_trip_msec - observer->average_rtt_msec;
+            long drift_change = time_since_latency - observer->average_rtt_interval_msec;
+            observer->average_rtt_msec += latency_change >> m_configuration->stream_rtt_average_gain_bits;
+            observer->average_rtt_fast_deviation_msec += (abs(latency_change) - observer->average_rtt_fast_deviation_msec) >>
+                g_network_configuration.latency_deviation_gain_bits;
+            observer->average_rtt_interval_msec += drift_change >> m_configuration->stream_rtt_average_gain_bits;
 
             long total_timeout;
-            if (observer->voice_active)
+            if (observer->stream.active)
             {
-                long timeout_margin = g_network_configuration.stream_timeout_deviation_scale * observer->latency_deviation;
-                timeout_margin = timeout_margin > g_network_configuration.stream_timeout_minimum_margin
+                long timeout_margin = g_network_configuration.timeout_deviations * observer->average_rtt_fast_deviation_msec;
+                timeout_margin = timeout_margin > g_network_configuration.timeout_minimum_tolerance_msec
                     ? timeout_margin
-                    : g_network_configuration.stream_timeout_minimum_margin;
-                total_timeout = observer->latency_average + timeout_margin;
-                total_timeout = total_timeout > g_network_configuration.stream_timeout_minimum
+                    : g_network_configuration.timeout_minimum_tolerance_msec;
+                total_timeout = observer->average_rtt_msec + timeout_margin;
+                total_timeout = total_timeout > g_network_configuration.timeout_minimum_msec
                     ? total_timeout
-                    : g_network_configuration.stream_timeout_minimum;
+                    : g_network_configuration.timeout_minimum_msec;
             }
             else
             {
-                long timeout_margin = g_network_configuration.timeout_deviation_scale * observer->latency_deviation;
-                timeout_margin = timeout_margin > g_network_configuration.timeout_minimum_margin
+                long timeout_margin = g_network_configuration.inactive_timeout_deviations * observer->average_rtt_fast_deviation_msec;
+                timeout_margin = timeout_margin > g_network_configuration.inactive_timeout_minimum_tolerance_msec
                     ? timeout_margin
-                    : g_network_configuration.timeout_minimum_margin;
-                total_timeout = observer->latency_average + timeout_margin;
-                total_timeout = total_timeout > g_network_configuration.timeout_minimum
+                    : g_network_configuration.inactive_timeout_minimum_tolerance_msec;
+                total_timeout = observer->average_rtt_msec + timeout_margin;
+                total_timeout = total_timeout > g_network_configuration.inactive_timeout_minimum_msec
                     ? total_timeout
-                    : g_network_configuration.timeout_minimum;
+                    : g_network_configuration.inactive_timeout_minimum_msec;
             }
-            long packet_timeout = total_timeout + observer->latency_drift;
-            observer->packet_timeout = packet_timeout;
+            long packet_timeout = total_timeout + observer->average_rtt_interval_msec;
+            observer->current_timeout_msec = packet_timeout;
             observer->channel.set_connection_packet_timeout(packet_timeout);
 
-            if (!observer->voice_active)
+            if (!observer->stream.active)
             {
-                observer->latency_idle_deviation = observer->latency_deviation;
+                observer->average_rtt_deviation_msec = observer->average_rtt_fast_deviation_msec;
             }
             else
             {
-                if (observer->latency_average > observer->latency_average_maximum)
-                    observer->latency_average_maximum = observer->latency_average;
-                if (observer->latency_deviation > observer->latency_deviation_maximum)
-                    observer->latency_deviation_maximum = observer->latency_deviation;
-                if (observer->latency_average < observer->period_latency_minimum)
-                    observer->period_latency_minimum = observer->latency_average;
-                if (observer->latency_average > observer->period_latency_maximum)
-                    observer->period_latency_maximum = observer->latency_average;
+                if (observer->average_rtt_msec > observer->stream.mini_period_maximum_average_rtt)
+                    observer->stream.mini_period_maximum_average_rtt = observer->average_rtt_msec;
+                if (observer->average_rtt_fast_deviation_msec > observer->stream.mini_period_maximum_average_rtt_fast_deviation)
+                    observer->stream.mini_period_maximum_average_rtt_fast_deviation = observer->average_rtt_fast_deviation_msec;
+                if (observer->average_rtt_msec < observer->stream.period_minimum_average_rtt_msec)
+                    observer->stream.period_minimum_average_rtt_msec = observer->average_rtt_msec;
+                if (observer->average_rtt_msec > observer->stream.period_maximum_average_rtt_msec)
+                    observer->stream.period_maximum_average_rtt_msec = observer->average_rtt_msec;
             }
         }
-        observer->latency_time = network_observer_time_get();
+        observer->last_acknowledgement_timestamp = network_observer_time_get();
     }
 
     if (packet_event == _network_packet_event_lost)
     {
-        observer->packets_lost++;
-        observer->receive_window.add_event(1);
+        observer->stream.mini_period_lost_packet_count++;
+        observer->packet_loss_statistics.add_event(1);
     }
-    if (packet_event == _network_packet_event_delivered || packet_event == _network_packet_event_delivered_late)
+    if (packet_event == _network_packet_event_retired_acknowledged || packet_event == _network_packet_event_retired)
     {
-        observer->packets_received++;
-        observer->receive_window.add_event(0);
+        observer->stream.mini_period_delivered_packet_count++;
+        observer->packet_loss_statistics.add_event(0);
     }
 }
 
 // 0x3dbbe0
-long network_observer_initialize_stream_bandwidth(c_network_observer *observer, long observer_index, long client_count, long maximum_bandwidth_bps,
-    long initial_bandwidth_bps, long minimum_bandwidth_bps, const char *unused)
+long network_observer_stream_balance_set_observer_bandwidth(c_network_observer *observer, long observer_index, long active_stream_count, long bandwidth_bps,
+    long initial_bandwidth_bps, long maximum_bandwidth_bps, const char *who)
 {
     c_network_observer::s_channel_observer *channel_observer = &observer->m_channel_observers[observer_index];
-    long bandwidth_bps = channel_observer->stream_maximum_bandwidth_bps;
-    if (bandwidth_bps > maximum_bandwidth_bps)
-        bandwidth_bps = maximum_bandwidth_bps;
-    if (minimum_bandwidth_bps > channel_observer->stream_minimum_bandwidth_bps)
-        minimum_bandwidth_bps = channel_observer->stream_minimum_bandwidth_bps;
-    if (bandwidth_bps > minimum_bandwidth_bps)
-        minimum_bandwidth_bps = bandwidth_bps;
-    channel_observer->stream_minimum_bandwidth_bps = minimum_bandwidth_bps;
-    if (!channel_observer->stream_initialized)
+    long new_bandwidth_bps = channel_observer->stream.maximum_bandwidth_bps;
+    if (new_bandwidth_bps > bandwidth_bps)
+        new_bandwidth_bps = bandwidth_bps;
+    if (maximum_bandwidth_bps > channel_observer->stream.allocated_bandwidth_bps)
+        maximum_bandwidth_bps = channel_observer->stream.allocated_bandwidth_bps;
+    if (new_bandwidth_bps > maximum_bandwidth_bps)
+        maximum_bandwidth_bps = new_bandwidth_bps;
+    channel_observer->stream.allocated_bandwidth_bps = maximum_bandwidth_bps;
+    if (!channel_observer->stream.has_set_initial_bandwidth)
     {
-        channel_observer->stream_initialized = true;
-        if (channel_observer->stream_packet_rate_halved && channel_observer->estimated_bandwidth_bps && client_count)
+        channel_observer->stream.has_set_initial_bandwidth = true;
+        if (channel_observer->stream.is_simulation_client && channel_observer->remote_machine_downstream_bandwidth_bps && active_stream_count)
         {
             long estimated_bandwidth_bps = network_observer_clamp_bps_64(
-                (int64)observer->m_configuration->stream_initial_client_bandwidth_percentage *
-                (int64)channel_observer->estimated_bandwidth_bps / 100 / (int64)client_count);
-            if (bandwidth_bps > estimated_bandwidth_bps)
-                bandwidth_bps = estimated_bandwidth_bps;
+                (int64)observer->m_configuration->remote_host_downstream_usage_multiplier *
+                (int64)channel_observer->remote_machine_downstream_bandwidth_bps / 100 / (int64)active_stream_count);
+            if (new_bandwidth_bps > estimated_bandwidth_bps)
+                new_bandwidth_bps = estimated_bandwidth_bps;
         }
-        else if (channel_observer->estimated_bandwidth_bps)
+        else if (channel_observer->remote_machine_downstream_bandwidth_bps)
         {
             long estimated_bandwidth_bps = network_observer_clamp_bps_64(
-                (int64)observer->m_configuration->stream_initial_bandwidth_percentage *
-                (int64)channel_observer->estimated_bandwidth_bps / 100);
-            if (bandwidth_bps > estimated_bandwidth_bps)
-                bandwidth_bps = estimated_bandwidth_bps;
+                (int64)observer->m_configuration->remote_client_downstream_usage_multiplier *
+                (int64)channel_observer->remote_machine_downstream_bandwidth_bps / 100);
+            if (new_bandwidth_bps > estimated_bandwidth_bps)
+                new_bandwidth_bps = estimated_bandwidth_bps;
         }
-        if (bandwidth_bps > initial_bandwidth_bps)
-            bandwidth_bps = initial_bandwidth_bps;
-        observer->stream_set_bandwidth(observer_index, bandwidth_bps);
+        if (new_bandwidth_bps > initial_bandwidth_bps)
+            new_bandwidth_bps = initial_bandwidth_bps;
+        observer->stream_set_bandwidth(observer_index, new_bandwidth_bps);
     }
-    else if (channel_observer->stream_bandwidth_bps > bandwidth_bps)
-        observer->stream_set_bandwidth(observer_index, bandwidth_bps);
-    return bandwidth_bps;
+    else if (channel_observer->stream.current_bandwidth_bps > new_bandwidth_bps)
+        observer->stream_set_bandwidth(observer_index, new_bandwidth_bps);
+    return new_bandwidth_bps;
 }
 
 class c_online_file_manager;
@@ -3057,113 +3051,113 @@ static __forceinline void network_observer_set_upload_quota(long bandwidth_bps)
 }
 
 // 0x3dbd08
-long network_observer_update_stream_bandwidth(c_network_observer *observer, long total_bandwidth_bps, long stable_bandwidth_bps, bool stable,
-    bool voice, long stream_count, long host_count, long client_count, unsigned long growing_mask, long requiring_count)
+long network_observer_stream_balance_all_stream_bandwidth(c_network_observer *observer, long total_used_upstream_bandwidth, long total_maximum_upstream_bandwidth, bool all_streams_are_maxed,
+    bool some_stream_is_synchronous_joining, long active_stream_count, long simulation_stream_count, long load_bearing_stream_count, unsigned long streams_wants_to_grow, long streams_requires_initial_probe_count)
 {
-    long host_and_client_count = host_count + client_count;
+    long host_and_client_count = simulation_stream_count + load_bearing_stream_count;
     long bandwidth_cap;
-    if (observer->m_stream_low_bandwidth)
+    if (observer->m_bandwidth_estimate_reliable)
     {
         long initial_bps = network_observer_clamp_bps_64(
-            (int64)observer->m_bandwidth_bps * (int64)observer->m_configuration->stream_initial_low_percentage / 100);
-        long maximum_bps = observer->m_configuration->stream_initial_low_maximum_bps;
+            (int64)observer->m_bandwidth_estimated_bps * (int64)observer->m_configuration->bandwidth_estimate_multiplier_reliable / 100);
+        long maximum_bps = observer->m_configuration->stream_initial_total_bps_reliable;
         bandwidth_cap = initial_bps > maximum_bps ? maximum_bps : initial_bps;
     }
     else
     {
         long initial_bps = network_observer_clamp_bps_64(
-            (int64)observer->m_bandwidth_bps * (int64)observer->m_configuration->stream_initial_percentage / 100);
-        long maximum_bps = observer->m_configuration->stream_initial_maximum_bps;
+            (int64)observer->m_bandwidth_estimated_bps * (int64)observer->m_configuration->bandwidth_estimate_multiplier_unreliable / 100);
+        long maximum_bps = observer->m_configuration->stream_initial_total_bps_unreliable;
         bandwidth_cap = initial_bps > maximum_bps ? maximum_bps : initial_bps;
     }
 
     s_network_quality_data quality;
     long latency, loss, flags;
-    if (network_session_interface_get_network_quality(&quality, &latency, &loss, &flags))
+    if (network_session_interface_get_live_connection_info(&quality, &latency, &loss, &flags))
     {
         long scaled_upstream_bps = network_observer_clamp_bps_64(
-            (int64)quality.upstream_bandwidth * (int64)observer->m_configuration->stream_quality_percentage / 100);
+            (int64)quality.bandwidth_upstream_bps * (int64)observer->m_configuration->bandwidth_estimate_multiplier_qos / 100);
         bandwidth_cap = bandwidth_cap > scaled_upstream_bps ? scaled_upstream_bps : bandwidth_cap;
     }
-    if (observer->m_stream_total_bandwidth_average != -1)
-        bandwidth_cap = observer->m_stream_total_bandwidth_average;
-    else if (observer->m_stream_peak_bandwidth_bps > bandwidth_cap)
-        bandwidth_cap = observer->m_stream_peak_bandwidth_bps;
-    if (total_bandwidth_bps > bandwidth_cap)
-        bandwidth_cap = total_bandwidth_bps;
+    if (observer->m_bandwidth_congestion_bps != -1)
+        bandwidth_cap = observer->m_bandwidth_congestion_bps;
+    else if (observer->m_bandwidth_maximum_throughput_bps > bandwidth_cap)
+        bandwidth_cap = observer->m_bandwidth_maximum_throughput_bps;
+    if (total_used_upstream_bandwidth > bandwidth_cap)
+        bandwidth_cap = total_used_upstream_bandwidth;
 
     long observer_index;
-    if (stream_count > 0)
+    if (active_stream_count > 0)
     {
         long voice_bandwidth_bps = 0;
         bool low_priority_voice = false;
         for (observer_index = 0; observer_index < 32; ++observer_index)
         {
             c_network_observer::s_channel_observer *channel_observer = &observer->m_channel_observers[observer_index];
-            if (channel_observer->state != _observer_state_none && channel_observer->voice_active && channel_observer->voice_talker &&
-                channel_observer->stream_timeout_disabled)
+            if (channel_observer->state != _observer_state_none && channel_observer->stream.active && channel_observer->stream.is_simulation &&
+                channel_observer->stream.is_synchronous)
             {
-                if (channel_observer->voice_listener)
+                if (channel_observer->stream.is_simulation_authority)
                 {
-                    voice_bandwidth_bps += observer->m_configuration->stream_voice_low_host_minimum_bps;
+                    voice_bandwidth_bps += observer->m_configuration->stream_synchronous_host_minimum_upstream_bandwidth_bps;
                     low_priority_voice = true;
                 }
                 else
-                    voice_bandwidth_bps += observer->m_configuration->stream_voice_host_minimum_bps;
+                    voice_bandwidth_bps += observer->m_configuration->stream_synchronous_client_minimum_upstream_bandwidth_bps;
             }
         }
         if (voice_bandwidth_bps != 0 && !low_priority_voice)
-            voice_bandwidth_bps += g_network_configuration.minimum_bandwidth_bps;
+            voice_bandwidth_bps += g_network_configuration.voice_channel_bandwidth_bps;
         if (voice_bandwidth_bps > bandwidth_cap)
             bandwidth_cap = voice_bandwidth_bps;
     }
-    observer->m_stream_bandwidth_cap_bps = bandwidth_cap;
-    if (stream_count > 0)
+    observer->m_allocated_upstream_bandwidth = bandwidth_cap;
+    if (active_stream_count > 0)
     {
         long reserved_voice_channels = 0;
         long allocated_stream_count = 0;
         long remaining_bandwidth_bps = bandwidth_cap;
-        long minimum_primary_bandwidth = host_count * observer->m_configuration->stream_minimum_host_bps;
-        if (host_count <= 0)
-            minimum_primary_bandwidth = host_and_client_count * observer->m_configuration->stream_minimum_host_bps;
-        long voice_channel_count = stream_count - host_and_client_count;
-        if (host_count > 0)
-            voice_channel_count += client_count;
-        if (voice_channel_count > 0 && remaining_bandwidth_bps >= minimum_primary_bandwidth + g_network_configuration.minimum_bandwidth_bps)
+        long minimum_primary_bandwidth = simulation_stream_count * observer->m_configuration->stream_initial_minimum_bps_per_stream;
+        if (simulation_stream_count <= 0)
+            minimum_primary_bandwidth = host_and_client_count * observer->m_configuration->stream_initial_minimum_bps_per_stream;
+        long voice_channel_count = active_stream_count - host_and_client_count;
+        if (simulation_stream_count > 0)
+            voice_channel_count += load_bearing_stream_count;
+        if (voice_channel_count > 0 && remaining_bandwidth_bps >= minimum_primary_bandwidth + g_network_configuration.voice_channel_bandwidth_bps)
         {
             ++reserved_voice_channels;
             for (observer_index = 0; observer_index < 32; ++observer_index)
             {
                 c_network_observer::s_channel_observer *channel_observer = &observer->m_channel_observers[observer_index];
-                if (channel_observer->state != _observer_state_none && channel_observer->voice_active &&
-                    (!channel_observer->stream_packet_rate_limited || (channel_observer->stream_packet_rate_limited && host_count > 0)) &&
-                    !channel_observer->voice_talker)
+                if (channel_observer->state != _observer_state_none && channel_observer->stream.active &&
+                    (!channel_observer->stream.is_load_bearing || (channel_observer->stream.is_load_bearing && simulation_stream_count > 0)) &&
+                    !channel_observer->stream.is_simulation)
                 {
-                    long bandwidth = channel_observer->stream_maximum_bandwidth_bps > g_network_configuration.minimum_bandwidth_bps
-                        ? g_network_configuration.minimum_bandwidth_bps : channel_observer->stream_maximum_bandwidth_bps;
-                    channel_observer->stream_minimum_bandwidth_bps = bandwidth;
+                    long bandwidth = channel_observer->stream.maximum_bandwidth_bps > g_network_configuration.voice_channel_bandwidth_bps
+                        ? g_network_configuration.voice_channel_bandwidth_bps : channel_observer->stream.maximum_bandwidth_bps;
+                    channel_observer->stream.allocated_bandwidth_bps = bandwidth;
                     observer->stream_set_bandwidth(observer_index, bandwidth);
                     if (allocated_stream_count == 0)
-                        remaining_bandwidth_bps -= g_network_configuration.minimum_bandwidth_bps;
+                        remaining_bandwidth_bps -= g_network_configuration.voice_channel_bandwidth_bps;
                     ++allocated_stream_count;
                 }
             }
         }
-        long remaining_stream_count = stream_count - allocated_stream_count;
+        long remaining_stream_count = active_stream_count - allocated_stream_count;
         if (remaining_stream_count != 0)
         {
-            if (host_count == 0 && client_count > 0)
+            if (simulation_stream_count == 0 && load_bearing_stream_count > 0)
             {
                 long bandwidth = remaining_bandwidth_bps / host_and_client_count;
-                if (bandwidth > observer->m_configuration->stream_desired_bps)
-                    bandwidth = observer->m_configuration->stream_desired_bps;
+                if (bandwidth > observer->m_configuration->stream_out_of_game_upstream_bandwidth_bps)
+                    bandwidth = observer->m_configuration->stream_out_of_game_upstream_bandwidth_bps;
                 for (observer_index = 0; observer_index < 32; ++observer_index)
                 {
                     c_network_observer::s_channel_observer *channel_observer = &observer->m_channel_observers[observer_index];
-                    if (channel_observer->state != _observer_state_none && channel_observer->voice_active && channel_observer->stream_packet_rate_limited)
+                    if (channel_observer->state != _observer_state_none && channel_observer->stream.active && channel_observer->stream.is_load_bearing)
                     {
-                        remaining_bandwidth_bps -= network_observer_initialize_stream_bandwidth(observer, observer_index, stream_count, bandwidth,
-                            observer->m_configuration->stream_minimum_game_bps, observer->m_configuration->stream_desired_bps, "load-bearing");
+                        remaining_bandwidth_bps -= network_observer_stream_balance_set_observer_bandwidth(observer, observer_index, active_stream_count, bandwidth,
+                            observer->m_configuration->stream_initial_bps, observer->m_configuration->stream_out_of_game_upstream_bandwidth_bps, "load-bearing");
                         --remaining_stream_count;
                         ++voice_channel_count;
                     }
@@ -3171,66 +3165,66 @@ long network_observer_update_stream_bandwidth(c_network_observer *observer, long
             }
             if (remaining_stream_count != 0)
             {
-                if (!g_network_configuration.observer.ignore_badness)
+                if (!g_network_configuration.observer.disable_bad_bandwidth_anticheating)
                 {
                     long available_bandwidth_bps = remaining_bandwidth_bps / remaining_stream_count;
-                    if (available_bandwidth_bps > observer->m_configuration->stream_desired_high_priority_bps)
-                        available_bandwidth_bps = observer->m_configuration->stream_desired_high_priority_bps;
+                    if (available_bandwidth_bps > observer->m_configuration->stream_distributed_client_upstream_bandwidth_bps)
+                        available_bandwidth_bps = observer->m_configuration->stream_distributed_client_upstream_bandwidth_bps;
                     for (observer_index = 0; observer_index < 32; ++observer_index)
                     {
                         c_network_observer::s_channel_observer *channel_observer = &observer->m_channel_observers[observer_index];
-                        if (channel_observer->state != _observer_state_none && channel_observer->voice_active && channel_observer->voice_talker &&
-                            channel_observer->latency_threshold != -1)
+                        if (channel_observer->state != _observer_state_none && channel_observer->stream.active && channel_observer->stream.is_simulation &&
+                            channel_observer->stream.congest_at_rtt_msec != -1)
                         {
                             long minimum_bandwidth, minimum_budget, minimum_throughput;
-                            if (channel_observer->voice_listener)
+                            if (channel_observer->stream.is_simulation_authority)
                             {
-                                minimum_bandwidth = observer->m_configuration->stream_low_bandwidth_bps;
-                                minimum_budget = observer->m_configuration->stream_low_bandwidth_budget_bps;
-                                minimum_throughput = observer->m_configuration->stream_high_bandwidth_bps;
+                                minimum_bandwidth = observer->m_configuration->badness_minimum_host_to_client_bandwidth;
+                                minimum_budget = observer->m_configuration->badness_minimum_allocated_host_to_client_bandwidth;
+                                minimum_throughput = observer->m_configuration->badness_minimum_client_to_host_bandwidth;
                             }
                             else
                             {
-                                minimum_bandwidth = observer->m_configuration->stream_high_bandwidth_bps;
-                                minimum_budget = observer->m_configuration->stream_high_bandwidth_budget_bps;
-                                minimum_throughput = observer->m_configuration->stream_low_bandwidth_bps;
+                                minimum_bandwidth = observer->m_configuration->badness_minimum_client_to_host_bandwidth;
+                                minimum_budget = observer->m_configuration->badness_minimum_allocated_client_to_host_bandwidth;
+                                minimum_throughput = observer->m_configuration->badness_minimum_host_to_client_bandwidth;
                             }
-                            if (channel_observer->stream_bandwidth_bps < minimum_bandwidth && available_bandwidth_bps > minimum_budget)
+                            if (channel_observer->stream.current_bandwidth_bps < minimum_bandwidth && available_bandwidth_bps > minimum_budget)
                             {
-                                if (++channel_observer->bad_bandwidth_intervals == observer->m_configuration->stream_bad_bandwidth_intervals)
+                                if (++channel_observer->stream.upstream_bandwidth_failures == observer->m_configuration->consecutive_rate_failures_before_badness)
                                     observer->stream_report_bad(observer_index, "throttled upstream");
                             }
                             else
-                                channel_observer->bad_bandwidth_intervals = 0;
-                            if ((long)(channel_observer->packet_statistics.average_values_per_second() * 8.0f) < minimum_throughput)
+                                channel_observer->stream.upstream_bandwidth_failures = 0;
+                            if ((long)(channel_observer->received_bytes_statistics.average_values_per_second() * 8.0f) < minimum_throughput)
                             {
-                                if (++channel_observer->bad_throughput_intervals == observer->m_configuration->stream_bad_bandwidth_intervals)
+                                if (++channel_observer->stream.downstream_bandwidth_failures == observer->m_configuration->consecutive_rate_failures_before_badness)
                                     observer->stream_report_bad(observer_index, "throttled downstream");
                             }
                             else
-                                channel_observer->bad_throughput_intervals = 0;
-                            if (channel_observer->latency_average > observer->m_configuration->stream_bad_latency)
+                                channel_observer->stream.downstream_bandwidth_failures = 0;
+                            if (channel_observer->average_rtt_msec > observer->m_configuration->badness_maximum_latency_msec)
                             {
-                                if (++channel_observer->bad_latency_intervals == observer->m_configuration->stream_bad_latency_intervals)
+                                if (++channel_observer->stream.latency_failures == observer->m_configuration->consecutive_latency_failures_before_badness)
                                     observer->stream_report_bad(observer_index, "high latency");
                             }
                             else
-                                channel_observer->bad_latency_intervals = 0;
-                            if (channel_observer->loss_average > observer->m_configuration->stream_bad_loss_average)
+                                channel_observer->stream.latency_failures = 0;
+                            if (channel_observer->stream.average_lost_packet_rate > observer->m_configuration->badness_maximum_packet_loss_rate)
                             {
-                                if (++channel_observer->bad_loss_intervals == observer->m_configuration->stream_bad_loss_intervals)
+                                if (++channel_observer->stream.packet_loss_failures == observer->m_configuration->consecutive_packet_loss_failures_before_badness)
                                     observer->stream_report_bad(observer_index, "packet loss");
                             }
                             else
-                                channel_observer->bad_loss_intervals = 0;
-                            if (channel_observer->packet_loss_events >= observer->m_configuration->stream_bad_packet_loss_events)
+                                channel_observer->stream.packet_loss_failures = 0;
+                            if (channel_observer->stream.packet_loss_spike_count >= observer->m_configuration->badness_maximum_packet_loss_spike_count)
                             {
-                                if (++channel_observer->bad_packet_loss_intervals == observer->m_configuration->stream_bad_packet_loss_intervals)
+                                if (++channel_observer->stream.packet_loss_spike_failures == observer->m_configuration->consecutive_packet_loss_spike_failures_before_badness)
                                     observer->stream_report_bad(observer_index, "packet loss spike");
                             }
                             else
-                                channel_observer->bad_packet_loss_intervals = 0;
-                            channel_observer->packet_loss_events = 0;
+                                channel_observer->stream.packet_loss_spike_failures = 0;
+                            channel_observer->stream.packet_loss_spike_count = 0;
                         }
                     }
                 }
@@ -3238,21 +3232,21 @@ long network_observer_update_stream_bandwidth(c_network_observer *observer, long
                 for (observer_index = 0; observer_index < 32; ++observer_index)
                 {
                     c_network_observer::s_channel_observer *channel_observer = &observer->m_channel_observers[observer_index];
-                    if (channel_observer->state != _observer_state_none && channel_observer->voice_active && channel_observer->stream_packet_rate_halved)
+                    if (channel_observer->state != _observer_state_none && channel_observer->stream.active && channel_observer->stream.is_simulation_client)
                     {
                         long minimum, desired;
-                        if (channel_observer->stream_timeout_disabled)
+                        if (channel_observer->stream.is_synchronous)
                         {
-                            minimum = observer->m_configuration->stream_voice_high_minimum_bps;
-                            desired = observer->m_configuration->stream_voice_high_desired_bps;
+                            minimum = observer->m_configuration->stream_synchronous_client_initial_upstream_bandwidth_bps;
+                            desired = observer->m_configuration->stream_synchronous_client_upstream_bandwidth_bps;
                         }
                         else
                         {
-                            minimum = observer->m_configuration->stream_minimum_game_bps;
-                            desired = observer->m_configuration->stream_desired_high_priority_bps;
+                            minimum = observer->m_configuration->stream_initial_bps;
+                            desired = observer->m_configuration->stream_distributed_client_upstream_bandwidth_bps;
                         }
-                        remaining_bandwidth_bps -= network_observer_initialize_stream_bandwidth(
-                            observer, observer_index, stream_count, (bandwidth > desired ? desired : bandwidth), minimum, desired,
+                        remaining_bandwidth_bps -= network_observer_stream_balance_set_observer_bandwidth(
+                            observer, observer_index, active_stream_count, (bandwidth > desired ? desired : bandwidth), minimum, desired,
                             "client->host");
                         --remaining_stream_count;
                         ++voice_channel_count;
@@ -3264,30 +3258,30 @@ long network_observer_update_stream_bandwidth(c_network_observer *observer, long
                     for (observer_index = 0; observer_index < 32; ++observer_index)
                     {
                         c_network_observer::s_channel_observer *channel_observer = &observer->m_channel_observers[observer_index];
-                        if (channel_observer->state != _observer_state_none && channel_observer->voice_active && channel_observer->voice_listener &&
-                            (!channel_observer->stream_timeout_disabled || !channel_observer->stream_voice_active))
+                        if (channel_observer->state != _observer_state_none && channel_observer->stream.active && channel_observer->stream.is_simulation_authority &&
+                            (!channel_observer->stream.is_synchronous || !channel_observer->stream.is_synchronous_joining))
                         {
                             long minimum, desired;
-                            if (channel_observer->stream_timeout_disabled)
+                            if (channel_observer->stream.is_synchronous)
                             {
-                                if (voice && !channel_observer->stream_voice_active)
+                                if (some_stream_is_synchronous_joining && !channel_observer->stream.is_synchronous_joining)
                                 {
-                                    desired = observer->m_configuration->stream_voice_shared_desired_bps;
-                                    minimum = observer->m_configuration->stream_minimum_game_bps;
+                                    desired = observer->m_configuration->stream_synchronous_non_joining_host_upstream_bandwidth_bps;
+                                    minimum = observer->m_configuration->stream_initial_bps;
                                 }
                                 else
                                 {
-                                    minimum = observer->m_configuration->stream_voice_low_minimum_bps;
-                                    desired = observer->m_configuration->stream_voice_low_desired_bps;
+                                    minimum = observer->m_configuration->stream_synchronous_host_initial_upstream_bandwidth_bps;
+                                    desired = observer->m_configuration->stream_synchronous_host_upstream_bandwidth_bps;
                                 }
                             }
                             else
                             {
-                                desired = observer->m_configuration->stream_desired_low_priority_bps;
-                                minimum = observer->m_configuration->stream_minimum_game_bps;
+                                desired = observer->m_configuration->stream_distributed_host_upstream_bandwidth_bps;
+                                minimum = observer->m_configuration->stream_initial_bps;
                             }
-                            remaining_bandwidth_bps -= network_observer_initialize_stream_bandwidth(
-                                observer, observer_index, stream_count, (bandwidth > desired ? desired : bandwidth), minimum, desired,
+                            remaining_bandwidth_bps -= network_observer_stream_balance_set_observer_bandwidth(
+                                observer, observer_index, active_stream_count, (bandwidth > desired ? desired : bandwidth), minimum, desired,
                                 "host->client");
                             --remaining_stream_count;
                             ++voice_channel_count;
@@ -3299,13 +3293,13 @@ long network_observer_update_stream_bandwidth(c_network_observer *observer, long
                         for (observer_index = 0; observer_index < 32; ++observer_index)
                         {
                             c_network_observer::s_channel_observer *channel_observer = &observer->m_channel_observers[observer_index];
-                            if (channel_observer->state != _observer_state_none && channel_observer->voice_active && channel_observer->voice_listener &&
-                                channel_observer->stream_timeout_disabled && channel_observer->stream_voice_active)
+                            if (channel_observer->state != _observer_state_none && channel_observer->stream.active && channel_observer->stream.is_simulation_authority &&
+                                channel_observer->stream.is_synchronous && channel_observer->stream.is_synchronous_joining)
                             {
-                                long desired = observer->m_configuration->stream_voice_active_desired_bps;
-                                long minimum = observer->m_configuration->stream_voice_active_minimum_bps;
-                                remaining_bandwidth_bps -= network_observer_initialize_stream_bandwidth(
-                                    observer, observer_index, stream_count, (bandwidth > desired ? desired : bandwidth),
+                                long desired = observer->m_configuration->stream_synchronous_joining_host_upstream_bandwidth_bps;
+                                long minimum = observer->m_configuration->stream_synchronous_joining_host_initial_upstream_bandwidth_bps;
+                                remaining_bandwidth_bps -= network_observer_stream_balance_set_observer_bandwidth(
+                                    observer, observer_index, active_stream_count, (bandwidth > desired ? desired : bandwidth),
                                     minimum, desired, "host->client (joining)");
                                 ++voice_channel_count;
                             }
@@ -3314,105 +3308,104 @@ long network_observer_update_stream_bandwidth(c_network_observer *observer, long
                 }
             }
         }
-        if (remaining_bandwidth_bps >= g_network_configuration.minimum_bandwidth_bps &&
-            voice_channel_count > reserved_voice_channels && !observer->m_stream_disable_expansion)
+        if (remaining_bandwidth_bps >= g_network_configuration.voice_channel_bandwidth_bps &&
+            voice_channel_count > reserved_voice_channels && !observer->m_prioritize_upload_bandwidth)
         {
-            long affordable_channels = remaining_bandwidth_bps / g_network_configuration.minimum_bandwidth_bps;
+            long affordable_channels = remaining_bandwidth_bps / g_network_configuration.voice_channel_bandwidth_bps;
             long extra_channels = voice_channel_count - reserved_voice_channels;
             if (extra_channels > affordable_channels)
                 extra_channels = affordable_channels;
-            remaining_bandwidth_bps -= extra_channels * g_network_configuration.minimum_bandwidth_bps;
+            remaining_bandwidth_bps -= extra_channels * g_network_configuration.voice_channel_bandwidth_bps;
             voice_channel_count += extra_channels;
         }
         if (g_voice_interface_globals.initialized)
         {
-            g_voice_interface_globals.game_channel_count = voice_channel_count;
-            g_voice_interface_globals.lobby_channel_count = voice_channel_count;
+            g_voice_interface_globals.outgoing_channel_count_in_game = voice_channel_count;
+            g_voice_interface_globals.outgoing_channel_count_out_of_game = voice_channel_count;
         }
-        if (growing_mask != 0 && !observer->m_stream_disable_expansion)
+        if (streams_wants_to_grow != 0 && !observer->m_prioritize_upload_bandwidth)
         {
-            observer->m_stream_remaining_bandwidth_bps = 0;
+            observer->m_allocated_upload_bandwidth = 0;
             network_observer_set_upload_quota(0);
         }
         else
         {
-            observer->m_stream_remaining_bandwidth_bps = remaining_bandwidth_bps;
+            observer->m_allocated_upload_bandwidth = remaining_bandwidth_bps;
             network_observer_set_upload_quota(remaining_bandwidth_bps);
         }
     }
     else
     {
-        observer->m_stream_remaining_bandwidth_bps = bandwidth_cap;
+        observer->m_allocated_upload_bandwidth = bandwidth_cap;
         network_observer_set_upload_quota(bandwidth_cap);
     }
-    return (unsigned long)requiring_count > 0;
+    return (unsigned long)streams_requires_initial_probe_count > 0;
 }
 
 // 0x3dc780
 void c_network_observer::stream_initialize(long observer_index)
 {
     s_channel_observer *observer = &m_channel_observers[observer_index];
-    observer->latency_time = -1;
-    observer->latency_average = -1;
-    observer->latency_drift = 0;
-    observer->latency_idle_deviation = g_network_configuration.initial_latency_deviation;
-    observer->latency_deviation = g_network_configuration.initial_latency_deviation;
-    observer->packet_timeout = m_configuration->stream_initial_packet_timeout;
-    observer->channel.set_connection_packet_timeout(observer->packet_timeout);
-    memset(&observer->voice_active, 0,
-        offsetof(s_channel_observer, quality_statistics_connectivity_reported) - offsetof(s_channel_observer, voice_active));
-    observer->voice_active = true;
-    observer->stream_packet_rate_limited = false;
-    observer->voice_talker = observer->channel.simulation_attached();
-    observer->voice_listener = observer->channel.simulation_is_authority();
-    observer->stream_packet_rate_halved = observer->channel.simulation_attached() && !observer->channel.simulation_is_authority();
-    observer->stream_sent_bps = -1;
-    observer->period_latency_minimum = -1;
-    observer->period_latency_maximum = -1;
-    observer->period_start_latency = -1;
-    observer->baseline_latency = -1;
-    observer->baseline_loss = -1;
-    observer->latency_deviation_maximum = -1;
-    observer->latency_average_maximum = -1;
-    observer->previous_interval_latency = -1;
-    observer->probe_latency_threshold = -1;
-    observer->spike_latency_threshold = -1;
-    observer->probe_bandwidth_bps = -1;
-    observer->failed_probes = 0;
-    observer->successful_probes = 0;
-    observer->stream_minimum_bandwidth_bps = m_configuration->stream_minimum_bandwidth_bps;
-    observer->stream_maximum_bandwidth_bps = m_configuration->stream_maximum_bandwidth_bps + 1024;
-    observer->stream_wants_to_grow = false;
-    observer->stream_bandwidth_bps = 0;
-    if (observer->voice_talker)
+    observer->last_acknowledgement_timestamp = -1;
+    observer->average_rtt_msec = -1;
+    observer->average_rtt_interval_msec = 0;
+    observer->average_rtt_deviation_msec = g_network_configuration.initial_latency_deviation_msec;
+    observer->average_rtt_fast_deviation_msec = g_network_configuration.initial_latency_deviation_msec;
+    observer->current_timeout_msec = m_configuration->initial_timeout;
+    observer->channel.set_connection_packet_timeout(observer->current_timeout_msec);
+    memset(&observer->stream, 0, sizeof(observer->stream));
+    observer->stream.active = true;
+    observer->stream.is_load_bearing = false;
+    observer->stream.is_simulation = observer->channel.simulation_attached();
+    observer->stream.is_simulation_authority = observer->channel.simulation_is_authority();
+    observer->stream.is_simulation_client = observer->channel.simulation_attached() && !observer->channel.simulation_is_authority();
+    observer->stream.recent_period_throughput_bps = -1;
+    observer->stream.period_minimum_average_rtt_msec = -1;
+    observer->stream.period_maximum_average_rtt_msec = -1;
+    observer->stream.period_start_average_rtt_msec = -1;
+    observer->stream.mini_period_initial_rtt_msec = -1;
+    observer->stream.mini_period_initial_lost_packet_rate = -1;
+    observer->stream.mini_period_maximum_average_rtt_fast_deviation = -1;
+    observer->stream.mini_period_maximum_average_rtt = -1;
+    observer->stream.mini_period_last_maximum_average_rtt = -1;
+    observer->stream.probe_maximum_rtt_msec = -1;
+    observer->stream.related_probe_maximum_rtt_msec = -1;
+    observer->stream.probe_previous_bandwidth = -1;
+    observer->stream.consecutive_probe_failures = 0;
+    observer->stream.consecutive_probe_successes = 0;
+    observer->stream.allocated_bandwidth_bps = m_configuration->stream_minimum_bps;
+    observer->stream.maximum_bandwidth_bps = m_configuration->stream_maximum_bps + 1024;
+    observer->stream.stream_requires_more_bandwidth = false;
+    observer->stream.current_bandwidth_bps = 0;
+    if (observer->stream.is_simulation)
     {
         network_observer_bandwidth_monitor_start(observer_index);
-        observer->bandwidth_minimum = 0x7fffffff;
+        observer->bandwidth_monitor_throughput_minimum_bps = 0x7fffffff;
     }
-    observer->latency_threshold = -1;
-    observer->loss_threshold = -1;
-    observer->latency_threshold_valid = false;
-    stream_set_bandwidth(observer_index, m_configuration->stream_minimum_bandwidth_bps);
-    m_stream_bandwidth_changed = true;
+    observer->stream.congest_at_rtt_msec = -1;
+    observer->stream.congest_at_lost_packet_rate = -1;
+    observer->stream.congest_at_rtt_locked = false;
+    stream_set_bandwidth(observer_index, m_configuration->stream_minimum_bps);
+    m_stream_period_restart_flag = true;
 }
 
 // 0x3dc918
-void c_network_observer::stream_set_bandwidth(long observer_index, long bandwidth_bps)
+void c_network_observer::stream_set_bandwidth(long observer_index, long stream_bandwidth_bps)
 {
     s_channel_observer *observer = &m_channel_observers[observer_index];
-    long minimum_bandwidth_bps = m_configuration->stream_minimum_bandwidth_bps;
-    long effective_bandwidth_bps = bandwidth_bps <= minimum_bandwidth_bps ? minimum_bandwidth_bps : bandwidth_bps;
-    if (observer->stream_bandwidth_bps != effective_bandwidth_bps)
+    long minimum_bandwidth_bps = m_configuration->stream_minimum_bps;
+    long effective_bandwidth_bps = stream_bandwidth_bps <= minimum_bandwidth_bps ? minimum_bandwidth_bps : stream_bandwidth_bps;
+    if (observer->stream.current_bandwidth_bps != effective_bandwidth_bps)
     {
-        float packet_rate = packet_rate_get_maximum_given_bandwidth_bps(effective_bandwidth_bps, observer->voice_talker, false);
+        float packet_rate = packet_rate_get_maximum_given_bandwidth_bps(effective_bandwidth_bps, observer->stream.is_simulation, false);
         stream_set_parameters(observer_index, effective_bandwidth_bps, packet_rate);
-        observer->stream_packet_rate_limiting = packet_rate_is_limiting(
-            observer->stream_packet_rate, observer->stream_packet_rate_limited, observer->voice_talker, false);
+        observer->stream.current_packet_rate_limiting = packet_rate_is_limiting(
+            observer->stream.current_packet_rate, observer->stream.is_load_bearing, observer->stream.is_simulation, false);
     }
 }
 
 // 0x3dc9f8
-void c_network_observer::bandwidth_monitor_events(long observer_index, long unused, long bandwidth)
+void c_network_observer::bandwidth_monitor_events(long observer_index, long transmission_bps, long throughput_bps)
 {
 
   s_channel_observer *observer = &m_channel_observers[observer_index];
@@ -3421,50 +3414,50 @@ void c_network_observer::bandwidth_monitor_events(long observer_index, long unus
   int interval_count;
   int max_sample;
 
-  minimum_bandwidth = observer->bandwidth_minimum > bandwidth ? bandwidth : observer->bandwidth_minimum;
-  observer->bandwidth_minimum = minimum_bandwidth;
+  minimum_bandwidth = observer->bandwidth_monitor_throughput_minimum_bps > throughput_bps ? throughput_bps : observer->bandwidth_monitor_throughput_minimum_bps;
+  observer->bandwidth_monitor_throughput_minimum_bps = minimum_bandwidth;
 
-  if (observer->bandwidth_maximum > bandwidth)
-    maximum_bandwidth = observer->bandwidth_maximum;
+  if (observer->bandwidth_monitor_throughput_maximum_bps > throughput_bps)
+    maximum_bandwidth = observer->bandwidth_monitor_throughput_maximum_bps;
   else
-    maximum_bandwidth = bandwidth;
-  observer->bandwidth_maximum = maximum_bandwidth;
+    maximum_bandwidth = throughput_bps;
+  observer->bandwidth_monitor_throughput_maximum_bps = maximum_bandwidth;
 
-  interval_count = observer->bandwidth_sample_count + 1;
-  observer->bandwidth_sample_count = interval_count;
-  if (interval_count < m_configuration->bandwidth_monitor_interval)
+  interval_count = observer->bandwidth_monitor_period_count + 1;
+  observer->bandwidth_monitor_period_count = interval_count;
+  if (interval_count < m_configuration->bandwidth_monitor_period_count)
     return;
 
-  max_sample = observer->bandwidth_current_maximum;
+  max_sample = observer->bandwidth_monitor_previous_maximum_bps;
   if (!(maximum_bandwidth <= max_sample))
     max_sample = maximum_bandwidth;
 
-  if (observer->bandwidth_interval_count != 0) {
+  if (observer->bandwidth_monitor_interval_count != 0) {
     if (minimum_bandwidth == 0) {
-      observer->bandwidth_events[2]++;
-    } else if (max_sample <= m_configuration->bandwidth_monitor_threshold) {
-      observer->bandwidth_events[4]++;
-    } else if (minimum_bandwidth < m_configuration->bandwidth_monitor_ratio * (float)max_sample) {
-      observer->bandwidth_events[3]++;
+      observer->bandwidth_event_counters[_observer_bandwidth_event_interruption]++;
+    } else if (max_sample <= m_configuration->bandwidth_monitor_limitation_bps) {
+      observer->bandwidth_event_counters[_observer_bandwidth_event_limitation]++;
+    } else if (minimum_bandwidth < m_configuration->bandwidth_monitor_constriction_fraction * (float)max_sample) {
+      observer->bandwidth_event_counters[_observer_bandwidth_event_constriction]++;
     } else {
-      observer->bandwidth_events[0]++;
+      observer->bandwidth_event_counters[_observer_bandwidth_event_none]++;
     }
   }
 
-  observer->bandwidth_current_maximum = maximum_bandwidth;
-  observer->bandwidth_interval_count++;
-  observer->bandwidth_sample_count = 0;
-  observer->bandwidth_minimum = 0x7fffffff;
-  observer->bandwidth_maximum = 0;
+  observer->bandwidth_monitor_previous_maximum_bps = maximum_bandwidth;
+  observer->bandwidth_monitor_interval_count++;
+  observer->bandwidth_monitor_period_count = 0;
+  observer->bandwidth_monitor_throughput_minimum_bps = 0x7fffffff;
+  observer->bandwidth_monitor_throughput_maximum_bps = 0;
 }
 
 // @address 0x3f43a0 ?get_secure_connection_status@c_network_observer@@ABA?AW4e_transport_secure_connection@@J@Z
 e_transport_secure_connection c_network_observer::get_secure_connection_status(long observer_index) const
 {
     s_channel_observer *observer = (s_channel_observer *)&m_channel_observers[observer_index];
-    e_transport_secure_connection result = _transport_secure_connection_idle;
-    if (transport_address_valid(&observer->secure_address))
-        result = transport_secure_connection_status(&observer->secure_address);
+    e_transport_secure_connection result = _transport_secure_connection_none;
+    if (transport_address_valid(&observer->secure_connection_address))
+        result = transport_secure_connection_status(&observer->secure_connection_address);
     return result;
 }
 
@@ -3476,24 +3469,24 @@ void c_network_observer::update_observer_connection_initiation(long observer_ind
         return;
     bool retry = false;
     if (observer->state == _observer_state_dead &&
-        network_observer_time_since(observer->state_change_time) >= m_configuration->dead_observer_retry_delay)
+        network_observer_time_since(observer->state_entry_timestamp) >= m_configuration->death_recovery_time)
     {
         change_observer_state(observer_index, _observer_state_idle);
         s_channel_observer *reset_observer = &m_channel_observers[observer_index];
-        reset_observer->reconnection_attempts = 0;
-        observer->secure_connection_failure_flags = 0;
+        reset_observer->connection_attempts = 0;
+        observer->secure_connection_discarded_owner_mask = 0;
         observer->secure_connection_owner = -1;
-        discard_secure_connection(observer_index, false, _network_channel_closure_reason_none);
+        discard_secure_connection(observer_index, false, _network_channel_reason_none);
         update_observer_secure_state(observer_index);
         update_observer_connection_state(observer_index);
         update_observer_connection_initiation(observer_index);
     }
-    if (observer->state == _observer_state_waiting && (observer->flags & 1) != 0)
+    if (observer->state == _observer_state_waiting && (observer->flags & FLAG(_observer_initiate_connection_bit)) != 0)
     {
-        change_observer_state(observer_index, _observer_state_ready);
-        observer->reconnection_attempts = 0;
+        change_observer_state(observer_index, _observer_state_connect_ready);
+        observer->connection_attempts = 0;
     }
-    if (observer->state != _observer_state_idle && observer->state != _observer_state_ready &&
+    if (observer->state != _observer_state_idle && observer->state != _observer_state_connect_ready &&
         observer->state != _observer_state_disconnected)
         return;
     bool proceed = false;
@@ -3501,33 +3494,33 @@ void c_network_observer::update_observer_connection_initiation(long observer_ind
     const long *retry_timeouts;
     if (observer->state == _observer_state_idle)
     {
-        retry_count = m_configuration->initiation_retry[0].retry_count;
-        retry_timeouts = m_configuration->initiation_retry[0].retry_timeouts;
+        retry_count = m_configuration->initiation_retry[_observer_retry_idle].retry_count;
+        retry_timeouts = m_configuration->initiation_retry[_observer_retry_idle].retry_timeouts;
         // match: 0x3f3c90: value range assumption guides branch lowering
         __assume(retry_count >= 0);
     }
-    else if ((observer->flags & 4) == 0)
+    else if ((observer->flags & FLAG(_observer_ever_connected_bit)) == 0)
     {
-        retry_count = m_configuration->initiation_retry[1].retry_count;
-        retry_timeouts = m_configuration->initiation_retry[1].retry_timeouts;
+        retry_count = m_configuration->initiation_retry[_observer_retry_never_connected].retry_count;
+        retry_timeouts = m_configuration->initiation_retry[_observer_retry_never_connected].retry_timeouts;
         // match: 0x3f3c90: value range assumption guides branch lowering
         __assume(retry_count >= 0);
     }
-    else if (m_stream_has_host && observer->voice_active && !observer->voice_talker)
+    else if (m_has_simulation_stream && observer->stream.active && !observer->stream.is_simulation)
     {
-        retry_count = m_configuration->initiation_retry[2].retry_count;
-        retry_timeouts = m_configuration->initiation_retry[2].retry_timeouts;
+        retry_count = m_configuration->initiation_retry[_observer_retry_no_simulation_stream].retry_count;
+        retry_timeouts = m_configuration->initiation_retry[_observer_retry_no_simulation_stream].retry_timeouts;
         // match: 0x3f3c90: value range assumption guides branch lowering
         __assume(retry_count >= 0);
     }
     else
     {
-        retry_count = m_configuration->initiation_retry[3].retry_count;
-        retry_timeouts = m_configuration->initiation_retry[3].retry_timeouts;
+        retry_count = m_configuration->initiation_retry[_observer_retry_was_connected].retry_count;
+        retry_timeouts = m_configuration->initiation_retry[_observer_retry_was_connected].retry_timeouts;
         // match: 0x3f3c90: value range assumption guides branch lowering
         __assume(retry_count >= 0);
     }
-    if (observer->reconnection_attempts == 0 && (observer->flags & 4) == 0)
+    if (observer->connection_attempts == 0 && (observer->flags & FLAG(_observer_ever_connected_bit)) == 0)
     {
         proceed = true;
     }
@@ -3538,32 +3531,32 @@ void c_network_observer::update_observer_connection_initiation(long observer_ind
             if (observer->owner_flags & (1 << owner_index))
             {
                 c_network_observer_owner *owner = m_owners[owner_index].owner;
-                if (owner->should_initiate_connection(observer_index, (bool)(_rotl(observer->flags, 30) & 1)))
+                if (owner->should_initiate_connection(observer_index, (bool)(_rotl(observer->flags, 32 - _observer_ever_connected_bit) & 1)))
                     proceed = true;
             }
         }
     }
     if (!proceed)
     {
-        if (update_undesired_connection_timers(observer_index, _network_channel_closure_reason_none))
+        if (update_undesired_connection_timers(observer_index, _network_channel_reason_none))
         {
-            discard_secure_connection(observer_index, false, _network_channel_closure_reason_none);
+            discard_secure_connection(observer_index, false, _network_channel_reason_none);
             change_observer_state(observer_index, _observer_state_dead);
         }
     }
     else
     {
-        memset(&observer->undesired_time, 0, sizeof(observer->undesired_time) + sizeof(observer->drained_time));
-        short retry_attempts = observer->reconnection_attempts;
-        if ((observer->reconnection_attempts) < 0 || retry_attempts >= retry_count)
+        memset(&observer->undesired_connection_timestamp, 0, sizeof(observer->undesired_connection_timestamp) + sizeof(observer->undesired_connection_empty_timestamp));
+        short retry_attempts = observer->connection_attempts;
+        if ((observer->connection_attempts) < 0 || retry_attempts >= retry_count)
         {
-            discard_secure_connection(observer_index, false, _network_channel_closure_reason_none);
+            discard_secure_connection(observer_index, false, _network_channel_reason_none);
             change_observer_state(observer_index, _observer_state_dead);
         }
         else
         {
             long retry_timeout = retry_timeouts[retry_attempts];
-            retry = network_observer_time_since(observer->state_change_time) >= retry_timeout;
+            retry = network_observer_time_since(observer->state_entry_timestamp) >= retry_timeout;
         }
     }
     if (!retry)
@@ -3578,8 +3571,8 @@ void c_network_observer::update_observer_connection_initiation(long observer_ind
     }
     else
     {
-        observer->channel.open(&observer->secure_address, true, 0xffffffff);
-        if (observer->state == _observer_state_ready)
+        observer->channel.open(&observer->secure_connection_address, true, 0xffffffff);
+        if (observer->state == _observer_state_connect_ready)
             change_observer_state(observer_index, _observer_state_connecting);
         else
             change_observer_state(observer_index, _observer_state_reconnecting);
@@ -3597,7 +3590,7 @@ void c_network_observer::monitor(c_network_observer *observer)
         if (channel_observer->state != _observer_state_none)
         {
             if (!channel_observer->owner_flags &&
-                observer->update_undesired_connection_timers(observer_index, _network_channel_closure_reason_observer_released))
+                observer->update_undesired_connection_timers(observer_index, _network_channel_reason_observer_owners_released))
                 observer->release_observer(observer_index);
             if (channel_observer->state != _observer_state_none)
             {
@@ -3614,15 +3607,15 @@ void c_network_observer::monitor(c_network_observer *observer)
 }
 
 // @address 0x3f2b90 ?observer_channel_initiate_connection@c_network_observer@@QAAXW4e_network_observer_owner@@J@Z
-void c_network_observer::observer_channel_initiate_connection(e_network_observer_owner owner, long observer_index)
+void c_network_observer::observer_channel_initiate_connection(e_network_observer_owner owner_type, long observer_index)
 {
     s_channel_observer *observer = &m_channel_observers[observer_index];
     if (observer->state == _observer_state_dead)
     {
         change_observer_state(observer_index, _observer_state_idle);
-        observer->reconnection_attempts = 0;
+        observer->connection_attempts = 0;
     }
-    observer->flags |= 1;
+    observer->flags |= FLAG(_observer_initiate_connection_bit);
     update_observer_secure_state(observer_index);
     update_observer_connection_state(observer_index);
     update_observer_connection_initiation(observer_index);

@@ -21,7 +21,7 @@ enum e_simulation_event_type
     _simulation_event_type_unit_exit_vehicle = 12,
     _simulation_event_type_weapon_fire = 13,
     _simulation_event_type_weapon_reload = 14,
-    _simulation_event_type_unit_grenade_initiate = 15,
+    _simulation_event_type_unit_throw_initiate = 15,
     _simulation_event_type_unit_melee_initiate = 16,
     _simulation_event_type_weapon_pickup = 17,
     _simulation_event_type_weapon_put_away = 18,
@@ -29,7 +29,7 @@ enum e_simulation_event_type
     _simulation_event_type_vehicle_flip = 20,
     _simulation_event_type_vehicle_trick = 21,
     _simulation_event_type_device_touch = 22,
-    _simulation_event_type_unit_grenade_release = 23,
+    _simulation_event_type_unit_throw_release = 23,
     _simulation_event_type_unit_melee_damage = 24,
     _simulation_event_type_unit_melee_clang = 25,
     _simulation_event_type_unit_enter_vehicle = 26,
@@ -39,7 +39,7 @@ enum e_simulation_event_type
     _simulation_event_type_unit_equipment_pickup = 30,
     _simulation_event_type_projectile_supercombine_request = 31,
     _simulation_event_type_object_refresh = 32,
-    _simulation_event_type_player_editor_request = 33,
+    _simulation_event_type_player_edit_request = 33,
     k_simulation_event_type_count = 34
 };
 
@@ -47,7 +47,7 @@ struct s_simulation_queue_decoded_event_data
 {
     e_simulation_event_type event_type;
     long reference_count;
-    long references[2];
+    long gamestate_indices[2];
     unsigned char payload[1024];
     long payload_size;
 };

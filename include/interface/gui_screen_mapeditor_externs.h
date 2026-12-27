@@ -4,7 +4,7 @@
 #include "main/game_preferences_game_setup.h"
 
 class c_gui_pregame_setup_manager;
-extern "C" void global_preferences_get_mode_setup(c_gui_pregame_setup_manager *manager, int type);
+extern "C" void gui_pregame_setup_manager_restore_from_last(c_gui_pregame_setup_manager *manager, int lobby);
 
 
 #endif

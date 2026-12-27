@@ -4,7 +4,7 @@
 // @flags /TP /O2 /Oc
 // @address 0x8e6738 ?x_current_player_view@c_player_view@@1PAV1@A
 // @address 0x750434 g_interface_authoring_to_target_dimensions_scaling
-// @address 0x75042c g_interface_aspect_ratio_scaling
+// @address 0x75042c g_aspect_ratio_scale
 #include "math/real_math_types.h"
 #include "interface/gui_widget_types.h"
 #include "interface/user_interface.h"
@@ -19,39 +19,39 @@
 extern "C" {
 // @address 0x7e69cc k_authored_ui_dimensions
 point2d k_authored_ui_dimensions[2] = { { 1152, 640 }, { 640, 480 } };
-// @address 0x11bccd8 g_interface_display_width
-long g_interface_display_width;
-// @address 0x11bccdc g_interface_display_height
-long g_interface_display_height;
-// @address 0x11bcce0 g_interface_render_width
-long g_interface_render_width;
-// @address 0x11bcce4 g_interface_render_height
-long g_interface_render_height;
-// @address 0x11bcce8 g_interface_authoring_target_width
-int g_interface_authoring_target_width;
-// @address 0x11bccec g_interface_authoring_target_height
-int g_interface_authoring_target_height;
+// @address 0x11bccd8 x_display_width
+long x_display_width;
+// @address 0x11bccdc x_display_height
+long x_display_height;
+// @address 0x11bcce0 x_render_target_width
+long x_render_target_width;
+// @address 0x11bcce4 x_render_target_height
+long x_render_target_height;
+// @address 0x11bcce8 x_target_width
+int x_target_width;
+// @address 0x11bccec x_target_height
+int x_target_height;
 }
 
 // 0x18e730
-void interface_get_current_window_settings(rectangle2d *bounds, rectangle2d *, rectangle2d *scaled_bounds, rectangle2d *)
+void interface_get_current_window_settings(rectangle2d *out_render_window_bounds, rectangle2d *, rectangle2d *out_display_window_bounds, rectangle2d *)
 {
-    const render_camera *camera = c_player_view::get_current()->get_rasterizer_camera();
-    if (bounds)
-        *bounds = camera->window_pixel_bounds;
-    if (scaled_bounds)
+    const render_camera *camera = c_player_view::get_global_player_view()->get_rasterizer_camera();
+    if (out_render_window_bounds)
+        *out_render_window_bounds = camera->window_pixel_bounds;
+    if (out_display_window_bounds)
     {
         calculate_aspect_ratio_scaling();
-        real_vector2d inverse_scale = g_interface_aspect_ratio_scaling;
-        inverse_scale.i = 1.0f / g_interface_aspect_ratio_scaling.i;
+        real_vector2d inverse_scale = g_aspect_ratio_scale;
+        inverse_scale.i = 1.0f / g_aspect_ratio_scale.i;
         inverse_scale.j = 1.0f / inverse_scale.j;
-        *scaled_bounds = camera->window_pixel_bounds;
-        interface_scale_bounds(scaled_bounds, &inverse_scale);
+        *out_display_window_bounds = camera->window_pixel_bounds;
+        interface_scale_rectangle2d_for_xenon_scaler(out_display_window_bounds, &inverse_scale);
     }
 }
 
-// @address 0x19e418 interface_scale_bounds
-extern "C" void interface_scale_bounds(rectangle2d *bounds, const real_vector2d *scale)
+// @address 0x19e418 interface_scale_rectangle2d_for_xenon_scaler
+extern "C" void interface_scale_rectangle2d_for_xenon_scaler(rectangle2d *bounds, const real_vector2d *scale)
 {
     float scale_x = scale->i;
     float scale_y = scale->j;
@@ -64,33 +64,33 @@ extern "C" void interface_scale_bounds(rectangle2d *bounds, const real_vector2d 
     bounds->y1 = bottom;
 }
 
-real_vector2d interface_get_authoring_aspect_conversion_scaling(e_authored_ui_aspect_ratio aspect_ratio)
+real_vector2d interface_get_authoring_aspect_conversion_scaling(e_authored_ui_aspect_ratio destination_aspect)
 {
     real_vector2d scaling = { 1.0f, 1.0f };
     const s_user_interface_shared_globals *globals =
         (const s_user_interface_shared_globals *)((char *)::user_interface_shared_tag_globals_try_and_get());
     if (globals)
-        scaling = globals->authoring_aspect_conversion_scaling[aspect_ratio];
+        scaling = globals->aspect_ratio_content_scale_factor[destination_aspect];
     return scaling;
 }
 
 e_authored_ui_aspect_ratio interface_get_closest_authored_ui_aspect_ratio(void)
 {
-    e_authored_ui_aspect_ratio result = _authored_ui_aspect_ratio_four_by_three;
+    e_authored_ui_aspect_ratio result = _authored_ui_aspect_ratio_16x9;
 #if !defined(_XBOX) || defined(__clang__)
     // PC (port/GAME-CHANGES.md, "Custom resolutions"): a widescreen display's menus are the ones authored at 1152x640
     // (k_authored_ui_dimensions[0], this enum's first value) at every render size: the 360 always renders 1152x640 there,
     // and a custom resolution scales that layout (calculate_authoring_to_target_dimensions_scaling). A 640x480 custom
     // size is not the 360's 4:3 SD frame, whose layouts (k_authored_ui_dimensions[1]) the test below would pick.
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
         return result;
 #endif
     short width;
     short height;
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
     {
-        width = (short)c_rasterizer::render_globals.width;
-        height = (short)c_rasterizer::render_globals.height;
+        width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        height = (short)c_rasterizer::render_globals.k_render_resolution_y;
     }
     else
     {
@@ -98,17 +98,17 @@ e_authored_ui_aspect_ratio interface_get_closest_authored_ui_aspect_ratio(void)
         height = 480;
     }
     if (width == k_authored_ui_dimensions[1].x && height == k_authored_ui_dimensions[1].y)
-        result = _authored_ui_aspect_ratio_sixteen_by_nine;
+        result = _authored_ui_aspect_ratio_4x3;
     return result;
 }
 
 static __forceinline int interface_constants_get_current_display_settings(point2d *dimensions)
 {
-    int mode = rasterizer_main_get_video_mode()->fIsWideScreen;
+    int mode = rasterizer_get_is_widescreen()->fIsWideScreen;
     if (mode != 0)
     {
-        dimensions->x = (short)c_rasterizer::render_globals.width;
-        dimensions->y = (short)c_rasterizer::render_globals.height;
+        dimensions->x = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        dimensions->y = (short)c_rasterizer::render_globals.k_render_resolution_y;
     }
     else
     {
@@ -126,31 +126,31 @@ static __forceinline bool interface_constants_display_mode_is_widescreen(int mod
 // 0x488b10
 void calculate_aspect_ratio_scaling(void)
 {
-    if (!interface_constants_display_mode_is_widescreen(rasterizer_main_get_video_mode()->fIsWideScreen))
+    if (!interface_constants_display_mode_is_widescreen(rasterizer_get_is_widescreen()->fIsWideScreen))
     {
         point2d render;
         point2d display;
 
-        render.x = (short)c_rasterizer::render_globals.width;
-        render.y = (short)c_rasterizer::render_globals.height;
+        render.x = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        render.y = (short)c_rasterizer::render_globals.k_render_resolution_y;
         interface_constants_get_current_display_settings(&display);
 
-        if (display.x != g_interface_display_width || display.y != g_interface_display_height || render.x != g_interface_render_width ||
-            render.y != g_interface_render_height)
+        if (display.x != x_display_width || display.y != x_display_height || render.x != x_render_target_width ||
+            render.y != x_render_target_height)
         {
-            g_interface_display_width = display.x;
-            g_interface_display_height = display.y;
-            g_interface_render_width = render.x;
-            g_interface_render_height = render.y;
-            if (g_interface_display_width && g_interface_display_height)
+            x_display_width = display.x;
+            x_display_height = display.y;
+            x_render_target_width = render.x;
+            x_render_target_height = render.y;
+            if (x_display_width && x_display_height)
             {
-                g_interface_aspect_ratio_scaling.i = (float)g_interface_render_width / (float)g_interface_display_width;
-                g_interface_aspect_ratio_scaling.j = (float)g_interface_render_height / (float)g_interface_display_height;
+                g_aspect_ratio_scale.i = (float)x_render_target_width / (float)x_display_width;
+                g_aspect_ratio_scale.j = (float)x_render_target_height / (float)x_display_height;
             }
             else
             {
-                g_interface_aspect_ratio_scaling.i = 1.0f;
-                g_interface_aspect_ratio_scaling.j = 1.0f;
+                g_aspect_ratio_scale.i = 1.0f;
+                g_aspect_ratio_scale.j = 1.0f;
             }
         }
     }
@@ -164,14 +164,14 @@ void calculate_authoring_to_target_dimensions_scaling(void)
     // target is another size: the layout is scaled by the same uniform fit the 4:3 path below makes (the smaller of the
     // two ratios), about the window's centre, so 16:9 sizes fill the frame and 21:9 ones keep the 16:9 menus centred
     // with the 3D background full width. draw_string scales its glyphs by it too (its display glyph scale).
-    if (rasterizer_main_get_video_mode()->fIsWideScreen != 0)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
     {
-        const short width = (short)c_rasterizer::render_globals.width;
-        const short height = (short)c_rasterizer::render_globals.height;
-        if (width != g_interface_authoring_target_width || height != g_interface_authoring_target_height)
+        const short width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        const short height = (short)c_rasterizer::render_globals.k_render_resolution_y;
+        if (width != x_target_width || height != x_target_height)
         {
-            g_interface_authoring_target_width = width;
-            g_interface_authoring_target_height = height;
+            x_target_width = width;
+            x_target_height = height;
             const point2d authoring = k_authored_ui_dimensions[interface_get_closest_authored_ui_aspect_ratio()];
             float scale = 1.0f;
             if (width != 0 && height != 0)
@@ -186,14 +186,14 @@ void calculate_authoring_to_target_dimensions_scaling(void)
         return;
     }
 #endif
-    if (rasterizer_main_get_video_mode()->fIsWideScreen == 0)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen == 0)
     {
         short tr10;
         short tr9;
-        if (rasterizer_main_get_video_mode()->fIsWideScreen != 0)
+        if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
         {
-            tr10 = (short)c_rasterizer::render_globals.width;
-            tr9 = (short)c_rasterizer::render_globals.height;
+            tr10 = (short)c_rasterizer::render_globals.k_render_resolution_x;
+            tr9 = (short)c_rasterizer::render_globals.k_render_resolution_y;
         }
         else
         {
@@ -202,17 +202,17 @@ void calculate_authoring_to_target_dimensions_scaling(void)
         }
         short tr11;
         tr11 = tr10;
-        if (tr11 != g_interface_authoring_target_width || tr9 != g_interface_authoring_target_height)
+        if (tr11 != x_target_width || tr9 != x_target_height)
         {
             tr10 = tr9;
-            g_interface_authoring_target_width = tr11;
-            g_interface_authoring_target_height = tr10;
+            x_target_width = tr11;
+            x_target_height = tr10;
             float tf0;
             if (tr11 != 0 && tr10 != 0)
             {
                 int aspect = interface_get_closest_authored_ui_aspect_ratio();
-                float width = (float)g_interface_authoring_target_width;
-                float height = (float)g_interface_authoring_target_height;
+                float width = (float)x_target_width;
+                float height = (float)x_target_height;
                 point2d authoring = k_authored_ui_dimensions[aspect];
                 float tf13;
                 tf0 = width / (float)authoring.x;

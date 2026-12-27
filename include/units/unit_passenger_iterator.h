@@ -2,30 +2,12 @@
 #define UNITS_UNIT_PASSENGER_ITERATOR_H
 
 struct c_multi_unit_passenger_iterator {
-    union {
-        long m_root_unit_index;
-        long root_unit_index;
-    };
-    union {
-        long m_unit_index;
-        long unit_index;
-    };
-    union {
-        long m_next_object_index;
-        long next_object_index;
-    };
-    union {
-        long m_parent_index;
-        long parent_index;
-    };
-    union {
-        long m_passenger_index;
-        long passenger_index;
-    };
-    union {
-        short m_seat_index;
-        short seat_index;
-    };
+    long m_primary_unit_index;
+    long m_current_unit_index;
+    long m_next_child_index;
+    long m_passenger_parent_unit_index;
+    long m_passenger_unit_index;
+    short m_passenger_seat_index;
 
     void begin(long unit_index);
     bool next();

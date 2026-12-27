@@ -6,7 +6,6 @@
 
 struct s_multiplayer_game_hopper_manifest_file;
 
-extern "C" void online_url_set_base_path(void *url);
 
 extern "C" long network_http_buffer_downloader_get_game_variant(void *downloader, void **out_data, unsigned long *out_data_size);
 extern "C" long network_http_buffer_downloader_get_map_variant(void *downloader, void **out_data, unsigned long *out_data_size);

@@ -4,7 +4,7 @@
 #include "networking/logic/life_cycle/life_cycle_globals_types.h"
 
 template<typename t_session>
-static __forceinline bool network_life_cycle_in_squad_session(t_session **session)
+static __forceinline bool network_life_cycle_in_squad_session_inline(t_session **session)
 {
   bool result = false;
   if (network_life_cycle_globals_get()->initialized) {

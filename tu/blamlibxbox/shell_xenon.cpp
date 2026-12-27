@@ -3,7 +3,7 @@
 // @shared_bss 0x828c3f38..0x828c3f50
 // @address 0x8c3f10 g_shell_allocator_hook
 // @address 0x7fc258 g_shell_timing_globals
-// @address 0x9907c0 g_game_state_procs
+// @address 0x9907c0 g_optional_cache_globals
 // @address 0x76b844 g_runtime_state_allocation
 // @address 0x7f2e20 input_globals
 
@@ -39,7 +39,7 @@
 #include "text/font_cache_globals_types.h"
 #include "shell/shell_runtime_dependencies.h"
 #include "cache/geometry_storage.h"
-#include "cache/cache_file_tag_resource_runtime_manager_storage.h"
+#include "cache/cache_file_tag_resource_runtime_interface.h"
 #include "cseries/placement_new.h"
 #include "input/input_globals.h"
 #include "cseries/cseries_windows.h"
@@ -54,13 +54,16 @@
 #include "memory/runtime_state.h"
 #include "text/font_package_types.h"
 #include "text/font_cache_internal_types.h"
+#include "text/font_cache_types.h"
 #include "networking/tools/network_debug_dump.h"
 #include "multithreading/synchronization_types.h"
 #include "rasterizer/rasterizer.h"
 #include "rasterizer/rasterizer_dynamic_render_target_types.h"
-#include "main/thread_globals_lock_inlines.h"
+#include "main/global_preferences_scope_lock_inlines.h"
 #include "saved_games/game_state_procs_externs.h"
 #include "saved_games/game_state_procs_types.h"
+#include "cache/physical_memory_map.h"
+#include "multithreading/registered_thread_types.h"
 extern "C" {
 #include "sound/sound_xaudio_xenon_imports.h"
 #include "cseries/xenon_platform_api.h"
@@ -69,7 +72,6 @@ extern "C" {
 s_runtime_state_globals g_runtime_state_globals;
 
 struct s_shell_tag_resource_physical_globals { void *listener; };
-struct s_shell_font_cache_thread_state { signed char active; };
 #if defined(_XBOX) && !defined(__clang__)
 static bool g_shell_floating_point_exceptions_enabled;
 static void *g_shell_havok_memory;
@@ -83,27 +85,10 @@ void *g_shell_havok_memory;
 #endif
 
 // @address 0x95fe50 g_font_globals
-// @address 0x990818 g_font_cache_channels
+// @address 0x990818 g_font_package_cache
 // @address 0x8e6719 g_rasterizer_main_initialized
 
 struct D3DDevice;
-
-class c_shell_font_cache_scope_lock
-{
-public:
-    __forceinline c_shell_font_cache_scope_lock()
-    {
-        m_state.active = 0;
-        if (g_font_cache_globals == 0) {
-            internal_critical_section_enter(37);
-            m_state.active = 1;
-            g_font_cache_globals = &g_internal_font_cache_globals;
-        }
-    }
-    __forceinline ~c_shell_font_cache_scope_lock() { font_cache_unlock(&m_state); }
-private:
-    s_shell_font_cache_thread_state m_state;
-};
 
 class c_shell_physical_memory_stage
 {
@@ -196,8 +181,8 @@ int shell_start_main_thread(void)
 
 static __forceinline long shell_xenon_exception_filter(unsigned long exception_code, _EXCEPTION_POINTERS *exception_pointers)
 {
-    thread_record_first_exception(exception_pointers);
-    return main_exception_handle_crash();
+    cache_exception_information(exception_pointers);
+    return exceptions_update();
 }
 
 // @address 0x1a82a8 main
@@ -208,20 +193,20 @@ int main(void)
 #else
     physical_memory_system_malloc(0x1a790000, (void *)0xa5470000, 4);
 #endif
-    memset(&g_physical_memory_globals, 0, sizeof(g_physical_memory_globals));
-    g_physical_memory_globals.initialized = 1;
-    g_physical_memory_globals.current_stage = 0;
-    g_physical_memory_globals.begin = 0x05470000;
-    g_physical_memory_globals.end = 0x1fc00000;
-    g_physical_memory_globals.stages[0].begin = 0x05470000;
-    g_physical_memory_globals.stages[0].end = 0x1fc00000;
-    g_physical_memory_globals.stages[0].next_available_zero_allocation = (char *)1;
-    g_physical_memory_globals.stages[0].allocation_count = 0;
-    g_physical_memory_globals.stages[0].fixed_allocation_count = 0;
+    memset(&physical_memory_globals, 0, sizeof(physical_memory_globals));
+    physical_memory_globals.initialized = 1;
+    physical_memory_globals.current_stage = 0;
+    physical_memory_globals.begin = 0x05470000;
+    physical_memory_globals.end = 0x1fc00000;
+    physical_memory_globals.stages[0].low_address = 0x05470000;
+    physical_memory_globals.stages[0].high_address = 0x1fc00000;
+    physical_memory_globals.stages[0].next_available_zero_allocation = (char *)1;
+    physical_memory_globals.stages[0].allocation_count = 0;
+    physical_memory_globals.stages[0].fixed_address_allocation_count = 0;
     XSetFileCacheSize(0x40000);
-    long next_stage = g_physical_memory_globals.current_stage + 1;
-    g_physical_memory_globals.stages[next_stage] = g_physical_memory_globals.stages[g_physical_memory_globals.current_stage];
-    g_physical_memory_globals.current_stage = next_stage;
+    long next_stage = physical_memory_globals.current_stage + 1;
+    physical_memory_globals.stages[next_stage] = physical_memory_globals.stages[physical_memory_globals.current_stage];
+    physical_memory_globals.current_stage = next_stage;
     __try
     {
         if (shell_initialize(0))
@@ -232,10 +217,10 @@ int main(void)
     }
     __except (shell_xenon_exception_filter(GetExceptionCode(), GetExceptionInformation()))
     {
-        main_halt_and_spin_forever();
+        main_halt_and_catch_fire();
     }
-    physical_memory_pop_stage(1);
-    memset(&g_physical_memory_globals, 0, sizeof(g_physical_memory_globals));
+    physical_memory_stage_pop(_memory_stage_game_initialize);
+    memset(&physical_memory_globals, 0, sizeof(physical_memory_globals));
 #if !defined(_XBOX) || defined(__clang__)
     XPhysicalFree(physical_memory_map_physical_address(0x05470000));
 #else
@@ -263,7 +248,7 @@ void shell_test_dvd_presence(void)
         CACHE_FILES_ENABLED = active;
     }
     const char *status = CACHE_FILES_ENABLED ? "yes" : "no";
-    main_set_status_value("running from dvd", status);
+    main_status("running from dvd", status);
 }
 
 /* ---- shell dispose: inlined dispose code of the subsystems torn down at shell exit ---- */
@@ -274,15 +259,15 @@ static void shell_dispose_font_cache()
     if (!g_font_globals.initialized)
         return;
     {
-        c_shell_font_cache_scope_lock lock;
+        c_font_cache_scope_lock lock;
         // Block new channel reads, then wait for the existing reads while
         // both the file and the idle callbacks used by the wait are alive.
-        if (g_font_cache_channels.active.peek() != 0) {
-            g_font_cache_channels.active.set(0);
-            font_cache_reset_channels();
+        if (g_font_package_cache.initialized.peek() != 0) {
+            g_font_package_cache.initialized.set(0);
+            font_package_cache_flush();
         }
     }
-    font_cache_close_file();
+    fonts_close();
     font_cache_delete();
 }
 #endif
@@ -298,32 +283,32 @@ extern "C" void shell_dispose(void)
 #endif
     sound_dispose();
 
-    data_dispose(g_geometry_globals.manager->m_shared_file_handles);
-    g_game_state_procs.handlers[1] = 0;
-    g_physical_memory_globals.listener = 0;
-    cache_file_tag_resource_runtime_dispose(&g_geometry_globals);
-    g_game_state_procs.entries[0].handler = 0;
+    data_dispose(g_resource_runtime_manager.m_live_object->m_shared_file_handles);
+    g_optional_cache_globals.cache_backends[1] = 0;
+    physical_memory_globals.listener = 0;
+    cache_file_tag_resources_dispose(&g_resource_runtime_manager);
+    g_optional_cache_globals.cache_users[_optional_cache_user_cache_file_copying].callback = 0;
 
 #if defined(_XBOX) && !defined(__clang__)
     if (g_font_globals.initialized) {
-        font_cache_close_file();
+        fonts_close();
         font_cache_delete();
-        c_shell_font_cache_scope_lock lock;
-        if (g_font_cache_channels.active.peek() != 0) {
-            font_cache_reset_channels();
+        c_font_cache_scope_lock lock;
+        if (g_font_package_cache.initialized.peek() != 0) {
+            font_package_cache_flush();
             __lwsync();
-            _InterlockedExchange(&g_font_cache_channels.active.value, 0);
+            _InterlockedExchange(&g_font_package_cache.initialized.value, 0);
         }
     }
 #endif
     memset(&g_font_globals, 0, sizeof(g_font_globals));
 
 #if !defined(_XBOX) || defined(__clang__)
-    g_thread_should_exit[4].set(1);
+    g_exit_thread_signal[k_thread_netdebug].set(1);
 #endif
-    SetEvent(g_synch_globals.events[2].handle);
-    wait_for_thread_to_exit(4, 0xffffffff);
-    ResetEvent(g_synch_globals.events[2].handle);
+    SetEvent(g_synch_globals.sync_event[k_event_render_network_debug_exit].handle);
+    wait_for_thread_to_exit(k_thread_netdebug, 0xffffffff);
+    ResetEvent(g_synch_globals.sync_event[k_event_render_network_debug_exit].handle);
 
     memset(&g_netdebug_globals, 0, sizeof(g_netdebug_globals));
     c_rasterizer::cleanup_before_device_reset();
@@ -333,12 +318,12 @@ extern "C" void shell_dispose(void)
     // Both the recorder and the file worker can still reference game memory.
     // Wake a worker parked on an empty queue before joining it.
     port_renderer_shutdown();
-    g_thread_should_exit[3].set(1);
-    internal_semaphore_release(0);
-    wait_for_thread_to_exit(3, 0xffffffff);
+    g_exit_thread_signal[k_thread_async_io].set(1);
+    internal_semaphore_release(k_semaphore_async_work);
+    wait_for_thread_to_exit(k_thread_async_io, 0xffffffff);
 #endif
     g_rasterizer_main_initialized = false;
-    if (g_runtime_state_globals.buffer)
+    if (g_runtime_state_globals.base_address)
         memset(&g_runtime_state_globals, 0, sizeof(g_runtime_state_globals));
     cseries_dispose();
 }
@@ -370,7 +355,7 @@ void shell_halt_on_pure_virtual_call()
 }
 
 // @address 0x1a7be0 shell_initialize
-extern "C" unsigned char shell_initialize(long parameter) {
+extern "C" unsigned char shell_initialize(long null_device) {
     _set_purecall_handler(shell_halt_on_pure_virtual_call);
     QueryPerformanceFrequency((LARGE_INTEGER *)&g_shell_timing_globals.frequency);
     if (g_shell_timing_globals.frequency != 0x2f90838i64)
@@ -378,20 +363,21 @@ extern "C" unsigned char shell_initialize(long parameter) {
     g_shell_timing_globals.initialized = true;
     initialize_thread_management();
     initialize_synchronization_objects();
-    game_state_allocate_buffer();
+    game_state_shell_gobble_first_physical_allocation();
 #ifdef HALO3_64BIT
-    g_runtime_state_globals.buffer = _physical_memory_malloc((memory_stage)1, 0, 0x600000, 3, 0, -1);
+    g_runtime_state_globals.base_address = _physical_memory_malloc(_memory_stage_game_initialize, 0, 0x600000,
+        FLAG(_physical_memory_minidump_bit) | FLAG(_physical_memory_allocation_tracked_externally_bit), 0, -1);
 #else
-    g_runtime_state_globals.buffer = _physical_memory_malloc((memory_stage)1, 0, 0x2f0000, 3, 0, -1);
+    g_runtime_state_globals.base_address = _physical_memory_malloc((memory_stage)1, 0, 0x2f0000, 3, 0, -1);
 #endif
-    g_runtime_state_globals.size = 0;
+    g_runtime_state_globals.allocated_size = 0;
     unsigned long launch_data_size = 0;
     XGetLaunchDataSize(&launch_data_size);
     shell_test_dvd_presence();
     shell_initialize_utility_drive();
     {
         s_shell_memory_buffer buffer;
-        buffer.address = _physical_memory_malloc((memory_stage)1, 0, 0x1b0000, 2, 0, -1);
+        buffer.address = _physical_memory_malloc(_memory_stage_game_initialize, 0, 0x1b0000, FLAG(_physical_memory_allocation_tracked_externally_bit), 0, -1);
         buffer.size = 0x1b0000;
         g_shell_physical_memory_stage.initialize_buffer(buffer);
     }
@@ -405,38 +391,38 @@ extern "C" unsigned char shell_initialize(long parameter) {
     netdebug_initialize("halo3",
         "12070.08.09.05.2031.halo3_ship__cache_release", system_name);
     {
-        c_thread_globals_lock lock(_inline_thread_globals_lock);
+        c_global_preferences_scope_lock lock(_inline_global_preferences_scope_lock);
         global_preferences_init();
     }
     memset(&g_font_globals, 0, sizeof(g_font_globals));
     g_font_globals.language = -1;
-    font_group_initialize_language();
+    fonts_select_language();
     cache_files_copy_fonts();
-    font_cache_open_file(false);
-    font_cache_initialize_channels();
-    font_cache_initialize_pixels();
+    fonts_begin_loading(false);
+    font_package_cache_new();
+    font_cache_new();
     g_font_globals.initialized = 1;
-    cache_files_windows_initialize();
+    cache_files_initialize();
     {
         s_shell_memory_buffer buffer;
 #ifdef HALO3_64BIT
-        const size_t runtime_manager_alloc_size = sizeof(c_cache_file_tag_resource_runtime_manager_storage) + 31;
-        buffer.address = g_geometry_globals.allocator->allocate(runtime_manager_alloc_size, 0);
+        const size_t runtime_manager_alloc_size = sizeof(c_cache_file_tag_resource_runtime_manager) + 31;
+        buffer.address = g_resource_runtime_manager.m_allocator->allocate(runtime_manager_alloc_size, 0);
         buffer.size = (long)runtime_manager_alloc_size;
         void *aligned_address = align_pointer(buffer.address, 5);
-        g_geometry_globals.allocation = buffer;
-        memset(aligned_address, 0, sizeof(c_cache_file_tag_resource_runtime_manager_storage));
+        g_resource_runtime_manager.m_opaque_storage = buffer;
+        memset(aligned_address, 0, sizeof(c_cache_file_tag_resource_runtime_manager));
 #else
-        buffer.address = g_geometry_globals.allocator->allocate(0x8b63f, 0);
+        buffer.address = g_resource_runtime_manager.m_allocator->allocate(0x8b63f, 0);
         buffer.size = 0x8b63f;
         void *aligned_address = align_pointer(buffer.address, 5);
-        g_geometry_globals.allocation = buffer;
+        g_resource_runtime_manager.m_opaque_storage = buffer;
         memset(aligned_address, 0, sizeof(c_cache_file_tag_resource_runtime_manager));
 #endif
-        c_cache_file_tag_resource_runtime_manager_storage *manager = aligned_address
-            ? new (aligned_address) c_cache_file_tag_resource_runtime_manager_storage : NULL;
-        g_geometry_globals.storage = manager;
-        cache_file_tag_resource_runtime_initialize(manager,
+        c_cache_file_tag_resource_runtime_manager *manager = aligned_address
+            ? new (aligned_address) c_cache_file_tag_resource_runtime_manager : NULL;
+        g_resource_runtime_manager.m_live_object = manager;
+        cache_file_tag_resource_runtime_manager_initialize(manager,
             &g_runtime_state_allocation);
     }
     game_state_shell_initialize();
@@ -446,7 +432,7 @@ extern "C" unsigned char shell_initialize(long parameter) {
     input_globals.shell_initialization_flags |= 1;
     input_update();
     sound_initialize();
-    g_shell_havok_memory = _physical_memory_malloc((memory_stage)1, 0, 0x4b000, 0, 0, -1);
+    g_shell_havok_memory = _physical_memory_malloc(_memory_stage_game_initialize, 0, 0x4b000, 0, 0, -1);
     return true;
 }
 

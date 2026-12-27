@@ -1,6 +1,8 @@
 // blamlibxbox/aiming_channel.obj: from the records 0xdbb78 0xdbca0 0x290098
 // @flags /TP /O2 /Oc
 
+#include "animations/mixing_board/mixing_board_slider_types.h"
+#include "tag_files/string_ids.h"
 #include "tag_files/tag_types.h"
 // @address 0x313388 ?initialize@c_facial_animation_channel@@QAAXXZ
 #include "cseries/cseries.h"
@@ -109,37 +111,37 @@ static __forceinline c_animation_id aiming_channel_find_facial_animation_overlay
 {
     const c_model_animation_graph *graph = (const c_model_animation_graph *)
         global_tag_instances[datum_index_to_absolute_index(manager->m_graph_tag_index)].definition;
-    return graph->find_animation(0x3d1);
+    return graph->find_animation(_string_id_global__facial_animation_overlay);
 }
 
 // @address 0x2a1548 ?reset_facial_animation_channels@c_animation_manager@@QAAXXZ
 void c_animation_manager::reset_facial_animation_channels()
 {
-    long board_index = this->m_mixing_board_type;
+    long board_index = this->m_mixing_board_definition_index;
     if ((unsigned long)board_index > 2)
         return;
     c_mixing_board_definition *board = &g_mixing_board_definition_list[board_index];
-    if (board == 0 || board->component_types[4].count <= 0)
+    if (board == 0 || board->m_component_data[_mixing_board_facial_animation_channel].count <= 0)
         return;
     c_animation_manager *mixing_board = this + 1;
     c_facial_animation_channel *component = (c_facial_animation_channel *)
-        ((char *)mixing_board + board->component_types[4].offset);
+        ((char *)mixing_board + board->m_component_data[_mixing_board_facial_animation_channel].offset);
     if (component == 0)
         return;
 
     c_base_channel_settings settings;
-    settings.m_definition_index = 0x3d0;
+    settings.m_impulse_name = _string_id_global__facial_animation_base;
     settings.m_graph_index = this->m_graph_tag_index;
-    settings.m_animation_id = aiming_channel_find_facial_animation_overlay(this);
+    settings.m_primary_animation_id = aiming_channel_find_facial_animation_overlay(this);
     settings.m_playback_flags.clear();
-    settings.m_location = _animation_location_none;
+    settings.m_graph_location = _animation_graph_unknown_location;
 
     component->initialize();
-    if (settings.m_graph_index != -1 && settings.m_animation_id.valid()) {
+    if (settings.m_graph_index != -1 && settings.m_primary_animation_id.valid()) {
         const c_model_animation_graph *definition = (const c_model_animation_graph *)
             global_tag_instances[datum_index_to_absolute_index(this->m_graph_tag_index)].definition;
-        c_animation_id animation_1 = definition->find_animation(0x4a2);
-        c_animation_id animation_0 = definition->find_animation(0x3d0);
+        c_animation_id animation_1 = definition->find_animation(_string_id_global__facial_animation_cinematic_base);
+        c_animation_id animation_0 = definition->find_animation(_string_id_global__facial_animation_base);
 
         component->initialize_inline();
         if (component->call_setup_channel_base(&settings)) {

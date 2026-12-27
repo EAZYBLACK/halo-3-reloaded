@@ -7,10 +7,10 @@
 struct s_create_file_task
 {
     char file_name[256];
-    unsigned long access;
-    unsigned long share_mode;
-    unsigned long disposition;
-    unsigned long flags;
+    unsigned long access_mode;
+    unsigned long sharing_mode;
+    unsigned long creation_flags;
+    unsigned long file_attributes;
     s_file_handle volatile *file;
     bool create_directories;
     // Remainder of the task payload copied by async_task_add_ex (0x120 bytes on 32-bit, 512 bytes on 64-bit).

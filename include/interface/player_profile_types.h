@@ -3,15 +3,22 @@
 
 // Profile input presets, shared by the profile interface and its storage format.
 enum e_button_presets {
-    button_preset_default = 0,
-    button_preset_south_paw,
-    button_preset_boxer,
-    button_preset_green_thumb,
-    button_preset_professional,
-    button_preset_walkie_talkie,
-    button_preset_count
+    _button_preset_standard = 0,
+    _button_preset_south_paw,
+    _button_preset_boxer,
+    _button_preset_green_thumb,
+    _button_preset_professional,
+    _button_preset_walkie_talkie,
+    k_button_presets_count
 };
-enum e_joystick_presets { joystick_preset_default = 0, joystick_preset_count = 4 };
+enum e_joystick_presets
+{
+    _joystick_preset_standard = 0,
+    _joystick_preset_south_paw,
+    _joystick_preset_legacy,
+    _joystick_preset_legacy_south_paw,
+    k_joystick_presets_count
+};
 
 // XStringVerify's six-byte string descriptor, also used by profile verification.
 #ifdef __XONLINE__

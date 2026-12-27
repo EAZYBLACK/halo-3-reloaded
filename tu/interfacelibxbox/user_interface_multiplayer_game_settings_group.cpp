@@ -12,6 +12,7 @@
 #include "interface/gui_screens/game_options/game_engine_category_types.h"
 #include "game/game_engine_base_variant.h"
 #include "interface/text_value_pair_types.h"
+#include "tag_files/string_ids.h"
 
 // @address 0x50e038 ?get_sandbox_object_property_values@@YAPBUs_object_properties_tag_block_definition@@XZ
 const s_object_properties_tag_block_definition *get_sandbox_object_property_values(void)
@@ -22,7 +23,7 @@ const s_object_properties_tag_block_definition *get_sandbox_object_property_valu
         s_multiplayer_globals_definition *definition = (s_multiplayer_globals_definition *)tag_get(0, game_globals->multiplayer_globals.index);
         if (definition && definition->universal.count > 0 && definition->universal.address) {
             s_multiplayer_universal_globals_definition *element = (s_multiplayer_universal_globals_definition *)definition->universal.address;
-            result = tag_get(0, element->sandbox_object_properties.index);
+            result = tag_get(0, element->sandbox_object_properties_values.index);
         }
     }
     return (const s_object_properties_tag_block_definition *)result;
@@ -33,190 +34,190 @@ const s_multiplayer_variant_settings_interface_definition *multiplayer_variant_s
 {
     const s_multiplayer_variant_settings_interface_definition *result = 0;
     const s_user_interface_tag_globals *definition = user_interface_tag_globals_try_and_get();
-    if (definition && definition->multiplayer_variant_settings.index != -1)
+    if (definition && definition->multiplayer_variant_settings_interface_reference.index != -1)
         result = (const s_multiplayer_variant_settings_interface_definition *)global_tag_instances[
-            (unsigned short)definition->multiplayer_variant_settings.index].definition;
+            (unsigned short)definition->multiplayer_variant_settings_interface_reference.index].definition;
     return result;
 }
 
 // @address 0x50e240 ?get_player_trait_parameter_from_template_parameter@@YA?AW4e_game_variant_parameter@@W4e_game_engine_category@@W41@@Z
 e_game_variant_parameter get_player_trait_parameter_from_template_parameter(
-    e_game_engine_category category, e_game_variant_parameter template_parameter)
+    e_game_engine_category trait_category, e_game_variant_parameter template_parameter)
 {
-    e_game_variant_parameter parameter = _game_variant_parameter_none;
+    e_game_variant_parameter parameter = k_invalid_parameter;
     const long first_template_parameter = _template_shld_dmg_resistance;
     const long last_template_parameter = _template_forced_change_colors;
     if (template_parameter >= first_template_parameter && template_parameter <= last_template_parameter)
     {
         long trait_parameter_offset = template_parameter - first_template_parameter;
-        switch (category)
+        switch (trait_category)
         {
-        case _game_engine_category_player_traits:
-        case _game_engine_category_player_traits_shields:
-        case _game_engine_category_player_traits_weapons:
-        case _game_engine_category_player_traits_movement:
-        case _game_engine_category_player_traits_appearance:
-        case _game_engine_category_player_traits_sensors:
+        case _base_player_traits:
+        case _base_player_traits_shields:
+        case _base_player_traits_weapons:
+        case _base_player_traits_movement:
+        case _base_player_traits_sensors:
+        case _base_player_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _player_shld_dmg_resistance);
             break;
-        case _game_engine_category_respawn_traits:
-        case _game_engine_category_respawn_traits_shields:
-        case _game_engine_category_respawn_traits_weapons:
-        case _game_engine_category_respawn_traits_movement:
-        case _game_engine_category_respawn_traits_appearance:
-        case _game_engine_category_respawn_traits_sensors:
+        case _respawn_traits:
+        case _respawn_traits_shields:
+        case _respawn_traits_weapons:
+        case _respawn_traits_movement:
+        case _respawn_traits_sensors:
+        case _respawn_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _respawn_shld_dmg_resistance);
             break;
-        case _game_engine_category_red_powerup_traits:
-        case _game_engine_category_red_powerup_traits_shields:
-        case _game_engine_category_red_powerup_traits_weapons:
-        case _game_engine_category_red_powerup_traits_movement:
-        case _game_engine_category_red_powerup_traits_appearance:
-        case _game_engine_category_red_powerup_traits_sensors:
+        case _red_powerup_traits:
+        case _red_powerup_traits_shields:
+        case _red_powerup_traits_weapons:
+        case _red_powerup_traits_movement:
+        case _red_powerup_traits_sensors:
+        case _red_powerup_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _red_powerup_shld_dmg_resistance);
             break;
-        case _game_engine_category_blue_powerup_traits:
-        case _game_engine_category_blue_powerup_traits_shields:
-        case _game_engine_category_blue_powerup_traits_weapons:
-        case _game_engine_category_blue_powerup_traits_movement:
-        case _game_engine_category_blue_powerup_traits_appearance:
-        case _game_engine_category_blue_powerup_traits_sensors:
+        case _blue_powerup_traits:
+        case _blue_powerup_traits_shields:
+        case _blue_powerup_traits_weapons:
+        case _blue_powerup_traits_movement:
+        case _blue_powerup_traits_sensors:
+        case _blue_powerup_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _blue_powerup_shld_dmg_resistance);
             break;
-        case _game_engine_category_yellow_powerup_traits:
-        case _game_engine_category_yellow_powerup_traits_shields:
-        case _game_engine_category_yellow_powerup_traits_weapons:
-        case _game_engine_category_yellow_powerup_traits_movement:
-        case _game_engine_category_yellow_powerup_traits_appearance:
-        case _game_engine_category_yellow_powerup_traits_sensors:
+        case _yellow_powerup_traits:
+        case _yellow_powerup_traits_shields:
+        case _yellow_powerup_traits_weapons:
+        case _yellow_powerup_traits_movement:
+        case _yellow_powerup_traits_sensors:
+        case _yellow_powerup_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _yellow_powerup_shld_dmg_resistance);
             break;
-        case _game_engine_category_slayer_leader_traits:
-        case _game_engine_category_slayer_leader_traits_shields:
-        case _game_engine_category_slayer_leader_traits_weapons:
-        case _game_engine_category_slayer_leader_traits_movement:
-        case _game_engine_category_slayer_leader_traits_appearance:
-        case _game_engine_category_slayer_leader_traits_sensors:
+        case _slayer_leader_traits:
+        case _slayer_leader_traits_shields:
+        case _slayer_leader_traits_weapons:
+        case _slayer_leader_traits_movement:
+        case _slayer_leader_traits_sensors:
+        case _slayer_leader_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _slayer_leader_shld_dmg_resistance);
             break;
-        case _game_engine_category_ball_carrier_traits:
-        case _game_engine_category_ball_carrier_traits_shields:
-        case _game_engine_category_ball_carrier_traits_weapons:
-        case _game_engine_category_ball_carrier_traits_movement:
-        case _game_engine_category_ball_carrier_traits_appearance:
-        case _game_engine_category_ball_carrier_traits_sensors:
+        case _oddball_carrier_traits:
+        case _oddball_carrier_traits_shields:
+        case _oddball_carrier_traits_weapons:
+        case _oddball_carrier_traits_movement:
+        case _oddball_carrier_traits_sensors:
+        case _oddball_carrier_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _ball_carrier_shld_dmg_resistance);
             break;
-        case _game_engine_category_assault_carrier_traits:
-        case _game_engine_category_assault_carrier_traits_shields:
-        case _game_engine_category_assault_carrier_traits_weapons:
-        case _game_engine_category_assault_carrier_traits_movement:
-        case _game_engine_category_assault_carrier_traits_appearance:
-        case _game_engine_category_assault_carrier_traits_sensors:
+        case _assault_carrier_traits:
+        case _assault_carrier_traits_shields:
+        case _assault_carrier_traits_weapons:
+        case _assault_carrier_traits_movement:
+        case _assault_carrier_traits_sensors:
+        case _assault_carrier_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _assault_carrier_shld_dmg_resistance);
             break;
-        case _game_engine_category_flag_carrier_traits:
-        case _game_engine_category_flag_carrier_traits_shields:
-        case _game_engine_category_flag_carrier_traits_weapons:
-        case _game_engine_category_flag_carrier_traits_movement:
-        case _game_engine_category_flag_carrier_traits_appearance:
-        case _game_engine_category_flag_carrier_traits_sensors:
+        case _ctf_carrier_traits:
+        case _ctf_carrier_traits_shields:
+        case _ctf_carrier_traits_weapons:
+        case _ctf_carrier_traits_movement:
+        case _ctf_carrier_traits_sensors:
+        case _ctf_carrier_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _flag_carrier_shld_dmg_resistance);
             break;
-        case _game_engine_category_juggernaut_traits:
-        case _game_engine_category_juggernaut_traits_shields:
-        case _game_engine_category_juggernaut_traits_weapons:
-        case _game_engine_category_juggernaut_traits_movement:
-        case _game_engine_category_juggernaut_traits_appearance:
-        case _game_engine_category_juggernaut_traits_sensors:
+        case _juggernaut_traits:
+        case _juggernaut_traits_shields:
+        case _juggernaut_traits_weapons:
+        case _juggernaut_traits_movement:
+        case _juggernaut_traits_sensors:
+        case _juggernaut_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _juggernaut_shld_dmg_resistance);
             break;
-        case _game_engine_category_on_hill_traits:
-        case _game_engine_category_on_hill_traits_shields:
-        case _game_engine_category_on_hill_traits_weapons:
-        case _game_engine_category_on_hill_traits_movement:
-        case _game_engine_category_on_hill_traits_appearance:
-        case _game_engine_category_on_hill_traits_sensors:
+        case _king_hill_traits:
+        case _king_hill_traits_shields:
+        case _king_hill_traits_weapons:
+        case _king_hill_traits_movement:
+        case _king_hill_traits_sensors:
+        case _king_hill_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _on_hill_shld_dmg_resistance);
             break;
-        case _game_engine_category_zombie_traits:
-        case _game_engine_category_zombie_traits_shields:
-        case _game_engine_category_zombie_traits_weapons:
-        case _game_engine_category_zombie_traits_movement:
-        case _game_engine_category_zombie_traits_appearance:
-        case _game_engine_category_zombie_traits_sensors:
+        case _zombie_traits:
+        case _zombie_traits_shields:
+        case _zombie_traits_weapons:
+        case _zombie_traits_movement:
+        case _zombie_traits_sensors:
+        case _zombie_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _zombie_shld_dmg_resistance);
             break;
-        case _game_engine_category_first_zombie_traits:
-        case _game_engine_category_first_zombie_traits_shields:
-        case _game_engine_category_first_zombie_traits_weapons:
-        case _game_engine_category_first_zombie_traits_movement:
-        case _game_engine_category_first_zombie_traits_appearance:
-        case _game_engine_category_first_zombie_traits_sensors:
+        case _first_zombie_traits:
+        case _first_zombie_traits_shields:
+        case _first_zombie_traits_weapons:
+        case _first_zombie_traits_movement:
+        case _first_zombie_traits_sensors:
+        case _first_zombie_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _first_zombie_shld_dmg_resistance);
             break;
-        case _game_engine_category_haven_defender_traits:
-        case _game_engine_category_haven_defender_traits_shields:
-        case _game_engine_category_haven_defender_traits_weapons:
-        case _game_engine_category_haven_defender_traits_movement:
-        case _game_engine_category_haven_defender_traits_appearance:
-        case _game_engine_category_haven_defender_traits_sensors:
+        case _safe_haven_traits:
+        case _safe_haven_traits_shields:
+        case _safe_haven_traits_weapons:
+        case _safe_haven_traits_movement:
+        case _safe_haven_traits_sensors:
+        case _safe_haven_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _haven_defender_shld_dmg_resistance);
             break;
-        case _game_engine_category_last_human_traits:
-        case _game_engine_category_last_human_traits_shields:
-        case _game_engine_category_last_human_traits_weapons:
-        case _game_engine_category_last_human_traits_movement:
-        case _game_engine_category_last_human_traits_appearance:
-        case _game_engine_category_last_human_traits_sensors:
+        case _infection_last_human_traits:
+        case _infection_last_human_traits_shields:
+        case _infection_last_human_traits_weapons:
+        case _infection_last_human_traits_movement:
+        case _infection_last_human_traits_sensors:
+        case _infection_last_human_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _last_human_shld_dmg_resistance);
             break;
-        case _game_engine_category_territory_defender_traits:
-        case _game_engine_category_territory_defender_traits_shields:
-        case _game_engine_category_territory_defender_traits_weapons:
-        case _game_engine_category_territory_defender_traits_movement:
-        case _game_engine_category_territory_defender_traits_appearance:
-        case _game_engine_category_territory_defender_traits_sensors:
+        case _territory_defender_traits:
+        case _territory_defender_traits_shields:
+        case _territory_defender_traits_weapons:
+        case _territory_defender_traits_movement:
+        case _territory_defender_traits_sensors:
+        case _territory_defender_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _territory_defender_shld_dmg_resistance);
             break;
-        case _game_engine_category_territory_attacker_traits:
-        case _game_engine_category_territory_attacker_traits_shields:
-        case _game_engine_category_territory_attacker_traits_weapons:
-        case _game_engine_category_territory_attacker_traits_movement:
-        case _game_engine_category_territory_attacker_traits_appearance:
-        case _game_engine_category_territory_attacker_traits_sensors:
+        case _territory_attacker_traits:
+        case _territory_attacker_traits_shields:
+        case _territory_attacker_traits_weapons:
+        case _territory_attacker_traits_movement:
+        case _territory_attacker_traits_sensors:
+        case _territory_attacker_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _territory_attacker_shld_dmg_resistance);
             break;
-        case _game_engine_category_vip_team_traits:
-        case _game_engine_category_vip_team_traits_shields:
-        case _game_engine_category_vip_team_traits_weapons:
-        case _game_engine_category_vip_team_traits_movement:
-        case _game_engine_category_vip_team_traits_appearance:
-        case _game_engine_category_vip_team_traits_sensors:
+        case _vip_team_traits:
+        case _vip_team_traits_shields:
+        case _vip_team_traits_weapons:
+        case _vip_team_traits_movement:
+        case _vip_team_traits_sensors:
+        case _vip_team_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _vip_team_shld_dmg_resistance);
             break;
-        case _game_engine_category_vip_influence_traits:
-        case _game_engine_category_vip_influence_traits_shields:
-        case _game_engine_category_vip_influence_traits_weapons:
-        case _game_engine_category_vip_influence_traits_movement:
-        case _game_engine_category_vip_influence_traits_appearance:
-        case _game_engine_category_vip_influence_traits_sensors:
+        case _vip_influence_traits:
+        case _vip_influence_traits_shields:
+        case _vip_influence_traits_weapons:
+        case _vip_influence_traits_movement:
+        case _vip_influence_traits_sensors:
+        case _vip_influence_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _vip_influence_shld_dmg_resistance);
             break;
-        case _game_engine_category_vip_traits:
-        case _game_engine_category_vip_traits_shields:
-        case _game_engine_category_vip_traits_weapons:
-        case _game_engine_category_vip_traits_movement:
-        case _game_engine_category_vip_traits_appearance:
-        case _game_engine_category_vip_traits_sensors:
+        case _vip_traits:
+        case _vip_traits_shields:
+        case _vip_traits_weapons:
+        case _vip_traits_movement:
+        case _vip_traits_sensors:
+        case _vip_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _vip_shld_dmg_resistance);
             break;
-        case _game_engine_category_sandbox_editor_traits:
-        case _game_engine_category_sandbox_editor_traits_shields:
-        case _game_engine_category_sandbox_editor_traits_weapons:
-        case _game_engine_category_sandbox_editor_traits_movement:
-        case _game_engine_category_sandbox_editor_traits_appearance:
-        case _game_engine_category_sandbox_editor_traits_sensors:
+        case _sandbox_editor_traits:
+        case _sandbox_editor_traits_shields:
+        case _sandbox_editor_traits_weapons:
+        case _sandbox_editor_traits_movement:
+        case _sandbox_editor_traits_sensors:
+        case _sandbox_editor_traits_appearance:
             parameter = (e_game_variant_parameter)(trait_parameter_offset + _sandbox_editor_shld_dmg_resistance);
             break;
         default:
@@ -228,41 +229,41 @@ e_game_variant_parameter get_player_trait_parameter_from_template_parameter(
 
 
 // @address 0x50e5e0 text_value_pair_definition_try_and_get_recursive
-void *text_value_pair_definition_try_and_get_recursive(const s_multiplayer_variant_settings_interface_definition *node, int key)
+void *text_value_pair_definition_try_and_get_recursive(const s_multiplayer_variant_settings_interface_definition *multiplayer_variant_settings_interface_definition, int parameter)
 {
     void *result = 0;
-    for (int i = 0; i < node->edit_references.count; i++) {
+    for (int i = 0; i < multiplayer_variant_settings_interface_definition->game_engine_setting_blocks.count; i++) {
         if (result)
             break;
-        const s_variant_setting_edit_reference *group = &((const s_variant_setting_edit_reference *)node->edit_references.address)[i];
+        const s_variant_setting_edit_reference *group = &((const s_variant_setting_edit_reference *)multiplayer_variant_settings_interface_definition->game_engine_setting_blocks.address)[i];
         int j;
-        for (j = 0; j < group->options.count; j++) {
-            const s_variant_setting_option *entry = &((const s_variant_setting_option *)group->options.address)[j];
-            if (entry->parameter.index != -1) {
-                int *definition = (int *)tag_get(0, entry->parameter.index);
-                if (*definition == key) {
+        for (j = 0; j < group->editing_options_block.count; j++) {
+            const s_game_variant_category_block *entry = &((const s_game_variant_category_block *)group->editing_options_block.address)[j];
+            if (entry->value_pair_tag.index != -1) {
+                int *definition = (int *)tag_get(0, entry->value_pair_tag.index);
+                if (*definition == parameter) {
                     result = definition;
                     break;
                 }
             }
         }
         if (!result) {
-            for (j = 0; j < group->options.count; j++) {
-                const s_variant_setting_option *entry = &((const s_variant_setting_option *)group->options.address)[j];
-                if (entry->category.index != -1) {
+            for (j = 0; j < group->editing_options_block.count; j++) {
+                const s_game_variant_category_block *entry = &((const s_game_variant_category_block *)group->editing_options_block.address)[j];
+                if (entry->subcategory_tag.index != -1) {
                     result = text_value_pair_definition_try_and_get_recursive(
-                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, entry->category.index), key);
+                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, entry->subcategory_tag.index), parameter);
                     if (result)
                         break;
                 }
             }
         }
         if (!result) {
-            for (j = 0; j < group->options.count; j++) {
-                const s_variant_setting_option *entry = &((const s_variant_setting_option *)group->options.address)[j];
-                if (entry->template_category.index != -1) {
+            for (j = 0; j < group->editing_options_block.count; j++) {
+                const s_game_variant_category_block *entry = &((const s_game_variant_category_block *)group->editing_options_block.address)[j];
+                if (entry->player_trait_template_tag.index != -1) {
                     result = text_value_pair_definition_try_and_get_recursive(
-                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, entry->template_category.index), key);
+                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, entry->player_trait_template_tag.index), parameter);
                     if (result)
                         break;
                 }
@@ -274,13 +275,13 @@ void *text_value_pair_definition_try_and_get_recursive(const s_multiplayer_varia
 
 // @address 0x50e748 variant_setting_edit_reference_try_and_get_by_setting_recursive
 const s_variant_setting_edit_reference *variant_setting_edit_reference_try_and_get_by_setting_recursive(
-    const s_multiplayer_variant_settings_interface_definition *definition, long category)
+    const s_multiplayer_variant_settings_interface_definition *multiplayer_variant_settings_interface_definition, long category)
 {
     const s_variant_setting_edit_reference *result = 0;
-    for (long reference_index = 0; reference_index < definition->edit_references.count && !result; reference_index++)
+    for (long reference_index = 0; reference_index < multiplayer_variant_settings_interface_definition->game_engine_setting_blocks.count && !result; reference_index++)
     {
         const s_variant_setting_edit_reference *edit_reference =
-            &((const s_variant_setting_edit_reference *)definition->edit_references.address)[reference_index];
+            &((const s_variant_setting_edit_reference *)multiplayer_variant_settings_interface_definition->game_engine_setting_blocks.address)[reference_index];
         if (edit_reference->category == category)
         {
             result = edit_reference;
@@ -288,20 +289,20 @@ const s_variant_setting_edit_reference *variant_setting_edit_reference_try_and_g
         }
         else
         {
-            for (long option_index = 0; option_index < edit_reference->options.count && !result; option_index++)
+            for (long option_index = 0; option_index < edit_reference->editing_options_block.count && !result; option_index++)
             {
-                const s_variant_setting_option *option = &((const s_variant_setting_option *)edit_reference->options.address)[option_index];
-                if (option->category.index != -1)
+                const s_game_variant_category_block *option = &((const s_game_variant_category_block *)edit_reference->editing_options_block.address)[option_index];
+                if (option->subcategory_tag.index != -1)
                 {
                     result = variant_setting_edit_reference_try_and_get_by_setting_recursive(
-                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, option->category.index), category);
+                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, option->subcategory_tag.index), category);
                     if (result)
                         break;
                 }
-                if (option->template_category.index != -1)
+                if (option->player_trait_template_tag.index != -1)
                 {
                     result = variant_setting_edit_reference_try_and_get_by_setting_recursive(
-                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, option->template_category.index), category);
+                        (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, option->player_trait_template_tag.index), category);
                     if (result)
                         break;
                 }
@@ -312,30 +313,30 @@ const s_variant_setting_edit_reference *variant_setting_edit_reference_try_and_g
 }
 
 // @address 0x50e0a0 ?get_text_value_pair_value_from_variant_parameter_value@@YA_NPBVc_game_variant@@W4e_game_variant_parameter@@1PAUs_text_value_pair@@PAFPAPBUs_text_value_pair_definition@@@Z
-bool get_text_value_pair_value_from_variant_parameter_value(const c_game_variant *variant, e_game_variant_parameter parameter,
+bool get_text_value_pair_value_from_variant_parameter_value(const c_game_variant *variant, e_game_variant_parameter game_parameter,
     // match: 0x50e0a0: pointer __restrict qualifier prevents alias reload
-    e_game_variant_parameter template_parameter, s_text_value_pair *pair, short *__restrict out_index,
-    const s_text_value_pair_definition **definition)
+    e_game_variant_parameter interface_parameter, s_text_value_pair *pair, short *__restrict out_value_tag_block_index,
+    const s_text_value_pair_definition **out_optional_definition)
 {
-    *out_index = -1;
+    *out_value_tag_block_index = -1;
     pair->flags = 0;
-    pair->type = c_game_variant::get_expected_game_engine_setting_parameter_type(parameter);
-    pair->value = 0;
-    pair->string_value = -1;
-    pair->display_string = 0x10386;
-    pair->description_string = 0x10386;
-    if (definition)
-        *definition = 0;
+    pair->type = c_game_variant::get_expected_game_engine_setting_parameter_type(game_parameter);
+    pair->integer_value = 0;
+    pair->string_id_value = -1;
+    pair->text_label = _string_id_gui__undefined_option;
+    pair->description_text = _string_id_gui__undefined_option;
+    if (out_optional_definition)
+        *out_optional_definition = 0;
     bool result;
     switch (pair->type)
     {
-    case _text_value_pair_parameter_integer:
-        result = variant->get_integer_game_engine_setting(parameter, &pair->value);
+    case _integer_value:
+        result = variant->get_integer_game_engine_setting(game_parameter, &pair->integer_value);
         break;
-    case _text_value_pair_parameter_string_id:
-        result = variant->get_string_id_game_engine_setting(parameter, &pair->string_value);
+    case _string_id_value:
+        result = variant->get_string_id_game_engine_setting(game_parameter, &pair->string_id_value);
         if (result)
-            pair->display_string = pair->string_value;
+            pair->text_label = pair->string_id_value;
         break;
     default:
         result = false;
@@ -343,20 +344,20 @@ bool get_text_value_pair_value_from_variant_parameter_value(const c_game_variant
     }
     if (result)
     {
-        const s_text_value_pair_definition *def = text_value_pair_definition_try_and_get(template_parameter);
+        const s_text_value_pair_definition *def = text_value_pair_definition_try_and_get(interface_parameter);
         if (def)
         {
-            for (long i = 0; i < def->values.count; i++)
+            for (long i = 0; i < def->text_value_pair_block.count; i++)
             {
-                const s_text_value_pair *value = &((const s_text_value_pair *)def->values.address)[i];
+                const s_text_value_pair *value = &((const s_text_value_pair *)def->text_value_pair_block.address)[i];
                 bool equal;
                 switch (pair->type)
                 {
-                case _text_value_pair_parameter_integer:
-                    equal = value->value == pair->value;
+                case _integer_value:
+                    equal = value->integer_value == pair->integer_value;
                     break;
-                case _text_value_pair_parameter_string_id:
-                    equal = value->string_value == pair->string_value;
+                case _string_id_value:
+                    equal = value->string_id_value == pair->string_id_value;
                     break;
                 default:
                     equal = false;
@@ -365,14 +366,14 @@ bool get_text_value_pair_value_from_variant_parameter_value(const c_game_variant
                 if (equal)
                 {
                     pair->flags = value->flags;
-                    pair->display_string = value->display_string;
-                    pair->description_string = value->description_string;
-                    *out_index = (short)i;
+                    pair->text_label = value->text_label;
+                    pair->description_text = value->description_text;
+                    *out_value_tag_block_index = (short)i;
                     break;
                 }
             }
-            if (definition)
-                *definition = def;
+            if (out_optional_definition)
+                *out_optional_definition = def;
         }
     }
     return result;

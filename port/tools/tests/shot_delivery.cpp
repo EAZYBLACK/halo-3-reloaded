@@ -25,7 +25,7 @@ struct Queue {
     void enqueue(s_simulation_queue_element *p) { assert(!front); front = p; }
 };
 struct c_simulation_world {
-    Queue simulation, bookkeeping;
+    Queue m_game_simulation_queue, m_bookkeeping_simulation_queue;
     bool running = true;
     bool runs_simulation() { return running; }
     void simulation_queue_allocate(long type, long bytes, s_simulation_queue_element **out) {
@@ -84,7 +84,7 @@ int main(int argc, char **argv) {
     c_simulation_event_handler client;
     c_replication_event_manager manager{&client, &e};
     c_replication_event_manager_view view;
-    view.m_manager = &manager;
+    view.m_event_manager = &manager;
     clock_ms = 100;
     {
         shot_delivery::source_scope ready(true, 50, 7, 22, kind, 0);
@@ -108,7 +108,7 @@ int main(int argc, char **argv) {
         else view.notify_packet_acknowledged(seq);
     }
     view.notify_packet_retired(10, true);
-    assert(client.retired == 1 && !view.m_packet_count);
+    assert(client.retired == 1 && !view.m_packet_list_length);
     shot_delivery::bind(&e, fire);
     assert(!shot_delivery::trace.events.find(&e));
 
@@ -129,13 +129,13 @@ int main(int argc, char **argv) {
         clock_ms += 2;
         world.running = false;
         simulation_queue_event_insert(fire, 1, &owner, 0, nullptr);
-        assert(!world.simulation.front && !shot_delivery::trace.queue.find(&element));
+        assert(!world.m_game_simulation_queue.front && !shot_delivery::trace.queue.find(&element));
         world.running = true;
         simulation_queue_event_insert(fire, 1, &owner, 0, nullptr);
-        assert(world.simulation.front == &element);
+        assert(world.m_game_simulation_queue.front == &element);
     }
     clock_ms += 15;
-    simulation_queue_event_apply(world.simulation.front);
+    simulation_queue_event_apply(world.m_game_simulation_queue.front);
     shot_delivery::apply_scope reused(&element, fire);
     assert(!shot_delivery::trace.applying);
 }

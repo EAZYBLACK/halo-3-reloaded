@@ -9,18 +9,19 @@
 #include "cseries/cseries.h"
 #include "memory/bitstream.h"
 #include "simulation/simulation_entity_types.h"
+#include "simulation/game_interface/simulation_game_engine_infection.h"
 
 struct s_game_engine_globals_state_data
 {
     char globals[52];
-    short total_budget;
-    unsigned short player_roles;
+    short currently_spent_budget;
+    unsigned short player_role_bit_array;
     long edited_object_ids[16];
     // March sandbox encoder 826ca3e8 and 826ca71c identify these retained slots.
-    long remove_object_map_variant_index;
+    long edited_map_variant_index;
     long object_definition_index;
-    long variant_object_count;
-    long game_type;
+    long number_of_variant_objects;
+    long game_engine_subtype;
 };
 
 // @address 0x195930 ?csnzprintf@@YAPADPADIPBDZZ
@@ -79,19 +80,19 @@ long c_simulation_infection_engine_globals_definition::update_minimum_required_b
   update_flags = (unsigned int)update_data->update_mask;
   minimum_bits = global_update_minimum_required_bits(update_data);
   minimum_bits = minimum_bits + 5;
-  if (((update_flags & 0x40) != 0) && (0x1b <= (int)minimum_bits)) {
+  if (((update_flags & FLAG(_simulation_infection_update_zombie_bitvector_bit)) != 0) && (0x1b <= (int)minimum_bits)) {
     minimum_bits = 0x1b;
   }
-  if (((update_flags & 0x80) != 0) && (0x1b <= (int)minimum_bits)) {
+  if (((update_flags & FLAG(_simulation_infection_update_first_zombie_bitvector_bit)) != 0) && (0x1b <= (int)minimum_bits)) {
     minimum_bits = 0x1b;
   }
-  if (((update_flags & 0x100) != 0) && (0x1b <= (int)minimum_bits)) {
+  if (((update_flags & FLAG(_simulation_infection_update_players_in_safe_haven_bit)) != 0) && (0x1b <= (int)minimum_bits)) {
     minimum_bits = 0x1b;
   }
-  if (((update_flags & 0x200) != 0) && (0x2b <= (int)minimum_bits)) {
+  if (((update_flags & FLAG(_simulation_infection_update_safe_haven_timer_bit)) != 0) && (0x2b <= (int)minimum_bits)) {
     minimum_bits = 0x2b;
   }
-  if (((update_flags & 0x400) != 0) && (0x1b <= (int)minimum_bits)) {
+  if (((update_flags & FLAG(_simulation_infection_update_zombie_team_bitvector_bit)) != 0) && (0x1b <= (int)minimum_bits)) {
     minimum_bits = 0x1b;
   }
   return minimum_bits;
@@ -100,38 +101,38 @@ long c_simulation_infection_engine_globals_definition::update_minimum_required_b
 
 // @address 0x440190 ?write_update_description_to_string@c_simulation_infection_engine_globals_definition@@UAAXPBUs_simulation_entity@@PBUs_entity_update_data@@JPAD@Z
 void c_simulation_infection_engine_globals_definition::write_update_description_to_string(
-    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_size, char *buffer)
+    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_length, char *buffer)
 {
     char name[1024];
     float relevance = 0.0f;
     long period = 0;
     global_update_write_description_to_string(update_data, sizeof(name), name);
     simulation_calculate_entity_update_priority(entity, update_data, &relevance, &period);
-    csnzprintf(buffer, buffer_size, "infection update: %s relevace=%5.3: period=%d", name, relevance, period);
+    csnzprintf(buffer, buffer_length, "infection update: %s relevace=%5.3: period=%d", name, relevance, period);
 }
 
 // @address 0x43dd10 ?entity_update_encode@c_simulation_sandbox_engine_globals_definition@@UAA_N_NKPAKJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@J0@Z
 bool c_simulation_sandbox_engine_globals_definition::entity_update_encode(bool initial_update,
-    unsigned long update_mask, unsigned long *updated_mask, long state_data_size,
-    const void *state_data, const s_simulation_view_telemetry_data *telemetry,
-    c_bitstream *packet, long maximum_bits, bool final_update)
+    unsigned long update_mask, unsigned long *update_mask_written, long state_data_size,
+    const void *state_data, const s_simulation_view_telemetry_data *telemetry_data,
+    c_bitstream *packet, long must_leave_space_bits, bool encode_for_network)
 {
     const s_game_engine_globals_state_data *state = (const s_game_engine_globals_state_data *)state_data;
     bool result = false;
-    unsigned long global_update_mask = update_mask & 63;
-    long global_maximum_bits = maximum_bits + 5;
-    if (global_update_encode(global_update_mask, updated_mask,
+    unsigned long global_update_mask = update_mask & k_simulation_game_engine_update_mask;
+    long global_maximum_bits = must_leave_space_bits + 5;
+    if (global_update_encode(global_update_mask, update_mask_written,
         (const s_game_engine_state_data *)state, packet, global_maximum_bits))
     {
         c_entity_update_encode_helper helper;
         long first_component_index = 6;
         long component_count = 5;
         unsigned long engine_update_mask = update_mask & (((1i64 << component_count) - 1) << first_component_index);
-        if (helper.make_room_for_update(packet, maximum_bits, first_component_index,
+        if (helper.make_room_for_update(packet, must_leave_space_bits, first_component_index,
             component_count, engine_update_mask))
         {
             if (helper.write_component_header(6, "player-roles-exist"))
-                packet->write_integer("player-roles", state->player_roles, 16);
+                packet->write_integer("player-roles", state->player_role_bit_array, 16);
             helper.finish_component();
             if (helper.write_component_header(7, "edited-object-ids-exist"))
             {
@@ -143,21 +144,21 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_encode(bool i
                     else
                     {
                         packet->write_bool("edited-object-id-exists", true);
-                        packet->write_integer("edited-object-id", state->edited_object_ids[player_index], 10);
+                        packet->write_integer("edited_object_id", state->edited_object_ids[player_index], 10);
                     }
                 }
             }
             helper.finish_component();
-            if (helper.write_component_header(8, "total-budget-exists"))
-                packet->write_integer("total-budget", state->total_budget, 16);
+            if (helper.write_component_header(8, "currently-spent-budget-exists"))
+                packet->write_integer("currently-spent-budget", state->currently_spent_budget, 16);
             helper.finish_component();
-            if (helper.write_component_header(9, "variant-object-count-exists"))
-                packet->write_integer("variant-object-count", state->variant_object_count, 32);
+            if (helper.write_component_header(9, "number-of-variant-objects-exists"))
+                packet->write_integer("number-of-variant-objects", state->number_of_variant_objects, 32);
             helper.finish_component();
-            if (helper.write_component_header(10, "game-type-exists"))
-                packet->write_integer("game-type", state->game_type, 32);
+            if (helper.write_component_header(10, "game-engine-subtype-exists"))
+                packet->write_integer("game-engine-subtype", state->game_engine_subtype, 32);
             helper.finish_component();
-            helper.finish_update(updated_mask);
+            helper.finish_update(update_mask_written);
             result = true;
         }
     }
@@ -166,22 +167,22 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_encode(bool i
 
 // @address 0x440218 ?entity_update_encode@c_simulation_infection_engine_globals_definition@@UAA_N_NKPAKJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@J0@Z
 bool c_simulation_infection_engine_globals_definition::entity_update_encode(bool initial_update,
-    unsigned long update_mask, unsigned long *updated_mask, long state_data_size,
-    const void *state_data, const s_simulation_view_telemetry_data *telemetry,
-    c_bitstream *packet, long maximum_bits, bool final_update)
+    unsigned long update_mask, unsigned long *update_mask_written, long state_data_size,
+    const void *state_data, const s_simulation_view_telemetry_data *telemetry_data,
+    c_bitstream *packet, long must_leave_space_bits, bool encode_for_network)
 {
     const s_infection_engine_state_data *state = (const s_infection_engine_state_data *)state_data;
     bool result = false;
-    unsigned long global_update_mask = update_mask & 63;
-    long global_maximum_bits = maximum_bits + 5;
-    if (global_update_encode(global_update_mask, updated_mask,
+    unsigned long global_update_mask = update_mask & k_simulation_game_engine_update_mask;
+    long global_maximum_bits = must_leave_space_bits + 5;
+    if (global_update_encode(global_update_mask, update_mask_written,
         (const s_game_engine_state_data *)state, packet, global_maximum_bits))
     {
         c_entity_update_encode_helper helper;
         long first_component_index = 6;
         long component_count = 5;
         unsigned long infection_update_mask = update_mask & (((1i64 << component_count) - 1) << first_component_index);
-        if (helper.make_room_for_update(packet, maximum_bits, first_component_index,
+        if (helper.make_room_for_update(packet, must_leave_space_bits, first_component_index,
             component_count, infection_update_mask))
         {
             if (helper.write_component_header(6, "zombie-bitvector-exists"))
@@ -199,7 +200,7 @@ bool c_simulation_infection_engine_globals_definition::entity_update_encode(bool
             if (helper.write_component_header(10, "zombie-team-bitvector-exists"))
                 packet->write_integer("zombie-team-bitvector", state->zombie_team_bitvector, 16);
             helper.finish_component();
-            helper.finish_update(updated_mask);
+            helper.finish_update(update_mask_written);
             result = true;
         }
     }
@@ -209,7 +210,7 @@ bool c_simulation_infection_engine_globals_definition::entity_update_encode(bool
 // @address 0x4403d0 ?entity_update_decode@c_simulation_infection_engine_globals_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
 bool c_simulation_infection_engine_globals_definition::entity_update_decode(bool initial_update,
     unsigned long *update_mask, long state_data_size, void *state_data,
-    c_bitstream *packet, bool use_encoding)
+    c_bitstream *packet, bool decode_for_network)
 {
     unsigned long decoded_mask = 0;
     bool success = true;
@@ -220,7 +221,7 @@ bool c_simulation_infection_engine_globals_definition::entity_update_decode(bool
     if (packet->read_bool("zombie-bitvector-exists"))
     {
         ((s_infection_engine_state_data *)state_data)->zombie_bitvector = (unsigned short)packet->read_integer("zombie-bitvector", 16);
-        mask = decoded_mask | 64;
+        mask = decoded_mask | FLAG(_simulation_infection_update_zombie_bitvector_bit);
     }
     else
     {
@@ -230,7 +231,7 @@ bool c_simulation_infection_engine_globals_definition::entity_update_decode(bool
     if (packet->read_bool("first-zombie-bitvector-exists"))
     {
         ((s_infection_engine_state_data *)state_data)->first_zombie_bitvector = (unsigned short)packet->read_integer("first-zombie-bitvector", 16);
-        mask |= 128;
+        mask |= FLAG(_simulation_infection_update_first_zombie_bitvector_bit);
     }
 
     unsigned long final_mask = mask;
@@ -238,19 +239,19 @@ bool c_simulation_infection_engine_globals_definition::entity_update_decode(bool
     {
         ((s_infection_engine_state_data *)state_data)->players_in_safe_haven_bitvector = (unsigned short)packet->read_integer(
             "players-in-safe-haven-bitvector", 16);
-        final_mask |= 256;
+        final_mask |= FLAG(_simulation_infection_update_players_in_safe_haven_bit);
     }
 
     if (packet->read_bool("safe-haven-timer-exists"))
     {
         ((s_infection_engine_state_data *)state_data)->safe_haven_timer = packet->read_integer("safe-haven-timer", 32);
-        final_mask |= 512;
+        final_mask |= FLAG(_simulation_infection_update_safe_haven_timer_bit);
     }
 
     if (packet->read_bool("zombie-team-bitvector-exists"))
     {
         ((s_infection_engine_state_data *)state_data)->zombie_team_bitvector = (unsigned short)packet->read_integer("zombie-team-bitvector", 16);
-        final_mask |= 1024;
+        final_mask |= FLAG(_simulation_infection_update_zombie_team_bitvector_bit);
     }
 
     success = success && final_mask != 0;

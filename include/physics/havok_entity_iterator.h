@@ -10,9 +10,9 @@ class c_havok_entity_iterator
 public:
     enum e_iteration_type
     {
-        _iterate_active,
-        _iterate_inactive,
-        _iterate_all
+        _iteration_type_active_entities,
+        _iteration_type_inactive_entities,
+        _iteration_type_all_entities
     };
 
     explicit c_havok_entity_iterator(phys_world *world);
@@ -24,8 +24,8 @@ public:
 
 private:
     bool m_iterating;
-    bool m_first_collections_done;
-    long m_collection_index;
+    bool m_active_islands_processed;
+    long m_island_index;
     long m_entity_index;
     phys_world *m_world;
     e_iteration_type m_iteration_type;

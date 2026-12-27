@@ -4,36 +4,36 @@
 #include <stddef.h>
 #include "interface/gui_screens/campaign/gui_screen_screenshot_viewer.h"
 
-struct s_autosave_queue;
+struct c_screenshots_handler;
 
-class c_gui_screen_campaign_options : public c_gui_screen_screenshot_viewer
+class c_screenshots_viewer_screen_widget : public c_screenshots_screen_widget_base
 {
 public:
-    __forceinline c_gui_screen_campaign_options(long name) :
-        c_gui_screen_screenshot_viewer(name), m_selected_index(0), m_loaded_index(-1) {}
+    __forceinline c_screenshots_viewer_screen_widget(long name) :
+        c_screenshots_screen_widget_base(name), m_desired_screenshot_index(0), m_current_screenshot_index(-1) {}
 
     virtual void initialize();
     virtual void dispose();
     virtual void update(unsigned long current_milliseconds);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
-    virtual wchar_t *get_selected_item_title(wchar_t *output, long capacity);
-    virtual wchar_t *get_selected_item_description(wchar_t *output, long capacity);
+    virtual wchar_t *get_screenshot_title(wchar_t *buffer, long buffer_length);
+    virtual wchar_t *get_screenshot_description(wchar_t *buffer, long buffer_length);
 
-    s_autosave_queue *m_queue;
-    long m_selected_index;
-    long m_loaded_index;
+    c_screenshots_handler *m_screenshots_handler;
+    long m_desired_screenshot_index;
+    long m_current_screenshot_index;
     long m_state;
 };
 
 typedef char campaign_options_queue_offset[
-    (sizeof(void *) != 4 || offsetof(c_gui_screen_campaign_options, m_queue) == 0x1a88) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(c_screenshots_viewer_screen_widget, m_screenshots_handler) == 0x1a88) ? 1 : -1];
 typedef char campaign_options_selected_index_offset[
-    (sizeof(void *) != 4 || offsetof(c_gui_screen_campaign_options, m_selected_index) == 0x1a8c) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(c_screenshots_viewer_screen_widget, m_desired_screenshot_index) == 0x1a8c) ? 1 : -1];
 typedef char campaign_options_loaded_index_offset[
-    (sizeof(void *) != 4 || offsetof(c_gui_screen_campaign_options, m_loaded_index) == 0x1a90) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(c_screenshots_viewer_screen_widget, m_current_screenshot_index) == 0x1a90) ? 1 : -1];
 typedef char campaign_options_state_offset[
-    (sizeof(void *) != 4 || offsetof(c_gui_screen_campaign_options, m_state) == 0x1a94) ? 1 : -1];
-typedef char campaign_options_size[(sizeof(void *) != 4 || sizeof(c_gui_screen_campaign_options) == 0x1a98) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(c_screenshots_viewer_screen_widget, m_state) == 0x1a94) ? 1 : -1];
+typedef char campaign_options_size[(sizeof(void *) != 4 || sizeof(c_screenshots_viewer_screen_widget) == 0x1a98) ? 1 : -1];
 
 class c_gui_screen_campaign_settings : public c_gui_screen_widget
 {

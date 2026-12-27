@@ -131,7 +131,7 @@ void phys_compound_shape_agent::static_closest_points(const phys_collision_proxy
     phys_collision_proxy new_operand_a(&agent_body_a);
     phys_shape_type shape_type_b = agent_body_b.get_shape()->get_type_id();
     __declspec(align(16)) phys_shape_buffer shape_scratch_buffer;
-    for (phys_shape_key key = shape_container->get_first_key(); key != (phys_shape_key)-1; key = shape_container->get_next_key(key)) {
+    for (phys_shape_key key = shape_container->getFirstKey(); key != (phys_shape_key)-1; key = shape_container->getNextKey(key)) {
         if (input.m_compound_filter->allows_collision(input, agent_body_b, agent_body_a, *shape_container, key)) {
             new_operand_a.set_proxy_shape(shape_container->get_child_shape(key, shape_scratch_buffer), key);
             phys_shape_type shape_type_a = new_operand_a.get_shape()->get_type_id();
@@ -149,7 +149,7 @@ void phys_compound_shape_agent::static_sweep_cast(const phys_collision_proxy &ag
     phys_collision_proxy new_operand_a(&agent_body_a);
     phys_shape_type shape_type_b = agent_body_b.get_shape()->get_type_id();
     __declspec(align(16)) phys_shape_buffer shape_scratch_buffer;
-    for (phys_shape_key key = shape_container->get_first_key(); key != (phys_shape_key)-1; key = shape_container->get_next_key(key)) {
+    for (phys_shape_key key = shape_container->getFirstKey(); key != (phys_shape_key)-1; key = shape_container->getNextKey(key)) {
         if (input.m_compound_filter->allows_collision(input, agent_body_b, agent_body_a, *shape_container, key)) {
             new_operand_a.set_proxy_shape(shape_container->get_child_shape(key, shape_scratch_buffer), key);
             phys_shape_type shape_type_a = new_operand_a.get_shape()->get_type_id();
@@ -166,7 +166,7 @@ void phys_compound_shape_agent::static_penetrations(
     phys_collision_proxy new_operand_a(&agent_body_a);
     phys_shape_type shape_type_b = agent_body_b.get_shape()->get_type_id();
     __declspec(align(16)) phys_shape_buffer shape_scratch_buffer;
-    for (phys_shape_key key = shape_container->get_first_key(); key != (phys_shape_key)-1; key = shape_container->get_next_key(key)) {
+    for (phys_shape_key key = shape_container->getFirstKey(); key != (phys_shape_key)-1; key = shape_container->getNextKey(key)) {
         if (input.m_compound_filter->allows_collision(input, agent_body_b, agent_body_a, *shape_container, key)) {
             new_operand_a.set_proxy_shape(shape_container->get_child_shape(key, shape_scratch_buffer), key);
             phys_shape_type shape_type_a = new_operand_a.get_shape()->get_type_id();
@@ -185,7 +185,7 @@ void phys_compound_shape_agent::update_compound_filter(const phys_collision_prox
     const phys_shape_container *shape_container = agent_body_a.get_shape()->get_shape_container();
     __declspec(align(16)) phys_shape_buffer shape_scratch_buffer;
     int multi_sphere_child_count = shape_container->get_child_shape_count();
-    phys_shape_key key = shape_container->get_first_key();
+    phys_shape_key key = shape_container->getFirstKey();
     if (multi_sphere_child_count > 0) {
     unsigned int i = (unsigned int)multi_sphere_child_count;
     do {
@@ -203,7 +203,7 @@ void phys_compound_shape_agent::update_compound_filter(const phys_collision_prox
             m_key_agents[index].m_key_agent->cleanup(owner);
             m_key_agents.remove_at(index);
         }
-        key = shape_container->get_next_key(key);
+        key = shape_container->getNextKey(key);
     } while (--i != 0);
     }
 }
@@ -219,7 +219,7 @@ phys_compound_shape_agent::phys_compound_shape_agent(const phys_collision_proxy 
     int multi_sphere_child_count = shape_container->get_child_shape_count();
     m_key_agents.reserve(multi_sphere_child_count);
     __declspec(align(16)) phys_shape_buffer shape_scratch_buffer;
-    phys_shape_key key = shape_container->get_first_key();
+    phys_shape_key key = shape_container->getFirstKey();
     for (int i = 0; i < multi_sphere_child_count; ++i) {
         new_operand_a.set_proxy_shape(shape_container->get_child_shape(key, shape_scratch_buffer), key);
         if (input.m_compound_filter->allows_collision(input, agent_body_b, agent_body_a, *shape_container, key)) {
@@ -227,7 +227,7 @@ phys_compound_shape_agent::phys_compound_shape_agent(const phys_collision_proxy 
             ap.m_key_agent = input.m_agent_dispatcher->create_collision_agent(new_operand_a, agent_body_b, input, pair_contact_manager);
             ap.m_key = key;
         }
-        key = shape_container->get_next_key(key);
+        key = shape_container->getNextKey(key);
     }
 }
 

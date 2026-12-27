@@ -13,7 +13,8 @@ enum e_network_session_type
 {
     _network_session_type_none = 0,
     _network_session_type_squad,
-    _network_session_type_group
+    _network_session_type_group,
+    k_network_session_type_count
 };
 
 enum e_network_session_state
@@ -60,12 +61,12 @@ enum e_network_session_mode
 // for the squad session, group and matchmaking for the group session).
 enum e_session_creation_flags
 {
-    _session_creation_flag_local = 0,
-    _session_creation_flag_squad,
-    _session_creation_flag_matchmaking,
-    _session_creation_flag_group,
+    _session_creation_master_bit = 0,
+    _session_creation_uses_presence_bit,
+    _session_creation_uses_matchmaking_bit,
+    _session_creation_uses_arbitration_bit,
 
-    k_session_creation_flag_count
+    k_session_creation_flags_count
 };
 
 // Why a host refuses a join (c_network_session::acknowledge_join_request, can_accept_player_join_request; March
@@ -78,33 +79,38 @@ enum e_session_creation_flags
 enum e_network_join_refuse_reason
 {
     _network_join_refuse_reason_none = 0,
-    _network_join_refuse_reason_tried_to_join_self = 1,  // not in March (its peer-joining code sets no reason);
-                                                         // change_local_state_peer_joining: the host address is our own
-    _network_join_refuse_reason_could_not_connect = 2,   // not in March; idle_peer_joining: no secure connection in time
-    _network_join_refuse_reason_join_timed_out = 3,      // not in March; idle_peer_joining: no initial updates in time
-    _network_join_refuse_reason_squad_full = 7,         // no March name (not in its table); user_interface_session.cpp
-    _network_join_refuse_reason_session_disbanded = 9,
-    _network_join_refuse_reason_session_booted = 10,
-    _network_join_refuse_reason_address_invalid = 11,   // March name table entry 8 "address-invalid", shifted by 3 like its neighbours
-    _network_join_refuse_reason_address_failed = 12,    // March name table entry 9 "address-failed", shifted by 3 like its neighbours
-    _network_join_refuse_reason_too_many_observers = 13, // March name table entry 10 "too-many-observers", shifted by 3 like its neighbours
-    _network_join_refuse_reason_aborted = 14,
-    _network_join_refuse_reason_abort_ignored = 15,
-    _network_join_refuse_reason_wrong_payload_type = 16, // March name table entry 13 "wrong-payload-type", shifted by 3 like its neighbours
-    _network_join_refuse_reason_no_reservation = 17,    // March name table entry 14 "no-reservation", shifted by 3 like its neighbours
-    _network_join_refuse_reason_in_matchmaking = 18,     // network_squad_session_is_joinable; March 15, table string in-matchmaking
-    _network_join_refuse_reason_player_count_zero = 19,      // March name table entry 16 "player-count-zero", shifted by 3 like its neighbours
-    _network_join_refuse_reason_player_not_online_enabled = 20, // March name table entry 17 "player-not-online-enabled", shifted by 3 like its neighbours
-    _network_join_refuse_reason_player_add_pending = 21,        // March name table entry 18 "player-add-pending", shifted by 3 like its neighbours
-    _network_join_refuse_reason_player_add_failed = 22,         // March name table entry 19 "player-add-failed", shifted by 3 like its neighbours
-    _network_join_refuse_reason_host_time_out = 23,
-    _network_join_refuse_reason_rejected_by_host = 24,   // March name table entry 21 "rejected-by-host", shifted by 3 like its neighbours
-    _network_join_refuse_reason_peer_version_too_low = 25,
-    _network_join_refuse_reason_host_version_too_low = 26,
-    _network_join_refuse_reason_holding_in_queue = 27,
-    _network_join_refuse_reason_still_connected = 28,   // March name table entry 25 "still-connected", shifted by 3 like its neighbours
-    _network_join_refuse_reason_local_host = 29,        // March name table entry 26 "local-host", shifted by 3 like its neighbours
-    _network_join_refuse_reason_alternate_host = 30,    // March name table entry 27 "alternate-host", shifted by 3 like its neighbours
+    _network_join_refuse_reason_tried_to_join_self,  // not in March (its peer-joining code sets no reason);
+    // change_local_state_peer_joining: the host address is our own
+    _network_join_refuse_reason_unable_to_connect,  // not in March; idle_peer_joining: no secure connection in time
+    _network_join_refuse_reason_join_timed_out,  // not in March; idle_peer_joining: no initial updates in time
+    _network_join_refuse_reason_session_not_found,
+    _network_join_refuse_reason_session_privacy,
+    _network_join_refuse_reason_session_not_joinable,
+    _network_join_refuse_reason_session_full,  // no March name (not in its table); user_interface_session.cpp
+    _network_join_refuse_resason_no_split_screen_on_alpha,
+    _network_join_refuse_reason_session_disbanded,
+    _network_join_refuse_reason_session_boot,
+    _network_join_refuse_reason_address_invalid,  // March name table entry 8 "address-invalid", shifted by 3 like its neighbours
+    _network_join_refuse_reason_address_decode_failed,  // March name table entry 9 "address-failed", shifted by 3 like its neighbours
+    _network_join_refuse_reason_too_many_observers,  // March name table entry 10 "too-many-observers", shifted by 3 like its neighbours
+    _network_join_refuse_reason_abort_successful,
+    _network_join_refuse_reason_abort_ignored,
+    _network_join_refuse_reason_wrong_payload_type,  // March name table entry 13 "wrong-payload-type", shifted by 3 like its neighbours
+    _network_join_refuse_reason_no_reservation,  // March name table entry 14 "no-reservation", shifted by 3 like its neighbours
+    _network_join_refuse_reason_in_matchmaking,  // network_squad_session_is_joinable; March 15, table string in-matchmaking
+    _network_join_refuse_reason_player_count_zero,  // March name table entry 16 "player-count-zero", shifted by 3 like its neighbours
+    _network_join_refuse_reason_player_not_online_enabled,  // March name table entry 17 "player-not-online-enabled", shifted by 3 like its neighbours
+    _network_join_refuse_reason_player_add_pending,  // March name table entry 18 "player-add-pending", shifted by 3 like its neighbours
+    _network_join_refuse_reason_player_add_failed,  // March name table entry 19 "player-add-failed", shifted by 3 like its neighbours
+    _network_join_refuse_reason_host_timed_out,
+    _network_join_refuse_reason_rejected,  // March name table entry 21 "rejected-by-host", shifted by 3 like its neighbours
+    _network_join_refuse_reason_peer_version_too_low,
+    _network_join_refuse_reason_host_version_too_low,
+    _network_join_refuse_reason_holding_in_queue,
+    _network_join_refuse_reason_film_in_progress,  // March name table entry 25 "still-connected", shifted by 3 like its neighbours
+    _network_join_refuse_reason_campaign_in_progress,  // March name table entry 26 "local-host", shifted by 3 like its neighbours
+    _network_join_refuse_reason_user_content_not_permitted,  // March name table entry 27 "alternate-host", shifted by 3 like its neighbours
+    k_network_join_refuse_reason_count
 };
 
 #endif // NETWORKING_SESSION_NETWORK_SESSION_TYPES_H

@@ -23,17 +23,17 @@ struct s_model_widget_tag_element
 struct s_model_widget_definition
 {
     s_core_widget_definition core;
-    c_typed_tag_block<s_model_widget_tag_element> elements;
+    c_typed_tag_block<s_model_widget_tag_element> camera_settings_block;
 };
 
 struct s_model_widget_block
 {
-    s_tag_reference model_widget_template;
-    s_model_widget_definition definition;
+    s_tag_reference widget_template_reference;
+    s_model_widget_definition override_definition;
 };
 
 typedef char model_widget_definition_size[(sizeof(s_model_widget_definition) == 0x38) ? 1 : -1];
 typedef char model_widget_block_size[(sizeof(s_model_widget_block) == 0x48) ? 1 : -1];
-typedef char model_widget_elements_offset[(offsetof(s_model_widget_definition, elements) == 0x2c) ? 1 : -1];
+typedef char model_widget_camera_settings_block_offset[(offsetof(s_model_widget_definition, camera_settings_block) == 0x2c) ? 1 : -1];
 
 #endif

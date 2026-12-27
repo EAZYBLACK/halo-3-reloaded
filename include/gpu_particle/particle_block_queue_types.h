@@ -30,6 +30,5 @@ typedef char particle_queue_frame_size[(sizeof(void *) != 4 || ((sizeof(particle
 typedef char particle_queue_first_offset[(sizeof(void *) != 4 || ((offsetof(particle_block_queue_frame, first) == 0x3b0))) ? 1 : -1];
 typedef char particle_queue_address_group_offset[(sizeof(void *) != 4 || ((offsetof(particle_block_queue_frame, address_group) == 0x350))) ? 1 : -1];
 typedef char particle_queue_system_size[(sizeof(void *) != 4 || ((sizeof(particle_block_queue_system) == 0x870))) ? 1 : -1];
-extern particle_block_queue_system g_particle_block_queue_system;
 
 #endif

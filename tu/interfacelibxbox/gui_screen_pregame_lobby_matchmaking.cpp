@@ -29,7 +29,6 @@
 #include "interface/game_tag_parser.h"
 #include "interface/c_gui_bitmap_widget.h"
 #include "networking/logic/storage/network_http_buffer_downloader.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
 #include "networking/session/network_session_parameters.h"
 #include "interface/ui_allocation_marker_types.h"
 #include "interface/user_interface_allocation.h"
@@ -50,7 +49,7 @@ struct s_hopper_information;
 // @address 0x49e790 ?get_magic_string@c_magic_string_game_tag_parser@@UAA_NPA_WJ@Z
 // @address 0x4ac720 ?network_squad_session_get_hopper@@YAGXZ
 // @address 0x197538 ?print@?$c_static_wchar_string@$0BAA@@@QAAPB_WPB_WZZ
-// @address 0x4dd7b0 ?get_start_status_text@c_gui_screen_pregame_lobby_matchmaking@@UAAJ_N@Z
+// @address 0x4dd7b0 ?get_options_button_name@c_gui_screen_pregame_lobby_matchmaking@@UAAJ_N@Z
 // @address 0x4dd7d0 ?get_lobby_header@c_gui_screen_pregame_lobby_matchmaking@@UAAJXZ
 // @address 0x4dd7e0 ?get_lobby_title@c_gui_screen_pregame_lobby_matchmaking@@UAAJXZ
 // @address 0x4dd7f0 ?get_start_button_name@c_gui_screen_pregame_lobby_matchmaking@@UAAJXZ
@@ -95,27 +94,29 @@ struct s_hopper_information;
 
 
 #include "networking/session/network_session_class.h"
+#include "interface/bitmap_widget_definition.h"
+#include "networking/online/online_service_record.h"
 
 
 
-long c_gui_screen_pregame_lobby_matchmaking::get_start_status_text(bool is_leader)
+long c_gui_screen_pregame_lobby_matchmaking::get_options_button_name(bool is_leader)
 {
-    return is_leader ? 0x102c0 : 0x102c5;
+    return is_leader ? _string_id_gui__options_leader_matchmaking : _string_id_gui__options_member_matchmaking;
 }
 
 long c_gui_screen_pregame_lobby_matchmaking::get_lobby_header()
 {
-    return 0x102af;
+    return _string_id_gui__header_matchmaking;
 }
 
 long c_gui_screen_pregame_lobby_matchmaking::get_lobby_title()
 {
-    return 0x102aa;
+    return _string_id_gui__title_matchmaking;
 }
 
 long c_gui_screen_pregame_lobby_matchmaking::get_start_button_name()
 {
-    return 0x102b8;
+    return _string_id_gui__start_matchmaking;
 }
 
 // @address 0x55a910 ?advanced_options_enabled@c_gui_screen_pregame_lobby_matchmaking@@MAA_NXZ
@@ -127,7 +128,7 @@ bool c_gui_screen_pregame_lobby_matchmaking::advanced_options_enabled()
 // @address 0x55a910 ?get_gui_game_mode@c_gui_screen_pregame_lobby_matchmaking@@UAAJXZ
 long c_gui_screen_pregame_lobby_matchmaking::get_gui_game_mode()
 {
-    return _gui_game_mode_matchmaking;
+    return _gui_game_setup_mode_matchmaking;
 }
 
 // @address 0x233de8 ?start_fade_during_countdown@c_gui_screen_pregame_lobby_matchmaking@@UAAXXZ
@@ -142,7 +143,7 @@ void c_gui_screen_pregame_lobby_matchmaking::stop_fade_during_countdown()
 
 c_gui_bitmap_widget *c_gui_screen_pregame_lobby_matchmaking::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _string_id_nightmap)
+    if (definition->widget_identifier == _string_id_gui__nightmap)
     {
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     }
@@ -153,9 +154,9 @@ void c_gui_screen_pregame_lobby_matchmaking::initialize()
 {
     c_gui_screen_pregame_lobby::initialize();
 #if !defined(_XBOX) || defined(__clang__)
-    set_initial_focus_by_name(_pregame_lobby_string_lobby_list, _pregame_lobby_string_name, _pregame_lobby_string_start_game);
+    set_initial_focus_by_name(_string_id_gui__lobby_list, _string_id_global__name, _string_id_gui__start_game);
 #else
-    set_initial_focus(_pregame_lobby_string_lobby_list, 3);
+    set_initial_focus(_string_id_gui__lobby_list, 3);
 #endif
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-matchmaking-hopper", this, parse_xml_lobby_matchmaking_hopper));
@@ -168,10 +169,10 @@ void c_gui_screen_pregame_lobby_matchmaking::initialize()
 bool c_gui_screen_pregame_lobby_matchmaking::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
     bool handled = false;
-    if (dialog_result_message->get_dialog_name() == 0x30020)
+    if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__matchmaking_lobby_switch_to_live)
     {
-        if (dialog_result_message->get_dialog_result() == 0)
-            user_interface_networking_set_session_advertisement(saved_film_play());
+        if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
+            user_interface_networking_set_session_advertisement(global_preferences_get_xbox_live_private_privacy_setting());
         handled = true;
     }
     if (!handled)
@@ -183,11 +184,11 @@ const s_matchmaking_single_hopper_statistics *
 c_gui_screen_pregame_lobby_matchmaking::get_hopper_statistics(void)
 {
     const s_matchmaking_single_hopper_statistics *result = 0;
-    unsigned short hopper_id = this->hopper_id;
+    unsigned short hopper_id = this->m_statistics_current_hopper_id;
     if (hopper_id != 0xffff) {
         unsigned short current_hopper = network_squad_session_get_hopper();
         if (hopper_id == current_hopper)
-            result = &m_hopper_statistics;
+            result = &m_statistics_current_statistics;
     }
     return result;
 }
@@ -195,7 +196,7 @@ c_gui_screen_pregame_lobby_matchmaking::get_hopper_statistics(void)
 static __forceinline bool matchmaking_is_lobby_in_live_mode()
 {
     long advertisement = user_interface_networking_get_session_advertisement();
-    return (advertisement == 2) | (advertisement == 1) | (advertisement == 0);
+    return (advertisement == _network_advertise_xbox_live_invite_only) | (advertisement == _network_advertise_xbox_live_friends_only) | (advertisement == _network_advertise_xbox_live_public);
 }
 bool parse_xml_lobby_matchmaking_hopper(void *context, wchar_t *buffer, long buffer_length)
 {
@@ -203,12 +204,12 @@ bool parse_xml_lobby_matchmaking_hopper(void *context, wchar_t *buffer, long buf
     c_static_wchar_string<1024> string;
     c_gui_screen_pregame_lobby_matchmaking *lobby = (c_gui_screen_pregame_lobby_matchmaking *)context;
     long status = ::user_interface_matchmaking_hopper_catalog_load_status();
-    if (!matchmaking_is_lobby_in_live_mode() || status == 0)
-        success = lobby->get_string_by_string_id(0x103dd, &string);
-    else if (status == 1)
-        success = lobby->get_string_by_string_id(0x103de, &string);
-    else if (status == 3)
-        success = lobby->get_string_by_string_id(0x103df, &string);
+    if (!matchmaking_is_lobby_in_live_mode() || status == _hopper_load_status_none)
+        success = lobby->get_string_by_string_id(_string_id_gui__matchmaking_hopper_switch_offline, &string);
+    else if (status == _hopper_load_status_loading)
+        success = lobby->get_string_by_string_id(_string_id_gui__matchmaking_hopper_switch_loading, &string);
+    else if (status == _hopper_load_status_failed)
+        success = lobby->get_string_by_string_id(_string_id_gui__matchmaking_hopper_switch_failed_to_load, &string);
     else
     {
         s_hopper_information info;
@@ -218,7 +219,7 @@ bool parse_xml_lobby_matchmaking_hopper(void *context, wchar_t *buffer, long buf
             success = true;
         }
         else
-            success = lobby->get_string_by_string_id(0x103de, &string);
+            success = lobby->get_string_by_string_id(_string_id_gui__matchmaking_hopper_switch_loading, &string);
     }
     if (success)
         string.copy_to(buffer, buffer_length);
@@ -232,7 +233,7 @@ bool parse_xml_lobby_matchmaking_hopper_population(void *context, wchar_t *buffe
     long population;
     if (statistics)
     {
-        population = statistics->hopper_population;
+        population = statistics->current_hopper_population;
         if (population < 0)
             population = 0;
     }
@@ -254,7 +255,7 @@ bool parse_xml_lobby_matchmaking_total_population(void *context, wchar_t *buffer
     long population;
     if (statistics)
     {
-        population = statistics->total_population;
+        population = statistics->total_online_population;
         if (population < 0)
             population = 0;
     }
@@ -273,15 +274,15 @@ bool parse_xml_lobby_matchmaking_total_population(void *context, wchar_t *buffer
 // @address 0x4de488 ??0?$c_http_blf_simple_downloader@Us_dynamic_matchmaking_hopper_statistics@@@@QAA@XZ
 template<> c_http_blf_simple_downloader<s_dynamic_matchmaking_hopper_statistics>::c_http_blf_simple_downloader()
 {
-    m_data = 0;
-    m_data_size = 0;
-    m_last_retry_count = m_downloader.get_retry_count();
+    m_last_chunk_data = 0;
+    m_last_data_length = 0;
+    m_last_attempt_index = m_downloader.get_attempt_index();
 }
 
 
-static __forceinline void gui_screen_pregame_lobby_matchmaking_set_child_visible(c_gui_widget *screen, e_gui_widget_type type, long name, int visible)
+static __forceinline void gui_screen_pregame_lobby_matchmaking_set_child_visible(c_gui_widget *screen, e_gui_widget_type widget_type, long widget_name, int visible)
 {
-    c_gui_widget *child = screen->get_child_widget(type, name);
+    c_gui_widget *child = screen->get_child_widget(widget_type, widget_name);
     if (child)
     {
 #if defined(_XBOX) && !defined(__clang__)
@@ -306,30 +307,29 @@ void c_gui_screen_pregame_lobby_matchmaking::update(unsigned long current_millis
     c_gui_screen_pregame_lobby::update(current_milliseconds);
     if (!user_interface_squad_exists())
         return;
-    if (user_interface_get_session_game_mode() != 2)
+    if (user_interface_get_session_game_mode() != _session_game_mode_pregame)
         return;
-    c_gui_widget *visible_widget = this->get_child_widget(_gui_bitmap_widget, 0x1034a);
-    c_gui_widget *count_widget = this->get_child_widget(_gui_bitmap_widget, 0x273);
+    c_gui_widget *visible_widget = this->get_child_widget(_gui_bitmap, _string_id_gui__ranked_match);
+    c_gui_widget *count_widget = this->get_child_widget(_gui_bitmap, _string_id_global__hopper);
     unsigned short current_hopper = network_squad_session_get_hopper();
     if (current_hopper != 0xffff) {
         s_hopper_information visibility;
         if (::user_interface_matchmaking_get_hopper_information(current_hopper, &visibility) != 0) {
             if (visible_widget)
-                visible_widget->set_visible(visibility.ranked);
+                visible_widget->set_visible(visibility.is_ranked);
             if (count_widget)
-                ((c_gui_bitmap_widget *)count_widget)->set_sprite_frame(visibility.number);
+                ((c_gui_bitmap_widget *)count_widget)->set_sprite_frame(visibility.image_index);
         }
     }
     if (matchmaking_is_lobby_in_live_mode()
-        && user_interface_matchmaking_hopper_catalog_load_status() == 2
-        && hopper_catalog_state != 2) {
-        const s_game_preferences_mode_settings *preferences
-            = game_preferences_get_mode_settings();
-        s_game_preferences_snapshot snapshot;
-        snapshot.type = 1;
-        snapshot.color = preferences->matchmaking_settings;
-        g_pregame_setup_manager.set_pending_setup(&snapshot);
-        hopper_catalog_state = 2;
+        && user_interface_matchmaking_hopper_catalog_load_status() == _hopper_load_status_loaded
+        && m_last_hopper_catalog_load_status != _network_files_load_complete) {
+        s_gui_single_game_setup_storage setup;
+        const s_gui_game_setup_storage *last_game_setup = global_preferences_get_game_setup_storage();
+        setup.game_mode = _gui_game_setup_mode_matchmaking;
+        memcpy(setup.matchmaking_storage, &last_game_setup->matchmaking, sizeof(setup.matchmaking_storage));
+        g_gui_pregame_setup_manager.restore_game_setup(&setup);
+        m_last_hopper_catalog_load_status = _network_files_load_complete;
     }
     update_population();
     update_nightmap();
@@ -342,7 +342,7 @@ void c_gui_screen_pregame_lobby_matchmaking::update_population()
         s_hopper_information information;
         char padding[8];
     } hopper_information;
-    int hopper_loaded = (unsigned char)(user_interface_matchmaking_hopper_catalog_load_status() == 2 &&
+    int hopper_loaded = (unsigned char)(user_interface_matchmaking_hopper_catalog_load_status() == _hopper_load_status_loaded &&
         ::user_interface_matchmaking_get_hopper_information(network_squad_session_get_hopper(), &hopper_information.information));
     int total_population_valid = 0;
     int hopper_population_valid = 0;
@@ -350,17 +350,17 @@ void c_gui_screen_pregame_lobby_matchmaking::update_population()
 
     user_interface_matchmaking_update_hopper_statistics_for_screen(
         &m_hopper_statistics_downloader,
-        &hopper_id,
-        &m_hopper_statistics);
+        &m_statistics_current_hopper_id,
+        &m_statistics_current_statistics);
     statistics = get_hopper_statistics();
-    total_population_valid = (unsigned char)(statistics && statistics->total_population > 0);
-    hopper_population_valid = (unsigned char)(statistics && statistics->hopper_population > 0);
+    total_population_valid = (unsigned char)(statistics && statistics->total_online_population > 0);
+    hopper_population_valid = (unsigned char)(statistics && statistics->current_hopper_population > 0);
 
     int no_hopper_visible = (unsigned char)hopper_loaded && !(unsigned char)hopper_population_valid;
     int hopper_visible = (unsigned char)hopper_loaded && (unsigned char)hopper_population_valid;
 #if !defined(_XBOX) || defined(__clang__)
-    c_gui_widget *hopper_population_widget = this->get_child_widget(_gui_text_widget, 0x10301);
-    c_gui_widget *hopper_name_widget = this->get_child_widget(_gui_text_widget, 0x10345);
+    c_gui_widget *hopper_population_widget = this->get_child_widget(_gui_text, _string_id_gui__hopper_population);
+    c_gui_widget *hopper_name_widget = this->get_child_widget(_gui_text, _string_id_gui__hopper_name);
     if (hopper_population_widget)
     {
         if (hopper_name_widget)
@@ -377,19 +377,12 @@ void c_gui_screen_pregame_lobby_matchmaking::update_population()
         hopper_name_widget->set_visible(hopper_loaded != 0);
     }
 #else
-    gui_screen_pregame_lobby_matchmaking_set_child_visible((c_gui_widget *)this, _gui_text_widget, 0x10345, no_hopper_visible);
-    gui_screen_pregame_lobby_matchmaking_set_child_visible((c_gui_widget *)this, _gui_text_widget, 0x10301, hopper_visible);
+    gui_screen_pregame_lobby_matchmaking_set_child_visible((c_gui_widget *)this, _gui_text, _string_id_gui__hopper_name, no_hopper_visible);
+    gui_screen_pregame_lobby_matchmaking_set_child_visible((c_gui_widget *)this, _gui_text, _string_id_gui__hopper_population, hopper_visible);
 #endif
-    gui_screen_pregame_lobby_matchmaking_set_child_visible((c_gui_widget *)this, _gui_text_widget, 0x10302, total_population_valid);
+    gui_screen_pregame_lobby_matchmaking_set_child_visible((c_gui_widget *)this, _gui_text, _string_id_gui__total_population, total_population_valid);
 }
 
-
-// @rdata 0x82045a48..0x82045a6c
-// @address 0x45a48 k_matchmaking_nightmap_url_path
-extern "C" {
-const char k_matchmaking_nightmap_url_path[36] = "dynamic_matchmaking_nightmap.jpg";
-}
-// @rdata-end
 
 // @address 0x4ddc60 ?update_nightmap@c_gui_screen_pregame_lobby_matchmaking@@AAAXXZ
 void c_gui_screen_pregame_lobby_matchmaking::update_nightmap()
@@ -399,46 +392,32 @@ void c_gui_screen_pregame_lobby_matchmaking::update_nightmap()
 
     const char *buffer = 0;
     long buffer_size = 0;
-    bool changed = false;
-    if (m_nightmap_version != network_session_interface_get_online_url_version())
+    if (online_url_has_changed(&m_url_key))
     {
-        changed = true;
-        m_nightmap_version = network_session_interface_get_online_url_version();
+        c_url_string url;
+        online_url_make_matchmaking_nightmap(&url);
+        m_nightmap_downloader.set_url(&url);
     }
-    if (changed)
+    if (m_nightmap_downloader.get_data(&buffer, &buffer_size) == _http_download_status_succeeded && buffer && buffer_size > 0)
     {
-        s_network_http_buffer_url url;
-        url.name[0] = 0;
-        url.service_type = 0;
-        url.cache_mode = 0;
-        url.lifetime_seconds = 600;
-        url.queue_type = 0;
-        online_url_set_base_path((c_online_url_string *)&url);
-        ((c_static_string<256> *)url.name)->append_print(k_matchmaking_nightmap_url_path);
-        url.cache_mode = 2;
-        url.queue_type = 1;
-        http_buffer_downloader_set_url(&m_nightmap_downloader, &url);
-    }
-    if (m_nightmap_downloader.get_data(&buffer, &buffer_size) == 2 && buffer && buffer_size > 0)
-    {
-        if (!m_nightmap_loaded)
+        if (!m_nightmap_download_completed)
         {
-            c_gui_widget *bitmap_widget = this->get_child_widget(_gui_bitmap_widget, _string_id_nightmap);
-            m_nightmap_loaded = true;
+            c_gui_widget *bitmap_widget = this->get_child_widget(_gui_bitmap, _string_id_gui__nightmap);
+            m_nightmap_download_completed = true;
             if (bitmap_widget)
             {
                 s_runtime_core_widget_definition *definition = bitmap_widget->get_core_definition();
-                if (!(definition->flags & (1 << 3)))
+                if (!(definition->flags & (1 << s_bitmap_widget_definition::_scale_to_fit_bounds_bit)))
                 {
                     long width = (long)(definition->authored_bounds.x1 - definition->authored_bounds.x0);
                     long height = (long)(definition->authored_bounds.y1 - definition->authored_bounds.y0);
                     if (width > 0 && height > 0)
                     {
-                        gui_custom_bitmap_widget_load_bitmap_from_buffer((c_gui_custom_bitmap_widget *)bitmap_widget, true, buffer, buffer_size, 0);
-                        c_gui_widget *child1 = this->get_child_widget(_gui_bitmap_widget, 0x105b9);
+                        gui_custom_bitmap_widget_load_from_buffer((c_gui_custom_bitmap_widget *)bitmap_widget, true, buffer, buffer_size, _custom_bitmap_desired_aspect_ratio_stretch_to_fit);
+                        c_gui_widget *child1 = this->get_child_widget(_gui_bitmap, _string_id_gui__nightmap_background);
                         if (child1)
                             child1->set_visible(false);
-                        c_gui_widget *child2 = this->get_child_widget(_gui_bitmap_widget, 0x105ba);
+                        c_gui_widget *child2 = this->get_child_widget(_gui_bitmap, _string_id_gui__nightmap_overlay);
                         if (child2)
                             child2->set_visible(false);
                     }
@@ -466,7 +445,7 @@ bool c_gui_screen_pregame_lobby_matchmaking::handle_controller_input_message(con
             {
                 long layer = m_name;
                 e_controller_index controller = message->get_controller();
-                c_load_screen_message *load_screen_message = new (memory) c_load_screen_message(0x100c1, controller, get_render_window(), layer);
+                c_load_screen_message *load_screen_message = new (memory) c_load_screen_message(_string_id_gui__pregame_advanced_options_matchmaking, controller, get_render_window(), layer);
                 if (load_screen_message)
                 {
                     load_screen_message->set_parent_screen_index(m_screen_index);
@@ -483,21 +462,21 @@ bool c_gui_screen_pregame_lobby_matchmaking::handle_controller_input_message(con
 
 // 0x4c5ea8
 bool c_gui_screen_pregame_lobby_matchmaking::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _pregame_lobby_string_lobby_list)
+    if (list_name == _string_id_gui__lobby_list)
     {
         long selected = -1;
-        if (data->get_string_id_value(list_item_widget->get_element_handle(), 0x10011, &selected))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_gui__target, &selected))
         {
-            e_gui_selected_item_type type = _gui_selected_item_none;
+            e_gui_selected_item_type type = _gui_selection_type_none;
             if (selected == 0x273)
             {
                 if (matchmaking_is_lobby_in_live_mode())
                 {
-                    if (user_interface_matchmaking_hopper_catalog_load_status() == 2)
-                        type = _gui_selected_item_hopper;
+                    if (user_interface_matchmaking_hopper_catalog_load_status() == _hopper_load_status_loaded)
+                        type = _gui_selection_type_hopper;
                 }
                 else
                 {
@@ -507,13 +486,13 @@ bool c_gui_screen_pregame_lobby_matchmaking::handle_list_item_chosen(
                         long layer = m_name;
                         e_controller_index controller = message->get_controller();
                         c_load_dialog_screen_message *dialog = new (memory)
-                            c_load_dialog_screen_message(controller, get_render_window(), layer, 0x30020, layer);
+                            c_load_dialog_screen_message(controller, get_render_window(), layer, _string_id_gui_dialog__matchmaking_lobby_switch_to_live, layer);
                         if (dialog)
                             ::user_interface_messaging_post(dialog);
                     }
                 }
             }
-            if (type != _gui_selected_item_none)
+            if (type != _gui_selection_type_none)
             {
                 c_load_pregame_selection_screen_message *load = (c_load_pregame_selection_screen_message *)
                     user_interface_malloc_tracked(sizeof(c_load_pregame_selection_screen_message), 0, 0);
@@ -531,7 +510,7 @@ bool c_gui_screen_pregame_lobby_matchmaking::handle_list_item_chosen(
         }
     }
     if (!handled)
-        handled = c_gui_screen_pregame_lobby::handle_list_item_chosen(message, list_name, list_item_widget, data);
+        handled = c_gui_screen_pregame_lobby::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return handled;
 }
 

@@ -5,10 +5,35 @@
 #include "memory/data_types.h"
 #include "ai/cl_engine.h"
 
+// values of cs_target_specification::type
+enum
+{
+    _cs_target_specification_none = 0,
+    _cs_target_specification_object,
+    _cs_target_specification_point
+};
+
 struct cs_target_specification
 {
     short type;
     long index;
+};
+
+// values of command_script_datum::type
+enum
+{
+    _cs_type_default = 0,
+    _cs_type_activity,
+    k_cs_type_count
+};
+
+// values of command_script_datum::grenade_throw_trajectory_type
+enum
+{
+    _actor_grenade_trajectory_toss = 0,
+    _actor_grenade_trajectory_lob,
+    _actor_grenade_trajectory_bounce,
+    NUMBER_OF_ACTOR_GRENADE_TRAJECTORIES
 };
 
 // The three command channels and their persistent controls occupy 0x24..0x114.

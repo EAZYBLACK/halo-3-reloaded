@@ -28,22 +28,34 @@ __declspec(thread) bool g_thread_assert_triggered;
 __declspec(thread) long g_registered_thread_index;
 #endif
 
-enum e_thread_priority { priority_default = 0 };
+enum e_thread_priority
+{
+    _thread_priority_default = 0,
+    _thread_priority_idle,
+    _thread_priority_lowest,
+    _thread_priority_below_normal,
+    _thread_priority_normal,
+    _thread_priority_above_normal,
+    _thread_priority_highest,
+    _thread_priority_time_critical
+};
 
 #include "multithreading/thread_definitions.h"
+#include "cseries/cseries.h"
+#include "multithreading/registered_thread_types.h"
 
 // @address 0x3af38 k_thread_default_definitions
 // @rdata 0x8203af38..0x8203b014
-const s_thread_default_row k_thread_default_definitions[] = {
-    { "UNKNOWN_THREAD", 4, 0, 4, 0, 0 },
-    { "MAIN_THREAD", 0, 0, 4, 0, 0 },
-    { "RENDER", 2, 0x64000, 4, (unsigned long (*)(void *))rasterizer_main_render_thread, 0 },
-    { "ASYNC_IO", 5, 0x10000, 4, async_main, 0 },
-    { "NET_DEBUG", 5, 0x10000, 4, (unsigned long (*)(void *))network_debug_dump_update_upload_queue, 0 },
-    { "AUDIO", 4, 0x10000, 7, (unsigned long (*)(void *))sound_xaudio_xenon_run_source_update_loop, 0 },
-    { "PROFILER", 5, 0x10000, 4, 0, 0 },
-    { "EVENT_LOGS", 4, 0x10000, 4, 0, 0 },
-    { "NET_BLOCK", 5, 0x10000, 4, 0, 0 },
+const s_thread_definition k_thread_default_definitions[] = {
+    { "UNKNOWN_THREAD", 4, 0, _thread_priority_normal, 0, 0 },
+    { "MAIN_THREAD", 0, 0, _thread_priority_normal, 0, 0 },
+    { "RENDER", 2, 0x64000, _thread_priority_normal, (unsigned long (*)(void *))render_thread_loop, 0 },
+    { "ASYNC_IO", 5, 0x10000, _thread_priority_normal, async_main, 0 },
+    { "NET_DEBUG", 5, 0x10000, _thread_priority_normal, (unsigned long (*)(void *))network_debug_dump_update_upload_queue, 0 },
+    { "AUDIO", 4, 0x10000, _thread_priority_time_critical, (unsigned long (*)(void *))sound_xaudio_xenon_run_source_update_loop, 0 },
+    { "PROFILER", 5, 0x10000, _thread_priority_normal, 0, 0 },
+    { "EVENT_LOGS", 4, 0x10000, _thread_priority_normal, 0, 0 },
+    { "NET_BLOCK", 5, 0x10000, _thread_priority_normal, 0, 0 },
 };
 // @rdata-end
 
@@ -65,14 +77,14 @@ static __forceinline bool threads_rasterizer_thread_owns_device() { return g_thr
 
 
 extern "C" {
-// @address 0x7fc04c g_first_exception_tick_count
-unsigned long g_first_exception_tick_count;
+// @address 0x7fc04c g_exception_time
+unsigned long g_exception_time;
 }
 
 static __forceinline bool threads_section_owned_by_current_thread(c_restricted_section *section)
 {
     // match: the exception path originally reads volatile section flags, including the second ownership check.
-    bool owned = ((volatile unsigned long &)section->m_internal_flags & 1) && section->m_owner_thread == get_current_thread_index();
+    bool owned = ((volatile unsigned long &)section->m_internal_flags & FLAG(c_restricted_section::_initialized)) && section->m_owner_thread == get_current_thread_index();
     return owned;
 }
 
@@ -82,7 +94,7 @@ static __forceinline void threads_restricted_region_handle_crash_of_current_thre
     {
         g_restricted_address[region_index] = NULL;
         if (((s_field_layout *)g_restricted_regions)[region_index].flags & 1)
-            threads_unlock_restricted_region(&((s_field_layout *)g_restricted_regions)[region_index]);
+            ((c_restricted_memory *)&((s_field_layout *)g_restricted_regions)[region_index])->handle_crash_of_current_thread();
     }
 }
 
@@ -95,7 +107,7 @@ static __forceinline void thread_release_locks_and_d3d_device()
         c_view::abort_current_view_stack();
     }
     threads_restricted_region_handle_crash_of_current_thread();
-    synchronization_release_thread_locks();
+    release_all_locks_owned_by_thread();
 }
 
 static __forceinline void thread_copy_assert_arguments(_EXCEPTION_POINTERS *exception_pointers)
@@ -107,25 +119,24 @@ static __forceinline void thread_copy_assert_arguments(_EXCEPTION_POINTERS *exce
     }
 }
 
-// @address 0x1e5c00 threads_unlock_restricted_region
-extern "C" void threads_unlock_restricted_region(s_field_layout *region_layout)
+// @address 0x1e5c00 ?handle_crash_of_current_thread@c_restricted_memory@@QAAXXZ
+void c_restricted_memory::handle_crash_of_current_thread()
 {
-    c_restricted_memory *region = (c_restricted_memory *)region_layout;
-    if ((region->m_internal_flags & 1) != 0) {
+    if ((m_internal_flags & FLAG(_initialized)) != 0) {
         long current_slot;
-        if (region->m_primary_locked.peek() != 0)
-            current_slot = region->m_mirror_readers.peek() % region->m_mirror_count;
+        if (m_mirror_read_in_progress.peek() != 0)
+            current_slot = m_mirror_read_position.peek() % m_mirror_count;
         else
             current_slot = -1;
-        long mirror_count = region->m_mirror_count;
+        long mirror_count = m_mirror_count;
         long mirror_index = 0;
         if (mirror_count > 0) {
             do {
-                c_restricted_section *section = region->m_mirrors[mirror_index].section;
-                if (section != 0 && (section->m_internal_flags & 1) != 0) {
+                c_restricted_section *section = m_mirrors[mirror_index].restricted_section;
+                if (section != 0 && (section->m_internal_flags & FLAG(c_restricted_section::_initialized)) != 0) {
                     if (threads_section_owned_by_current_thread(section)) {
                         if (mirror_index == current_slot)
-                            region->internal_unlock_mirror(false);
+                            unlock_mirror_internal(false);
                         else
                             section->unlock();
                     }
@@ -133,46 +144,46 @@ extern "C" void threads_unlock_restricted_region(s_field_layout *region_layout)
                 mirror_index++;
             } while (mirror_index < mirror_count);
         }
-        c_restricted_section *primary = region->m_primary_section;
+        c_restricted_section *primary = m_primary_section;
         if (threads_section_owned_by_current_thread(primary))
             primary->unlock();
     }
 }
 
-// @address 0x1bcb38 thread_copy_exception_record
-extern "C" void thread_copy_exception_record(_EXCEPTION_POINTERS *exception_pointers, s_thread_exception_record *record)
+// @address 0x1bcb38 build_exception_information
+extern "C" void build_exception_information(_EXCEPTION_POINTERS *exception_pointers, s_exception_information *exception_information)
 {
-    if (record != NULL) {
-        memset(record, 0, sizeof(s_thread_exception_record));
+    if (exception_information != NULL) {
+        memset(exception_information, 0, sizeof(s_exception_information));
         if (exception_pointers != NULL) {
-            record->thread_id = GetCurrentThreadId();
-            record->context = *exception_pointers->ContextRecord;
-            record->exception_code = exception_pointers->ExceptionRecord->ExceptionCode;
-            record->exception_flags = exception_pointers->ExceptionRecord->ExceptionFlags;
-            record->exception_address = exception_pointers->ExceptionRecord->ExceptionAddress;
+            exception_information->thread_id = GetCurrentThreadId();
+            exception_information->context = *exception_pointers->ContextRecord;
+            exception_information->exception_code = exception_pointers->ExceptionRecord->ExceptionCode;
+            exception_information->exception_flags = exception_pointers->ExceptionRecord->ExceptionFlags;
+            exception_information->exception_address = exception_pointers->ExceptionRecord->ExceptionAddress;
             if (exception_pointers->ExceptionRecord->ExceptionInformation != NULL) {
                 unsigned long count = exception_pointers->ExceptionRecord->NumberParameters;
                 if (count >= 4)
                     count = 4;
-                record->parameter_count = count;
-                memcpy(record->parameters, exception_pointers->ExceptionRecord->ExceptionInformation, count * sizeof(ULONG_PTR));
+                exception_information->parameter_count = count;
+                memcpy(exception_information->parameters, exception_pointers->ExceptionRecord->ExceptionInformation, count * sizeof(ULONG_PTR));
             }
-            record->state.set(1);
+            exception_information->ready.set(1);
         }
     }
 }
 
-// @address 0x1bcc20 thread_record_first_exception
-extern "C" void thread_record_first_exception(_EXCEPTION_POINTERS *exception_pointers)
+// @address 0x1bcc20 cache_exception_information
+extern "C" void cache_exception_information(_EXCEPTION_POINTERS *exception_information)
 {
-    if (g_first_exception_flag.set(1) == 0)
+    if (g_exception_caching_in_progress.set(1) == 0)
     {
-        long state = g_main_crash_data.state.peek();
+        long state = g_exception_information.ready.peek();
         if (state == 0)
         {
-            thread_copy_exception_record(exception_pointers, &g_main_crash_data);
-            g_main_crash_data.state.set(1);
-            g_first_exception_tick_count = GetTickCount();
+            build_exception_information(exception_information, &g_exception_information);
+            g_exception_information.ready.set(1);
+            g_exception_time = GetTickCount();
         }
     }
 }
@@ -195,31 +206,31 @@ void SetThreadName(unsigned long thread_id, const char *thread_name)
 }
 
 // @address 0x1c6040 ?thread_execution_crash_handler@@YAHPAU_EXCEPTION_POINTERS@@J@Z
-int thread_execution_crash_handler(_EXCEPTION_POINTERS *exception_pointers, long thread_index)
+int thread_execution_crash_handler(_EXCEPTION_POINTERS *exception_information, long thread_index)
 {
-    g_thread_crashed[thread_index].set(1);
+    g_crashed_thread_signal[thread_index].set(1);
     thread_release_locks_and_d3d_device();
     if (g_thread_assert_triggered)
     {
-        thread_copy_assert_arguments(exception_pointers);
-        if (exception_pointers->ExceptionRecord)
-            exception_pointers->ExceptionRecord->ExceptionCode = 'asrt';
+        thread_copy_assert_arguments(exception_information);
+        if (exception_information->ExceptionRecord)
+            exception_information->ExceptionRecord->ExceptionCode = 'asrt';
     }
-    thread_record_first_exception(exception_pointers);
+    cache_exception_information(exception_information);
     for (;;)
         Sleep(1000);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
-// @address 0x1c6190 thread_execute_start_routine
-extern "C" int thread_execute_start_routine(int thread_index)
+// @address 0x1c6190 initialize_thread
+extern "C" int initialize_thread(int thread_index)
 {
     int result = 1;
-    const s_thread_default_row *definition = &k_thread_default_definitions[thread_index];
+    const s_thread_definition *definition = &k_thread_default_definitions[thread_index];
     set_current_thread_index(thread_index);
     __try
     {
-        result = definition->start_routine(definition->parameter);
+        result = definition->start_routine(definition->user_parameter);
     }
     __except (thread_execution_crash_handler(GetExceptionInformation(), thread_index))
     {
@@ -232,15 +243,15 @@ void initialize_thread_management()
 {
     SetThreadName(GetCurrentThreadId(), "MAIN_THREAD");
     for (int thread_index = 0; thread_index < 9; thread_index++) {
-        g_thread_globals.handles[thread_index] = (void *)-1;
-        g_thread_crashed[thread_index].set(0);
-        g_thread_should_exit[thread_index].set(0);
+        g_thread_globals.thread_handle[thread_index] = (void *)-1;
+        g_crashed_thread_signal[thread_index].set(0);
+        g_exit_thread_signal[thread_index].set(0);
     }
-    g_thread_globals.handles[0] = (void *)-1;
-    set_current_thread_index(1);
-    g_thread_globals.thread_ids[0] = -1;
-    g_thread_globals.handles[1] = (void *)-2;
-    g_thread_globals.thread_ids[1] = GetCurrentThreadId();
+    g_thread_globals.thread_handle[k_thread_unknown] = (void *)-1;
+    set_current_thread_index(k_thread_main);
+    g_thread_globals.thread_id[0] = -1;
+    g_thread_globals.thread_handle[k_thread_main] = (void *)-2;
+    g_thread_globals.thread_id[1] = GetCurrentThreadId();
     g_thread_system_initialized.set(1);
 }
 
@@ -248,7 +259,7 @@ void initialize_thread_management()
 void thread_set_priority(long thread_index, e_thread_priority priority)
 {
     long priority_value = priority;
-    if (priority_value == 0)
+    if (priority_value == _thread_priority_default)
         priority_value = k_thread_default_definitions[thread_index].default_priority;
 
     long native_priority;
@@ -278,36 +289,36 @@ void thread_set_priority(long thread_index, e_thread_priority priority)
         // match: 0x1c6338: without this the switch gains a cmplwi-6/bgt range check, a 0x60 frame, and bl+epilogue instead of the tail call
         __assume(0);
     }
-    SetThreadPriority((HANDLE)g_thread_globals.handles[thread_index], native_priority);
+    SetThreadPriority((HANDLE)g_thread_globals.thread_handle[thread_index], native_priority);
 }
 
 // @address 0x1c63e0 ?start_thread@@YAXJ@Z
 void start_thread(long thread_index)
 {
-    g_thread_should_exit[thread_index].set(0);
-    g_thread_crashed[thread_index].set(0);
+    g_exit_thread_signal[thread_index].set(0);
+    g_crashed_thread_signal[thread_index].set(0);
     if (k_thread_default_definitions[thread_index].start_routine) {
         int thread_id;
         HANDLE handle = CreateThread(0, k_thread_default_definitions[thread_index].stack_size,
-            (LPTHREAD_START_ROUTINE)thread_execute_start_routine,
+            (LPTHREAD_START_ROUTINE)initialize_thread,
             reinterpret_cast<void *>(static_cast<intptr_t>(thread_index)), 0, (unsigned long *)&thread_id);
         const char *name = k_thread_default_definitions[thread_index].name;
-        g_thread_globals.handles[thread_index] = handle;
-        g_thread_globals.thread_ids[thread_index] = thread_id;
-        g_thread_globals.thread_parameters[thread_index] = 0;
-        SetThreadName(g_thread_globals.thread_ids[thread_index], name);
-        XSetThreadProcessor((HANDLE)g_thread_globals.handles[thread_index], k_thread_default_definitions[thread_index].processor);
-        thread_set_priority(thread_index, priority_default);
+        g_thread_globals.thread_handle[thread_index] = handle;
+        g_thread_globals.thread_id[thread_index] = thread_id;
+        g_thread_globals.thread_user_data[thread_index] = 0;
+        SetThreadName(g_thread_globals.thread_id[thread_index], name);
+        XSetThreadProcessor((HANDLE)g_thread_globals.thread_handle[thread_index], k_thread_default_definitions[thread_index].processor_index);
+        thread_set_priority(thread_index, _thread_priority_default);
     }
 }
 
 // 0x1b64f8
-bool wait_for_thread_to_exit(long thread_index, unsigned long timeout_in_milliseconds)
+bool wait_for_thread_to_exit(long thread_index, unsigned long millisecond_timeout)
 {
-    g_thread_should_exit[thread_index].set(1);
-    void *handle = (void *)g_thread_globals.handles[thread_index];
-    if (timeout_in_milliseconds != 0xFFFFFFFFUL)
-        return wait_for_single_object_internal(handle, timeout_in_milliseconds);
+    g_exit_thread_signal[thread_index].set(1);
+    void *handle = (void *)g_thread_globals.thread_handle[thread_index];
+    if (millisecond_timeout != 0xFFFFFFFFUL)
+        return wait_for_single_object_internal(handle, millisecond_timeout);
     if (handle != 0) {
         unsigned long result = WaitForSingleObjectEx(handle, 0xFFFFFFFFUL, 0);
         if (result != 0)
@@ -316,10 +327,10 @@ bool wait_for_thread_to_exit(long thread_index, unsigned long timeout_in_millise
     return true;
 }
 
-// @address 0x222710 ?havok_notify_thread_running@@YAXPAX@Z
-void havok_notify_thread_running(void *field)
+// @address 0x222710 ?__tls_set_g_player_control_globals_allocator@@YAXPAX@Z
+void __tls_set_g_player_control_globals_allocator(void *new_address)
 {
-    player_control_globals = static_cast<s_player_control_globals *>(field);
+    player_control_globals = static_cast<s_player_control_globals *>(new_address);
 }
 
 
@@ -336,7 +347,7 @@ __forceinline const char *get_thread_name_from_thread_id(unsigned long thread_id
     const char *name = "unknown thread";
     for (unsigned long thread_index = 0; thread_index < 9; thread_index++)
     {
-        if (g_thread_globals.thread_ids[thread_index] == thread_id)
+        if (g_thread_globals.thread_id[thread_index] == thread_id)
         {
             name = get_registered_thread_name(thread_index);
             break;
@@ -345,8 +356,8 @@ __forceinline const char *get_thread_name_from_thread_id(unsigned long thread_id
     return name;
 }
 
-c_interlocked_long g_thread_should_exit[9];
-c_interlocked_long g_thread_crashed[9];
+c_interlocked_long g_exit_thread_signal[9];
+c_interlocked_long g_crashed_thread_signal[9];
 c_interlocked_long g_thread_system_initialized;
 
 // @address 0x8c3f60 g_thread_globals

@@ -109,7 +109,7 @@ typedef struct {
 // and one for the window's arrow keys.
 typedef struct {
     long previous_x, previous_y; // the direction last given (g_event_manager_previous_stick)
-    int active;                  // a direction was given at the last step (g_event_manager_tab_active)
+    int active;                  // a direction was given at the last step (controller_was_tabbed_last_update)
     int timed;                   // an event was given since the direction was last let go: `last` and `start` hold
     unsigned long last;          // when the last event was given (when it was due: see repeat_step)
     unsigned long start;         // when the first was (the repeat's start: g_event_manager_repeat_start_times)
@@ -531,7 +531,7 @@ static int repeat_step(guide_repeat *repeat, long x, long y, unsigned long now, 
 
 // One step of event_manager_update's directions at `now`: the left stick (`stick_x`, `stick_y` as the UI reads it:
 // guide_stick_axis) when it is past GUIDE_STICK_THRESHOLD, else the D-pad: a direction that went down at this step,
-// or has been down for hold_delay (user_interface_controller_test_button_hold), and only one. Returns the key it gives,
+// or has been down for hold_delay (dpad_button_tabbed), and only one. Returns the key it gives,
 // -1 none.
 static int direction_step(guide_repeat *repeat, guide_dpad *dpad, long stick_x, long stick_y, unsigned long now)
 {
@@ -2873,7 +2873,7 @@ void guide_host_footer(char *text, unsigned long capacity, int closes)
 }
 
 // A key (guide_key, or a controller's button as one: `keyboard` 0) for pane `pane_index`, with the sound Halo 3's
-// window manager plays for its input when it did something (window_manager_play_input_sound; guide.h).
+// window manager plays for its input when it did something (window_manager_play_controller_sound; guide.h).
 static void act(int pane_index, int key, unsigned long character, int keyboard, guide_effects *fx)
 {
     if (!g_guide.open || g_guide.working || pane_index < 0 || pane_index >= GUIDE_PANES ||

@@ -3,7 +3,7 @@
 
 // Functions defined in tu/blamlibxbox/walker_physics.cpp.
 
-float calculate_law_off_cosines_angle(float a, float b, float c);
+float calculate_law_off_cosines_angle(float opposite_angle_to_solve_length, float a_length, float b_length);
 
 struct s_walker_physics_definition;
 struct real_matrix3x3;
@@ -23,7 +23,7 @@ private:
 };
 
 extern "C" void walker_physics_calculate_foot_matrix(
-    const s_walker_physics_definition *definition, long object_index, long leg_index, bool use_marker_position,
-    real_matrix4x3 *matrix);
+    const s_walker_physics_definition *walker_physics_definition, long object_index, long leg_index, bool use_foot_marker_position,
+    real_matrix4x3 *foot_matrix);
 
 #endif // PHYSICS_WALKER_PHYSICS_H

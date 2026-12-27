@@ -21,17 +21,18 @@
 #include "interface/user_interface_memory_allocation.h"
 #include "game/player_configuration.h"
 #include "tag_files/tag_types.h"
+#include "tag_files/string_ids.h"
 
 
-struct s_integer_column { long name; long value; };
+struct s_integer_data_nugget { long name; long value; };
 struct s_text_column { long name; unsigned short value[16]; };
-struct s_string_id_column { long name; long value; };
+struct s_string_id_data_nugget { long name; long value; };
 struct s_datasource_block
 {
-    c_typed_tag_block<s_integer_column> integers;
-    c_typed_tag_block<s_text_column> texts;
-    c_typed_tag_block<s_string_id_column> string_ids;
-    long invoked_control;
+    c_typed_tag_block<s_integer_data_nugget> integer_nuggets;
+    c_typed_tag_block<s_text_column> text_nuggets;
+    c_typed_tag_block<s_string_id_data_nugget> string_id_nuggets;
+    long submenu_control_name;
 };
 struct s_datasource_definition
 {
@@ -42,12 +43,13 @@ struct s_datasource_definition
 class c_gui_selected_item;
 
 #include "interface/c_gui_data_array_test.h"
+#include "cache/critical_sections_types.h"
 
 static __forceinline long data_previous_index(s_data_array *data, long index)
 {
     long result = -1;
-    long absolute_index = (index == -1 ? data->first_unallocated : (unsigned short)index) - 1;
-    if (absolute_index >= 0 && absolute_index < data->first_unallocated)
+    long absolute_index = (index == -1 ? data->count : (unsigned short)index) - 1;
+    if (absolute_index >= 0 && absolute_index < data->count)
     {
         short *datum = (short *)(data->data + absolute_index * data->size);
         do
@@ -97,7 +99,7 @@ bool c_gui_data::get_real_value(long element_handle, long value_name, float *val
     return false;
 }
 
-bool c_gui_data::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_data::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     return false;
 }
@@ -126,15 +128,15 @@ void c_gui_data::clear_disabled_elements()
 {
 }
 
-void c_gui_data::set_disabled_element(long element_handle, long reason)
+void c_gui_data::set_disabled_element(long string_id_column_name, long string_id_value)
 {
 }
 
-void c_gui_data::disable_all_elements(long reason)
+void c_gui_data::disable_all_elements(long string_id_column_name)
 {
 }
 
-void c_gui_data::enable_element(long element_handle, long reason)
+void c_gui_data::enable_element(long string_id_column_name, long string_id_value)
 {
 }
 
@@ -241,10 +243,10 @@ void c_gui_data_array::set_element(long element_handle, const void *element, lon
 // @address 0x4b8540 ?initialize@c_gui_data_array_test@@UAA_NJ@Z
 bool c_gui_data_array_test::initialize(long name)
 {
-    internal_critical_section_enter(19);
+    internal_critical_section_enter(k_crit_section_ui_memory_lock);
     s_data_array *data = data_new("test data array", 101, 4, 0, get_user_interface_allocation());
-    _InterlockedDecrement(&g_synch_globals.critical_sections[19].lock_count.value);
-    RtlLeaveCriticalSection(&g_synch_globals.critical_sections[19].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[k_crit_section_ui_memory_lock].lock_count.value);
+    RtlLeaveCriticalSection(&g_synch_globals.critical_section[k_crit_section_ui_memory_lock].critical_section);
     m_list_data = data;
     if (data)
         return c_gui_data_array::initialize(name);
@@ -287,18 +289,18 @@ bool c_gui_data_array_test::get_string_id_value(long element_handle, long value_
 // @address 0x4b86c8 ?initialize@c_gui_tag_datasource@@UAA_NJ@Z
 bool c_gui_tag_datasource::initialize(long name)
 {
-    bool result = m_definition_index != -1 ? c_gui_data::initialize(name) : false;
+    bool result = m_tag_index != -1 ? c_gui_data::initialize(name) : false;
     return result;
 }
 #if !defined(_XBOX) || defined(__clang__)
 // Disc 2 omits the first three rows. Present the same handles as Classic so
 // the normal profile, save and controller checks still decide what to show.
 static const long k_campaign_rows[] = {
-    _main_menu_string_start_new_campaign, _main_menu_string_resume_campaign, _main_menu_string_campaign
+    _string_id_gui__start_new_campaign, _string_id_gui__resume_campaign, _string_id_gui__campaign
 };
 static bool mythic_main_menu(c_gui_tag_datasource *data)
 {
-    return data->get_name() == _main_menu_string_main_menu && port_mythic_menu_active();
+    return data->get_name() == _string_id_gui__main_menu && port_mythic_menu_active();
 }
 #endif
 
@@ -312,7 +314,7 @@ long c_gui_tag_datasource::get_current_item_count_internal()
 #if !defined(_XBOX) || defined(__clang__)
     if (result && mythic_main_menu(this))
         return result + NUMBEROF(k_campaign_rows);
-    if (get_name() == 0x10009 && result == k_player_black && port_config_extended_colors())
+    if (get_name() == _string_id_gui__colors && result == k_player_black && port_config_extended_colors())
         return k_swatch_count;
 #endif
     return result;
@@ -326,9 +328,9 @@ void c_gui_tag_datasource::get_column_names(long *const column_names, long *colu
         s_datasource_block element;
         if (get_element(handle, &element, sizeof(element)))
         {
-            for (long index = 0; index < element.integers.count(); index++)
+            for (long index = 0; index < element.integer_nuggets.count(); index++)
             {
-                s_integer_column *column = &element.integers[index];
+                s_integer_data_nugget *column = &element.integer_nuggets[index];
                 bool found = false;
                 for (long name_index = 0; name_index < *column_count; name_index++)
                     found |= (column_names[name_index] - column->name) == 0;
@@ -338,9 +340,9 @@ void c_gui_tag_datasource::get_column_names(long *const column_names, long *colu
                     (*column_count)++;
                 }
             }
-            for (long index = 0; index < element.texts.count(); index++)
+            for (long index = 0; index < element.text_nuggets.count(); index++)
             {
-                s_text_column *column = &element.texts[index];
+                s_text_column *column = &element.text_nuggets[index];
                 bool found = false;
                 for (long name_index = 0; name_index < *column_count; name_index++)
                     found |= (column_names[name_index] - column->name) == 0;
@@ -350,9 +352,9 @@ void c_gui_tag_datasource::get_column_names(long *const column_names, long *colu
                     (*column_count)++;
                 }
             }
-            for (long index = 0; index < element.string_ids.count(); index++)
+            for (long index = 0; index < element.string_id_nuggets.count(); index++)
             {
-                s_string_id_column *column = &element.string_ids[index];
+                s_string_id_data_nugget *column = &element.string_id_nuggets[index];
                 bool found = false;
                 for (long name_index = 0; name_index < *column_count; name_index++)
                     found |= (column_names[name_index] - column->name) == 0;
@@ -385,7 +387,7 @@ bool c_gui_tag_datasource::get_element(long element_handle, void *element, long 
 bool c_gui_tag_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (get_name() == 0x10009 && value_name == 0x1000a && extended_player_color(swatch_color(element_handle))) {
+    if (get_name() == _string_id_gui__colors && value_name == _string_id_gui__color_index && extended_player_color(swatch_color(element_handle))) {
         *value = swatch_color(element_handle);
         return true;
     }
@@ -394,9 +396,9 @@ bool c_gui_tag_datasource::get_integer_value(long element_handle, long value_nam
     s_datasource_block element;
     if (get_element(element_handle, &element, sizeof(element)))
     {
-        for (long index = 0; index < element.integers.count(); index++)
+        for (long index = 0; index < element.integer_nuggets.count(); index++)
         {
-            s_integer_column *column = &element.integers[index];
+            s_integer_data_nugget *column = &element.integer_nuggets[index];
             if (column->name == value_name)
             {
                 *value = column->value;
@@ -414,9 +416,9 @@ bool c_gui_tag_datasource::get_text_value(long element_handle, long value_name, 
     s_datasource_block element;
     if (get_element(element_handle, &element, sizeof(element)))
     {
-        for (long index = 0; index < element.texts.count(); index++)
+        for (long index = 0; index < element.text_nuggets.count(); index++)
         {
-            s_text_column *column = &element.texts[index];
+            s_text_column *column = &element.text_nuggets[index];
             if (column->name == value_name)
             {
                 buffer->print(L"%hs", column->value);
@@ -431,7 +433,7 @@ bool c_gui_tag_datasource::get_text_value(long element_handle, long value_name, 
 bool c_gui_tag_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (value_name == _main_menu_string_name && (unsigned long)element_handle < NUMBEROF(k_campaign_rows) &&
+    if (value_name == _string_id_global__name && (unsigned long)element_handle < NUMBEROF(k_campaign_rows) &&
         mythic_main_menu(this))
     {
         *value = k_campaign_rows[element_handle];
@@ -442,9 +444,9 @@ bool c_gui_tag_datasource::get_string_id_value(long element_handle, long value_n
     s_datasource_block element;
     if (get_element(element_handle, &element, sizeof(element)))
     {
-        for (long index = 0; index < element.string_ids.count(); index++)
+        for (long index = 0; index < element.string_id_nuggets.count(); index++)
         {
-            s_string_id_column *column = &element.string_ids[index];
+            s_string_id_data_nugget *column = &element.string_id_nuggets[index];
             if (column->name == value_name)
             {
                 *value = column->value;
@@ -460,9 +462,9 @@ bool c_gui_tag_datasource::get_invoked_control(long element_handle, long *contro
 {
     bool result = false;
     s_datasource_block element;
-    if (get_element(element_handle, &element, sizeof(element)) && element.invoked_control != -1 && element.invoked_control != 0)
+    if (get_element(element_handle, &element, sizeof(element)) && element.submenu_control_name != -1 && element.submenu_control_name != 0)
     {
-        *control_name = element.invoked_control;
+        *control_name = element.submenu_control_name;
         result = true;
     }
     return result;
@@ -525,13 +527,13 @@ long c_gui_ordered_data::get_previous_element_handle(long element_handle)
     return element_handle;
 }
 // @address 0x4b8eb0 ?is_enabled@c_gui_ordered_data@@AAA_NJ@Z
-bool c_gui_ordered_data::is_enabled(long element_handle)
+bool c_gui_ordered_data::is_enabled(long absolute_index)
 {
     bool result = true;
     long value = -1;
     for (long index = 0; index < m_disabled_element_count; index++)
     {
-        if (get_string_id_value(element_handle, m_disabled_elements[index].element_handle, &value) && value == m_disabled_elements[index].reason)
+        if (get_string_id_value(absolute_index, m_disabled_elements[index].name, &value) && value == m_disabled_elements[index].value)
         {
             result = false;
             break;
@@ -545,32 +547,32 @@ void c_gui_ordered_data::clear_disabled_elements()
     m_disabled_element_count = 0;
 }
 // @address 0x4b8f60 ?set_disabled_element@c_gui_ordered_data@@UAAXJJ@Z
-void c_gui_ordered_data::set_disabled_element(long element_handle, long reason)
+void c_gui_ordered_data::set_disabled_element(long string_id_column_name, long string_id_value)
 {
-    if (m_disabled_element_count + 1 >= 0 && (unsigned long)(m_disabled_element_count + 1) < k_maximum_ordered_elements)
+    if (m_disabled_element_count + 1 >= 0 && (unsigned long)(m_disabled_element_count + 1) < k_maximum_disabled_elements)
     {
-        m_disabled_elements[m_disabled_element_count].element_handle = element_handle;
-        m_disabled_elements[m_disabled_element_count].reason = reason;
+        m_disabled_elements[m_disabled_element_count].name = string_id_column_name;
+        m_disabled_elements[m_disabled_element_count].value = string_id_value;
         m_disabled_element_count++;
     }
 }
 // @address 0x4b8fa0 ?disable_all_elements@c_gui_ordered_data@@UAAXJ@Z
-void c_gui_ordered_data::disable_all_elements(long reason)
+void c_gui_ordered_data::disable_all_elements(long string_id_column_name)
 {
     clear_disabled_elements();
     for (long element_handle = get_first_element_handle(); element_handle != -1; element_handle = get_next_element_handle(element_handle))
     {
         long value = -1;
-        if (get_string_id_value(element_handle, reason, &value) && value != -1)
-            set_disabled_element(reason, value);
+        if (get_string_id_value(element_handle, string_id_column_name, &value) && value != -1)
+            set_disabled_element(string_id_column_name, value);
     }
 }
 // @address 0x4b9068 ?enable_element@c_gui_ordered_data@@UAAXJJ@Z
-void c_gui_ordered_data::enable_element(long element_handle, long reason)
+void c_gui_ordered_data::enable_element(long string_id_column_name, long string_id_value)
 {
     for (long index = 0; index < m_disabled_element_count; index++)
     {
-        if (m_disabled_elements[index].element_handle == element_handle && m_disabled_elements[index].reason == reason)
+        if (m_disabled_elements[index].name == string_id_column_name && m_disabled_elements[index].value == string_id_value)
         {
             m_disabled_element_count--;
             memmove(&m_disabled_elements[index], &m_disabled_elements[index + 1], (m_disabled_element_count - index) * sizeof(s_disabled_element));
@@ -582,7 +584,7 @@ void c_gui_ordered_data::enable_element(long element_handle, long reason)
 bool c_gui_data_proxy::initialize()
 {
     bool result = c_gui_data::initialize(m_base_datasource->get_name());
-    m_base_datasource->set_name(0x10008);
+    m_base_datasource->set_name(_string_id_gui__proxied_datasource);
     return result;
 }
 // @address 0x4d9f00 ?initialize@c_gui_data@@UAA_NJ@Z

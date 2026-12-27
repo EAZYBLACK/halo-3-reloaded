@@ -30,17 +30,17 @@ protected:
 public:
     virtual float get_max_projection(const phys_vec4 &) const;
     virtual void trace_ray_with_collector(const phys_ray_input &, const phys_collision_proxy &, phys_ray_hit_collector &) const;
-    const structure_bsp *m_structure_bsp;
+    const structure_bsp *m_structure;
     long m_instance_index;
 };
 class c_cluster_collision_instanced_geometry_shape : public phys_compound_shape {
 public:
     virtual __forceinline ~c_cluster_collision_instanced_geometry_shape();
     virtual int get_child_shape_count() const;
-    virtual unsigned int get_first_key() const;
-    virtual unsigned int get_next_key(unsigned int) const;
+    virtual unsigned int getFirstKey() const;
+    virtual unsigned int getNextKey(unsigned int) const;
     virtual const phys_shape *get_child_shape(unsigned int key, char (&buffer)[512]) const;
-    __forceinline c_cluster_collision_instanced_geometry_shape(phys_fixup_tag flag);
+    __forceinline c_cluster_collision_instanced_geometry_shape(phys_fixup_tag halo);
     s_tag_block m_instances;
     long m_structure_bsp_index;
     long m_cluster_index;
@@ -63,10 +63,10 @@ static __forceinline void collision_instanced_geometry_definitions_update_shape(
 }
 __forceinline c_instanced_geometry_shape::~c_instanced_geometry_shape() {}
 __forceinline c_instanced_geometry_shape::c_instanced_geometry_shape(const structure_bsp *structure, long instance_index)
-    : phys_shape(PHYS_SHAPE_INVALID), m_structure_bsp(structure), m_instance_index(instance_index) {}
+    : phys_shape(PHYS_SHAPE_INVALID), m_structure(structure), m_instance_index(instance_index) {}
 __forceinline c_cluster_collision_instanced_geometry_shape::~c_cluster_collision_instanced_geometry_shape() {}
-__forceinline c_cluster_collision_instanced_geometry_shape::c_cluster_collision_instanced_geometry_shape(phys_fixup_tag flag)
-    : phys_compound_shape(flag) {
+__forceinline c_cluster_collision_instanced_geometry_shape::c_cluster_collision_instanced_geometry_shape(phys_fixup_tag halo)
+    : phys_compound_shape(halo) {
     collision_instanced_geometry_definitions_update_shape(this, 0);
 }
 __forceinline c_cluster_collision_instanced_geometry_mopp_bv_tree_shape::~c_cluster_collision_instanced_geometry_mopp_bv_tree_shape() {}
@@ -98,48 +98,48 @@ static __forceinline phys_bvh_bytecode *collision_instanced_geometry_definitions
     return (phys_bvh_bytecode *)tag_block_get_element_with_size(block, index, sizeof(s_havok_mopp_code_definition));
 }
 // @address 0x2742a0 ?collision_instanced_geometry_definition_fixup@@YAXPAUs_collision_instanced_geometry_definition@@JJ@Z
-void collision_instanced_geometry_definition_fixup(s_collision_instanced_geometry_definition *definition, long structure_bsp_index, long instance_index)
+void collision_instanced_geometry_definition_fixup(s_collision_instanced_geometry_definition *collision_instanced_geometry_definition, long structure_bsp_tag_index, long instance_index)
 {
-    ::havok_mopp_code_definitions_fixup(&definition->m_mopp_codes);
+    ::havok_mopp_code_definitions_fixup(&collision_instanced_geometry_definition->collision_mopp_code_block);
 #ifdef HALO3_64BIT
-    if (*(unsigned long *)definition->m_cluster_shape == k_tag_block_unpacked_64_sentinel)
+    if (*(unsigned long *)collision_instanced_geometry_definition->cluster_collision_instanced_geometry_shape == k_tag_block_unpacked_64_sentinel)
         return;
 
-    if (definition->m_mopp_codes.count > 0) {
+    if (collision_instanced_geometry_definition->collision_mopp_code_block.count > 0) {
         struct s_cluster_instanced_geometry_shapes_64 {
             c_cluster_collision_instanced_geometry_shape cluster_shape;
             c_cluster_collision_instanced_geometry_mopp_bv_tree_shape mopp_shape;
         };
 
         s_tag_block instances;
-        memcpy(&instances, definition->m_cluster_shape + 0x18, sizeof(s_tag_block));
+        memcpy(&instances, collision_instanced_geometry_definition->cluster_collision_instanced_geometry_shape + 0x18, sizeof(s_tag_block));
         long cluster_index;
-        memcpy(&cluster_index, definition->m_cluster_shape + 0x28, sizeof(long));
+        memcpy(&cluster_index, collision_instanced_geometry_definition->cluster_collision_instanced_geometry_shape + 0x28, sizeof(long));
 
         s_cluster_instanced_geometry_shapes_64 *pair = (s_cluster_instanced_geometry_shapes_64 *)
             havok_unpack_alloc_64(sizeof(s_cluster_instanced_geometry_shapes_64));
         c_cluster_collision_instanced_geometry_shape *cluster_shape = new (&pair->cluster_shape)
             c_cluster_collision_instanced_geometry_shape(phys_fixup_tag());
         cluster_shape->m_instances = instances;
-        cluster_shape->m_structure_bsp_index = structure_bsp_index;
+        cluster_shape->m_structure_bsp_index = structure_bsp_tag_index;
         cluster_shape->m_cluster_index = cluster_index;
 
         c_cluster_collision_instanced_geometry_mopp_bv_tree_shape *mopp_shape = new (&pair->mopp_shape)
             c_cluster_collision_instanced_geometry_mopp_bv_tree_shape(&pair->cluster_shape,
-                collision_instanced_geometry_definitions_get_mopp_code(&definition->m_mopp_codes, 0));
+                collision_instanced_geometry_definitions_get_mopp_code(&collision_instanced_geometry_definition->collision_mopp_code_block, 0));
 
         const phys_shape *p = mopp_shape;
-        memcpy(definition->m_mopp_shape, &p, sizeof(p));
-        *(unsigned long *)definition->m_cluster_shape = k_tag_block_unpacked_64_sentinel;
+        memcpy(collision_instanced_geometry_definition->cluster_collision_instanced_geometry_mopp_bv_tree_shape, &p, sizeof(p));
+        *(unsigned long *)collision_instanced_geometry_definition->cluster_collision_instanced_geometry_shape = k_tag_block_unpacked_64_sentinel;
     }
 #else
-    if (definition->m_mopp_codes.count > 0) {
-        c_cluster_collision_instanced_geometry_shape *cluster_shape = new (definition->m_cluster_shape)
+    if (collision_instanced_geometry_definition->collision_mopp_code_block.count > 0) {
+        c_cluster_collision_instanced_geometry_shape *cluster_shape = new (collision_instanced_geometry_definition->cluster_collision_instanced_geometry_shape)
             c_cluster_collision_instanced_geometry_shape(phys_fixup_tag());
-        c_cluster_collision_instanced_geometry_mopp_bv_tree_shape *mopp_shape = new (definition->m_mopp_shape)
-            c_cluster_collision_instanced_geometry_mopp_bv_tree_shape((const phys_compound_shape *)definition,
-                collision_instanced_geometry_definitions_get_mopp_code(&definition->m_mopp_codes, 0));
-        cluster_shape->m_structure_bsp_index = structure_bsp_index;
+        c_cluster_collision_instanced_geometry_mopp_bv_tree_shape *mopp_shape = new (collision_instanced_geometry_definition->cluster_collision_instanced_geometry_mopp_bv_tree_shape)
+            c_cluster_collision_instanced_geometry_mopp_bv_tree_shape((const phys_compound_shape *)collision_instanced_geometry_definition,
+                collision_instanced_geometry_definitions_get_mopp_code(&collision_instanced_geometry_definition->collision_mopp_code_block, 0));
+        cluster_shape->m_structure_bsp_index = structure_bsp_tag_index;
     }
 #endif
 }
@@ -179,16 +179,16 @@ float c_instanced_geometry_shape::get_max_projection(const phys_vec4 &) const
     __assume(0);
 }
 
-// @address 0x26fa68 ?get_first_key@c_cluster_collision_instanced_geometry_shape@@UBAIXZ
-unsigned int c_cluster_collision_instanced_geometry_shape::get_first_key() const
+// @address 0x26fa68 ?getFirstKey@c_cluster_collision_instanced_geometry_shape@@UBAIXZ
+unsigned int c_cluster_collision_instanced_geometry_shape::getFirstKey() const
 {
     __debugbreak();
     // match: 0x26fa68: unreachable hint keeps the body a single trap word
     __assume(0);
 }
 
-// @address 0x26fa68 ?get_next_key@c_cluster_collision_instanced_geometry_shape@@UBAII@Z
-unsigned int c_cluster_collision_instanced_geometry_shape::get_next_key(unsigned int) const
+// @address 0x26fa68 ?getNextKey@c_cluster_collision_instanced_geometry_shape@@UBAII@Z
+unsigned int c_cluster_collision_instanced_geometry_shape::getNextKey(unsigned int) const
 {
     __debugbreak();
     // match: 0x26fa68: unreachable hint keeps the body a single trap word

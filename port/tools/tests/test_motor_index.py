@@ -40,7 +40,7 @@ class MotorTables(unittest.TestCase):
         self.assertEqual(len(tasks), 133)
         self.assertEqual(len({r[7] for r in tasks}), 68)
         self.assertTrue(all(r[6] for r in tasks))
-        self.assertEqual({r[3] for r in tasks if not r[4]}, {21, 22, 25, 42})
+        self.assertEqual([r[3] for r in tasks if not r[4]], [])
         self.assertEqual([r[0] for r in tasks if r[8] == "biped_force_airborne_submit"], [0, 5, 6, 7, 9])
         self.assertTrue(any(r[0] == 1 and r[8] == "ping_task_submit" for r in tasks))
 

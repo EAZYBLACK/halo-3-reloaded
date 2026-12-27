@@ -31,7 +31,7 @@
 //   - lists wrap, as Halo 3's menus' (their list widgets' "wraps" flag, set on the main menu's and the start menu's);
 //     LT / RT go to the top of the rows shown, then to the first item (the bottom, then the last: handle_tab_direction);
 //   - sounds (guide_sound_take): each action plays the sound Halo 3's window manager plays for its input
-//     (window_manager_play_input_sound), and only when it did something (c_gui_screen_widget::process_message): a move
+//     (window_manager_play_controller_sound), and only when it did something (c_gui_screen_widget::process_message): a move
 //     vertical_navigation, a change of pane horizontal_navigation, A a_button, B b_button, LB / RB and LT / RT their
 //     bumper and trigger sounds, the Guide button start_button (it opens and closes the guide as Start does the start
 //     menu); A on a disabled item, a character a field refuses and an action that fails play error, as

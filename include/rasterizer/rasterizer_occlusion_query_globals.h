@@ -8,12 +8,12 @@ struct D3DQuery;
 
 struct s_occlusion_query
 {
-    bool pending;
-    bool available;
-    long result;
-    long frame_index;
-    long context;
-    D3DQuery *device_query;
+    bool occlusion_submitted_not_returned;
+    bool valid_result;
+    long pixels_visible;
+    long frame_last_submitted;
+    long conditional_rendering_index;
+    D3DQuery *d3d_occlusion_query;
 };
 
 typedef c_simple_hash_table<s_occlusion_query, 256, 3307, 3, 337> c_occlusion_query_hash_table;
@@ -25,8 +25,8 @@ template<> inline long c_occlusion_query_hash_table::add_entry(long key0, long k
 
 struct s_occlusion_query_globals
 {
-    s_occlusion_pool pools[4];
-    signed char active;
+    s_occlusion_pool occlusion_queries[4];
+    signed char conditional_rendering_count;
 };
 
 extern s_occlusion_query_globals g_occlusion_query_globals;
@@ -34,7 +34,7 @@ extern s_occlusion_query_globals g_occlusion_query_globals;
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char occlusion_query_size[(sizeof(void *) != 4 || sizeof(s_occlusion_query) == 20) ? 1 : -1];
 typedef char occlusion_pool_size[(sizeof(void *) != 4 || sizeof(s_occlusion_pool) == 9220) ? 1 : -1];
-typedef char occlusion_globals_active_offset[(sizeof(void *) != 4 || offsetof(s_occlusion_query_globals, active) == 36880) ? 1 : -1];
+typedef char occlusion_globals_conditional_rendering_count_offset[(sizeof(void *) != 4 || offsetof(s_occlusion_query_globals, conditional_rendering_count) == 36880) ? 1 : -1];
 #endif
 
 #endif // RASTERIZER_RASTERIZER_OCCLUSION_QUERY_GLOBALS_H

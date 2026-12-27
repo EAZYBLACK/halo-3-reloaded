@@ -303,7 +303,7 @@ void phys_continuous_simulation::collide_agent_continuous(phys_pair_agent_entry 
     input.m_quality_info = quality;
     input.m_create_pred_agents = quality->m_use_ccd;
     phys_pair_agent_process(pair_agent_entry, input, output, pair_agent_entry->m_contact_manager);
-    if (havok_get_available_memory() == 0)
+    if (havok_available_memory_get() == 0)
         phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
     if (phys_memory::get_singleton_instance().m_memory_state == phys_memory::MEMORY_STATE_EXHAUSTED)
         return;
@@ -419,7 +419,7 @@ void phys_toi_activate_linked_constraints(
 
 static __forceinline bool is_fixed_for_toi(const phys_entity *entity)
 {
-    return static_cast<unsigned char>(entity->m_motion.m_type) == 7;
+    return static_cast<unsigned char>(entity->m_motion.m_type) == phys_motion::MOTION_FIXED;
 }
 
 __forceinline void phys_continuous_simulation::notify_toi_event_removed(phys_toi_event &event)
@@ -519,7 +519,7 @@ class phys_bool phys_toi_check_critical_final(struct phys_solver_resources &p0,
     {
         const phys_constraint_schema_info &schema_status = p1[i];
 
-        if (schema_status.m_contact_constraint->m_priority != 4)
+        if (schema_status.m_contact_constraint->m_priority != phys_constraint::CONSTRAINT_PRIORITY_TOI_FORCED)
         {
             continue;
         }
@@ -670,7 +670,7 @@ void phys_continuous_simulation::collide_island_narrowphase_ccd(phys_island *toi
             input.m_create_pred_agents = input.m_quality_info->m_use_ccd;
             process_output.reset();
             phys_pair_agent_process(entry, input, process_output, entry->m_contact_manager);
-            if (havok_get_available_memory() == 0)
+            if (havok_available_memory_get() == 0)
                 phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
             if (phys_memory::get_singleton_instance().m_memory_state == phys_memory::MEMORY_STATE_EXHAUSTED)
                 return;
@@ -1045,7 +1045,7 @@ void phys_continuous_simulation::collide_entities_broadphase_ccd(phys_entity **e
         world->lock_island_for_constraints(island);
         world->m_broadphase_dispatcher->remove_handle_pairs(static_cast<phys_typed_broadphase_pair *>(sweep_removed_pairs.m_data),
             sweep_removed_pairs.getSize());
-        unsigned int available_memory = havok_get_available_memory();
+        unsigned int available_memory = havok_available_memory_get();
         if (new_pairs.getSize() * 1024u > available_memory)
         {
             phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
@@ -1131,7 +1131,7 @@ __forceinline void phys_continuous_simulation::collide_island_entities_narrowpha
             input.m_quality_info = input.m_agent_dispatcher->get_collision_quality_info(static_cast<signed char>(entry->m_quality_idx));
             input.m_create_pred_agents = input.m_quality_info->m_use_ccd;
             phys_pair_agent_process(entry, input, process_output, entry->m_contact_manager);
-            if (havok_get_available_memory() == 0)
+            if (havok_available_memory_get() == 0)
                 phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
             if (phys_continuous_simulation_out_of_memory())
             {
@@ -1213,7 +1213,7 @@ void phys_continuous_simulation::simulate_toi(phys_world *world, phys_toi_event 
 struct phys_collision_input;
 static __forceinline phys_bool phys_toi_is_fixed(const phys_entity *entity)
 {
-    return phys_bool(static_cast<unsigned char>(entity->m_motion.m_type) == 7);
+    return phys_bool(static_cast<unsigned char>(entity->m_motion.m_type) == phys_motion::MOTION_FIXED);
 }
 static __forceinline void phys_toi_update_transform(phys_entity *entity, float time)
 {
@@ -1392,7 +1392,7 @@ phys_result phys_toi_localized_solve(const phys_toi_resources &toi_resources, ph
                     for (int i = 0; i < extra_touched_bodies.getSize(); i++)
                     {
                         phys_entity **entities = extra_touched_bodies.m_data;
-                        if (phys_continuous_simulation_entity(entities[i])->m_motion.m_type != 6)
+                        if (phys_continuous_simulation_entity(entities[i])->m_motion.get_type_id() != phys_motion::MOTION_KEYFRAMED)
                         {
                             touched_bodies.push_back_unchecked(extra_touched_bodies[i]);
                         }

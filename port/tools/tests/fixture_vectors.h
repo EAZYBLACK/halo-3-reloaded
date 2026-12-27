@@ -4,7 +4,7 @@ struct real_vector3d { float i, j, k; };
 struct real_point3d { float x, y, z; };
 struct real_quaternion { real_vector3d v; float w; };
 struct real_matrix3x3 { real_vector3d up; };
-struct real_matrix4x3 { real_matrix3x3 rotation; real_point3d position; };
+struct real_matrix4x3 { real_matrix3x3 matrix3x3; real_point3d position; };
 
 float magnitude2d(const real_vector2d *v) { return std::hypot(v->i, v->j); }
 float dot_product3d(const real_vector3d *a, const real_vector3d *b) {

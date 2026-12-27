@@ -10,17 +10,17 @@ struct s_physics_model_primitive
 {
     long name;
     short material_index;
-    short runtime_material_type;
+    short material_type;
     float relative_mass_scale;
     float friction;
     float restitution;
     float volume;
     float mass;
     short mass_distribution_index;
-    signed char phantom_index;
+    signed char phantom_block_index;
     signed char proxy_collision_group;
 };
 typedef char physics_model_primitive_size[(sizeof(s_physics_model_primitive) == 0x20) ? 1 : -1];
-typedef char physics_model_primitive_phantom_offset[(offsetof(s_physics_model_primitive, phantom_index) == 30) ? 1 : -1];
+typedef char physics_model_primitive_phantom_offset[(offsetof(s_physics_model_primitive, phantom_block_index) == 30) ? 1 : -1];
 
 #endif

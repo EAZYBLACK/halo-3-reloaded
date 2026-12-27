@@ -1,9 +1,13 @@
 #ifndef AI_SWARM_SPAWNER_GLOBALS_H
 #define AI_SWARM_SPAWNER_GLOBALS_H
 
-// The nondeterministic swarm count occupies the shared TLS slot at 0x831df880.
+// How many creatures the swarm spawners have alive (each machine counts its own).
+struct s_spawner_globals
+{
+    short creatures_count;
+};
 extern "C" {
-extern __declspec(thread) unsigned short *g_swarm_nondeterministic_counter;
+extern __declspec(thread) s_spawner_globals *g_spawner_globals;
 }
 
 #endif

@@ -4,7 +4,7 @@
 struct render_projection;
 union real_point3d;
 
-extern "C" float render_camera_compute_projected_diameter(const render_projection *projection, const real_point3d *center, float radius);
+extern "C" float render_projection_sphere_diameter_in_pixels(const render_projection *projection, const real_point3d *center, float radius);
 
 struct render_cameras_projection_factors
 {

@@ -5,10 +5,10 @@ auto object_get_and_verify_type(long i,unsigned long) {
     assert(i == 0 || i == 1);
     return &units[i];
 }
-using s_destroy_routine_response = s_damage_response_data;
-void object_set_shield_depleted(long i,bool depleted,const s_damage_owner *owner) {
+using s_damage_response_data = s_damage_response_data;
+void object_deplete_shield(long i,bool depleted,const s_damage_owner *owner) {
     assert(owner == damage_owner_unknown());
-    ::object_set_shield_depleted(i,depleted);
+    ::object_deplete_shield(i,depleted);
 }
 
 struct hs_value { long long_value; float real_value; } args[3];

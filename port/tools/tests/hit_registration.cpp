@@ -20,14 +20,14 @@ static slab parts[] = {{0.12f, 11}, {0.15f, 22}};
 void collision_model_bsp_iterator_new(collision_model_bsp_iterator *it, const s_model_definition *,
     const collision_model_definition *, const char *)
 {
-    it->index = 0;
+    it->bsp_reference = 0;
 }
 bool collision_model_bsp_iterator_next(collision_model_bsp_iterator *it)
 {
-    const unsigned long i = it->index & 255;
+    const unsigned long i = it->bsp_reference & 255;
     if (i == 2)
         return false;
-    it->index = ((i + 3) << 24) | (i + 1);
+    it->bsp_reference = ((i + 3) << 24) | (i + 1);
     it->bsp = &parts[i];
     return true;
 }
@@ -55,8 +55,8 @@ bool collision_bsp_test_vector(unsigned long flags, const collision_bsp *bsp, co
     const float t = ((v->i > 0 ? 0.0f : part->depth) - p->x) / v->i;
     if (t < 0 || t >= limit || fabsf(p->y + t * v->j) >= 0.1f || fabsf(p->z + t * v->k) >= 0.1f)
         return false;
-    out->material = part->material;
-    out->fraction = t;
+    out->material_index = part->material;
+    out->t = t;
     return true;
 }
 
@@ -64,7 +64,7 @@ static void contacts()
 {
     real_matrix4x3 poses[3] = {};
     collision_model_instance player = {};
-    player.node_matrices = poses;
+    player.matrices = poses;
     real_point3d tip = {};
     real_vector3d step = {};
     step.i = 6.0f;
@@ -77,7 +77,7 @@ static void contacts()
     assert(!check());
     poses[1].position.x -= 0.075f;
     assert(check() && hit.node_index == 1 && hit.region_index == 3);
-    assert(hit.bsp_result.fraction == 0 && hit.bsp_result.material == 11);
+    assert(hit.bsp_result.t == 0 && hit.bsp_result.material_index == 11);
     // A solid endpoint counts, even with the BSP's strict t < limit. A surface
     // just outside the tip never counts, even if the internal probe crosses it.
     poses[1].position.x = 0;
@@ -89,7 +89,7 @@ static void contacts()
     poses[1].position.x = -0.16f;
     assert(!check());
     poses[2].position.x = -0.02f;
-    assert(check() && hit.node_index == 2 && hit.bsp_result.material == 22);
+    assert(check() && hit.node_index == 2 && hit.bsp_result.material_index == 22);
     // Overlapping pieces report the first entry, regardless of iteration order.
     poses[1].position.x = -0.05f;
     assert(check() && hit.node_index == 1);

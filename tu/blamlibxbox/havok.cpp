@@ -1,5 +1,5 @@
 // blamlibxbox/havok.obj: from the records 0xcc528 0xd1320 0xdf668 0xdf6e0 0xe2c88 0xe34f0 0x1032d8 0x103460 0x106e50 0x1073c8 0x112470 0x112d58 0x1ba8d8 0x1baa60 0x1bab00 0x1bab90 0x1babd8 0x1babe0 0x1baef0 0x1baef8 0x1bb160 0x1bb300 0x1bb678 0x1bb698 0x1bb730 0x1bb850 0x1bb950 0x1bb9c8 0x1bba50 0x1bbb58 0x1bbc08 0x1bbc80 0x1bbd00 0x1bbda0 0x1bbfc8 0x1bc038 0x1bc120 0x1bc558 0x1bc690 0x1bc888 0x1bcec0 0x1bcef0 0x1bcf20 0x1bd010 0x1bd218 0x1bd590 0x1bd5e0 0x1bdc30 0x1bdff0 0x1be128 0x1be1e0 0x1be2b8 0x1be390 0x1be450 0x1be640 0x1be6a8 0x1be7e8 0x232d00 0x247fc8 0x24a510 0x24a5b0 0x260548 0x2605b0 0x260748 0x260b68 0x6b3f30 0x707950
-// @address 0x1202070 g_havok_memory_task_data
+// @address 0x1202070 g_havok_game_state
 #include "physics/havok_dependencies.h"
 #include "memory/runtime_state_allocation.h"
 // @address 0x261a88 havok_component_scalar_delete
@@ -127,7 +127,7 @@ class phys_volume;
 // @address 0x1ce140 ?add_proxy_pair@c_world_shape_penetration_collector@@UAAXABVphys_collision_proxy@@0@Z
 // @address 0x3c7f4 ??_7c_world_shape_penetration_collector@@6B@
 // @address 0x266c00 ??_Ec_world_shape_penetration_collector@@UAAPAXI@Z
-// @address 0x243920 ?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z
+// @address 0x243920 ?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z
 // @address 0x271a70 ?enter@phys_critical_section@@QAAXXZ
 // @address 0x1fca48 ?data_delete_all@@YAXPAUs_data_array@@@Z
 // @address 0x1fc750 ?data_dispose@@YAXPAUs_data_array@@@Z
@@ -154,8 +154,13 @@ struct s_data_array;
 #include "phys/phys_array_util.h"
 #include "phys/phys_base.h"
 #include "phys/phys_solver_check.h"
+#include "effects/effect_match_markers_types.h"
+#include "effects/effect_deterministic_types.h"
+#include "physics/havok_memory_level_types.h"
+#include "game/game_state_procs_types.h"
+#include "game/game_simulation_types.h"
 
-__declspec(thread) long *g_havok_memory_task_data;
+__declspec(thread) long *g_havok_game_state;
 
 // @address 0x39ccc ?PHYS_KEYCODE@@3QBDB
 // @rdata 0x82039ccc..0x82039ce8
@@ -208,26 +213,26 @@ class phys_dispatcher;
 
 struct s_havok_simulation_island_cleanup_globals
 {
-    bool cleanup_required;
+    bool simulation_island_requiring_cleanup;
 };
 
 // @address 0xf24db0 ?g_havok_simulation_island_cleanup_globals@@3Us_havok_simulation_island_cleanup_globals@@A
 s_havok_simulation_island_cleanup_globals g_havok_simulation_island_cleanup_globals;
 
-// @address 0x76b940 g_havok_monitor_globals
-s_havok_globals g_havok_monitor_globals = { { NULL }, -1, 0, -1, 0, false, true };
+// @address 0x76b940 g_havok_globals
+s_havok_globals g_havok_globals = { { NULL }, -1, 0, -1, 0, false, true };
 
 inline bool havok_inside_simulation_step()
 {
-    return g_havok_monitor_globals.inside_simulation_step;
+    return g_havok_globals.broadphase_attachment_disabled;
 }
 inline bool havok_garbage_collection_locked()
 {
-    return g_havok_monitor_globals.garbage_collection_locked;
+    return g_havok_globals.garbage_collection_locked;
 }
 inline void havok_garbage_collection_lock(bool lock)
 {
-    g_havok_monitor_globals.garbage_collection_locked = lock;
+    g_havok_globals.garbage_collection_locked = lock;
 }
 inline void havok_shapes_lock_environment_null_shapes()
 {
@@ -239,7 +244,7 @@ inline void havok_shapes_unlock_environment_null_shapes()
 }
 inline void havok_simulation_island_cleanup_resources()
 {
-    if (g_havok_simulation_island_cleanup_globals.cleanup_required && !havok_garbage_collection_locked())
+    if (g_havok_simulation_island_cleanup_globals.simulation_island_requiring_cleanup && !havok_garbage_collection_locked())
     {
         bool cleaned_up_island = false;
         havok_garbage_collection_lock(true);
@@ -252,7 +257,7 @@ inline void havok_simulation_island_cleanup_resources()
             }
         }
         havok_garbage_collection_lock(false);
-        g_havok_simulation_island_cleanup_globals.cleanup_required = false;
+        g_havok_simulation_island_cleanup_globals.simulation_island_requiring_cleanup = false;
     }
 }
 
@@ -266,14 +271,14 @@ namespace {
 static __forceinline void havok_clear_shape_inheritance(phys_dispatcher *dispatcher)
 {
     phys_array<phys_dispatcher::shape_inheritance> &inheritance = dispatcher->m_shape_inheritance;
-    if ((inheritance.m_capacity_and_flags & (int)0x80000000) == 0) {
-        int capacity = inheritance.m_capacity_and_flags & 0x3fffffff;
+    if ((inheritance.m_capacity_and_flags & (int)PHYS_ARRAY_DONT_DEALLOCATE_FLAG) == 0) {
+        int capacity = inheritance.m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK;
         phys_thread_memory *memory = (phys_thread_memory *)TlsGetValue(phys_thread_memory::s_threadMemoryInstance.m_slot);
         memory->free_chunk(inheritance.m_data, capacity * sizeof(phys_dispatcher::shape_inheritance), PHYS_MEM_ARRAY);
     }
     inheritance.m_data = 0;
     inheritance.m_size = 0;
-    inheritance.m_capacity_and_flags = (inheritance.m_capacity_and_flags & 0x40000000) | (int)0x80000000;
+    inheritance.m_capacity_and_flags = (inheritance.m_capacity_and_flags & PHYS_ARRAY_LOCKED_FLAG) | (int)PHYS_ARRAY_DONT_DEALLOCATE_FLAG;
 }
 }
 
@@ -289,7 +294,7 @@ static __forceinline bool havok_initial_object_inactive(long component_index)
     c_havok_component *component = &(
         (c_havok_component *)((s_data_array *)g_havok_component_data)->data)[(unsigned short)component_index];
     object_datum *object = object_get(component->m_object_index);
-    return (_rotl(object->physics_flags, 23) & 1) != 0;
+    return (_rotl(object->physics_flags, 32 - _object_at_rest_bit) & 1) != 0;
 }
 }
 
@@ -315,7 +320,7 @@ void havok_world_remove_entity(phys_entity *entity)
 
     if (!havok_inside_simulation_step())
     {
-        g_havok_monitor_globals.entity_count--;
+        g_havok_globals.rigid_bodies_connected_to_world_count--;
         havok_shapes_lock_environment_null_shapes();
         result = g_havok_world->remove_entity(entity);
         havok_shapes_unlock_environment_null_shapes();
@@ -323,8 +328,8 @@ void havok_world_remove_entity(phys_entity *entity)
     }
 }
 
-// @address 0xef4c0 havok_component_has_active_entity
-unsigned char havok_component_has_active_entity(c_havok_component *component)
+// @address 0xef4c0 havok_component_is_active
+unsigned char havok_component_is_active(c_havok_component *component)
 {
     bool result = false;
     for (long rigid_body_index = 0; rigid_body_index < component->m_rigid_bodies.m_size; rigid_body_index++) {
@@ -336,42 +341,42 @@ unsigned char havok_component_has_active_entity(c_havok_component *component)
     return result;
 }
 
-// 0x112470 (no dev name; havok_object_needs_physics until one is found)
-// @address 0x122338 havok_object_needs_physics
-extern "C" bool havok_object_needs_physics(long object_index, long definition_index)
+// 0x112470 (no dev name; object_should_have_havok_component until one is found)
+// @address 0x122338 object_should_have_havok_component
+extern "C" bool object_should_have_havok_component(long object_index, long definition_index)
 {
-    s_object_definition *definition = TAG_GET('obje', s_object_definition, definition_index);
-    long mask = 1 << definition->object_type;
+    _object_definition *definition = TAG_GET('obje', _object_definition, definition_index);
+    long mask = 1 << definition->type;
     bool result = false;
-    if (mask & (1 << 6)) {
-        result = !((((s_scenery_definition *)definition)->scenery_flags & 1) && object_index != -1 &&
-                   !(_rotl((object_get(object_index))->physics_flags, 12) & 1));
-    } else if (mask & 0x1cdf) {
+    if (mask & (1 << _object_type_scenery)) {
+        result = !((((scenery_definition *)definition)->flags & 1) && object_index != -1 &&
+                   !(_rotl((object_get(object_index))->physics_flags, 32 - _object_physics_force_dynamic) & 1));
+    } else if (mask & _object_mask_physically_simulated) {
         result = true;
-    } else if (mask & (1 << 5)) {
-        result = (((projectile_definition *)definition)->targeting_flags >> 10) & 1;
+    } else if (mask & (1 << _object_type_projectile)) {
+        result = (((projectile_definition *)definition)->targeting_flags >> _projectile_affected_by_phantom_volumes_bit) & 1;
     }
     return result;
 }
 
-// @address 0x1caa60 havok_handle_new_structure_bsp
-extern "C" void havok_handle_new_structure_bsp(unsigned long structure_bsp_mask)
+// @address 0x1caa60 havok_initialize_for_new_structure_bsp
+extern "C" void havok_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask)
 {
-    havok_initialize_for_new_structure_bsp(structure_bsp_mask);
+    havok_initialize_for_new_structure_bsp_internal(activating_structure_bsp_mask);
 }
 
-// @address 0x1cad78 havok_handle_old_structure_bsp
-extern "C" void havok_handle_old_structure_bsp(unsigned long structure_bsp_mask)
+// @address 0x1cad78 havok_dispose_from_old_structure_bsp
+extern "C" void havok_dispose_from_old_structure_bsp(unsigned long deactivating_structure_bsp_mask)
 {
-    havok_dispose_from_old_structure_bsp(structure_bsp_mask);
+    havok_dispose_from_old_structure_bsp_internal(deactivating_structure_bsp_mask);
 }
 
 // @address 0x1cb500 ?havok_save_to_game_state@@YAXJ@Z
-void havok_save_to_game_state(long flags)
+void havok_save_to_game_state(long game_state_proc_flags)
 {
-    if (flags & 0x80)
+    if (game_state_proc_flags & FLAG(_dont_rebuild_havok_bit))
         return;
-    havok_dispose_from_old_structure_bsp(g_active_structure_bsp_mask);
+    havok_dispose_from_old_structure_bsp_internal(g_active_structure_bsp_mask);
 }
 
 // @address 0x1cb7d8 ?havok_object_new_recursive@@YAXJ@Z
@@ -385,8 +390,8 @@ void havok_object_new_recursive(long object_index)
 
 // @address 0x1cb850 ?havok_object_new_recursive@@YAXJJ@Z
 // @address 0x261b30 ?havok_component_new@@YAJJ@Z
-// @address 0xf2d18 havok_component_activate_rigid_bodies
-void havok_object_new_recursive(long root_object_index, long object_index)
+// @address 0xf2d18 havok_component_force_activate
+void havok_object_new_recursive(long ultimate_parent_object_index, long object_index)
 {
     object_datum *object = object_get(object_index);
     long child_index = object->first_child_object_index;
@@ -395,9 +400,9 @@ void havok_object_new_recursive(long root_object_index, long object_index)
         havok_object_new(object_index);
     while (child_index != -1) {
         object_datum *child = object_get(child_index);
-        if (child_index == root_object_index)
+        if (child_index == ultimate_parent_object_index)
             break;
-        havok_object_new_recursive(root_object_index, child_index);
+        havok_object_new_recursive(ultimate_parent_object_index, child_index);
         child_index = child->next_object_index;
     }
 }
@@ -418,7 +423,7 @@ void havok_object_delete_internal(long object_index)
 // @address 0x1cb9e0 ?havok_object_delete@@YAXJ@Z
 void havok_object_delete(long object_index)
 {
-    bool physics = (object_get(object_index)->physics_flags & (1UL << 7)) != 0;
+    bool physics = (object_get(object_index)->physics_flags & (1UL << _object_connected_to_physics_bit)) != 0;
 
     if (physics)
         havok_memory_garbage_collect_locked();
@@ -430,16 +435,16 @@ void havok_object_delete(long object_index)
 }
 
 // @address 0x1cbb08 ?havok_object_delete_recursive@@YAXJJ@Z
-void havok_object_delete_recursive(long stop_object_index, long object_index)
+void havok_object_delete_recursive(long ultimate_parent_object_index, long object_index)
 {
     long child_index = object_get(object_index)->first_child_object_index;
 
     havok_object_delete_internal(object_index);
     while (child_index != -1) {
         object_datum *child = object_get(child_index);
-        if (child_index == stop_object_index)
+        if (child_index == ultimate_parent_object_index)
             break;
-        havok_object_delete_recursive(stop_object_index, child_index);
+        havok_object_delete_recursive(ultimate_parent_object_index, child_index);
         child_index = child->next_object_index;
     }
 }
@@ -447,12 +452,12 @@ void havok_object_delete_recursive(long stop_object_index, long object_index)
 // @address 0x1cbb88 ?havok_component_aquire@@YAXJ_N0@Z
 void havok_component_aquire(long object_index, bool recursive, bool force)
 {
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     object_datum *object = header->datum;
 
-    if (!force && !(header->flags & 1))
+    if (!force && !(header->flags & FLAG(_object_header_active_bit)))
         return;
-    if (havok_object_needs_physics(object_index, object->definition_index))
+    if (object_should_have_havok_component(object_index, object->definition_index))
     {
         if (recursive)
         {
@@ -468,11 +473,11 @@ extern "C" void havok_component_release(long object_index, bool recursive)
 {
     object_datum *object = object_get(object_index);
 
-    if (havok_object_needs_physics(-1, object->definition_index))
+    if (object_should_have_havok_component(-1, object->definition_index))
     {
         if (recursive)
         {
-            bool physics = ((object->physics_flags >> 7) & 1) != 0;
+            bool physics = ((object->physics_flags >> _object_connected_to_physics_bit) & 1) != 0;
 
             if (physics)
                 havok_memory_garbage_collect_locked();
@@ -495,25 +500,25 @@ bool havok_can_allocate_space_for_instance_of_object_definition(long object_defi
 {
     bool result = true;
 
-    if (havok_object_needs_physics(-1, object_definition_index))
+    if (object_should_have_havok_component(-1, object_definition_index))
         result = ((s_data_array *)g_havok_component_data)->actual_count < ((s_data_array *)g_havok_component_data)->maximum_count;
     return result;
 }
 
-// @address 0x1cc3e0 havok_initialize_collision_dispatcher
-extern "C" void havok_initialize_collision_dispatcher(phys_dispatcher *dispatcher)
+// @address 0x1cc3e0 havok_register_all_agents
+extern "C" void havok_register_all_agents(phys_dispatcher *dispatcher)
 {
-    if (!g_havok_monitor_globals.dispatcher_initialized) {
+    if (!g_havok_globals.collision_dispatcher_buffer_initialized) {
         dispatcher->register_alt_shape_type(PHYS_SHAPE_USER0, PHYS_SHAPE_CONVEX);
         phys_agent_register_util::register_all_agents(dispatcher);
         havok_clear_shape_inheritance(dispatcher);
         dispatcher->disable_debugging();
-        memcpy(g_havok_monitor_globals.cached_dispatcher, dispatcher, sizeof(*dispatcher));
-        g_havok_monitor_globals.dispatcher_initialized = true;
+        memcpy(g_havok_globals.collision_dispatcher_buffer, dispatcher, sizeof(*dispatcher));
+        g_havok_globals.collision_dispatcher_buffer_initialized = true;
     } else {
         havok_clear_shape_inheritance(dispatcher);
         dispatcher->disable_debugging();
-        memcpy(dispatcher, g_havok_monitor_globals.cached_dispatcher, sizeof(*dispatcher));
+        memcpy(dispatcher, g_havok_globals.collision_dispatcher_buffer, sizeof(*dispatcher));
     }
 }
 
@@ -522,7 +527,7 @@ void havok_build_environment_surface_mopp(long structure_bsp_index)
 {
     c_environment_surface_shape *surface_shape = new c_environment_surface_shape(structure_bsp_index, -1);
     c_environment_mopp_bv_tree_shape *mopp_shape = new c_environment_mopp_bv_tree_shape(surface_shape,
-        (const phys_bvh_bytecode *)global_structure_bsp_get(surface_shape->m_structure_bsp_index)->structure_physics.mopp_code_block.address);
+        (const phys_bvh_bytecode *)global_structure_bsp_get(surface_shape->m_structure_bsp_index)->structure_physics.mopp_code.address);
     mopp_shape->set_user_data(k_environement_body_user_data);
     phys_rigid_body_desc rigid_body_info;
     rigid_body_info.m_proxy_shape = mopp_shape;
@@ -530,7 +535,7 @@ void havok_build_environment_surface_mopp(long structure_bsp_index)
     rigid_body_info.m_collision_filter_info = _havok_group_environment;
     phys_rigid_body *rigid_body = new phys_rigid_body(rigid_body_info);
     havok_entity_set_structure_bsp_index(rigid_body, structure_bsp_index);
-    g_havok_monitor_globals.rigid_bodies[structure_bsp_index] = rigid_body;
+    g_havok_globals.environment_bodies[structure_bsp_index] = rigid_body;
     havok_entity_set_havok_component_index(rigid_body, -1);
     mopp_shape->object_remove_ref();
     surface_shape->object_remove_ref();
@@ -539,8 +544,8 @@ void havok_build_environment_surface_mopp(long structure_bsp_index)
 // @address 0x1ccd48 ?havok_notify_thread_frame_started@@YAXJ@Z
 void havok_notify_thread_frame_started(long thread_index)
 {
-    restricted_region_add_alias(1);
-    restricted_region_add_alias(3);
+    restricted_region_add_alias(k_game_state_update_region);
+    restricted_region_add_alias(k_game_state_shared_region);
 }
 
 // @address 0x1cde78 ?havok_set_initial_simulation_island_activity@@YAXXZ
@@ -575,10 +580,10 @@ void c_world_shape_penetration_collector::add_proxy_pair(const phys_collision_pr
             if (shape->get_type_id() != 30) {
                 phys_ulong property = shape->m_user_data;
                 if (property != 0 && (property < 1 || property > 16)) {
-                    invalid = ((const s_physics_model_primitive *)property)->phantom_index != -1;
+                    invalid = ((const s_physics_model_primitive *)property)->phantom_block_index != -1;
                 }
             }
-            if (!invalid && (component_index == -1 || component_index != body_component)) {
+            if (!invalid && (havok_component_to_ignore == -1 || havok_component_to_ignore != body_component)) {
                 m_early_out = 1;
                 found_collision = 1;
             }
@@ -592,7 +597,7 @@ namespace {
 static __forceinline bool havok_static_geometry_present()
 {
     bool present = false;
-    phys_entity **bodies = (phys_entity **)g_havok_monitor_globals.rigid_bodies;
+    phys_entity **bodies = (phys_entity **)g_havok_globals.environment_bodies;
     for (long body_index = 0; body_index < 16; body_index++) {
         if (bodies[body_index] != 0) {
             present = true;
@@ -602,15 +607,15 @@ static __forceinline bool havok_static_geometry_present()
     return present;
 }
 }
-void havok_notify_static_geometry_modfied(long object_index, long region_index, long old_permutation,
-    long new_permutation, long flags)
+void havok_notify_static_geometry_modfied(long scenery_index, long structure_bsp_index, long instanced_geometry_index,
+    long breakable_surface_set_index, long breakable_surface_index)
 {
     phys_bvh_agent::set_use_aabb_caching(false);
     if (g_havok_world != 0 && havok_static_geometry_present()) {
         havok_shapes_lock_environment_null_shapes();
         for (long body_index = 0; body_index < 16; body_index++) {
-            if (((phys_entity **)g_havok_monitor_globals.rigid_bodies)[body_index] != 0) {
-                g_havok_world->refilter_entity(((phys_entity **)g_havok_monitor_globals.rigid_bodies)[body_index],
+            if (((phys_entity **)g_havok_globals.environment_bodies)[body_index] != 0) {
+                g_havok_world->refilter_entity(((phys_entity **)g_havok_globals.environment_bodies)[body_index],
                     PHYS_UPDATE_FILTER_ON_ENTITY_DISABLE_ENTITY_ENTITY_COLLISIONS_ONLY, PHYS_UPDATE_FILTER_PROCESS_COMPOUND_SHAPES);
             }
         }
@@ -618,13 +623,13 @@ void havok_notify_static_geometry_modfied(long object_index, long region_index, 
     }
 }
 // @address 0x1ce4c8 ?havok_initialize_all_allocated_state@@YAX_N@Z
-void havok_initialize_all_allocated_state(bool enable)
+void havok_initialize_all_allocated_state(bool rebuild_environment)
 {
-    if (!enable)
-        g_havok_monitor_globals.allocated_state_deferred = true;
-    havok_initialize_for_new_structure_bsp(g_active_structure_bsp_mask);
-    if (!enable)
-        g_havok_monitor_globals.allocated_state_deferred = false;
+    if (!rebuild_environment)
+        g_havok_globals.disable_rebuilding_environment_mopp = true;
+    havok_initialize_for_new_structure_bsp_internal(g_active_structure_bsp_mask);
+    if (!rebuild_environment)
+        g_havok_globals.disable_rebuilding_environment_mopp = false;
 }
 class phys_ref_object;
 
@@ -636,29 +641,29 @@ void phys_singleton<phys_error>::replace_singleton_instance(phys_error *instance
     phys_singleton<phys_error>::s_instance = instance;
 }
 
-void __tls_set_g_havok_game_state_allocator(void *value)
+void __tls_set_g_effect_lightprobe_data_allocator(void *new_address)
 {
-    g_effect_lightprobe_memory = static_cast<s_effect_lightprobe *>(value);
+    effect_lightprobe_data = static_cast<s_effect_lightprobe *>(new_address);
 }
 
 typedef void (*field_proc_t)(void *field);
 class c_restricted_memory;
 
-// @address 0x1ce670 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tasks_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tasks_data_allocator>::allocate(unsigned int size, const char *name)
+// @address 0x1ce670 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_havok_game_state_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
-// @address 0x76b930 ?g_havok_game_state_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tasks_data_allocator@@YAXPAX@Z@@A
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tasks_data_allocator> g_havok_game_state_allocator;
+// @address 0x76b930 ?g_havok_game_state_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@A
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_havok_game_state_allocator> g_havok_game_state_allocator;
 
-// @address 0x259400 ?havok_rebase_impact_array_data@@YAXPAX@Z
-void havok_rebase_impact_array_data(void *object)
+// @address 0x259400 ?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z
+void __tls_set_g_impact_array_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&TLS_IMPACT_ARRAY_DATA, (s_data_array *)object);
+    data_set_new_base_address(&TLS_IMPACT_ARRAY_DATA, (s_data_array *)new_address);
 }
 
 namespace {
@@ -678,28 +683,28 @@ static __forceinline long havok_game_state_add_member(long region, const char *n
 }
 }
 
-// @address 0x25b948 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?havok_rebase_impact_array_data@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &havok_rebase_impact_array_data>::allocate(
+// @address 0x25b948 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_impact_array_data_allocator>::allocate(
     unsigned int size, const char *name)
 {
-    m_member_index = havok_game_state_add_member(1, name, "", size, 0,
-        havok_rebase_impact_array_data);
+    m_member_index = havok_game_state_add_member(k_game_state_update_region, name, "", size, 0,
+        __tls_set_g_impact_array_data_allocator);
     m_thread_id = g_registered_thread_index;
-    return havok_game_state_get_member_address(1, m_member_index);
+    return havok_game_state_get_member_address(k_game_state_update_region, m_member_index);
 }
 
-// @address 0x25b9e8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?havok_rebase_impact_array_data@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &havok_rebase_impact_array_data>::deallocate(void *address)
+// @address 0x25b9e8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_impact_array_data_allocator>::deallocate(void *address)
 {
     TLS_IMPACT_ARRAY_DATA = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
-// @address 0x7a32a0 ?g_impact_array_data_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?havok_rebase_impact_array_data@@YAXPAX@Z@@A
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &havok_rebase_impact_array_data> g_impact_array_data_allocator;
+// @address 0x7a32a0 ?g_impact_array_data_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z@@A
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_impact_array_data_allocator> g_impact_array_data_allocator;
 
 // @address 0x271a08 ??0phys_critical_section_base@@IAA@H@Z
 phys_critical_section_base::phys_critical_section_base(int spin_count)
@@ -742,13 +747,13 @@ static __forceinline void havok_dispose_real_math_reset_precision()
 // @address 0x1ca8e8 ?havok_dispose@@YAXXZ
 void havok_dispose()
 {
-    g_havok_monitor_globals.lock_count_4c++;
+    g_havok_globals.can_modify_state++;
     havok_dispose_impacts_dispose();
     havok_memory_dispose_overflow_pool();
     havok_dispose_components_dispose_global_allocations();
     _clearfp();
     havok_dispose_real_math_reset_precision();
-    g_havok_monitor_globals.lock_count_4c--;
+    g_havok_globals.can_modify_state--;
 }
 
 class c_world_entity_listener;
@@ -762,12 +767,12 @@ c_entity_listener *g_global_entity_listener;
 c_world_entity_listener *g_world_entity_listener;
 
 // @address 0xf0b5a0 g_havok_runtime_pool_cache
-s_havok_runtime_pool_cache g_havok_runtime_pool_cache;
+s_havok_shape_cache_globals g_havok_runtime_pool_cache;
 
 }
 __forceinline bool c_entity_listener::is_deactivated_entity_queue_empty()
 {
-    return deactivated_entity_index + 1 >= deactivated_entities.getSize();
+    return m_deactivated_entity_current_queue_index + 1 >= m_deactivated_entity_array.getSize();
 }
 __forceinline c_entity_listener *c_entity_listener::get_global_entity_listener()
 {
@@ -789,14 +794,14 @@ static __forceinline void havok_dispose_proxies_dispose_rigid_bodies_fast()
     iterator.begin((s_data_array *)g_havok_proxy_data);
     while (iterator.next())
     {
-        if (iterator.get_datum()->body != 0)
-            iterator.get_datum()->body = 0;
+        if (iterator.get_datum()->rigid_body != 0)
+            iterator.get_datum()->rigid_body = 0;
     }
 }
 static __forceinline void havok_dispose_base_system_quit()
 {
     phys_system::quit_system();
-    ((phys_thread_memory *)&g_havok_monitor_globals.base_system_object)->~phys_thread_memory();
+    ((phys_thread_memory *)&g_havok_globals.thread_memory_buffer)->~phys_thread_memory();
 }
 static __forceinline void havok_dispose_components_dispose_from_old_map_fast()
 {
@@ -812,11 +817,11 @@ static __forceinline void havok_dispose_pool_dispose(phys_memory **pool)
 }
 static __forceinline void havok_dispose_memory_dispose_fast()
 {
-    if (g_havok_memory_globals.overflow_pool != 0)
+    if (g_havok_memory_globals.overflow_pool_memory != 0)
         havok_memory_dispose_overflow_pool();
-    havok_dispose_pool_dispose(&g_havok_memory_globals.startup_pool);
-    havok_dispose_pool_dispose(&g_havok_memory_globals.runtime_pool);
-    g_havok_memory_globals.active_allocator = _memory_allocator_system;
+    havok_dispose_pool_dispose(&g_havok_memory_globals.startup_pool_memory);
+    havok_dispose_pool_dispose(&g_havok_memory_globals.runtime_pool_memory);
+    g_havok_memory_globals.active_memory_allocator_type = _memory_allocator_type_none;
     g_havok_memory_globals.initialized = false;
 }
 }
@@ -824,62 +829,62 @@ static __forceinline void havok_dispose_memory_dispose_fast()
 // @address 0x1ca988 ?havok_initialize_for_new_map@@YAXXZ
 void havok_initialize_for_new_map(void)
 {
-    g_havok_monitor_globals.lock_count_4c++;
+    g_havok_globals.can_modify_state++;
     s_data_array *impacts = (s_data_array *)TLS_IMPACT_DATA;
     impacts->valid = 1;
     data_delete_all(impacts);
     s_data_array *other = TLS_IMPACT_ARRAY_DATA;
     other->valid = 1;
     data_delete_all(other);
-    impacts_globals_type *g = g_impacts_globals;
+    s_impact_globals *g = g_impacts_globals;
     memset(g->sorted_indexes, -1, sizeof(g->sorted_indexes));
-    long *p = g_havok_memory_task_data;
+    long *p = g_havok_game_state;
     g->highest_score_index = -1;
-    g->orphaned_impacts_resume_index = -1;
+    g->object_iteration_next_absolute_index = -1;
     p[0] = -1;
     p[1] = -1;
-    g_havok_monitor_globals.lock_count_4c--;
+    g_havok_globals.can_modify_state--;
 }
 
 // @address 0x1cb520 ?havok_load_from_game_state@@YAXJ@Z
-void havok_load_from_game_state(long flags)
+void havok_load_from_game_state(long game_state_proc_flags)
 {
-    if (flags & 128)
+    if (game_state_proc_flags & FLAG(_dont_rebuild_havok_bit))
         return;
     c_data_iterator<c_impact> iterator;
     iterator.begin((s_data_array *)TLS_IMPACT_DATA);
     while (iterator.next()) {
         c_impact *impact = iterator.get_datum();
-        if (impact->type != c_impact::type3 && impact->type != c_impact::type0)
-            impact->physics_reference_count = 0;
+        if (impact->type != c_impact::_type_water && impact->type != c_impact::_type_friction)
+            impact->m_reference_count = 0;
     }
     data_delete_all(TLS_IMPACT_ARRAY_DATA);
-    havok_initialize_all_allocated_state((flags & 1) != 0);
+    havok_initialize_all_allocated_state((game_state_proc_flags & FLAG(_flush_physics_environment_bit)) != 0);
 }
 
 // @address 0x1caa18 ?havok_dispose_from_old_map@@YAXXZ
 void havok_dispose_from_old_map()
 {
-    g_havok_monitor_globals.lock_count_4c++;
+    g_havok_globals.can_modify_state++;
     ((s_data_array *)TLS_IMPACT_DATA)->valid = 0;
     TLS_IMPACT_ARRAY_DATA->valid = 0;
-    g_havok_monitor_globals.lock_count_4c--;
+    g_havok_globals.can_modify_state--;
 }
 
-// @address 0x1cad80 ?havok_dispose_from_old_structure_bsp@@YAXK@Z
-void havok_dispose_from_old_structure_bsp(unsigned long structure_bsp_index)
+// @address 0x1cad80 ?havok_dispose_from_old_structure_bsp_internal@@YAXK@Z
+void havok_dispose_from_old_structure_bsp_internal(unsigned long deactivating_structure_bsp_mask)
 {
     bool garbage_collection_was_locked = havok_garbage_collection_locked();
-    g_havok_monitor_globals.lock_count_4c++;
+    g_havok_globals.can_modify_state++;
     impacts_disconnect_from_physics();
     if (!garbage_collection_was_locked)
         havok_garbage_collection_lock(true);
     havok_dispose_clear_object_owners();
     g_havok_world = 0;
-    g_havok_monitor_globals.entity_count = 0;
-    g_havok_monitor_globals.initialized_for_new_map = false;
-    g_havok_monitor_globals.structure_bsp_state = NONE;
-    g_havok_monitor_globals.monitor_stream_count = 0;
+    g_havok_globals.rigid_bodies_connected_to_world_count = 0;
+    g_havok_globals.rigid_bodies_active = false;
+    g_havok_globals.gamestate_disconnection_level = NONE;
+    g_havok_globals.thread_monitor_stream_buffer_count = 0;
     havok_dispose_base_system_quit();
     havok_dispose_components_dispose_from_old_map_fast();
     havok_dispose_memory_allocator_lock();
@@ -889,19 +894,19 @@ void havok_dispose_from_old_structure_bsp(unsigned long structure_bsp_index)
     havok_dispose_memory_dispose_fast();
     phys_rigid_body *no_rigid_body = 0;
     for (long rigid_body_index = 0; rigid_body_index < 16; rigid_body_index++)
-        g_havok_monitor_globals.rigid_bodies[rigid_body_index] = no_rigid_body;
+        g_havok_globals.environment_bodies[rigid_body_index] = no_rigid_body;
     havok_dispose_memory_allocator_unlock();
     if (!garbage_collection_was_locked)
         havok_garbage_collection_lock(false);
-    g_havok_simulation_island_cleanup_globals.cleanup_required = false;
+    g_havok_simulation_island_cleanup_globals.simulation_island_requiring_cleanup = false;
     g_havok_runtime_pool_cache.initialized = false;
-    g_havok_monitor_globals.lock_count_4c--;
+    g_havok_globals.can_modify_state--;
 }
 
 void havok_notify_thread_frame_finished(long thread_index)
 {
-    restricted_region_remove_alias(3);
-    restricted_region_remove_alias(1);
+    restricted_region_remove_alias(k_game_state_shared_region);
+    restricted_region_remove_alias(k_game_state_update_region);
 }
 
 // @address 0x1cd418 ?havok_display_stats_printf@@YAX_NPBTreal_argb_color@@PBDZZ
@@ -917,7 +922,7 @@ void havok_display_stats_printf(bool force, const real_argb_color *color, const 
 struct s_havok_entity_owner;
 __forceinline c_havok_entity_iterator::c_havok_entity_iterator(phys_world *world)
 {
-        m_iteration_type = _iterate_active;
+        m_iteration_type = _iteration_type_active_entities;
         m_world = world;
         m_iterating = false;
     }
@@ -929,17 +934,17 @@ __forceinline c_havok_entity_iterator::c_havok_entity_iterator(phys_world *world
     }
 __forceinline void c_havok_entity_iterator::begin()
 {
-        m_first_collections_done = false;
-        m_collection_index = -1;
+        m_active_islands_processed = false;
+        m_island_index = -1;
         m_entity_index = -1;
         m_iterating = true;
         g_num_entity_iterators_in_use++;
     }
 __forceinline phys_entity *c_havok_entity_iterator::get_entity()
 {
-        if (!m_first_collections_done)
-            return (*(m_world->m_active_islands.m_data + m_collection_index))->m_island_entities.m_data[m_entity_index];
-        return (*(m_world->m_inactive_islands.m_data + m_collection_index))->m_island_entities.m_data[m_entity_index];
+        if (!m_active_islands_processed)
+            return (*(m_world->m_active_islands.m_data + m_island_index))->m_island_entities.m_data[m_entity_index];
+        return (*(m_world->m_inactive_islands.m_data + m_island_index))->m_island_entities.m_data[m_entity_index];
     }
 __forceinline void c_havok_entity_iterator::end()
 {
@@ -973,15 +978,15 @@ extern "C" {
 
 }
 // @address 0x1ce068 ?havok_world_shape_collides@@YA_NPBVphys_shape@@JPBUreal_matrix4x3@@W4e_havok_group@@@Z
-bool havok_world_shape_collides(const phys_shape *shape, long component_index, const real_matrix4x3 *matrix, e_havok_group group)
+bool havok_world_shape_collides(const phys_shape *shape, long havok_component_to_ignore, const real_matrix4x3 *matrix, e_havok_group havok_group)
 {
     phys_transform transform;
-    c_world_shape_penetration_collector collector(component_index);
+    c_world_shape_penetration_collector collector(havok_component_to_ignore);
     phys_transform_from_matrix4x3(&transform, matrix);
     phys_thread_memory *thread_memory = (phys_thread_memory *)TlsGetValue(phys_thread_memory::s_threadMemoryInstance.m_slot);
     void *allocation = ((phys_thread_memory *)thread_memory)->allocate_chunk(sizeof(phys_simple_shape_volume), (phys_memory_class)47);
     ((phys_ref_object *)allocation)->m_mem_size_and_flags = sizeof(phys_simple_shape_volume);
-    phys_simple_shape_volume *phantom = new (allocation) phys_simple_shape_volume(shape, transform, (unsigned int)group);
+    phys_simple_shape_volume *phantom = new (allocation) phys_simple_shape_volume(shape, transform, (unsigned int)havok_group);
     g_havok_world->add_volume((phys_volume *)phantom);
     phantom->get_penetrations(collector);
     bool collided = collector.found_collision;
@@ -1001,33 +1006,33 @@ static __forceinline short havok_velocity_position_controlling_rigid_body_index(
 }
 static __forceinline bool havok_velocity_rigid_body_is_fixed(const c_havok_component *component, long rigid_body_index)
 {
-    return component->m_rigid_bodies.m_data[rigid_body_index].m_rigid_body->m_motion.m_type == 7;
+    return component->m_rigid_bodies.m_data[rigid_body_index].m_rigid_body->m_motion.get_type_id() == phys_motion::MOTION_FIXED;
 }
 static __forceinline bool havok_velocity_rigid_body_is_keyframed(const c_havok_component *component, long rigid_body_index)
 {
-    return component->m_rigid_bodies.m_data[rigid_body_index].m_rigid_body->m_motion.m_type == 6;
+    return component->m_rigid_bodies.m_data[rigid_body_index].m_rigid_body->m_motion.get_type_id() == phys_motion::MOTION_KEYFRAMED;
 }
 // @address 0xf2ae0 ?havok_object_set_velocities@@YAXJPBTreal_vector3d@@0_N@Z
-void havok_object_set_velocities(long object_index, const real_vector3d *linear_velocity, const real_vector3d *angular_velocity, bool unknown)
+void havok_object_set_velocities(long object_index, const real_vector3d *translational_velocity, const real_vector3d *angular_velocity, bool force_active)
 {
     object_datum *object = object_get(object_index);
     if (object->havok_component_index == -1)
         return;
-    bool physics = ((object->physics_flags >> 9) & 1) != 0;
+    bool physics = ((object->physics_flags >> _object_at_rest_bit) & 1) != 0;
     if (physics &&
-        (linear_velocity == 0 || magnitude_squared3d(linear_velocity) <= 9.999999e-09f) &&
+        (translational_velocity == 0 || magnitude_squared3d(translational_velocity) <= 9.999999e-09f) &&
         (angular_velocity == 0 || magnitude_squared3d(angular_velocity) <= 9.999999e-09f))
         return;
     c_havok_component *component = havok_velocity_component_get(object->havok_component_index);
-    if (!unknown && !havok_component_has_active_entity(component))
+    if (!force_active && !havok_component_is_active(component))
         return;
-    if ((1 << object_header_get(object_index)->object_type) & 2) {
+    if ((1 << object_header_get(object_index)->type) & _object_mask_vehicle) {
         short rigid_body_index = havok_velocity_position_controlling_rigid_body_index(component);
         if (rigid_body_index != -1 &&
             !havok_velocity_rigid_body_is_fixed(component, rigid_body_index) &&
             !havok_velocity_rigid_body_is_keyframed(component, rigid_body_index)) {
-            if (linear_velocity != 0)
-                component->set_rigid_body_linear_velocity(rigid_body_index, linear_velocity);
+            if (translational_velocity != 0)
+                component->set_rigid_body_linear_velocity(rigid_body_index, translational_velocity);
             if (angular_velocity != 0)
                 component->set_rigid_body_angular_velocity(rigid_body_index, angular_velocity);
         }
@@ -1035,23 +1040,23 @@ void havok_object_set_velocities(long object_index, const real_vector3d *linear_
         for (long rigid_body_index = 0; rigid_body_index < component->get_rigid_body_count(); rigid_body_index++) {
             if (!havok_velocity_rigid_body_is_fixed(component, rigid_body_index) &&
                 !havok_velocity_rigid_body_is_keyframed(component, rigid_body_index)) {
-                if (linear_velocity != 0)
-                    component->set_rigid_body_linear_velocity(rigid_body_index, linear_velocity);
+                if (translational_velocity != 0)
+                    component->set_rigid_body_linear_velocity(rigid_body_index, translational_velocity);
                 if (angular_velocity != 0)
                     component->set_rigid_body_angular_velocity(rigid_body_index, angular_velocity);
             }
         }
     }
-    bool connected_to_world = ((component->m_flags >> 3) & 1) != 0;
-    if (unknown && connected_to_world)
-        havok_component_activate_rigid_bodies(component, 0);
+    bool connected_to_world = ((component->m_flags >> c_havok_component::_connected_to_world_bit) & 1) != 0;
+    if (force_active && connected_to_world)
+        havok_component_force_activate(component, 0);
 }
 
 __forceinline long c_havok_component::calculate_heap_memory_usage(long *contact_point_memory, long *rigid_body_memory, long *constraint_memory,
     long *phantom_memory)
 {
     *contact_point_memory = 0;
-    *constraint_memory = m_component_constraints.get_sector_capacity() * sizeof(c_constraint);
+    *constraint_memory = m_constraints.get_sector_capacity() * sizeof(c_constraint);
     const phys_array<s_body_in_phantom> *bodies_in_phantom = m_bodies_in_phantom;
     *phantom_memory = (bodies_in_phantom == 0 ? 0 : bodies_in_phantom->get_sector_capacity()) * sizeof(s_body_in_phantom);
     *rigid_body_memory = m_rigid_bodies.get_sector_capacity() * sizeof(c_rigid_body);
@@ -1065,7 +1070,7 @@ __forceinline long c_havok_component::calculate_heap_memory_usage(long *contact_
 }
 
 // @address 0x1cd468 ?havok_display_stats@@YAX_N@Z
-void havok_display_stats(bool display_on_screen)
+void havok_display_stats(bool error_output)
 {
     // Stats are always displayed on screen.
     if (g_havok_world && g_havok_world->get_fixed_island())
@@ -1076,14 +1081,14 @@ void havok_display_stats(bool display_on_screen)
         long active_entity_count = 0;
         long inactive_entity_count = 0;
         {
-            c_havok_entity_iterator iterator(g_havok_world, c_havok_entity_iterator::_iterate_active);
+            c_havok_entity_iterator iterator(g_havok_world, c_havok_entity_iterator::_iteration_type_active_entities);
             iterator.begin();
             while (iterator.next())
                 active_entity_count++;
             iterator.end();
         }
         {
-            c_havok_entity_iterator iterator(g_havok_world, c_havok_entity_iterator::_iterate_inactive);
+            c_havok_entity_iterator iterator(g_havok_world, c_havok_entity_iterator::_iteration_type_inactive_entities);
             iterator.begin();
             while (iterator.next())
                 inactive_entity_count++;
@@ -1097,39 +1102,39 @@ void havok_display_stats(bool display_on_screen)
 
         s_havok_memory_usage havok_memory_usage;
         havok_compute_memory_in_use(&havok_memory_usage);
-        float percent_used = 100.0f * havok_memory_usage.runtime_pool_memory_usage.memory_fraction;
-        float debug_memory_kilobytes = (float)(havok_memory_usage.runtime_pool_memory_usage.debug_memory +
-            havok_memory_usage.overflow_pool_memory_usage.debug_memory +
-            havok_memory_usage.startup_pool_memory_usage.debug_memory) / 1024.0f;
+        float percent_used = 100.0f * havok_memory_usage.runtime_pool_memory_usage.memory_usage_fraction;
+        float debug_memory_kilobytes = (float)(havok_memory_usage.runtime_pool_memory_usage.debug_memory_size +
+            havok_memory_usage.overflow_pool_memory_usage.debug_memory_size +
+            havok_memory_usage.startup_pool_memory_usage.debug_memory_size) / 1024.0f;
         havok_display_stats_printf(true, global_real_argb_green, "Havok Memory (total %.2f KB, debug %.2f KB, percent used %.3f)",
             (float)havok_display_stats_get_maximum_memory_allocated() / 1024.0f, debug_memory_kilobytes, percent_used);
         havok_display_stats_printf(true, global_real_argb_green, "Startup pool: mem(%.2f KB/%.2f KB), allocs(%d)",
-            (float)havok_memory_usage.startup_pool_memory_usage.memory_used / 1024.0f,
-            (float)havok_memory_usage.startup_pool_memory_usage.memory_size / 1024.0f,
+            (float)havok_memory_usage.startup_pool_memory_usage.memory_in_use / 1024.0f,
+            (float)havok_memory_usage.startup_pool_memory_usage.memory_total / 1024.0f,
             havok_memory_usage.startup_pool_memory_usage.allocation_count);
         havok_display_stats_printf(true, global_real_argb_green, "Overflow pool: mem(%.2f KB/%.2f KB), allocs(%d))",
-            (float)havok_memory_usage.overflow_pool_memory_usage.memory_used / 1024.0f,
-            (float)havok_memory_usage.overflow_pool_memory_usage.memory_size / 1024.0f,
+            (float)havok_memory_usage.overflow_pool_memory_usage.memory_in_use / 1024.0f,
+            (float)havok_memory_usage.overflow_pool_memory_usage.memory_total / 1024.0f,
             havok_memory_usage.overflow_pool_memory_usage.allocation_count);
         havok_display_stats_printf(true, global_real_argb_green, "2nd Overflow pool: mem(%.2f KB/%.2f KB), allocs(%d))",
-            (float)havok_memory_usage.second_overflow_pool_memory_usage.memory_used / 1024.0f,
-            (float)havok_memory_usage.second_overflow_pool_memory_usage.memory_size / 1024.0f,
+            (float)havok_memory_usage.second_overflow_pool_memory_usage.memory_in_use / 1024.0f,
+            (float)havok_memory_usage.second_overflow_pool_memory_usage.memory_total / 1024.0f,
             havok_memory_usage.second_overflow_pool_memory_usage.allocation_count);
         havok_display_stats_printf(true, global_real_argb_green, "Runtime Pool(%.2f KB): usage==pages(%d/%d)*size(%.2f KB)+last(%.2f KB)",
-            (float)(havok_memory_usage.runtime_pool_memory_usage.memory_size - havok_memory_usage.runtime_pool_memory_usage.debug_memory) / 1024.0f,
-            havok_memory_usage.runtime_pool_memory_usage.pages_used,
-            havok_memory_usage.runtime_pool_memory_usage.page_count,
+            (float)(havok_memory_usage.runtime_pool_memory_usage.runtime_memory - havok_memory_usage.runtime_pool_memory_usage.debug_memory_size) / 1024.0f,
+            havok_memory_usage.runtime_pool_memory_usage.pages_in_use,
+            havok_memory_usage.runtime_pool_memory_usage.total_pages,
             (float)havok_memory_usage.runtime_pool_memory_usage.page_size / 1024.0f,
-            (float)(havok_memory_usage.runtime_pool_memory_usage.page_size - havok_memory_usage.runtime_pool_memory_usage.last_page_free) / 1024.0f);
+            (float)(havok_memory_usage.runtime_pool_memory_usage.page_size - havok_memory_usage.runtime_pool_memory_usage.current_page_free_bytes) / 1024.0f);
         havok_display_stats_printf(true, global_real_argb_green, "\t\tpage_fraction %.2f, memory_fraction %.2f",
-            (float)havok_memory_usage.runtime_pool_memory_usage.pages_used / (float)havok_memory_usage.runtime_pool_memory_usage.page_count,
-            havok_memory_usage.runtime_pool_memory_usage.memory_fraction);
+            (float)havok_memory_usage.runtime_pool_memory_usage.pages_in_use / (float)havok_memory_usage.runtime_pool_memory_usage.total_pages,
+            havok_memory_usage.runtime_pool_memory_usage.memory_usage_fraction);
         for (long bucket_index = 0; bucket_index < havok_memory_usage.runtime_pool_memory_usage.bucket_count; bucket_index++)
         {
             havok_display_stats_printf(true, global_real_argb_blue, "\t b%d(%d) (%d / %d)", bucket_index,
-                havok_memory_usage.runtime_pool_memory_usage.buckets[bucket_index].page_count,
-                havok_memory_usage.runtime_pool_memory_usage.buckets[bucket_index].allocation_size,
-                havok_memory_usage.runtime_pool_memory_usage.buckets[bucket_index].allocation_count);
+                havok_memory_usage.runtime_pool_memory_usage.buckets[bucket_index].bucket_size,
+                havok_memory_usage.runtime_pool_memory_usage.buckets[bucket_index].elements_in_use,
+                havok_memory_usage.runtime_pool_memory_usage.buckets[bucket_index].total_elements);
         }
 
         long total_contact_point_memory = 0;
@@ -1171,13 +1176,13 @@ void havok_display_stats(bool display_on_screen)
 }
 
 // @address 0x1ccda8 ?havok_all_entities_in_island_contain_players@@YA_NPBVphys_island@@@Z
-bool havok_all_entities_in_island_contain_players(const phys_island *island)
+bool havok_all_entities_in_island_contain_players(const phys_island *simulation_island)
 {
     bool result = false;
     long entity_index = 0;
-    long entity_count = island->m_island_entities.m_size;
+    long entity_count = simulation_island->m_island_entities.m_size;
     if (entity_count > 0) {
-        phys_entity *const *entity = island->m_island_entities.m_data;
+        phys_entity *const *entity = simulation_island->m_island_entities.m_data;
         result = true;
         s_data_array *components = g_havok_component_data;
         do {
@@ -1214,42 +1219,42 @@ static __forceinline long havok_object_ultimate_parent(long object_index)
 
 // the object a reclaim pass may delete for this rigid body at this level, or -1
 // @address 0x1cce98 havok_cull_objects_filter_rigid_body
-extern "C" long havok_cull_objects_filter_rigid_body(long level, phys_entity *entity, bool over_budget, bool include_inactive,
-    bool island_contains_players, long protected_object_index)
+extern "C" long havok_cull_objects_filter_rigid_body(long havok_reclaim_memory_level, phys_entity *rigid_body, bool object_in_critically_oversize_island, bool clean_active_halo_object,
+    bool all_entities_in_island_contain_player, long object_to_ignore_index)
 {
-    long component_index = havok_entity_get_havok_component_index(entity);
+    long component_index = havok_entity_get_havok_component_index(rigid_body);
     long result = -1;
     if (component_index != -1) {
         long object_index = datum_get<c_havok_component>(g_havok_component_data, component_index)->m_object_index;
-        if (level == 0) {
-            if (over_budget) {
-                if (!object_is_or_contains_player(object_index) || island_contains_players)
+        if (havok_reclaim_memory_level == _havok_reclaim_memory_level_critical) {
+            if (object_in_critically_oversize_island) {
+                if (!object_is_or_contains_player(object_index) || all_entities_in_island_contain_player)
                     result = object_index;
             }
-        } else if (havok_object_ultimate_parent(object_index) != protected_object_index &&
+        } else if (havok_object_ultimate_parent(object_index) != object_to_ignore_index &&
             !simulation_query_object_is_predicted(object_index)) {
-            s_object_header *header = object_header_get(object_index);
-            bool recycling = _rotl(header->datum->recycling_flags, 31) & 1;
-            unsigned char multiplayer_object = game_globals->options.game_mode == 2 &&
+            object_header_datum *header = object_header_get(object_index);
+            bool recycling = _rotl(header->datum->recycling_flags, 32 - _object_recycling_candidate) & 1;
+            unsigned char multiplayer_object = game_globals->options.game_mode == _game_mode_multiplayer &&
                 object_header_get(object_index)->datum->multiplayer_data_offset != -1;
-            if (include_inactive || (header->flags & 1) != 0) {
+            if (clean_active_halo_object || (header->flags & FLAG(_object_header_active_bit)) != 0) {
                 if (!recycling) {
                     if (multiplayer_object) {
-                        if (level >= 5)
+                        if (havok_reclaim_memory_level >= _havok_reclaim_memory_level_multiplayer_objects)
                             result = object_index;
                     } else {
-                        long type_mask = 1 << header->object_type;
+                        long type_mask = 1 << header->type;
                         if ((type_mask & _object_mask_unit) != 0) {
-                            if (level >= 6 && !object_is_or_contains_player(object_index))
+                            if (havok_reclaim_memory_level >= _havok_reclaim_memory_level_units && !object_is_or_contains_player(object_index))
                                 result = object_index;
                         } else if ((type_mask & _object_mask_crate) != 0) {
-                            if (level >= 2)
+                            if (havok_reclaim_memory_level >= _havok_reclaim_memory_level_crates)
                                 result = object_index;
                         } else if ((type_mask & _object_mask_item) != 0) {
-                            if (level >= 3)
+                            if (havok_reclaim_memory_level >= _havok_reclaim_memory_level_items)
                                 result = object_index;
                         } else if ((type_mask & _object_mask_creature) != 0) {
-                            if (level >= 4)
+                            if (havok_reclaim_memory_level >= _havok_reclaim_memory_level_creatures)
                                 result = object_index;
                         }
                     }
@@ -1265,7 +1270,7 @@ extern "C" long havok_cull_objects_filter_rigid_body(long level, phys_entity *en
 // @address 0x71db18 havok_initialize_collision_tolerance
 extern "C" void havok_initialize_collision_tolerance(void)
 {
-    g_havok_constants.collision_tolerance = phys_convex_shape_default_radius * 0.328f;
+    g_havok_constants.havok_shape_radius = phys_convex_shape_default_radius * 0.328f;
 }
 
 // @address 0x1cafe8 ?havok_initialize_object_rigid_bodies@@YAXXZ
@@ -1279,7 +1284,7 @@ void havok_initialize_object_rigid_bodies()
     }
     {
         c_object_iterator<object_datum> iterator;
-        iterator.begin(0, 1);
+        iterator.begin(0, FLAG(_object_header_active_bit));
         while (iterator.next())
         {
             long object_index = iterator.get_index();
@@ -1289,12 +1294,12 @@ void havok_initialize_object_rigid_bodies()
     }
     havok_set_initial_simulation_island_activity();
     g_havok_proxy_rigid_bodies_active = true;
-    g_havok_monitor_globals.initialize_time = game_time_get();
+    g_havok_globals.last_time_object_rigid_bodies_added_to_world = game_time_get();
     c_data_iterator<s_havok_proxy_datum> iterator;
     iterator.begin((s_data_array *)g_havok_proxy_data);
     while (iterator.next())
     {
-        iterator.get_datum()->body = 0;
+        iterator.get_datum()->rigid_body = 0;
         if (!havok_proxy_aquire_internal(iterator.get_datum()->object_index, false))
             havok_proxy_release_internal(iterator.get_datum()->object_index, true);
     }
@@ -1306,16 +1311,16 @@ void havok_object_new(long object_index)
     object_datum *object = object_get(object_index);
 
     havok_memory_garbage_collect_locked();
-    if (object->havok_component_index == -1 && havok_object_needs_physics(object_index, object->definition_index))
+    if (object->havok_component_index == -1 && object_should_have_havok_component(object_index, object->definition_index))
     {
-        object->m_physics_flags.set(_object_physics_phantom_active_bit, false);
-        if (g_havok_monitor_globals.initialized_for_new_map)
+        object->m_physics_flags.set(_object_has_havok_shape_phantoms_bit, false);
+        if (g_havok_globals.rigid_bodies_active)
         {
             if (!havok_can_allocate_space_for_instance_of_object_definition(object->definition_index))
                 havok_make_space_for_connected_rigid_bodies(havok_object_ultimate_parent(object_index));
             object->havok_component_index = havok_component_new(object_index);
             havok_component_construct(object->havok_component_index);
-            havok_object_update_component_state(object_index, object->m_physics_flags.test(_object_physics_connected_bit));
+            havok_component_construct_postprocess(object_index, object->m_physics_flags.test(_object_connected_to_physics_bit));
         }
         havok_simulation_island_cleanup_resources();
         havok_memory_garbage_collect_locked();
@@ -1335,7 +1340,7 @@ extern "C" void havok_memory_garbage_collect_locked(void)
     do
     {
         havok_memory_garbage_collect();
-        if (havok_memory_is_runtime_pool_full((const c_runtime_pool *)g_havok_memory_globals.runtime_pool))
+        if (havok_memory_is_runtime_pool_full((const c_runtime_pool *)g_havok_memory_globals.runtime_pool_memory))
         {
             havok_memory_garbage_collect_reset_allocated_state();
             collected = 1;
@@ -1350,24 +1355,24 @@ extern "C" void havok_memory_garbage_collect_locked(void)
 }
 
 // @address 0x1cb8d8 ?havok_object_rebuild@@YAXJJ@Z
-void havok_object_rebuild(long object_index, long unknown)
+void havok_object_rebuild(long object_index, long flags)
 {
     object_datum *object = object_get(object_index);
     long attached = object->havok_component_index;
     if (attached != -1) {
         c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, attached);
-        bool was_set = ((component->m_flags >> 3) & 1) != 0;
+        bool was_set = ((component->m_flags >> c_havok_component::_connected_to_world_bit) & 1) != 0;
         if (was_set)
             component->disconnect_from_havok_world();
         component->clear_rigid_bodies();
-        component->m_flags = unknown;
+        component->m_flags = flags;
         havok_component_construct(object->havok_component_index);
-        havok_object_update_component_state(object_index, was_set);
+        havok_component_construct_postprocess(object_index, was_set);
     }
-    s_object_header *header = object_header_get(object_index);
-    unsigned long object_flags = header->datum->physics_flags;
-    if ((_rotl(object_flags, 18) & 1) != 0) {
-        if (((header->flags & 1) != 0) && ((_rotl(object_flags, 25) & 1) != 0)) {
+    object_header_datum *header = object_header_get(object_index);
+    unsigned long physics_flags = header->datum->physics_flags;
+    if ((_rotl(physics_flags, 32 - _object_has_proxy_bit) & 1) != 0) {
+        if (((header->flags & FLAG(_object_header_active_bit)) != 0) && ((_rotl(physics_flags, 32 - _object_connected_to_physics_bit) & 1) != 0)) {
             havok_proxy_release_internal(object_index, false);
             havok_proxy_aquire_internal(object_index, false);
         } else {
@@ -1376,21 +1381,21 @@ void havok_object_rebuild(long object_index, long unknown)
     }
 }
 
-// @address 0x1cb6d8 havok_object_update_component_state
-extern "C" void havok_object_update_component_state(long object_index, bool was_set)
+// @address 0x1cb6d8 havok_component_construct_postprocess
+extern "C" void havok_component_construct_postprocess(long object_index, bool connect_to_physics)
 {
     object_datum *object = object_get(object_index);
     c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, object->havok_component_index);
 
-    if (was_set)
+    if (connect_to_physics)
         component->connect_to_havok_world();
     unsigned long flags = component->m_flags;
-    bool connected = ((_rotl(flags, 23) & 1) != 0) || ((_rotl(flags, 18) & 1) != 0);
+    bool connected = ((_rotl(flags, 32 - c_havok_component::_has_phantom_shape_in_at_least_one_rigid_body_bit) & 1) != 0) || ((_rotl(flags, 32 - c_havok_component::_using_rigid_body_no_phantom_power_version_bit) & 1) != 0);
     if (connected)
-        object->physics_flags |= 0x2000;
+        object->physics_flags |= FLAG(_object_has_havok_shape_phantoms_bit);
     else
-        object->physics_flags &= ~0x2000;
-    if (((1 << object_header_get(object_index)->object_type) & 1) != 0) {
+        object->physics_flags &= ~FLAG(_object_has_havok_shape_phantoms_bit);
+    if (((1 << object_header_get(object_index)->type) & _object_mask_biped) != 0) {
         c_motor_request request;
         request.setup_notify_physics_built();
         motor_system_submit(object_index, &request);
@@ -1402,7 +1407,7 @@ static __forceinline unsigned char havok_sleep_flag_test(unsigned long flags, lo
     return (unsigned char)((flags >> bit) & 1);
 }
 static __forceinline bool havok_sleep_body_can_sleep(phys_rigid_body *body) {
-    return body->m_motion.m_type != 7 && body->m_motion.m_type != 6;
+    return body->m_motion.get_type_id() != phys_motion::MOTION_FIXED && body->m_motion.get_type_id() != phys_motion::MOTION_KEYFRAMED;
 }
 }
 
@@ -1411,9 +1416,9 @@ extern "C" bool havok_crate_needs_physics_update(long index)
 {
     bool result = false;
     object_datum *object = object_get(index);
-    if (object->simulation_entity_index != -1) {
+    if (object->gamestate_index != -1) {
         long component_index = object->havok_component_index;
-        if (component_index != -1 && object->object_type == 10) {
+        if (component_index != -1 && object->type == _object_type_crate) {
             long datum_index = component_index & 0xffff;
             bool all_clear = true;
             c_havok_component *component = &((c_havok_component *)((s_data_array *)g_havok_component_data)->data)[datum_index];
@@ -1423,22 +1428,22 @@ extern "C" bool havok_crate_needs_physics_update(long index)
                     all_clear = all_clear && havok_sleep_body_can_sleep(component->m_rigid_bodies.m_data[body_index].m_rigid_body);
                 }
             }
-            if (havok_sleep_flag_test(component->m_flags, 7) != 0 || !all_clear)
+            if (havok_sleep_flag_test(component->m_flags, c_havok_component::_is_constrained_to_world_bit) != 0 || !all_clear)
                 result = true;
         }
     }
     return result;
 }
 
-// @address 0x1cd0a0 havok_cleanup_large_simulation_islands
-extern "C" bool havok_cleanup_large_simulation_islands(long level, bool active, bool flag, long object_index)
+// @address 0x1cd0a0 havok_cull_objects
+extern "C" bool havok_cull_objects(long havok_reclaim_memory_level, bool active_rigid_bodies, bool clean_active_halo_object, long object_to_ignore_index)
 {
     long best_count = 0, best_object = 0, best_usage = 0, best_usage_count = 0, best_usage_object = 0;
     phys_world *world;
     phys_array<phys_island *> *islands;
 #if defined(_MSC_VER) && !defined(__clang__)
     // match: 0x1cd0a0: the address-building read of havok_cleanup::g_havok_world (physics/havok_dependencies.h).
-    if (active) {
+    if (active_rigid_bodies) {
         world = *(phys_world **)havok_cleanup::g_havok_world;
         islands = &world->m_active_islands;
     } else {
@@ -1447,14 +1452,14 @@ extern "C" bool havok_cleanup_large_simulation_islands(long level, bool active, 
     }
 #else
     world = g_havok_world;
-    islands = active ? &world->m_active_islands : &world->m_inactive_islands;
+    islands = active_rigid_bodies ? &world->m_active_islands : &world->m_inactive_islands;
 #endif
     best_count = (long)0x80000000;
     best_object = -1;
     long island_index;
-    if (!active) {
+    if (!active_rigid_bodies) {
         // match: 0x1cd0a0: value range assumption guides branch lowering
-        __assume(!active);
+        __assume(!active_rigid_bodies);
         phys_island *fixed_island = world->m_fixed_island;
         bool contains_players = havok_all_entities_in_island_contain_players(fixed_island);
         for (long i = 0; i < fixed_island->m_island_entities.getSize(); i++) {
@@ -1463,7 +1468,7 @@ extern "C" bool havok_cleanup_large_simulation_islands(long level, bool active, 
             phys_entity *entity = fixed_island->m_island_entities.m_data[i];
             long count = entity->get_chain_constraint_count();
             if (count > best_count) {
-                long candidate = havok_cull_objects_filter_rigid_body(level, entity, 0, flag, contains_players, object_index);
+                long candidate = havok_cull_objects_filter_rigid_body(havok_reclaim_memory_level, entity, 0, clean_active_halo_object, contains_players, object_to_ignore_index);
                 if (candidate != -1) {
                     best_count = count;
                     best_object = candidate;
@@ -1481,13 +1486,13 @@ extern "C" bool havok_cleanup_large_simulation_islands(long level, bool active, 
         for (long entity_index = 0; entity_index < island->m_island_entities.getSize(); entity_index++) {
             phys_entity *entity = island->m_island_entities.m_data[entity_index];
             long count = entity->get_chain_constraint_count();
-            if (over_budget && level == 0) {
+            if (over_budget && havok_reclaim_memory_level == _havok_reclaim_memory_level_critical) {
                 long usage = island->get_integration_mem_usage();
                 if (usage < best_usage)
                     continue;
                 if (count <= best_usage_count)
                     continue;
-                long candidate = havok_cull_objects_filter_rigid_body(0, entity, over_budget, flag, contains_players, object_index);
+                long candidate = havok_cull_objects_filter_rigid_body(_havok_reclaim_memory_level_critical, entity, over_budget, clean_active_halo_object, contains_players, object_to_ignore_index);
                 if (candidate == -1)
                     continue;
                 best_usage = usage;
@@ -1496,7 +1501,7 @@ extern "C" bool havok_cleanup_large_simulation_islands(long level, bool active, 
                 continue;
             }
             if (count > best_count) {
-                long candidate = havok_cull_objects_filter_rigid_body(level, entity, 0, flag, contains_players, object_index);
+                long candidate = havok_cull_objects_filter_rigid_body(havok_reclaim_memory_level, entity, 0, clean_active_halo_object, contains_players, object_to_ignore_index);
                 if (candidate != -1) {
                     best_count = count;
                     best_object = candidate;
@@ -1509,23 +1514,23 @@ extern "C" bool havok_cleanup_large_simulation_islands(long level, bool active, 
     if (best_object != -1) {
         bool needs_rebuild = false;
         bool simulated = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             simulated = true;
         if (simulated != 0) {
-            s_object_header *header = object_header_get(best_object);
-            needs_rebuild = (header->datum->simulation_entity_index + 1) != 0;
+            object_header_datum *header = object_header_get(best_object);
+            needs_rebuild = (header->datum->gamestate_index + 1) != 0;
         }
         if (needs_rebuild != 0) {
-            const s_object_header *header = object_header_get(best_object);
-            header->datum->physics_flags |= 64;
+            const object_header_datum *header = object_header_get(best_object);
+            header->datum->physics_flags |= FLAG(_object_dynamic_simulation_disabled_bit);
             havok_object_rebuild(best_object, 0);
             return true;
         }
-        s_object_header *header = object_header_get(best_object);
-        object_activation_regions_update_for_object(best_object, true);
+        object_header_datum *header = object_header_get(best_object);
+        object_activation_regions_add_region(best_object, true);
         object_disconnect_from_physics(best_object);
         havok_object_delete(best_object);
-        if ((header->flags & 16) == 0)
+        if ((header->flags & FLAG(_object_header_being_deleted_bit)) == 0)
             object_delete(best_object);
         return true;
     }
@@ -1544,24 +1549,24 @@ phys_critical_section::phys_critical_section(int spin_count) : phys_critical_sec
 }
 
 // @address 0x1cdfb0 ?havok_make_space_for_connected_rigid_bodies@@YAXJ@Z
-void havok_make_space_for_connected_rigid_bodies(long object_index)
+void havok_make_space_for_connected_rigid_bodies(long object_to_ignore_index)
 {
     bool active = false;
-    long level = 1;
-    if (g_havok_monitor_globals.entity_count > 1696 ||
+    long level = _havok_reclaim_memory_level_garbage;
+    if (g_havok_globals.rigid_bodies_connected_to_world_count > 1696 ||
         ((s_data_array *)g_havok_component_data)->actual_count ==
             ((s_data_array *)g_havok_component_data)->maximum_count)
     {
-        while (g_havok_monitor_globals.entity_count > 1696 ||
+        while (g_havok_globals.rigid_bodies_connected_to_world_count > 1696 ||
             ((s_data_array *)g_havok_component_data)->actual_count ==
                 ((s_data_array *)g_havok_component_data)->maximum_count)
         {
-            if (!havok_cleanup_large_simulation_islands(level, active, true, object_index)) {
+            if (!havok_cull_objects(level, active, true, object_to_ignore_index)) {
                 if (level < 6) {
                     level++;
                 } else if (!active) {
                     active = true;
-                    level = 1;
+                    level = _havok_reclaim_memory_level_garbage;
                 }
             }
         }
@@ -1571,28 +1576,28 @@ void havok_make_space_for_connected_rigid_bodies(long object_index)
 
 // @address 0x6535c8 ?add_chain_entity@phys_world@@QAAPAVphys_entity@@PAV2@W4phys_entity_activation@@@Z
 // @address 0x1cbec0 ?havok_world_add_entity@@YAXPAVphys_entity@@_N@Z
-void havok_world_add_entity(phys_entity *entity, bool active)
+void havok_world_add_entity(phys_entity *entity, bool add_inactive)
 {
-    if (!g_havok_monitor_globals.inside_simulation_step) {
-        if (g_havok_monitor_globals.entity_count >= 1700) {
+    if (!g_havok_globals.broadphase_attachment_disabled) {
+        if (g_havok_globals.rigid_bodies_connected_to_world_count >= 1700) {
             long component_index = havok_entity_get_havok_component_index(entity);
             long object_index = component_index != -1
                 ? datum_get<c_havok_component>(g_havok_component_data, component_index)->get_object_index()
                 : -1;
             havok_make_space_for_connected_rigid_bodies(object_index);
         }
-        g_havok_monitor_globals.entity_count++;
+        g_havok_globals.rigid_bodies_connected_to_world_count++;
         havok_shapes_lock_environment_null_shapes();
-        phys_entity *result = g_havok_world->add_chain_entity(entity, active ? (phys_entity_activation)0 : (phys_entity_activation)1);
+        phys_entity *result = g_havok_world->add_chain_entity(entity, add_inactive ? (phys_entity_activation)0 : (phys_entity_activation)1);
         havok_shapes_unlock_environment_null_shapes();
         havok_simulation_island_cleanup_resources();
     }
 }
 
 // @address 0xf3348 havok_object_set_position
-extern "C" void havok_object_set_position(long object_index, bool ignore_infinite_inertia, bool force, bool keep_rotation)
+extern "C" void havok_object_set_position(long object_index, bool rotation_only, bool is_editor_update, bool ignore_infinite_inertia_tensors)
 {
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     object_datum *object = header->datum;
     long component_index = object->havok_component_index;
     if (component_index == -1)
@@ -1604,103 +1609,103 @@ extern "C" void havok_object_set_position(long object_index, bool ignore_infinit
     short rigid_body_index = (short)controlling_body;
     unsigned char infinite_inertia;
     if (rigid_body_index == -1) {
-        if (!force)
+        if (!is_editor_update)
             return;
         infinite_inertia = 0;
     } else {
-        infinite_inertia = (component->m_rigid_bodies.m_data[rigid_body_index].m_flags & 2) != 0 &&
-                           ((1 << header->object_type) & 1) != 0;
+        infinite_inertia = (component->m_rigid_bodies.m_data[rigid_body_index].m_flags & FLAG(c_havok_component::c_rigid_body::_has_infinite_inertia_tensor_bit)) != 0 &&
+                           ((1 << header->type) & _object_mask_biped) != 0;
     }
-    if (infinite_inertia && ignore_infinite_inertia)
+    if (infinite_inertia && rotation_only)
         return;
     unsigned long flags = component->m_flags;
-    unsigned char keyframed = ((flags >> 5) & 1) != 0;
-    unsigned char sentinal = ((flags >> 4) & 1) != 0;
-    unsigned char skip = keyframed || sentinal;
+    unsigned char sentinel = ((flags >> c_havok_component::_is_sentinel_bit) & 1) != 0;
+    unsigned char keyframed = ((flags >> c_havok_component::_is_keyframed_bit) & 1) != 0;
+    unsigned char skip = sentinel || keyframed;
     if (skip) {
-        if (!force)
+        if (!is_editor_update)
             return;
-        if (keyframed)
+        if (sentinel)
             return;
     }
-    havok_component_update_body_transforms(component, component_index, force, keep_rotation);
+    havok_component_align_rigid_bodies_to_object_tranform(component, component_index, is_editor_update, ignore_infinite_inertia_tensors);
 }
 
 class c_havok_memory;
 
 class c_allocation_base;
 
-// @address 0x7a32ac ?g_impacts_globals_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impacts_globals_allocator@@YAXPAX@Z@@A
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_impacts_globals_allocator> g_impacts_globals_allocator;
+// @address 0x7a32ac ?g_impacts_globals_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_globals_allocator@@YAXPAX@Z@@A
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_impact_globals_allocator> g_impacts_globals_allocator;
 
 // @address 0x1ca760 ?havok_initialize@@YAXXZ
 void havok_initialize(void)
 {
-    g_havok_monitor_globals.lock_count_4c++;
-    g_havok_monitor_globals.monitor_stream_count = 0;
-    g_havok_memory_task_data = (long *)g_havok_game_state_allocator.reserve_memory("havok gamestate", 0, 8, 0);
+    g_havok_globals.can_modify_state++;
+    g_havok_globals.thread_monitor_stream_buffer_count = 0;
+    g_havok_game_state = (long *)g_havok_game_state_allocator.reserve_memory("havok gamestate", 0, 8, 0);
     g_havok_component_data = data_new("havok components", 1500, sizeof(c_havok_component), 4, (c_allocation_base *)&g_runtime_state_allocation);
     ::havok_memory_update_initialize();
     TLS_IMPACT_DATA = (s_data_array *)data_new("impacts", 32, 180, 0, (c_allocation_base *)&g_impact_data_allocator);
     TLS_IMPACT_ARRAY_DATA = data_new("impact arrarys", 32, 136, 0, (c_allocation_base *)&g_impact_array_data_allocator);
-    impacts_globals_type *impacts = (impacts_globals_type *)g_impacts_globals_allocator.reserve_memory("impact globals", 0, 140, 0);
+    s_impact_globals *impacts = (s_impact_globals *)g_impacts_globals_allocator.reserve_memory("impact globals", 0, 140, 0);
     impacts->disconnected_from_physics = false;
     g_impacts_globals = impacts;
-    void *memory = g_havok_monitor_globals.thread_memory;
+    void *memory = g_havok_globals.render_thread_memory_buffer;
     memset(memory, 0, sizeof(phys_thread_memory));
-    memset(g_havok_monitor_globals.scratch, 0, sizeof(g_havok_monitor_globals.scratch));
+    memset(g_havok_globals.render_thread_memory_stack, 0, sizeof(g_havok_globals.render_thread_memory_stack));
     new (memory) phys_thread_memory((phys_memory *)(&g_havok_memory), 0);
-    ((phys_thread_memory *)memory)->set_stack_area(g_havok_monitor_globals.scratch, sizeof(g_havok_monitor_globals.scratch));
-    memset((s_havok_monitor_stream *)g_havok_monitor_globals.monitor_stream, 0, sizeof(g_havok_monitor_globals.monitor_stream));
-    g_havok_monitor_globals.lock_count_4c--;
+    ((phys_thread_memory *)memory)->set_stack_area(g_havok_globals.render_thread_memory_stack, sizeof(g_havok_globals.render_thread_memory_stack));
+    memset((s_havok_monitor_stream *)g_havok_globals.render_monitor_stream_buffer, 0, sizeof(g_havok_globals.render_monitor_stream_buffer));
+    g_havok_globals.can_modify_state--;
 }
 
 // @address 0x1ce2d8 ?havok_notify_object_changed_region_permutation@@YAXJJPBD@Z
-void havok_notify_object_changed_region_permutation(long object_index, long unused, const char *old_permutations)
+void havok_notify_object_changed_region_permutation(long object_index, long old_region_count, const char *old_region_permutation_indices)
 {
     object_datum *object = object_get(object_index);
-    if ((unsigned char)((object->physics_flags >> 17) & 1) && object->havok_component_index != -1) {
+    if ((unsigned char)((object->physics_flags >> _object_phantom_was_on_last_update_bit) & 1) && object->havok_component_index != -1) {
         long buffer[6];
-        long count = havok_get_object_bounds_and_group(object_index, buffer);
-        havok_update_bodies_in_bounds(count, buffer);
+        long count = havok_object_activation_region_calculate(object_index, buffer);
+        havok_activate_region(count, buffer);
     }
     if (object->havok_component_index == -1)
         return;
     c_havok_component *component =
         datum_get<c_havok_component>(g_havok_component_data, object->havok_component_index);
-    unsigned char physics_model_component = ((component->m_flags >> 8) & 1) != 0;
+    unsigned char physics_model_component = ((component->m_flags >> c_havok_component::_is_physics_model_havok_component_bit) & 1) != 0;
     if (!physics_model_component)
         return;
     bool rebuild = false;
-    s_object_definition *definition =
-        TAG_GET('obje', s_object_definition, object->definition_index);
+    _object_definition *definition =
+        TAG_GET('obje', _object_definition, object->definition_index);
     s_model_definition *model =
         TAG_GET('hlmt', s_model_definition, definition->model.index);
     object_datum *region_datum = object_get(object_index);
     long size = region_datum->region_information.size;
     char *base = (char *)region_datum + region_datum->region_information.offset;
-    if ((unsigned char)((region_datum->flags >> 11) & 1))
+    if ((unsigned char)((region_datum->flags >> _object_render_model_has_instances_bit) & 1))
         size -= 16;
     long region_count = size / 10;
     char *permutations = base + region_count * 8;
-    for (long region_index = 0; region_index < model->regions.count; ++region_index) {
-        s_model_region *region = (s_model_region *)model->regions.address + region_index;
-        if (old_permutations[region_index] == permutations[region_index])
+    for (long region_index = 0; region_index < model->runtime_regions.count; ++region_index) {
+        s_model_region *region = (s_model_region *)model->runtime_regions.address + region_index;
+        if (old_region_permutation_indices[region_index] == permutations[region_index])
             continue;
-        if (old_permutations[region_index] == -1 || permutations[region_index] == -1) {
-            long permutation_index = old_permutations[region_index] != -1 ? old_permutations[region_index] : permutations[region_index];
-            s_model_region_permutation *permutation =
-                (s_model_region_permutation *)region->permutations.address + permutation_index;
+        if (old_region_permutation_indices[region_index] == -1 || permutations[region_index] == -1) {
+            long permutation_index = old_region_permutation_indices[region_index] != -1 ? old_region_permutation_indices[region_index] : permutations[region_index];
+            s_model_permutation *permutation =
+                (s_model_permutation *)region->permutations.address + permutation_index;
             if (permutation->physics_permutation_index != -1) {
                 rebuild = true;
                 break;
             }
         } else {
-            s_model_region_permutation *old_permutation =
-                (s_model_region_permutation *)region->permutations.address + old_permutations[region_index];
-            s_model_region_permutation *permutation =
-                (s_model_region_permutation *)region->permutations.address + permutations[region_index];
+            s_model_permutation *old_permutation =
+                (s_model_permutation *)region->permutations.address + old_region_permutation_indices[region_index];
+            s_model_permutation *permutation =
+                (s_model_permutation *)region->permutations.address + permutations[region_index];
             if (old_permutation->physics_permutation_index != permutation->physics_permutation_index) {
                 rebuild = true;
                 break;
@@ -1730,8 +1735,8 @@ static __forceinline void havok_world_split_simulation_islands()
 
 // every rigid body goes back into the world in batches (the static bodies, proxies and object bodies), the simulation
 // islands are split again, and the objects' constraints are added back
-// @address 0x1cbfa8 havok_world_rebuild_all_entities
-extern "C" void havok_world_rebuild_all_entities()
+// @address 0x1cbfa8 havok_batch_add_entities
+extern "C" void havok_batch_add_entities()
 {
     phys_entity *activated_entities[512];
     phys_entity *deactivated_entities[512];
@@ -1740,8 +1745,8 @@ extern "C" void havok_world_rebuild_all_entities()
 
     for (long body_index = 0; body_index < 16; body_index++)
     {
-        if (g_havok_monitor_globals.rigid_bodies[body_index])
-            activated_entities[activated_count++] = (phys_entity *)g_havok_monitor_globals.rigid_bodies[body_index];
+        if (g_havok_globals.environment_bodies[body_index])
+            activated_entities[activated_count++] = (phys_entity *)g_havok_globals.environment_bodies[body_index];
     }
 
     {
@@ -1751,8 +1756,8 @@ extern "C" void havok_world_rebuild_all_entities()
         proxy_iterator.begin((s_data_array *)g_havok_proxy_data);
         while (proxy_iterator.next())
         {
-            if (proxy_iterator.get_datum()->body)
-                proxy_entities[proxy_count++] = (phys_entity *)proxy_iterator.get_datum()->body;
+            if (proxy_iterator.get_datum()->rigid_body)
+                proxy_entities[proxy_count++] = (phys_entity *)proxy_iterator.get_datum()->rigid_body;
         }
         for (long proxy_index = 0; proxy_index < proxy_count; proxy_index++)
             deactivated_entities[deactivated_count++] = proxy_entities[proxy_index];
@@ -1764,10 +1769,10 @@ extern "C" void havok_world_rebuild_all_entities()
         while (iterator.next())
         {
             object_datum *object = object_get(iterator.get_index());
-            bool connected = (object->physics_flags >> 7) & 1;
+            bool connected = (object->physics_flags >> _object_connected_to_physics_bit) & 1;
             if (connected && object->havok_component_index != -1)
             {
-                bool fixed = (object->physics_flags >> 9) & 1;
+                bool fixed = (object->physics_flags >> _object_at_rest_bit) & 1;
                 c_havok_component *component = havok_velocity_component_get(object->havok_component_index);
                 if (fixed)
                 {
@@ -1775,7 +1780,7 @@ extern "C" void havok_world_rebuild_all_entities()
                         activated_entities[activated_count++] = (phys_entity *)component->m_rigid_bodies.m_data[rigid_body_index].m_rigid_body;
                     if (activated_count >= 448)
                     {
-                        havok_world_add_entity_batch(activated_entities, activated_count, (phys_entity_activation)0);
+                        havok_world_add_entity_batch(activated_entities, activated_count, (phys_entity_activation)PHYS_ENTITY_ACTIVATION_DO_NOT_ACTIVATE);
                         activated_count = 0;
                     }
                 }
@@ -1785,7 +1790,7 @@ extern "C" void havok_world_rebuild_all_entities()
                         deactivated_entities[deactivated_count++] = (phys_entity *)component->m_rigid_bodies.m_data[rigid_body_index].m_rigid_body;
                     if (deactivated_count >= 448)
                     {
-                        havok_world_add_entity_batch(deactivated_entities, deactivated_count, (phys_entity_activation)1);
+                        havok_world_add_entity_batch(deactivated_entities, deactivated_count, (phys_entity_activation)PHYS_ENTITY_ACTIVATION_DO_ACTIVATE);
                         deactivated_count = 0;
                     }
                 }
@@ -1793,9 +1798,9 @@ extern "C" void havok_world_rebuild_all_entities()
         }
     }
     if (activated_count > 0)
-        havok_world_add_entity_batch(activated_entities, activated_count, (phys_entity_activation)0);
+        havok_world_add_entity_batch(activated_entities, activated_count, (phys_entity_activation)PHYS_ENTITY_ACTIVATION_DO_NOT_ACTIVATE);
     if (deactivated_count > 0)
-        havok_world_add_entity_batch(deactivated_entities, deactivated_count, (phys_entity_activation)1);
+        havok_world_add_entity_batch(deactivated_entities, deactivated_count, (phys_entity_activation)PHYS_ENTITY_ACTIVATION_DO_ACTIVATE);
 
     havok_world_split_simulation_islands();
 
@@ -1805,12 +1810,12 @@ extern "C" void havok_world_rebuild_all_entities()
         while (iterator.next())
         {
             object_datum *object = object_get(iterator.get_index());
-            bool connected = (object->physics_flags >> 7) & 1;
+            bool connected = (object->physics_flags >> _object_connected_to_physics_bit) & 1;
             if (connected && object->havok_component_index != -1)
             {
                 c_havok_component *component = havok_velocity_component_get(object->havok_component_index);
-                for (long constraint_index = 0; constraint_index < component->m_component_constraints.getSize(); constraint_index++)
-                    havok_world_add_constraint(component->m_component_constraints.m_data[constraint_index].m_contact_constraint);
+                for (long constraint_index = 0; constraint_index < component->m_constraints.getSize(); constraint_index++)
+                    havok_world_add_constraint(component->m_constraints.m_data[constraint_index].m_constraint);
             }
         }
     }
@@ -1848,7 +1853,7 @@ static __forceinline void havok_acceleration_angular(c_havok_component *componen
 #endif
 }
 // @address 0x1cdab8 ?havok_object_apply_acceleration@@YA_NJJPBTreal_point3d@@PBTreal_vector3d@@1PAJPAT2@3@Z
-bool havok_object_apply_acceleration(long object_index, long node_index, const real_point3d *point,
+bool havok_object_apply_acceleration(long object_index, long node_index, const real_point3d *location,
     const real_vector3d *translational_acceleration, const real_vector3d *angular_acceleration,
     long *out_accelerated_object_index, real_vector3d *out_translational_velocity, real_vector3d *out_angular_velocity)
 {
@@ -1869,10 +1874,10 @@ bool havok_object_apply_acceleration(long object_index, long node_index, const r
             c_havok_component *component = havok_velocity_component_get(parent->havok_component_index);
             if (parent_index != object_index)
             {
-                const s_object_definition *definition =
-                    TAG_GET('obje', const s_object_definition, object->definition_index);
-                const s_object_definition *parent_definition =
-                    TAG_GET('obje', const s_object_definition, parent->definition_index);
+                const _object_definition *definition =
+                    TAG_GET('obje', const _object_definition, object->definition_index);
+                const _object_definition *parent_definition =
+                    TAG_GET('obje', const _object_definition, parent->definition_index);
                 if (definition->acceleration_scale > 0.001f)
                 {
                     float scale = parent_definition->acceleration_scale / definition->acceleration_scale;
@@ -1882,8 +1887,8 @@ bool havok_object_apply_acceleration(long object_index, long node_index, const r
                         havok_acceleration_scale(&modified_angular_acceleration, scale);
                 }
             }
-            if (!havok_component_has_active_entity(component))
-                havok_component_activate_rigid_bodies(component, 0);
+            if (!havok_component_is_active(component))
+                havok_component_force_activate(component, 0);
             long rigid_body_index = node_index == -1 || parent_index != object_index ? -1 :
                 havok_object_compute_rigid_body_index_of_node(parent_index, node_index);
             long rigid_body_count = 0;
@@ -1904,14 +1909,14 @@ bool havok_object_apply_acceleration(long object_index, long node_index, const r
                 long index = rigid_body_indices[i];
                 if (!havok_velocity_rigid_body_is_fixed(component, index) && !havok_velocity_rigid_body_is_keyframed(component, index))
                 {
-                    if (!point || !translational_acceleration || (component->m_rigid_bodies.m_data[index].m_flags & 2))
+                    if (!location || !translational_acceleration || (component->m_rigid_bodies.m_data[index].m_flags & FLAG(c_havok_component::c_rigid_body::_has_infinite_inertia_tensor_bit)))
                     {
                         if (translational_acceleration)
                             component->rigid_body_apply_acceleration(index, &modified_translational_acceleration);
                     }
                     else
-                        component->rigid_body_apply_acceleration_at_point(index, point, &modified_translational_acceleration);
-                    if (angular_acceleration && !(component->m_rigid_bodies.m_data[index].m_flags & 2))
+                        component->rigid_body_apply_acceleration_at_point(index, location, &modified_translational_acceleration);
+                    if (angular_acceleration && !(component->m_rigid_bodies.m_data[index].m_flags & FLAG(c_havok_component::c_rigid_body::_has_infinite_inertia_tensor_bit)))
                         havok_acceleration_angular(component, index, &modified_angular_acceleration);
                     if (component->get_object_postion_controlling_rigid_body_index() == index)
                     {
@@ -1927,20 +1932,20 @@ bool havok_object_apply_acceleration(long object_index, long node_index, const r
     return result;
 }
 
-// @address 0x117290 havok_cull_objects
-extern "C" void havok_cull_objects()
+// @address 0x117290 havok_cleanup_large_simulation_islands
+extern "C" void havok_cleanup_large_simulation_islands()
 {
-    if (g_havok_world && !g_havok_monitor_globals.garbage_collection_locked)
+    if (g_havok_world && !g_havok_globals.garbage_collection_locked)
     {
         long const maximum_memory_usage = 0x10000;
-        g_havok_monitor_globals.garbage_collection_locked = true;
+        g_havok_globals.garbage_collection_locked = true;
         for (long island_index = 0; island_index < g_havok_world->get_active_islands().getSize(); island_index++)
         {
             phys_island *island = g_havok_world->get_active_islands()[island_index];
             bool island_contains_players = havok_all_entities_in_island_contain_players(island);
             if (island->get_integration_mem_usage() > maximum_memory_usage)
             {
-                for (long reclaim_level = 0; reclaim_level < 7; reclaim_level++)
+                for (long reclaim_level = 0; reclaim_level < k_havok_reclaim_memory_level_count; reclaim_level++)
                 {
                     int best_constraint_count = (int)0x80000000;
                     long best_object_index = -1;
@@ -1960,25 +1965,25 @@ extern "C" void havok_cull_objects()
                     }
                     if (best_object_index != -1)
                     {
-                        s_damage_globals_definition *damage_globals =
-                            (s_damage_globals_definition *)global_game_globals->damage_globals.address;
-                        s_object_header *header = object_header_get(best_object_index);
+                        s_game_globals_havok_cleanup_resources *damage_globals =
+                            (s_game_globals_havok_cleanup_resources *)global_game_globals->havok_cleanup_resources.address;
+                        object_header_datum *header = object_header_get(best_object_index);
                         object_datum *object = header->datum;
-                        if (damage_globals->large_island_cull_effect.index != -1)
+                        if (damage_globals->object_culling_cleanup_effect.index != -1)
                         {
-                            effect_new_unattached_from_point(damage_globals->large_island_cull_effect.index, &object->bounding_center,
-                                &object->forward, global_up3d, 0, 1, NULL, NULL);
+                            effect_new_from_point_vector(damage_globals->object_culling_cleanup_effect.index, &object->bounding_sphere_center,
+                                &object->forward, global_up3d, _match_normal_markers, _effect_deterministic, NULL, NULL);
                         }
                         object_disconnect_from_physics(best_object_index);
                         havok_object_delete(best_object_index);
-                        if ((header->flags & 0x10) == 0)
+                        if ((header->flags & FLAG(_object_header_being_deleted_bit)) == 0)
                             object_delete(best_object_index);
                         break;
                     }
                 }
             }
         }
-        g_havok_monitor_globals.garbage_collection_locked = false;
+        g_havok_globals.garbage_collection_locked = false;
     }
 }
 extern "C" {
@@ -2007,27 +2012,27 @@ static __forceinline long havok_next_active_structure_bsp(long index)
 void __cdecl havok_error_stub(char const *, void *)
 {
 }
-// @address 0x1caa68 ?havok_initialize_for_new_structure_bsp@@YAXK@Z
-void havok_initialize_for_new_structure_bsp(unsigned long /*structure_bsp_mask*/)
+// @address 0x1caa68 ?havok_initialize_for_new_structure_bsp_internal@@YAXK@Z
+void havok_initialize_for_new_structure_bsp_internal(unsigned long /*structure_bsp_mask*/)
 {
-    if (!g_havok_constants.batch_add_entities_disabled)
-        g_havok_monitor_globals.inside_simulation_step = true;
-    g_havok_monitor_globals.lock_count_4c++;
+    if (!g_havok_constants.havok_batch_add_entities_disabled)
+        g_havok_globals.broadphase_attachment_disabled = true;
+    g_havok_globals.can_modify_state++;
     phys_bool use_aabb_caching;
-    memset(&g_havok_runtime_pool_cache, -1, sizeof(g_havok_runtime_pool_cache.buckets));
-    memset(g_havok_runtime_pool_cache.entries, -1, sizeof(g_havok_runtime_pool_cache.entries));
+    memset(&g_havok_runtime_pool_cache, -1, sizeof(g_havok_runtime_pool_cache.header_indices));
+    memset(g_havok_runtime_pool_cache.headers, -1, sizeof(g_havok_runtime_pool_cache.headers));
     phys_bool *use_aabb_caching_flag = &use_aabb_caching;
-    g_havok_runtime_pool_cache.count = 0;
-    g_havok_runtime_pool_cache.next_index = 0;
+    g_havok_runtime_pool_cache.allocated_count = 0;
+    g_havok_runtime_pool_cache.element_allocation_index = 0;
     g_havok_runtime_pool_cache.initialized = true;
     new (use_aabb_caching_flag) phys_bool(false);
-    *g_havok_memory_task_data = game_time_globals->time;
+    *g_havok_game_state = game_time_globals->time;
     phys_bvh_agent::set_use_aabb_caching(*use_aabb_caching_flag);
     havok_memory_initialize();
     phys_system_init_verbose = false;
-    memset(&g_havok_monitor_globals.base_system_object, 0, sizeof(g_havok_monitor_globals.base_system_object));
-    new (&g_havok_monitor_globals.base_system_object) phys_thread_memory((phys_memory *)&g_havok_memory, 0);
-    phys_system::init((phys_memory *)&g_havok_memory, (phys_thread_memory *)&g_havok_monitor_globals.base_system_object, havok_error_stub, 0);
+    memset(&g_havok_globals.thread_memory_buffer, 0, sizeof(g_havok_globals.thread_memory_buffer));
+    new (&g_havok_globals.thread_memory_buffer) phys_thread_memory((phys_memory *)&g_havok_memory, 0);
+    phys_system::init((phys_memory *)&g_havok_memory, (phys_thread_memory *)&g_havok_globals.thread_memory_buffer, havok_error_stub, 0);
     phys_thread_memory *thread_memory = (phys_thread_memory *)TlsGetValue(phys_thread_memory::s_threadMemoryInstance.m_slot);
 #ifdef HALO3_64BIT
     thread_memory->set_stack_area(g_havok_memory.get_stack_area_buffer(), k_havok_stack_area_size);
@@ -2035,25 +2040,25 @@ void havok_initialize_for_new_structure_bsp(unsigned long /*structure_bsp_mask*/
     thread_memory->set_stack_area((char *)&g_havok_memory + 2608, 0x32000);
 #endif
     phys_singleton<phys_error>::replace_singleton_instance((phys_error *)&g_hk_error);
-    g_havok_monitor_globals.structure_bsp_state = 0;
+    g_havok_globals.gamestate_disconnection_level = 0;
     c_entity_listener *entity_listener = new (g_entity_listener_storage) c_entity_listener;
     c_world_entity_listener *world_entity_listener = new (g_world_entity_listener_storage) c_world_entity_listener;
     havok_components_initialize_for_new_map_ltcg_inline(g_havok_component_data, entity_listener, world_entity_listener);
-    g_havok_monitor_globals.initialized_for_new_map = true;
+    g_havok_globals.rigid_bodies_active = true;
     havok_initialize_havok_world();
     if (!g_havok_memory_always_system)
-        g_havok_memory_globals.active_allocator = _memory_allocator_runtime;
+        g_havok_memory_globals.active_memory_allocator_type = _memory_allocator_type_runtime;
     for (long structure_bsp_index = havok_first_active_structure_bsp(); structure_bsp_index != -1;
         structure_bsp_index = havok_next_active_structure_bsp(structure_bsp_index))
         havok_build_environment_surface_mopp(structure_bsp_index);
-    ((phys_thread_memory *)&g_havok_monitor_globals.base_system_object)->verify_cached_memory();
-    if (g_havok_memory_globals.overflow_pool == 0)
+    ((phys_thread_memory *)&g_havok_globals.thread_memory_buffer)->verify_cached_memory();
+    if (g_havok_memory_globals.overflow_pool_memory == 0)
         havok_memory_update_initialize();
-    phys_rigid_body **body = g_havok_monitor_globals.rigid_bodies;
+    phys_rigid_body **body = g_havok_globals.environment_bodies;
 #if defined(__clang__)
-    while (body < &g_havok_monitor_globals.rigid_bodies[NUMBEROF(g_havok_monitor_globals.rigid_bodies)])
+    while (body < &g_havok_globals.environment_bodies[NUMBEROF(g_havok_globals.environment_bodies)])
 #else
-    while ((long)body < (long)&g_havok_monitor_globals.rigid_bodies[NUMBEROF(g_havok_monitor_globals.rigid_bodies)])
+    while ((long)body < (long)&g_havok_globals.environment_bodies[NUMBEROF(g_havok_globals.environment_bodies)])
 #endif
     {
         if (*body != 0)
@@ -2064,14 +2069,14 @@ void havok_initialize_for_new_structure_bsp(unsigned long /*structure_bsp_mask*/
         body++;
     }
     havok_initialize_object_rigid_bodies();
-    if (!g_havok_constants.batch_add_entities_disabled)
+    if (!g_havok_constants.havok_batch_add_entities_disabled)
     {
-        g_havok_monitor_globals.inside_simulation_step = g_havok_constants.batch_add_entities_disabled;
-        havok_world_rebuild_all_entities();
+        g_havok_globals.broadphase_attachment_disabled = g_havok_constants.havok_batch_add_entities_disabled;
+        havok_batch_add_entities();
     }
     if (g_impacts_globals->disconnected_from_physics)
         impacts_reconnect_to_physics();
-    g_havok_monitor_globals.lock_count_4c--;
+    g_havok_globals.can_modify_state--;
 }
 
 // @address 0x1cc710 ?havok_post_process_simulating_entities@@YAXXZ
@@ -2080,21 +2085,21 @@ void havok_post_process_simulating_entities(void)
     c_havok_entity_iterator iterator(g_havok_world);
     iterator.begin();
     while (iterator.next())
-        impacts_post_process_havok_entity(iterator.get_entity());
+        havok_entity_post_update(iterator.get_entity());
     iterator.end();
     while (true)
     {
         c_entity_listener *listener = c_entity_listener::get_global_entity_listener();
-        long next_index = listener->deactivated_entity_index + 1;
-        bool empty = next_index >= listener->deactivated_entities.getSize();
+        long next_index = listener->m_deactivated_entity_current_queue_index + 1;
+        bool empty = next_index >= listener->m_deactivated_entity_array.getSize();
         if (empty)
             break;
-        listener->deactivated_entity_index = next_index;
-        phys_entity *entity = listener->deactivated_entities.m_data[next_index];
+        listener->m_deactivated_entity_current_queue_index = next_index;
+        phys_entity *entity = listener->m_deactivated_entity_array.m_data[next_index];
         ((phys_world_object *)entity)->object_remove_ref();
         if ((bool)entity->is_body_active())
             continue;
-        impacts_post_process_havok_entity(entity);
+        havok_entity_post_update(entity);
     }
     c_entity_listener::get_global_entity_listener()->clear_deactivated_entity_queue();
 }
@@ -2109,35 +2114,35 @@ void havok_update(void)
         phys_bool *use_aabb_caching_flag = &use_aabb_caching;
         new (use_aabb_caching_flag) phys_bool(false);
         phys_bvh_agent::set_use_aabb_caching(*use_aabb_caching_flag);
-        c_entity_listener::get_global_entity_listener()->queue_deactivated_entities = true;
+        c_entity_listener::get_global_entity_listener()->m_deactivated_entity_queue_active = true;
         havok_memory_garbage_collect_locked();
         havok_shapes_lock_environment_null_shapes();
-        g_havok_monitor_globals.update_in_progress = true;
+        g_havok_globals.inside_simulation_step = true;
         g_havok_world->step_delta_time(tick_length);
-        g_havok_monitor_globals.update_in_progress = false;
+        g_havok_globals.inside_simulation_step = false;
         phys_world_op_queue *operation_queue = g_havok_world->m_pending_ops;
         phys_array<phys_world_op::biggest_op> &pending_operations = operation_queue->m_pending_ops;
         bool pending_in_pool =
-            ((c_havok_memory_pool *)g_havok_memory_globals.overflow_pool)->contains(pending_operations.m_data);
+            ((c_havok_memory_pool *)g_havok_memory_globals.overflow_pool_memory)->contains(pending_operations.m_data);
         if (pending_in_pool)
         {
-            if ((pending_operations.m_capacity_and_flags & (int)0x80000000) == 0)
+            if ((pending_operations.m_capacity_and_flags & (int)PHYS_ARRAY_DONT_DEALLOCATE_FLAG) == 0)
             {
-                int capacity = pending_operations.m_capacity_and_flags & 0x3fffffff;
+                int capacity = pending_operations.m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK;
                 phys_thread_memory *thread_memory = (phys_thread_memory *)TlsGetValue(phys_thread_memory::s_threadMemoryInstance.m_slot);
                 thread_memory->free_chunk(pending_operations.m_data,
                     capacity * sizeof(phys_world_op::biggest_op), PHYS_MEM_ARRAY);
             }
             pending_operations.m_data = 0;
             pending_operations.m_size = 0;
-            pending_operations.m_capacity_and_flags = (pending_operations.m_capacity_and_flags & (int)0x40000000) | (int)0x80000000;
+            pending_operations.m_capacity_and_flags = (pending_operations.m_capacity_and_flags & (int)PHYS_ARRAY_LOCKED_FLAG) | (int)PHYS_ARRAY_DONT_DEALLOCATE_FLAG;
         }
         havok_shapes_unlock_environment_null_shapes();
         havok_post_process_simulating_entities();
         havok_simulation_island_cleanup_resources();
-        havok_cull_objects();
+        havok_cleanup_large_simulation_islands();
         havok_memory_garbage_collect_locked();
-        c_entity_listener::get_global_entity_listener()->queue_deactivated_entities = false;
+        c_entity_listener::get_global_entity_listener()->m_deactivated_entity_queue_active = false;
     }
 }
 
@@ -2174,17 +2179,17 @@ void havok_initialize_havok_world()
     info.m_broadphase_bounds.m_min_limit.sub4(margin);
     info.m_broadphase_bounds.m_max_limit.add4(margin);
     info.setup_solver_info(phys_world_desc::SOLVER_PRESET_8ITER_SOFT);
-    info.m_collision_tolerance = havok_initialize_constants_get()->minimum_radius;
-    info.m_expected_max_lin_vel = havok_initialize_constants_get()->expected_max_linear_velocity;
-    info.m_iter_cast_early_out_dist = havok_initialize_constants_get()->linear_cast_early_out_distance;
+    info.m_collision_tolerance = havok_initialize_constants_get()->havok_collision_tolerance;
+    info.m_expected_max_lin_vel = havok_initialize_constants_get()->havok_maximum_linear_velocity;
+    info.m_iter_cast_early_out_dist = havok_initialize_constants_get()->havok_iterative_linear_cast_early_out_distance;
     info.m_wake_on_body_move = false;
     info.m_simulation_type = phys_world_desc::SIMULATION_TYPE_CONTINUOUS;
     info.m_contact_point_gen = phys_world_desc::CONTACT_POINT_REJECT_MANY;
     info.m_border_behaviour = phys_world_desc::BROADPHASE_BORDER_DO_NOTHING;
     info.m_expected_min_psi_dt = game_tick_length();
     info.m_contact_resting_vel = havok_maximum_contact_resting_velocity;
-    info.m_legacy_edge_weld = havok_initialize_constants_get()->weld_environment;
-    info.m_sleep_ref_distance = havok_initialize_constants_get()->deactivation_reference_distance;
+    info.m_legacy_edge_weld = havok_initialize_constants_get()->havok_weld_environment;
+    info.m_sleep_ref_distance = havok_initialize_constants_get()->havok_deactivation_reference_distance;
     g_havok_world = new phys_world(info, 0x9e35);
     {
         phys_bool enabled;
@@ -2209,7 +2214,7 @@ void havok_initialize_havok_world()
             PHYS_UPDATE_FILTER_PROCESS_COMPOUND_SHAPES);
     }
     ((phys_ref_object *)filter)->object_remove_ref();
-    havok_initialize_collision_dispatcher(g_havok_world->m_collision_dispatcher);
+    havok_register_all_agents(g_havok_world->m_collision_dispatcher);
 }
 
 
@@ -2218,8 +2223,8 @@ static __forceinline c_havok_contact_point *havok_impact_get_contact_point(const
     // Look up the contact point addressed by the iterator.
     return (c_havok_contact_point *)&((c_havok_component *)(((s_data_array *)g_havok_component_data)->data +
         DATUM_INDEX_TO_ABSOLUTE_INDEX(
-            ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(iterator.object_index)].datum->havok_component) * sizeof(c_havok_component)))
-        ->m_rigid_bodies.m_data[iterator.rigid_body_index].m_contact_points[iterator.contact_point_index];
+            ((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(iterator.object_index)].datum->havok_component_index) * sizeof(c_havok_component)))
+        ->m_rigid_bodies.m_data[iterator.rigid_body_index].m_havok_contact_points[iterator.contact_point_index];
 }
 
 /* The unreferenced-delete and impulse-effect thresholds share the same value
@@ -2232,7 +2237,7 @@ static float k_impact_managing_effect_score_scale = 1.5f;
 
 static __forceinline long havok_impact_game_seconds_to_ticks_round(float seconds)
 {
-    return (long)((float)game_time_globals->ticks_per_second * seconds + 0.5f);
+    return (long)((float)game_time_globals->tick_rate * seconds + 0.5f);
 }
 static __forceinline float havok_impact_game_ticks_to_seconds(float ticks)
 {
@@ -2241,7 +2246,7 @@ static __forceinline float havok_impact_game_ticks_to_seconds(float ticks)
 static __forceinline float havok_impact_unreferenced_seconds(const c_impact *impact)
 {
     float seconds = game_time_globals->tick_length;
-    seconds *= (float)impact->unreferenced_ticks;
+    seconds *= (float)impact->m_ticks_unreferenced;
     // The saturating age starts at zero; initialized game time has a positive tick period.
     // match: 0x122c20: non-negative range keeps f0/f13 colors on the seconds-vs-threshold fcmpu at +0x390; without it the two colors swap (3 words)
     __assume(seconds >= 0.0f);
@@ -2249,18 +2254,18 @@ static __forceinline float havok_impact_unreferenced_seconds(const c_impact *imp
 }
 static __forceinline bool havok_impact_recently_played_impulse_effect(const c_impact *impact)
 {
-    return impact->queued_tick != -1 &&
-        game_time_globals->time - impact->queued_tick <= havok_impact_game_seconds_to_ticks_round(k_impact_impulse_effect_recent_seconds);
+    return impact->m_last_collision_effect_game_time != -1 &&
+        game_time_globals->time - impact->m_last_collision_effect_game_time <= havok_impact_game_seconds_to_ticks_round(k_impact_impulse_effect_recent_seconds);
 }
 static __forceinline void havok_impact_update_score(c_impact *impact)
 {
-    impact->score = c_impact::calculate_score(impact->get_world_space_position(), (c_impact::e_states)impact->activation_state);
+    impact->m_score = c_impact::calculate_score(impact->get_world_space_position(), (c_impact::e_states)impact->m_state);
     if (impact->is_managing_effect())
-        impact->score *= k_impact_managing_effect_score_scale;
+        impact->m_score *= k_impact_managing_effect_score_scale;
 }
 
-// @address 0x122c20 ?havok_entity_post_update@@YAXXZ
-void havok_entity_post_update(void)
+// @address 0x122c20 ?impacts_update@@YAXXZ
+void impacts_update(void)
 {
     impacts_create_orphaned_impacts();
     {
@@ -2270,9 +2275,9 @@ void havok_entity_post_update(void)
         {
             c_impact *impact = iterator.get_datum();
             object_datum *object = object_get(impact->get_object_index_a());
-            if (object->havok_component != -1)
+            if (object->havok_component_index != -1)
             {
-                c_havok_component *component = havok_velocity_component_get(object->havok_component);
+                c_havok_component *component = havok_velocity_component_get(object->havok_component_index);
                 for (c_havok_contact_point_iterator contact_iterator(component->m_object_index, false); contact_iterator.valid(); contact_iterator.next())
                 {
                     c_havok_contact_point *contact_point = havok_impact_get_contact_point(contact_iterator);
@@ -2297,20 +2302,20 @@ void havok_entity_post_update(void)
         while (iterator.next())
         {
             c_impact *impact = iterator.get_datum();
-            object_datum *object = ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(impact->object_index_a)].datum;
+            object_datum *object = ((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(impact->m_object_index_a)].datum;
             // match: 0x122c20: value range assumption guides branch lowering
             __assume(object != 0);                          /* March ASSERT(object_a) use: keeps the header load above the branch */
             bool delete_impact = false;
             long impact_index = iterator.get_index();
-            if (impact->physics_reference_count != 0 &&
-                (havok_component_has_active_entity(havok_velocity_component_get(object->havok_component)) || impact->type == 3))
+            if (impact->m_reference_count != 0 &&
+                (havok_component_is_active(havok_velocity_component_get(object->havok_component_index)) || impact->type == c_impact::_type_water))
             {
-                impact->unreferenced_ticks = 0;
+                impact->m_ticks_unreferenced = 0;
                 impact->update(impact_index);
             }
             else
             {
-                impact->unreferenced_ticks = (signed char)(impact->unreferenced_ticks + 1 < 126 ? impact->unreferenced_ticks + 1 : 126);
+                impact->m_ticks_unreferenced = (signed char)(impact->m_ticks_unreferenced + 1 < 126 ? impact->m_ticks_unreferenced + 1 : 126);
                 delete_impact = !((impact->is_managing_effect() || havok_impact_recently_played_impulse_effect(impact)) &&
                     havok_impact_unreferenced_seconds(impact) < k_impact_unreferenced_delete_seconds);
             }
@@ -2328,8 +2333,8 @@ void havok_entity_post_update(void)
     impacts_quicksort();
 }
 
-// @address 0x1202050 g_effect_lightprobe_memory
+// @address 0x1202050 effect_lightprobe_data
 extern "C" {
-__declspec(thread) s_effect_lightprobe *g_effect_lightprobe_memory;
+__declspec(thread) s_effect_lightprobe *effect_lightprobe_data;
 }
 // @address 0x76b844 g_runtime_state_allocation

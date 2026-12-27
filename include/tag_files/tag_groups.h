@@ -5,15 +5,12 @@
 #include "memory/data_types.h"
 #include "tag_files/tag_types.h"
 
-typedef s_tag_block tag_block;
-typedef s_tag_reference tag_reference;
-typedef s_tag_data tag_data;
 
 // 0x827cff0c (?global_tag_instances@@3PBUcache_file_tag_instance@@B)
 extern const cache_file_tag_instance *global_tag_instances;
 
 // Out-of-line cache_files.obj functions
-void *tag_try_and_get_unsafe(tag group_tag, datum_index tag_index);
+void *tag_try_and_get_unsafe(tag expected_group_tag, datum_index tag_index);
 datum_index tag_iterator_next(tag_iterator *iterator);
 
 static __forceinline void *tag_get(tag group_tag, datum_index tag_index) {

@@ -16,7 +16,7 @@ public:
     int format, element_count, element_size;
 
 #if !defined(_XBOX) || defined(__clang__)
-    constexpr common_gpu_vertex_buffer() : c_rasterizer_vertex_buffer(), xenon_buffer(), address(0), format(0), element_count(0), element_size(0) {}
+    constexpr common_gpu_vertex_buffer() : c_rasterizer_vertex_buffer(), xenon_buffer(), address(0), format(c_rasterizer_vertex_buffer::_vertex_buffer_declaration_none), element_count(0), element_size(0) {}
     constexpr common_gpu_vertex_buffer(int format, int element_count, int element_size) :
         c_rasterizer_vertex_buffer(), xenon_buffer(), address(0), format(format), element_count(element_count), element_size(element_size) {}
 #endif

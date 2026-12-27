@@ -3,6 +3,24 @@
 
 #include <stddef.h>
 
+// bits of sector_link::flags
+enum
+{
+    _sector_link_environment_edge = 0,
+    _sector_link_intersection_edge,
+    _sector_link_bsp2d_creation_error,
+    _sector_link_topology_error,
+    _sector_link_chain_error,
+    _sector_link_threshold,
+    _sector_link_crouchable,
+    _sector_link_wall_base,
+    _sector_link_ledge,
+    _sector_link_leanable_wall,
+    _sector_link_leanable_start_corner,
+    _sector_link_leanable_end_corner,
+    _sector_link_seam
+};
+
 // Pathfinding links joining sector edges, walked forward and backward.
 struct sector_link
 {
@@ -17,7 +35,6 @@ struct sector_link
     {
         struct { unsigned short forward_link, reverse_link; };
         unsigned short links[2];
-        unsigned short next_links[2];
     };
     union
     {
@@ -32,6 +49,17 @@ typedef char sector_link_hint_offset[(offsetof(sector_link, hint_index) == 6) ? 
 typedef char sector_link_next_offset[(offsetof(sector_link, forward_link) == 8) ? 1 : -1];
 typedef char sector_link_sector_offset[(offsetof(sector_link, left_sector) == 0xc) ? 1 : -1];
 
+// bits of a jump hint's control flags
+enum
+{
+    _jump_control_magic_lift_bit = 0,
+    _jump_control_contains_normals_bit,
+    _jump_control_seam_bit,
+    _jump_control_vehicles_only_bit,
+    _jump_control_railing_bit,
+    _jump_control_vault_bit
+};
+
 // A hint giving a link or surface index followed by type-specific data.
 //
 // The tag stores the hint data as four longs (pathfinding_hints_block) and the port converts them as longs, so every
@@ -44,7 +72,7 @@ struct hint_jump_data
 {
     union
     {
-        long data[4];
+        long jump[4];
 #if defined(_XBOX) && !defined(__clang__)
         struct
         {
@@ -86,14 +114,38 @@ typedef char hint_jump_data_sector_offset[(offsetof(hint_jump_data, sector_index
 #else
 typedef char hint_jump_data_sector_offset[(offsetof(hint_jump_data, sector_index) == 0xa) ? 1 : -1];
 #endif
+// bits of pathfinding_hint::flags
+enum
+{
+    _climb_hint_hoist_step_bit = 0,
+    _climb_hint_hoist_crouch_bit,
+    _climb_hint_hoist_stand_bit
+};
+
+// values of pathfinding_hint::type, path_link::source_type
+enum
+{
+    _hint_type_intersection = 0,
+    _hint_type_jump,
+    _hint_type_climb,
+    _hint_type_vault,
+    _hint_type_mount,
+    _hint_type_hoist,
+    _hint_type_wall_jump,
+    _hint_type_breakable_floor,
+    _hint_type_rail,
+    _hint_type_seam,
+    _hint_type_door,
+    k_hint_type_count
+};
+
 struct pathfinding_hint             /* 0x14 bytes */
 {
     short type;
-    short next_hint_index;
+    short next_hint;
     union
     {
         long raw_data[4];
-        hint_jump_data data;
         hint_jump_data jump;
 #if defined(_XBOX) && !defined(__clang__)
         struct

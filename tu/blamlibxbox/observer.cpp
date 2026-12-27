@@ -33,7 +33,7 @@
 #include "game/game_time.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "camera/camera_effect_interpolation.h"
-#include "main/main_time.h" // rasterizer_get_refresh_rate (observer_rotation_epsilon)
+#include "main/main_time.h" // main_time_get_vblank_rate (observer_rotation_epsilon)
 #endif
 #include "physics/water_physics.h"
 #include "render/render_lens_flares.h"
@@ -75,24 +75,26 @@
 #include "tag_files/tag_types.h"
 #include "game/game_engine_scoring_globals.h"
 #include "objects/object_definitions.h"
+#include "game/director_perspective_types.h"
+#include "game/game_state_procs_types.h"
+#include "cache/critical_sections_types.h"
 
 // @address 0x120207c g_observer_gamestate_globals
-// @address 0x12020cc ?g_observer_globals@@3PAUs_player_globals@@A
+// @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 // Thread-local observer gamestate pointer owned by this unit.
 extern "C" {
 __declspec(thread) void *g_observer_gamestate_globals;
 }
-__declspec(thread) s_player_globals *g_observer_globals;
+__declspec(thread) s_observer_globals *g_observer_globals;
 struct s_observer_gamestate_globals {
-    unsigned long active_structure_bsp_mask;
+    unsigned long active_structure_bsp_index_mask;
     s_cluster_reference cluster_references[4];
 };
 
-struct s_observer : s_player_block {};
 
 struct collision_line_test_result {
     long type;
-    float fraction;
+    float t;
     real_point3d point;
     s_location start_location, location;
     const collision_bsp *bsp;
@@ -111,14 +113,14 @@ struct collision_plane;
 
 struct s_observer_update {
     bool valid;
-    unsigned char flags;
-    unsigned char command_id;
-    real_point3d position;
+    unsigned char updated_for_frame;
+    unsigned char is_relative;
     real_vector3d forward;
-    __int64 input_time;
+    real_vector3d up;
+    __int64 sample_time;
 };
 typedef char observer_update_size[(sizeof(s_observer_update) == 0x28) ? 1 : -1];
-typedef char observer_update_input_time_offset[(offsetof(s_observer_update, input_time) == 0x20) ? 1 : -1];
+typedef char observer_update_sample_time_offset[(offsetof(s_observer_update, sample_time) == 0x20) ? 1 : -1];
 // @address 0x808c90 ?global_observer_update_list@@3PAUs_observer_update@@A
 s_observer_update global_observer_update_list[4];
 
@@ -129,29 +131,29 @@ namespace {
 }
 
 namespace {
-static __forceinline s_player_globals *observer_globals_get()
+static __forceinline s_observer_globals *observer_globals_get()
 {
-    s_player_globals *globals = g_observer_globals;
+    s_observer_globals *globals = g_observer_globals;
     return globals;
 }
-static __forceinline s_player_block *observer_get(long user_index)
+static __forceinline s_observer *observer_get(long user_index)
 {
-    s_player_globals *globals = observer_globals_get();
-    return &globals->blocks[user_index];
+    s_observer_globals *globals = observer_globals_get();
+    return &globals->observers[user_index];
 }
 static __forceinline __int64 main_time_get_input_collection_time()
 {
-    return g_main_time_globals->input_collection_milliseconds;
+    return g_main_time_globals->last_input_timestamp;
 }
-static __forceinline void rasterizer_lag_timing_mark_input_adjustment(__int64 input_time)
+static __forceinline void rasterizer_lag_timing_mark_input_adjustment(__int64 adjustment_time)
 {
-    g_rasterizer_timing_globals.current_record.input_adjustment_time = input_time;
+    g_rasterizer_timing_globals.next_time_set.input_adjustment_time = adjustment_time;
 }
 static __forceinline long players_first_active_user()
 {
     long result = -1;
     for (long user_index = 0; user_index < 4; ++user_index) {
-        if (player_mapping_globals->player_indices[user_index] != -1) {
+        if (player_mapping_globals->output_user_player_mapping[user_index] != -1) {
             result = user_index;
             break;
         }
@@ -162,11 +164,11 @@ static __forceinline long players_first_active_user()
 
 extern "C" c_critical_section_scope *critical_section_scope_construct(c_critical_section_scope *scope, long critical_section)
 {
-    scope->m_critical_section = critical_section;
-    scope->m_locked = false;
-    if (scope->m_critical_section != -1)
-        internal_critical_section_enter(scope->m_critical_section);
-    scope->m_locked = true;
+    scope->m_critical_section_index = critical_section;
+    scope->m_lock_entered = false;
+    if (scope->m_critical_section_index != -1)
+        internal_critical_section_enter(scope->m_critical_section_index);
+    scope->m_lock_entered = true;
     return scope;
 }
 
@@ -174,17 +176,17 @@ namespace {
 static __forceinline long restricted_region_add_observer_member(const char *name, const char *type,
     unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_observer_globals, 0, 0);
-    void *address = restricted_region_get_member_address(3, member_index);
-    g_observer_globals = (s_player_globals *)address;
+    long member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment_bits, __tls_set_g_observer_globals_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member_index);
+    g_observer_globals = (s_observer_globals *)address;
     return member_index;
 }
 static __forceinline long restricted_region_add_observer_gamestate_member(const char *name, const char *type,
     unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits,
-        __tls_set_g_render_object_globals_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member_index);
+    long member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment_bits,
+        __tls_set_g_observer_gamestate_globals_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member_index);
     g_observer_gamestate_globals = address;
     return member_index;
 }
@@ -198,9 +200,9 @@ const s_observer_result *observer_try_and_get_camera(long user_index)
         bool player_valid = players_user_is_active(user_index);
         if (player_valid) {
             if (g_active_structure_bsp_mask != 0) {
-                s_player_block *block = &g_observer_globals->blocks[user_index];
-                if (block->camera_result.location.cluster_reference.bsp_index != -1)
-                    result = &block->camera_result;
+                s_observer *block = &g_observer_globals->observers[user_index];
+                if (block->result.location.cluster_reference.bsp_index != -1)
+                    result = &block->result;
             }
         }
     }
@@ -208,12 +210,12 @@ const s_observer_result *observer_try_and_get_camera(long user_index)
 }
 
 // 0xf67e8
-bool active_user_close_to_point_not_deterministic(const real_point3d *point, float radius, e_adjust_for_fov_scale adjust)
+bool active_user_close_to_point_not_deterministic(const real_point3d *point, float max_distance, e_adjust_for_fov_scale adjust_for_fov_scale)
 {
     bool result = false;
-    float radius_squared = radius * radius;
+    float radius_squared = max_distance * max_distance;
     for (long user_index = players_first_active_user(); user_index != -1; user_index = players_next_active_user(user_index)) {
-        const s_observer_result *camera = &observer_get(user_index)->camera_result;
+        const s_observer_result *camera = &observer_get(user_index)->result;
         const real_point3d *camera_position = &camera->position;
         float distance_squared = distance_squared3d(point, camera_position);
         if (distance_squared < radius_squared) {
@@ -269,30 +271,30 @@ static __forceinline bool observer_command_in_range(float value, float low, floa
 extern "C" bool observer_valid_camera_command(s_observer_command *command)
 {
     return command != 0
-        && ((command->flags & 1) == 0
+        && ((command->flags & FLAG(_observer_command_valid_bit)) == 0
             || (valid_real_vector3d_axes2(&command->forward, &command->up)
-                && valid_world_real_point3d(&command->position)
                 && valid_world_real_point3d(&command->focus_position)
-                && valid_real_point3d(&command->velocity_as_point)
-                && observer_command_in_range(command->focus_distance, k_real_zero_storage, k_observer_command_focus_distance_max)
-                && observer_command_in_range(command->field_of_view, k_observer_field_of_view_minimum, k_observer_field_of_view_maximum)
+                && valid_world_real_point3d(&command->focus_offset)
+                && valid_real_point3d(&command->focus_velocity_as_point)
+                && observer_command_in_range(command->focus_distance, k_real_zero_storage, k_distance_max)
+                && observer_command_in_range(command->horizontal_field_of_view, k_observer_field_of_view_minimum, k_observer_field_of_view_maximum)
                 && observer_command_in_range(command->timer, k_real_zero_storage, 3600.0f)));
 }
 
 // 0x12c610
 void observer_post_global_update_list()
 {
-    c_critical_section_scope lock(49);
+    c_critical_section_scope lock(k_crit_section_observer_updates);
     for (long user_index = 0; user_index < 4; ++user_index) {
-        s_player_block *observer = observer_get(user_index);
+        s_observer *observer = observer_get(user_index);
         global_observer_update_list[user_index].valid = false;
         if (observer) {
-            global_observer_update_list[user_index].command_id = observer->command_id;
-            global_observer_update_list[user_index].flags = observer->flags;
-            global_observer_update_list[user_index].position = observer->position;
+            global_observer_update_list[user_index].is_relative = observer->is_relative;
+            global_observer_update_list[user_index].updated_for_frame = observer->updated_for_frame;
             global_observer_update_list[user_index].forward = observer->forward;
+            global_observer_update_list[user_index].up = observer->up;
             global_observer_update_list[user_index].valid = true;
-            global_observer_update_list[user_index].input_time = main_time_get_input_collection_time();
+            global_observer_update_list[user_index].sample_time = main_time_get_input_collection_time();
         }
     }
 }
@@ -300,41 +302,41 @@ void observer_post_global_update_list()
 // 0x147198
 void observer_adopt_global_update_list()
 {
-    c_critical_section_scope lock(49);
+    c_critical_section_scope lock(k_crit_section_observer_updates);
     for (long user_index = 0; user_index < 4; ++user_index) {
         if (global_observer_update_list[user_index].valid) {
-            s_player_block *observer = observer_get(user_index);
-            if (observer && observer->command_id == global_observer_update_list[user_index].command_id) {
-                observer->position = global_observer_update_list[user_index].position;
+            s_observer *observer = observer_get(user_index);
+            if (observer && observer->is_relative == global_observer_update_list[user_index].is_relative) {
                 observer->forward = global_observer_update_list[user_index].forward;
-                rasterizer_lag_timing_mark_input_adjustment(global_observer_update_list[user_index].input_time);
+                observer->up = global_observer_update_list[user_index].up;
+                rasterizer_lag_timing_mark_input_adjustment(global_observer_update_list[user_index].sample_time);
             }
         }
     }
 }
 
 // 0x1fae40
-void __tls_set_g_observer_gamestate_globals_allocator(void *allocator)
+void __tls_set_g_sound_class_data_allocator(void *new_address)
 {
-    g_sound_class_data = (sound_class_datum *)allocator;
+    g_sound_class_data = (sound_class_datum *)new_address;
 }
 
-// @address 0x213178 __tls_set_g_observer_globals
-void __tls_set_g_observer_globals(void *address)
+// @address 0x213178 __tls_set_g_observer_globals_allocator
+void __tls_set_g_observer_globals_allocator(void *new_address)
 {
-    g_observer_globals = (s_player_globals *)address;
+    g_observer_globals = (s_observer_globals *)new_address;
 }
 
 // 0x202c80
 void observer_clear_global_update_list()
 {
-    c_critical_section_scope lock(49);
+    c_critical_section_scope lock(k_crit_section_observer_updates);
     for (long user_index = 0; user_index < 4; ++user_index)
         global_observer_update_list[user_index].valid = false;
 }
 
 // 0x205948
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
@@ -342,11 +344,11 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_add_observer_member(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // 0x205a20
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_gamestate_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
@@ -354,31 +356,31 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_add_observer_gamestate_member(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // 0x202cf8
 void observer_initialize()
 {
-    g_observer_globals = (s_player_globals *)g_observer_globals_allocator.reserve_memory("observer globals", 0,
-        sizeof(s_player_globals), 0);
+    g_observer_globals = (s_observer_globals *)g_observer_globals_allocator.reserve_memory("observer globals", 0,
+        sizeof(s_observer_globals), 0);
     g_observer_gamestate_globals = g_observer_gamestate_globals_allocator.reserve_memory("observer gamestate globals", 0, 12, 0);
     observer_clear_global_update_list();
 }
 
 // @address 0x2134c0 ?observer_initialize_before_saved_game@@YAXJ@Z
-void observer_initialize_before_saved_game(long game_state)
+void observer_initialize_before_saved_game(long game_state_proc_flags)
 {
-    bool before_saved_game = (game_state & 8) == 0;
+    bool before_saved_game = (game_state_proc_flags & FLAG(_doesnt_effect_location_after_death_bit)) == 0;
     if (before_saved_game) {
         s_observer_gamestate_globals *gamestate = (s_observer_gamestate_globals *)g_observer_gamestate_globals;
-        gamestate->active_structure_bsp_mask = g_active_structure_bsp_mask;
+        gamestate->active_structure_bsp_index_mask = g_active_structure_bsp_mask;
         for (long user_index = 0; user_index < 4; ++user_index) {
             cluster_reference_invalidate(&gamestate->cluster_references[user_index]);
             if (players_user_is_active(user_index)) {
-                s_player_block *observer = observer_get(user_index);
+                s_observer *observer = observer_get(user_index);
                 s_location location;
-                scenario_location_from_point(&location, &observer->camera_result.position);
+                scenario_location_from_point(&location, &observer->result.position);
                 gamestate->cluster_references[user_index] = location.cluster_reference;
             }
         }
@@ -390,46 +392,46 @@ static __forceinline bool game_is_networked()
 {
     bool result = false;
     long simulation = game_simulation::game_simulation_get();
-    if (simulation >= 2 && simulation <= 5)
+    if (simulation >= _game_simulation_synchronous_client && simulation <= _game_simulation_distributed_server)
         result = true;
     return result;
 }
 static __forceinline void observer_block_for_one_frame()
 {
-    s_player_globals *globals = observer_globals_get();
-    globals->block_one_frame = true;
+    s_observer_globals *globals = observer_globals_get();
+    globals->full_block_requested_for_next_tick = true;
 }
 }
 // 0x202e88
-void observer_initialize_after_load_saved_game(long game_state)
+void observer_initialize_after_load_saved_game(long game_state_proc_flags)
 {
     if (!game_is_networked())
         observer_block_for_one_frame();
 }
 
 // 0x202ed0
-void observer_initialize_for_new_structure_bsp(unsigned long structure_bsp_index)
+void observer_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask)
 {
     for (long user_index = 0; user_index < 4; ++user_index) {
         if (players_user_is_active(user_index)) {
-            s_player_block *observer = observer_get(user_index);
-            scenario_location_from_point(&observer->camera_result.location, &observer->camera_result.position);
+            s_observer *observer = observer_get(user_index);
+            scenario_location_from_point(&observer->result.location, &observer->result.position);
         }
     }
     bool cinematic_in_progress = false;
     if (cinematic_globals)
-        cinematic_in_progress = cinematic_globals->in_progress;
+        cinematic_in_progress = cinematic_globals->cinematic_in_progress;
     if (!cinematic_in_progress && game_time_globals->time > 0)
-        g_observer_globals->flag = true;
+        g_observer_globals->bsp_lightmap_block_requested_for_next_tick = true;
 }
 
 
-// @address 0x214b38 ?observer_compute_collision_radius@@YAMMM@Z
-float observer_compute_collision_radius(float horizontal_fov, float vertical_fov)
+// @address 0x214b38 ?observer_get_near_plane_farthest_distance@@YAMMM@Z
+float observer_get_near_plane_farthest_distance(float horizontal_field_of_view, float vertical_field_of_view)
 {
     float scale = global_z_near;
-    float tan_vertical = (float)tan(vertical_fov * 0.5f);
-    float tan_horizontal = (float)tan(horizontal_fov * 0.5f);
+    float tan_vertical = (float)tan(vertical_field_of_view * 0.5f);
+    float tan_horizontal = (float)tan(horizontal_field_of_view * 0.5f);
     return sqrtf(tan_horizontal * tan_horizontal + tan_vertical * tan_vertical + 1.0f) * scale;
 }
 
@@ -443,30 +445,30 @@ static __forceinline float magnitude_squared3d_k_first(const real_vector3d *v)
 // 0x204af8
 // @address 0x215240 ?observer_fix_focus_position_to_safe_position@@YAXJPATreal_point3d@@JJPBT1@@Z
 void observer_fix_focus_position_to_safe_position(
-    long object_index, union real_point3d *point, long first_ignore, long second_ignore, union real_point3d const *origin)
+    long user_index, union real_point3d *focus_position, long primary_ignore_object_index, long secondary_ignore_object_index, union real_point3d const *safe_position)
 {
-    s_collision_test_flags flags = observer_get_collision_flags(object_index);
-    flags.collision_flags &= ~2;
+    s_collision_test_flags flags = observer_collision_flags_get(user_index);
+    flags.collision_flags &= ~FLAG(_collision_test_media_bit);
     long type;
-    if (collision_test_point(flags, point, first_ignore, second_ignore, (e_collision_result_type *)&type)) {
+    if (collision_test_point(flags, focus_position, primary_ignore_object_index, secondary_ignore_object_index, (e_collision_result_type *)&type)) {
 #if defined(_XBOX) && !defined(__clang__)
         collision_line_test_result result;
 #else
         collision_result result;
 #endif
-        if (collision_test_line(flags, origin, point, first_ignore, second_ignore, (collision_result *)&result)) {
+        if (collision_test_line(flags, safe_position, focus_position, primary_ignore_object_index, secondary_ignore_object_index, (collision_result *)&result)) {
             real_vector3d vector;
-            vector_from_points3d(point, origin, &vector);
-            *point = result.point;
+            vector_from_points3d(focus_position, safe_position, &vector);
+            *focus_position = result.point;
             if (magnitude_squared3d_k_first(&vector) > 0.05f * 0.05f && normalize3d(&vector) != 0.0f)
-                point_from_line3d(point, &vector, 0.05f, point);
+                point_from_line3d(focus_position, &vector, 0.05f, focus_position);
         }
     }
 }
 
-// @address 0x215d60 observer_test_collision_line
-extern "C" bool observer_test_collision_line(long user_index, const real_point3d *point0, const real_point3d *point1,
-    long first_ignore_object_index, long second_ignore_object_index, float *fraction, bool underwater)
+// @address 0x215d60 observer_collision_test_with_t
+extern "C" bool observer_collision_test_with_t(long user_index, const real_point3d *point0, const real_point3d *point1,
+    long primary_ignore_object_index, long secondary_ignore_object_index, float *fraction, bool ignore_media)
 {
 #if defined(_XBOX) && !defined(__clang__)
     long line_collision_storage[26];
@@ -476,10 +478,10 @@ extern "C" bool observer_test_collision_line(long user_index, const real_point3d
     collision_result *line_collision = &line_collision_storage;
 #endif
     bool result = false;
-    line_collision->global_material.m_index = -1;
-    s_collision_test_flags flags = observer_get_collision_flags(user_index);
-    if (collision_test_line(flags, point0, point1, first_ignore_object_index, second_ignore_object_index, line_collision)) {
-        *fraction = line_collision->fraction;
+    line_collision->global_material_type.m_index = -1;
+    s_collision_test_flags flags = observer_collision_flags_get(user_index);
+    if (collision_test_line(flags, point0, point1, primary_ignore_object_index, secondary_ignore_object_index, line_collision)) {
+        *fraction = line_collision->t;
         result = true;
     }
     return result;
@@ -490,60 +492,60 @@ static __forceinline float observer_arctan(float angle) { return (float)::atan((
 static __forceinline float observer_tangent(float angle) { return (float)tan(angle); }
 
 // @address 0x215dd8 ?observer_result_compute_parameters@@YAXPAUs_observer_result@@@Z
-void observer_result_compute_parameters(s_observer_result *result)
+void observer_result_compute_parameters(s_observer_result *in_out_observer_result)
 {
-    float half_tangent = observer_tangent(0.5f * result->horizontal_field_of_view);
-    result->vertical_field_of_view = 2.0f * arctangent(half_tangent / result->aspect_ratio, 1.0f);
-    result->field_of_view_scale = result->horizontal_field_of_view / g_observer_default_field_of_view;
-    float vertical_half = 0.5f * result->vertical_field_of_view;
+    float half_tangent = observer_tangent(0.5f * in_out_observer_result->horizontal_field_of_view);
+    in_out_observer_result->vertical_field_of_view = 2.0f * arctangent(half_tangent / in_out_observer_result->aspect_ratio, 1.0f);
+    in_out_observer_result->field_of_view_scale = in_out_observer_result->horizontal_field_of_view / k_default_horizontal_field_of_view;
+    float vertical_half = 0.5f * in_out_observer_result->vertical_field_of_view;
     float vertical_tangent = observer_tangent(vertical_half);
     float horizontal_angle = observer_arctan(0.0f);
-    float vertical_angle = observer_arctan(vertical_tangent * result->view_offset.vertical);
-    real_vector3d original_forward = result->forward;
+    float vertical_angle = observer_arctan(vertical_tangent * in_out_observer_result->view_offset.j);
+    real_vector3d original_forward = in_out_observer_result->forward;
     {
         real_matrix3x3 rotation;
         matrix3x3_from_axis_and_angle(&rotation, &k_real_math_identity_matrix_storage.up, sine(horizontal_angle), cosine(horizontal_angle));
-        matrix3x3_transform_vector(&rotation, &result->forward, &result->forward);
-        matrix3x3_transform_vector(&rotation, &result->up, &result->up);
+        matrix3x3_transform_vector(&rotation, &in_out_observer_result->forward, &in_out_observer_result->forward);
+        matrix3x3_transform_vector(&rotation, &in_out_observer_result->up, &in_out_observer_result->up);
     }
     real_vector3d axis;
-    cross_product3d(&result->forward, &result->up, &axis);
+    cross_product3d(&in_out_observer_result->forward, &in_out_observer_result->up, &axis);
     {
         real_matrix3x3 rotation;
         matrix3x3_from_axis_and_angle(&rotation, &axis, sine(vertical_angle), cosine(vertical_angle));
-        matrix3x3_transform_vector(&rotation, &result->forward, &result->forward);
-        matrix3x3_transform_vector(&rotation, &result->up, &result->up);
+        matrix3x3_transform_vector(&rotation, &in_out_observer_result->forward, &in_out_observer_result->forward);
+        matrix3x3_transform_vector(&rotation, &in_out_observer_result->up, &in_out_observer_result->up);
     }
-    float dot = dot_product3d(&original_forward, &result->forward);
+    float dot = dot_product3d(&original_forward, &in_out_observer_result->forward);
     dot = dot > 0.0001f ? dot : 0.0001f;
     scale_vector3d(&original_forward, 1.0f / dot, &original_forward);
     real_vector3d difference;
-    subtract_vectors3d(&original_forward, &result->forward, &difference);
-    result->direction_error = magnitude3d(&difference);
+    subtract_vectors3d(&original_forward, &in_out_observer_result->forward, &difference);
+    in_out_observer_result->magic_crosshair_offset = magnitude3d(&difference);
 }
 
 // match: 0x216000: optimize pragma preserves function frame layout
 #pragma optimize("s", on)
-// @address 0x216000 ?observer_get_collision_flags@@YA?AUs_collision_test_flags@@H@Z
-s_collision_test_flags observer_get_collision_flags(int index)
+// @address 0x216000 ?observer_collision_flags_get@@YA?AUs_collision_test_flags@@H@Z
+s_collision_test_flags observer_collision_flags_get(int user_index)
 {
-    s_director_storage *entry = &tls_director_globals()->directors[index];
+    s_director_storage *entry = &tls_director_globals()->directors[user_index];
     unsigned bits = 0x2180;
     if (!entry || !&entry->get_director()->m_camera || entry->get_director()->get_camera()->get_type() != _camera_mode_dead)
         bits = 0x2984;
     s_collision_test_flags mask;
-    mask.collision_flags = 0x100000;
-    mask.object_flags = bits | 1;
+    mask.collision_flags = FLAG(_collision_test_ignore_non_camera_camera_collision_bit);
+    mask.object_flags = bits | FLAG(_collision_test_objects_bit);
     s_collision_test_flags result;
-    result.collision_flags = k_collision_test_structure_and_water.collision_flags | mask.collision_flags;
-    result.object_flags = k_collision_test_structure_and_water.object_flags | mask.object_flags;
+    result.collision_flags = _collision_test_environment_flags.collision_flags | mask.collision_flags;
+    result.object_flags = _collision_test_environment_flags.object_flags | mask.object_flags;
     return result;
 }
 // match: 0x216000: optimize pragma preserves function frame layout
 #pragma optimize("", on)
 
 // 0x2059e8
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_globals_allocator>::allocate(unsigned int size,
     const char *name)
 {
@@ -551,15 +553,15 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
 }
 
 // 0x205a00
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_globals_allocator>::deallocate(void *address)
 {
     g_observer_globals = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x205ac0
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_gamestate_globals_allocator>::allocate(unsigned
     int size, const char *name)
 {
@@ -567,17 +569,17 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
 }
 
 // 0x205ad8
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_gamestate_globals_allocator>::deallocate(void *address)
 {
     g_observer_gamestate_globals = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x23e278
-void __tls_set_g_observer_globals_allocator(void *allocator)
+void __tls_set_g_player_effects_globals_allocator(void *new_address)
 {
-    g_player_effects_globals = (s_player_effects_globals *)allocator;
+    g_game_sound_player_effects_globals = (s_game_sound_player_effects_globals *)new_address;
 }
 
 static const long k_observer_state_count = 13;
@@ -608,67 +610,67 @@ static __forceinline real_point3d *observer_update_matrix4x3_transform_point(con
 }
 
 // @address 0x213b80 ?observer_update_command@@YAXJ@Z
-void observer_update_command(long observer_index)
+void observer_update_command(long user_index)
 {
-    s_observer *observer = (s_observer *)observer_get(observer_index);
-    float *previous_values = observer->previous.parameter_timers;
-    float *values = observer->command->parameter_timers;
-    unsigned char *value_flags = observer->command->parameter_flags;
+    s_observer *observer = (s_observer *)observer_get(user_index);
+    float *previous_values = observer->last_command.parameter_timers;
+    float *values = observer->pending_command->parameter_timers;
+    unsigned char *value_flags = observer->pending_command->parameter_flags;
     s_observer_command *command;
 
-    observer_validate_camera_command(observer->command);
+    observer_validate_camera_command(observer->pending_command);
 
-    if ((observer->command->flags & 1) != 0) {
+    if ((observer->pending_command->flags & FLAG(_observer_command_valid_bit)) != 0) {
         for (short i = 0; i < 6; i++) {
-            if ((*value_flags & 1) != 0) {
-                if ((*value_flags & 2) == 0 && *values < *previous_values)
+            if ((*value_flags & FLAG(_observer_time_valid_bit)) != 0) {
+                if ((*value_flags & FLAG(_observer_time_force_bit)) == 0 && *values < *previous_values)
                     *values = observer_update_pin_to_maximum(*previous_values);
-            } else if (observer->command->timer < *previous_values && (observer->command->flags & 8) == 0) {
+            } else if (observer->pending_command->timer < *previous_values && (observer->pending_command->flags & FLAG(_observer_command_force_time_bit)) == 0) {
                 *values = observer_update_pin_to_maximum(*previous_values);
             } else {
-                *values = observer->command->timer;
+                *values = observer->pending_command->timer;
             }
             values++;
             previous_values++;
             value_flags++;
         }
 
-        bool previous_using_matrix = observer->using_matrix;
-        if (previous_using_matrix || ((command = observer->command)->flags & 0x100) != 0) {
-            if (((observer->command->flags & 0x100) != 0) != previous_using_matrix
-                || observer->command->crosshair_type != observer->previous.crosshair_type) {
+        bool previous_using_matrix = observer->is_relative;
+        if (previous_using_matrix || ((command = observer->pending_command)->flags & FLAG(_observer_command_relative_bit)) != 0) {
+            if (((observer->pending_command->flags & FLAG(_observer_command_relative_bit)) != 0) != previous_using_matrix
+                || observer->pending_command->relative_space_identifier != observer->last_command.relative_space_identifier) {
                 real_matrix4x3 matrix;
-                if ((observer->command->flags & 0x100) != 0)
-                    matrix4x3_inverse(&observer->command->focus_matrix, &matrix);
+                if ((observer->pending_command->flags & FLAG(_observer_command_relative_bit)) != 0)
+                    matrix4x3_inverse(&observer->pending_command->focus_space, &matrix);
                 else
                     memcpy(&matrix, &k_real_math_identity_matrix_storage, sizeof(matrix));
                 if (previous_using_matrix)
-                    matrix4x3_compute_product(&matrix, &observer->matrix, &matrix);
-                observer_update_matrix4x3_transform_point(&matrix, &observer->focus_point, &observer->focus_point);
-                matrix4x3_transform_vector(&matrix, &observer->motion_forward, &observer->motion_forward);
-                matrix4x3_transform_vector(&matrix, &observer->motion_up, &observer->motion_up);
+                    matrix4x3_multiply(&matrix, &observer->focus_space, &matrix);
+                observer_update_matrix4x3_transform_point(&matrix, &observer->focus_position, &observer->focus_position);
+                matrix4x3_transform_vector(&matrix, &observer->forward, &observer->forward);
+                matrix4x3_transform_vector(&matrix, &observer->up, &observer->up);
                 matrix4x3_transform_vector(&matrix, &observer->velocities.linear, &observer->velocities.linear);
-                matrix4x3_transform_vector(&matrix, &observer->velocities.angular, &observer->velocities.angular);
+                matrix4x3_transform_vector(&matrix, &observer->velocities.rotation, &observer->velocities.rotation);
                 matrix4x3_transform_vector(&matrix, &observer->accelerations.linear, &observer->accelerations.linear);
-                matrix4x3_transform_vector(&matrix, &observer->accelerations.angular, &observer->accelerations.angular);
+                matrix4x3_transform_vector(&matrix, &observer->accelerations.rotation, &observer->accelerations.rotation);
                 matrix4x3_transform_vector(&matrix, &observer->displacements.linear, &observer->displacements.linear);
-                matrix4x3_transform_vector(&matrix, &observer->displacements.angular, &observer->displacements.angular);
+                matrix4x3_transform_vector(&matrix, &observer->displacements.rotation, &observer->displacements.rotation);
             }
-            command = observer->command;
-            observer->using_matrix = (command->flags & 0x100) != 0;
-            if (observer->using_matrix)
-                observer->matrix = command->focus_matrix;
+            command = observer->pending_command;
+            observer->is_relative = (command->flags & FLAG(_observer_command_relative_bit)) != 0;
+            if (observer->is_relative)
+                observer->focus_space = command->focus_space;
         }
-        observer->focus_offset_in_view_space = (command->flags & 0x200) != 0;
-        memcpy(&observer->previous, command, sizeof(s_observer_command));
+        observer->variable_up = (command->flags & FLAG(_observer_command_variable_up_bit)) != 0;
+        memcpy(&observer->last_command, command, sizeof(s_observer_command));
     }
 }
 
-// @address 0x765edc k_observer_parameter_element_counts
+// @address 0x765edc observer_parameter_derivative_real_counts
 // tmp/probe (GAME-CHANGES F21): interpolation reads [parameter + 6], i.e. the motion counts that follow on the console.
-static short k_observer_parameter_element_counts[12] = { 3, 3, 2, 1, 1, 6, 3, 3, 2, 1, 1, 3 };
+static short observer_parameter_derivative_real_counts[12] = { 3, 3, 2, 1, 1, 6, 3, 3, 2, 1, 1, 3 };
 // @address 0x765ee8 k_observer_parameter_motion_counts
-static short *const k_observer_parameter_motion_counts = k_observer_parameter_element_counts + 6;
+static short *const k_observer_parameter_motion_counts = observer_parameter_derivative_real_counts + 6;
 
 static __forceinline void observer_motion_build_matrix(const float *forward, const float *up, real_matrix4x3 *matrix)
 {
@@ -683,12 +685,12 @@ static __forceinline void observer_motion_build_matrix(const float *forward, con
     matrix->position.z = 0.0f;
 }
 
-// @address 0x214930 observer_compute_motion_delta
-extern "C" void observer_compute_motion_delta(const float *before, const float *after, float *delta)
+// @address 0x214930 observer_find_displacement
+extern "C" void observer_find_displacement(const float *position0, const float *position1, float *displacement)
 {
     short index = 0;
     for (; index < 10; ++index)
-        *delta++ = *after++ - *before++;
+        *displacement++ = *position1++ - *position0++;
     for (; index < 16; index += 6)
     {
         real_matrix4x3 before_matrix;
@@ -697,16 +699,16 @@ extern "C" void observer_compute_motion_delta(const float *before, const float *
         real_matrix4x3 relative;
         real_quaternion rotation;
         float angle;
-        observer_motion_build_matrix(&before[0], &before[3], &before_matrix);
-        observer_motion_build_matrix(&after[0], &after[3], &after_matrix);
+        observer_motion_build_matrix(&position0[0], &position0[3], &before_matrix);
+        observer_motion_build_matrix(&position1[0], &position1[3], &after_matrix);
         matrix4x3_inverse(&before_matrix, &inverse);
-        matrix4x3_compute_product(&after_matrix, &inverse, &relative);
-        matrix3x3_rotation_to_quaternion(&relative.rotation, &rotation);
-        quaternion_to_angle_and_vector(&rotation, &angle, (real_vector3d *)delta);
-        delta[0] *= angle;
-        delta[1] *= angle;
-        delta[2] *= angle;
-        before += 6; after += 6; delta += 3;
+        matrix4x3_multiply(&after_matrix, &inverse, &relative);
+        matrix3x3_rotation_to_quaternion(&relative.matrix3x3, &rotation);
+        quaternion_to_angle_and_vector(&rotation, &angle, (real_vector3d *)displacement);
+        displacement[0] *= angle;
+        displacement[1] *= angle;
+        displacement[2] *= angle;
+        position0 += 6; position1 += 6; displacement += 3;
     }
 }
 
@@ -749,12 +751,12 @@ void observer_initialize_for_new_map()
 #if !defined(_XBOX) || defined(__clang__)
     memset(g_observer_weapon_cameras, 0, sizeof(g_observer_weapon_cameras));
 #endif
-    observer_globals_get()->initialized = true;
+    observer_globals_get()->first_call = true;
     for (long user_index = 0; user_index < 4; ++user_index)
         observer_clear((s_observer *)observer_get(user_index));
     observer_clear_global_update_list();
     s_observer_gamestate_globals *gamestate = (s_observer_gamestate_globals *)g_observer_gamestate_globals;
-    gamestate->active_structure_bsp_mask = 0;
+    gamestate->active_structure_bsp_index_mask = 0;
     for (long user_index = 0; user_index < 4; ++user_index)
         cluster_reference_invalidate(&gamestate->cluster_references[user_index]);
 }
@@ -774,12 +776,12 @@ void observer_dispose_from_old_structure_bsp(unsigned long)
 {
 }
 // @address 0x213580 ?observer_initialize_for_saved_game@@YAXJ@Z
-void observer_initialize_for_saved_game(long game_state)
+void observer_initialize_for_saved_game(long game_state_proc_flags)
 {
 #if !defined(_XBOX) || defined(__clang__)
     memset(g_observer_weapon_cameras, 0, sizeof(g_observer_weapon_cameras));
 #endif
-    observer_globals_get()->initialized = true;
+    observer_globals_get()->first_call = true;
     for (long user_index = 0; user_index < 4; ++user_index)
         observer_clear((s_observer *)observer_get(user_index));
     observer_clear_global_update_list();
@@ -807,119 +809,118 @@ void observer_validate_camera_command(s_observer_command *command)
             command->forward = global_identity4x3->forward;
             command->up = global_identity4x3->up;
         }
-        command->position.x = PIN(command->position.x, k_observer_world_minimum, k_observer_world_maximum);
-        command->position.y = PIN(command->position.y, k_observer_world_minimum, k_observer_world_maximum);
-        command->position.z = PIN(command->position.z, k_observer_world_minimum, k_observer_world_maximum);
         command->focus_position.x = PIN(command->focus_position.x, k_observer_world_minimum, k_observer_world_maximum);
         command->focus_position.y = PIN(command->focus_position.y, k_observer_world_minimum, k_observer_world_maximum);
         command->focus_position.z = PIN(command->focus_position.z, k_observer_world_minimum, k_observer_world_maximum);
+        command->focus_offset.x = PIN(command->focus_offset.x, k_observer_world_minimum, k_observer_world_maximum);
+        command->focus_offset.y = PIN(command->focus_offset.y, k_observer_world_minimum, k_observer_world_maximum);
+        command->focus_offset.z = PIN(command->focus_offset.z, k_observer_world_minimum, k_observer_world_maximum);
         // match: 0x13b2b0: valid_real_vector3d is folded into valid_real_point3d, so the velocity goes through the point helper.
-        observer_validate_point(&command->velocity_as_point);
-        command->field_of_view = PIN(command->field_of_view, k_observer_field_of_view_minimum,
+        observer_validate_point(&command->focus_velocity_as_point);
+        command->horizontal_field_of_view = PIN(command->horizontal_field_of_view, k_observer_field_of_view_minimum,
             k_observer_field_of_view_maximum);
-        command->focus_distance = PIN(command->focus_distance, 0.0f, k_observer_command_focus_distance_max);
+        command->focus_distance = PIN(command->focus_distance, 0.0f, k_distance_max);
         valid = observer_valid_camera_command(command);
     }
     if (!valid) {
         memset(command, 0, sizeof(*command));
         command->forward = global_identity4x3->forward;
         command->up = global_identity4x3->up;
-        command->field_of_view = g_observer_default_field_of_view;
+        command->horizontal_field_of_view = k_default_horizontal_field_of_view;
     }
 }
 
 // @address 0x213950 ?observer_result_clear@@YAXPAUs_observer_result@@@Z
 void observer_result_clear(s_observer_result *observer_result)
 {
-    s_observer_result_fields *result = (s_observer_result_fields *)observer_result;
+    s_observer_result *result = observer_result;
     result->position = *global_origin3d;
-    long *location = &result->location;
-    *location = -1;
+    location_invalidate(&result->location);
     result->velocity = *global_zero_vector3d;
     result->forward = *global_forward3d;
     result->up = *global_up3d;
-    result->horizontal_field_of_view = g_observer_default_field_of_view;
+    result->horizontal_field_of_view = k_default_horizontal_field_of_view;
     result->aspect_ratio = k_observer_default_aspect_ratio;
-    float *horizontal_offset = &result->view_offset.horizontal;
+    float *horizontal_offset = &result->view_offset.i;
     *horizontal_offset = 0.0f;
-    result->view_offset.vertical = 0.0f;
-    unsigned long *flags = &result->depth_of_field.flags;
-    *flags &= ~1UL;
+    result->view_offset.j = 0.0f;
+    int *flags = &result->depth_of_field.flags;
+    *flags &= ~1;
     observer_result_compute_parameters(observer_result);
 }
 
 // @address 0x213a38 ?observer_clear@@YAXPAUs_observer@@@Z
 void observer_clear(s_observer *observer)
 {
-    observer->motion_forward = *global_forward3d;
-    observer->motion_up = *global_up3d;
-    observer->field_of_view = g_observer_default_field_of_view;
+    observer->forward = *global_forward3d;
+    observer->up = *global_up3d;
+    observer->horizontal_field_of_view = k_default_horizontal_field_of_view;
     memset(observer->velocities.all, 0, k_observer_state_count * sizeof(float));
     memset(observer->accelerations.all, 0, k_observer_state_count * sizeof(float));
     observer->result_valid = false;
-    observer_result_clear((s_observer_result *)&observer->result);
-    s_observer_command *previous = &observer->previous;
+    observer_result_clear(&observer->result);
+    s_observer_command *previous = &observer->last_command;
     memset(previous, 0, sizeof(*previous));
     previous->forward = *global_forward3d;
     previous->up = *global_up3d;
-    previous->field_of_view = g_observer_default_field_of_view;
-    observer->interpolation = 1.0f;
-    observer->interpolation_rate = 0.0f;
+    previous->horizontal_field_of_view = k_default_horizontal_field_of_view;
+    observer->geometry_anticipation_buffer_scale = 1.0f;
+    observer->geometry_anticipation_buffer_scale_velocity = 0.0f;
     observer->trailer_signature = 'rad!';
     observer->header_signature = 'rad!';
-    observer->updated = true;
-    observer->pending = false;
-    observer->using_matrix = false;
-    observer->focus_offset_in_view_space = false;
-    observer->parent_object_index = -1;
-    observer->parent_unit_index = -1;
+    observer->updated_for_frame = true;
+    observer->first_command = false;
+    observer->is_relative = false;
+    observer->variable_up = false;
+    observer->collision_ignore_object_a = -1;
+    observer->collision_ignore_object_b = -1;
 }
 
 static __forceinline const real_matrix4x3 *observer_camera_effect_get_weapon_matrix(long user_index)
 {
-    fpw_weapon *state = &tls_first_person_weapon_data()[user_index].weapons[0];
-    if (state->hands_node_count != -1 && (state->flags & 16) != 0)
-        return &state->camera_adjustment;
+    first_person_weapon_data *state = &tls_first_person_weapon_data()[user_index].weapon[0];
+    if (state->camera_control_node != -1 && (state->flags & FLAG(_first_person_camera_matrix_ready_bit)) != 0)
+        return &state->camera_control_offset_matrix;
     return 0;
 }
 
 #if !defined(_XBOX) || defined(__clang__)
 static void observer_interpolate_weapon_camera(long user_index, bool has_weapon_matrix,
-    const s_director_slot &slot, bool paused, real_matrix4x3 *effect)
+    const s_director_info &slot, bool paused, real_matrix4x3 *effect)
 {
     s_observer_weapon_camera &camera = g_observer_weapon_cameras[user_index];
-    if (slot.perspective != 0 || paused || !port_d3d_frame_interpolation() ||
+    if (slot.perspective != _director_perspective_first_person || paused || !port_d3d_frame_interpolation() ||
         !game_time_globals || !game_time_globals->initialized) {
         camera.animation.valid = false;
         camera.recoil_pitch = 0.0f;
         return;
     }
 
-    const fpw_first_person &first_person = tls_first_person_weapon_data()[user_index];
-    const fpw_weapon &weapon = first_person.weapons[0];
+    const first_person_weapon &first_person = tls_first_person_weapon_data()[user_index];
+    const first_person_weapon_data &weapon = first_person.weapon[0];
     const float leftover = PIN(game_time_globals->leftover_ticks, 0.0f, 1.0f);
     const long tick = game_time_globals->time;
     if (!has_weapon_matrix) {
         camera.animation.valid = false;
     } else {
-        if (camera.unit_index != first_person.unit_index || camera.weapon_index != weapon.object_indices[2] ||
-            camera.weapon_model_index != weapon.object_indices[4] || camera.hands_model_index != weapon.object_indices[6] ||
-            camera.hands_node_index != weapon.hands_node_count)
+        if (camera.unit_index != first_person.unit_index || camera.weapon_index != weapon.attachment.weapon_index ||
+            camera.weapon_model_index != weapon.attachment.weapon_render_model_index || camera.hands_model_index != weapon.attachment.hands_render_model_index ||
+            camera.hands_node_index != weapon.camera_control_node)
             camera.animation.valid = false;
         camera.unit_index = first_person.unit_index;
-        camera.weapon_index = weapon.object_indices[2];
-        camera.weapon_model_index = weapon.object_indices[4];
-        camera.hands_model_index = weapon.object_indices[6];
-        camera.hands_node_index = weapon.hands_node_count;
+        camera.weapon_index = weapon.attachment.weapon_index;
+        camera.weapon_model_index = weapon.attachment.weapon_render_model_index;
+        camera.hands_model_index = weapon.attachment.hands_render_model_index;
+        camera.hands_node_index = weapon.camera_control_node;
         camera.animation.sample(tick, leftover, effect);
     }
 
     // The gameplay aim already includes the full recoil. Undo the unshown fraction in camera space.
-    if (slot.camera_type == _camera_mode_first_person && camera.recoil_pitch != 0.0f &&
+    if (slot.camera_mode == _camera_mode_first_person && camera.recoil_pitch != 0.0f &&
         camera.recoil_tick == tick && camera.recoil_unit_index == first_person.unit_index) {
         real_matrix4x3 correction;
         matrix4x3_rotation_from_angles(&correction, 0.0f, (1.0f - leftover) * camera.recoil_pitch, 0.0f);
-        matrix4x3_compute_product(&correction, effect, effect);
+        matrix4x3_multiply(&correction, effect, effect);
     } else {
         camera.recoil_pitch = 0.0f;
     }
@@ -938,18 +939,18 @@ void observer_apply_camera_effect(long user_index)
 {
     real_matrix4x3 effect_matrix;
     memcpy(&effect_matrix, global_identity4x3, sizeof(effect_matrix));
-    s_player_block *observer = (s_player_block *)observer_get(user_index);
+    s_observer *observer = (s_observer *)observer_get(user_index);
     if (user_index != -1) {
-        const s_director_slot &slot = tls_director_globals()->slots[user_index];
+        const s_director_info &slot = tls_director_globals()->director_info[user_index];
         const real_matrix4x3 *weapon_matrix =
-            slot.perspective == 0 ? observer_camera_effect_get_weapon_matrix(user_index) : 0;
+            slot.perspective == _director_perspective_first_person ? observer_camera_effect_get_weapon_matrix(user_index) : 0;
         if (weapon_matrix)
-            matrix4x3_compute_product(&effect_matrix, weapon_matrix, &effect_matrix);
-        const bool paused = game_time_is_paused();
+            matrix4x3_multiply(&effect_matrix, weapon_matrix, &effect_matrix);
+        const bool paused = game_time_get_paused();
 #if !defined(_XBOX) || defined(__clang__)
         observer_interpolate_weapon_camera(user_index, weapon_matrix != 0, slot, paused, &effect_matrix);
 #endif
-        if (!paused && (unsigned long)slot.perspective < 3)
+        if (!paused && (unsigned long)slot.perspective < _director_perspective_neutral)
             player_effect_apply_camera_effect_matrix(user_index, &effect_matrix);
     }
     real_point3d position = observer->result.position;
@@ -957,7 +958,7 @@ void observer_apply_camera_effect(long user_index)
     real_vector3d up = observer->result.up;
     real_matrix4x3 camera_matrix;
     observer_camera_effect_matrix_from_point_and_vectors(&camera_matrix, &position, &forward, &up);
-    matrix4x3_compute_product(&camera_matrix, &effect_matrix, &camera_matrix);
+    matrix4x3_multiply(&camera_matrix, &effect_matrix, &camera_matrix);
     position = camera_matrix.position;
     forward = camera_matrix.forward;
     up = camera_matrix.up;
@@ -981,9 +982,9 @@ static __forceinline real_point3d *observer_point_add_vector3d(const real_point3
     result->z = p->z + v->k;
     return result;
 }
-// @address 0x215bd8 observer_fix_point_for_collision
-extern "C" void observer_fix_point_for_collision(real_point3d *point, const real_vector3d *direction, const real_point3d *start,
-    float distance, float radius)
+// @address 0x215bd8 observer_penetration_check_volume
+extern "C" void observer_penetration_check_volume(real_point3d *focus_position, const real_vector3d *forward, const real_point3d *safe_position,
+    float focus_distance, float volume_distance)
 {
     int features[12548];
     float result[12];
@@ -995,22 +996,22 @@ extern "C" void observer_fix_point_for_collision(real_point3d *point, const real
         unsigned __int64 flags_as_bits;
     };
 
-    flags.collision_flags = 0x100001;
+    flags.collision_flags = (FLAG(_collision_test_structure_bit) | FLAG(_collision_test_ignore_non_camera_camera_collision_bit));
     flags.object_flags = 0;
-    end.x = direction->i * (distance * -1.0f) + point->x;
-    end.y = direction->j * (distance * -1.0f) + point->y;
-    end.z = direction->k * (distance * -1.0f) + point->z;
-    if (collision_get_features_in_sphere(flags_as_bits, &end, radius, 0.0f, radius, -1, -1, (collision_feature_list
+    end.x = forward->i * (focus_distance * -1.0f) + focus_position->x;
+    end.y = forward->j * (focus_distance * -1.0f) + focus_position->y;
+    end.z = forward->k * (focus_distance * -1.0f) + focus_position->z;
+    if (collision_get_features_in_sphere(flags_as_bits, &end, volume_distance, 0.0f, volume_distance, -1, -1, (collision_feature_list
         *)features)) {
-        vector_from_points3d(start, &end, &vector);
-        if (((unsigned char)::collision_features_test_vector((collision_feature_list const *)features, (real_point3d const *)start,
+        vector_from_points3d(safe_position, &end, &vector);
+        if (((unsigned char)::collision_features_test_vector((collision_feature_list const *)features, (real_point3d const *)safe_position,
                 (real_vector3d const *)&vector, (collision_plane *)result)))
         {
             real_point3d hit;
-            point_from_line3d(start, &vector, result[4], &hit);
+            point_from_line3d(safe_position, &vector, result[4], &hit);
             real_vector3d offset;
             vector_from_points3d(&end, &hit, &offset);
-            observer_point_add_vector3d(point, &offset, point);
+            observer_point_add_vector3d(focus_position, &offset, focus_position);
         }
     }
 }
@@ -1023,8 +1024,8 @@ static const float k_observer_interpolation_speed = 2.0f;
 static __forceinline short observer_collision_test_planes(const real_point3d *point, const real_vector3d *forward, float scale,
     collision_plane *planes)
 {
-    s_collision_test_flags flags = k_collision_test_structure;
-    flags.collision_flags &= ~2;
+    s_collision_test_flags flags = _collision_test_structure_geometry_flags;
+    flags.collision_flags &= ~FLAG(_collision_test_media_bit);
     real_point3d start;
     start.x = point->x - forward->i * 0.35f;
     start.y = point->y - forward->j * 0.35f;
@@ -1035,65 +1036,65 @@ static __forceinline short observer_collision_test_planes(const real_point3d *po
     delta.k = forward->k * scale;
     real_point3d end_point;
     real_vector3d end_delta;
-    return collision_move_point_with_features(flags, &start, &delta, 0.0f, 0.35f, -1, -1, &end_point, &end_delta, 16, planes);
+    return collision_move_sphere(flags, &start, &delta, 0.0f, 0.35f, -1, -1, &end_point, &end_delta, 16, planes);
 }
-// @address 0x215388 observer_update_collision_distance
-extern "C" void observer_update_collision_distance(long user_index, const real_point3d *point, const real_vector3d *direction, float radius,
+// @address 0x215388 observer_collision_get_initial_configuration
+extern "C" void observer_collision_get_initial_configuration(long user_index, const real_point3d *focus_position, const real_vector3d *direction, float safe_distance,
     // match: 0x215388: pointer __restrict qualifier prevents alias reload
-    float *__restrict distance, real_vector3d *vector, real_point3d *position, float dt)
+    float *__restrict distance, real_vector3d *camera_ray, real_point3d *camera_point, float dt)
 {
     s_observer *observer = (s_observer *)observer_get(user_index);
     real_vector3d forward = *direction;
     normalize3d(&forward);
-    if (TEST_BIT(observer->command->flags, 12))
+    if (TEST_BIT(observer->pending_command->flags, _observer_command_anticipate_collision_bit))
     {
         collision_plane planes[16];
-        if (observer->interpolation * *distance > 0.35f && observer_collision_test_planes(point, &forward, (*distance - 0.35f) *
+        if (observer->geometry_anticipation_buffer_scale * *distance > 0.35f && observer_collision_test_planes(focus_position, &forward, (*distance - 0.35f) *
             -1.0f, planes) > 0)
         {
             const collision_plane *plane = &planes[0];
             float offset = *distance > 0.0f ? 0.315f / *distance : 0.0f;
             float facing = 1.0f - fabsf(observer_plane_dot_product3d(&plane->plane.normal, &forward));
             float target = PIN(plane->t + offset, 0.0f, 1.0f);
-            float interpolation = observer->interpolation;
-            observer->interpolation = (target - interpolation) * facing * dt * k_observer_interpolation_speed + interpolation;
-            observer->interpolation_rate = observer->interpolation - interpolation;
+            float interpolation = observer->geometry_anticipation_buffer_scale;
+            observer->geometry_anticipation_buffer_scale = (target - interpolation) * facing * dt * k_observer_interpolation_speed + interpolation;
+            observer->geometry_anticipation_buffer_scale_velocity = observer->geometry_anticipation_buffer_scale - interpolation;
         }
-        else if (observer->interpolation < 1.0f)
+        else if (observer->geometry_anticipation_buffer_scale < 1.0f)
         {
-            observer->interpolation_rate = (dt * k_observer_interpolation_speed - observer->interpolation_rate) * dt +
-                observer->interpolation_rate;
-            observer->interpolation = PIN(observer->interpolation_rate + observer->interpolation, 0.0f, 1.0f);
+            observer->geometry_anticipation_buffer_scale_velocity = (dt * k_observer_interpolation_speed - observer->geometry_anticipation_buffer_scale_velocity) * dt +
+                observer->geometry_anticipation_buffer_scale_velocity;
+            observer->geometry_anticipation_buffer_scale = PIN(observer->geometry_anticipation_buffer_scale_velocity + observer->geometry_anticipation_buffer_scale, 0.0f, 1.0f);
         }
         else
         {
-            observer->interpolation_rate = 0.0f;
-            observer->interpolation = 1.0f;
+            observer->geometry_anticipation_buffer_scale_velocity = 0.0f;
+            observer->geometry_anticipation_buffer_scale = 1.0f;
         }
-        *distance *= observer->interpolation;
+        *distance *= observer->geometry_anticipation_buffer_scale;
     }
     else
     {
-        observer->interpolation_rate = 0.0f;
-        observer->interpolation = 1.0f;
+        observer->geometry_anticipation_buffer_scale_velocity = 0.0f;
+        observer->geometry_anticipation_buffer_scale = 1.0f;
     }
-    scale_vector3d(&forward, *distance * -1.0f, vector);
-    observer_point_add_vector3d(point, vector, position);
+    scale_vector3d(&forward, *distance * -1.0f, camera_ray);
+    observer_point_add_vector3d(focus_position, camera_ray, camera_point);
 }
 
 static const float k_observer_water_surface_offset = 0.03f;
-// @address 0x215678 observer_clamp_to_water_surface
-extern "C" void observer_clamp_to_water_surface(const real_point3d *origin, real_vector3d *direction, real_point3d *position,
-    float distance, float radius)
+// @address 0x215678 observer_test_water
+extern "C" void observer_test_water(const real_point3d *focus_position, real_vector3d *camera_forward, real_point3d *camera_position,
+    float focus_distance, float near_plane_distance)
 {
     real_point3d point;
-    if (direction)
-        point_from_line3d(origin, direction, -distance, &point);
+    if (camera_forward)
+        point_from_line3d(focus_position, camera_forward, -focus_distance, &point);
     else
-        point = *position;
+        point = *camera_position;
     float z = point.z - k_observer_water_surface_offset;
     point.z = z;
-    float water_height = water_physics_get_depth_at_point(&point);
+    float water_height = scenario_position_water_depth(&point);
     if (water_height != -3.4028234663852886e+38f)
     {
         float surface_z = water_height + z;
@@ -1104,21 +1105,21 @@ extern "C" void observer_clamp_to_water_surface(const real_point3d *origin, real
         else if (z > bounds[1])
             offset = bounds[1] - z;
         point.z = offset + z;
-        if (direction)
+        if (camera_forward)
         {
-            direction->i = origin->x - point.x;
-            direction->j = origin->y - point.y;
-            direction->k = origin->z - point.z;
-            normalize3d(direction);
+            camera_forward->i = focus_position->x - point.x;
+            camera_forward->j = focus_position->y - point.y;
+            camera_forward->k = focus_position->z - point.z;
+            normalize3d(camera_forward);
         }
         else
         {
-            *position = point;
+            *camera_position = point;
         }
     }
 }
 
-static __forceinline bool observer_collision_test_with_t(long user_index, const real_point3d *point0, const real_point3d *point1,
+static __forceinline bool observer_collision_test_with_t_inline(long user_index, const real_point3d *point0, const real_point3d *point1,
     long first_ignore_object_index, long second_ignore_object_index, float *fraction, bool underwater)
 {
 #if defined(_XBOX) && !defined(__clang__)
@@ -1127,12 +1128,12 @@ static __forceinline bool observer_collision_test_with_t(long user_index, const 
     collision_result collision;
 #endif
     bool result = false;
-    s_collision_test_flags flags = observer_get_collision_flags(user_index);
+    s_collision_test_flags flags = observer_collision_flags_get(user_index);
     real_vector3d vector;
     vector_from_points3d(point0, point1, &vector);
     if (collision_test_vector(flags, false, point0, &vector, first_ignore_object_index, second_ignore_object_index, -1,
         (collision_result *)&collision)) {
-        *fraction = collision.fraction;
+        *fraction = collision.t;
         result = true;
     }
     return result;
@@ -1142,21 +1143,21 @@ static __forceinline bool observer_collision_test_offset(long user_index, const 
 {
     real_point3d end;
     point_from_line3d(origin, offset, t, &end);
-    return observer_collision_test_with_t(user_index, point, &end, first_ignore_object_index, second_ignore_object_index,
+    return observer_collision_test_with_t_inline(user_index, point, &end, first_ignore_object_index, second_ignore_object_index,
         fraction, underwater);
 }
-// @address 0x2157c0 observer_handle_camera_collision
-extern "C" void observer_handle_camera_collision(long user_index, real_point3d *point, real_vector3d *direction, const real_vector3d *up,
-    const real_point3d *start, float radius, long first_ignore_object_index, long second_ignore_object_index,
-    float *distance, float collision_radius, float dt)
+// @address 0x2157c0 observer_check_penetration
+extern "C" void observer_check_penetration(long user_index, real_point3d *focus_position, real_vector3d *forward, const real_vector3d *up,
+    const real_point3d *safe_position, float render_near_plane_distance, long primary_ignore_object_index, long secondary_ignore_object_index,
+    float *distance, float safe_distance, float dt)
 {
     float fraction = 1.0f;
     bool underwater = false;
-    observer_clamp_to_water_surface(point, direction, NULL, *distance, radius);
+    observer_test_water(focus_position, forward, NULL, *distance, render_near_plane_distance);
     real_point3d position;
     real_vector3d vector;
-    observer_update_collision_distance(user_index, point, direction, 0.02f, distance, &vector, &position, dt);
-    observer_test_collision_line(user_index, point, &position, first_ignore_object_index, second_ignore_object_index, &fraction,
+    observer_collision_get_initial_configuration(user_index, focus_position, forward, 0.02f, distance, &vector, &position, dt);
+    observer_collision_test_with_t(user_index, focus_position, &position, primary_ignore_object_index, secondary_ignore_object_index, &fraction,
         underwater);
 
     float best_fraction = fraction;
@@ -1164,7 +1165,7 @@ extern "C" void observer_handle_camera_collision(long user_index, real_point3d *
     float scale = 0.174f * *distance;
     real_vector3d offsets[2];
     offsets[0] = *up;
-    cross_product3d(up, direction, &offsets[1]);
+    cross_product3d(up, forward, &offsets[1]);
     offsets[0].i *= scale;
     offsets[0].j *= scale;
     offsets[0].k *= scale;
@@ -1175,8 +1176,8 @@ extern "C" void observer_handle_camera_collision(long user_index, real_point3d *
     for (short i = 0; i < 4; i++) {
         float sign = (float)((i & 2) ? 1 : -1);
         float hit_fraction;
-        if (observer_collision_test_offset(user_index, point, &position, &offsets[i & 1], sign,
-                first_ignore_object_index, second_ignore_object_index, &hit_fraction, underwater) && hit_fraction < best_fraction) {
+        if (observer_collision_test_offset(user_index, focus_position, &position, &offsets[i & 1], sign,
+                primary_ignore_object_index, secondary_ignore_object_index, &hit_fraction, underwater) && hit_fraction < best_fraction) {
             best_fraction = hit_fraction;
             best_offset = &offsets[i & 1];
             best_sign = sign;
@@ -1190,8 +1191,8 @@ extern "C" void observer_handle_camera_collision(long user_index, real_point3d *
         for (short i = 0; i < 10; i++) {
             float middle = 0.5f * (lower + upper);
             float hit_fraction;
-            bool hit = observer_collision_test_offset(user_index, point, &position, best_offset, middle,
-                first_ignore_object_index, second_ignore_object_index, &hit_fraction, underwater);
+            bool hit = observer_collision_test_offset(user_index, focus_position, &position, best_offset, middle,
+                primary_ignore_object_index, secondary_ignore_object_index, &hit_fraction, underwater);
             if (hit && fabsf(hit_fraction - target_fraction) < 0.1f) {
                 upper = middle;
                 target_fraction = hit_fraction;
@@ -1206,8 +1207,8 @@ extern "C" void observer_handle_camera_collision(long user_index, real_point3d *
         fraction = blend * fraction + (1.0f - blend) * best_fraction;
     }
     *distance *= fraction;
-    if (start)
-        observer_fix_point_for_collision(point, direction, start, *distance, radius);
+    if (safe_position)
+        observer_penetration_check_volume(focus_position, forward, safe_position, *distance, render_near_plane_distance);
 }
 
 static __forceinline float observer_pin_world(float value)
@@ -1215,27 +1216,27 @@ static __forceinline float observer_pin_world(float value)
     value = PIN(value, k_observer_world_minimum, k_observer_world_maximum);
     return value;
 }
-// @address 0x215088 observer_update_camera_position
-extern "C" void observer_update_camera_position(long user_index, const real_point3d *point, float distance, const real_vector3d *vector)
+// @address 0x215088 observer_result_set_position
+extern "C" void observer_result_set_position(long user_index, const real_point3d *focus_position, float focus_distance, const real_vector3d *forward)
 {
-    s_player_block *observer = observer_get(user_index);
-    real_point3d *position = &observer->camera_result.position;
-    observer->camera_result.position.x = point->x - vector->i * distance;
-    observer->camera_result.position.y = point->y - vector->j * distance;
-    observer->camera_result.position.z = point->z - vector->k * distance;
-    observer->camera_result.position.x = observer_pin_world(observer->camera_result.position.x);
-    observer->camera_result.position.y = observer_pin_world(observer->camera_result.position.y);
-    observer->camera_result.position.z = observer_pin_world(observer->camera_result.position.z);
+    s_observer *observer = observer_get(user_index);
+    real_point3d *position = &observer->result.position;
+    observer->result.position.x = focus_position->x - forward->i * focus_distance;
+    observer->result.position.y = focus_position->y - forward->j * focus_distance;
+    observer->result.position.z = focus_position->z - forward->k * focus_distance;
+    observer->result.position.x = observer_pin_world(observer->result.position.x);
+    observer->result.position.y = observer_pin_world(observer->result.position.y);
+    observer->result.position.z = observer_pin_world(observer->result.position.z);
     s_location location;
     scenario_location_from_point(&location, position);
     if (location.cluster_reference.bsp_index != NONE)
-        observer->camera_result.location = location;
-    observer_compute_collision_radius(observer->camera_result.horizontal_field_of_view,
-        observer->camera_result.vertical_field_of_view);
+        observer->result.location = location;
+    observer_get_near_plane_farthest_distance(observer->result.horizontal_field_of_view,
+        observer->result.vertical_field_of_view);
     real_point3d water_point = *position;
     float z = water_point.z - k_observer_water_surface_offset;
     water_point.z = z;
-    float water_height = water_physics_get_depth_at_point(&water_point);
+    float water_height = scenario_position_water_depth(&water_point);
     if (water_height != -3.4028234663852886e+38f) {
         float surface_z = water_height + z;
         float offset = 0.0f;
@@ -1252,26 +1253,26 @@ extern "C" void observer_update_camera_position(long user_index, const real_poin
 // @address 0x213e50 ?observer_update_polynomial@@YAXJ@Z
 void observer_update_polynomial(long user_index)
 {
-    s_player_globals *globals = observer_globals_get();
-    s_player_block *block = observer_get(user_index);
-    s_player_block *observer = (s_player_block *)block;
+    s_observer_globals *globals = observer_globals_get();
+    s_observer *block = observer_get(user_index);
+    s_observer *observer = (s_observer *)block;
     float *accelerations = observer->accelerations.all;
     float *displacements = observer->displacements.all;
     float *velocities = observer->velocities.all;
-    float *coefficients_a = observer->coefficients_a;
-    float *coefficients_b = observer->coefficients_b;
-    float *coefficients_c = observer->coefficients_c;
-    float *coefficients_d = observer->coefficients_d;
-    float *coefficients_e = observer->coefficients_e;
-    float *coefficients_f = observer->coefficients_f;
-    float *parameter_timers = observer->previous.parameter_timers;
-    observer_validate_camera_command((s_observer_command *)&observer->previous.flags);
+    float *coefficients_a = observer->a;
+    float *coefficients_b = observer->b;
+    float *coefficients_c = observer->c;
+    float *coefficients_d = observer->d;
+    float *coefficients_e = observer->e;
+    float *coefficients_f = observer->f;
+    float *parameter_timers = observer->last_command.parameter_timers;
+    observer_validate_camera_command((s_observer_command *)&observer->last_command.flags);
     *accelerations = *accelerations;
     short parameter_index = 0;
     while (parameter_index < 6) {
-        if ((observer->previous.flags & 1) != 0) {
+        if ((observer->last_command.flags & FLAG(_observer_command_valid_bit)) != 0) {
             float time = *parameter_timers;
-            if (time > globals->phase) {
+            if (time > globals->dtime) {
                 float t1 = 1.0f / time;
                 float t2 = t1 * t1;
                 float t3 = t2 * t1;
@@ -1291,8 +1292,8 @@ void observer_update_polynomial(long user_index)
                         coefficients_d[component_index] = 0.0f;
                         coefficients_e[component_index] = 0.0f;
                         coefficients_f[component_index] = displacements[component_index];
-                        if (parameter_index == 0 && block->command_id == 0) {
-                            float adjust = ((s_observer_command *)&observer->previous.flags)->velocity.n[component_index];
+                        if (parameter_index == 0 && block->is_relative == 0) {
+                            float adjust = ((s_observer_command *)&observer->last_command.flags)->focus_velocity.n[component_index];
                             coefficients_a[component_index] = coefficients_a[component_index] - adjust * t4 * 3.0f;
                             coefficients_b[component_index] = adjust * t3 * 8.0f + coefficients_b[component_index];
                             coefficients_c[component_index] = coefficients_c[component_index] - adjust * t2 * 6.0f;
@@ -1318,27 +1319,27 @@ void observer_update_polynomial(long user_index)
 }
 
 // @rdata 0x820363a4..0x820363bc
-static const float k_observer_acceleration_limits[6] = { 1500.0f, 1500.0f, 1500.0f, 100000.0f, 100000.0f, 100000.0f };
+static const float observer_maximum_accelerations[6] = { 1500.0f, 1500.0f, 1500.0f, 100000.0f, 100000.0f, 100000.0f };
 // @rdata-end
 
 // @address 0x214098 ?observer_update_accelerations@@YAXJ@Z
 void observer_update_accelerations(long user_index)
 {
-    s_player_globals *globals = (s_player_globals *)observer_globals_get();
-    s_player_block *observer = (s_player_block *)observer_get(user_index);
+    s_observer_globals *globals = (s_observer_globals *)observer_globals_get();
+    s_observer *observer = (s_observer *)observer_get(user_index);
     float *accelerations = observer->accelerations.all;
     float *displacements = observer->displacements.all;
     float *velocities = observer->velocities.all;
-    float *a = observer->coefficients_a;
-    float *b = observer->coefficients_b;
-    float *c = observer->coefficients_c;
-    float *d = observer->coefficients_d;
-    float *e = observer->coefficients_e;
-    float *times = observer->previous.parameter_timers;
-    const float *limits = k_observer_acceleration_limits;
+    float *a = observer->a;
+    float *b = observer->b;
+    float *c = observer->c;
+    float *d = observer->d;
+    float *e = observer->e;
+    float *times = observer->last_command.parameter_timers;
+    const float *limits = observer_maximum_accelerations;
     for (long parameter = 0; parameter < 6; ++parameter)
     {
-        float time = *times - globals->phase;
+        float time = *times - globals->dtime;
         if (time > 0.0f)
         {
             float time2 = time * time;
@@ -1350,8 +1351,8 @@ void observer_update_accelerations(long user_index)
                 {
                     for (short j = 0; j < 6; ++j)
                     {
-                        if (j != parameter && observer->previous.parameter_timers[j] == *times)
-                            observer->previous.parameter_timers[j] = 0.0f;
+                        if (j != parameter && observer->last_command.parameter_timers[j] == *times)
+                            observer->last_command.parameter_timers[j] = 0.0f;
                     }
                     *times = 0.0f;
                 }
@@ -1380,20 +1381,20 @@ static __forceinline short observer_parameter_count(short parameter)
 // @address 0x214248 ?observer_update_velocities@@YAXJ@Z
 void observer_update_velocities(long user_index)
 {
-    s_player_globals *globals = (s_player_globals *)observer_globals_get();
-    s_player_block *observer = (s_player_block *)observer_get(user_index);
-    float inverse_dtime = (float)(1.0 / globals->phase);
+    s_observer_globals *globals = (s_observer_globals *)observer_globals_get();
+    s_observer *observer = (s_observer *)observer_get(user_index);
+    float inverse_dtime = (float)(1.0 / globals->dtime);
     float *velocities = observer->velocities.all;
     float *displacements = observer->displacements.all;
-    float *coefficients_a = observer->coefficients_a;
-    float *coefficients_b = observer->coefficients_b;
-    float *coefficients_c = observer->coefficients_c;
-    float *coefficients_d = observer->coefficients_d;
-    float *coefficients_e = observer->coefficients_e;
-    float *parameter_times = observer->previous.parameter_timers;
-    unsigned char *parameter_flags = observer->previous.parameter_flags;
+    float *coefficients_a = observer->a;
+    float *coefficients_b = observer->b;
+    float *coefficients_c = observer->c;
+    float *coefficients_d = observer->d;
+    float *coefficients_e = observer->e;
+    float *parameter_times = observer->last_command.parameter_timers;
+    unsigned char *parameter_flags = observer->last_command.parameter_flags;
     for (short parameter = 0; parameter < 6; parameter++) {
-        float t = *parameter_times - globals->phase;
+        float t = *parameter_times - globals->dtime;
         if (t > 0.0f) {
             float t2 = t * t;
             float t3 = t2 * t;
@@ -1402,9 +1403,9 @@ void observer_update_velocities(long user_index)
                 velocities[index] = 5.0f * coefficients_a[index] * t4 + 4.0f * coefficients_b[index] * t3
                     + 3.0f * coefficients_c[index] * t2 + 2.0f * coefficients_d[index] * t + coefficients_e[index];
             }
-        } else if (TEST_BIT(observer->previous.flags, 0) && (TEST_BIT(*parameter_flags, 1) || TEST_BIT(observer->previous.flags, 3))) {
+        } else if (TEST_BIT(observer->last_command.flags, _observer_command_valid_bit) && (TEST_BIT(*parameter_flags, _observer_time_force_bit) || TEST_BIT(observer->last_command.flags, _observer_command_force_time_bit))) {
             memset(velocities, 0, observer_parameter_count(parameter) * sizeof(float));
-        } else if (TEST_BIT(observer->previous.flags, 0)) {
+        } else if (TEST_BIT(observer->last_command.flags, _observer_command_valid_bit)) {
             for (short index = 0; index < observer_parameter_count(parameter); index++)
                 velocities[index] = -(displacements[index] * inverse_dtime);
         }
@@ -1436,7 +1437,7 @@ extern "C" unsigned long port_d3d_vertical_blank_rate(void);
 static __forceinline float observer_rotation_epsilon()
 {
     unsigned long device_rate = port_d3d_vertical_blank_rate();
-    unsigned long console_rate = (unsigned long)rasterizer_get_refresh_rate();
+    unsigned long console_rate = (unsigned long)main_time_get_vblank_rate();
     if (device_rate > console_rate)
         return k_real_epsilon * ((float)console_rate / (float)device_rate);
     return k_real_epsilon;
@@ -1532,29 +1533,29 @@ static __forceinline float observer_normalize_up_vector(real_vector3d *vector)
     return length;
 }
 
-// @address 0x214458 observer_update_interpolation
-extern "C" void observer_update_interpolation(long user_index)
+// @address 0x214458 observer_update_positions
+extern "C" void observer_update_positions(long user_index)
 {
-    s_player_globals *globals = observer_globals_get();
-    s_player_block *observer = (s_player_block *)observer_get(user_index);
+    s_observer_globals *globals = observer_globals_get();
+    s_observer *observer = (s_observer *)observer_get(user_index);
     float deltas[13];
-    float *positions = observer->focus_point.n;
+    float *positions = observer->focus_position.n;
     float *delta = deltas;
     float *velocities = observer->velocities.all;
-    float *targets = observer->previous.position.n;
-    float *a = observer->coefficients_a;
-    float *b = observer->coefficients_b;
-    float *c = observer->coefficients_c;
-    float *d = observer->coefficients_d;
-    float *e = observer->coefficients_e;
-    float *f = observer->coefficients_f;
-    float *times = observer->previous.parameter_timers;
+    float *targets = observer->last_command.focus_position.n;
+    float *a = observer->a;
+    float *b = observer->b;
+    float *c = observer->c;
+    float *d = observer->d;
+    float *e = observer->e;
+    float *f = observer->f;
+    float *times = observer->last_command.parameter_timers;
     short parameter;
     for (parameter = 0; parameter < 13; parameter++)
         ;
     for (parameter = 0; parameter < 6; parameter++) {
-        float t = *times - globals->phase;
-        if (t > 0.0f || !(observer->previous.flags & 1)) {
+        float t = *times - globals->dtime;
+        if (t > 0.0f || !(observer->last_command.flags & FLAG(_observer_command_valid_bit))) {
             short i;
             if (t > 0.0f) {
                 float t2 = t * t;
@@ -1566,7 +1567,7 @@ extern "C" void observer_update_interpolation(long user_index)
             }
             else {
                 for (i = 0; i < k_observer_parameter_motion_counts[parameter]; i++)
-                    delta[i] = -velocities[i] * globals->phase;
+                    delta[i] = -velocities[i] * globals->dtime;
             }
             if (parameter < 5) {
                 for (i = 0; i < k_observer_parameter_motion_counts[parameter]; i++)
@@ -1581,11 +1582,11 @@ extern "C" void observer_update_interpolation(long user_index)
             }
         }
         else {
-            for (short i = 0; i < k_observer_parameter_element_counts[parameter]; i++)
+            for (short i = 0; i < observer_parameter_derivative_real_counts[parameter]; i++)
                 positions[i] = targets[i];
         }
-        positions += k_observer_parameter_element_counts[parameter];
-        targets += k_observer_parameter_element_counts[parameter];
+        positions += observer_parameter_derivative_real_counts[parameter];
+        targets += observer_parameter_derivative_real_counts[parameter];
         velocities += k_observer_parameter_motion_counts[parameter];
         delta += k_observer_parameter_motion_counts[parameter];
         a += k_observer_parameter_motion_counts[parameter];
@@ -1596,7 +1597,7 @@ extern "C" void observer_update_interpolation(long user_index)
         f += k_observer_parameter_motion_counts[parameter];
         times++;
     }
-    positions = &observer->focus_point.n[10];
+    positions = &observer->focus_position.n[10];
     for (parameter = 5; parameter < 6; parameter++) {
         real_vector3d *forward = (real_vector3d *)positions;
         real_vector3d *up = (real_vector3d *)positions + 1;
@@ -1607,7 +1608,7 @@ extern "C" void observer_update_interpolation(long user_index)
             observer_normalize_forward_vector(forward);
             observer_normalize_up_vector(up);
         }
-        positions += k_observer_parameter_element_counts[parameter];
+        positions += observer_parameter_derivative_real_counts[parameter];
     }
 }
 
@@ -1621,28 +1622,28 @@ static __forceinline void observer_validate_axes(real_vector3d *forward, real_ve
 }
 }
 
-// @address 0x214bc0 observer_update_result
-extern "C" void observer_update_result(long user_index, float *effect)
+// @address 0x214bc0 observer_compute_result
+extern "C" void observer_compute_result(long user_index, float *focus)
 {
-    s_player_block *observer = (s_player_block *)observer_get(user_index);
-    real_point3d focus_position = observer->focus_point;
+    s_observer *observer = (s_observer *)observer_get(user_index);
+    real_point3d focus_position = observer->focus_position;
     float focus_distance = PIN(observer->focus_distance, 0.0f, k_observer_focus_distance_maximum);
-    observer_validate_axes(&observer->motion_forward, &observer->motion_up);
-    observer->field_of_view = PIN(observer->field_of_view, k_observer_field_of_view_minimum, k_observer_field_of_view_maximum);
+    observer_validate_axes(&observer->forward, &observer->up);
+    observer->horizontal_field_of_view = PIN(observer->horizontal_field_of_view, k_observer_field_of_view_minimum, k_observer_field_of_view_maximum);
     focus_position.x = PIN(focus_position.x, k_observer_world_minimum, k_observer_world_maximum);
     focus_position.y = PIN(focus_position.y, k_observer_world_minimum, k_observer_world_maximum);
     focus_position.z = PIN(focus_position.z, k_observer_world_minimum, k_observer_world_maximum);
-    focus_distance = PIN(focus_distance, 0.0f, k_observer_command_focus_distance_max);
-    if (observer->focus_offset_in_view_space) {
+    focus_distance = PIN(focus_distance, 0.0f, k_distance_max);
+    if (observer->variable_up) {
         real_vector3d left;
-        cross_product3d(&observer->motion_up, &observer->motion_forward, &left);
-        point_from_line3d(&focus_position, &observer->motion_forward, observer->focus_offset.i, &focus_position);
+        cross_product3d(&observer->up, &observer->forward, &left);
+        point_from_line3d(&focus_position, &observer->forward, observer->focus_offset.i, &focus_position);
         point_from_line3d(&focus_position, &left, observer->focus_offset.j, &focus_position);
-        point_from_line3d(&focus_position, &observer->motion_up, observer->focus_offset.k, &focus_position);
+        point_from_line3d(&focus_position, &observer->up, observer->focus_offset.k, &focus_position);
     } else {
         real_vector2d forward;
-        forward.i = observer->motion_forward.i;
-        forward.j = observer->motion_forward.j;
+        forward.i = observer->forward.i;
+        forward.j = observer->forward.j;
         normalize2d(&forward);
         focus_position.x += observer->focus_offset.i * forward.i + observer->focus_offset.j * forward.j;
         focus_position.y += observer->focus_offset.i * forward.j - observer->focus_offset.j * forward.i;
@@ -1651,81 +1652,81 @@ extern "C" void observer_update_result(long user_index, float *effect)
     observer->result.velocity.i = -observer->velocities.linear.i;
     observer->result.velocity.j = -observer->velocities.linear.j;
     observer->result.velocity.k = -observer->velocities.linear.k;
-    observer->result.angular_velocity.i = observer->velocities.angular.i;
-    observer->result.angular_velocity.j = observer->velocities.angular.j;
-    observer->result.angular_velocity.k = observer->velocities.angular.k;
-    observer->result.forward = observer->motion_forward;
-    observer->result.up = observer->motion_up;
-    if ((observer->command->flags & 0x800) == 0) {
-        observer->field_of_view = g_observer_default_field_of_view;
-        observer->command->field_of_view = g_observer_default_field_of_view;
-        observer->result.horizontal_field_of_view = observer->command->field_of_view;
-        observer->command->parameter_flags[4] = 0;
+    observer->result.rotation.i = observer->velocities.rotation.i;
+    observer->result.rotation.j = observer->velocities.rotation.j;
+    observer->result.rotation.k = observer->velocities.rotation.k;
+    observer->result.forward = observer->forward;
+    observer->result.up = observer->up;
+    if ((observer->pending_command->flags & FLAG(_observer_command_can_modify_fov_bit)) == 0) {
+        observer->horizontal_field_of_view = k_default_horizontal_field_of_view;
+        observer->pending_command->horizontal_field_of_view = k_default_horizontal_field_of_view;
+        observer->result.horizontal_field_of_view = observer->pending_command->horizontal_field_of_view;
+        observer->pending_command->parameter_flags[_observer_field_of_view] = 0;
     }
-    observer->result.horizontal_field_of_view = observer->field_of_view;
+    observer->result.horizontal_field_of_view = observer->horizontal_field_of_view;
     observer->result.view_offset = observer->view_offset;
     observer->result.aspect_ratio = k_observer_default_aspect_ratio;
-    observer->result.depth_of_field = observer->command->depth_of_field;
-    observer_result_compute_parameters(&observer->camera_result);
-    if (observer->using_matrix) {
-        matrix4x3_transform_point(&observer->matrix, &focus_position, &focus_position);
-        matrix4x3_transform_vector(&observer->matrix, &observer->result.velocity, &observer->result.velocity);
-        matrix4x3_transform_vector(&observer->matrix, &observer->result.angular_velocity, &observer->result.angular_velocity);
-        matrix4x3_transform_vector(&observer->matrix, &observer->result.forward, &observer->result.forward);
-        matrix4x3_transform_vector(&observer->matrix, &observer->result.up, &observer->result.up);
-        add_vectors3d(&observer->result.velocity, &observer->previous.velocity, &observer->result.velocity);
+    observer->result.depth_of_field = observer->pending_command->depth_of_field;
+    observer_result_compute_parameters(&observer->result);
+    if (observer->is_relative) {
+        matrix4x3_transform_point(&observer->focus_space, &focus_position, &focus_position);
+        matrix4x3_transform_vector(&observer->focus_space, &observer->result.velocity, &observer->result.velocity);
+        matrix4x3_transform_vector(&observer->focus_space, &observer->result.rotation, &observer->result.rotation);
+        matrix4x3_transform_vector(&observer->focus_space, &observer->result.forward, &observer->result.forward);
+        matrix4x3_transform_vector(&observer->focus_space, &observer->result.up, &observer->result.up);
+        add_vectors3d(&observer->result.velocity, &observer->last_command.focus_velocity, &observer->result.velocity);
     }
-    effect[3] = focus_distance;
-    memcpy(effect, &focus_position, sizeof(real_point3d));
-    observer_update_camera_position(user_index, &focus_position, focus_distance, &observer->result.forward);
+    focus[3] = focus_distance;
+    memcpy(focus, &focus_position, sizeof(real_point3d));
+    observer_result_set_position(user_index, &focus_position, focus_distance, &observer->result.forward);
     observer->result_valid = true;
 }
 
 namespace {
 static __forceinline bool observer_result_valid(long user_index)
 {
-    return ((s_player_block *)observer_get(user_index))->result_valid;
+    return ((s_observer *)observer_get(user_index))->result_valid;
 }
 }
 
-// @address 0x2136f0 observer_update_collision
-extern "C" void observer_update_collision(long user_index, float *effect, float elapsed)
+// @address 0x2136f0 observer_perform_collision
+extern "C" void observer_perform_collision(long user_index, float *focus, float elapsed)
 {
-    s_player_block *observer = (s_player_block *)observer_get(user_index);
-    if (observer_result_valid(user_index) && !TEST_BIT(observer->previous.flags, 4)) {
-        float radius = observer_compute_collision_radius(observer->result.horizontal_field_of_view,
+    s_observer *observer = (s_observer *)observer_get(user_index);
+    if (observer_result_valid(user_index) && !TEST_BIT(observer->last_command.flags, _observer_command_ignore_obstructions_bit)) {
+        float radius = observer_get_near_plane_farthest_distance(observer->result.horizontal_field_of_view,
             observer->result.vertical_field_of_view);
-        const real_point3d *parent_position = TEST_BIT(observer->command->flags, 10) ? &observer->command->parent_position : NULL;
+        const real_point3d *parent_position = TEST_BIT(observer->pending_command->flags, _observer_command_has_safe_position_bit) ? &observer->pending_command->safe_position : NULL;
         real_point3d focus_position;
-        memcpy(&focus_position, effect, sizeof(real_point3d));
+        memcpy(&focus_position, focus, sizeof(real_point3d));
         real_vector3d forward;
         forward.i = focus_position.x - observer->result.position.x;
         forward.j = focus_position.y - observer->result.position.y;
         forward.k = focus_position.z - observer->result.position.z;
         float focus_distance = normalize3d(&forward);
-        const s_observer_command *command = observer->command;
-        s_player_block *current = (s_player_block *)observer_get(user_index);
+        const s_observer_command *command = observer->pending_command;
+        s_observer *current = (s_observer *)observer_get(user_index);
         long first_ignore_object_index = NONE;
         long second_ignore_object_index = NONE;
-        if (TEST_BIT(command->flags, 6)) {
-            first_ignore_object_index = current->parent_object_index;
-            second_ignore_object_index = current->parent_unit_index;
+        if (TEST_BIT(command->flags, _observer_command_use_recent_ignore_objects_bit)) {
+            first_ignore_object_index = current->collision_ignore_object_a;
+            second_ignore_object_index = current->collision_ignore_object_b;
         }
-        if (TEST_BIT(command->flags, 5)) {
-            current->parent_object_index = NONE;
-            current->parent_unit_index = NONE;
-            if (command->ignore_object_count > 0) {
-                first_ignore_object_index = command->ignore_object_indices[0];
-                current->parent_object_index = first_ignore_object_index;
+        if (TEST_BIT(command->flags, _observer_command_has_collision_ignore_objects_bit)) {
+            current->collision_ignore_object_a = NONE;
+            current->collision_ignore_object_b = NONE;
+            if (command->collision_ignore_objects_count > 0) {
+                first_ignore_object_index = command->collision_ignore_objects[0];
+                current->collision_ignore_object_a = first_ignore_object_index;
             }
-            if (command->ignore_object_count > 1) {
-                second_ignore_object_index = command->ignore_object_indices[1];
-                current->parent_unit_index = second_ignore_object_index;
+            if (command->collision_ignore_objects_count > 1) {
+                second_ignore_object_index = command->collision_ignore_objects[1];
+                current->collision_ignore_object_b = second_ignore_object_index;
             }
         }
         bool inside = false;
-        if (TEST_BIT(current->previous.flags, 13)) {
-            const s_observer_command *capsule = current->command;
+        if (TEST_BIT(current->last_command.flags, _observer_command_collision_free_pill_bit)) {
+            const s_observer_command *capsule = current->pending_command;
             real_point3d camera_position;
             point_from_line3d(&focus_position, &forward, -focus_distance, &camera_position);
             real_vector3d height;
@@ -1735,12 +1736,12 @@ extern "C" void observer_update_collision(long user_index, float *effect, float 
             inside = fast_vector_intersects_sphere(&capsule->pill_base, &height, &camera_position, capsule->pill_width * 0.95f);
         }
         if (!inside) {
-            if (TEST_BIT(observer->command->flags, 10))
+            if (TEST_BIT(observer->pending_command->flags, _observer_command_has_safe_position_bit))
                 observer_fix_focus_position_to_safe_position(
                     user_index, &focus_position, first_ignore_object_index, second_ignore_object_index, parent_position);
-            observer_handle_camera_collision(user_index, &focus_position, &forward, &observer->result.up, parent_position, radius,
+            observer_check_penetration(user_index, &focus_position, &forward, &observer->result.up, parent_position, radius,
                 first_ignore_object_index, second_ignore_object_index, &focus_distance, 0.02f, elapsed);
-            observer_update_camera_position(user_index, &focus_position, focus_distance, &forward);
+            observer_result_set_position(user_index, &focus_position, focus_distance, &forward);
         }
     }
 }
@@ -1748,33 +1749,33 @@ extern "C" void observer_update_collision(long user_index, float *effect, float 
 // @address 0x13bc50 ?observer_update@@YAXM@Z
 void observer_update(float elapsed)
 {
-    s_player_globals *globals = observer_globals_get();
-    globals->phase = elapsed;
+    s_observer_globals *globals = observer_globals_get();
+    globals->dtime = elapsed;
     for (long user_index = 0; user_index < 4; ++user_index) {
         if (players_user_is_active(user_index)) {
-            s_player_globals *update_globals = observer_globals_get();
-            s_player_globals *block = update_globals;
-            block->blocks[user_index].updated = true;
+            s_observer_globals *update_globals = observer_globals_get();
+            s_observer_globals *block = update_globals;
+            block->observers[user_index].updated_for_frame = true;
             observer_update_command(user_index);
-            if (globals->phase != 0.0f) {
-                s_player_block *observer = &block->blocks[user_index];
-                float *timer = observer->previous.parameter_timers;
-                if ((observer->command->flags & 0x80) == 0) {
-                    observer_compute_motion_delta(observer->focus_point.n, observer->previous.position.n, observer->displacements.all);
+            if (globals->dtime != 0.0f) {
+                s_observer *observer = &block->observers[user_index];
+                float *timer = observer->last_command.parameter_timers;
+                if ((observer->pending_command->flags & FLAG(_observer_command_freeze_camera_bit)) == 0) {
+                    observer_find_displacement(observer->focus_position.n, observer->last_command.focus_position.n, observer->displacements.all);
                     observer_update_polynomial(user_index);
                     observer_update_accelerations(user_index);
                     observer_update_velocities(user_index);
-                    observer_update_interpolation(user_index);
+                    observer_update_positions(user_index);
                     for (short parameter = 0; parameter < 6; ++parameter, ++timer) {
-                        float remaining = *timer - update_globals->phase;
+                        float remaining = *timer - update_globals->dtime;
                         *timer = remaining > 0.0f ? remaining : 0.0f;
                     }
                 }
             }
             float camera_effect[6];
-            observer_update_result(user_index, camera_effect);
+            observer_compute_result(user_index, camera_effect);
             observer_apply_camera_effect(user_index);
-            observer_update_collision(user_index, camera_effect, elapsed);
+            observer_perform_collision(user_index, camera_effect, elapsed);
         }
 #if !defined(_XBOX) || defined(__clang__)
         else {
@@ -1783,47 +1784,47 @@ void observer_update(float elapsed)
         }
 #endif
     }
-    if (!globals->initialized)
+    if (!globals->first_call)
         observer_post_global_update_list();
-    globals->initialized = false;
+    globals->first_call = false;
 }
 
-// @address 0x1e2898 map_variant_new_object
-extern "C" long map_variant_new_object(c_map_variant *map_variant, long definition_index, long count, long placement_index,
+// @address 0x1e2898 map_variant_create_object
+extern "C" long map_variant_create_object(c_map_variant *map_variant, long object_definition_index, long creation_origin, long desired_map_variant_index,
     const real_point3d *position, const real_vector3d *forward, const real_vector3d *up,
-    long scenario_index, e_object_type object_type,
-    const s_variant_multiplayer_object_properties_definition *properties, short owner_index)
+    long scenario_datum_index, e_object_type object_type,
+    const s_variant_multiplayer_object_properties_definition *multiplayer_properties, short additional_variant_flags)
 {
     long result = -1;
     bool can_place = false;
-    if (placement_index == -1) {
+    if (desired_map_variant_index == -1) {
         for (long index = map_variant->m_number_of_scenario_objects; index < 640; ++index) {
-            if (map_variant->objects[index].flags.is_empty()) {
+            if (map_variant->m_variant_objects[index].flags.is_empty()) {
                 can_place = true;
                 break;
             }
         }
-    } else if (map_variant->objects[placement_index].object_index == -1) {
+    } else if (map_variant->m_variant_objects[desired_map_variant_index].object_index == -1) {
         can_place = true;
     }
-    if (can_place && definition_index != -1) {
-        long quota_index = map_variant_find_quota_index(map_variant, definition_index);
+    if (can_place && object_definition_index != -1) {
+        long quota_index = map_variant_get_map_variant_index_for_definition_index(map_variant, object_definition_index);
         if (quota_index != -1) {
             s_game_engine_globals *globals = game_engine_globals;
-            can_place = game_engine_candy_monitor_count_quota_objects(globals->get_candy_monitor_manager(),
-                placement_index, definition_index) < map_variant->quotas[quota_index].maximum_allowed;
+            can_place = multiplayer_candy_monitor_manager_get_active_object_count(globals->get_candy_monitor_manager(),
+                desired_map_variant_index, object_definition_index) < map_variant->quotas[quota_index].maximum_allowed;
         }
     }
-    if (definition_index != -1 && can_place) {
+    if (object_definition_index != -1 && can_place) {
         object_placement_data placement;
-        if (scenario_index != -1) {
+        if (scenario_datum_index != -1) {
             scenario *current_scenario = global_scenario;
             s_tag_block *palette = (s_tag_block *)((char *)current_scenario +
-                object_type_definitions[object_type]->scenario_palette_offset);
-            const s_scenario_object *scenario_object = scenario_object_try_and_get(current_scenario, object_type, scenario_index);
-            object_placement_data_new_from_scenario_object(object_type, scenario_index, scenario_object, palette, true, false, &placement);
+                object_type_definitions[object_type]->palette_tag_block_offset);
+            const s_scenario_object_datum *scenario_object = scenario_object_try_and_get(current_scenario, object_type, scenario_datum_index);
+            object_placement_data_new_from_scenario_object(object_type, scenario_datum_index, scenario_object, palette, true, false, &placement);
         } else {
-            object_placement_data_new(&placement, definition_index, -1, 0);
+            object_placement_data_new(&placement, object_definition_index, -1, 0);
         }
         placement.position = *position;
         if (forward)
@@ -1839,33 +1840,33 @@ extern "C" long map_variant_new_object(c_map_variant *map_variant, long definiti
             placement.up = *global_up3d;
         }
         bool has_multiplayer_properties =
-            TAG_GET('obje', const s_object_definition, definition_index)
+            TAG_GET('obje', const _object_definition, object_definition_index)
                 ->multiplayer_object.count() > 0;
         if (has_multiplayer_properties)
-            placement.multiplayer_properties.team_designator = _multiplayer_team_designator_none;
+            placement.multiplayer_placement_data.team_designator = _multiplayer_team_designator_neutral;
         long object_index = object_new(&placement);
         if (object_index != -1) {
             object_datum *object = object_get(object_index);
-            if (placement_index != -1) {
-                if (owner_index) {
-                    const unsigned long owner_flags = (unsigned short)owner_index;
-                    map_variant->objects[placement_index].flags.set_unsafe(map_variant->objects[placement_index].flags.get_unsafe() | owner_flags);
+            if (desired_map_variant_index != -1) {
+                if (additional_variant_flags) {
+                    const unsigned long owner_flags = (unsigned short)additional_variant_flags;
+                    map_variant->m_variant_objects[desired_map_variant_index].flags.set_unsafe(map_variant->m_variant_objects[desired_map_variant_index].flags.get_unsafe() | owner_flags);
                 }
-                map_variant->objects[placement_index].flags.set(_variant_object_placement_occupied_slot_bit, false);
+                map_variant->m_variant_objects[desired_map_variant_index].flags.set(_map_variant_occupied_slot, false);
             }
-            c_map_variant::find_definition_index(object_index, placement_index, count);
+            map_variant_register_object(object_index, desired_map_variant_index, creation_origin);
             if (object->map_variant_index != -1) {
-                s_variant_object_datum *variant_object = &map_variant->objects[object->map_variant_index];
-                if (properties) {
-                    if (scenario_index == -1) {
-                        map_variant->apply_multiplayer_properties(properties, object_index);
+                s_variant_object_datum *variant_object = &map_variant->m_variant_objects[object->map_variant_index];
+                if (multiplayer_properties) {
+                    if (scenario_datum_index == -1) {
+                        map_variant->apply_multiplayer_properties(multiplayer_properties, object_index);
                         c_map_variant::setup_object_properties(variant_object);
                     }
                 } else {
                     c_map_variant::setup_object_properties(variant_object);
                     map_variant->apply_multiplayer_properties(object->map_variant_index, object_index);
                 }
-                simulation_action_sandbox_group_update(object->map_variant_index, 4, true);
+                simulation_action_game_map_variant_update_internal(object->map_variant_index, FLAG(_simulation_map_variant_update_properties), true);
             }
             game_engine_register_object(object_index);
             simulation_action_object_create(object_index);
@@ -1877,24 +1878,24 @@ extern "C" long map_variant_new_object(c_map_variant *map_variant, long definiti
 
 #if !defined(_WIN64) && !defined(__LP64__)
 typedef char observer_result_offset[(offsetof(s_observer, result) == 0x10c) ? 1 : -1];
-typedef char observer_focus_point_offset[(offsetof(s_observer, focus_point) == 380) ? 1 : -1];
-typedef char observer_saved_matrix_offset[(offsetof(s_observer, matrix) == 444) ? 1 : -1];
-typedef char observer_clear_result_offset[(offsetof(s_player_block, result) == 0x10c) ? 1 : -1];
-typedef char observer_parameter_times_offset[(offsetof(s_player_block, previous) + offsetof(s_observer_command, parameter_timers)
+typedef char observer_focus_point_offset[(offsetof(s_observer, focus_position) == 380) ? 1 : -1];
+typedef char observer_saved_matrix_offset[(offsetof(s_observer, focus_space) == 444) ? 1 : -1];
+typedef char observer_clear_result_offset[(offsetof(s_observer, result) == 0x10c) ? 1 : -1];
+typedef char observer_parameter_times_offset[(offsetof(s_observer, last_command) + offsetof(s_observer_command, parameter_timers)
     == 0xc8) ? 1 : -1];
 #endif
 
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_globals_allocator> g_observer_globals_allocator;
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_gamestate_globals_allocator> g_observer_gamestate_globals_allocator;
 
-// @address 0x781494 ?g_observer_default_field_of_view@@3MA
-float g_observer_default_field_of_view = 1.22173047f;
+// @address 0x781494 ?k_default_horizontal_field_of_view@@3MA
+float k_default_horizontal_field_of_view = 1.22173047f;
 
 // @address 0x781498 k_observer_field_of_view_minimum
 float k_observer_field_of_view_minimum = 0.0174532924f;
 // @address 0x78149c k_observer_field_of_view_maximum
 float k_observer_field_of_view_maximum = 2.61799383f;
-// @address 0x7814b8 k_observer_command_focus_distance_max
-float k_observer_command_focus_distance_max = 50000.0f;
+// @address 0x7814b8 k_distance_max
+float k_distance_max = 50000.0f;

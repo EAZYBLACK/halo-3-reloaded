@@ -4,7 +4,7 @@
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
 #include "cseries/async_helpers.h"
-#include "main/thread_globals_lock.h"
+#include "main/global_preferences_scope_lock.h"
 #include "memory/static_arrays.h"
 #include <string.h>
 #include <xtl.h>
@@ -67,7 +67,7 @@ bool get_font_modification_date(struct s_file_last_modification_date * file_last
     memset(file_last_modification_date, 0, sizeof(file_attributes.ftLastWriteTime.dwLowDateTime));
     file_reference_create_from_path(&base_reference, "d:\\maps\\fonts\\", true);
     memcpy(&reference, &base_reference, offsetof(s_file_reference, handle));
-    font_group_get_package_name((e_language)g_font_globals.language, font_table_name, sizeof(font_table_name));
+    get_font_master_filename((e_language)g_font_globals.language, font_table_name, sizeof(font_table_name));
     file_reference_set_name(&reference, font_table_name);
     full_path[0] = '\0';
     memset(full_path + 1, 0, sizeof(full_path) - 1);
@@ -86,8 +86,8 @@ bool get_font_modification_date(struct s_file_last_modification_date * file_last
     return result;
 }
 
-// @address 0x1b0738 font_group_initialize_language
-extern "C" void font_group_initialize_language(void)
+// @address 0x1b0738 fonts_select_language
+extern "C" void fonts_select_language(void)
 {
     e_language language = get_current_language();
     if (language != _language_english)
@@ -96,7 +96,7 @@ extern "C" void font_group_initialize_language(void)
         s_file_reference base_reference;
         s_file_reference reference;
 
-        font_group_get_package_name(language, font_package_name, sizeof(font_package_name));
+        get_font_master_filename(language, font_package_name, sizeof(font_package_name));
         file_reference_create_from_path(&base_reference, "d:\\maps\\fonts\\", true);
         memcpy(&reference, &base_reference, offsetof(s_file_reference, handle));
         file_reference_set_name(&reference, font_package_name);
@@ -108,21 +108,21 @@ extern "C" void font_group_initialize_language(void)
     g_font_globals.language = language;
 }
 
-// @address 0x1b0800 font_group_get_package_name
-extern "C" void font_group_get_package_name(e_language language, char *name, unsigned int size)
+// @address 0x1b0800 get_font_master_filename
+extern "C" void get_font_master_filename(e_language language, char *buffer, unsigned int length)
 {
-    strncpy(name, "font_package", 256);
-    name[255] = '\0';
+    strncpy(buffer, "font_package", 256);
+    buffer[255] = '\0';
     if (language != _language_english)
     {
         const char *suffix = get_language_suffix(language, true);
         if (*suffix != '\0')
         {
-            csnzappendf(name, 256, "_");
-            csnzappendf(name, 256, suffix);
+            csnzappendf(buffer, 256, "_");
+            csnzappendf(buffer, 256, suffix);
         }
     }
-    csnzappendf(name, 256, ".bin");
+    csnzappendf(buffer, 256, ".bin");
 }
 
 template<> const char *c_static_string<256>::append(const char *source)
@@ -136,37 +136,37 @@ template<> const char *c_static_string<256>::append(const char *source)
 // @address 0x94f90 ?simple_yield_function@@YA_NPAVc_synchronized_long@@@Z
 
 
-// @address 0x1b0b50 font_cache_file_block_until_finished
-extern "C" void font_cache_file_block_until_finished(s_font_cache_file *file)
+// @address 0x1b0b50 font_block_until_load_completes
+extern "C" void font_block_until_load_completes(s_font_loading_state *loading_state)
 {
-    if (file->started.peek() != 0 && file->done.peek() == 0)
+    if (loading_state->started.peek() != 0 && loading_state->finished.peek() == 0)
     {
-        async_task_change_priority(file->task_id, _async_priority_blocking_below_sound);
-        async_block_until_done(&file->done, simple_yield_function, 0, 0, 0, 4);
+        async_task_change_priority(loading_state->task_id, _async_priority_blocking_generic);
+        internal_async_yield_until_done(&loading_state->finished, simple_yield_function, 0, 0, 0, 4);
     }
 }
 
 
-// @address 0x1b0a50 font_cache_file_load
-extern "C" void font_cache_file_load(s_font_cache_file *file, long font_index, const char *name, bool block)
+// @address 0x1b0a50 font_load
+extern "C" void font_load(s_font_loading_state *loading_state, long font_index, const char *filename, bool blocking)
 {
-    e_async_priority priority = (block ? _async_priority_blocking_below_sound : _async_priority_blocking_generic);
-    strncpy(file->name, name, sizeof(file->name));
-    file->name[sizeof(file->name) - 1] = '\0';
-    file->font_index = -1;
-    if (g_font_globals.use_cached_fonts)
-        file_reference_create_from_path(&file->reference, "cache0:\\maps\\cached_fonts\\", true);
+    e_async_priority priority = (blocking ? _async_priority_blocking_generic : _async_priority_important_non_blocking);
+    strncpy(loading_state->debug_filename, filename, sizeof(loading_state->debug_filename));
+    loading_state->debug_filename[sizeof(loading_state->debug_filename) - 1] = '\0';
+    loading_state->font_index = -1;
+    if (g_font_globals.cached_to_hard_drive)
+        file_reference_create_from_path(&loading_state->file_reference, "cache0:\\maps\\cached_fonts\\", true);
     else
-        file_reference_create_from_path(&file->reference, "d:\\maps\\fonts\\", true);
-    file_reference_set_name(&file->reference, name);
-    file->started.set(1);
+        file_reference_create_from_path(&loading_state->file_reference, "d:\\maps\\fonts\\", true);
+    file_reference_set_name(&loading_state->file_reference, filename);
+    loading_state->started.set(1);
     s_async_task task;
     memset(&task, 0, sizeof(task));
-    task.font_loading_task.file = file;
-    file->task_id = async_task_add_ex(priority, &task, _async_category_fonts,
-        font_group_handle_load_task, &file->done, true);
-    if (block)
-        font_cache_file_block_until_finished(file);
+    task.font_loading_task.loading_state = loading_state;
+    loading_state->task_id = async_task_add_ex(priority, &task, _async_category_text,
+        font_load_callback, &loading_state->finished, true);
+    if (blocking)
+        font_block_until_load_completes(loading_state);
 }
 
 static __forceinline bool font_group_in_range(long value, long minimum, long maximum)
@@ -174,15 +174,15 @@ static __forceinline bool font_group_in_range(long value, long minimum, long max
     return value >= minimum ? value <= maximum : false;
 }
 
-// @address 0x202db8 font_header_is_valid
-extern "C" bool font_header_is_valid(const s_font_header *header)
+// @address 0x202db8 font_header_validate
+extern "C" bool font_header_validate(const s_font_header *header)
 {
     bool valid = true;
     valid &= header->version == 0xF0000005;
     valid &= font_group_in_range(header->ascending_height, 0, 64);
     valid &= font_group_in_range(header->descending_height, 0, 64);
     valid &= font_group_in_range(header->leading_height, 0, 64);
-    valid &= font_group_in_range(header->maximum_kerning, 0, 256);
+    valid &= font_group_in_range(header->leading_width, 0, 256);
     valid &= (header->kerning_pairs_offset >= sizeof(s_font_header)) &
         (header->ascending_height + header->descending_height > 0);
     valid &= font_group_in_range(header->kerning_pair_count, 0, 255);
@@ -194,20 +194,20 @@ extern "C" bool font_header_is_valid(const s_font_header *header)
         valid &= kerning_index >= previous_index;
         previous_index = kerning_index;
     }
-    valid &= header->character_data_offset >= header->kerning_pairs_offset + 2 * header->kerning_pair_count;
-    valid &= font_group_in_range(header->character_count, 0, 65536);
-    valid &= header->character_data_count > 0 && header->character_data_count <= 65536 &&
-        header->character_data_count <= header->character_count;
-    if (valid && header->fallback_character != 0xFFFFFFFF)
+    valid &= header->location_table_offset >= header->kerning_pairs_offset + 2 * header->kerning_pair_count;
+    valid &= font_group_in_range(header->location_table_count, 0, 65536);
+    valid &= header->character_count > 0 && header->character_count <= 65536 &&
+        header->character_count <= header->location_table_count;
+    if (valid && header->no_such_character_data_location != 0xFFFFFFFF)
     {
-        long count = header->fallback_character >> 21;
-        long first = header->fallback_character & 0x1FFFFF;
+        long count = header->no_such_character_data_location >> 21;
+        long first = header->no_such_character_data_location & 0x1FFFFF;
         valid &= count >= 1 && count <= 1026;
-        valid &= first >= 0 && first + count <= header->packed_data_size / 8;
+        valid &= first >= 0 && first + count <= header->character_data_size_bytes / 8;
     }
-    valid &= header->maximum_character_width > 0 && header->maximum_character_width <= 8192;
-    valid &= header->maximum_character_height > 0 && (unsigned long)header->maximum_character_height <= 32768;
-    valid &= header->maximum_character_data_size > 0 && header->maximum_character_data_size <= 0x8000000;
+    valid &= header->maximum_packed_pixel_size_bytes > 0 && header->maximum_packed_pixel_size_bytes <= 8192;
+    valid &= header->maximum_unpacked_pixel_size_bytes > 0 && (unsigned long)header->maximum_unpacked_pixel_size_bytes <= 32768;
+    valid &= header->total_packed_pixel_size_bytes > 0 && header->total_packed_pixel_size_bytes <= 0x8000000;
     return valid;
 }
 
@@ -215,36 +215,36 @@ static __forceinline bool font_group_above_and_at_most(long value, long minimum,
 {
     return value > minimum ? value <= maximum : false;
 }
-// @address 0x203228 font_package_is_valid
-extern "C" bool font_package_is_valid(const s_font_package_header *package)
+// @address 0x203228 font_package_file_header_validate
+extern "C" bool font_package_file_header_validate(const s_font_package_file_header *package_header)
 {
-    long count = package->font_count;
+    long count = package_header->font_count;
     bool valid = true;
-    valid &= package->version == 0xc0000003;
+    valid &= package_header->version == 0xc0000003;
     valid &= font_group_above_and_at_most(count, 1, 16);
-    unsigned long offset = package->data_offset;
-    long data_end = offset + package->data_size;
-    valid &= offset >= sizeof(s_font_package_header);
-    valid &= data_end <= package->package_size;
-    long character_count = package->character_count;
+    unsigned long offset = package_header->header_data_offset;
+    long data_end = offset + package_header->header_data_size;
+    valid &= offset >= sizeof(s_font_package_file_header);
+    valid &= data_end <= package_header->package_table_offset;
+    long character_count = package_header->package_table_count;
     valid &= font_group_above_and_at_most(character_count, 0, 65536);
-    valid &= package->package_size >= data_end;
+    valid &= package_header->package_table_offset >= data_end;
     for (long index = 0; valid && index < count; ++index)
     {
-        const s_font_package_entry *entry = &package->fonts[index];
+        const s_font_package_font *entry = &package_header->fonts[index];
         valid &= entry->header_size >= sizeof(s_font_header);
         valid &= entry->header_offset >= (long)offset && entry->header_offset + entry->header_size <= data_end;
-        valid &= entry->first_character >= 0 && entry->first_character + entry->character_count <= character_count;
+        valid &= entry->package_table_index >= 0 && entry->package_table_index + entry->package_table_count <= character_count;
         for (long previous = 0; previous < index; ++previous)
         {
-            const s_font_package_entry *other = &package->fonts[previous];
+            const s_font_package_font *other = &package_header->fonts[previous];
             valid &= other->header_offset + other->header_size <= entry->header_offset;
-            valid &= other->first_character + other->character_count - 1 <= entry->first_character;
+            valid &= other->package_table_index + other->package_table_count - 1 <= entry->package_table_index;
         }
     }
     for (long index = 0; index < 16; ++index)
     {
-        long font_index = package->font_indices[index];
+        long font_index = package_header->font_mapping[index];
         valid &= font_index == -1 || (font_index >= 0 && font_index < count);
     }
     return valid;
@@ -256,50 +256,50 @@ extern "C" bool font_package_is_valid(const s_font_package_header *package)
 // @rdata 0x82039960..0x82039a68
 static const long k_font_header_swap_codes[] =
 {
-    _byte_swap_array_start, 1,
-        _byte_swap_4byte,
-        _byte_swap_array_start, 32,
+    _begin_bs_array, 1,
+        _4byte,
+        _begin_bs_array, 32,
             1,
-        _byte_swap_array_end,
-        _byte_swap_2byte, _byte_swap_2byte, _byte_swap_2byte, _byte_swap_2byte,
-        _byte_swap_4byte, _byte_swap_4byte,
-        _byte_swap_array_start, 256,
+        _end_bs_array,
+        _2byte, _2byte, _2byte, _2byte,
+        _4byte, _4byte,
+        _begin_bs_array, 256,
             1,
-        _byte_swap_array_end,
-        _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte,
-        _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte,
-    _byte_swap_array_end
+        _end_bs_array,
+        _4byte, _4byte, _4byte, _4byte, _4byte,
+        _4byte, _4byte, _4byte, _4byte, _4byte,
+    _end_bs_array
 };
 
 // @address 0x3994c k_kerning_pair_swap_codes
 static const long k_kerning_pair_swap_codes[] =
 {
-    _byte_swap_array_start, 1,
+    _begin_bs_array, 1,
         1, 1,
-    _byte_swap_array_end
+    _end_bs_array
 };
 
 // @address 0x399d0 k_font_package_entry_swap_codes
 static const long k_font_package_entry_swap_codes[] =
 {
-    _byte_swap_array_start, 1,
-        _byte_swap_4byte, _byte_swap_4byte,
-    _byte_swap_array_end
+    _begin_bs_array, 1,
+        _4byte, _4byte,
+    _end_bs_array
 };
 
 // @address 0x39a00 k_font_package_header_swap_codes
 static const long k_font_package_header_swap_codes[] =
 {
-    _byte_swap_array_start, 1,
-        _byte_swap_4byte, _byte_swap_4byte,
-        _byte_swap_array_start, 16,
-            _byte_swap_4byte, _byte_swap_4byte, _byte_swap_2byte, _byte_swap_2byte,
-        _byte_swap_array_end,
-        _byte_swap_array_start, 16,
-            _byte_swap_4byte,
-        _byte_swap_array_end,
-        _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte, _byte_swap_4byte,
-    _byte_swap_array_end
+    _begin_bs_array, 1,
+        _4byte, _4byte,
+        _begin_bs_array, 16,
+            _4byte, _4byte, _2byte, _2byte,
+        _end_bs_array,
+        _begin_bs_array, 16,
+            _4byte,
+        _end_bs_array,
+        _4byte, _4byte, _4byte, _4byte,
+    _end_bs_array
 };
 // @rdata-end
 
@@ -307,13 +307,13 @@ static const long k_font_package_header_swap_codes[] =
 // @address 0x76608c g_font_package_entry_swap_definition
 static font_cache_swap_definition g_font_package_entry_swap_definition =
 {
-    { (void *)"s_font_package_entry", 8, (void *)k_font_package_entry_swap_codes },
+    { (void *)"s_font_package_font", 8, (void *)k_font_package_entry_swap_codes },
     0x62797377, 0
 };
 // @address 0x7660a0 g_font_package_header_swap_definition
 static font_cache_swap_definition g_font_package_header_swap_definition =
 {
-    { (void *)"s_font_package_file_header", sizeof(s_font_package_header), (void *)k_font_package_header_swap_codes },
+    { (void *)"s_font_package_file_header", sizeof(s_font_package_file_header), (void *)k_font_package_header_swap_codes },
     0x62797377, 0
 };
 #endif
@@ -339,8 +339,8 @@ static __forceinline s_font_byte_swap_storage *font_group_get_swap_storage()
         { { (void *)"s_font_header", sizeof(s_font_header), (void *)k_font_header_swap_codes }, 'bysw', 0 },
         { 0 },
         { { (void *)"s_kerning_pair", sizeof(s_kerning_pair), (void *)k_kerning_pair_swap_codes }, 'bysw', 0 },
-        { { (void *)"s_font_package_entry", 8, (void *)k_font_package_entry_swap_codes }, 'bysw', 0 },
-        { { (void *)"s_font_package_file_header", sizeof(s_font_package_header), (void *)k_font_package_header_swap_codes }, 'bysw', 0 }
+        { { (void *)"s_font_package_font", 8, (void *)k_font_package_entry_swap_codes }, 'bysw', 0 },
+        { { (void *)"s_font_package_file_header", sizeof(s_font_package_file_header), (void *)k_font_package_header_swap_codes }, 'bysw', 0 }
     };
     return &storage;
 #else
@@ -363,19 +363,19 @@ static __forceinline font_cache_swap_definition *font_group_entry_swap_definitio
 }
 
 
-// @address 0x1b0bc8 font_group_handle_load_task
-extern "C" e_async_completion font_group_handle_load_task(s_async_task *task)
+// @address 0x1b0bc8 font_load_callback
+extern "C" e_async_completion font_load_callback(s_async_task *in_task)
 {
-    s_font_cache_file *file = task->font_loading_task.file;
+    s_font_loading_state *file = in_task->font_loading_task.loading_state;
     bool finished = false;
-    if (!file->open)
+    if (!file->file_open)
     {
         unsigned long error;
-        if (file_open(&file->reference, 1, &error))
-            file->open = true;
+        if (file_open(&file->file_reference, FLAG(_permission_read_bit), &error))
+            file->file_open = true;
         else
         {
-            file->reserved_140.set(1);
+            file->failed.set(1);
             finished = true;
         }
     }
@@ -383,36 +383,36 @@ extern "C" e_async_completion font_group_handle_load_task(s_async_task *task)
     {
         s_font_globals *font_globals = &g_font_globals;
         bool success = false;
-        if (file_read(&file->reference, sizeof(font_globals->package_buffer), false, font_globals->package_buffer))
+        if (file_read(&file->file_reference, sizeof(font_globals->header_storage), false, font_globals->header_storage))
         {
-            s_font_package_header &package = font_globals->package_header;
+            s_font_package_file_header &package = font_globals->package_header;
 #if !defined(_XBOX) || defined(__clang__)
-            element_type_t *type = &font_group_get_swap_storage()->package_header.type;
-            byte_swap_element(type, (char *)&package, type->definition, 0, 0);
+            byte_swap_definition *type = &font_group_get_swap_storage()->package_header.type;
+            _byte_swap_data(type, (char *)&package, type->codes, 0, 0);
 #else
-            byte_swap_element(&g_font_package_header_swap_definition.type, (char *)&package,
-                g_font_package_header_swap_definition.type.definition, 0, 0);
+            _byte_swap_data(&g_font_package_header_swap_definition.type, (char *)&package,
+                g_font_package_header_swap_definition.type.codes, 0, 0);
 #endif
-            if (font_package_is_valid(&package))
+            if (font_package_file_header_validate(&package))
             {
                 bool invalid = false;
                 for (long index = 0; index < package.font_count && !invalid; ++index)
                 {
                     unsigned long offset = package.fonts[index].header_offset;
-                    if (offset >= sizeof(s_font_package_header) &&
-                        offset + sizeof(s_font_header) <= package.data_offset + package.data_size)
+                    if (offset >= sizeof(s_font_package_file_header) &&
+                        offset + sizeof(s_font_header) <= package.header_data_offset + package.header_data_size)
                     {
-                        s_font_header *header = (s_font_header *)(font_globals->package_buffer + offset);
+                        s_font_header *header = (s_font_header *)(font_globals->header_storage + offset);
                         if (header)
                         {
-                            element_type_t *const &header_type = &font_group_get_swap_storage()->font_header.type;
-                            byte_swap_element(header_type, (char *)header,
-                                font_group_get_swap_storage()->font_header.type.definition, 0, 0);
+                            byte_swap_definition *const &header_type = &font_group_get_swap_storage()->font_header.type;
+                            _byte_swap_data(header_type, (char *)header,
+                                font_group_get_swap_storage()->font_header.type.codes, 0, 0);
                         }
-                        if (font_header_is_valid(header))
+                        if (font_header_validate(header))
                         {
                             if (header->kerning_pair_count > 0)
-                                byte_swap_array(&font_group_kerning_swap_definition()->type, (char *)header + header->kerning_pairs_offset,
+                                byte_swap_data(&font_group_kerning_swap_definition()->type, (char *)header + header->kerning_pairs_offset,
                                     header->kerning_pair_count);
                         }
                         else
@@ -421,17 +421,17 @@ extern "C" e_async_completion font_group_handle_load_task(s_async_task *task)
                     else
                         invalid = true;
                 }
-                byte_swap_array(&font_group_entry_swap_definition()->type,
-                    font_globals->package_buffer + package.package_size, package.character_count);
+                byte_swap_data(&font_group_entry_swap_definition()->type,
+                    font_globals->header_storage + package.package_table_offset, package.package_table_count);
                 if (!invalid)
                 {
                     success = true;
-                    font_globals->package = &package;
+                    font_globals->package_file_header = &package;
                 }
             }
         }
         if (!success)
-            file->reserved_140.set(1);
+            file->failed.set(1);
         finished = true;
     }
     return (e_async_completion)(finished != false);
@@ -444,11 +444,11 @@ static __forceinline unsigned short font_make_pixel(unsigned short color, unsign
 }
 
 // @address 0x202b70 ?font_unpack_character_pixels@@YAJJPBXJPAG@Z
-long font_unpack_character_pixels(long packed_size, const void *packed_pixels, long maximum_destination_pixel_count, unsigned short *destination_pixels)
+long font_unpack_character_pixels(long source_packed_size, const void *source_packed, long maximum_destination_pixel_count, unsigned short *destination_pixels)
 {
-    long remaining = packed_size;
+    long remaining = source_packed_size;
     long unpacked_size = 0;
-    const unsigned char *src = (const unsigned char *)packed_pixels;
+    const unsigned char *src = (const unsigned char *)source_packed;
     unsigned short *dest = destination_pixels;
     unsigned short color = 0xfff;
     while (remaining > 0)
@@ -459,10 +459,10 @@ long font_unpack_character_pixels(long packed_size, const void *packed_pixels, l
         long type = (*src >> 6) & 3;
         switch (type)
         {
-        case 0:
-        case 1:
+        case _font_character_pack_rle_0:
+        case _font_character_pack_rle_1:
             count = *src & 0x3f;
-            if (count == 0 && type == 0)
+            if (count == 0 && type == _font_character_pack_rle_0)
             {
                 unsigned short high = (unsigned short)(src[1] << 8);
                 unsigned short low = src[2];
@@ -477,7 +477,7 @@ long font_unpack_character_pixels(long packed_size, const void *packed_pixels, l
                 unpacked_size += count;
                 if (dest)
                 {
-                    pixel = font_make_pixel(color, 0 == type ? 0 : 7);
+                    pixel = font_make_pixel(color, _font_character_pack_rle_0 == type ? 0 : 7);
                     for (long index = 0; index < count; index++)
                         dest[index] = pixel;
                     dest += count;
@@ -485,7 +485,7 @@ long font_unpack_character_pixels(long packed_size, const void *packed_pixels, l
                 consumed = 1;
             }
             break;
-        case 2:
+        case _font_character_pack_single:
             unpacked_size++;
             if (dest)
                 *dest++ = font_make_pixel(color, (*src >> 3) & 7);
@@ -535,7 +535,7 @@ long font_unpack_character_pixels(long packed_size, const void *packed_pixels, l
             }
             consumed = 1;
             break;
-        case 3:
+        case _font_character_pack_double:
             unpacked_size += 2;
             if (dest)
             {
@@ -561,7 +561,7 @@ class c_interlocked_long;
 void cache_files_copy_fonts()
 {
     s_font_globals *font_globals = &g_font_globals;
-    font_globals->use_cached_fonts = 0;
+    font_globals->cached_to_hard_drive = 0;
     if (!g_utility_drive_mounted)
         return;
     s_file_reference source_directory, destination_directory;
@@ -572,18 +572,18 @@ void cache_files_copy_fonts()
     file_reference_create_from_path(&source_directory, "d:\\maps\\fonts\\", true);
     file_reference_create_from_path(&destination_directory, "cache0:\\maps\\cached_fonts\\", true);
     if (!global_preferences_should_use_defaults()) {
-        c_thread_globals_lock lock;
-        previous_date = thread_global_preferences->primary_file.data.font_modification_date;
+        c_global_preferences_scope_lock lock;
+        previous_date = thread_global_preferences->current.data.fonts_modification_date;
     }
     s_file_last_modification_date source_date;
-    long previous_language = global_preferences_get_font_language();
+    long previous_language = global_preferences_get_last_font_language();
     bool changed = !file_exists(&destination_directory);
     changed |= !get_font_modification_date(&source_date);
     changed |= CompareFileTime((const FILETIME *)&previous_date, (const FILETIME *)&source_date) != 0;
     changed |= previous_language != font_globals->language;
     if (changed) {
-        if (global_preferences_get_font_language() != -1) {
-            global_preferences_set_font_language(-1);
+        if (global_preferences_get_last_font_language() != -1) {
+            global_preferences_set_last_font_language(-1);
             global_preferences_flush();
         }
         global_preferences_flush();
@@ -620,7 +620,7 @@ void cache_files_copy_fonts()
             }
         }
         if (success) {
-            font_group_get_package_name((e_language)font_globals->language, name, sizeof(name));
+            get_font_master_filename((e_language)font_globals->language, name, sizeof(name));
             memcpy(&source, &source_directory, offsetof(s_file_reference, handle));
             file_reference_set_name(&source, name);
             memcpy(&destination, &destination_directory, offsetof(s_file_reference, handle));
@@ -629,16 +629,16 @@ void cache_files_copy_fonts()
         }
         if (!success)
             return;
-        global_preferences_set_font_language(font_globals->language);
+        global_preferences_set_last_font_language(font_globals->language);
         if (!global_preferences_should_use_defaults()) {
-            c_thread_globals_lock lock;
+            c_global_preferences_scope_lock lock;
             // match: 0x1b0408: retain one preferences pointer for both stores after TLS unification.
-            s_global_preferences *preferences = thread_global_preferences;
-            preferences->primary_file.data.font_modification_date = source_date;
+            s_global_preferences_internals_type *preferences = thread_global_preferences;
+            preferences->current.data.fonts_modification_date = source_date;
             preferences->dirty = true;
         }
     }
-    font_globals->use_cached_fonts = 1;
+    font_globals->cached_to_hard_drive = 1;
 }
 
 s_font_globals g_font_globals;

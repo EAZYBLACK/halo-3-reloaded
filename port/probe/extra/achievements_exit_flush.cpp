@@ -26,17 +26,17 @@ namespace {
 void achievements_exit_flush()
 {
     for (unsigned long controller = 0; controller < 4; controller++) {
-        const s_controller_achievements &pending = g_achievement_globals.controllers[controller];
+        const s_launch_and_dlc_achievement_bit_vector &pending = g_achievement_globals.pending_achievement_writes[controller];
         XUSER_ACHIEVEMENT achievements[79];
         unsigned long count = 0;
         for (unsigned long achievement = 0; achievement < 79; achievement++) {
-            if ((pending.flags[achievement >> 5] & (1ul << (achievement & 31))) == 0)
+            if ((pending.bits[achievement >> 5] & (1ul << (achievement & 31))) == 0)
                 continue;
             achievements[count].dwUserIndex = controller;
             achievements[count].dwAchievementId = k_online_achievement_ids[achievement];
             count++;
         }
-        if (count != 0 && g_controller_globals.controllers[controller].is_signed_in_to_machine())
+        if (count != 0 && g_controller_globals.controller[controller].is_signed_in_to_machine())
             XUserWriteAchievements(count, achievements, 0);
     }
 }

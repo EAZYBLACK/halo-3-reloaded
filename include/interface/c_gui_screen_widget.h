@@ -12,6 +12,12 @@
 #include "interface/gui_data.h"
 #include "interface/gui_location_manager.h"
 
+enum e_transition_out_type
+{
+    _transition_out_normal = 0,
+    _transition_out_back_out
+};
+
 class c_gui_data;
 class c_gui_group_widget;
 class c_gui_list_widget;
@@ -24,12 +30,12 @@ struct s_screen_widget_definition;
 struct s_emblem_info;
 enum e_render_data_size;
 struct s_runtime_screen_widget_definition : s_runtime_core_widget_definition {
-    long string_list_index;                 // the strings tag (text_group_get_string)
+    long string_list_tag_reference_index;                 // the strings tag (string_list_get_interface_string)
     long initial_button_key_name;
-    s_tag_block datasources;
-    s_tag_block groups;
-    s_tag_block button_keys;
-    long sound_override_index;              // use: passed to window_manager_play_input_sound
+    s_tag_block datasource_blocks;
+    s_tag_block group_blocks;
+    s_tag_block button_key_blocks;
+    long sound_override_reference_index;              // use: passed to window_manager_play_controller_sound
     char script_name[32];
     short script_index;
     short padding;
@@ -39,36 +45,36 @@ struct s_runtime_screen_widget_definition : s_runtime_core_widget_definition {
 
 typedef char runtime_screen_widget_definition_size[(sizeof(s_runtime_screen_widget_definition) == 0x88) ? 1 : -1];
 
-struct s_window_manager_render_list_entry {
+struct s_depth_sorted_render_widget {
     long type;
     long render_data_offset;
-    float rendered_depth;
-    long render_depth_bias;
+    float depth;
+    long depth_bias;
 };
 
 struct s_window_manager_screen_render_data {
-    s_window_manager_screen_render_data() : render_data_buffer(0), buffer_size(0), current_buffer_offset(0) { clear(); }
+    s_window_manager_screen_render_data() : render_data_buffer(0), render_data_buffer_length(0), render_data_buffer_count(0) { clear(); }
     bool valid() { return render_data_buffer != 0; }
-    void clear() { current_buffer_offset = 0; current_count = 0; }
+    void clear() { render_data_buffer_count = 0; current_count = 0; }
 
     char *render_data_buffer;
-    long buffer_size;
-    long current_buffer_offset;
-    s_window_manager_render_list_entry render_list[384];
+    long render_data_buffer_length;
+    long render_data_buffer_count;
+    s_depth_sorted_render_widget render_list[384];
     unsigned long current_count;
-    rectangle2d render_bounds; // the window bounds the render list was assembled for
+    rectangle2d built_for_viewport_bounds; // the window bounds the render list was assembled for
 };
 
 typedef char window_manager_screen_render_data_size[(sizeof(void *) != 4 || ((sizeof(s_window_manager_screen_render_data) == 0x1818) )) ? 1 : -1];
 
 class c_gui_screen_widget;
-extern "C" void gui_screen_widget_set_display_group(c_gui_screen_widget *screen, long type, long name);
+extern "C" void gui_screen_widget_load_display_group_by_name(c_gui_screen_widget *screen, long type, long name);
 extern "C" void start_menu_settings_appearance_initialize_parser(c_gui_screen_widget *screen);
 extern "C" void start_menu_settings_flags_initialize_parser(c_gui_screen_widget *screen);
 extern "C" void start_menu_settings_appearance_colors_initialize_parser(c_gui_screen_widget *screen);
 
 class c_gui_screen_widget : public c_gui_widget {
-    friend void gui_screen_widget_set_display_group(c_gui_screen_widget *screen, long type, long name);
+    friend void gui_screen_widget_load_display_group_by_name(c_gui_screen_widget *screen, long type, long name);
     friend void start_menu_settings_appearance_initialize_parser(c_gui_screen_widget *screen);
     friend void start_menu_settings_flags_initialize_parser(c_gui_screen_widget *screen);
     friend class c_window_manager;
@@ -77,7 +83,7 @@ class c_gui_screen_widget : public c_gui_widget {
     friend void gui_game_details_initialize(c_gui_screen_widget *screen);
 public:
     enum e_display_group_type {
-        _display_group_type_group = 0,
+        _display_group_type_default = 0,
         _display_group_type_button_key,
         k_display_group_type_count
     };
@@ -111,19 +117,19 @@ public:
     virtual bool transitioning_in(); // slot 46
     virtual bool transitioning_out(); // slot 47
     virtual void transition_out_with_transition_type(long transition_out, e_screen_transition_type transition_type);
-    virtual bool get_emblem_info_for_widget(c_gui_widget *widget, s_emblem_info *emblem_info) { return false; }
+    virtual bool try_and_get_render_data_emblem_info(c_gui_widget *bitmap_widget, s_emblem_info *emblem_info) { return false; }
 
-    void add_definition_fields(const s_screen_widget_definition *definition, bool require_nonzero_bounds);
+    void add_definition_fields(const s_screen_widget_definition *definition, bool was_templated);
     void dispose_child_screens();
     e_window_index get_render_window();
     c_gui_data *get_data(long name, long *datasource_index);
-    void transfer_focus_without_animations(c_gui_widget *widget, bool play_received_animation, bool play_lost_animation);
+    void transfer_focus_without_animations(c_gui_widget *new_focused_widget, bool play_received_animation, bool play_lost_animation);
     void transfer_focus_to_list(c_gui_list_widget *list_widget, long element_handle, bool play_received_animation, bool play_lost_animation);
-    void set_text_widget_string_id(long widget_name, long value);
+    void set_text_widget_string_id(long widget_name, long widget_text);
     void set_text_widget_text(long widget_name, const wchar_t *value);
-    void set_text_widget_text_from_datasource(long widget_name, long datasource_name, long element_handle, long value_name);
-    void set_text_widget_string_id_from_datasource(long widget_name, long datasource_name, long element_handle, long value_name);
-    long get_constants_datasource_integer(long name);
+    void set_text_widget_text_from_datasource(long text_widget_name, long datasource_name, long element_handle, long column_name);
+    void set_text_widget_string_id_from_datasource(long text_widget_name, long datasource_name, long element_handle, long column_name);
+    long get_constants_datasource_integer(long constant_name);
     __forceinline void add_datasource(c_gui_data *datasource)
     {
         m_datasource[m_datasource_count] = datasource;
@@ -135,24 +141,24 @@ public:
     __forceinline bool get_responds_to_controller_events() const { return m_responds_to_controller_events; }
     __forceinline void set_responds_to_controller_events(bool responds) { m_responds_to_controller_events = responds; }
     __forceinline void set_suppress_focus(bool suppress_focus) { m_suppress_focus = suppress_focus; }
-    __forceinline c_gui_widget *get_focused_widget() { return m_suppress_focus ? 0 : m_focused_widget; }
+    __forceinline c_gui_widget *get_focused_widget() { return m_suppress_focus ? 0 : m_current_focused_widget; }
     __forceinline long get_datasource_count() const { return m_datasource_count; }
-    __forceinline long get_initial_button_key_name() { return m_core_definition.initial_button_key_name; }
-    __forceinline bool running_in_codeless_mode() const { return m_codeless_mode; }
-    __forceinline void set_initial_focus(long list_name, long element_handle)
+    __forceinline long get_initial_button_key_name() { return m_definition.initial_button_key_name; }
+    __forceinline bool running_in_codeless_mode() const { return m_running_in_codeless_mode; }
+    __forceinline void set_initial_focus(long widget_name, long element_handle)
     {
-        m_initial_focus_list_name = list_name;
-        m_initial_focus_element_handle = element_handle;
+        m_initial_focused_widget = widget_name;
+        m_initial_focused_widget_element_handle = element_handle;
     }
-    __forceinline void set_initial_focus_by_name(long list_name, long column_name, long column_value)
+    __forceinline void set_initial_focus_by_name(long widget_name, long column_name, long column_value)
     {
-        m_initial_focus_list_name = list_name;
-        m_initial_focus_column_name = column_name;
-        m_initial_focus_column_value = column_value;
+        m_initial_focused_widget = widget_name;
+        m_initial_focused_widget_column_name = column_name;
+        m_initial_focused_widget_column_value = column_value;
     }
 
 protected:
-    void add_game_tag_parser(c_game_tag_parser *parser);
+    void add_game_tag_parser(c_game_tag_parser *game_tag_parser);
 
 private:
     void dispose_datasource();
@@ -182,45 +188,45 @@ private:
         {
             m_current_display_group_widgets[group_index] = 0;
             m_previous_display_group_widgets[group_index] = 0;
-            m_display_group_types[group_index] = -1;
+            m_current_display_group_indices[group_index] = -1;
         }
     }
     __forceinline c_gui_group_widget *load_display_group_inline(
         const s_runtime_screen_widget_definition *definition, e_display_group_type group_type, long group);
     c_gui_group_widget *load_display_group(const s_runtime_screen_widget_definition *definition, e_display_group_type group_type, long group_index);
     void create_and_add_child_widgets_from_definition(s_runtime_screen_widget_definition *definition);
-    void dispose_display_group(c_gui_group_widget *group);
-    void swap_display_group_block();
+    void dispose_display_group(c_gui_group_widget *group_to_dispose);
+    void post_update();
 
 public:
     long m_screen_index;
     unsigned long m_creation_time_milliseconds;
     unsigned long m_disposal_time_milliseconds;
     unsigned long m_last_focus_change_time_milliseconds;
-    c_gui_widget *m_focused_widget;
+    c_gui_widget *m_current_focused_widget;
     bool m_suppress_focus;
     bool m_render_in_screenshot;
     c_gui_group_widget *m_current_display_group_widgets[k_display_group_type_count];
     c_gui_group_widget *m_previous_display_group_widgets[k_display_group_type_count];
-    long m_display_group_types[k_display_group_type_count];
+    long m_current_display_group_indices[k_display_group_type_count];
     bool m_reload_next_frame;
     bool m_responds_to_controller_events;
-    long m_initial_focus_list_name;
-    long m_initial_focus_element_handle;
-    long m_initial_focus_column_name;
-    long m_initial_focus_column_value;
-    s_runtime_screen_widget_definition m_core_definition;
+    long m_initial_focused_widget;
+    long m_initial_focused_widget_element_handle;
+    long m_initial_focused_widget_column_name;
+    long m_initial_focused_widget_column_value;
+    s_runtime_screen_widget_definition m_definition;
     c_gui_data *m_datasource[32];
     long m_datasource_count;
     c_game_tag_parser *m_game_tag_parsers[20];
     long m_game_tag_parser_count;
     s_window_manager_screen_render_data m_render_data;
-    bool m_codeless_mode;
+    bool m_running_in_codeless_mode;
 };
 
 typedef char gui_screen_widget_size[(sizeof(void *) != 4 || ((sizeof(c_gui_screen_widget) == 0x1a88) )) ? 1 : -1];
 typedef char gui_screen_widget_index_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_widget, m_screen_index) == 0xc8))) ? 1 : -1];
-typedef char gui_screen_widget_definition_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_widget, m_core_definition) == 0x10c) )) ? 1 : -1];
+typedef char gui_screen_widget_definition_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_widget, m_definition) == 0x10c) )) ? 1 : -1];
 typedef char gui_screen_widget_datasource_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_widget, m_datasource) == 0x194) )) ? 1 : -1];
 typedef char gui_screen_widget_parsers_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_widget, m_game_tag_parsers) == 0x218) )) ? 1 : -1];
 typedef char gui_screen_widget_render_data_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_widget, m_render_data) == 0x26c) )) ? 1 : -1];

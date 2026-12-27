@@ -8,7 +8,7 @@
 #include "tag_files/tag_types.h"
 #include "ai/actor_datum.h"
 #include "cseries/cseries.h"
-// @address 0x532968 ?activities_try_and_get_posture@@YAPAUbehavior_posture_info@@H@Z
+// @address 0x532968 ?posture_info_get_by_name@@YAPAUs_posture_info@@H@Z
 // @address 0x5329d0 activity_index_get_by_name
 // @address 0x532ae8 ?actor_activity_set@@YA_NJFFF_N@Z
 // @address 0x532c18 ?actor_get_patrol_block@@YAPAUs_tag_block@@JPAF@Z
@@ -37,45 +37,45 @@ extern "C" {
 // @address 0x23808 g_activity_info
 // @rdata 0x82023808..0x82023a38
 const s_activity_info g_activity_info[35] = {
-    { 0, 0, { 1, 2 } },
-    { 1, 0, { 1, 2 } },
-    { 1, 0, { 1, 2 } },
-    { 1, 1, { 1, 2 } },
-    { 1, 0, { 1, 1 } },
-    { 1, 1, { 1, 1 } },
-    { 2, 0, { 1, 1 } },
-    { 2, 0, { 1, 1 } },
-    { 2, 1, { 1, 1 } },
-    { 2, 0, { 1, 1 } },
-    { 2, 0, { 1, 1 } },
-    { 2, 0, { 1, 1 } },
-    { 2, 0, { 1, 0 } },
-    { 2, 0, { 1, 0 } },
-    { 2, 0, { 1, 0 } },
-    { 2, 0, { 1, 0 } },
-    { 2, 1, { 1, 0 } },
-    { 2, 0, { 1, 0 } },
-    { 2, 0, { 1, 0 } },
-    { 2, 0, { 1, 0 } },
-    { 2, 0, { 1, 0 } },
-    { 2, 0, { 1, 0 } },
-    { 2, 0, { 1, 0 } },
-    { 2, 1, { 1, 1 } },
-    { 2, 0, { 1, 0 } },
-    { 2, 1, { 3, 0 } },
-    { 2, 0, { 1, 0 } },
-    { 2, 0, { 1, 0 } },
-    { 2, 1, { 1, 0 } },
-    { 2, 1, { 1, 0 } },
-    { 2, 1, { 1, 0 } },
-    { 2, 1, { 1, 0 } },
-    { 2, 0, { 1, 0 } },
-    { 2, 1, { 0, 0 } },
-    { 2, 1, { 3, 0 } }
+    { _activity_type_none, _activity_default_stand, { 1, 2 } },
+    { _activity_type_behavior, _activity_default_stand, { 1, 2 } },
+    { _activity_type_behavior, _activity_default_stand, { 1, 2 } },
+    { _activity_type_behavior, _activity_default_crouch, { 1, 2 } },
+    { _activity_type_behavior, _activity_default_stand, { 1, 1 } },
+    { _activity_type_behavior, _activity_default_crouch, { 1, 1 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 1 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 1 } },
+    { _activity_type_posture, _activity_default_crouch, { 1, 1 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 1 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 1 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 1 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 0 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 0 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 0 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 0 } },
+    { _activity_type_posture, _activity_default_crouch, { 1, 0 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 0 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 0 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 0 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 0 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 0 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 0 } },
+    { _activity_type_posture, _activity_default_crouch, { 1, 1 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 0 } },
+    { _activity_type_posture, _activity_default_crouch, { 3, 0 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 0 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 0 } },
+    { _activity_type_posture, _activity_default_crouch, { 1, 0 } },
+    { _activity_type_posture, _activity_default_crouch, { 1, 0 } },
+    { _activity_type_posture, _activity_default_crouch, { 1, 0 } },
+    { _activity_type_posture, _activity_default_crouch, { 1, 0 } },
+    { _activity_type_posture, _activity_default_stand, { 1, 0 } },
+    { _activity_type_posture, _activity_default_crouch, { 0, 0 } },
+    { _activity_type_posture, _activity_default_crouch, { 3, 0 } }
 };
 // @rdata-end
 // @address 0x74f784 ?g_activity_exit_combat_status@@3PAFA
-short g_activity_exit_combat_status[4] = { 10, 2, 6, 10 };
+short g_activity_exit_combat_status[4] = { 10, _actor_combat_status_alert, _actor_combat_status_certain, 10 };
 extern "C" {
 // @address 0x23a38 k_behavior_posture_info
 
@@ -93,15 +93,15 @@ static __forceinline int activities_posture_out_of_range(short posture_index)
 }
 
 
-behavior_posture_info *activities_try_and_get_posture(int key)
+s_posture_info *posture_info_get_by_name(int key)
 {
-    behavior_posture_info *table = k_behavior_posture_info;
-    behavior_posture_info *result = 0;
+    s_posture_info *table = k_behavior_posture_info;
+    s_posture_info *result = 0;
     int found = 0;
     short i = 0;
     do
     {
-        if (table[i].name == key)
+        if (table[i].posture_name == key)
             found = i;
         i = (short)(i + 1);
     } while (i < 60);
@@ -110,7 +110,7 @@ behavior_posture_info *activities_try_and_get_posture(int key)
     return result;
 }
 
-unsigned char activity_index_get_by_name(int activity_name, short *found_posture, short *found_variant)
+unsigned char activity_index_get_by_name(int activity_name, short *activity_index_ref, short *variant_index_ref)
 {
     short posture_scan_index;
     const long *posture_variant_table;
@@ -128,11 +128,11 @@ unsigned char activity_index_get_by_name(int activity_name, short *found_posture
         if (posture_scan_index >= 35)
             break;
         if (activity_name == k_behavior_posture_type_names[posture_scan_index]) {
-            if (found_posture != NULL) {
-                *found_posture = posture_index;
+            if (activity_index_ref != NULL) {
+                *activity_index_ref = posture_index;
             }
-            if (found_variant != NULL) {
-                *found_variant = -1;
+            if (variant_index_ref != NULL) {
+                *variant_index_ref = -1;
             }
             matched = 1;
         } else {
@@ -145,12 +145,12 @@ unsigned char activity_index_get_by_name(int activity_name, short *found_posture
                     if (variant_scan_index >= variant_count)
                         break;
                     variant_info_index = posture_variant_table[variant_scan_index];
-                    if (k_behavior_posture_info[variant_info_index].name == activity_name) {
-                        if (found_posture != NULL) {
-                            *found_posture = posture_index;
+                    if (k_behavior_posture_info[variant_info_index].posture_name == activity_name) {
+                        if (activity_index_ref != NULL) {
+                            *activity_index_ref = posture_index;
                         }
-                        if (found_variant != NULL) {
-                            *found_variant = variant_index;
+                        if (variant_index_ref != NULL) {
+                            *variant_index_ref = variant_index;
                         }
                         matched = 1;
                     }
@@ -163,66 +163,66 @@ unsigned char activity_index_get_by_name(int activity_name, short *found_posture
     return matched;
 }
 
-bool actor_activity_set(long actor_datum_index, short new_activity_index, short activity_variant, short new_activity_parameter, bool new_activity_flag)
+bool actor_activity_set(long actor_datum_index, short new_activity_index, short variant_index, short point_set_index, bool starting_location_activity)
 {
     short activity_index = new_activity_index;
     bool result = false;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_datum_index);
     if (!activities_posture_out_of_range(activity_index)) {
-        if (g_activity_info[activity_index].name == 2) {
+        if (g_activity_info[activity_index].type == _activity_type_posture) {
             if (g_behavior_posture_variant_counts[activity_index] > 0) {
-                if (activity_variant < 0 || activity_variant >= g_behavior_posture_variant_counts[activity_index])
-                    activity_variant = 0;
+                if (variant_index < 0 || variant_index >= g_behavior_posture_variant_counts[activity_index])
+                    variant_index = 0;
                 result = true;
             }
         } else {
-            activity_variant = -1;
+            variant_index = -1;
             result = true;
         }
     }
     if (result) {
         actor->activity_index = new_activity_index;
-        actor->activity_variant = activity_variant;
-        actor->activity_parameter = new_activity_parameter;
-        actor->activity_flag = new_activity_flag;
-        stimulus_register(actor_datum_index, _behavior_stimulus_activity,
-            (short)game_seconds_to_ticks_round(0.2f), 3);
+        actor->activity_variant_index = variant_index;
+        actor->activity_point_set_index = point_set_index;
+        actor->starting_location_activity = starting_location_activity;
+        stimulus_register(actor_datum_index, _stimulus_activity,
+            (short)game_seconds_to_ticks_round(0.2f), _desire_important);
     }
     return result;
 }
 
-s_tag_block *actor_get_patrol_block(long actor_index, short *patrol_point_count)
+s_tag_block *actor_get_patrol_block(long actor_index, short *mode_ref)
 {
     s_tag_block *patrol_block = 0;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
 
-    if (patrol_point_count)
-        *patrol_point_count = NONE;
+    if (mode_ref)
+        *mode_ref = NONE;
 
-    if (actor->activity_index > 0 && (unsigned short)actor->activity_parameter != 0xffff && actor->squad_index != NONE)
+    if (actor->activity_index > 0 && (unsigned short)actor->activity_point_set_index != 0xffff && actor->squad_index != NONE)
     {
         squad_definition *squad = (squad_definition *)tag_block_get_element_with_size(
-            &global_scenario_get()->squads, actor->squad_index & 0xffff, sizeof(squad_definition));
-        if (actor->cell_index >= 0 && actor->cell_index < squad->fire_team_block.count)
+            &global_scenario_get()->ai_squads, actor->squad_index & 0xffff, sizeof(squad_definition));
+        if (actor->fire_team_index >= 0 && actor->fire_team_index < squad->fire_teams.count)
         {
-            fire_team_definition *cell = (fire_team_definition *)tag_block_get_element_with_size(
-                &squad->fire_team_block, actor->cell_index, sizeof(fire_team_definition));
-            if (actor->activity_flag)
+            s_fire_team_definition *cell = (s_fire_team_definition *)tag_block_get_element_with_size(
+                &squad->fire_teams, actor->fire_team_index, sizeof(s_fire_team_definition));
+            if (actor->starting_location_activity)
             {
                 if (actor->starting_location_index >= 0 && actor->starting_location_index < cell->starting_locations.count)
                 {
                     actor_starting_location_definition *starting_location = (actor_starting_location_definition *)tag_block_get_element_with_size(
                         &cell->starting_locations, actor->starting_location_index, sizeof(actor_starting_location_definition));
-                    patrol_block = &starting_location->patrol_block;
-                    if (patrol_point_count)
-                        *patrol_point_count = starting_location->patrol_point_count;
+                    patrol_block = &starting_location->patrol_points;
+                    if (mode_ref)
+                        *mode_ref = starting_location->patrol_mode;
                 }
             }
             else
             {
-                patrol_block = &cell->patrol_block;
-                if (patrol_point_count)
-                    *patrol_point_count = cell->patrol_point_count;
+                patrol_block = &cell->patrol_points;
+                if (mode_ref)
+                    *mode_ref = cell->patrol_mode;
             }
         }
     }

@@ -4,12 +4,12 @@
 // @flags /TP /O2
 #include "memory/tls_data_arrays.h"
 #include "memory/tls_globals.h"
-#include "gpu_particle/contrail_chain_types.h"
+#include "effects/light_volume_gpu_types.h"
 #include "memory/data_types.h"
 #include "units/unit_control.h"
 #include "objects/object_header.h"
 #include "tag_files/tag_groups.h"
-// @address 0x47a628 ?__tls_set_g_animation_threads_allocator@@YAXPAX@Z
+// @address 0x47a628 ?__tls_set_g_light_volume_gpu_allocator@@YAXPAX@Z
 #include "scenario/scenario_tag.h"
 #include "scenario/scenario.h"
 #include "cache/restricted_memory_regions.h"
@@ -30,21 +30,21 @@
 // @address 0x1202044 animation_threads
 __declspec(thread) s_data_array *animation_threads;
 
-struct s_recorded_animation_codec
+struct animation_playback
 {
-    void (*initialize)(animation_playback_controller *controller, unit_control_data *control, unsigned char **event_stream,
+    void (*initialize_event_stream)(animation_playback_controller *controller, unit_control_data *control, unsigned char **event_stream,
         unsigned char unit_control_data_version);
-    bool (*update)(animation_playback_controller *controller, unit_control_data *control, long *relative_ticks,
+    bool (*apply_event_stream)(animation_playback_controller *controller, unit_control_data *control, long *relative_ticks,
         unsigned char **event_stream);
 };
 
 
 
 
-// @address 0x2527c0 ?__tls_set_g_animation_threads_data_allocator@@YAXPAX@Z
-void __tls_set_g_animation_threads_data_allocator(void *allocation)
+// @address 0x2527c0 ?__tls_set_g_animation_threads_allocator@@YAXPAX@Z
+void __tls_set_g_animation_threads_allocator(void *new_address)
 {
-    data_set_new_base_address(&animation_threads_data(), (s_data_array *)allocation);
+    data_set_new_base_address(&animation_threads_data(), (s_data_array *)new_address);
 }
 
 // @address 0x2527d8 ?recorded_animations_initialize@@YAXXZ
@@ -72,7 +72,7 @@ void recorded_animations_dispose_from_old_map()
 
 extern "C" {
 // @address 0x765b68 k_recorded_animation_codec_definitions
-s_recorded_animation_codec k_recorded_animation_codec_definitions[2] =
+animation_playback k_recorded_animation_codec_definitions[2] =
 {
     {
         (void (*)(animation_playback_controller *, unit_control_data *, unsigned char **, unsigned char))recorded_animation_initialize_event_stream,
@@ -86,8 +86,8 @@ s_recorded_animation_codec k_recorded_animation_codec_definitions[2] =
 }
 
 extern "C" {
-// @address 0x765b78 k_recorded_animation_codecs
-s_recorded_animation_codec *k_recorded_animation_codecs[4] =
+// @address 0x765b78 playback_codec
+animation_playback *playback_codec[4] =
 {
     &k_recorded_animation_codec_definitions[1],
     &k_recorded_animation_codec_definitions[1],
@@ -100,27 +100,27 @@ s_recorded_animation_codec *k_recorded_animation_codecs[4] =
 static __forceinline bool recorded_animations_unit_controllable(long unit_index)
 {
     unit_datum *unit = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
-    return (unit->unit.unit_flags & 1) != 0;
+    return (unit->unit.unit_flags & FLAG(_unit_controllable_bit)) != 0;
 }
 static __forceinline void recorded_animations_unit_set_controllable(long unit_index, bool controllable)
 {
     unit_datum *unit = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     if (controllable)
-        unit->unit.unit_flags |= 1;
+        unit->unit.unit_flags |= FLAG(_unit_controllable_bit);
     else
-        unit->unit.unit_flags &= ~1;
+        unit->unit.unit_flags &= ~FLAG(_unit_controllable_bit);
 }
 static __forceinline void recorded_animations_unit_set_possessed(long unit_index, bool possessed)
 {
     unit_datum *unit = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     if (possessed)
-        unit->unit.unit_flags |= 0x200000;
+        unit->unit.unit_flags |= FLAG(_unit_possessed_by_recording_bit);
     else
-        unit->unit.unit_flags &= ~0x200000;
+        unit->unit.unit_flags &= ~FLAG(_unit_possessed_by_recording_bit);
 }
 
 // @address 0x252850 ?recorded_animation_play_internal@@YA_NJFG@Z
-bool recorded_animation_play_internal(long unit_index, short animation_index, unsigned short play_flags)
+bool recorded_animation_play_internal(long unit_index, short animation_index, unsigned short extra_flags)
 {
     bool result = false;
     if (unit_index != -1)
@@ -143,21 +143,21 @@ bool recorded_animation_play_internal(long unit_index, short animation_index, un
                 {
                 thread->unit_index = unit_index;
                 thread->relative_ticks = 0;
-                thread->ticks = definition->length_of_animation;
-                thread->event_stream = (unsigned char *)tag_data_get_pointer(&definition->recorded_animation_event_stream, 0,
-                    definition->recorded_animation_event_stream.size);
-                thread->codec_index = definition->version - 1;
-                thread->flags &= ~1;
-                k_recorded_animation_codecs[thread->codec_index]->initialize(
-                    &thread->playback_controller, &thread->control_data, &thread->event_stream, definition->unit_control_data_version);
+                thread->ticks_left = definition->ticks;
+                thread->event_stream = (unsigned char *)tag_data_get_pointer(&definition->animation_data, 0,
+                    definition->animation_data.size);
+                thread->version = definition->version - 1;
+                thread->flags &= ~FLAG(_recording_thread_finished_bit);
+                playback_codec[thread->version]->initialize_event_stream(
+                    &thread->animation_state, &thread->controller, &thread->event_stream, definition->unit_control_data_version);
                 unit_set_actively_controlled(unit_index, true);
                 if (recorded_animations_unit_controllable(unit_index))
-                    thread->flags |= 4;
+                    thread->flags |= FLAG(_recording_thread_unit_was_controlled_bit);
                 else
-                    thread->flags &= ~4;
+                    thread->flags &= ~FLAG(_recording_thread_unit_was_controlled_bit);
                 recorded_animations_unit_set_controllable(unit_index, false);
                 recorded_animations_unit_set_possessed(unit_index, true);
-                thread->flags = thread->flags | play_flags;
+                thread->flags = thread->flags | extra_flags;
                 result = true;
                 }
             }
@@ -175,7 +175,7 @@ bool recorded_animation_controlling_unit(long unit_index)
     while (iterator.next())
     {
         animation_thread *thread = iterator.get_datum();
-        if (thread->unit_index == unit_index && (thread->flags & 1) == 0)
+        if (thread->unit_index == unit_index && (thread->flags & FLAG(_recording_thread_finished_bit)) == 0)
         {
             result = true;
             break;
@@ -186,7 +186,7 @@ bool recorded_animation_controlling_unit(long unit_index)
 
 
 // @address 0x252ab8 ?get_controlling_thread@@YAPAUanimation_thread@@JPAJ@Z
-animation_thread *get_controlling_thread(long unit_index, long *thread_index)
+animation_thread *get_controlling_thread(long unit_index, long *thread_index_reference)
 {
     animation_thread *result = 0;
     long result_index = -1;
@@ -202,8 +202,8 @@ animation_thread *get_controlling_thread(long unit_index, long *thread_index)
             break;
         }
     }
-    if (thread_index)
-        *thread_index = result_index;
+    if (thread_index_reference)
+        *thread_index_reference = result_index;
     return result;
 }
 
@@ -218,32 +218,32 @@ void recorded_animations_update()
         unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type_inline(thread->unit_index, _object_mask_unit);
         if (unit != 0)
         {
-            if ((thread->flags & 1) == 0)
+            if ((thread->flags & FLAG(_recording_thread_finished_bit)) == 0)
             {
                 bool finished;
-                unit_control_data *control = &thread->control_data;
-                thread->ticks = thread->ticks - 1;
-                finished = k_recorded_animation_codecs[thread->codec_index]->update(
-                               &thread->playback_controller, control, &thread->relative_ticks, &thread->event_stream) == 0;
+                unit_control_data *control = &thread->controller;
+                thread->ticks_left = thread->ticks_left - 1;
+                finished = playback_codec[thread->version]->apply_event_stream(
+                               &thread->animation_state, control, &thread->relative_ticks, &thread->event_stream) == 0;
                 thread->relative_ticks = thread->relative_ticks + 1;
                 unit_control(thread->unit_index, control);
                 if (finished)
-                    thread->flags |= 1;
+                    thread->flags |= FLAG(_recording_thread_finished_bit);
                 else
-                    thread->flags &= ~1;
+                    thread->flags &= ~FLAG(_recording_thread_finished_bit);
             }
             else
             {
-                recorded_animations_unit_set_controllable(thread->unit_index, (thread->flags & 4) != 0);
+                recorded_animations_unit_set_controllable(thread->unit_index, (thread->flags & FLAG(_recording_thread_unit_was_controlled_bit)) != 0);
                 recorded_animations_unit_set_possessed(thread->unit_index, false);
                 unit_set_actively_controlled(thread->unit_index, false);
-                if ((thread->flags & 8) != 0)
+                if ((thread->flags & FLAG(_recording_thread_delete_unit_on_complete_bit)) != 0)
                 {
                     long unit_index = thread->unit_index;
                     if (unit_index != -1 && !object_is_or_contains_player(unit_index))
                         object_delete(unit_index);
                 }
-                if ((thread->flags & 16) != 0)
+                if ((thread->flags & FLAG(_recording_thread_hover_vehicle_on_complete_bit)) != 0)
                     vehicle_hover(thread->unit_index, true);
                 ::datum_delete(animation_threads_data(), iterator.get_index());
             }
@@ -258,54 +258,54 @@ void recorded_animations_update()
 namespace {
 static __forceinline long animation_threads_add_member(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size,
-        alignment_bits, __tls_set_g_animation_threads_data_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member_index);
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size,
+        alignment_bits, __tls_set_g_animation_threads_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member_index);
     data_set_new_base_address(&animation_threads_data(), (s_data_array *)address);
     return member_index;
 }
 
 }
-template<> __forceinline void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> __forceinline void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_animation_threads_allocator>::reserve_memory(const char *name, const char *type, unsigned int size,
     long alignment_bits)
 {
     m_member_index = animation_threads_add_member(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 // @address 0x2523e8 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cinematic_light_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_light_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 // @address 0x252b48 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_animation_threads_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     __tls_set_g_animation_threads_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 // @address 0x252be8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_animation_threads_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     __tls_set_g_animation_threads_allocator>::deallocate(void *allocation)
 {
     animation_threads_data() = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
-void __tls_set_g_animation_threads_allocator(void *object)
+void __tls_set_g_light_volume_gpu_allocator(void *object)
 {
-    data_set_new_base_address(&g_contrail_chain_data, (s_data_array *)object);
+    data_set_new_base_address(&g_light_volume_gpu_data, (s_data_array *)object);
 }
 
 
 extern "C" {
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_light_globals_allocator> g_cinematic_light_globals_allocator;
 }
-t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     __tls_set_g_animation_threads_allocator> g_animation_threads_allocator;
 

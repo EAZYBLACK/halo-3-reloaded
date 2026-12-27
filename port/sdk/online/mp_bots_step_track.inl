@@ -108,7 +108,7 @@ void s_bot_now::track()
     // vehicle patrol/gunner look, and patrol bias — zero omniscient unseen-enemy leaks!).
     {
         if (best_enemy_unit) {
-            real_point3d bp = best_enemy_unit->object.position;
+            real_point3d bp = best_enemy_unit->object.relative_position;
             if (best_enemy_unit->object.parent_object_index != NONE)
                 object_get_origin(best_enemy_unit_index, &bp);
             sense_supposed((int)player_absolute_index, (int)(best_enemy_handle & 0xFFFF), now_tick, &bp, 0);

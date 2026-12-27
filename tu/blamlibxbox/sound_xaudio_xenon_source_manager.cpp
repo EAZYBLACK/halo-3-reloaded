@@ -24,9 +24,9 @@ void c_xenon_audio_source_manager::initialize(c_xenon_audio_dsp_manager *dsp_man
 
     unsigned char channel_counts[5] = { 1, 2, 4, 6, 0 };
 
-    for (unsigned long channel_type = 0; channel_type < 5; channel_type++)
+    for (unsigned long channel_type = 0; channel_type < k_sound_channel_type_count; channel_type++)
     {
-        first_source[channel_type] = source_count;
+        source_first_indices[channel_type] = source_count;
         unsigned char channel_count = channel_counts[channel_type];
         if (channel_count > 0)
         {
@@ -52,7 +52,7 @@ void c_xenon_audio_source_manager::initialize(c_xenon_audio_dsp_manager *dsp_man
             init.MaxOutputVoiceCount = source_output.count() + 1;
             init.MaxChannelMapEntryCount = channel_counts[channel_type] * 6;
             init.pVoiceOutput = &voice_output;
-            for (long source_index = 0; source_index < preferences->source_counts[channel_type]; source_index++)
+            for (long source_index = 0; source_index < preferences->physical_source_counts[channel_type]; source_index++)
             {
                 init.pContext = pointer_from_address(source_count);
                 c_platform_source_datum datum;
@@ -64,7 +64,7 @@ void c_xenon_audio_source_manager::initialize(c_xenon_audio_dsp_manager *dsp_man
                 }
             }
         }
-        source_counts[channel_type] = source_count;
+        source_one_past_last_indices[channel_type] = source_count;
     }
 }
 
@@ -77,7 +77,7 @@ void c_xenon_audio_source_manager::begin_scene()
     unsigned int remaining = count;
     c_platform_source_datum *source = g_xaudio_source_manager.sources;
     do {
-        if (source->state == 1)
+        if (source->state == _sound_source_stopping)
             source->update_stopped_status(false);
         if (source->flushing())
             source->fake_finish_packets_due_to_stop();

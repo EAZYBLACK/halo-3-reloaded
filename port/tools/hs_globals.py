@@ -62,7 +62,7 @@ def records(text):
     body, end, _ = text[start.end():].partition("};")
     result = []
     for line, raw in enumerate(body.splitlines(), text.count("\n", 0, start.end()) + 1):
-        m = re.fullmatch(r"    \{ _hs_type_(\w+), (0|&[\w:.\[\]]+) \},", raw)
+        m = re.fullmatch(r"    \{ _hs_type_(\w+), (0|&[\w:.\[\]]+) \},(?: // \w+)?", raw)
         if not m:
             raise ValueError(f"Unknown global record at hs.cpp:{line}")
         result.append((m[1], m[2], f"tu/blamlibxbox/hs.cpp:{line}"))
@@ -79,7 +79,7 @@ def special_record(root):
     path = "tu/ailibxbox/ai.cpp"
     source = (root / path).read_text(encoding="utf8")
     m = re.search(r"^s_ai_debug_throttled_global g_ai_debug_throttled_global\{ "
-                  r"(&tls_actor_globals\(\)->throttled) \};$", source, re.M)
+                  r"(&tls_actor_globals\(\)->fast_and_dumb_ai) \};$", source, re.M)
     if not m or "hs_global_external{ _hs_type_boolean, throttled }" not in header:
         raise ValueError("Review the separate AI global and constructor")
     line = source.count("\n", 0, m.start()) + 1
@@ -93,7 +93,7 @@ def relay_policy(text):
     match = re.fullmatch(
         r"if \(!\(global_index & 0x8000\) \|\| \(global_index & 0x7fff\) >= (\d+)\) return false; "
         r"const hs_global_external \*definition = hs_external_globals\[global_index & 0x7fff\]; "
-        r"const short type = \(short\)definition->type; return definition->value && "
+        r"const short type = \(short\)definition->type; return definition->pointer && "
         r"\((type == _hs_type_\w+(?: \|\| type == _hs_type_\w+)*)\);", body)
     if not match:
         raise ValueError("Review the campaign global relay filter")

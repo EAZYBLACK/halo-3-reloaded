@@ -5,55 +5,69 @@ class c_bitstream;
 
 struct s_network_message_connect_request
 {
-    unsigned long identifier;
-    unsigned long flags;
+    unsigned long channel_identifier;
+    unsigned long requested_channel_flags;
+};
+
+// values of s_network_message_connect_refuse::connect_refuse_reason
+enum e_network_connect_refuse_reason
+{
+    _network_connect_refuse_reason_none = 0,
+    _network_connect_refuse_reason_invalid_channel_flags,
+    _network_connect_refuse_reason_old_identifier,
+    _network_connect_refuse_reason_unknown_stranger,
+    _network_connect_refuse_reason_security_failed,
+    _network_connect_refuse_reason_too_many_channels,
+    _network_connect_refuse_reason_session_failed_to_add,
+    _network_connect_refuse_reason_invalid_topology,
+    k_network_connect_refuse_reason_count
 };
 
 struct s_network_message_connect_refuse
 {
-    unsigned long remote_identifier;
-    long reason;
+    unsigned long remote_channel_identifier;
+    long connect_refuse_reason;
 };
 
 struct s_network_message_connect_establish
 {
-    unsigned long remote_identifier;
-    unsigned long identifier;
+    unsigned long remote_channel_identifier;
+    unsigned long channel_identifier;
 };
 
 struct s_network_message_connect_closed
 {
-    unsigned long remote_identifier;
-    unsigned long identifier;
+    unsigned long remote_channel_identifier;
+    unsigned long channel_identifier;
     long closure_reason;
 };
 
 class c_network_message_connect_request
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 class c_network_message_connect_refuse
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 class c_network_message_connect_establish
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 class c_network_message_connect_closed
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 typedef char network_message_connect_request_size[(sizeof(s_network_message_connect_request) == 8) ? 1 : -1];

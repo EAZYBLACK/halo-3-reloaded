@@ -1,9 +1,9 @@
 #ifndef INTERFACE_GUI_SCREEN_CAMPAIGN_OPTIONS_EXTERNS_H
 #define INTERFACE_GUI_SCREEN_CAMPAIGN_OPTIONS_EXTERNS_H
 
-struct s_autosave_queue;
+struct c_screenshots_handler;
 enum e_controller_index;
-long autosave_queue_save_current_game_variant_to_queue(s_autosave_queue *, e_controller_index);
+long screenshots_handler_begin_screenshot_load(c_screenshots_handler *, e_controller_index);
 
 
 

@@ -6,7 +6,7 @@
 
 struct s_overhead_map_globals
 {
-    char map_state[144];
+    char users[144];
 };
 
 s_overhead_map_globals overhead_map_globals;

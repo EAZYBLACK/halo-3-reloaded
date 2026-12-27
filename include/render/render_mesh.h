@@ -7,10 +7,10 @@ struct real_matrix4x3;
 struct s_model_skinning_matrix;
 struct s_shader_extern_info;
 
-void real_matrix4x3_to_s_model_skinning_matrix(s_model_skinning_matrix *skinning, const real_matrix4x3 *matrix);
+void real_matrix4x3_to_s_model_skinning_matrix(s_model_skinning_matrix *skinning_matrix, const real_matrix4x3 *matrix);
 void render_mesh_submit_rigid_matrix(struct real_matrix4x3 const * _sym_p0);
 void render_mesh_submit_skinning(const s_model_skinning_matrix *matrices, long matrix_count);
-void render_dynamic_mesh(void *p0, long p1, long p2, long p3, long p4, struct s_shader_extern_info *shader_extern_info, bool);
+void render_dynamic_mesh(void *p0, long triangle_count, long p2, long p3, long p4, struct s_shader_extern_info *shader_extern_info, bool);
 
 struct geometry_material;
 struct s_mesh;

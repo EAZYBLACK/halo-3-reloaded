@@ -1,14 +1,14 @@
 #ifndef SIMULATION_GAME_INTERFACE_SIMULATION_GAME_INTERFACE_GLOBALS_H
 #define SIMULATION_GAME_INTERFACE_SIMULATION_GAME_INTERFACE_GLOBALS_H
 
-struct s_object_header;
+struct object_header_datum;
 struct s_data_array;
 
 // Retain this shared legacy C++ TLS linkage until its other users migrate together.
+#include "networking/simulation/simulation_game_engine_globals.h"
 #include "objects/object_header_data.h"
 #include "game/player_data.h"
 extern "C" {
-extern long g_simulation_sandbox_engine_globals_next_available_update_bit;
 }
 
 #endif // SIMULATION_GAME_INTERFACE_SIMULATION_GAME_INTERFACE_GLOBALS_H

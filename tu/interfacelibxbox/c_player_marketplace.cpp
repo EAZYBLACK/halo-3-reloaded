@@ -9,68 +9,53 @@
 #include "cseries/async_xoverlapped_types.h"
 #include "interface/controller_types.h"
 #include "interface/c_player_marketplace.h"
-#include "saved_games/marketplace_asset_task_types.h"
-#include "interface/marketplace_consume_assets_task.h"
+#include "networking/online/online_marketplace.h"
 #include "interface/c_window_manager.h"
 #include "networking/logic/storage/network_http_buffer_downloader.h"
-#include "networking/logic/storage/network_http_buffer_url.h"
+#include "networking/online/online_url.h"
 #include "networking/session/network_session_interface_types.h"
 #include "cseries/language.h"
 #include "cseries/language_types.h"
-#include "networking/online/online_url_name_globals.h"
 #include "interface/c_deletable.h"
 #include "interface/c_gui_screen_widget.h"
 #include "interface/user_interface_window_manager.h"
 #include <new>
 #include <string.h>
+#include "tag_files/string_ids.h"
 // @address 0xf84c08 g_network_session_interface_local_users
 // @address 0x76b578 g_current_language
-// @address 0x7e2694 g_marketplace_http_downloader
+// @address 0x7e2694 c_player_marketplace::m_downloader
 // @address 0x1ceb08 ?get_language_suffix@@YAPBDW4e_language@@_N@Z
 
 // Both asset records carry the same XDK payload.
 typedef char marketplace_asset_copy_layout[(sizeof(XMARKETPLACE_ASSET) == sizeof(s_marketplace_asset)
     && offsetof(XMARKETPLACE_ASSET, dwAssetID) == offsetof(s_marketplace_asset, asset_id)
     && offsetof(XMARKETPLACE_ASSET, dwQuantity) == offsetof(s_marketplace_asset, quantity)) ? 1 : -1];
-extern "C" {
-c_marketplace_request_consume_assets_task g_marketplace_consume_assets_task;
-}
+c_online_marketplace_consume_asset_task c_player_marketplace::m_consume_asset_task;
 
 // Other compilers only: the Xbox link takes this object's constant-initialized .data words and its initializer from the image.
 #if !defined(_XBOX) || defined(__clang__)
-c_http_stored_buffer_downloader<4096> g_marketplace_http_downloader;
+c_http_stored_buffer_downloader<4096> c_player_marketplace::m_downloader;
 #endif
 
-// @address 0x4bb758 player_marketplace_request_user_catalog
-extern "C" bool player_marketplace_request_user_catalog(s_player_marketplace_user *user, c_controller_interface *controller)
+// @address 0x4bb758 c_player_marketplace::start_subscription_get_details
+bool c_player_marketplace::start_subscription_get_details(c_controller_interface *controller)
 {
-    s_network_http_buffer_url url;
+    c_url_string url;
     unsigned __int64 xuid = 0;
 
-    user->pending = false;
-    url.lifetime_seconds = 600;
-    user->state = 1;
+    m_subscription_info_valid = false;
+    m_subscription_info_checked = _task_state_pending;
     short user_index = controller->get_user_index();
-    url.name[0] = 0;
-    url.service_type = 0;
-    url.cache_mode = 0;
-    url.queue_type = 0;
     if (user_index >= 0 && user_index < 4)
         xuid = g_network_session_interface_local_users[user_index].xuid;
-
-    e_language language = get_current_language();
-    // TU2 (12070): the URL also names the title ("title=%s").
-    ((c_static_string<256> *)url.name)->print("/gameapi/UserGetBnetSubscription.ashx?title=%s&userId=%016I64X&locale=%s",
-        online_url_get_title_id(), xuid, get_language_suffix(language, false));
-    url.cache_mode = 0;
-    url.queue_type = 1;
-    url.service_type = 2;
-    g_marketplace_http_downloader.reset();
-    http_buffer_downloader_set_url(&g_marketplace_http_downloader, &url);
+    online_url_make_bnet_subscription_get_details(&url, xuid);
+    m_downloader.reset();
+    m_downloader.set_url(&url);
     return true;
 }
 
-static __forceinline unsigned __int64 c_player_marketplace_xuid(c_controller_interface *controller)
+static __forceinline unsigned __int64 controller_get_live_xuid(c_controller_interface *controller)
 {
     unsigned __int64 xuid = 0;
     short index = controller->get_user_index();
@@ -79,108 +64,88 @@ static __forceinline unsigned __int64 c_player_marketplace_xuid(c_controller_int
     return xuid;
 }
 
-// TU2 (12070): the consume URLs moved out of player_marketplace_handle_request_state and name the title.
-// @address 0x4bbda8 player_marketplace_request_begin_consume
-extern "C" bool player_marketplace_request_begin_consume(s_player_marketplace_user *user, c_controller_interface *controller)
+// TU2 (12070): the consume URLs moved out of transition_state and name the title.
+// @address 0x4bbda8 c_player_marketplace::start_asset_consume_pre_updating_website
+bool c_player_marketplace::start_asset_consume_pre_updating_website(c_controller_interface *controller)
 {
-    s_network_http_buffer_url url;
-    long asset_id = user->asset.asset_id;
-    url.name[0] = 0;
-    url.service_type = 0;
-    url.cache_mode = 0;
-    url.lifetime_seconds = 600;
-    url.queue_type = 0;
-    ((c_static_string<256> *)url.name)->print("/gameapi/UserBeginConsume.ashx?title=%s&userId=%016I64X&consumableId=%08X",
-        online_url_get_title_id(), c_player_marketplace_xuid(controller), asset_id);
-    url.cache_mode = 0;
-    url.service_type = 2;
-    url.queue_type = 1;
-    g_marketplace_http_downloader.reset();
-    http_buffer_downloader_set_url(&g_marketplace_http_downloader, &url);
+    c_url_string url;
+    online_url_make_bnet_consume_begin(&url, controller_get_live_xuid(controller), m_asset_to_consume.asset_id);
+    m_downloader.reset();
+    m_downloader.set_url(&url);
     return true;
 }
 
-// @address 0x4bbe88 player_marketplace_request_complete_consume
-extern "C" bool player_marketplace_request_complete_consume(s_player_marketplace_user *user, c_controller_interface *controller)
+// @address 0x4bbe88 c_player_marketplace::start_asset_consume_post_updating_website
+bool c_player_marketplace::start_asset_consume_post_updating_website(c_controller_interface *controller)
 {
-    s_network_http_buffer_url url;
-    long asset_id = user->asset.asset_id;
-    url.name[0] = 0;
-    url.service_type = 0;
-    url.cache_mode = 0;
-    url.lifetime_seconds = 600;
-    url.queue_type = 0;
-    ((c_static_string<256> *)url.name)->print("/gameapi/UserCompleteConsume.ashx?title=%s&userId=%016I64X&consumableId=%08X",
-        online_url_get_title_id(), c_player_marketplace_xuid(controller), asset_id);
-    url.cache_mode = 0;
-    url.service_type = 2;
-    url.queue_type = 1;
-    g_marketplace_http_downloader.reset();
-    http_buffer_downloader_set_url(&g_marketplace_http_downloader, &url);
+    c_url_string url;
+    online_url_make_bnet_consume_complete(&url, controller_get_live_xuid(controller), m_asset_to_consume.asset_id);
+    m_downloader.reset();
+    m_downloader.set_url(&url);
     return true;
 }
 
-// @address 0x4bb560 player_marketplace_handle_request_state
-extern "C" void player_marketplace_handle_request_state(s_player_marketplace_user *user, c_controller_interface *controller, long unused, long state)
+// @address 0x4bb560 c_player_marketplace::transition_state
+void c_player_marketplace::transition_state(c_controller_interface *controller, long old_state, long new_state)
 {
     bool success = false;
-    switch (state)
+    switch (new_state)
     {
-    case 0:
-        if (user->message_start_time != -1)
+    case _marketplace_state_none:
+        if (m_progress_dialog_start_time != -1)
         {
             success = true;
-            c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, 0x100b3);
+            c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__in_progress);
             if (screen)
-                screen->transition_out_with_transition_type(0, _screen_transition_normal);
-            user->message_start_time = -1;
+                screen->transition_out_with_transition_type(_transition_out_normal, _screen_transition_type_normal);
+            m_progress_dialog_start_time = -1;
         }
         else
             success = true;
         break;
-    case 1:
-        user->owns_asset = false;
-        user->enumeration_state = 1;
-        g_marketplace_asset_enumeration_overlapped_task.m_enumeration_handle = (void *)-1;
-        g_marketplace_asset_enumeration_overlapped_task.m_asset_count = 0;
-        g_marketplace_asset_enumeration_overlapped_task.m_controller_index = controller->get_controller_index();
-        success = overlapped_task_start_internal(&g_marketplace_asset_enumeration_overlapped_task,
+    case _marketplace_state_assets_enumerate:
+        m_asset_to_consume_valid = false;
+        m_consumable_assets_checked = _task_state_pending;
+        m_enumerate_assets_task.m_enumeration_handle = (void *)-1;
+        m_enumerate_assets_task.m_result_count = 0;
+        m_enumerate_assets_task.m_controller_index = controller->get_controller_index();
+        success = overlapped_task_start_internal(&m_enumerate_assets_task,
             "..\\interface\\c_player_marketplace.cpp" /* __FILE__ */, 0x1be);
         break;
-    case 2:
+    case _marketplace_state_asset_consume_pre_updating_website:
         {
-            success = player_marketplace_request_begin_consume(user, controller);
+            success = start_asset_consume_pre_updating_website(controller);
             if (!success)
                 break;
             void *memory = ::user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), (char const *)(0), 0);
             c_load_in_progress_screen_message *message = memory
-                ? new (memory) c_load_in_progress_screen_message((e_controller_index)user->controller_index, _console_window, 0x100ef, 0x100f0) : 0;
+                ? new (memory) c_load_in_progress_screen_message(m_controller_index, _console_window, _string_id_gui__bnet_pro_updating_subscription_title, _string_id_gui__bnet_pro_updating_subscription_message) : 0;
             if (message)
             {
                 ::user_interface_messaging_post(message);
-                user->message_start_time = GetTickCount();
+                m_progress_dialog_start_time = GetTickCount();
             }
         }
         break;
-    case 3:
-        g_marketplace_consume_assets_task.controller_index = controller->get_controller_index();
-        memcpy(&g_marketplace_consume_assets_task.asset, &user->asset, sizeof(user->asset));
-        success = overlapped_task_start_internal(&g_marketplace_consume_assets_task, "..\\interface\\c_player_marketplace.cpp" /* __FILE__ */, 0x233);
+    case _marketplace_state_asset_consume:
+        m_consume_asset_task.m_controller_index = controller->get_controller_index();
+        memcpy(&m_consume_asset_task.m_asset, &m_asset_to_consume, sizeof(m_asset_to_consume));
+        success = overlapped_task_start_internal(&m_consume_asset_task, "..\\interface\\c_player_marketplace.cpp" /* __FILE__ */, 0x233);
         break;
-    case 4:
-        success = player_marketplace_request_complete_consume(user, controller);
+    case _marketplace_state_asset_consume_post_updating_website:
+        success = start_asset_consume_post_updating_website(controller);
         break;
-    case 5:
-        success = player_marketplace_request_user_catalog(user, controller);
+    case _marketplace_state_subscription_get_details:
+        success = start_subscription_get_details(controller);
         break;
     }
-    user->current_state = success ? state : 0;
+    m_state = success ? new_state : _marketplace_state_none;
 }
 
 
 
-// @tu0-address 0x315ba30 g_player_marketplace_users
+// @tu0-address 0x315ba30 g_player_marketplace
 extern "C" {
-s_player_marketplace_user g_player_marketplace_users[4];
+c_player_marketplace g_player_marketplace[4];
 }
 

@@ -10,18 +10,18 @@
 // regions drawn go back there for the game window's mouse.
 //
 // Everything is drawn the way the game draws its own UI, with the game's functions:
-//   - the frosted glass under the guide's card: c_gui_bitmap_widget_render with the widget's blur flag (render data
+//   - the frosted glass under the guide's card: render_bitmap with the widget's blur flag (render data
 //     flag 4), i.e. c_screen_postprocess::blur_display (the display resolved, downsampled into surface 51 and blurred
 //     with the UI's blur_x / blur_y from the user interface shared globals) drawn back opaque, as the game's blurring
 //     widgets draw it (surface 51 carries no alpha), then tinted by the card's fill;
-//   - flat and gradient rectangles, hairlines, the selection bar: rasterizer_draw_dynamic_screen_quad with the
+//   - flat and gradient rectangles, hairlines, the selection bar: rasterizer_psuedo_dynamic_screen_quad_draw with the
 //     rasterizer globals' default texture 0 (color_white) and per-vertex colours, the path of draw_quad /
 //     rasterizer_quad_screenspace (letterboxes, fades);
 //   - text: user_interface_text_render, the text widgets' renderer (c_rasterizer_draw_string over the game's font
 //     cache, with its drop shadow), in the game's own fonts from font_package.bin: conduit-32 titles (font 2),
 //     conduit-23 headings (4), conduit-18 items and hints (6) and conduit-16 small text (1); the controller buttons are
 //     the font's glyphs U+E100 (A) and U+E101 (B), as the game's own "(A) Select (B) Back" footers. Text is measured
-//     with c_user_interface_draw_string, the UI's measuring draw string.
+//     with c_hardware_draw_string, the UI's measuring draw string.
 //     Fonts and key prompts use native-resolution tiles in a persistent GPU atlas.
 //     The game supplies its original controller symbols.
 // The colours are the game's UI palette (the user interface globals' text colours: white D8D8D8, hilite D1DAEF, ice
@@ -233,11 +233,11 @@ static void screen_parameters(rasterizer_dynamic_screen_geometry_parameters &par
     const c_rasterizer_texture_ref &texture)
 {
     memset(static_cast<void *>(&parameters), 0, sizeof(parameters));
-    parameters.scale0.i = parameters.scale0.j = 1.0f;
-    parameters.scale1.i = parameters.scale1.j = 1.0f;
-    parameters.textures[0] = texture;
-    parameters.explicit_shader_index = NONE;
-    parameters.alpha_blend_mode = c_rasterizer::_alpha_blend_alpha_blend;
+    parameters.map_scale[0].i = parameters.map_scale[0].j = 1.0f;
+    parameters.map_texture_scale[0].i = parameters.map_texture_scale[0].j = 1.0f;
+    parameters.hardware_formats[0] = texture;
+    parameters.explicit_override_index = NONE;
+    parameters.framebuffer_blend_function = c_rasterizer::_alpha_blend_alpha_blend;
 }
 
 // Four screen vertices in display pixels, with their fill colours faded and converted from sRGB.
@@ -256,7 +256,7 @@ static void screen_quad(const s_frame *frame, const c_rasterizer_texture_ref &te
         vertices[i].v = vs[i];
         vertices[i].color = faded(frame, ui_fill_color(colors[i]));
     }
-    rasterizer_draw_dynamic_screen_quad(&parameters, vertices);
+    rasterizer_psuedo_dynamic_screen_quad_draw(&parameters, vertices);
 }
 
 static void white_quad(const s_frame *frame, const float (&xs)[4], const float (&ys)[4], const float (&us)[4],
@@ -381,19 +381,19 @@ static void measure(const s_frame *frame, const wchar_t *text, long font, float 
     *width = *height = 0.0f;
     if (text[0] == 0)
         return;
-    c_user_interface_draw_string draw;
-    c_font_cache cache;
+    c_hardware_draw_string draw;
+    c_font_cache_base cache;
     draw.set_font((e_font_id)font);
     draw.m_justification = _text_justification_left;
     draw.m_scale = frame->text_scale;
-    draw.m_flags.set(c_draw_string::_text_flag_wrap_horizontally, wrap_width > 0.0f);
+    draw.m_flags.set(c_draw_string::_draw_text_wrap_horizontally_bit, wrap_width > 0.0f);
     real_rectangle2d bounds;
     bounds.x0 = 0.0f;
     bounds.y0 = 0.0f;
     bounds.x1 = wrap_width > 0.0f ? wrap_width * frame->scale : 8192.0f;
     bounds.y1 = 8192.0f;
     draw.m_bounds = bounds;
-    draw.m_clip_bounds = bounds;
+    draw.m_clip = bounds;
     rectangle2d measured;
     if (draw.compute_wchar_string_bounds(&cache, text, &measured, NULL) && measured.x1 >= measured.x0) {
         *width = (float)(measured.x1 - measured.x0) / frame->scale;
@@ -448,19 +448,19 @@ static void text(const s_frame *frame, const wchar_t *string, long font, float x
     static s_gui_text_widget_extra_large_render_data data; // 2 KB of text: not on the presenting thread's stack
     memset(&data, 0, sizeof(data));
     data.font = font;
-    data.style = _text_style_none;
+    data.style = _text_style_plain;
     data.justification = justification;
-    data.shadow_style = 1; // a drop shadow
+    data.drop_shadow_style = 1; // a drop shadow
     data.color = faded(frame, color);
     const float shadow_alpha = (float)(k_text_shadow >> 24) * (float)(color >> 24) / 255.0f;
     data.shadow_color = faded(frame, (unsigned long)shadow_alpha << 24);
     data.wrap_horizontally = wrap;
-    data.scale = frame->text_scale;
-    data.bounds.x0 = fx(frame, x0);
-    data.bounds.y0 = fy(frame, y0);
-    data.bounds.x1 = fx(frame, x1);
-    data.bounds.y1 = fy(frame, y1);
-    data.clip_bounds = data.bounds;
+    data.glyph_scale = frame->text_scale;
+    data.bounds_rect.x0 = fx(frame, x0);
+    data.bounds_rect.y0 = fy(frame, y0);
+    data.bounds_rect.x1 = fx(frame, x1);
+    data.bounds_rect.y1 = fy(frame, y1);
+    data.clip_rect = data.bounds_rect;
     wide_copy(data.text, sizeof(data.text) / sizeof(data.text[0]), string);
     rectangle2d viewport;
     viewport.x0 = 0;
@@ -896,11 +896,11 @@ static void draw_footer(const s_frame *frame, float x0, float y0, float x1, floa
     const float y_center = (y0 + y1) * 0.5f;
     float x = x0 + k_padding;
     if (has_select) {
-        const float w = draw_prompt(frame, kbm, _ui_character_a_button, "Select", x, y_center, k_white);
+        const float w = draw_prompt(frame, kbm, _unicode_private_font_icon_a_button, "Select", x, y_center, k_white);
         add_hit(frame, x - 6.0f, y0 + 4.0f, x + w + 6.0f, y1 - 4.0f, GUIDE_TARGET_ACCEPT, -1, -1);
         x += w + 28.0f;
     }
-    const float bw = draw_prompt(frame, kbm, _ui_character_b_button, closes ? "Close" : "Back", x, y_center, k_white);
+    const float bw = draw_prompt(frame, kbm, _unicode_private_font_icon_b_button, closes ? "Close" : "Back", x, y_center, k_white);
     add_hit(frame, x - 6.0f, y0 + 4.0f, x + bw + 6.0f, y1 - 4.0f, GUIDE_TARGET_BACK, -1, -1);
 }
 
@@ -912,8 +912,8 @@ static void draw_tabs(const s_frame *frame, const guide_view_pane *pane, float x
     rule(frame, x0, x1, y1 - 1.0f, k_rule);
     const bool kbm = port_input_last_source_is_kbm() != 0;
     const float left = x0 + k_padding, right = x1 - k_padding;
-    const wchar_t lb[] = { guide_prompt_character(kbm, _ui_character_left_bumper), 0 };
-    const wchar_t rb[] = { guide_prompt_character(kbm, _ui_character_right_bumper), 0 };
+    const wchar_t lb[] = { guide_prompt_character(kbm, _unicode_private_font_icon_left_bumper), 0 };
+    const wchar_t rb[] = { guide_prompt_character(kbm, _unicode_private_font_icon_right_bumper), 0 };
     const float lb_width = text_width(frame, lb, k_font_body), rb_width = text_width(frame, rb, k_font_body);
     const float glyph_top = y0 + (k_tabs_height - k_line_body) * 0.5f - 1.0f;
     text(frame, lb, k_font_body, left, glyph_top, left + lb_width + 8.0f, glyph_top + k_line_body + 4.0f, k_white,
@@ -1193,7 +1193,7 @@ static void draw_signin_grid(s_frame *frame, const guide_view *view, float x0, f
             if (focused) {
                 const float action_y = py1 - 22.0f;
                 const char *action = (vp->item_count > 0 && vp->items[0].text[0] != 0) ? vp->items[0].text : "Sign In";
-                draw_prompt(frame, kbm, _ui_character_a_button, action, px0 + 16.0f, action_y, k_white);
+                draw_prompt(frame, kbm, _unicode_private_font_icon_a_button, action, px0 + 16.0f, action_y, k_white);
                 if (vp->hint[0] != 0)
                     text_line(frame, vp->hint, k_font_small, px0 + 16.0f, action_y - k_line_small - 14.0f,
                               px1 - 16.0f, k_line_small + 4.0f, k_amber, _text_justification_left, false);
@@ -1244,9 +1244,9 @@ static void draw_signin_grid(s_frame *frame, const guide_view *view, float x0, f
         if (focused) {
             const char *action = (vp->item_count > 0 && vp->items[0].text[0] != 0) ? vp->items[0].text
                                                                                    : (signed_in ? "Manage" : "Sign In");
-            const float aw = draw_prompt(frame, kbm, _ui_character_a_button, action, tx0, action_y, k_white);
+            const float aw = draw_prompt(frame, kbm, _unicode_private_font_icon_a_button, action, tx0, action_y, k_white);
             if (signed_in)
-                draw_prompt(frame, kbm, _ui_character_y_button, "Sign Out", tx0 + aw + 20.0f, action_y, k_hilite);
+                draw_prompt(frame, kbm, _unicode_private_font_icon_y_button, "Sign Out", tx0 + aw + 20.0f, action_y, k_hilite);
         }
 
         // Whole quadrant is hoverable and clickable
@@ -1345,25 +1345,25 @@ static void draw_guide(s_frame *frame, const guide_view *view, bool interactive,
         s_gui_bitmap_widget_render_data blur_data;
         memset(&blur_data, 0, sizeof(blur_data));
         blur_data.flags = 4; // c_screen_postprocess::blur_display under bounds
-        blur_data.corners[0].x = 0.0f;
-        blur_data.corners[0].y = 0.0f;
-        blur_data.corners[1].x = 0.0f;
-        blur_data.corners[1].y = frame->height;
-        blur_data.corners[2].x = frame->width;
-        blur_data.corners[2].y = 0.0f;
-        blur_data.corners[3].x = frame->width;
-        blur_data.corners[3].y = frame->height;
+        blur_data.vertex[0].x = 0.0f;
+        blur_data.vertex[0].y = 0.0f;
+        blur_data.vertex[1].x = 0.0f;
+        blur_data.vertex[1].y = frame->height;
+        blur_data.vertex[2].x = frame->width;
+        blur_data.vertex[2].y = 0.0f;
+        blur_data.vertex[3].x = frame->width;
+        blur_data.vertex[3].y = frame->height;
         blur_data.bitmap_definition_index = NONE;
         const unsigned long blur_a = (unsigned long)(frame->alpha * 255.0f + 0.5f);
-        blur_data.tint = ((blur_a > 255u ? 255u : blur_a) << 24) | 0x00ffffffu;
-        blur_data.blend_method = c_rasterizer::_alpha_blend_alpha_blend;
-        blur_data.shader_definition_index = NONE;
+        blur_data.argb_tint = ((blur_a > 255u ? 255u : blur_a) << 24) | 0x00ffffffu;
+        blur_data.frame_buffer_blend_function = c_rasterizer::_alpha_blend_alpha_blend;
+        blur_data.explicit_shader_index = NONE;
         rectangle2d window;
         window.x0 = 0;
         window.y0 = 0;
         window.x1 = (short)frame->width;
         window.y1 = (short)frame->height;
-        c_gui_bitmap_widget_render(&blur_data, &window);
+        render_bitmap(&blur_data, &window);
     }
     if (startup_motd_showing(view)) {
         draw_startup_motd(frame, view, interactive);
@@ -1818,22 +1818,22 @@ static void draw_toast(s_frame *frame, const guide_toast *toast, const float *ca
 }
 
 // Tag-resource render access on the presenting thread: get_default_texture_rasterizer_texture_ref and the UI's shaders
-// resolve bitmap/geometry handles through g_geometry_globals.manager->m_resource_cache.m_render_access for the current
-// thread (tag_resource_available). During boot splashes, map loading and crash frames (main_render_loading_frame,
-// main_render_blank_frame, main_crash_render_message), end_frame runs on the main thread without
-// tag_resources_lock_render_access (or before a map's resource gestalt is loaded), leaving the thread's access cache
+// resolve bitmap/geometry handles through g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache for the current
+// thread (tag_resource_available). During boot splashes, map loading and crash frames (main_loop_pregame_show_progress_screen,
+// main_loop_status_message, crash_uploading_render_pregame_safe), end_frame runs on the main thread without
+// tag_resources_lock_render (or before a map's resource gestalt is loaded), leaving the thread's access cache
 // NULL; attempting to draw the in-game guide there crashes in tag_resource_available at NULL + 0x14.
 static bool tag_resources_render_ready()
 {
-    const c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
+    const c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
     if (manager == NULL || manager->m_cache_file_resource_gestalt_index == NONE)
         return false;
     const long thread = get_current_thread_index();
-    const c_tag_resource_thread_access &access = manager->m_resource_cache.m_render_access;
-    if (thread < 0 || thread >= access.m_access_cache_count || access.m_per_thread_access_cache == NULL)
+    const c_tag_resource_thread_access &access = manager->m_threaded_tag_resource_cache;
+    if (thread < 0 || thread >= access.m_per_thread_access_cache.count() || access.m_per_thread_access_cache.begin() == NULL)
         return false;
     const c_tag_resource_cache_file_access_cache *cache = access.m_per_thread_access_cache[thread];
-    return cache != NULL && cache->m_resource_handles.begin() != NULL && cache->m_resource_values.begin() != NULL;
+    return cache != NULL && cache->m_cached_resource_handles.begin() != NULL && cache->m_cached_resources.begin() != NULL;
 }
 
 } // namespace
@@ -2648,7 +2648,7 @@ extern "C" void guide_ingame_ui_render(void)
     // in its own window instead (guide_ingame.h)
     const bool drawable = global_game_globals && global_game_globals->rasterizer_globals_ref.index != NONE &&
                           tag_resources_render_ready() && c_rasterizer::get_device() != NULL &&
-                          c_rasterizer::render_globals.width > 0 && c_rasterizer::render_globals.height > 0;
+                          c_rasterizer::render_globals.k_render_resolution_x > 0 && c_rasterizer::render_globals.k_render_resolution_y > 0;
     const bool showing = guide_ingame_frame(&state->view, drawable) != 0;
     const unsigned long now = GetTickCount();
     // the guide: showing, fading out, or not drawn
@@ -2685,8 +2685,8 @@ extern "C" void guide_ingame_ui_render(void)
     if (!guide && !toast_shows && !map_shows && !perf_mode)
         return; // nothing to draw: no state touched
     s_frame frame;
-    frame.width = (float)c_rasterizer::render_globals.width;
-    frame.height = (float)c_rasterizer::render_globals.height;
+    frame.width = (float)c_rasterizer::render_globals.k_render_resolution_x;
+    frame.height = (float)c_rasterizer::render_globals.k_render_resolution_y;
     // A minimised window may briefly have no drawable area during a mode switch.
     if (frame.width <= 0 || frame.height <= 0)
         return;
@@ -2696,7 +2696,7 @@ extern "C" void guide_ingame_ui_render(void)
     {
         // a draw string scales its glyphs by the display's glyph scale itself (1 at 1152x640; at a custom resolution the
         // UI's own authored -> render scale, the same fit as frame.scale): text takes the rest of frame.scale
-        const c_user_interface_draw_string reference;
+        const c_hardware_draw_string reference;
         const float display_scale = reference.get_scale_internal() / reference.get_scale();
         frame.text_scale = display_scale > 0.0f ? frame.scale / display_scale : frame.scale;
     }
@@ -2732,10 +2732,10 @@ extern "C" void guide_ingame_ui_render(void)
     c_rasterizer::get_device()->GetRenderState(D3DRS_SCISSORTESTENABLE, &scissor_test);
     c_rasterizer::get_device()->GetRenderState(D3DRS_CULLMODE, &cull_mode);
     const long z_buffer_mode = g_rasterizer_current_z_buffer_mode;
-    const c_rasterizer::e_stencil_mode stencil_mode = g_rasterizer_stencil_mode;
+    const c_rasterizer::e_stencil_mode stencil_mode = c_rasterizer::g_current_stencil_mode;
     const c_rasterizer::e_alpha_blend_mode alpha_blend_mode = c_rasterizer::get_current_alpha_blend_mode();
-    c_player_view *player_view = c_player_view::get_current(); // the guide covers the whole frame, as the UI view
-    c_player_view::set_current(NULL);
+    c_player_view *player_view = c_player_view::get_global_player_view(); // the guide covers the whole frame, as the UI view
+    c_player_view::set_global_player_view(NULL);
 
     c_screen_postprocess::setup_rasterizer_for_postprocess(false);
     c_rasterizer::set_render_target(0, c_rasterizer::_surface_display);
@@ -2781,7 +2781,7 @@ extern "C" void guide_ingame_ui_render(void)
     c_rasterizer::set_stencil_mode(stencil_mode);
     if (c_rasterizer::get_current_alpha_blend_mode() != alpha_blend_mode) { // the rasterizer's cache (retail 0x81dab8)
         c_rasterizer::set_current_alpha_blend_mode(alpha_blend_mode);
-        rasterizer_set_device_alpha_blend_mode(c_rasterizer::get_device(), alpha_blend_mode);
+        rasterizer_set_alpha_blend_mode(c_rasterizer::get_device(), alpha_blend_mode);
     }
-    c_player_view::set_current(player_view);
+    c_player_view::set_global_player_view(player_view);
 }

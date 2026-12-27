@@ -7,7 +7,7 @@ struct s_tag_resource_location_handle_struct;
 
 struct s_cached_resource_state
 {
-    long handle;
+    long external_handle;
     void *required_address;
     void *optional_address;
     s_tag_resource_location_handle_struct *required_page_handle;

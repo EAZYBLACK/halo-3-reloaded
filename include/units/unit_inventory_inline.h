@@ -6,14 +6,14 @@
 
 static __forceinline long unit_inventory_get_weapon(long unit_index, short inventory_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 0x2003);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     return unit->unit.weapon_object_indices[inventory_index];
 }
 
 // Checked inventory requests may use NONE for an empty hand.
 static __forceinline long unit_inventory_get_weapon_or_none(long unit_index, short inventory_index)
 {
-    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
+    unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     long weapon_index = -1;
     if (inventory_index != -1)
         weapon_index = unit->unit.weapon_object_indices[inventory_index];

@@ -48,27 +48,27 @@ bool c_network_session_parameter_game_variant::set(const c_game_variant *variant
     return result;
 }
 
-void c_network_session_parameter_game_variant::encode_update(c_bitstream *packet, const s_network_session_parameter_game_variant *variant)
+void c_network_session_parameter_game_variant::encode_update(c_bitstream *bitstream, const s_network_session_parameter_game_variant *variant)
 {
-    packet->write_bool("variant-valid", variant->valid);
+    bitstream->write_bool("variant-valid", variant->valid);
     if (variant->valid)
     {
-        variant->game_variant.encode(packet);
+        variant->game_variant.encode(bitstream);
     }
 }
 
-bool c_network_session_parameter_game_variant::decode_change_request(c_bitstream *packet, s_network_session_parameter_game_variant *variant)
+bool c_network_session_parameter_game_variant::decode_change_request(c_bitstream *bitstream, s_network_session_parameter_game_variant *variant_out)
 {
     bool success = true;
-    variant->valid = packet->read_bool("variant-valid");
-    if (variant->valid)
+    variant_out->valid = bitstream->read_bool("variant-valid");
+    if (variant_out->valid)
     {
-        success = success && game_variant_decode(&variant->game_variant, packet);
-        success = success && variant_valid(&variant->game_variant);
+        success = success && game_variant_decode(&variant_out->game_variant, bitstream);
+        success = success && variant_valid(&variant_out->game_variant);
     }
     else
     {
-        memset(&variant->game_variant, 0, sizeof(variant->game_variant));
+        memset(&variant_out->game_variant, 0, sizeof(variant_out->game_variant));
     }
-    return success && !packet->error_occurred();
+    return success && !bitstream->error_occurred();
 }

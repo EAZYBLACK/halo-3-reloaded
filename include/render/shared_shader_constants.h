@@ -3,6 +3,6 @@
 
 #include "math/real_math_types.h"
 
-extern "C" { extern real_vector4d g_water_composite_shading_constants; }
+extern "C" { extern real_vector4d g_player_window_constants; }
 
 #endif

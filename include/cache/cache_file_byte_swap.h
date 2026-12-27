@@ -64,11 +64,11 @@ static __forceinline bool cache_file_tags_to_host(const s_cache_file_header *hea
 static __forceinline bool cache_file_resource_page_to_host(const s_cache_file_header *header, const void *tag_buffer,
     c_tag_resource_page_datum *page, unsigned *failed)
 {
-    void *data = (void *)page->m_page->buffer.m_address;
-    unsigned bytes = page->m_datum_handler->get_page_size(page->m_handle);
+    void *data = (void *)page->m_resource_datum->buffer.m_address;
+    unsigned bytes = page->m_resource_location_handler->get_location_memory_size(page->m_internal_resource_handle);
     // No conversion table is normal on some maps. Only a known bad animation
     // rejects the page. Never retry conversion on partially modified bytes.
-    port_cache_convert_page_checked(header, tag_buffer, page->m_handle & 0xffff, data, bytes, port_page_to_host, failed);
+    port_cache_convert_page_checked(header, tag_buffer, page->m_internal_resource_handle & 0xffff, data, bytes, port_page_to_host, failed);
     if (*failed != 0xffffffffu) return false;
     // A read replaces texels even on maps without a resource conversion table.
     port_renderer_memory_streamed(data, bytes);
@@ -85,8 +85,8 @@ static __forceinline void cache_file_resource_page_moved(const void *data, unsig
 static __forceinline bool cache_file_resource_page_to_big_endian(const s_cache_file_header *header, const void *tag_buffer,
     c_tag_resource_page_datum *page, unsigned *failed)
 {
-    port_cache_convert_page_checked(header, tag_buffer, page->m_handle & 0xffff,
-        (void *)page->m_page->buffer.m_address, page->m_datum_handler->get_page_size(page->m_handle), port_page_to_disc, failed);
+    port_cache_convert_page_checked(header, tag_buffer, page->m_internal_resource_handle & 0xffff,
+        (void *)page->m_resource_datum->buffer.m_address, page->m_resource_location_handler->get_location_memory_size(page->m_internal_resource_handle), port_page_to_disc, failed);
     return *failed == 0xffffffffu;
 }
 

@@ -40,356 +40,356 @@ struct s_online_stat_write;
 s_online_statistics_globals g_online_statistics_globals;
 
 // @rdata 0x82025bc0..0x820266dc
-static const s_online_statistics_xenon_column_id k_online_statistics_global_columns[] =
+static const s_online_column_map k_online_statistics_global_columns[] =
 {
-    { 0x0004, 0, 4 },
-    { 0x0005, 0, 5 },
-    { 0x0007, 0, 6 },
-    { 0x0009, 0, 7 },
-    { 0x000a, 0, 8 },
-    { 0x000b, 0, 9 },
-    { 0x000c, 0, 10 },
-    { 0x000d, 0, 11 },
-    { 0x000e, 0, 12 },
-    { 0x0006, 0, 13 },
-    { 0x0008, 0, 14 },
+    { 0x0004, 0, _online_leaderboard_column_id_global_arbitrated_experience_base },
+    { 0x0005, 0, _online_leaderboard_column_id_global_arbitrated_experience_penalty },
+    { 0x0007, 0, _online_leaderboard_column_id_global_arbitrated_highest_skill_level_attained },
+    { 0x0009, 0, _online_leaderboard_column_id_global_arbitrated_matchmade_ranked_games_completed },
+    { 0x000a, 0, _online_leaderboard_column_id_global_arbitrated_matchmade_ranked_games_played },
+    { 0x000b, 0, _online_leaderboard_column_id_global_arbitrated_matchmade_ranked_games_won },
+    { 0x000c, 0, _online_leaderboard_column_id_global_arbitrated_matchmade_unranked_games_completed },
+    { 0x000d, 0, _online_leaderboard_column_id_global_arbitrated_matchmade_unranked_games_played },
+    { 0x000e, 0, _online_leaderboard_column_id_global_arbitrated_matchmade_unranked_games_won },
+    { 0x0006, 0, _online_leaderboard_column_id_global_arbitrated_first_game_played_date },
+    { 0x0008, 0, _online_leaderboard_column_id_global_arbitrated_last_game_played_date },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_custom_games_columns[] =
+static const s_online_column_map k_online_statistics_custom_games_columns[] =
 {
-    { 0x0001, 0, 2 },
-    { 0x0003, 0, 3 },
+    { 0x0001, 0, _online_leaderboard_column_id_global_unarbitrated_custom_games_completed },
+    { 0x0003, 0, _online_leaderboard_column_id_global_unarbitrated_custom_games_won },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_skill_columns[] =
+static const s_online_column_map k_online_statistics_hopper_skill_columns[] =
 {
-    { 0x003f, 0, 0 },
-    { 0x0040, 0, 1 },
+    { 0x003f, 0, _online_leaderboard_column_id_skill_mu },
+    { 0x0040, 0, _online_leaderboard_column_id_skill_sigma },
 };
 
 // Hopper suffixes are XLAST indices. TU2 (12070): six columns a playlist (ids 5 and 6 are the playlist experience
 // pair); TU0 had four, columns 15 + 4h.
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_0_columns[] =
+static const s_online_column_map k_online_statistics_hopper_0_columns[] =
 {
-    { 0x0004, 0, 15 },
-    { 0x0001, 0, 16 },
-    { 0x0002, 0, 17 },
-    { 0x0003, 0, 18 },
-    { 0x0005, 0, 19 },
-    { 0x0006, 0, 20 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_0_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_0_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_0_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_0_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_0_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_0_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_1_columns[] =
+static const s_online_column_map k_online_statistics_hopper_1_columns[] =
 {
-    { 0x0004, 0, 21 },
-    { 0x0001, 0, 22 },
-    { 0x0002, 0, 23 },
-    { 0x0003, 0, 24 },
-    { 0x0005, 0, 25 },
-    { 0x0006, 0, 26 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_1_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_1_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_1_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_1_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_1_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_1_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_2_columns[] =
+static const s_online_column_map k_online_statistics_hopper_2_columns[] =
 {
-    { 0x0004, 0, 27 },
-    { 0x0001, 0, 28 },
-    { 0x0002, 0, 29 },
-    { 0x0003, 0, 30 },
-    { 0x0005, 0, 31 },
-    { 0x0006, 0, 32 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_2_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_2_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_2_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_2_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_2_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_2_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_3_columns[] =
+static const s_online_column_map k_online_statistics_hopper_3_columns[] =
 {
-    { 0x0004, 0, 33 },
-    { 0x0001, 0, 34 },
-    { 0x0002, 0, 35 },
-    { 0x0003, 0, 36 },
-    { 0x0005, 0, 37 },
-    { 0x0006, 0, 38 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_3_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_3_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_3_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_3_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_3_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_3_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_4_columns[] =
+static const s_online_column_map k_online_statistics_hopper_4_columns[] =
 {
-    { 0x0004, 0, 39 },
-    { 0x0001, 0, 40 },
-    { 0x0002, 0, 41 },
-    { 0x0003, 0, 42 },
-    { 0x0005, 0, 43 },
-    { 0x0006, 0, 44 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_4_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_4_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_4_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_4_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_4_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_4_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_5_columns[] =
+static const s_online_column_map k_online_statistics_hopper_5_columns[] =
 {
-    { 0x0004, 0, 45 },
-    { 0x0001, 0, 46 },
-    { 0x0002, 0, 47 },
-    { 0x0003, 0, 48 },
-    { 0x0005, 0, 49 },
-    { 0x0006, 0, 50 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_5_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_5_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_5_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_5_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_5_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_5_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_6_columns[] =
+static const s_online_column_map k_online_statistics_hopper_6_columns[] =
 {
-    { 0x0004, 0, 51 },
-    { 0x0001, 0, 52 },
-    { 0x0002, 0, 53 },
-    { 0x0003, 0, 54 },
-    { 0x0005, 0, 55 },
-    { 0x0006, 0, 56 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_6_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_6_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_6_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_6_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_6_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_6_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_7_columns[] =
+static const s_online_column_map k_online_statistics_hopper_7_columns[] =
 {
-    { 0x0004, 0, 57 },
-    { 0x0001, 0, 58 },
-    { 0x0002, 0, 59 },
-    { 0x0003, 0, 60 },
-    { 0x0005, 0, 61 },
-    { 0x0006, 0, 62 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_7_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_7_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_7_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_7_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_7_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_7_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_8_columns[] =
+static const s_online_column_map k_online_statistics_hopper_8_columns[] =
 {
-    { 0x0004, 0, 63 },
-    { 0x0001, 0, 64 },
-    { 0x0002, 0, 65 },
-    { 0x0003, 0, 66 },
-    { 0x0005, 0, 67 },
-    { 0x0006, 0, 68 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_8_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_8_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_8_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_8_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_8_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_8_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_9_columns[] =
+static const s_online_column_map k_online_statistics_hopper_9_columns[] =
 {
-    { 0x0004, 0, 69 },
-    { 0x0001, 0, 70 },
-    { 0x0002, 0, 71 },
-    { 0x0003, 0, 72 },
-    { 0x0005, 0, 73 },
-    { 0x0006, 0, 74 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_9_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_9_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_9_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_9_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_9_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_9_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_10_columns[] =
+static const s_online_column_map k_online_statistics_hopper_10_columns[] =
 {
-    { 0x0004, 0, 75 },
-    { 0x0001, 0, 76 },
-    { 0x0002, 0, 77 },
-    { 0x0003, 0, 78 },
-    { 0x0005, 0, 79 },
-    { 0x0006, 0, 80 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_10_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_10_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_10_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_10_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_10_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_10_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_11_columns[] =
+static const s_online_column_map k_online_statistics_hopper_11_columns[] =
 {
-    { 0x0004, 0, 81 },
-    { 0x0001, 0, 82 },
-    { 0x0002, 0, 83 },
-    { 0x0003, 0, 84 },
-    { 0x0005, 0, 85 },
-    { 0x0006, 0, 86 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_11_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_11_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_11_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_11_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_11_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_11_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_12_columns[] =
+static const s_online_column_map k_online_statistics_hopper_12_columns[] =
 {
-    { 0x0004, 0, 87 },
-    { 0x0001, 0, 88 },
-    { 0x0002, 0, 89 },
-    { 0x0003, 0, 90 },
-    { 0x0005, 0, 91 },
-    { 0x0006, 0, 92 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_12_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_12_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_12_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_12_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_12_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_12_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_13_columns[] =
+static const s_online_column_map k_online_statistics_hopper_13_columns[] =
 {
-    { 0x0004, 0, 93 },
-    { 0x0001, 0, 94 },
-    { 0x0002, 0, 95 },
-    { 0x0003, 0, 96 },
-    { 0x0005, 0, 97 },
-    { 0x0006, 0, 98 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_13_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_13_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_13_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_13_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_13_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_13_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_14_columns[] =
+static const s_online_column_map k_online_statistics_hopper_14_columns[] =
 {
-    { 0x0004, 0, 99 },
-    { 0x0001, 0, 100 },
-    { 0x0002, 0, 101 },
-    { 0x0003, 0, 102 },
-    { 0x0005, 0, 103 },
-    { 0x0006, 0, 104 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_14_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_14_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_14_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_14_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_14_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_14_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_15_columns[] =
+static const s_online_column_map k_online_statistics_hopper_15_columns[] =
 {
-    { 0x0004, 0, 105 },
-    { 0x0001, 0, 106 },
-    { 0x0002, 0, 107 },
-    { 0x0003, 0, 108 },
-    { 0x0005, 0, 109 },
-    { 0x0006, 0, 110 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_15_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_15_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_15_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_15_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_15_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_15_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_16_columns[] =
+static const s_online_column_map k_online_statistics_hopper_16_columns[] =
 {
-    { 0x0004, 0, 111 },
-    { 0x0001, 0, 112 },
-    { 0x0002, 0, 113 },
-    { 0x0003, 0, 114 },
-    { 0x0005, 0, 115 },
-    { 0x0006, 0, 116 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_16_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_16_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_16_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_16_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_16_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_16_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_17_columns[] =
+static const s_online_column_map k_online_statistics_hopper_17_columns[] =
 {
-    { 0x0004, 0, 117 },
-    { 0x0001, 0, 118 },
-    { 0x0002, 0, 119 },
-    { 0x0003, 0, 120 },
-    { 0x0005, 0, 121 },
-    { 0x0006, 0, 122 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_17_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_17_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_17_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_17_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_17_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_17_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_18_columns[] =
+static const s_online_column_map k_online_statistics_hopper_18_columns[] =
 {
-    { 0x0004, 0, 123 },
-    { 0x0001, 0, 124 },
-    { 0x0002, 0, 125 },
-    { 0x0003, 0, 126 },
-    { 0x0005, 0, 127 },
-    { 0x0006, 0, 128 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_18_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_18_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_18_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_18_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_18_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_18_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_19_columns[] =
+static const s_online_column_map k_online_statistics_hopper_19_columns[] =
 {
-    { 0x0004, 0, 129 },
-    { 0x0001, 0, 130 },
-    { 0x0002, 0, 131 },
-    { 0x0003, 0, 132 },
-    { 0x0005, 0, 133 },
-    { 0x0006, 0, 134 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_19_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_19_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_19_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_19_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_19_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_19_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_20_columns[] =
+static const s_online_column_map k_online_statistics_hopper_20_columns[] =
 {
-    { 0x0004, 0, 135 },
-    { 0x0001, 0, 136 },
-    { 0x0002, 0, 137 },
-    { 0x0003, 0, 138 },
-    { 0x0005, 0, 139 },
-    { 0x0006, 0, 140 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_20_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_20_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_20_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_20_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_20_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_20_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_21_columns[] =
+static const s_online_column_map k_online_statistics_hopper_21_columns[] =
 {
-    { 0x0004, 0, 141 },
-    { 0x0001, 0, 142 },
-    { 0x0002, 0, 143 },
-    { 0x0003, 0, 144 },
-    { 0x0005, 0, 145 },
-    { 0x0006, 0, 146 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_21_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_21_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_21_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_21_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_21_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_21_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_22_columns[] =
+static const s_online_column_map k_online_statistics_hopper_22_columns[] =
 {
-    { 0x0004, 0, 147 },
-    { 0x0001, 0, 148 },
-    { 0x0002, 0, 149 },
-    { 0x0003, 0, 150 },
-    { 0x0005, 0, 151 },
-    { 0x0006, 0, 152 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_22_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_22_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_22_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_22_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_22_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_22_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_23_columns[] =
+static const s_online_column_map k_online_statistics_hopper_23_columns[] =
 {
-    { 0x0004, 0, 153 },
-    { 0x0001, 0, 154 },
-    { 0x0002, 0, 155 },
-    { 0x0003, 0, 156 },
-    { 0x0005, 0, 157 },
-    { 0x0006, 0, 158 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_23_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_23_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_23_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_23_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_23_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_23_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_24_columns[] =
+static const s_online_column_map k_online_statistics_hopper_24_columns[] =
 {
-    { 0x0004, 0, 159 },
-    { 0x0001, 0, 160 },
-    { 0x0002, 0, 161 },
-    { 0x0003, 0, 162 },
-    { 0x0005, 0, 163 },
-    { 0x0006, 0, 164 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_24_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_24_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_24_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_24_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_24_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_24_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_25_columns[] =
+static const s_online_column_map k_online_statistics_hopper_25_columns[] =
 {
-    { 0x0004, 0, 165 },
-    { 0x0001, 0, 166 },
-    { 0x0002, 0, 167 },
-    { 0x0003, 0, 168 },
-    { 0x0005, 0, 169 },
-    { 0x0006, 0, 170 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_25_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_25_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_25_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_25_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_25_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_25_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_26_columns[] =
+static const s_online_column_map k_online_statistics_hopper_26_columns[] =
 {
-    { 0x0004, 0, 171 },
-    { 0x0001, 0, 172 },
-    { 0x0002, 0, 173 },
-    { 0x0003, 0, 174 },
-    { 0x0005, 0, 175 },
-    { 0x0006, 0, 176 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_26_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_26_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_26_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_26_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_26_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_26_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_27_columns[] =
+static const s_online_column_map k_online_statistics_hopper_27_columns[] =
 {
-    { 0x0004, 0, 177 },
-    { 0x0001, 0, 178 },
-    { 0x0002, 0, 179 },
-    { 0x0003, 0, 180 },
-    { 0x0005, 0, 181 },
-    { 0x0006, 0, 182 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_27_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_27_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_27_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_27_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_27_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_27_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_28_columns[] =
+static const s_online_column_map k_online_statistics_hopper_28_columns[] =
 {
-    { 0x0004, 0, 183 },
-    { 0x0001, 0, 184 },
-    { 0x0002, 0, 185 },
-    { 0x0003, 0, 186 },
-    { 0x0005, 0, 187 },
-    { 0x0006, 0, 188 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_28_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_28_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_28_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_28_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_28_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_28_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_29_columns[] =
+static const s_online_column_map k_online_statistics_hopper_29_columns[] =
 {
-    { 0x0004, 0, 189 },
-    { 0x0001, 0, 190 },
-    { 0x0002, 0, 191 },
-    { 0x0003, 0, 192 },
-    { 0x0005, 0, 193 },
-    { 0x0006, 0, 194 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_29_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_29_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_29_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_29_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_29_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_29_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_30_columns[] =
+static const s_online_column_map k_online_statistics_hopper_30_columns[] =
 {
-    { 0x0004, 0, 195 },
-    { 0x0001, 0, 196 },
-    { 0x0002, 0, 197 },
-    { 0x0003, 0, 198 },
-    { 0x0005, 0, 199 },
-    { 0x0006, 0, 200 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_30_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_30_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_30_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_30_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_30_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_30_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_id k_online_statistics_hopper_31_columns[] =
+static const s_online_column_map k_online_statistics_hopper_31_columns[] =
 {
-    { 0x0004, 0, 201 },
-    { 0x0001, 0, 202 },
-    { 0x0002, 0, 203 },
-    { 0x0003, 0, 204 },
-    { 0x0005, 0, 205 },
-    { 0x0006, 0, 206 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_31_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_31_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_31_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_31_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_31_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_31_experience_penalty },
 };
 
-static const s_online_statistics_xenon_column_view k_online_statistics_column_views[] =
+static const s_online_leaderboard_column_map k_online_statistics_column_views[] =
 {
     { 0xffff0000, k_online_statistics_hopper_skill_columns, 0x00000002 },
     { 0x00000001, k_online_statistics_global_columns, 0x0000000b },
@@ -606,11 +606,11 @@ public:
     __forceinline XUSER_STATS_READ_RESULTS *get_results() { return (XUSER_STATS_READ_RESULTS *)m_result_buffer; }
     __forceinline void initialize(long user_count, const unsigned __int64 *user_xuids, long query_count, const XUSER_STATS_SPEC *queries)
     {
-        memset(m_user_xuids, 0, sizeof(m_user_xuids));
+        memset(m_xuids, 0, sizeof(m_xuids));
         memset(m_queries, 0, sizeof(m_queries));
         memset(m_result_buffer, 0, sizeof(m_result_buffer));
-        m_user_count = user_count;
-        memcpy(m_user_xuids, user_xuids, user_count * sizeof(unsigned __int64));
+        m_xuid_count = user_count;
+        memcpy(m_xuids, user_xuids, user_count * sizeof(unsigned __int64));
         m_query_count = query_count;
         memcpy(m_queries, queries, query_count * sizeof(XUSER_STATS_SPEC));
         m_result_size = sizeof(m_result_buffer);
@@ -618,8 +618,8 @@ public:
 private:
     char m_result_buffer[1024];
     unsigned long m_result_size;
-    long m_user_count;
-    unsigned __int64 m_user_xuids[4];
+    long m_xuid_count;
+    unsigned __int64 m_xuids[4];
     long m_query_count;
     XUSER_STATS_SPEC m_queries[4];
 };
@@ -637,7 +637,7 @@ const char *c_statistics_query_overlapped_task::get_context_string() const
 
 unsigned long c_statistics_query_overlapped_task::start(void *overlapped)
 {
-    unsigned long result = XUserReadStats(0, m_user_count, m_user_xuids, m_query_count, m_queries,
+    unsigned long result = XUserReadStats(0, m_xuid_count, m_xuids, m_query_count, m_queries,
         &m_result_size, (XUSER_STATS_READ_RESULTS *)m_result_buffer, (XOVERLAPPED *)overlapped);
     return result;
 }
@@ -650,10 +650,10 @@ const char *c_statistics_write_overlapped_task::get_context_string() const
 unsigned long c_statistics_write_overlapped_task::start(void *overlapped)
 {
     unsigned long result = E_FAIL;
-    if (((unsigned char)::online_local_xuid_is_online_enabled()))
+    if (((unsigned char)::online_is_connected_to_live()))
     {
-        if (managed_session_is_valid_handle(m_session))
-            result = XSessionWriteStats(m_session, m_xuid, m_write_count, m_views, (XOVERLAPPED *)overlapped);
+        if (managed_session_handle_valid(m_session_handle))
+            result = XSessionWriteStats(m_session_handle, m_xuid, m_write_count, m_views, (XOVERLAPPED *)overlapped);
     }
     return result;
 }
@@ -661,7 +661,7 @@ unsigned long c_statistics_write_overlapped_task::start(void *overlapped)
 void c_statistics_write_overlapped_task::initialize(void *session, unsigned __int64 xuid, long write_count,
     const s_internal_leaderboard_write *leaderboard_writes)
 {
-    m_session = session;
+    m_session_handle = session;
     m_xuid = xuid;
     m_write_count = write_count;
     memcpy(m_leaderboard_writes, leaderboard_writes, write_count * sizeof(s_internal_leaderboard_write));
@@ -678,29 +678,29 @@ void c_statistics_write_overlapped_task::initialize(void *session, unsigned __in
 void online_statistics_initialize()
 {
     memset(&g_online_statistics_globals, 0, sizeof(g_online_statistics_globals));
-    g_online_statistics_globals.global_write_task = new (0, 0, _overlapped_allocation_marker) c_statistics_write_overlapped_task(0, 0);
+    g_online_statistics_globals.global_stat_write = new (0, 0, _overlapped_allocation_marker) c_statistics_write_overlapped_task(0, 0);
     for (long query_index = 0; query_index < 4; query_index++)
-        g_online_statistics_globals.query_tasks[query_index] = new (0, 0, _overlapped_allocation_marker) c_statistics_query_overlapped_task(0, 0);
+        g_online_statistics_globals.user_stat_queries[query_index] = new (0, 0, _overlapped_allocation_marker) c_statistics_query_overlapped_task(0, 0);
     for (long write_index = 0; write_index < 16; write_index++)
-        g_online_statistics_globals.write_tasks[write_index] = new (0, 0, _overlapped_allocation_marker) c_statistics_write_overlapped_task(0, 0);
+        g_online_statistics_globals.player_stat_writes[write_index] = new (0, 0, _overlapped_allocation_marker) c_statistics_write_overlapped_task(0, 0);
     g_online_statistics_globals.initialized = true;
 }
 
 // @address 0x41ed28 online_statistics_dispose
 extern "C" void online_statistics_dispose()
 {
-    c_overlapped_task *global_write_task = g_online_statistics_globals.global_write_task;
+    c_overlapped_task *global_write_task = g_online_statistics_globals.global_stat_write;
     global_write_task->~c_overlapped_task();
     overlapped_free(global_write_task);
     for (long query_index = 0; query_index < 4; query_index++)
     {
-        c_overlapped_task *query_task = g_online_statistics_globals.query_tasks[query_index];
+        c_overlapped_task *query_task = g_online_statistics_globals.user_stat_queries[query_index];
         query_task->~c_overlapped_task();
         overlapped_free(query_task);
     }
     for (long write_index = 0; write_index < 16; write_index++)
     {
-        c_overlapped_task *write_task = g_online_statistics_globals.write_tasks[write_index];
+        c_overlapped_task *write_task = g_online_statistics_globals.player_stat_writes[write_index];
         write_task->~c_overlapped_task();
         overlapped_free(write_task);
     }
@@ -711,12 +711,12 @@ extern "C" void online_statistics_dispose()
 static __forceinline unsigned short online_statistics_xenon_column_id_by_view_get(long column, long view)
 {
     unsigned long result = (unsigned long)-1;
-    const s_online_statistics_xenon_column_view *current_view = &k_online_statistics_column_views[view];
-    for (long index = 0; index < current_view->count; index++)
+    const s_online_leaderboard_column_map *current_view = &k_online_statistics_column_views[view];
+    for (long index = 0; index < current_view->column_map_count; index++)
     {
-        if (current_view->columns[index].column == column)
+        if (current_view->column_map[index].column_id == column)
         {
-            result = current_view->columns[index].id;
+            result = current_view->column_map[index].live_column_id;
             break;
         }
     }
@@ -743,33 +743,33 @@ bool online_stats_query_initiate(long user_index, long user_count, unsigned __in
             current_stat_spec->rgwColumnIds[column_index] = online_statistics_xenon_column_id_by_view_get(
                 current_query->columns[column_index], current_query->leaderboard_id);
     }
-    g_online_statistics_globals.query_tasks[user_index]->initialize(user_count, xuids, query_count, stat_queries);
-    return ::overlapped_task_start_internal(g_online_statistics_globals.query_tasks[user_index],
+    g_online_statistics_globals.user_stat_queries[user_index]->initialize(user_count, xuids, query_count, stat_queries);
+    return ::overlapped_task_start_internal(g_online_statistics_globals.user_stat_queries[user_index],
         (char const *)("..\\networking\\online\\online_statistics_xenon.cpp"), 314);
 }
 
 e_online_stats_query_status online_stats_query_get_status(long user_index)
 {
-    short task_state = g_online_statistics_globals.query_tasks[user_index]->get_task_state();
-    e_online_stats_query_status result = _online_stats_query_status_none;
+    short task_state = g_online_statistics_globals.user_stat_queries[user_index]->get_task_state();
+    e_online_stats_query_status result = _online_stats_query_none;
     switch (task_state)
     {
-    case 1:
-    case 2:
-    case 3:
-        result = _online_stats_query_status_pending;
+    case _overlapped_task_state_starting:
+    case _overlapped_task_state_pending:
+    case _overlapped_task_state_completing:
+        result = _online_stats_query_in_progress;
         break;
-    case 4:
-        result = _online_stats_query_status_success;
+    case _overlapped_task_state_succeeded:
+        result = _online_stats_query_complete;
         break;
-    case 5:
-        result = _online_stats_query_status_failure;
+    case _overlapped_task_state_failed:
+        result = _online_stats_query_failed;
         break;
-    case 0:
-        result = _online_stats_query_status_none;
+    case _overlapped_task_state_none:
+        result = _online_stats_query_none;
         break;
     default:
-        result = _online_stats_query_status_none;
+        result = _online_stats_query_none;
         break;
     }
     return result;
@@ -795,17 +795,17 @@ static __forceinline long online_statistics_xenon_column_by_id_and_view(unsigned
     long result = -1;
     for (unsigned long view_index = 0; view_index < 99; view_index++)
     {
-        const s_online_statistics_xenon_column_view *current_view = &k_online_statistics_column_views[view_index];
-        if ((unsigned long)current_view->view == view)
+        const s_online_leaderboard_column_map *current_view = &k_online_statistics_column_views[view_index];
+        if ((unsigned long)current_view->leaderboard_id == view)
         {
             long column_index = 0;
-            if (current_view->count > 0)
+            if (current_view->column_map_count > 0)
             {
-                for (; column_index < current_view->count; column_index++)
+                for (; column_index < current_view->column_map_count; column_index++)
                 {
-                    if (current_view->columns[column_index].id == id)
+                    if (current_view->column_map[column_index].live_column_id == id)
                     {
-                        result = current_view->columns[column_index].column;
+                        result = current_view->column_map[column_index].column_id;
                         break;
                     }
                 }
@@ -819,13 +819,13 @@ bool online_stats_query_get_results(long user_index, s_online_stat_query_result 
 {
     bool result = false;
     memset(result_out, 0, sizeof(*result_out));
-    XUSER_STATS_READ_RESULTS *results = g_online_statistics_globals.query_tasks[user_index]->get_results();
+    XUSER_STATS_READ_RESULTS *results = g_online_statistics_globals.user_stat_queries[user_index]->get_results();
     if (results->dwNumViews > 4)
         goto invalid_results;
     result_out->leaderboard_count = results->dwNumViews;
     for (long leaderboard_index = 0; leaderboard_index < result_out->leaderboard_count; leaderboard_index++)
     {
-        s_online_stat_query_leaderboard *leaderboard_result_out = &result_out->leaderboard_results[leaderboard_index];
+        s_online_stat_query_leaderboard_result *leaderboard_result_out = &result_out->leaderboard_results[leaderboard_index];
         XUSER_STATS_VIEW *view = &results->pViews[leaderboard_index];
         if (view->dwNumRows > 16)
             goto invalid_results;
@@ -834,7 +834,7 @@ bool online_stats_query_get_results(long user_index, s_online_stat_query_result 
         for (long player_index = 0; player_index < leaderboard_result_out->player_count; player_index++)
         {
             XUSER_STATS_ROW *row = &view->pRows[player_index];
-            s_online_stat_query_player *player_stat_collection = &leaderboard_result_out->player_stats[player_index];
+            s_online_player_stat_collection *player_stat_collection = &leaderboard_result_out->player_stats[player_index];
             if (row->dwNumColumns > 32)
                 goto invalid_results;
             player_stat_collection->xuid = row->xuid;
@@ -843,8 +843,8 @@ bool online_stats_query_get_results(long user_index, s_online_stat_query_result 
             for (long stat_index = 0; stat_index < player_stat_collection->stat_count; stat_index++)
             {
                 XUSER_STATS_COLUMN *column = &row->pColumns[stat_index];
-                s_online_stat_query_stat *stat = &player_stat_collection->stats[stat_index];
-                stat->column_id = online_statistics_xenon_column_by_id_and_view(column->wColumnId, view->dwViewId);
+                s_online_stat *stat = &player_stat_collection->stats[stat_index];
+                stat->id = online_statistics_xenon_column_by_id_and_view(column->wColumnId, view->dwViewId);
                 stat->data = column->Value;
             }
         }
@@ -858,7 +858,7 @@ static __forceinline unsigned long online_statistics_xenon_leaderboard_id_get(lo
 static __forceinline unsigned long online_statistics_xenon_property_id_get(long property_id) { return k_online_property_id_map[property_id]; }
 
 // @address 0x41f248 ?online_global_stats_write_initiate@@YA_NPAXJPBUs_online_stat_write@@@Z
-bool online_global_stats_write_initiate(void * context, long write_count, struct s_online_stat_write const * writes)
+bool online_global_stats_write_initiate(void * session_handle, long write_count, struct s_online_stat_write const * stat_writes)
 {
     // match: 0x41f248: value range assumption guides branch lowering
     __assume(write_count == 1);
@@ -868,7 +868,7 @@ bool online_global_stats_write_initiate(void * context, long write_count, struct
     for (long write_index = 0; write_index < write_count; write_index++)
     {
         s_internal_leaderboard_write *current_write = &leaderboard_writes[write_index];
-        const s_online_stat_write *write = &writes[write_index];
+        const s_online_stat_write *write = &stat_writes[write_index];
         current_write->leaderboard_id = online_statistics_xenon_leaderboard_id_get(write->leaderboard_id);
         current_write->property_count = write->property_count;
         for (long property_index = 0; property_index < write->property_count; property_index++)
@@ -879,22 +879,22 @@ bool online_global_stats_write_initiate(void * context, long write_count, struct
             current_property->value = property->value;
         }
     }
-    (g_online_statistics_globals.global_write_task)
-        ->initialize((void *)(context), 0, write_count, leaderboard_writes);
-    success = ::overlapped_task_start_internal(g_online_statistics_globals.global_write_task,
+    (g_online_statistics_globals.global_stat_write)
+        ->initialize((void *)(session_handle), 0, write_count, leaderboard_writes);
+    success = ::overlapped_task_start_internal(g_online_statistics_globals.global_stat_write,
         (char const *)("..\\networking\\online\\online_statistics_xenon.cpp"), 492);
     return success;
 }
 
 // @address 0x41f340 ?online_stats_write_initiate@@YA_NJPAX_KJPBUs_online_stat_write@@@Z
-bool online_stats_write_initiate(long player_index, void * handle, unsigned __int64 xuid, long write_count, struct s_online_stat_write const * writes)
+bool online_stats_write_initiate(long player_index, void * session_handle, unsigned __int64 xuid, long write_count, struct s_online_stat_write const * stat_writes)
 {
     s_internal_leaderboard_write leaderboard_writes[4];
     memset(leaderboard_writes, 0, sizeof(leaderboard_writes));
     for (long write_index = 0; write_index < write_count; ++write_index)
     {
         s_internal_leaderboard_write *current_write = &leaderboard_writes[write_index];
-        const s_online_stat_write *source_write = &writes[write_index];
+        const s_online_stat_write *source_write = &stat_writes[write_index];
         current_write->leaderboard_id = online_statistics_xenon_leaderboard_id_get(source_write->leaderboard_id);
         current_write->property_count = source_write->property_count;
         for (long property_index = 0; property_index < source_write->property_count; ++property_index)
@@ -905,8 +905,8 @@ bool online_stats_write_initiate(long player_index, void * handle, unsigned __in
             current_property->value = source_property->value;
         }
     }
-    (g_online_statistics_globals.write_tasks[player_index])
-        ->initialize((void *)(handle), xuid, write_count, leaderboard_writes);
-    return ::overlapped_task_start_internal(g_online_statistics_globals.write_tasks[player_index],
+    (g_online_statistics_globals.player_stat_writes[player_index])
+        ->initialize((void *)(session_handle), xuid, write_count, leaderboard_writes);
+    return ::overlapped_task_start_internal(g_online_statistics_globals.player_stat_writes[player_index],
         (char const *)("..\\networking\\online\\online_statistics_xenon.cpp"), 580);
 }

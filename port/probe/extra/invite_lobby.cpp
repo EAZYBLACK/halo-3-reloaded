@@ -38,7 +38,7 @@ static void remember_players(const c_network_session *session, guide_contact (&o
     for (long p = members->get_first_player(); p != -1; p = members->get_next_player(p)) {
         const s_network_session_player *player = members->get_player(p);
         if (!player || player->peer_index == members->local_peer_index() ||
-            port_is_virtual_bot_player_id(&player->identifier))
+            port_is_virtual_bot_player_id(&player->player_identifier))
             continue;
         const unsigned __int64 xuid = members->get_player_xuid(p);
         if (!xuid || ((xuid >> 54) & 3) || port_is_virtual_bot_xuid(xuid) || count == 32)
@@ -77,7 +77,7 @@ extern "C" void invite_lobby_update(void)
         s_transport_session_description description;
         e_transport_platform platform;
         if (squad != NULL && squad->established() && squad->session_class() != _network_session_class_offline &&
-            squad->session_class() != _network_session_class_none &&
+            squad->session_class() != k_network_session_class_none &&
             managed_session_get_security_information(squad->managed_session_index(), false, &description, &platform) &&
             platform == _transport_platform_xenon) {
             memcpy(lobby.session, &description, sizeof(description));

@@ -5,7 +5,7 @@ enum e_network_observer_owner
 {
     _network_observer_owner_none = -1,
 
-    _network_observer_owner_squad_one = 0,
+    _network_observer_owner_first_session = 0,
     _network_observer_owner_squad_two,
     _network_observer_owner_group,
     _network_observer_owner_simulation,

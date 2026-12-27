@@ -28,8 +28,15 @@
 #include "networking/online/voice_queue_types.h"
 #include "networking/online/voice_interface_types.h"
 #include "networking/online/voice_observer_types.h"
+#include "cseries/cseries.h"
 
-struct s_peer_voice_stream_header { unsigned char flags; unsigned char player_count; };
+// bits of s_peer_voice_stream_header::flags
+enum
+{
+    _peer_voice_stream_for_repeater_bit = 0
+};
+
+struct s_peer_voice_stream_header { unsigned char flags; unsigned char player_stream_count; };
 
 // @address 0x30da20 voice_filter_validate_version
 extern "C" void voice_filter_validate_version(void *effect, const char *name)
@@ -66,7 +73,7 @@ static __forceinline long voice_get_repeater_peer_index()
 static __forceinline long voice_queue_packet_size_by_data_type(e_voice_data_type type)
 {
     switch (type) {
-    case _voice_data_chat:
+    case _voice_data_type_default:
         return 10;
     }
     return 0;
@@ -77,7 +84,7 @@ void c_player_voice_queue::add_packet(
     // match: 0x434f88: pointer __restrict qualifier prevents alias reload
     long player, const void *data, long size, const s_voice_route *__restrict voice_route, const s_voice_packet_header *voice_packet_header)
 {
-    if (enabled) {
+    if (m_initialized) {
         s_voice_queue_packet *next_queue_slot = 0;
         if (packet_count + 1 >= 16)
             clear_voice_packet_queue();
@@ -100,7 +107,7 @@ void c_player_voice_queue::add_packet(
 long c_player_voice_queue::encode_player_voice_stream(s_player_voice_stream_header *header, unsigned char *data, long available_space, long peer, bool full)
 {
     long result = 0;
-    if (enabled) {
+    if (m_initialized) {
         if (!has_packets_to_transmit(peer))
             result = -1;
         else if (peer < 0 || peer >= 16)
@@ -113,7 +120,7 @@ long c_player_voice_queue::encode_player_voice_stream(s_player_voice_stream_head
             for (long i = 0; i < packet_count; i++) {
                 s_voice_queue_packet *packet = &packets[i];
                 if (packet->pending & (1 << peer)) {
-                    e_voice_data_type type = _voice_data_chat;
+                    e_voice_data_type type = _voice_data_type_default;
                     long packet_size = voice_queue_packet_size_by_data_type(type);
                     long required_size = 0;
                     if (full)
@@ -149,7 +156,7 @@ long c_player_voice_queue::encode_player_voice_stream(s_player_voice_stream_head
             }
             result = encoded_size + 2;
             header->packet_count = (unsigned char)encoded_count;
-            header->player = (unsigned char)player_index;
+            header->player_index = (unsigned char)player_index;
             if (keep != ((1 << packet_count) - 1))
                 compact_voice_packet_queue(keep);
             rebuild_pending_peer_mask();
@@ -161,9 +168,9 @@ long c_player_voice_queue::encode_player_voice_stream(s_player_voice_stream_head
 bool c_voice_queue::has_packets_to_transmit(long recipient)
 {
     bool result = false;
-    if (g_voice_queue.enabled) {
+    if (g_voice_queue.m_initialized) {
         for (long player_index = 0; player_index < 16; player_index++) {
-            result = g_voice_queue.players[player_index].has_packets_to_transmit(recipient);
+            result = g_voice_queue.m_player_voice_queues[player_index].has_packets_to_transmit(recipient);
             if (result)
                 break;
         }
@@ -175,12 +182,12 @@ bool c_voice_queue::has_packets_to_transmit(long recipient)
 long c_voice_queue::get_peer_voice_stream_size(long destination_peer_index)
 {
     long stream_size = 0;
-    if (g_voice_queue.enabled && g_voice_queue.has_packets_to_transmit(destination_peer_index)) {
+    if (g_voice_queue.m_initialized && g_voice_queue.has_packets_to_transmit(destination_peer_index)) {
         bool full = voice_get_repeater_peer_index() == destination_peer_index;
         stream_size = 2;
         for (long player_index = 0; player_index < 16; player_index++) {
-            if (g_voice_queue.players[player_index].has_packets_to_transmit(destination_peer_index))
-                stream_size += g_voice_queue.players[player_index].get_player_voice_stream_size(destination_peer_index, full);
+            if (g_voice_queue.m_player_voice_queues[player_index].has_packets_to_transmit(destination_peer_index))
+                stream_size += g_voice_queue.m_player_voice_queues[player_index].get_player_voice_stream_size(destination_peer_index, full);
         }
     }
     return stream_size;
@@ -190,22 +197,22 @@ long c_voice_queue::encode_peer_voice_stream(long destination_peer_index, unsign
 {
     long stream_size = 0;
     long original_available_space = available_space;
-    if (g_voice_queue.enabled) {
+    if (g_voice_queue.m_initialized) {
         if (g_voice_queue.has_packets_to_transmit(destination_peer_index)) {
             long encoded_player_count = 0;
             bool full = voice_get_repeater_peer_index() == destination_peer_index;
             s_peer_voice_stream_header *header = (s_peer_voice_stream_header *)data;
             s_player_voice_stream_header *player_stream = 0;
             available_space -= 2;
-            if (full) header->flags |= 1;
-            else header->flags &= ~1;
+            if (full) header->flags |= FLAG(_peer_voice_stream_for_repeater_bit);
+            else header->flags &= ~FLAG(_peer_voice_stream_for_repeater_bit);
             data += 2;
             player_stream = (s_player_voice_stream_header *)data;
             for (long player_index = 0; player_index < 16; player_index++) {
-                if (g_voice_queue.players[player_index].has_packets_to_transmit(destination_peer_index) && (unsigned long)available_space >= 2) {
+                if (g_voice_queue.m_player_voice_queues[player_index].has_packets_to_transmit(destination_peer_index) && (unsigned long)available_space >= 2) {
                     long player_stream_size = 0;
                     data += 2;
-                    player_stream_size = g_voice_queue.players[player_index].encode_player_voice_stream(
+                    player_stream_size = g_voice_queue.m_player_voice_queues[player_index].encode_player_voice_stream(
                         player_stream, data, available_space, destination_peer_index, full);
                     if (player_stream_size > 0) {
                         encoded_player_count++;
@@ -218,10 +225,10 @@ long c_voice_queue::encode_peer_voice_stream(long destination_peer_index, unsign
                 }
             }
             if (encoded_player_count > 0) {
-                header->player_count = (unsigned char)encoded_player_count;
+                header->player_stream_count = (unsigned char)encoded_player_count;
                 stream_size = original_available_space - available_space;
             } else {
-                header->player_count = 0;
+                header->player_stream_count = 0;
                 stream_size = 0;
             }
         }
@@ -243,24 +250,24 @@ static __forceinline bool voice_local_machine_is_voice_repeater()
 // @address 0x435af0 ?decode_peer_voice_stream@c_voice_queue@@QAAXPBEJ@Z
 void c_voice_queue::decode_peer_voice_stream(const unsigned char *data, long data_size)
 {
-    if (g_voice_queue.enabled)
+    if (g_voice_queue.m_initialized)
     {
         const s_peer_voice_stream_header *header = (const s_peer_voice_stream_header *)data;
         long available_space = data_size - 2;
-        bool full = (header->flags & 1) != 0;
+        bool full = (header->flags & FLAG(_peer_voice_stream_for_repeater_bit)) != 0;
         if (full && !voice_local_machine_is_voice_repeater())
             return;
-        if (header->player_count >= 1 && header->player_count <= 16)
+        if (header->player_stream_count >= 1 && header->player_stream_count <= 16)
         {
             const unsigned char *player_data = data + 2;
-            for (long player_stream_index = 0; player_stream_index < header->player_count; player_stream_index++)
+            for (long player_stream_index = 0; player_stream_index < header->player_stream_count; player_stream_index++)
             {
                 const s_player_voice_stream_header *player_stream = (const s_player_voice_stream_header *)player_data;
-                if (player_stream->player >= 16)
+                if (player_stream->player_index >= 16)
                     return;
                 if (player_stream->packet_count >= 1 && player_stream->packet_count <= 16)
                 {
-                    long decoded_size = g_voice_queue.players[player_stream->player].decode_player_voice_stream(player_stream, available_space, full);
+                    long decoded_size = g_voice_queue.m_player_voice_queues[player_stream->player_index].decode_player_voice_stream(player_stream, available_space, full);
                     if (decoded_size <= 0)
                         return;
                     available_space -= decoded_size;
@@ -319,7 +326,7 @@ long c_player_voice_queue::decode_player_voice_stream(const s_player_voice_strea
             if (destination_peer_mask == 0)
                 return -1;
             const void *voice_data = packet_data + 3;
-            e_voice_data_type data_type = _voice_data_chat;
+            e_voice_data_type data_type = _voice_data_type_default;
             long voice_data_size = voice_queue_packet_size_by_data_type(data_type);
             voice_packet_size = voice_data_size + 3;
             if (destination_peer_mask & (1 << local_peer_index)) {
@@ -336,11 +343,11 @@ long c_player_voice_queue::decode_player_voice_stream(const s_player_voice_strea
                 voice_route.routed_peer_mask = 0;
                 memset(&voice_route.repeater_peer_mask, 0, sizeof(voice_route.repeater_peer_mask));
                 g_voice_routing.get_voice_route_by_peer_mask(destination_peer_mask, &voice_route);
-                add_packet(player_voice_stream_header->player, voice_data, voice_data_size, &voice_route, (const s_voice_packet_header *)packet_data);
+                add_packet(player_voice_stream_header->player_index, voice_data, voice_data_size, &voice_route, (const s_voice_packet_header *)packet_data);
             }
         } else {
             const void *voice_data = packet_data + 1;
-            e_voice_data_type data_type = _voice_data_chat;
+            e_voice_data_type data_type = _voice_data_type_default;
             long voice_data_size = voice_queue_packet_size_by_data_type(data_type);
             voice_packet_size = voice_data_size + 1;
             if (voice_queue_player_has_voice(player_index)) {

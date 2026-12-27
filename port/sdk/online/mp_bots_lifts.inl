@@ -185,11 +185,11 @@ static int bot_discover_teleporters(void)
     s_data_array *objs = tls_object_header_data();
     if (!objs || !objs->data)
         return 0;
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048)
         limit = 2048;
     for (long i = 0; i < limit && count < 64; i++) {
-        const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+        const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
@@ -197,22 +197,22 @@ static int bot_discover_teleporters(void)
             continue;
         const s_multiplayer_object_properties *mp =
             (const s_multiplayer_object_properties *)((const char *)obj + obj->multiplayer_data_offset);
-        int t = (int)mp->object_type.get();
+        int t = (int)mp->type.get();
         if (t != 9 && t != 10 && t != 11)
             continue;
-        if (mp->passability.test(_multiplayer_object_boundary_passability_disallow_players))
+        if (mp->teleporter_passability.test(_teleporter_disallow_players_bit))
             continue;
         long handle = ((long)hdr->identifier << 16) | i;
         s_tp_node &n = nodes[count++];
         n.obj_index = handle;
         n.mp_type = t;
         n.channel = (int)mp->teleporter_channel.get();
-        n.pos = obj->position;
-        n.spawn_pos = obj->position;
+        n.pos = obj->relative_position;
+        n.spawn_pos = obj->relative_position;
         n.forward.i = 1.0f; n.forward.j = 0.0f; n.forward.k = 0.0f;
         real_vector3d up = { 0.0f, 0.0f, 1.0f };
         multiplayer_get_spawn_object_position_and_facing_vectors(handle, &n.spawn_pos, &n.forward, &up);
-        n.radius = clampf(mp->boundary_size > 0.2f ? mp->boundary_size : 0.9f, 0.5f, 2.2f);
+        n.radius = clampf(mp->respawn_weight > 0.2f ? mp->respawn_weight : 0.9f, 0.5f, 2.2f);
     }
 
     int added = 0;
@@ -279,15 +279,15 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
     float walk_k = (g_phys.walk_k > 0.3f) ? g_phys.walk_k : k_bot_steep;
     const float dt = 1.0f / 30.0f;
 
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048)
         limit = 2048;
     for (long i = 0; i < limit; i++) {
-        const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+        const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum)
             continue;
-        if (hdr->object_type == _object_type_biped || hdr->object_type == _object_type_vehicle ||
-            hdr->object_type == _object_type_weapon || hdr->object_type == _object_type_projectile)
+        if (hdr->type == _object_type_biped || hdr->type == _object_type_vehicle ||
+            hdr->type == _object_type_weapon || hdr->type == _object_type_projectile)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
         if (obj->definition_index == NONE)
@@ -297,13 +297,13 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
             long root = object_get_ultimate_parent(((long)hdr->identifier << 16) | i);
             long ridx = root & 0xFFFF;
             if (ridx >= 0 && ridx < limit) {
-                const s_object_header *rhdr =
-                    (const s_object_header *)((const unsigned char *)objs->data + ridx * objs->size);
-                if (!rhdr || rhdr->object_type == _object_type_biped || rhdr->object_type == _object_type_vehicle)
+                const object_header_datum *rhdr =
+                    (const object_header_datum *)((const unsigned char *)objs->data + ridx * objs->size);
+                if (!rhdr || rhdr->type == _object_type_biped || rhdr->type == _object_type_vehicle)
                     continue;
             }
         }
-        const s_object_definition *odef = (const s_object_definition *)tag_get('obje', obj->definition_index);
+        const _object_definition *odef = (const _object_definition *)tag_get('obje', obj->definition_index);
         if (!odef || odef->model.index == NONE)
             continue;
         const s_model_definition *mdef = (const s_model_definition *)tag_get('hlmt', odef->model.index);
@@ -312,7 +312,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
         const s_physics_model_definition *phmo =
             (const s_physics_model_definition *)tag_get('phmo', mdef->physics_model_index);
         if (!phmo || phmo->phantom_types.count <= 0 || !phmo->phantom_types.address ||
-            phmo->phantoms.count <= 0 || !phmo->phantoms.address)
+            phmo->materials.count() <= 0 || !phmo->materials.address)
             continue;
 
         long handle = ((long)hdr->identifier << 16) | i;
@@ -320,7 +320,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
         bool has_aabb = false;
         if (obj->havok_component_index != NONE && g_havok_component_data && g_havok_component_data->data) {
             long cidx = obj->havok_component_index & 0xFFFF;
-            if (cidx >= 0 && cidx < g_havok_component_data->first_unallocated) {
+            if (cidx >= 0 && cidx < g_havok_component_data->count) {
                 c_havok_component *comp = (c_havok_component *)((char *)g_havok_component_data->data +
                     cidx * g_havok_component_data->size);
                 if (comp && comp->get_object_index() == handle)
@@ -328,10 +328,10 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
             }
         }
         if (!has_aabb) {
-            float r = clampf(obj->bounding_radius, 0.8f, 12.0f);
-            aabb.x0 = obj->position.x - r; aabb.x1 = obj->position.x + r;
-            aabb.y0 = obj->position.y - r; aabb.y1 = obj->position.y + r;
-            aabb.z0 = obj->position.z - r; aabb.z1 = obj->position.z + r;
+            float r = clampf(obj->bounding_sphere_radius, 0.8f, 12.0f);
+            aabb.x0 = obj->relative_position.x - r; aabb.x1 = obj->relative_position.x + r;
+            aabb.y0 = obj->relative_position.y - r; aabb.y1 = obj->relative_position.y + r;
+            aabb.z0 = obj->relative_position.z - r; aabb.z1 = obj->relative_position.z + r;
         }
         float box_x = aabb.x1 - aabb.x0;
         float box_y = aabb.y1 - aabb.y0;
@@ -341,24 +341,24 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
         if (box_h < 2.2f && box_horiz < 2.4f)
             continue;
 
-        const s_physics_model_phantom *phantoms = (const s_physics_model_phantom *)phmo->phantoms.address;
+        const s_physics_model_material *phantoms = (const s_physics_model_material *)phmo->materials.address;
         const s_physics_model_phantom_type *ptypes = (const s_physics_model_phantom_type *)phmo->phantom_types.address;
 
         // Order sub-phantoms on this object by peak velocity descending so the primary launch volume runs first,
         // and emit at most ONE link per object (prevents multi-stage lifts/cannons from spamming duplicate links).
-        long pcount = phmo->phantoms.count < 8 ? phmo->phantoms.count : 8;
+        long pcount = phmo->materials.count() < 8 ? phmo->materials.count() : 8;
         int order[8];
         float order_v[8];
         int n_order = 0;
         for (long pi = 0; pi < pcount; pi++) {
-            short pt_idx = phantoms[pi].phantom_type_index;
+            short pt_idx = phantoms[pi].phantom_type_block_index;
             if (pt_idx < 0 || pt_idx >= phmo->phantom_types.count)
                 continue;
             const s_physics_model_phantom_type &pt = ptypes[pt_idx];
             if ((pt.flags & (1UL << 3)) != 0 || (pt.flags & (1UL << 5)) != 0)
                 continue;
-            float mv = (fabsf(pt.axial_acceleration) >= 1.5f) ? fabsf(pt.axial_maximum_velocity)
-                     : (fabsf(pt.radial_acceleration) >= 1.5f ? fabsf(pt.radial_maximum_velocity) : 0.0f);
+            float mv = (fabsf(pt.acceleration_towards_direction) >= 1.5f) ? fabsf(pt.maximum_velocity_towards_direction)
+                     : (fabsf(pt.acceleration_towards_center) >= 1.5f ? fabsf(pt.maximum_velocity_towards_center) : 0.0f);
             if (mv < 2.0f)
                 continue;
             int pos = n_order;
@@ -375,7 +375,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
         bool obj_linked = false;
         for (int oi = 0; oi < n_order && !obj_linked; oi++) {
             long pi = order[oi];
-            const s_physics_model_phantom_type &pt = ptypes[phantoms[pi].phantom_type_index];
+            const s_physics_model_phantom_type &pt = ptypes[phantoms[pi].phantom_type_block_index];
 
             object_marker marker;
             memset(&marker, 0, sizeof(marker));
@@ -390,22 +390,22 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
                 aabb.z0 + 0.4f
             };
 
-            bool use_axial = (fabsf(pt.axial_acceleration) >= 1.5f && fabsf(pt.axial_maximum_velocity) >= 2.0f);
-            bool use_radial = (!use_axial && fabsf(pt.radial_acceleration) >= 1.5f && fabsf(pt.radial_maximum_velocity) >= 2.0f);
+            bool use_axial = (fabsf(pt.acceleration_towards_direction) >= 1.5f && fabsf(pt.maximum_velocity_towards_direction) >= 2.0f);
+            bool use_radial = (!use_axial && fabsf(pt.acceleration_towards_center) >= 1.5f && fabsf(pt.maximum_velocity_towards_center) >= 2.0f);
             if (!use_axial && !use_radial)
                 continue;
 
-            real_vector3d ax = marker.matrix.rotation.forward;
-            float accel = fabsf(pt.axial_acceleration);
-            float max_v = fabsf(pt.axial_maximum_velocity);
+            real_vector3d ax = marker.matrix.matrix3x3.forward;
+            float accel = fabsf(pt.acceleration_towards_direction);
+            float max_v = fabsf(pt.maximum_velocity_towards_direction);
             if (use_radial) {
                 ax.i = marker.matrix.position.x - center.x;
                 ax.j = marker.matrix.position.y - center.y;
                 ax.k = marker.matrix.position.z - center.z;
-                if (pt.radial_acceleration < 0.0f) { ax.i = -ax.i; ax.j = -ax.j; ax.k = -ax.k; }
-                accel = fabsf(pt.radial_acceleration);
-                max_v = fabsf(pt.radial_maximum_velocity);
-            } else if (pt.axial_acceleration < 0.0f) {
+                if (pt.acceleration_towards_center < 0.0f) { ax.i = -ax.i; ax.j = -ax.j; ax.k = -ax.k; }
+                accel = fabsf(pt.acceleration_towards_center);
+                max_v = fabsf(pt.maximum_velocity_towards_center);
+            } else if (pt.acceleration_towards_direction < 0.0f) {
                 ax.i = -ax.i; ax.j = -ax.j; ax.k = -ax.k;
             }
             float axl = sqrtf(ax.i * ax.i + ax.j * ax.j + ax.k * ax.k);
@@ -421,13 +421,13 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
             if (is_vertical_lift && max_v < 4.5f && (instant_lin || (!ignore_grav && accel * ax.k <= g)))
                 continue;
             if (is_vertical_lift && box_h < 2.5f) {
-                portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
-                    accel, max_v, pt.radial_acceleration, aabb, "skip_short_lift");
+                portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
+                    accel, max_v, pt.acceleration_towards_center, aabb, "skip_short_lift");
                 continue;
             }
             if (!is_vertical_lift && max_v < 5.0f) {
-                portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
-                    accel, max_v, pt.radial_acceleration, aabb, "skip_weak_cannon");
+                portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
+                    accel, max_v, pt.acceleration_towards_center, aabb, "skip_weak_cannon");
                 continue;
             }
 
@@ -472,8 +472,8 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
             }
             if (!got_entry)
                 got_entry = try_entry(center);
-            if (!got_entry && obj->position.z <= aabb.z0 + 2.2f)
-                got_entry = try_entry(obj->position);
+            if (!got_entry && obj->relative_position.z <= aabb.z0 + 2.2f)
+                got_entry = try_entry(obj->relative_position);
             if (!got_entry) {
                 static const float k_ring_r[2] = { 0.75f, 1.35f };
                 for (int ri = 0; ri < 2 && !got_entry; ri++) {
@@ -485,8 +485,8 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
                 }
             }
             if (!got_entry) {
-                portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
-                    accel, max_v, pt.radial_acceleration, aabb, "no_entry");
+                portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
+                    accel, max_v, pt.acceleration_towards_center, aabb, "no_entry");
                 continue;
             }
 
@@ -507,8 +507,8 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
                 if (top_z > ceil_z)
                     top_z = ceil_z;
                 if (top_z < entry_floor.z + 1.5f) {
-                    portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
-                        accel, max_v, pt.radial_acceleration, aabb, "no_shaft");
+                    portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
+                        accel, max_v, pt.acceleration_towards_center, aabb, "no_shaft");
                     continue;
                 }
 
@@ -588,11 +588,11 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
                 }
                 if (kept > 0) {
                     obj_linked = true;
-                    portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
-                        accel, max_v, pt.radial_acceleration, aabb, kept > 1 ? "lift:multi" : "lift:1");
+                    portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
+                        accel, max_v, pt.acceleration_towards_center, aabb, kept > 1 ? "lift:multi" : "lift:1");
                 } else {
-                    portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
-                        accel, max_v, pt.radial_acceleration, aabb, "lift:0");
+                    portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
+                        accel, max_v, pt.acceleration_towards_center, aabb, "lift:0");
                 }
             } else {
                 // Angled man cannon / tilted grav lift: integrate Halo 3 phantom acceleration + ballistic flight
@@ -669,11 +669,11 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
                         clampf(half_horiz, 0.8f, 2.0f), (float)ticks_sim * dt);
                     cannons++;
                     obj_linked = true;
-                    portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
-                        accel, max_v, pt.radial_acceleration, aabb, "cannon:ok");
+                    portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
+                        accel, max_v, pt.acceleration_towards_center, aabb, "cannon:ok");
                 } else {
-                    portal_diag(&diag_count, i, hdr->object_type, has_par, pt.flags, ax,
-                        accel, max_v, pt.radial_acceleration, aabb, "cannon:no_land");
+                    portal_diag(&diag_count, i, hdr->type, has_par, pt.flags, ax,
+                        accel, max_v, pt.acceleration_towards_center, aabb, "cannon:no_land");
                 }
             }
         }

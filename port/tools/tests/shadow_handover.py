@@ -77,7 +77,7 @@ int main()
             unsigned whole = 0, resolves = 0;
             copies = 0;
             for (uint32_t use = 0; use < 40; ++use) {
-                // render_occlusions_setup_depth_target, the casters, then the resolve of the same area. A surface that
+                // rasterizer_setup_targets_shadow_generate, the casters, then the resolve of the same area. A surface that
                 // is not the shadow map is sometimes drawn into again without a clear.
                 const uint32_t size = pick(2) ? k_side : 1 + pick(k_side);
                 if (variant != 1 || pick(2))

@@ -3,9 +3,17 @@
 
 #include "scenario/scenario_map_variant_types.h"
 
+// bits of s_scenario_weapon::flags
+enum e_scenario_weapon_flags
+{
+    _weapon_created_at_rest_bit = 0,
+    _weapon_obsolete_bit,
+    _weapon_does_accelerate_bit
+};
+
 struct s_scenario_weapon
 {
-    s_scenario_object_permutation permutation;
+    s_scenario_object_with_permutation permutation;
     short rounds_total;
     short rounds_loaded;
     unsigned long flags;                // c_flags_no_init<e_scenario_weapon_flags, unsigned long, 3> (March)

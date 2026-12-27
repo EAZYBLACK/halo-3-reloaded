@@ -40,9 +40,7 @@ def initializer(text, name):
 def definitions(text, kind, fields):
     rows = {}
     for match in re.finditer(r"^(?:static )?" + kind + r" (\w+) = \{([^{}]+)\};", text, re.M):
-        # Two programs cast functions to this signature, which contains an internal comma.
-        raw = match[2].replace("reinterpret_cast<void (*)(long, real_matrix4x3 *)>", "")
-        parts = [part.strip() for part in raw.split(",")]
+        parts = [part.strip() for part in re.sub(r"//[^\n]*", "", match[2]).split(",")]
         if len(parts) != fields or match[1] in rows:
             raise ValueError(f"Unexpected {kind}: {match[1]}")
         rows[match[1]] = [text.count("\n", 0, match.start()) + 1, *parts]
@@ -59,14 +57,14 @@ def tables(root):
     tasks = enum_names(enums, "e_motor_task")
     actions = enum_names(enums, "e_action")
     pdata = definitions(text, "c_motor_program_definition", 18)
-    tdata = definitions(text, "s_motor_task_definition", 7)
+    tdata = definitions(text, "s_motor_task_definition", 8)
     common = (root / "tu/objectslibxbox/motor_tasks_common.cpp").read_text(encoding="utf-8")
-    tdata["g_ping_task"] = definitions(common, "s_motor_task_definition", 7)["g_ping_task"]
+    tdata["g_ping_task"] = definitions(common, "s_motor_task_definition", 8)["g_ping_task"]
     task_ids = {name: number for number, name in tasks.items()}
     adata = definitions(text, "s_action_definition", 5)
     pkeys = initializer(text, "g_program_definition")
     akeys = initializer(text, "g_action_definitions")
-    if len(pkeys) != len(programs) - 1 or set(pkeys) != pdata.keys():
+    if programs[len(pkeys)] != "k_motor_program_type_count" or set(pkeys) != pdata.keys():
         raise ValueError("Program table and definitions disagree")
     if actions[len(akeys)] != "k_action_count" or set(akeys) - {"0"} != adata.keys():
         raise ValueError("Action table and definitions disagree")
@@ -91,10 +89,10 @@ def tables(root):
         arows.append([i, actions[i], key, *(adata[key] if key != "0" else ["", *["0"] * 5])])
     return {
         "programs": (("slot name line activate deactivate dispose submit update move handle_deleted_object "
-                      "in_airborne_state relaxation_state fix_transform_to_physics fix_transform_from_physics "
-                      "preprocess_node_orientations preprocess_root_node_matrix reset_program state_change "
+                      "in_airborne_state relaxation_state is_super_collidable_ragdoll fix_transform_to_physics "
+                      "fix_transform_from_physics preprocess_node_orientations preprocess_root_node_matrix state_change "
                       "render_debug task_count").split(), prows),
-        "tasks": (("program name order task enum label first_match source submit can_interrupt animation_event "
+        "tasks": (("program name order task enum label first_match source submit predicted_resource_usage update event "
                    "interrupted finished").split(), trows),
         "actions": ("action name definition line submit update animation_event finished interrupted".split(), arows),
     }

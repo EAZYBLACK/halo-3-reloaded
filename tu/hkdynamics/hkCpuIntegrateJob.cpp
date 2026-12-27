@@ -24,6 +24,7 @@ struct phys_build_jacobian_task_header;
 #include "phys/phys_cpu_integrate_job.h"
 #include "phys/phys_dynamics_jobs.h"
 #include "phys/phys_job_queue_util.h"
+#include "phys/phys_atoms.h"
 class phys_constraint;
 namespace {
 struct phys_constraint_internal_info {
@@ -203,7 +204,7 @@ void create_jacobian_task_set(phys_island *island, phys_bool force_coherent_orde
                     entity_indices[slave_side] = (unsigned short)entity_ptr_to_idx.get_with_default((phys_ulong)c->m_island_entities[slave_side], 0xffff);
                 }
                 all_normal_priority &= c->m_normal_type;
-                if (c->m_callback_request & 3) {
+                if (c->m_callback_request & (phys_atom::ATOM_CALLBACK_NEW_CONTACT | phys_atom::ATOM_CALLBACK_SETUP_HOST_ONLY)) {
                     callback_constraints.push_back_unchecked(info);
                 }
                 if (c->m_priority < phys_constraint::CONSTRAINT_PRIORITY_TOI_HIGHER) {

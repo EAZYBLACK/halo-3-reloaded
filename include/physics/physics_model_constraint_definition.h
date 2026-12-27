@@ -7,8 +7,8 @@
 struct s_physics_model_constraint_bodies
 {
     long name;
-    short node_a;
-    short node_b;
+    short node_index_a;
+    short node_index_b;
     real_matrix4x3 transform_a;
     real_matrix4x3 transform_b;
     short node_edge_index;

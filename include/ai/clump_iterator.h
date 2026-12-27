@@ -13,7 +13,7 @@
 
 static __forceinline void clump_actor_iterator_new(clump_actor_iterator *iterator, clump_datum *clump)
 {
-    iterator->next_actor_index = clump->first_actor_index;
+    iterator->next_index = clump->first_actor_index;
 }
 
 static __forceinline void clump_actor_iterator_new(clump_actor_iterator *iterator, long clump_index)
@@ -24,10 +24,10 @@ static __forceinline void clump_actor_iterator_new(clump_actor_iterator *iterato
 static __forceinline actor_datum *clump_actor_iterator_next(clump_actor_iterator *iterator)
 {
     actor_datum *result = 0;
-    if (iterator->next_actor_index != NONE) {
-        result = ((actor_datum *)((char *)actor_data->data + ((iterator->next_actor_index) & 0xffff) * sizeof(actor_datum)));
-        iterator->actor_index = iterator->next_actor_index;
-        iterator->next_actor_index = result->next_clump_actor_index;
+    if (iterator->next_index != NONE) {
+        result = ((actor_datum *)((char *)actor_data->data + ((iterator->next_index) & 0xffff) * sizeof(actor_datum)));
+        iterator->index = iterator->next_index;
+        iterator->next_index = result->clump_next_actor_index;
     }
     return result;
 }
@@ -57,7 +57,7 @@ static __forceinline prop_datum *clump_prop_iterator_next(clump_prop_iterator *i
     if (iterator->next_index != NONE) {
         result = ((prop_datum *)((char *)prop_data->data + ((iterator->next_index) & 0xffff) * sizeof(prop_datum)));
         iterator->index = iterator->next_index;
-        iterator->next_index = result->next_prop;
+        iterator->next_index = result->next_prop_index;
     }
     return result;
 }
@@ -82,7 +82,7 @@ static __forceinline prop_ref_datum *clump_prop_ref_iterator_next(clump_prop_ref
     if (iterator->next_index != NONE) {
         result = datum_get<prop_ref_datum>(prop_ref_data, iterator->next_index);
         iterator->index = iterator->next_index;
-        iterator->next_index = result->prop_next_ref_index;
+        iterator->next_index = result->clump_next_prop_ref_index;
     }
     return result;
 }

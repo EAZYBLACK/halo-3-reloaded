@@ -24,21 +24,21 @@ namespace {
 static __forceinline void interface_objectives_clear()
 {
     for (long index = 0; index < 10; ++index)
-        g_objectives_state[index] = 0;
+        g_objectives->primary_objective_states[index] = _objective_state_hidden;
     for (long index = 0; index < 10; ++index)
-        g_objectives_state[index + 10] = 0;
+        g_objectives->secondary_objective_states[index] = _objective_state_hidden;
 }
 
 }
 
 void interface_initialize(void)
 {
-    g_first_person_weapon_data = (fpw_first_person *)g_first_person_weapons_allocator
+    g_first_person_weapon_data = (first_person_weapon *)g_first_person_weapons_allocator
         .reserve_memory("fp weapons", 0, 0x90c0, 0);
     g_first_person_weapon_orientation_data = g_first_person_weapon_orientations_allocator
         .reserve_memory("fp orientations", 0, 0x8000, 4);
-    g_objectives_state = (signed char *)g_objectives_allocator
-        .reserve_memory("campaign objectives", 0, 0x14, 0);
+    g_objectives = (s_current_objective_state *)g_objectives_allocator
+        .reserve_memory("campaign objectives", 0, sizeof(s_current_objective_state), 0);
 }
 
 // @address 0x233de8 ?interface_dispose@@YAXXZ
@@ -92,10 +92,10 @@ void interface_splitscreen_render(void)
     {
         short width;
         short height;
-        if (rasterizer_main_get_video_mode()->fIsWideScreen)
+        if (rasterizer_get_is_widescreen()->fIsWideScreen)
         {
-            width = (short)c_rasterizer::render_globals.width;
-            height = (short)c_rasterizer::render_globals.height;
+            width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+            height = (short)c_rasterizer::render_globals.k_render_resolution_y;
         }
         else
         {
@@ -131,20 +131,20 @@ void interface_splitscreen_render(void)
         }
         }
 
-        if (rasterizer_main_get_video_mode()->fIsWideScreen && (player_count == 2 || player_count == 3))
+        if (rasterizer_get_is_widescreen()->fIsWideScreen && (player_count == 2 || player_count == 3))
         {
-            const view_config *bounds = &splitscreen_view_config(true, player_count, 0);
-            if (bounds->x0 == 0.0f)
+            const s_splitscreen_view_config *bounds = &splitscreen_view_config(true, player_count, 0);
+            if (bounds->left == 0.0f)
                 return;
             if (player_count == 2)
             {
-                interface_splitscreen_draw_rectangle(-1, -1, height, (short)(width * bounds->x0));
-                interface_splitscreen_draw_rectangle(-1, (short)(width * bounds->x1 - 1.0f), height, width);
+                interface_splitscreen_draw_rectangle(-1, -1, height, (short)(width * bounds->left));
+                interface_splitscreen_draw_rectangle(-1, (short)(width * bounds->right - 1.0f), height, width);
             }
             else if (player_count == 3)
             {
-                interface_splitscreen_draw_rectangle(-1, -1, (short)(height * bounds->y1), (short)(width * bounds->x0));
-                interface_splitscreen_draw_rectangle(-1, (short)(width * bounds->x1 - 1.0f), (short)(height * bounds->y1), width);
+                interface_splitscreen_draw_rectangle(-1, -1, (short)(height * bounds->bottom), (short)(width * bounds->left));
+                interface_splitscreen_draw_rectangle(-1, (short)(width * bounds->right - 1.0f), (short)(height * bounds->bottom), width);
             }
         }
     }

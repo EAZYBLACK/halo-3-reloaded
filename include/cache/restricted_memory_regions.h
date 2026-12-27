@@ -1,6 +1,8 @@
 #ifndef CACHE_RESTRICTED_MEMORY_REGIONS_H
 #define CACHE_RESTRICTED_MEMORY_REGIONS_H
 
+#include "cache/restricted_memory_region_types.h"
+
 // Functions defined in tu/blamlibxbox/restricted_memory_regions.cpp.
 
 class c_restricted_memory;
@@ -75,11 +77,10 @@ public:
     long m_member_index;
     long m_thread_id;
 };
-extern "C" bool restricted_region_is_available(int index);
-extern "C" void restricted_region_set_region2_address(void *value);
+extern "C" bool restricted_region_primary_locked_for_current_thread(int index);
+void __tls_set_g_render_game_globals_allocator(void *new_address);
 
-extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &restricted_region_set_region2_address> g_restricted_region2_allocator;
+extern t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_render_game_globals_allocator> g_render_game_globals_allocator;
 
-extern "C" void restricted_region_reserve_region2_storage(void);
 #endif // CACHE_RESTRICTED_MEMORY_REGIONS_H

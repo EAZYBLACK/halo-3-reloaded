@@ -20,10 +20,10 @@
 
 __forceinline c_replication_control_view *c_simulation_view::get_control_view()
 {
-    return &m_distributed_view->control;
+    return &m_distributed_view->m_control_view;
 }
 
-bool c_simulation_actor::generate_control(long *unit_index, unit_control_data *control)
+bool c_simulation_actor::generate_control(long *control_unit_index, unit_control_data *control)
 {
     bool result = false;
     c_simulation_view *authority_view = m_world->get_authority_view();
@@ -38,17 +38,17 @@ bool c_simulation_actor::generate_control(long *unit_index, unit_control_data *c
             {
                 unit_control_data simulated_control;
                 simulation_game_reconstruct_simulated_control(&motion, &simulated_control);
-                memcpy(&m_control, &simulated_control, sizeof(unit_control_data));
-                m_control_time = game_time_get();
+                memcpy(&m_current_control, &simulated_control, sizeof(unit_control_data));
+                m_current_control_time = game_time_get();
             }
         }
     }
-    if (m_control_time != -1 &&
-        game_ticks_to_seconds((float)(game_time_get() - m_control_time)) <
-            g_network_configuration.simulation_actor_control_timeout)
+    if (m_current_control_time != -1 &&
+        game_ticks_to_seconds((float)(game_time_get() - m_current_control_time)) <
+            g_network_configuration.simulation_action_persist_time)
     {
-        *unit_index = m_unit_index;
-        memcpy(control, &m_control, sizeof(unit_control_data));
+        *control_unit_index = m_unit_index;
+        memcpy(control, &m_current_control, sizeof(unit_control_data));
         result = true;
     }
     return result;

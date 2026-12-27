@@ -4,8 +4,8 @@
 template<long k_bits> class t_short_fixed;
 
 extern "C" {
-extern t_short_fixed<8> k_facial_animation_gesture_duration;
-extern float k_facial_animation_gesture_table[10];
+extern t_short_fixed<8> k_blink_duration;
+extern float g_blink_weights[10];
 }
 
 extern const t_short_fixed<8> k_facial_animation_blink_duration;

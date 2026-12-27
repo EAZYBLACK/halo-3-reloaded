@@ -18,5 +18,5 @@ extern "C" void D3DDevice_SetPixelShaderConstantFN(D3DDevice *device, unsigned i
     unsigned long vector4f_count, unsigned __int64 mask);
 
 struct _XMMATRIX;
-extern "C" _XMMATRIX g_water_view_projection_matrix;
+extern "C" _XMMATRIX g_xm_view_proj;
 #endif

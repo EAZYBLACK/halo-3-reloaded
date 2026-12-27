@@ -3,10 +3,12 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+import engine_names
+
 source = (Path(__file__).resolve().parents[3] / "tu/graphicslibxbox/render_objects.cpp").read_text()
-start = source.index("void c_object_renderer::render_object_context_mesh_part(")
-end = source.index("  render_method_submit_set_extern_info(", start)
-branch = source[source.index("  if (mesh->vertex_type == 2)", start):end]
+start = source.index("void c_object_renderer::setup_shared_state_for_mesh_part(")
+end = source.index("  render_method_submit_data(", start)
+branch = source[source.index("  if (mesh->vertex_type == _vertex_type_skinned)", start):end]
 fixture = """
 #include <cassert>
 struct Mesh { int vertex_type; int region_index; };
@@ -17,7 +19,7 @@ static const int *render_objects_skinning_region_matrices(const int *p, int, lon
 static const int *render_objects_skinning_rigid_matrix(const int *p, int) { return p; }
 static void render_mesh_submit_skinning(const int *p, long count)
 { ++submissions; uploaded = p[count-1]; }
-static void draw(Mesh *mesh, const int *skinning, int entry_point)
+static void draw(Mesh *mesh, const int *skinning, int possible_redundant_skinning_mesh_constant_update)
 {
   auto mesh_part = mesh;
   long matrix_count = 1;
@@ -42,7 +44,9 @@ int main()
 }
 """
 with tempfile.TemporaryDirectory() as directory:
-    exe = Path(directory) / "pose.exe"
-    subprocess.run(["clang++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                    "-x", "c++", "-", "-o", exe], input=fixture, text=True, check=True)
+    code = Path(directory) / "pose.cpp"
+    code.write_text(fixture, encoding="utf-8")
+    exe = code.with_suffix(".exe")
+    command = ["clang++", "-std=c++17", "-Wall", "-Wextra", "-Werror", code]
+    subprocess.run([*command, *engine_names.arguments(command, directory), "-o", exe], check=True)
     subprocess.run([exe], check=True)

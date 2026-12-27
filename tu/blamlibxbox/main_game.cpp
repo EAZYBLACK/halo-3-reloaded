@@ -46,7 +46,7 @@
 #include "saved_games/campaign_autosave.h"
 #include "scenario/scenario_definitions.h"
 #include "scenario/scenario_tag.h"
-#include "scenario/scenario_bsp_state_out_types.h"
+#include "scenario/scenario_zone_state.h"
 #include "scenario/scenario_bits_state_types.h"
 #include "cseries/data_mining_event_types.h"
 #include "input/input_abstraction.h"
@@ -58,7 +58,7 @@
 #include <ppcintrinsics.h>
 #include "interface/controller_types.h"
 #include "interface/controller_inline.h"
-#include "interface/marketplace_consume_assets_task.h"
+#include "networking/online/online_marketplace.h"
 #include "memory/data.h"
 #include "sound/sound_cache_inline.h"
 #include <string.h>
@@ -86,16 +86,16 @@
 // @address 0x3c73b0 ?network_squad_session_set_coop_game_options@@YA_NW4e_campaign_id@@W4e_map_id@@PBDFPBX@Z
 // @address 0x1eed70 ?players_build_persistent_player_options@@YAXPAUgame_options@@@Z
 // @address 0x1eefc8 ?players_store_persistent_campaign_data_on_game_won@@YAXPAUs_campaign_armaments@@@Z
-// @address 0x90618 ?simulation_starting_up@@YA_NXZ
+// @address 0x90618 ?game_in_progress@@YA_NXZ
 // @address 0x9af20 ?is_signed_in_to_live@c_controller_interface@@QBA_NXZ
 // @address 0x1dec38 ?map_variant_is_valid@@YA_NPBUs_map_variant_validation@@@Z
 // @address 0x1f3ee8 ?main_game_internal_pregame_load@@YAXXZ
 // @address 0x1f4070 ?main_game_internal_close_caches@@YAXXZ
 // @address 0x1f3db0 ?main_game_unload_and_prepare_for_next_game@@YAXPBUgame_options@@@Z
-// @address 0x1f4100 ?main_game_set_map_memory_stage@@YAXJ@Z
+// @address 0x1f4100 ?main_game_configure_map_memory_push@@YAXJ@Z
 // @address 0x1c5570 main_game_sort_heap
-// @address 0x76b7d8 ?g_loaded_language_index@@3JA
-long g_loaded_language_index = -1;
+// @address 0x76b7d8 ?g_active_language_pack@@3JA
+long g_active_language_pack = -1;
 
 
 #include "cache/physical_memory_map.h"
@@ -105,6 +105,10 @@ long g_loaded_language_index = -1;
 
 #include "game/game_system_types.h"
 #include "physics/havok_monitor_storage.h"
+#include "game/game_simulation_types.h"
+#include "memory/physical_memory_map.h"
+#include "networking/session/network_session_interface_globals_types.h"
+#include "simulation/simulation_world_types.h"
 extern "C" char *getenv(const char *name); // tmp/probe: the host C library's
 extern "C" long atol(const char *text);
 extern "C" int port_coop_4p_enabled(void); // tmp/coop_4p: port/sdk/xam/xam.c (HALO3_COOP_4P)
@@ -119,28 +123,28 @@ void map_memory_initialize_empty(e_map_memory_configuration)
 // @tu0-rdata 0x820394f8..0x82039538
 const main_game_callback k_main_game_map_memory_callbacks[8] =
 {
-    { game_state_procs_reset_current_handler, game_state_procs_set_mode_handler },
+    { optional_cache_memory_dispose, optional_cache_memory_initialize },
     { network_memory_shared_dispose, network_memory_shared_initialize },
     { user_interface_memory_dispose, user_interface_memory_initialize },
-    { async_block_until_content_finished, map_memory_initialize_empty },
+    { user_interface_networking_memory_dispose, map_memory_initialize_empty },
     { online_files_memory_dispose, online_files_memory_initialize },
-    { bink_playback_cancel_prediction, bink_playback_set_recording_enabled },
-    { saved_film_close, saved_film_initialize_history_storage },
-    { saved_film_dispose_playback, saved_film_new_playback }
+    { bink_playback_memory_dispose, bink_playback_memory_initialize },
+    { saved_film_manager_memory_dispose, saved_film_manager_memory_initialize },
+    { screenshots_uploader_memory_dispose, screenshots_uploader_memory_initialize }
 };
 // @rdata-end
 
 static __forceinline void main_game_physical_memory_stage_push(void)
 {
-    long next_stage = g_physical_memory_globals.current_stage + 1;
-    g_physical_memory_globals.stages[next_stage] = g_physical_memory_globals.stages[g_physical_memory_globals.current_stage];
-    g_physical_memory_globals.current_stage = next_stage;
+    long next_stage = physical_memory_globals.current_stage + 1;
+    physical_memory_globals.stages[next_stage] = physical_memory_globals.stages[physical_memory_globals.current_stage];
+    physical_memory_globals.current_stage = next_stage;
 }
 
 
 // @address 0x1f41b0 ?main_game_configure_map_memory@@YAXPBUgame_options@@@Z
 
-struct s_datum;
+struct s_level_datum;
 struct s_map_variant_validation;
 // generate_random_seed stays an out-of-line call here.
 // @address 0x2073a8 ?generate_random_seed@@YAKXZ
@@ -153,15 +157,15 @@ static __forceinline const game_options *main_game_options_get()
 
 static __forceinline void main_game_user_interface_enter_game_shell()
 {
-    long milliseconds = g_user_interface_globals.milliseconds.peek();
+    long milliseconds = g_user_interface_globals.m_current_milliseconds.peek();
     __lwsync();
-    _InterlockedExchange(&g_user_interface_globals.last_input.value, milliseconds);
+    _InterlockedExchange(&g_user_interface_globals.last_event_handled_milliseconds.value, milliseconds);
 }
 
 // @address 0x1f45b8 ?main_menu_launch@@YAXXZ
 
 
-bool main_game_load_map(const game_options *)
+bool scenario_language_pack_load(const game_options *)
 {
     bool result;
     s_game_globals *tr11;
@@ -177,21 +181,21 @@ bool main_game_load_map(const game_options *)
     }
     result = false;
     int tr10;
-    tr10 = g_loaded_language_index;
+    tr10 = g_active_language_pack;
     if (tr10 != -1) {
         if (tr11 != 0) {
             c_language_pack *pack = &tr11->language_packs[tr10];
-            if (pack->string_count != 0) {
+            if (pack->m_data_loaded != 0) {
                 pack->strings = 0;
                 pack->data = 0;
-                pack->string_count = 0;
+                pack->m_data_loaded = 0;
             }
         }
-        g_loaded_language_index = -1;
+        g_active_language_pack = -1;
     }
     if (tr29 != -1) {
         if ((unsigned char)tr28->language_packs[tr29].load_data() != 0) {
-            g_loaded_language_index = tr29;
+            g_active_language_pack = tr29;
             result = true;
         }
     } else {
@@ -212,9 +216,9 @@ bool main_game_goto_next_level(void)
     if (options.campaign_id != _campaign_id_none) {
         next_map_id = levels_get_campaign_next_map_id(options.campaign_id, options.map_id);
         if (next_map_id != _map_id_none) {
-            s_datum next_level;
-            if (levels_try_and_get_datum(g_level_globals.map_levels, next_map_id, (s_datum *)&next_level))
-                csstrnzcpy(next_scenario_path, next_level.name, sizeof(next_scenario_path));
+            s_level_datum next_level;
+            if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels, next_map_id, &next_level))
+                csstrnzcpy(next_scenario_path, next_level.scenario_file, sizeof(next_scenario_path));
         }
     }
     if (next_map_id != _map_id_none && next_scenario_path[0]) {
@@ -229,8 +233,8 @@ bool main_game_goto_next_level(void)
                 options.campaign_id, next_map_id, next_scenario_path, options.campaign_insertion_point, &options.campaign_armaments))
         {
             options.initial_zone_set_index = 0;
-            game_options_validate_variants(&options);
-            main_game_set_pending_options(&options);
+            game_options_validate(&options);
+            main_game_change(&options);
         }
         result = true;
     }
@@ -241,16 +245,16 @@ void main_game_internal_pregame_load(void)
 {
     main_game_physical_memory_stage_push();
     main_game_physical_memory_stage_push();
-    main_game_globals.status = 6;
+    main_game_globals.game_loaded_status = _game_loaded_status_pregame;
 }
 
-void main_game_set_map_memory_stage(long state)
+void main_game_configure_map_memory_push(long desired_memory_configuration)
 {
     main_game_physical_memory_stage_push();
-    main_game_globals.state = state;
+    main_game_globals.map_memory_configuration = desired_memory_configuration;
     for (unsigned long index = 0; index < 8; index++) {
         if (k_main_game_map_memory_callbacks[index].initialize) {
-            k_main_game_map_memory_callbacks[index].initialize(static_cast<e_map_memory_configuration>(state));
+            k_main_game_map_memory_callbacks[index].initialize(static_cast<e_map_memory_configuration>(desired_memory_configuration));
         }
     }
 }
@@ -267,92 +271,92 @@ bool main_game_map_memory_distributed_campaign()
 
 void main_game_configure_map_memory(const game_options *options)
 {
-    long stage = 0;
+    long stage = _map_memory_configuration_none;
     if (options)
     {
         long mode = options->game_mode;
-        if (mode != 1)
+        if (mode != _game_mode_campaign)
         {
-            if (mode != 2)
+            if (mode != _game_mode_multiplayer)
             {
-                if (mode == 3)
-                    stage = 1;
+                if (mode == _game_mode_ui_shell)
+                    stage = _map_memory_configuration_main_menu;
             }
             else
             {
-                stage = 2;
-                if (options->game_playback != 0)
-                    stage = 3;
+                stage = _map_memory_configuration_multiplayer;
+                if (options->game_playback != _game_playback_none)
+                    stage = _map_memory_configuration_multiplayer_saved_film;
             }
         }
         else
         {
-            stage = 4;
-            if (options->game_playback != 0)
-                stage = 5;
-            else if (options->map_id == 0xc3a)
-                stage = 6;
+            stage = _map_memory_configuration_campaign;
+            if (options->game_playback != _game_playback_none)
+                stage = _map_memory_configuration_campaign_saved_film;
+            else if (options->map_id == _map_id_epilogue)
+                stage = _map_memory_configuration_campaign_epilogue;
         }
     }
 #if !defined(_XBOX) || defined(__clang__)
     // Stage 6 is the epilogue's, which follows the last mission in the same co-op game.
-    const bool distributed_campaign = (stage == 4 || stage == 6) && options &&
-        (options->simulation_type == 4 || options->simulation_type == 5);
-    const bool reconfigure = main_game_globals.state > 0 && distributed_campaign != g_map_memory_distributed_campaign;
+    const bool distributed_campaign = (stage == _map_memory_configuration_campaign || stage == _map_memory_configuration_campaign_epilogue) && options &&
+        (options->game_simulation == _game_simulation_distributed_client || options->game_simulation == _game_simulation_distributed_server);
+    const bool reconfigure = main_game_globals.map_memory_configuration > _map_memory_configuration_none && distributed_campaign != g_map_memory_distributed_campaign;
     g_map_memory_distributed_campaign = distributed_campaign;
-    if ((stage == 4 || stage == 6) && options && options->simulation_type >= 2)
+    if ((stage == _map_memory_configuration_campaign || stage == _map_memory_configuration_campaign_epilogue) && options && options->game_simulation >= _game_simulation_synchronous_client)
         port_net_note(distributed_campaign ? "campaign netcode: predicted" : "campaign netcode: lockstep");
-    if (main_game_globals.state != stage || reconfigure)
+    if (main_game_globals.map_memory_configuration != stage || reconfigure)
 #else
-    if (main_game_globals.state != stage)
+    if (main_game_globals.map_memory_configuration != stage)
 #endif
     {
-        if (main_game_globals.state > 0)
+        if (main_game_globals.map_memory_configuration > _map_memory_configuration_none)
         {
             for (long index = NUMBEROF(k_main_game_map_memory_callbacks) - 1; index >= 0; index--)
             {
                 if (k_main_game_map_memory_callbacks[index].dispose)
                     k_main_game_map_memory_callbacks[index].dispose();
             }
-            physical_memory_pop_stage(4);
-            main_game_globals.state = 0;
+            physical_memory_stage_pop(_memory_stage_map_configuration);
+            main_game_globals.map_memory_configuration = _map_memory_configuration_none;
         }
-        if (stage > 0)
-            main_game_set_map_memory_stage(stage);
+        if (stage > _map_memory_configuration_none)
+            main_game_configure_map_memory_push(stage);
     }
 }
 
 void main_menu_build_game_options(game_options *options)
 {
-    game_options_initialize_default(options);
-    options->game_mode = 3;
-    internal_critical_section_enter(22);
-    levels_map_datum map = g_level_globals.default_map;
-    internal_critical_section_leave(22);
-    csstrnzcpy(options->scenario_path, map.name, sizeof(options->scenario_path));
+    game_options_new(options);
+    options->game_mode = _game_mode_ui_shell;
+    internal_critical_section_enter(k_crit_section_levels);
+    s_level_datum map = g_level_globals.main_menu;
+    internal_critical_section_leave(k_crit_section_levels);
+    csstrnzcpy(options->scenario_path, map.scenario_file, sizeof(options->scenario_path));
     // tmp/probe: HALO3_PROBE_MAP=<campaign map file> (010_jungle) launches that campaign level (map id 3000 + its
     // number, as the campaign's level ids run), normal difficulty, first insertion point, instead of the main menu:
     // the probe's stand-in for the campaign lobby. The level list is not enumerated yet at the first launch.
     if (const char *probe_map = getenv("HALO3_PROBE_MAP")) {
         long number = atol(probe_map);
         if (number > 0) {
-            options->game_mode = 1;
-            options->campaign_id = (e_campaign_id)1;
+            options->game_mode = _game_mode_campaign;
+            options->campaign_id = _campaign_id_default;
             options->map_id = (e_map_id)(3000 + number);
-            options->campaign_difficulty = 1;
+            options->campaign_difficulty = _campaign_difficulty_level_normal;
             options->campaign_insertion_point = 0;
             if (const char *probe_difficulty = getenv("HALO3_PROBE_DIFFICULTY")) {
                 const long diff = atol(probe_difficulty);
-                if (diff >= 0 && diff < 4)
+                if (diff >= 0 && diff < k_campaign_difficulty_levels_count)
                     options->campaign_difficulty = (short)diff;
             }
             if (const char *probe_p_skulls = getenv("HALO3_PROBE_PRIMARY_SKULLS"))
-                options->primary_skulls = (long)strtoul(probe_p_skulls, 0, 0);
+                options->campaign_active_primary_skulls = (long)strtoul(probe_p_skulls, 0, 0);
             if (const char *probe_s_skulls = getenv("HALO3_PROBE_SECONDARY_SKULLS"))
-                options->secondary_skulls = (long)strtoul(probe_s_skulls, 0, 0);
+                options->campaign_active_secondary_skulls = (long)strtoul(probe_s_skulls, 0, 0);
             if (const char *probe_meta = getenv("HALO3_PROBE_METAGAME")) {
                 if (atol(probe_meta) != 0) {
-                    options->campaign_metagame_scoring = 1;
+                    options->campaign_metagame_scoring = _metagame_on_group_scoring;
                     options->campaign_metagame_enabled = true;
                 }
             }
@@ -366,10 +370,10 @@ void main_menu_build_game_options(game_options *options)
                 const long insertion_point = atol(probe_insertion);
                 if (insertion_point >= 0 && insertion_point < 4) {
                     options->campaign_insertion_point = (short)insertion_point;
-                    levels_insertion_datum insertion;
-                    if (levels_try_and_get_insertion(options->map_id, &insertion) && insertion_point < insertion.insertion_count &&
-                        insertion.zone_sets[insertion_point] != 0xff)
-                        options->initial_zone_set_index = insertion.zone_sets[insertion_point];
+                    s_level_insertion_datum insertion;
+                    if (levels_try_and_get_campaign_insertion(options->map_id, &insertion) && insertion_point < insertion.insertion_point_count &&
+                        insertion.insertion_point_initial_zone_set[insertion_point] != 0xff)
+                        options->initial_zone_set_index = insertion.insertion_point_initial_zone_set[insertion_point];
                 }
             }
             csnzprintf(options->scenario_path, sizeof(options->scenario_path), "%s%s", "d:\\maps\\", probe_map);
@@ -379,9 +383,9 @@ void main_menu_build_game_options(game_options *options)
         // ctf, slayer, oddball, king, sandbox (Forge), vip, juggernaut, territories, assault, infection) and the map's
         // default map variant: the probe's stand-in for the Custom Games and Forge lobbies.
         static const struct { const char *name; long map_id; } k_probe_multiplayer_maps[] = {
-            { "zanzibar", 30 }, { "construct", 300 }, { "deadlock", 310 }, { "guardian", 320 }, { "isolation", 330 },
-            { "riverworld", 340 }, { "salvation", 350 }, { "snowbound", 360 }, { "chill", 380 }, { "cyberdyne", 390 },
-            { "shrine", 400 },
+            { "zanzibar", _map_id_zanzibar }, { "construct", _map_id_construct }, { "deadlock", _map_id_deadlock }, { "guardian", _map_id_guardian }, { "isolation", _map_id_isolation },
+            { "riverworld", _map_id_riverworld }, { "salvation", _map_id_salvation }, { "snowbound", _map_id_snowbound }, { "chill", _map_id_chill }, { "cyberdyne", _map_id_cyberdyne },
+            { "shrine", _map_id_shrine },
         };
         static const char *const k_probe_engines[] = {
             "", "ctf", "slayer", "oddball", "king", "sandbox", "vip", "juggernaut", "territories", "assault", "infection",
@@ -389,26 +393,26 @@ void main_menu_build_game_options(game_options *options)
         for (long index = 0; index < NUMBEROF(k_probe_multiplayer_maps); index++) {
             if (strcmp(probe_map, k_probe_multiplayer_maps[index].name) != 0)
                 continue;
-            long engine = _game_engine_slayer;
+            long engine = _game_engine_type_slayer;
             if (const char *probe_engine = getenv("HALO3_PROBE_ENGINE")) {
                 for (long candidate = 1; candidate < NUMBEROF(k_probe_engines); candidate++)
                     if (strcmp(probe_engine, k_probe_engines[candidate]) == 0)
                         engine = candidate;
             }
-            options->game_mode = 2;
+            options->game_mode = _game_mode_multiplayer;
             options->map_id = (e_map_id)k_probe_multiplayer_maps[index].map_id;
             csnzprintf(options->scenario_path, sizeof(options->scenario_path), "%s%s", "d:\\maps\\", probe_map);
-            game_engine_variant_initialize_default(&options->game_variant, engine);
+            build_default_game_variant(&options->multiplayer_variant, engine);
             options->map_variant.create_default(options->map_id);
             if (const char *probe_film = getenv("HALO3_PROBE_RECORD_FILM"))
                 options->record_saved_film = atol(probe_film) != 0;
         }
     }
     game_options_setup_default_players(1, options);
-    // Match retail Campaign Lobby's user_interface_controller_get_campaign_progress() default (4 = none)
+    // Match retail Campaign Lobby's calculate_campaign_completion() default (4 = none)
     // instead of memset's 0 (Easy completed), which breaks 040_voi's campaign_is_finished_normal check.
     if (getenv("HALO3_PROBE_MAP") != 0)
-        options->players[0].configuration.client.bungienet_user_role = 4;
+        options->players[0].configuration_data.client.campaign_difficulty_completed = _campaign_progress_none;
     // tmp/rumble_splitscreen + tmp/coop_4p: with HALO3_PROBE_MAP, HALO3_LOCAL_PLAYERS=2..4 adds local players 1..N-1
     // (split screen), player n on user n and controller n with its own identifier (and in multiplayer its own team), as
     // each local player who joins the lobby is: the probe's stand-in for signing in on controllers 2..4 in the lobby.
@@ -418,88 +422,88 @@ void main_menu_build_game_options(game_options *options)
     if (getenv("HALO3_PROBE_MAP") != 0 && local_players != 0) {
         long count = atol(local_players);
         const long maximum_campaign_local_players = port_coop_4p_enabled() ? 4 : 2;
-        if (options->game_mode == 1 && count > maximum_campaign_local_players)
+        if (options->game_mode == _game_mode_campaign && count > maximum_campaign_local_players)
             count = maximum_campaign_local_players;
         for (long player_index = 1; player_index < count && player_index < k_number_of_controllers; player_index++) {
             game_player_options *player = &options->players[player_index];
             *player = options->players[0];
             player->user_index = (short)player_index;
             player->controller_index = player_index;
-            player->player_identifier.data[0] = (unsigned char)player_index;
-            if (options->game_mode == 2)
-                player->configuration.host.team = player_index;
+            player->player_identifier.identifier[0] = (unsigned char)player_index;
+            if (options->game_mode == _game_mode_multiplayer)
+                player->configuration_data.host.team_index = player_index;
         }
     }
 }
 
 void main_menu_launch(void)
 {
-    if (!main_globals.main_menu_disabled) {
-        if (simulation_starting_up() && main_game_options_get()->game_mode == 3) {
+    if (!main_globals.halted_with_errors) {
+        if (game_in_progress() && main_game_options_get()->game_mode == _game_mode_ui_shell) {
             main_game_user_interface_enter_game_shell();
         } else {
             game_options options;
             main_menu_build_game_options(&options);
-            game_options_validate_variants(&options);
-            main_game_set_pending_options(&options);
+            game_options_validate(&options);
+            main_game_change(&options);
         }
     }
 }
 
-// @address 0x1f4680 main_menu_update_launch_options
-extern "C" void main_menu_update_launch_options(void)
+// @address 0x1f4680 main_menu_launch_force
+extern "C" void main_menu_launch_force(void)
 {
     game_options options;
     main_menu_build_game_options(&options);
-    game_engine_variant_validate(&options.game_variant);
+    game_engine_variant_validate(&options.multiplayer_variant);
     if (!map_variant_is_valid((const s_map_variant_validation *)&options.map_variant))
         options.map_variant.create_default((e_map_id)options.map_variant.map_id);
-    main_game_set_pending_options(&options);
+    main_game_change(&options);
 }
 
 // @address 0x1f46e8 ?data_mine_insert_single_player_game_options@@YAXPBD@Z
-void data_mine_insert_single_player_game_options(char const * value)
+void data_mine_insert_single_player_game_options(char const * event_name)
 {
-  if (game_in_progress() && tls_game_globals()->options.game_mode == 1 && tls_game_globals()->options.local_machine_exists) {
-    c_datamine event(0, value, 2, "main", "game");
+  if (game_in_progress_inline() && tls_game_globals()->options.game_mode == _game_mode_campaign && tls_game_globals()->options.machines.local_machine_exists) {
+    c_datamine event(0, event_name, 2, "main", "game");
   }
 }
 
-// @address 0x596da8 ?start@c_marketplace_consume_assets_task@@UAAKPAX@Z
-unsigned long c_marketplace_consume_assets_task::start(void *overlapped)
+// @address 0x596da8 ?start@c_online_marketplace_purchase_task@@UAAKPAX@Z
+unsigned long c_online_marketplace_purchase_task::start(void *platform_handle)
 {
     unsigned long result = 0x80004005;
-    if (controller_get(controller_index)->is_signed_in_to_live())
-        result = main_game_submit_live_request(controller_index, 0x3e9, &offer_id, 1, &this->result, overlapped);
+    if (controller_get(m_controller_index)->is_signed_in_to_live())
+        result = main_game_submit_live_request(m_controller_index, 0x3e9, &m_offer_id, 1, &m_purchase_result, platform_handle);
     return result;
 }
 
 
 // std::sort_heap over 24-byte elements
-static __forceinline void main_game_pop_heap(s_cache_file_tag_resource_relocation *first,
-    s_cache_file_tag_resource_relocation *last, s_cache_file_tag_resource_sort_predicate predicate)
+static __forceinline void main_game_pop_heap(s_rollover_entry_estimated *first,
+    s_rollover_entry_estimated *last, c_rollover_address_ordering predicate)
 {
     if (1 < last - first)
     {
-        s_cache_file_tag_resource_relocation value = *(last - 1);
+        s_rollover_entry_estimated value = *(last - 1);
         *(last - 1) = *first;
         cache_file_tag_resource_sort_adjust_heap(first, 0, (last - 1) - first, value, predicate);
     }
 }
-extern "C" void main_game_sort_heap(s_cache_file_tag_resource_relocation *first,
-    s_cache_file_tag_resource_relocation *last, s_cache_file_tag_resource_sort_predicate predicate)
+extern "C" void main_game_sort_heap(s_rollover_entry_estimated *first,
+    s_rollover_entry_estimated *last, c_rollover_address_ordering predicate)
 {
     for (; 1 < last - first; --last)
         main_game_pop_heap(first, last, predicate);
 }
 
-// @address 0xe5160 main_game_dispose_from_old_structure_bsp
-extern "C" void main_game_dispose_from_old_structure_bsp(int flags)
+// @address 0xe5160 game_dispose_from_old_structure_bsp
+extern "C" void game_dispose_from_old_structure_bsp(int deactivating_structure_bsp_mask)
 {
     game_globals_storage *game_globals = tls_game_globals();
     for (long index = 0; index < 16; index++)
     {
-        if ((flags & (1u << index)) != 0)
+        if ((deactivating_structure_bsp_mask & (1u << index)) != 0)
         {
             for (long word = 0; word < 8; word++)
                 game_globals->cluster_pvs[index][word] = 0;
@@ -507,7 +511,7 @@ extern "C" void main_game_dispose_from_old_structure_bsp(int flags)
     }
     for (long index = 0; index < 16; index++)
     {
-        if ((flags & (1u << index)) != 0)
+        if ((deactivating_structure_bsp_mask & (1u << index)) != 0)
         {
             for (long word = 0; word < 8; word++)
                 game_globals->cluster_pvs_local[index][word] = 0;
@@ -515,27 +519,27 @@ extern "C" void main_game_dispose_from_old_structure_bsp(int flags)
     }
     for (long index = 0; index < 16; index++)
     {
-        if ((flags & (1u << index)) != 0)
+        if ((deactivating_structure_bsp_mask & (1u << index)) != 0)
         {
             for (long word = 0; word < 8; word++)
                 game_globals->cluster_activation[index][word] = 0;
         }
     }
-    g_havok_monitor_globals.lock_count_4c++;
+    g_havok_globals.can_modify_state++;
     for (long system_index = NUMBEROF(g_game_systems) - 1; system_index >= 0; system_index--)
     {
         if (g_game_systems[system_index].dispose_from_old_structure_bsp_proc)
-            g_game_systems[system_index].dispose_from_old_structure_bsp_proc(flags);
+            g_game_systems[system_index].dispose_from_old_structure_bsp_proc(deactivating_structure_bsp_mask);
     }
     ::objects_purge_deleted_objects();
-    g_havok_monitor_globals.lock_count_4c--;
+    g_havok_globals.can_modify_state--;
     tls_game_globals()->active_structure_bsp_mask = 0;
 }
 
-// @address 0x1a8d70 main_game_reset_scenario_globals
-extern "C" void main_game_reset_scenario_globals(void)
+// @address 0x1a8d70 scenario_unload
+extern "C" void scenario_unload(void)
 {
-    cache_file_tag_resource_reset_active_state();
+    scenario_resources_unload_active_zone_set();
     scenario_tags_unload();
     global_scenario_index = -1;
     global_scenario = 0;
@@ -547,58 +551,58 @@ extern "C" void main_game_reset_scenario_globals(void)
 // match: 0x1a9588: keeps the 256-byte map_file_name memcpy an out-of-line call
 #pragma function(memcpy)
 
-// @address 0x1f3480 main_game_set_pending_options
-extern "C" void main_game_set_pending_options(const game_options *options)
+// @address 0x1f3480 main_game_change
+extern "C" void main_game_change(const game_options *options)
 {
     if (options != 0)
-        memcpy(&main_game_globals.options, options, sizeof(main_game_globals.options));
-    main_game_globals.game_change_in_progress = 1;
-    main_game_globals.game_unload_pending = (options == 0);
-    main_game_globals.game_change_time = GetTickCount();
+        memcpy(&main_game_globals.pending_game_options, options, sizeof(main_game_globals.pending_game_options));
+    main_game_globals.map_change_pending = 1;
+    main_game_globals.map_change_pending_unload = (options == 0);
+    main_game_globals.map_change_initiate_time = GetTickCount();
     if (options == 0) {
         if (!network_life_cycle_globals_get()->initialized) network_life_cycle_end();
-        else if (network_life_cycle_globals_get()->manager.m_current_state == 0) network_life_cycle_end();
+        else if (network_life_cycle_globals_get()->manager.m_current_state == _life_cycle_state_none) network_life_cycle_end();
         else user_interface_leave_squad(0);
     }
 }
 
-// @address 0x1a9588 main_game_reset_zone_state_for_unload
-extern "C" void main_game_reset_zone_state_for_unload(void)
+// @address 0x1a9588 scenario_switch_to_null_zone_set
+extern "C" void scenario_switch_to_null_zone_set(void)
 {
-    c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
-    manager->m_locked = true;
-    if (manager->m_game_mode == 3) {
-        manager->m_first_cursor = manager->m_zone_names.m_first;
+    c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
+    manager->m_cache_pages_for_next_map = true;
+    if (manager->m_active_game_mode == _game_mode_ui_shell) {
+        manager->m_last_ui_prefetch_state = manager->m_prefetching_state.active_prefetch;
     } else {
-        manager->m_second_cursor.m_value = -1;
-        long index = xenon_game_state_globals.active_file_index;
+        manager->m_last_game_prefetch_state.insertion_point_index = -1;
+        long index = cache_file_table_of_contents.open_map_file_index;
         bool valid = true;
         if (index < 0 || index >= 15)
             valid = false;
         if (valid)
-            memcpy(manager->m_second_cursor.m_name.get_buffer(), xenon_game_state_globals.files[index].header.source_path,
-                sizeof(manager->m_second_cursor.m_name));
+            memcpy(manager->m_last_game_prefetch_state.map_name.get_buffer(), cache_file_table_of_contents.cached_map_files[index].header.path,
+                sizeof(manager->m_last_game_prefetch_state.map_name));
     }
     game_globals_storage *game = tls_game_globals();
-    s_scenario_bits_state state;
-    state.previous[0] = game->active_designer_zone_mask;
-    state.previous[1] = game->active_cinematic_zone_mask;
-    state.current[0] = 0;
-    state.current[1] = 0;
-    scenario_apply_zone_set_change(-1, game->active_structure_bsp_mask, 0, 0, &state, 0, true);
-    cache_file_tag_resource_reset_active_state();
+    s_scenario_zone_change state;
+    state.original_designer_zone_mask = game->active_designer_zone_mask;
+    state.original_cinematic_zone_mask = game->active_cinematic_zone_mask;
+    state.new_designer_zone_mask = 0;
+    state.new_cinematic_zone_mask = 0;
+    scenario_modify_zone_activation_internal(-1, game->active_structure_bsp_mask, 0, 0, &state, 0, true);
+    scenario_resources_unload_active_zone_set();
 }
 
 
 struct tag_header;
-// @address 0x3c1b0 ??_7s_cache_file_tag_resource_handler_table_resolver@@6B@
+// @address 0x3c1b0 ??_7c_cache_file_runtime_decompressor_registry@@6B@
 
-// @address 0x1f3f90 main_game_initialize_map_resources
-extern "C" bool main_game_initialize_map_resources(const game_options *options)
+// @address 0x1f3f90 main_game_internal_open_caches
+extern "C" bool main_game_internal_open_caches(const game_options *options)
 {
     bool success = true;
-    success &= main_game_load_map(options);
-    s_data_array *sounds = g_sound_cache_globals.sounds;
+    success &= scenario_language_pack_load(options);
+    s_data_array *sounds = xbox_sound_cache_globals.cache_sounds;
     sounds->valid = true;
     data_delete_all(sounds);
     s_cache_file_tags_header *header = g_cache_file_globals.tags_header;
@@ -606,81 +610,81 @@ extern "C" bool main_game_initialize_map_resources(const game_options *options)
     long zone_tag_index = -1;
     for (long i = 0; i < header->global_tag_count; i++)
     {
-        if (header->global_tags[i].group == 'zone')
-            zone_tag_index = header->global_tags[i].index;
+        if (header->global_tags[i].group_tag == 'zone')
+            zone_tag_index = header->global_tags[i].tag_index;
     }
     if (zone_tag_index != -1)
     {
         c_wrapped_array<const s_cache_file_tag_resource_vtable *> resources(g_cache_file_tag_resource_vtable_list, g_cache_file_tag_resource_vtable_count);
-        s_cache_file_tag_resource_handler_table_resolver resolver;
-        g_geometry_globals.manager->initialize_for_new_map((tag_header *)header, game_mode, zone_tag_index,
+        c_cache_file_runtime_decompressor_registry resolver;
+        g_resource_runtime_manager.m_live_object->initialize_for_new_map((tag_header *)header, game_mode, zone_tag_index,
             resources, &resolver);
     }
     return success;
 }
-static __forceinline void main_game_dispose_language_pack(void)
+static __forceinline void scenario_language_pack_unload(void)
 {
-    long language = g_loaded_language_index;
+    long language = g_active_language_pack;
     if (language != -1)
     {
         s_game_globals *globals = global_game_globals;
         if (globals)
         {
             c_language_pack *pack = &globals->language_packs[language];
-            if (pack->string_count)
+            if (pack->m_data_loaded)
             {
                 pack->strings = 0;
                 pack->data = 0;
-                pack->string_count = 0;
+                pack->m_data_loaded = 0;
             }
         }
-        g_loaded_language_index = -1;
+        g_active_language_pack = -1;
     }
 }
 
 void main_game_internal_close_caches(void)
 {
-    cache_file_tag_resource_runtime_manager_dispose_from_old_map(g_geometry_globals.manager);
+    cache_file_tag_resource_runtime_manager_dispose_from_old_map(g_resource_runtime_manager.m_live_object);
     sound_cache_flush_all_sound_guaranteed();
-    g_sound_cache_globals.sounds->valid = false;
-    main_game_dispose_language_pack();
+    xbox_sound_cache_globals.cache_sounds->valid = false;
+    scenario_language_pack_unload();
 }
 
 
-void main_game_unload_and_prepare_for_next_game(const game_options *options)
+void main_game_unload_and_prepare_for_next_game(const game_options *next_game_options)
 {
     unsigned long lock = ((int)::_internal_halt_render_thread_and_lock_resources("..\\main\\main_game.cpp", 970));
-    if (game_in_progress())
+    if (game_in_progress_inline())
     {
         ::data_mine_insert_single_player_game_options("game finish");
         game_engine_game_ending();
         simulation_stop();
-        main_game_reset_zone_state_for_unload();
+        scenario_switch_to_null_zone_set();
         ::game_dispose_from_old_map();
     }
-    switch (main_game_globals.status)
+    switch (main_game_globals.game_loaded_status)
     {
-    case 0:
+    case _game_loaded_status_none:
         break;
-    case 2:
-    case 5:
+    case _game_loaded_status_map_loaded:
+    case _game_loaded_status_map_reloading:
         main_game_internal_close_caches();
-        main_game_globals.status = 4;
-        csstrnzcpy(main_game_globals.scenario_path, "", sizeof(main_game_globals.scenario_path));
-        main_game_reset_scenario_globals();
-        physical_memory_pop_stage(5);
-        main_game_globals.status = 0;
+        main_game_globals.game_loaded_status = _game_loaded_status_map_unloading;
+        csstrnzcpy(main_game_globals.game_loaded_scenario_path, "", sizeof(main_game_globals.game_loaded_scenario_path));
+        scenario_unload();
+        physical_memory_stage_pop(_memory_stage_level_initialize);
+        main_game_globals.game_loaded_status = _game_loaded_status_none;
         break;
-    case 6:
-        physical_memory_pop_stage(5);
-        physical_memory_pop_stage(4);
-        main_game_globals.status = 0;
+    case _game_loaded_status_pregame:
+        physical_memory_stage_pop(_memory_stage_level_initialize);
+        physical_memory_stage_pop(_memory_stage_map_configuration);
+        main_game_globals.game_loaded_status = _game_loaded_status_none;
         break;
     default:
         // match: 0x3d5d4: unreachable hint omits dead branch check
         __assume(0);
     }
-    main_game_configure_map_memory(options);
+    main_game_configure_map_memory(next_game_options);
     unlock_resources_and_resume_render_thread(lock);
 }
 
@@ -689,7 +693,7 @@ template<typename T> static __forceinline const T &main_game_min(const T &a, con
 static __forceinline bool main_game_is_playback()
 {
     bool result = false;
-    if (tls_game_globals()->options.game_simulation == 4)
+    if (tls_game_globals()->options.game_simulation == _game_simulation_distributed_client)
         result = true;
     return result;
 }
@@ -697,8 +701,8 @@ static __forceinline void main_game_create_ai(e_game_create_mode mode)
 {
     int lock = ::tag_resources_lock_game();
     long game_mode = tls_game_globals()->options.game_mode;
-    if (!main_game_is_playback() && (game_mode == 1 || game_mode == 2))
-        ai_create_initial_squads();
+    if (!main_game_is_playback() && (game_mode == _game_mode_campaign || game_mode == _game_mode_multiplayer))
+        squads_create_for_new_map();
     ::tag_resources_unlock_game((*(long *)(&lock)));
 }
 
@@ -710,26 +714,26 @@ bool main_game_start(const game_options *options)
     unsigned long lock = ((int)::_internal_halt_render_thread_and_lock_resources("..\\main\\main_game.cpp", 1832));
     bool success = false;
     game_initialize_for_new_map(options);
-    s_scenario_bits_state state;
-    state.previous[0] = 0;
-    state.previous[1] = 0;
-    state.current[0] = 0;
-    state.current[1] = 0;
-    scenario_apply_zone_set_change(zone_set_index, 0, 0, 0, &state, 0, true);
-    game_create_objects(_game_create_mode_lock);
+    s_scenario_zone_change state;
+    state.original_designer_zone_mask = 0;
+    state.original_cinematic_zone_mask = 0;
+    state.new_designer_zone_mask = 0;
+    state.new_cinematic_zone_mask = 0;
+    scenario_modify_zone_activation_internal(zone_set_index, 0, 0, 0, &state, 0, true);
+    game_create_objects(_game_create_from_main);
     game_create_players();
     bool zone_set_switched = false;
-    if (scenario_switch_zone_set(zone_set_index, true))
+    if (scenario_switch_zone_set_internal(zone_set_index, true))
         zone_set_switched = true;
     if (zone_set_switched)
     {
-        game_start(_game_create_mode_lock);
-        main_game_create_ai(_game_create_mode_lock);
+        game_start(_game_create_from_main);
+        main_game_create_ai(_game_create_from_main);
         success = true;
     }
     if (success)
     {
-        if (tls_game_globals()->options.game_mode != 3)
+        if (tls_game_globals()->options.game_mode != _game_mode_ui_shell)
         {
             c_datamine event(0, "game start", 1, "main");
         }
@@ -742,21 +746,21 @@ bool main_game_start(const game_options *options)
     return success;
 }
 
-// @address 0x200b90 main_game_initialize_loading_progress
-extern "C" void main_game_initialize_loading_progress(const char *scenario_path)
+// @address 0x200b90 loading_basic_progress_enable
+extern "C" void loading_basic_progress_enable(const char *map_name)
 {
     struct main_game_loading_map_sizes
     {
         const char *scenario;
         unsigned long sizes[3];
     };
-    g_loading_progress.scenario_path = scenario_path;
-    g_loading_progress.visible = true;
-    g_loading_progress.stage = -1;
-    memset(g_loading_progress.maximum, 0, sizeof(g_loading_progress.maximum));
-    memset(g_loading_progress.current, 0, sizeof(g_loading_progress.current));
-    g_loading_progress.progress = 0.0f;
-    if (scenario_path)
+    loading_globals.scenario_path = map_name;
+    loading_globals.visible = true;
+    loading_globals.stage = -1;
+    memset(loading_globals.maximum, 0, sizeof(loading_globals.maximum));
+    memset(loading_globals.current, 0, sizeof(loading_globals.current));
+    loading_globals.progress = 0.0f;
+    if (map_name)
     {
         main_game_loading_map_sizes map_sizes[] = {
             { "005_intro", { 0xec0000, 0x150bd22, 0x3346ef4 } },
@@ -774,42 +778,42 @@ extern "C" void main_game_initialize_loading_progress(const char *scenario_path)
         for (unsigned long i = 0; i < sizeof(map_sizes) / sizeof(map_sizes[0]); ++i)
         {
             main_game_loading_map_sizes *map = &map_sizes[i];
-            if (strstr(scenario_path, map->scenario))
+            if (strstr(map_name, map->scenario))
             {
-                g_loading_progress.maximum[1] = (float)map->sizes[0];
-                g_loading_progress.current[1] = (float)map->sizes[0];
-                g_loading_progress.maximum[2] = (float)map->sizes[g_utility_drive_mounted + 1];
-                g_loading_progress.current[2] = (float)map->sizes[g_utility_drive_mounted + 1];
+                loading_globals.maximum[1] = (float)map->sizes[0];
+                loading_globals.current[1] = (float)map->sizes[0];
+                loading_globals.maximum[2] = (float)map->sizes[g_utility_drive_mounted + 1];
+                loading_globals.current[2] = (float)map->sizes[g_utility_drive_mounted + 1];
                 break;
             }
         }
     }
 }
 
-// @address 0x11bcb88 g_main_game_load_panic_in_progress
-char g_main_game_load_panic_in_progress;
+// @address 0x11bcb88 debug_load_panic_to_main_menu
+char debug_load_panic_to_main_menu;
 // @address 0x1f4298 ?main_game_load_panic@@YAXXZ
 void main_game_load_panic()
 {
     bool main_menu_loaded = false;
     unsigned long resume_token = ((int)::_internal_halt_render_thread_and_lock_resources("..\\main\\main_game.cpp", 0x5e1));
     g_object_message_queue->clear();
-    main_render_purge_effect_messages(0);
+    reset_effect_render_message_queue(0);
     g_decal_message_queue->clear();
     main_game_unload_and_prepare_for_next_game(0);
-    if ((unsigned char)g_main_game_load_panic_in_progress == 0)
+    if ((unsigned char)debug_load_panic_to_main_menu == 0)
     {
         game_options options;
-        g_main_game_load_panic_in_progress = 1;
+        debug_load_panic_to_main_menu = 1;
         main_menu_build_game_options(&options);
         main_game_change_immediate(&options);
         main_menu_loaded = true;
-        g_main_game_load_panic_in_progress = 0;
+        debug_load_panic_to_main_menu = 0;
     }
     if (!main_menu_loaded)
     {
         main_game_internal_pregame_load();
-        main_globals.main_menu_disabled = 1;
+        main_globals.halted_with_errors = 1;
         main_halt_and_display_errors();
     }
     unlock_resources_and_resume_render_thread(resume_token);
@@ -817,51 +821,51 @@ void main_game_load_panic()
 
 
 // @address 0x1f32d0 ?main_game_reset_map@@YAX_N@Z
-void main_game_reset_map(bool reset_random_seed)
+void main_game_reset_map(bool use_new_random_seed)
 {
     unsigned long resume_token = _internal_halt_render_thread_and_lock_resources("..\\main\\main_game.cpp", 250);
     game_options options;
-    main_game_globals.reset_in_progress = true;
+    main_game_globals.map_reset_in_progress = true;
     simulation_stop();
     players_detach_from_map();
     data_mine_insert_single_player_game_options("map reset");
     memcpy(&options, &tls_game_globals()->options, sizeof(game_options));
-    if (options.game_mode == 1 && !options.game_playback && !game_is_predicted()
-        && network_squad_session_get_peer_count() <= 1)
+    if (options.game_mode == _game_mode_campaign && !options.game_playback && !game_is_predicted()
+        && user_interface_squad_get_machine_count() <= 1)
     {
         game_state_delete_campaign_session_autosave(&options);
     }
-    if (reset_random_seed)
+    if (use_new_random_seed)
         options.random_seed = generate_random_seed();
     game_globals_storage *game_globals = tls_game_globals();
     long zone_set_index = options.initial_zone_set_index;
     unsigned long old_structure_bsp_mask = game_globals->active_structure_bsp_mask;
     unsigned long zone_set_bsp_mask;
     if (zone_set_index != -1)
-        zone_set_bsp_mask = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].bsp_active_mask;
+        zone_set_bsp_mask = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].bsp_zone_flags;
     else
         zone_set_bsp_mask = 0;
     unsigned long active_designer_zone_mask = game_globals->active_designer_zone_mask;
     unsigned long active_cinematic_zone_mask = game_globals->active_cinematic_zone_mask;
-    s_scenario_bits_state state;
-    state.previous[0] = active_designer_zone_mask;
-    state.previous[1] = active_cinematic_zone_mask;
+    s_scenario_zone_change state;
+    state.original_designer_zone_mask = active_designer_zone_mask;
+    state.original_cinematic_zone_mask = active_cinematic_zone_mask;
     if (zone_set_index != -1)
-        state.current[0] = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].designer_zone_required_mask;
+        state.new_designer_zone_mask = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].required_designer_zone_flags;
     else
-        state.current[0] = 0;
-    state.current[1] = 0;
-    scenario_apply_zone_set_change(zone_set_index, old_structure_bsp_mask, zone_set_bsp_mask, 0, &state, 0, true);
+        state.new_designer_zone_mask = 0;
+    state.new_cinematic_zone_mask = 0;
+    scenario_modify_zone_activation_internal(zone_set_index, old_structure_bsp_mask, zone_set_bsp_mask, 0, &state, 0, true);
     long lock = tag_resources_lock_game();
-    main_game_dispose_from_old_structure_bsp(g_active_structure_bsp_mask);
+    game_dispose_from_old_structure_bsp(g_active_structure_bsp_mask);
     tag_resources_unlock_game(lock);
     game_dispose_from_old_map();
     memset(input_globals.gamepads, 0, sizeof(input_globals.gamepads));
     g_object_message_queue->clear();
-    main_render_purge_effect_messages(0);
+    reset_effect_render_message_queue(0);
     g_decal_message_queue->clear();
     bool started = main_game_start(&options);
-    main_game_globals.reset_in_progress = false;
+    main_game_globals.map_reset_in_progress = false;
     if (!started)
         main_game_load_panic();
     unlock_resources_and_resume_render_thread(resume_token);
@@ -870,132 +874,134 @@ void main_game_reset_map(bool reset_random_seed)
 // @address 0x11bcb84 g_main_game_previous_game_mode
 long g_main_game_previous_game_mode;
 
-// @address 0x1f3988 main_game_load_scenario
-extern "C" unsigned char main_game_load_scenario(game_options *options)
+// @address 0x1f3988 main_game_load_map
+extern "C" unsigned char main_game_load_map(game_options *options)
 {
     bool result = false;
     long phase = 0;
     char *path = options->scenario_path;
-    long load_status = loading_get_map_load_state(-1, path);
-    if (load_status == 0 || load_status == 1) {
+    long load_status = main_load_map_status_with_insertion_point(-1, path);
+    if (load_status == _map_load_status_none || load_status == _map_load_status_loading) {
         main_game_unload_and_prepare_for_next_game(0);
-        main_game_set_map_memory_stage(1);
+        main_game_configure_map_memory_push(_map_memory_configuration_main_menu);
         main_game_physical_memory_stage_push();
-        main_game_globals.status = 6;
+        main_game_globals.game_loaded_status = _game_loaded_status_pregame;
     }
     if (main_kick_startup_masking_sequence(1) != 0) {
-        bool playing_bink = bink_globals.active != 0 && bink_globals.enabled != 0;
+        bool playing_bink = bink_globals.initialized != 0 && bink_globals.playing != 0;
         if (!playing_bink) {
-            if (g_main_game_previous_game_mode == 1 && options->game_mode == 1)
-                main_game_initialize_loading_progress(path);
+            if (g_main_game_previous_game_mode == _game_mode_campaign && options->game_mode == _game_mode_campaign)
+                loading_basic_progress_enable(path);
             g_main_game_previous_game_mode = options->game_mode;
         }
     }
     else {
-        if (g_main_game_previous_game_mode == 1 && options->game_mode == 1)
-            main_game_initialize_loading_progress(path);
+        if (g_main_game_previous_game_mode == _game_mode_campaign && options->game_mode == _game_mode_campaign)
+            loading_basic_progress_enable(path);
         g_main_game_previous_game_mode = options->game_mode;
     }
-    if (cache_files_windows_is_external_map_path(path) != 0)
-        content_catalogue_make_ready_for_path(path, true);
-    if ((unsigned long)load_status >= 2) {
-        if ((unsigned long)load_status == 3)
+    if (levels_path_is_dlc(path) != 0)
+        content_catalogue_open_dlc(path, true);
+    if ((unsigned long)load_status >= _map_load_status_loaded_but_not_prefetched) {
+        if ((unsigned long)load_status == _map_load_status_loaded)
             phase = 1;
     }
     else {
-        phase = loading_load_map_with_progress(-1, path, 2);
-        if (load_status == 0 || load_status == 1) {
-            physical_memory_pop_stage(5);
-            main_game_globals.status = 0;
+        phase = main_load_map_with_insertion_point(-1, path, _map_load_type_immediate);
+        if (load_status == _map_load_status_none || load_status == _map_load_status_loading) {
+            physical_memory_stage_pop(_memory_stage_level_initialize);
+            main_game_globals.game_loaded_status = _game_loaded_status_none;
             main_game_unload_and_prepare_for_next_game(options);
         }
     }
     if ((unsigned char)phase != 0) {
         main_game_physical_memory_stage_push();
-        main_game_globals.status = 1;
-        if (scenario_tags_try_and_load(options->campaign_id, options->map_id, path) != 0) {
-            unsigned long populate = main_game_initialize_map_resources(options);
-            main_game_globals.status = 2;
-            csstrnzcpy(main_game_globals.scenario_path, path, sizeof(main_game_globals.scenario_path));
+        main_game_globals.game_loaded_status = _game_loaded_status_map_loading;
+        if (scenario_load(options->campaign_id, options->map_id, path) != 0) {
+            unsigned long populate = main_game_internal_open_caches(options);
+            main_game_globals.game_loaded_status = _game_loaded_status_map_loaded;
+            csstrnzcpy(main_game_globals.game_loaded_scenario_path, path, sizeof(main_game_globals.game_loaded_scenario_path));
             if ((populate & 1) != 0) {
                 long zone_set_index = options->initial_zone_set_index;
                 bool advance = true;
                 scenario *scenario_definition = global_scenario;
                 if (zone_set_index >= 0 && zone_set_index < scenario_definition->zone_sets.count) {
-                    scenario_bsp_state_out out_state;
-                    scenario_get_bsp_state(&out_state);
+                    s_scenario_zone_state out_state;
+                    scenario_get_global_zone_state(&out_state);
                     s_scenario_zone_set *entries = (s_scenario_zone_set *)scenario_definition->zone_sets.address;
                     s_scenario_zone_set *entry = &entries[zone_set_index];
-                    out_state.required_structure_bsp_mask |= entry->bsp_active_mask;
-                    out_state.required_cinematic_zone_mask |= entry->cinematic_zones;
-                    out_state.required_designer_zone_mask |= entry->designer_zone_required_mask;
-                    long zone_data = scenario_zone_set_get_data();
-                    cache_file_tag_resource_set_active_state(g_geometry_globals.manager, global_scenario_index, zone_data, &out_state);
+                    out_state.pending_bsp_zone_mask |= entry->bsp_zone_flags;
+                    out_state.pending_cinematic_zone_mask |= entry->cinematic_zone_flags;
+                    out_state.pending_designer_zone_mask |= entry->required_designer_zone_flags;
+                    long zone_data = scenario_zone_set_name_get();
+                    cache_file_tag_resource_runtime_manager_set_zone_state(g_resource_runtime_manager.m_live_object, global_scenario_index, zone_data, &out_state);
 #if !defined(_XBOX) || defined(__clang__)
                     // A failed initial zone can still unwind the entire map.
                     advance = scenario_try_commit_zone_resources(true);
 #else
-                    advance = scenario_commit_zone_resources(1);
+                    advance = scenario_load_resources_blocking(1);
 #endif
                 }
                 if (advance != 0)
                     result = true;
                 else
-                    main_game_globals.status = 3;
+                    main_game_globals.game_loaded_status = _game_loaded_status_map_loaded_failure;
             }
             else
-                main_game_globals.status = 3;
+                main_game_globals.game_loaded_status = _game_loaded_status_map_loaded_failure;
         }
         if (!result) {
-            if (main_game_globals.status == 3) {
+            if (main_game_globals.game_loaded_status == _game_loaded_status_map_loaded_failure) {
                 main_game_internal_close_caches();
-                main_game_reset_scenario_globals();
+                scenario_unload();
             }
-            physical_memory_pop_stage(5);
-            main_game_globals.status = 0;
+            physical_memory_stage_pop(_memory_stage_level_initialize);
+            main_game_globals.game_loaded_status = _game_loaded_status_none;
         }
     }
 #if !defined(_XBOX) || defined(__clang__)
     // main_game_change_immediate already recovers a failed level through
     // main_game_load_panic. Never recurse if the recovery menu itself fails.
-    if (!result && (options->game_mode == 3 || g_main_game_load_panic_in_progress))
+    if (!result && (options->game_mode == _game_mode_ui_shell || debug_load_panic_to_main_menu))
 #else
     if (!result)
 #endif
         main_halt_and_display_errors();
-    input_abstraction_globals.last_update_milliseconds = GetTickCount();
+    input_abstraction_globals.device_enumeration_startup_timer = GetTickCount();
     input_update();
-    bink_globals.ready = 1;
-    if (bink_playback_is_playing()) {
+    bink_globals.map_load_complete = 1;
+    if (bink_playback_active()) {
         do {
             input_update();
-            main_update_idle_tasks();
-            cache_files_windows_idle();
-        } while (bink_playback_is_playing());
+            main_loop_pregame();
+            cache_files_copy_do_work();
+        } while (bink_playback_active());
     }
-    if (g_loading_progress.visible) {
-        g_loading_progress.stage = -1;
-        memset(g_loading_progress.current, 0, sizeof(g_loading_progress.current));
-        g_loading_progress.progress = 1.0f;
+    if (loading_globals.visible) {
+        loading_globals.stage = -1;
+        memset(loading_globals.current, 0, sizeof(loading_globals.current));
+        loading_globals.progress = 1.0f;
         if (g_main_render_loading_globals.initialized && render_is_loading_complete(1) == 0) {
             do {
-                main_update_idle_tasks();
+                main_loop_pregame();
             } while (render_is_loading_complete(1) == 0);
         }
-        g_loading_progress.visible = false;
-        g_loading_progress.scenario_path = 0;
+        loading_globals.visible = false;
+        loading_globals.scenario_path = 0;
     }
     return result;
 }
 
 struct s_effect_message;
 // The effect-message flush callback is intentionally empty.
-
+static void main_game_ignore_effect_message(s_effect_message *, long)
+{
+}
 
 static __forceinline void main_game_effects_flush_messages()
 {
     ((t_message_queue<s_effect_message, 512> *)g_effect_message_queue)->process_messages(
-        (void (*)(s_effect_message *, long))effects_dispose_from_old_structure_bsp, 0);
+        main_game_ignore_effect_message, 0);
 }
 
 // @address 0x1f3528 ?main_game_change_immediate@@YA_NPBUgame_options@@@Z
@@ -1005,14 +1011,14 @@ bool main_game_change_immediate(const game_options *options)
     // The shared halt signals the render thread before acquiring the map's regions and device.
     const unsigned long lock = ::_internal_halt_render_thread_and_lock_resources("..\\main\\main_game.cpp", 526);
     g_object_message_queue->clear();
-    main_render_purge_effect_messages(0);
+    reset_effect_render_message_queue(0);
     g_decal_message_queue->clear();
     main_game_effects_flush_messages();
     main_game_unload_and_prepare_for_next_game(options);
     main_game_effects_flush_messages();
-    main_reset_global_requests(0);
+    main_events_reset(0);
     main_game_effects_flush_messages();
-    main_set_status_value("map", 0);
+    main_status("map", 0);
     if (!options)
     {
         main_game_internal_pregame_load();
@@ -1021,42 +1027,42 @@ bool main_game_change_immediate(const game_options *options)
     else
     {
         memset(input_globals.gamepads, 0, sizeof(input_globals.gamepads));
-        main_set_status_value("map", "loading %s", options->scenario_path);
+        main_status("map", "loading %s", options->scenario_path);
         main_game_effects_flush_messages();
-        if (main_game_load_scenario((game_options *)options) && (main_game_effects_flush_messages(), main_game_start(options)))
+        if (main_game_load_map((game_options *)options) && (main_game_effects_flush_messages(), main_game_start(options)))
             {
-                main_set_status_value("map", "loaded %s", options->scenario_path);
+                main_status("map", "loaded %s", options->scenario_path);
                 long minor_version = -1;
                 if (global_scenario)
-                    minor_version = g_cache_file_globals.header.minor_version;
-                main_set_status_value("minor_version", "%i", minor_version);
+                    minor_version = g_cache_file_globals.header.minor_version_number;
+                main_status("minor_version", "%i", minor_version);
                 c_datamine event(0, "map loaded", 2, "main", "game");
                 global_preferences_flush();
-                if (options->game_mode == 1)
+                if (options->game_mode == _game_mode_campaign)
                 {
                     data_mine_insert_single_player_game_options("game start");
-                    if (options->game_mode == 1 && options->map_id != -1)
+                    if (options->game_mode == _game_mode_campaign && options->map_id != -1)
                         user_interface_set_last_campaign_level(options->campaign_id, options->map_id);
-                    if (!options->game_playback && !game_is_predicted() && network_squad_session_get_peer_count() <= 1)
+                    if (!options->game_playback && !game_is_predicted() && user_interface_squad_get_machine_count() <= 1)
                     {
 #if !defined(_XBOX) || defined(__clang__)
                         // Preparing a checkpoint can re-enter main_game_change_immediate.
                         // Consume the Resume request once, before changing maps.
-                        long controller_index = _InterlockedExchange(&g_user_interface_globals.active_controller.value, -1);
+                        long controller_index = _InterlockedExchange(&g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.value, -1);
 #else
-                        long controller_index = g_user_interface_globals.active_controller.peek();
+                        long controller_index = g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.peek();
 #endif
                         if (controller_index != -1)
                         {
                             game_state_try_and_load_from_persistent_storage((e_controller_index)controller_index);
 #if defined(_XBOX) && !defined(__clang__)
                             __lwsync();
-                            _InterlockedExchange(&g_user_interface_globals.active_controller.value, -1);
+                            _InterlockedExchange(&g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.value, -1);
 #endif
                         }
                     }
                 }
-                else if (options->game_mode == 3)
+                else if (options->game_mode == _game_mode_ui_shell)
                 {
                     if (!main_startup_sequence())
                         main_game_user_interface_enter_game_shell();
@@ -1066,7 +1072,7 @@ bool main_game_change_immediate(const game_options *options)
             }
             else
         {
-            main_set_status_value("map", "load-failed %s", options->scenario_path);
+            main_status("map", "load-failed %s", options->scenario_path);
             main_game_load_panic();
         }
     }
@@ -1080,8 +1086,8 @@ s_main_game_globals main_game_globals;
 
 
 // @address 0x96afd8 main_globals
-// @address 0x76b940 g_havok_monitor_globals
+// @address 0x76b940 g_havok_globals
 // @address 0x1202078 g_object_message_queue
 // @address 0x8c3f05 g_utility_drive_mounted
-// @address 0x91ac8 cache_files_windows_idle
+// @address 0x91ac8 cache_files_copy_do_work
 // @address 0x5b6108 main_game_submit_live_request

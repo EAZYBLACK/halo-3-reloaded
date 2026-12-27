@@ -54,10 +54,10 @@ static __forceinline void http_client_transport_endpoint_setup(transport_endpoin
 
 c_http_client::c_http_client()
 {
-    m_current_time = 0;
-    m_previous_time = 0;
-    m_rate = -1;
-    m_current_state = 0;
+    m_current_frame_time = 0;
+    m_last_frame_time = 0;
+    m_quota_upstream_bytes_per_second = -1;
+    m_current_state = _upload_state_none;
     memset(&m_endpoint_storage, 0, sizeof(m_endpoint_storage));
     m_endpoint = &m_endpoint_storage;
     transport_register_transition_functions(NULL, c_http_client::transport_shutdown, NULL, this);
@@ -65,10 +65,10 @@ c_http_client::c_http_client()
 
 bool c_http_client::is_connected()
 {
-    return m_current_state == 2 || m_current_state == 3 || m_current_state == 4;
+    return m_current_state == _upload_state_sending || m_current_state == _upload_state_receiving_header || m_current_state == _upload_state_receiving_content;
 }
 
-bool c_http_client::start(c_http_stream *stream, long ip_address, unsigned short port, const char *url, bool use_ssl)
+bool c_http_client::start(c_http_stream *stream, long ip_address, unsigned short port, const char *url, bool raw_xbox_socket)
 {
     bool result = false;
     m_upload_stream = stream;
@@ -78,9 +78,9 @@ bool c_http_client::start(c_http_stream *stream, long ip_address, unsigned short
     get_ip_address_string(ip_address, &m_ip_address_string);
     if (transport_address_valid(&m_address))
     {
-        http_client_transport_endpoint_setup(m_endpoint, 2);
-        if (use_ssl)
-            m_endpoint->flags |= 0x40;
+        http_client_transport_endpoint_setup(m_endpoint, _transport_type_tcp);
+        if (raw_xbox_socket)
+            m_endpoint->flags |= FLAG(_transport_endpoint_alpha_bit);
         if (start_connect())
         {
             m_upload_stream->set_url(url);
@@ -93,12 +93,12 @@ bool c_http_client::start(c_http_stream *stream, long ip_address, unsigned short
 bool c_http_client::stop()
 {
     bool success = true;
-    if (m_current_state != 0) {
+    if (m_current_state != _upload_state_none) {
         if (!m_upload_stream->reset())
             success = false;
         transport_endpoint_disconnect(m_endpoint);
-        --m_socket_count;
-        m_current_state = 0;
+        --m_content_remaining;
+        m_current_state = _upload_state_none;
     }
     return success;
 }
@@ -130,7 +130,7 @@ long c_static_string<k_maximum_count>::length() const
 static __forceinline short http_client_transport_endpoint_write(transport_endpoint *endpoint, const void *buffer, short length)
 {
     short bytes_written = 0;
-    if (transport_available() && (endpoint->flags & 1) != 0)
+    if (transport_available() && (endpoint->flags & FLAG(_transport_endpoint_connected_bit)) != 0)
     {
         bytes_written = (short)send(endpoint->socket, (const char *)buffer, length, 0);
         if (bytes_written == -1)
@@ -151,14 +151,14 @@ static __forceinline short http_client_transport_endpoint_write(transport_endpoi
 }
 // 0x408bd8 natural source
 bool c_http_client::do_work(
-    bool *out_completed_successfully, char *out_response_content_buffer, long *out_response_content_buffer_count, long *out_response_code)
+    bool *upload_complete, char *out_response_content_buffer, long *out_response_content_buffer_count, long *http_response_code)
 {
-    __int64 previous_time = m_current_time;
+    __int64 previous_time = m_current_frame_time;
     bool result = false;
-    *out_completed_successfully = false;
-    m_previous_time = previous_time;
-    m_current_time = __mftb();
-    if (m_current_state == 1)
+    *upload_complete = false;
+    m_last_frame_time = previous_time;
+    m_current_frame_time = __mftb();
+    if (m_current_state == _upload_state_connecting)
     {
         bool connected = false;
         if (out_response_content_buffer_count)
@@ -167,22 +167,22 @@ bool c_http_client::do_work(
         {
             result = true;
             if (connected)
-                m_current_state = 2;
+                m_current_state = _upload_state_sending;
         }
     }
-    else if (m_current_state == 2)
+    else if (m_current_state == _upload_state_sending)
     {
         if (out_response_content_buffer_count)
             *out_response_content_buffer_count = 0;
         if (send_data())
             result = true;
     }
-    else if (m_current_state == 3 || m_current_state == 4)
+    else if (m_current_state == _upload_state_receiving_header || m_current_state == _upload_state_receiving_content)
     {
-        if (receive_data(out_completed_successfully, out_response_content_buffer, out_response_content_buffer_count, out_response_code))
+        if (receive_data(upload_complete, out_response_content_buffer, out_response_content_buffer_count, http_response_code))
             result = true;
     }
-    if (!result || *out_completed_successfully)
+    if (!result || *upload_complete)
         stop();
     return result;
 }
@@ -192,8 +192,8 @@ bool c_http_client::send_data()
 {
     bool success = true;
     long bytes_to_send = -1;
-    if (m_rate != -1)
-        bytes_to_send = (long)(m_rate * ((double)(m_current_time - m_previous_time) / 49875.0) / 1000.0);
+    if (m_quota_upstream_bytes_per_second != -1)
+        bytes_to_send = (long)(m_quota_upstream_bytes_per_second * ((double)(m_current_frame_time - m_last_frame_time) / 49875.0) / 1000.0);
     while (success && (bytes_to_send == -1 || bytes_to_send > 0))
     {
         long position = m_upload_stream->get_position();
@@ -225,7 +225,7 @@ bool c_http_client::send_data()
                     else if (m_upload_stream->at_end())
                     {
                         m_response_position = 0;
-                        m_current_state = 3;
+                        m_current_state = _upload_state_receiving_header;
                         break;
                     }
                 }
@@ -251,8 +251,8 @@ bool c_http_client::start_connect()
     bool result = false;
     if (::transport_endpoint_async_connect(m_endpoint, &m_address))
     {
-        m_current_state = 1;
-        m_socket_count++;
+        m_current_state = _upload_state_connecting;
+        m_content_remaining++;
         result = true;
     }
     else
@@ -263,7 +263,7 @@ bool c_http_client::start_connect()
 }
 
 bool c_http_client::receive_data(
-    bool *out_completed_successfully, char *out_response_content_buffer, long *out_response_content_buffer_count, long *out_response_code)
+    bool *out_completed_successfully, char *out_response_content_buffer, long *out_response_content_buffer_count, long *out_http_response_code)
 {
     bool result = false;
     long bytes_read = 0;
@@ -274,7 +274,7 @@ bool c_http_client::receive_data(
         input_buffer_size = *out_response_content_buffer_count;
         *out_response_content_buffer_count = 0;
     }
-    if (4096 - m_response_position > 0 && (m_current_state == 3 || m_unknown > 0))
+    if (4096 - m_response_position > 0 && (m_current_state == _upload_state_receiving_header || m_response_buffer_count > 0))
     {
         bytes_read = (short)transport_endpoint_read(
             m_endpoint, m_response_buffer + m_response_position, (short)(4096 - m_response_position));
@@ -296,7 +296,7 @@ bool c_http_client::receive_data(
     if (result)
     {
         result = false;
-        if (m_current_state == 3)
+        if (m_current_state == _upload_state_receiving_header)
         {
             bool header_complete = false;
             long http_header_size = 0;
@@ -306,8 +306,8 @@ bool c_http_client::receive_data(
             {
                 if (header_complete)
                 {
-                    if (out_response_code)
-                        *out_response_code = http_response_code;
+                    if (out_http_response_code)
+                        *out_http_response_code = http_response_code;
                     if (http_response_code == 200)
                     {
                         if (out_response_content_buffer && out_response_content_buffer_count)
@@ -316,8 +316,8 @@ bool c_http_client::receive_data(
                             for (long index = 0; index < content_buffer_size; ++index)
                                 m_response_buffer[index] = m_response_buffer[index + http_header_size];
                             m_response_position = content_buffer_size;
-                            m_unknown = content_length - content_buffer_size;
-                            m_current_state = 4;
+                            m_response_buffer_count = content_length - content_buffer_size;
+                            m_current_state = _upload_state_receiving_content;
                             result = true;
                         }
                         else
@@ -338,11 +338,11 @@ bool c_http_client::receive_data(
         }
         else
         {
-            m_unknown -= bytes_read;
+            m_response_buffer_count -= bytes_read;
             result = true;
         }
     }
-    if (result && m_current_state == 4 && out_response_content_buffer && out_response_content_buffer_count)
+    if (result && m_current_state == _upload_state_receiving_content && out_response_content_buffer && out_response_content_buffer_count)
     {
         long bytes_to_copy = input_buffer_size > m_response_position ? m_response_position : input_buffer_size;
         memcpy(out_response_content_buffer, m_response_buffer, bytes_to_copy);
@@ -350,18 +350,18 @@ bool c_http_client::receive_data(
         for (long index = 0; index < m_response_position - bytes_to_copy; ++index)
             m_response_buffer[index] = m_response_buffer[index + bytes_to_copy];
         m_response_position -= bytes_to_copy;
-        if (m_unknown == 0 && m_response_position == 0)
+        if (m_response_buffer_count == 0 && m_response_position == 0)
             *out_completed_successfully = true;
     }
     return result;
 }
 
-bool c_http_client::parse_http_response(const char *buffer, long buffer_size, bool *out_completed_successfully, long *http_header_size,
+bool c_http_client::parse_http_response(const char *buffer, long buffer_length, bool *out_completed_successfully, long *http_header_size,
     long *http_response_code, long *content_length)
 {
     bool result = true;
     c_static_string<4096> response;
-    response.set_bounded(buffer, buffer_size);
+    response.set_bounded(buffer, buffer_length);
     *out_completed_successfully = false;
     *http_header_size = -1;
     *content_length = -1;
@@ -415,9 +415,9 @@ bool c_http_client::parse_http_response(const char *buffer, long buffer_size, bo
     return result;
 }
 
-void c_http_client::get_ip_address_string(long ip_address, c_static_string<16> *string)
+void c_http_client::get_ip_address_string(long ip_address, c_static_string<16> *ip_string)
 {
-    string->clear();
-    string->print("%d.%d.%d.%d", (unsigned char)(ip_address >> 24), (unsigned char)(ip_address >> 16), (unsigned char)(ip_address >> 8),
+    ip_string->clear();
+    ip_string->print("%d.%d.%d.%d", (unsigned char)(ip_address >> 24), (unsigned char)(ip_address >> 16), (unsigned char)(ip_address >> 8),
         (unsigned char)ip_address);
 }

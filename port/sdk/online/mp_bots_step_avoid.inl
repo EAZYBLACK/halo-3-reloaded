@@ -188,19 +188,19 @@ void s_bot_now::avoid()
                     // Dynamic parked vehicles & solid crates on our floor (g_surf is static geometry only!).
                     s_data_array *objs_av = tls_object_header_data();
                     if (objs_av && objs_av->data) {
-                        long olimit = objs_av->first_unallocated;
+                        long olimit = objs_av->count;
                         if (olimit > 1024) olimit = 1024;
                         for (long oi = 0; oi < olimit; oi++) {
-                            const s_object_header *oh = (const s_object_header *)((const unsigned char *)objs_av->data + oi * objs_av->size);
+                            const object_header_datum *oh = (const object_header_datum *)((const unsigned char *)objs_av->data + oi * objs_av->size);
                             if (!oh || oh->identifier == 0 || !oh->datum)
                                 continue;
-                            if (oh->object_type != _object_type_vehicle && oh->object_type != _object_type_crate)
+                            if (oh->type != _object_type_vehicle && oh->type != _object_type_crate)
                                 continue;
                             const object_datum *od = (const object_datum *)oh->datum;
-                            if (od->parent_object_index != NONE || fabsf(od->position.z - my_pos.z) > 1.4f)
+                            if (od->parent_object_index != NONE || fabsf(od->relative_position.z - my_pos.z) > 1.4f)
                                 continue;
-                            float orad = clampf(od->bounding_radius, 0.45f, 3.2f) + 0.85f;
-                            float dx = my_pos.x - od->position.x, dy = my_pos.y - od->position.y;
+                            float orad = clampf(od->bounding_sphere_radius, 0.45f, 3.2f) + 0.85f;
+                            float dx = my_pos.x - od->relative_position.x, dy = my_pos.y - od->relative_position.y;
                             float d2 = dx * dx + dy * dy;
                             if (d2 >= orad * orad || d2 < 0.01f)
                                 continue;
@@ -208,7 +208,7 @@ void s_bot_now::avoid()
                             long oh_idx = ((long)(unsigned short)oh->identifier << 16) | (oi & 0xFFFF);
                             // A shield door is a crate too, and is walked through: steering clear of the middle of it
                             // put the bot against its frame.
-                            if (oh->object_type == _object_type_crate && bot_object_walk_through(oh_idx) &&
+                            if (oh->type == _object_type_crate && bot_object_walk_through(oh_idx) &&
                                 !bot_ab_off(player_absolute_index, _bot_ab_stalls))
                                 continue;
                             if (task.kind == _bot_task_board && task.object_index == oh_idx)

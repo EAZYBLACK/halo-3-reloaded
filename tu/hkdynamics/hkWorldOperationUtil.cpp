@@ -338,7 +338,7 @@ void phys_world_op_util::detach_fixed_partner_agents(phys_pair_agent_track &trac
             phys_pair_agent_entry *old_agent_entry = entry.m_agent_entry;
             phys_pair_agent_copy_relink_entry(&removed_agents, old_agent_entry);
             phys_pair_agent_free_entry_internal(track_to_scan, old_agent_entry);
-        } else if (new_motion_type == 7) {
+        } else if (new_motion_type == phys_motion::MOTION_FIXED) {
             phys_island *island = ::phys_world_agent_util::island_from_agent_entry(entry.m_agent_entry,
                 entity->m_owner_island, partner->m_owner_island);
             if (island == entity->m_owner_island) {
@@ -1490,19 +1490,19 @@ void phys_world_op_util::set_rigid_body_motion_type(phys_rigid_body *body, phys_
 {
     int old_motion_type = body->m_motion.m_type;
     if (old_motion_type == new_motion_kind) return;
-    bool new_state_needs_inertia = (new_motion_kind != 7 && new_motion_kind != 6);
+    bool new_state_needs_inertia = (new_motion_kind != phys_motion::MOTION_FIXED && new_motion_kind != phys_motion::MOTION_KEYFRAMED);
     bool old_state_needs_inertia = (old_motion_type != 7 && old_motion_type != 6);
     if (new_state_needs_inertia && !old_state_needs_inertia && !body->m_motion.m_saved_motion) return;
     ((phys_world_object *)body)->add_object_reference();
     phys_world *world = body->m_world;
-    if (world && ((old_motion_type == 7) != (new_motion_kind == 7))) {
+    if (world && ((old_motion_type == 7) != (new_motion_kind == phys_motion::MOTION_FIXED))) {
         phys_inline_array<phys_constraint *, 16> constraints;
         phys_inline_array<phys_action *, 16> actions;
         phys_pair_agent_track removed_agents;
         world->m_block_pending_ops = true;
         world->m_critical_ops_allowed = false;
         detach_constraints(body, constraints);
-        if (new_motion_kind != 7)
+        if (new_motion_kind != phys_motion::MOTION_FIXED)
             detach_actions_fixed_island(world, body, actions);
         else
             detach_actions_dynamic_island(world, body, actions);
@@ -1521,7 +1521,7 @@ void phys_world_op_util::set_rigid_body_motion_type(phys_rigid_body *body, phys_
             world->unlock_and_flush_ops();
             object_remove_ref((phys_ref_header *)c);
         }
-        if (new_motion_kind != 7) {
+        if (new_motion_kind != phys_motion::MOTION_FIXED) {
             phys_array<phys_linked_collider::collision_entry> *body_coll_entries = &((phys_entity *)body)->get_linked_collider()->m_collision_entries;
                 phys_array<phys_linked_collider::collision_entry> &entries = *body_coll_entries;
             int i = 0;
@@ -1538,7 +1538,7 @@ void phys_world_op_util::set_rigid_body_motion_type(phys_rigid_body *body, phys_
             }
         }
         phys_pair_agent_append_track(*&body->m_owner_island->m_agent_track, removed_agents);
-        if (new_motion_kind == 7) {
+        if (new_motion_kind == phys_motion::MOTION_FIXED) {
             phys_swept_transform_util::freeze_motion_state(world->m_dynamics_step_info.m_step_info.m_step_start_time, body->m_motion.m_motion_state);
             world->lock_critical_ops();
             world->m_world_simulation->reset_collision_info_for_entities(reinterpret_cast<phys_entity **>(&body), 1, world, false);

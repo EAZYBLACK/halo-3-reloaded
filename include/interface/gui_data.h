@@ -22,7 +22,7 @@ public:
     virtual void get_column_names(long *const column_names, long *column_count) = 0;
     virtual bool get_element(long element_handle, void *element, long element_size);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
-    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
     virtual bool get_qword_value(long element_handle, long value_name, unsigned __int64 *value);
     virtual bool get_real_value(long element_handle, long value_name, float *value);
@@ -36,9 +36,9 @@ public:
     virtual void set_element(long element_handle, const void *element, long element_size);
     virtual bool get_invoked_control(long element_handle, long *control_name);
     virtual void clear_disabled_elements();
-    virtual void set_disabled_element(long element_handle, long reason);
-    virtual void disable_all_elements(long reason);
-    virtual void enable_element(long element_handle, long reason);
+    virtual void set_disabled_element(long string_id_column_name, long string_id_value);
+    virtual void disable_all_elements(long string_id_column_name);
+    virtual void enable_element(long string_id_column_name, long string_id_value);
 
     __forceinline long get_name() const { return m_name; }
     __forceinline void set_name(long name) { m_name = name; }
@@ -65,10 +65,10 @@ public:
 
 struct s_disabled_element
 {
-    long element_handle;
-    long reason;
+    long name;
+    long value;
 };
-enum { k_maximum_ordered_elements = 32 };
+enum { k_maximum_disabled_elements = 32 };
 
 class c_gui_ordered_data : public c_gui_data {
 public:
@@ -78,20 +78,20 @@ public:
     virtual long get_next_element_handle(long element_handle);
     virtual long get_previous_element_handle(long element_handle);
     virtual void clear_disabled_elements();
-    virtual void set_disabled_element(long element_handle, long reason);
-    virtual void disable_all_elements(long reason);
-    virtual void enable_element(long element_handle, long reason);
+    virtual void set_disabled_element(long string_id_column_name, long string_id_value);
+    virtual void disable_all_elements(long string_id_column_name);
+    virtual void enable_element(long string_id_column_name, long string_id_value);
 
 protected:
     virtual long get_current_item_count_internal() = 0;
 
 private:
-    bool is_enabled(long element_handle);
+    bool is_enabled(long absolute_index);
 
 public:
     // set_disabled_element (March 0x836ab978) appends {element_handle, reason} at 0x8 + 8 * count while count + 1 < 32;
     // the constructor (March 0x836ab4f0) clears only the count. Element names as user_interface_data.cpp had them.
-    s_disabled_element m_disabled_elements[k_maximum_ordered_elements];
+    s_disabled_element m_disabled_elements[k_maximum_disabled_elements];
     long m_disabled_element_count;
 };
 

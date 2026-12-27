@@ -13,11 +13,11 @@
 class c_sphere_shape : public phys_sphere_shape
 {
 public:
-    c_sphere_shape(phys_fixup_tag flag) : phys_sphere_shape(flag)
+    c_sphere_shape(phys_fixup_tag halo) : phys_sphere_shape(halo)
     {
         initialize_tag_shape_reference_count_and_user_data(this, 0);
     }
-    __forceinline c_sphere_shape(phys_fixup_tag flag, phys_ulong user_data) : phys_sphere_shape(flag)
+    __forceinline c_sphere_shape(phys_fixup_tag halo, phys_ulong user_data) : phys_sphere_shape(halo)
     {
         initialize_tag_shape_reference_count_and_user_data(this, user_data);
     }
@@ -28,11 +28,11 @@ public:
 class c_capsule_shape : public phys_capsule_shape
 {
 public:
-    c_capsule_shape(phys_fixup_tag flag) : phys_capsule_shape(flag)
+    c_capsule_shape(phys_fixup_tag halo) : phys_capsule_shape(halo)
     {
         initialize_tag_shape_reference_count_and_user_data(this, 0);
     }
-    __forceinline c_capsule_shape(phys_fixup_tag flag, phys_ulong user_data) : phys_capsule_shape(flag)
+    __forceinline c_capsule_shape(phys_fixup_tag halo, phys_ulong user_data) : phys_capsule_shape(halo)
     {
         initialize_tag_shape_reference_count_and_user_data(this, user_data);
     }
@@ -43,11 +43,11 @@ public:
 class c_multi_sphere_shape : public phys_multi_sphere_shape
 {
 public:
-    c_multi_sphere_shape(phys_fixup_tag flag) : phys_multi_sphere_shape(flag)
+    c_multi_sphere_shape(phys_fixup_tag halo) : phys_multi_sphere_shape(halo)
     {
         initialize_tag_shape_reference_count_and_user_data(this, 0);
     }
-    __forceinline c_multi_sphere_shape(phys_fixup_tag flag, phys_ulong) : phys_multi_sphere_shape(flag)
+    __forceinline c_multi_sphere_shape(phys_fixup_tag halo, phys_ulong) : phys_multi_sphere_shape(halo)
     {
         initialize_tag_shape_reference_count_and_user_data(this, 0);
     }
@@ -58,8 +58,8 @@ public:
 class c_convex_vertices_shape : public phys_convex_hull_shape
 {
 public:
-    __forceinline c_convex_vertices_shape(phys_fixup_tag flag, phys_ulong user_data,
-        phys_convex_hull_shape::four_vecs *rotated_vertices, phys_vec4 *plane_equations) : phys_convex_hull_shape(flag)
+    __forceinline c_convex_vertices_shape(phys_fixup_tag halo, phys_ulong user_data,
+        phys_convex_hull_shape::four_vecs *rotated_vertices, phys_vec4 *plane_equations) : phys_convex_hull_shape(halo)
     {
         initialize_tag_shape_reference_count_and_user_data(this, user_data);
         m_rotated_vertices.m_data = rotated_vertices;
@@ -72,12 +72,12 @@ public:
 class c_list_shape : public phys_list_shape
 {
 public:
-    c_list_shape(phys_fixup_tag flag) : phys_list_shape(flag)
+    c_list_shape(phys_fixup_tag halo) : phys_list_shape(halo)
     {
         initialize_tag_shape_reference_count_and_user_data(this, 0);
     }
-    __forceinline c_list_shape(phys_fixup_tag flag, phys_ulong user_data, phys_list_shape::child_shape_entry *child_info)
-        : phys_list_shape(flag)
+    __forceinline c_list_shape(phys_fixup_tag halo, phys_ulong user_data, phys_list_shape::child_shape_entry *child_info)
+        : phys_list_shape(halo)
     {
         initialize_tag_shape_reference_count_and_user_data(this, user_data);
         m_child_info.m_data = child_info;
@@ -89,7 +89,7 @@ public:
 class c_box_shape : public phys_box_shape
 {
 public:
-    __forceinline c_box_shape(phys_fixup_tag flag, phys_ulong user_data) : phys_box_shape(flag)
+    __forceinline c_box_shape(phys_fixup_tag halo, phys_ulong user_data) : phys_box_shape(halo)
     {
         initialize_tag_shape_reference_count_and_user_data(this, user_data);
     }
@@ -100,7 +100,7 @@ public:
 class c_triangle_shape : public phys_triangle_shape
 {
 public:
-    __forceinline c_triangle_shape(phys_fixup_tag flag, phys_ulong user_data) : phys_triangle_shape(flag)
+    __forceinline c_triangle_shape(phys_fixup_tag halo, phys_ulong user_data) : phys_triangle_shape(halo)
     {
         initialize_tag_shape_reference_count_and_user_data(this, user_data);
     }
@@ -110,11 +110,11 @@ public:
 
 struct c_mopp_bv_tree_shape : phys_bvh_tree_shape {
     float m_scale;
-    __forceinline c_mopp_bv_tree_shape(phys_fixup_tag flag, phys_ulong user_data,
-        phys_compound_shape *collection, phys_bvh_bytecode *code) : phys_bvh_tree_shape(flag)
+    __forceinline c_mopp_bv_tree_shape(phys_fixup_tag halo, phys_ulong user_data,
+        phys_compound_shape *collection, phys_bvh_bytecode *code) : phys_bvh_tree_shape(halo)
     {
         m_bvh_code = code;
-        new (&m_child_shape) phys_single_shape_container(flag, collection);
+        new (&m_child_shape) phys_single_shape_container(halo, collection);
         initialize_tag_shape_reference_count_and_user_data(this, user_data);
     }
     __forceinline c_mopp_bv_tree_shape(const phys_compound_shape *collection, const phys_bvh_bytecode *code, float scale) :

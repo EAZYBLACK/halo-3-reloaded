@@ -6,6 +6,8 @@ import re
 import subprocess
 import tempfile
 
+import engine_names
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 
@@ -18,7 +20,7 @@ def selections(functions, *, read_unit=None):
         for name in names:
             # A wrapped call in an if condition can begin a line with just indentation.
             # Require a return type before the function name.
-            signature = (r'^ *\w[\w "]* (?:\* *)?' + re.escape(name)
+            signature = (r'^ *\w[\w "]* (?:[*&] *)?' + re.escape(name)
                          + r'\((?:[^;{}/]|//[^\n]*)*\)\s*(?:const\s*)?\{')
             starts = list(re.finditer(signature, text, re.M))
             if len(starts) != 1:
@@ -38,9 +40,9 @@ def source(functions):
 def compile_fixture(name, tmp, content, flags=()):
     (tmp / "decisions.inc").write_text(content, encoding="utf-8")
     exe = tmp / ("fixture.exe" if os.name == "nt" else "fixture")
-    subprocess.run(["clang++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-Wno-multichar",
-                    *flags, "-I", str(tmp), "-I", str(ROOT / "include"), str(HERE / name), "-o", str(exe)],
-                   check=True, cwd=tmp)
+    command = ["clang++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-Wno-multichar",
+               *flags, "-I", str(tmp), "-I", str(ROOT / "include"), str(HERE / name)]
+    subprocess.run([*command, *engine_names.arguments(command, tmp), "-o", str(exe)], check=True, cwd=tmp)
     return exe
 
 

@@ -16,9 +16,9 @@ class c_particle_collision_event
 public:
     void initialize(const real_point3d *position, const real_vector3d *direction, const real_vector3d *normal, c_global_material_type material_type);
 
-    real_point3d m_position;
-    real_vector3d m_forward;
-    real_vector3d m_normal;
+    real_point3d m_collision_point;
+    real_vector3d m_collision_forward;
+    real_vector3d m_collision_normal;
     c_global_material_type m_material_type;
 };
 
@@ -31,7 +31,7 @@ public:
     }
 
 private:
-    long m_parameter_id;
+    long m_do_not_use_me_in_cache_builds;
     c_editable_property<c_particle_state_list> m_property;
 };
 
@@ -53,21 +53,21 @@ public:
         return *TAG_BLOCK_GET_ELEMENT(&m_parameters, index, const c_particle_controller_parameter);
     }
     __forceinline void update_particles(
-        const c_particle_system *system, const c_particle_location *location, long particle_count, float dt, unsigned long flags) const
+        const c_particle_system *system, const c_particle_location *location, long particle_list_head, float delta_time, unsigned long flags) const
     {
         switch (get_type())
         {
         case _particle_controller_type_physics:
-            update_particles_physics(system, location, particle_count, dt);
+            update_particles_physics(system, location, particle_list_head, delta_time);
             break;
         case _particle_controller_type_collider:
-            update_particles_collider(system, location, particle_count, dt, flags);
+            update_particles_collider(system, location, particle_list_head, delta_time, flags);
             break;
         case _particle_controller_type_flocking:
-            update_particles_flocking(system, location, particle_count, dt);
+            update_particles_flocking(system, location, particle_list_head, delta_time);
             break;
         case _particle_controller_type_wind:
-            update_particles_wind(system, location, particle_count, dt);
+            update_particles_wind(system, location, particle_list_head, delta_time);
             break;
         }
     }
@@ -86,6 +86,20 @@ private:
 class c_particle_movement_definition
 {
 public:
+    // bits of c_particle_movement_definition::m_flags
+    enum
+    {
+        _flag_physics = 0,
+        _flag_collide_with_structure,
+        _flag_collide_with_media,
+        _flag_collide_with_scenery,
+        _flag_collide_with_vehicles,
+        _flag_collide_with_bipeds,
+        _flag_flocking,
+        _flag_wind,
+        _flag_gpu
+    };
+
     __forceinline const c_particle_controller *get_controller_by_index(long index) const
     {
         return TAG_BLOCK_GET_ELEMENT(&m_controllers, index, const c_particle_controller);
@@ -104,10 +118,10 @@ public:
         }
         return result;
     }
-    const c_editable_property<c_particle_state_list> *get_property_by_index(long type, long index) const;
-    void update_particles(const c_particle_system *system, const c_particle_location *location, long particle_count, float dt) const;
+    const c_editable_property<c_particle_state_list> *get_property_by_index(long controller_type, long parameter_index) const;
+    void update_particles(const c_particle_system *system, const c_particle_location *location, long particle_list_head, float delta_time) const;
 
-    char m_definition_header[16];
+    char m_template[16];
     unsigned long m_flags;
     s_tag_block m_controllers;
 };
@@ -134,9 +148,9 @@ typedef char particle_movement_effect_event_size[(sizeof(s_particle_movement_eff
 
 __forceinline const c_particle_system_definition *c_particle_system::get_particle_system_definition() const
 {
-    const s_effect_definition *definition = TAG_GET('effe', const s_effect_definition, m_tag_index);
-    const effect_event_definition *event_definition = TAG_BLOCK_GET_ELEMENT(&definition->events, m_def_index, const effect_event_definition);
-    return TAG_BLOCK_GET_ELEMENT(&event_definition->particle_systems, m_sub_index, const c_particle_system_definition);
+    const effect_definition *definition = TAG_GET('effe', const effect_definition, m_definition_index);
+    const effect_event_definition *event_definition = TAG_BLOCK_GET_ELEMENT(&definition->events, m_event_block_index, const effect_event_definition);
+    return TAG_BLOCK_GET_ELEMENT(&event_definition->particle_systems, m_particle_system_definition_index, const c_particle_system_definition);
 }
 
 #endif // EFFECTS_PARTICLE_MOVEMENT_INTERNALS_H

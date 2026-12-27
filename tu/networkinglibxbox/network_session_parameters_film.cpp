@@ -6,45 +6,35 @@
 #include "memory/bitstream.h"
 #include "networking/session/network_session_parameters_film.h"
 
-struct s_session_parameters_film_record
-{
-    long kind;
-    long value_a;
-    long value_b;
-    long value_c;
-    char name[256];
-    char table[0x100];
-    long count;
-    long value_d;
-};
 
 #include "memory/bitstream_wide_strings.h"
+#include "saved_games/saved_film_description.h"
 
-// @address 0x45b688 saved_film_decode
-extern "C" bool saved_film_decode(c_bitstream *packet, s_session_parameters_film_record *record)
+// @address 0x45b688 saved_film_decode_function
+extern "C" bool saved_film_decode_function(c_bitstream *packet, s_saved_film_description *record)
 {
-    record->kind = packet->read_integer("kind", 4);
-    record->value_a = packet->read_integer("value-a", 32);
-    record->value_b = packet->read_integer("value-b", 32);
-    record->value_c = packet->read_integer("value-c", 2);
-    packet->read_string("name", record->name, 256);
-    packet->read_string_wchar("film-name", (unsigned short *)record->table, 128);
-    record->count = packet->read_integer("count", 3) - 1;
-    record->value_d = packet->read_integer("value-d", 32);
+    record->category = packet->read_integer("film-category", 4);
+    record->campaign_id = packet->read_integer("campaign-id", 32);
+    record->map_id = packet->read_integer("map-id", 32);
+    record->difficulty = packet->read_integer("difficulty", 2);
+    packet->read_string("film-path", record->film_path, 256);
+    packet->read_string_wchar("film-name", (unsigned short *)record->film_name, 128);
+    record->controller_index = packet->read_integer("controller-index", 3) - 1;
+    record->length_seconds = packet->read_integer("length-seconds", 32);
     bool success = true;
     success = success && !packet->error_occurred();
     return success;
 }
 
-// @address 0x45b4c0 saved_film_encode
-extern "C" void saved_film_encode(c_bitstream *packet, const s_session_parameters_film_record *record)
+// @address 0x45b4c0 saved_film_encode_function
+extern "C" void saved_film_encode_function(c_bitstream *packet, const s_saved_film_description *record)
 {
-    packet->write_integer("kind", record->kind, 4);
-    packet->write_integer("value-a", record->value_a, 32);
-    packet->write_integer("value-b", record->value_b, 32);
-    packet->write_integer("value-c", record->value_c, 2);
-    packet->write_string("name", record->name, 256);
-    packet->write_string_wchar("film-name", (const unsigned short *)record->table, 128);
-    packet->write_integer("count", record->count + 1, 3);
-    packet->write_integer("value-d", record->value_d, 32);
+    packet->write_integer("film-category", record->category, 4);
+    packet->write_integer("campaign-id", record->campaign_id, 32);
+    packet->write_integer("map-id", record->map_id, 32);
+    packet->write_integer("difficulty", record->difficulty, 2);
+    packet->write_string("film-path", record->film_path, 256);
+    packet->write_string_wchar("film-name", (const unsigned short *)record->film_name, 128);
+    packet->write_integer("controller-index", record->controller_index + 1, 3);
+    packet->write_integer("length-seconds", record->length_seconds, 32);
 }

@@ -24,7 +24,7 @@ private:
     virtual void notify_packet_acknowledged(long);
     virtual void notify_packet_retired(long, bool);
 
-    void mark_packet_delivered(long packet_index, bool delivered);
+    void mark_packet_delivered(long outgoing_packet_sequence_number, bool delivered);
 
 public:
     __forceinline c_replication_event_manager_view() : m_initialized(false) {}
@@ -36,24 +36,24 @@ public:
         c_replication_outgoing_event *m_event;
         c_event_record *m_next;
 
-        static void operator delete(void *pointer)
+        static void operator delete(void *where)
         {
-            ::network_heap_free_block(pointer);
+            ::network_heap_free_block(where);
         }
     };
 
     class c_packet_record
     {
     public:
-        c_packet_record() : m_sequence_number(-1), m_events(0), m_next(0) {}
+        c_packet_record() : m_packet_sequence_number(-1), m_event_list(0), m_next(0) {}
 
-        long m_sequence_number;
-        c_event_record *m_events;
+        long m_packet_sequence_number;
+        c_event_record *m_event_list;
         c_packet_record *m_next;
 
-        static void operator delete(void *pointer)
+        static void operator delete(void *where)
         {
-            ::network_heap_free_block(pointer);
+            ::network_heap_free_block(where);
         }
     };
 
@@ -66,12 +66,12 @@ public:
 
 public: // Storage shared with simulation view initialization and teardown.
     bool m_initialized;
-    bool m_client_disabled;
+    bool m_fatal_error;
     long m_view_index;
-    c_packet_record *m_packet_records;
-    long m_packet_count;
-    c_replication_event_manager *m_manager;
-    long m_events_delivered;
+    c_packet_record *m_packet_list;
+    long m_packet_list_length;
+    c_replication_event_manager *m_event_manager;
+    long m_events_sent;
     long m_events_pending;
     long m_events_in_transit;
 };

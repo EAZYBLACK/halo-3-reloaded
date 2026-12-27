@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 
 from cache_ownership import ENGINE, definitions
+import engine_names
 
 
 def main():
@@ -12,12 +13,12 @@ def main():
     start = unit.index("void cached_map_files_delete(")
     functions = [
         unit[start:unit.index("\n}\n\n", start) + 2],
-        *definitions("cache_files.cpp", "cache_file_get_max_file_size"),
-        *definitions("game_state_xenon.cpp", "game_state_read_from_file"),
+        *definitions("cache_files.cpp", "cache_file_get_maximum_size"),
+        *definitions("game_state_xenon.cpp", "cached_map_file_read_header"),
         *definitions("cache_files_windows.cpp", """
-            cache_files_windows_override_enabled
-            cache_files_windows_is_caching_enabled cache_files_windows_scan_cached_maps
-            cache_files_windows_initialize cache_files_windows_set_active_map cache_files_windows_idle
+            cache_files_windows_running_off_dvd
+            cache_files_running_off_dvd cached_map_files_open_all
+            cache_files_initialize cache_file_open cache_files_copy_do_work
         """),
     ]
     tests = Path(__file__).resolve().parent
@@ -29,8 +30,9 @@ def main():
             ("clang", [], "modded_storage.c"),
         ]:
             exe = tmp / (source + ".exe")
-            subprocess.run([compiler, *flags, "-O1", "-Wall", "-Wextra", "-Werror",
-                            "-I", tmp, tests / source, "-o", exe], cwd=tmp, check=True)
+            command = [compiler, *flags, "-O1", "-Wall", "-Wextra", "-Werror", "-I", tmp, tests / source]
+            names = engine_names.arguments(command, tmp) if compiler == "clang++" else []
+            subprocess.run([*command, *names, "-o", exe], cwd=tmp, check=True)
             subprocess.run([exe], cwd=tmp, timeout=5, check=True)
 
 

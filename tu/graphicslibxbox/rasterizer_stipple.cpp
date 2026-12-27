@@ -37,17 +37,17 @@ struct s_rasterizer_stipple_textures
 
 void rasterizer_stipple_initialize(void)
 {
-    if (c_rasterizer::set_explicit_shaders(89, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default)) {
-        if (c_rasterizer::g_current_alpha_blend_mode != 0) {
+    if (c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_pixel_copy, _vertex_type_screen, _transfer_vertex_none, _entry_point_default)) {
+        if (c_rasterizer::g_current_alpha_blend_mode != c_rasterizer::_alpha_blend_opaque) {
             c_rasterizer::g_current_alpha_blend_mode = c_rasterizer::_alpha_blend_opaque;
             c_rasterizer::g_device->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
         }
-        ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)2);
+        ::c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_off);
         c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
         c_rasterizer::set_scissor_rect(0);
         c_rasterizer::get_device()->SetRenderState(D3DRS_CULLMODE, 0);
         c_rasterizer::end_high_quality_blend();
-        c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)8);
+        c_rasterizer::set_render_target(0, c_rasterizer::_surface_depth_stencil_fill);
         c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
         c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_none);
         c_rasterizer::refresh_tiling_render_targets();
@@ -61,11 +61,11 @@ void rasterizer_stipple_initialize(void)
         s_rasterizer_stipple_textures textures = { globals->get_default_texture_rasterizer_texture_ref(9) };
         textures.sampler.reference = textures.source.get_datum_ref();
         reinterpret_cast<rasterizer_sampler_texture_reference_call>(&c_rasterizer::set_sampler_texture)(0, (const c_rasterizer_texture_ref &)textures.sampler);
-        c_rasterizer::set_sampler_address_mode(0, (c_rasterizer::e_sampler_address_mode)(1), (c_rasterizer::e_sampler_address_mode)(1),
-            (c_rasterizer::e_sampler_address_mode)(1));
-        c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_point);
-        long height = c_rasterizer::get_surface_height((c_rasterizer::e_surface)8);
-        long width = c_rasterizer::get_surface_width((c_rasterizer::e_surface)8);
+        c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp,
+            c_rasterizer::_sampler_address_clamp);
+        c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_point);
+        long height = c_rasterizer::get_surface_height(c_rasterizer::_surface_depth_stencil_fill);
+        long width = c_rasterizer::get_surface_width(c_rasterizer::_surface_depth_stencil_fill);
         c_rasterizer::draw_fullscreen_quad(height, width);
         c_rasterizer::get_device()->SetRenderState(D3DRS_COLORWRITEENABLE, 15);
         textures.none.reference = -1;

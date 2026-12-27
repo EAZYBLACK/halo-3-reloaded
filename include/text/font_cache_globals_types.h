@@ -11,11 +11,11 @@ struct s_character_key;
 struct s_font_cache_globals
 {
     ~s_font_cache_globals();
-    long flags;
-    s_data_array *characters;
+    long time;
+    s_data_array *predicted_data;
     c_hash_table<e_character_data_index, s_character_key> hash_table;
-    s_lruv_cache *pixel_lru;
-    char *pixels;
+    s_lruv_cache *character_cache;
+    char *character_base_address;
 };
 
 extern "C" {

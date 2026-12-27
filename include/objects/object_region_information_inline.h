@@ -9,7 +9,7 @@ static __forceinline void object_get_region_information_inline(long object_index
     object_datum *object = object_get(object_index);
     *region_count = object->region_information.size;
     char *base = (char *)object + object->region_information.offset;
-    if ((bool)((object->flags >> _object_has_model_instances_bit) & 1))
+    if ((bool)((object->flags >> _object_render_model_has_instances_bit) & 1))
         *region_count -= 16;
     *region_count /= (long)(sizeof(object_region_information) + 2 * sizeof(char));
     if (region_information)

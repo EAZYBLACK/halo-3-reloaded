@@ -30,19 +30,31 @@ enum
     k_frame_delta_count = 15
 };
 
+// values of s_rasterizer_globals::presentation_interval
+enum
+{
+    _presentation_interval_default = 0,
+    _presentation_interval_one,
+    _presentation_interval_two,
+    _presentation_interval_three,
+    _presentation_interval_four,
+    _presentation_interval_immediate,
+    k_number_of_presentation_intervals
+};
+
 // The vblank state the vblank callback keeps. March 2007 rasterizer_globals_initialize clears 120 bytes, sets the
 // vblank index, stores the presentation interval at +0x5c (rasterizer_set_presentation_interval) and sets +0x60.
 struct s_rasterizer_globals
 {
     c_synchronized_int64 vblank_index;
-    c_synchronized_int64 last_vblank_index;
-    c_synchronized_long frame_delta;
-    c_synchronized_long swap_index;
-    volatile long frame_delta_index;
-    long frame_deltas[k_frame_delta_count];
+    c_synchronized_int64 flip_vblank_index;
+    c_synchronized_long most_recent_delta;
+    c_synchronized_long most_recent_swap_index;
+    volatile long next_flip_delta_index;
+    long flip_deltas[k_frame_delta_count];
     unsigned long flip_index;
     long presentation_interval;
-    bool vblank_callback_installed;
+    bool initialized;
     bool gpu_crashed;
     __int64 render_begin_timestamp;
     __int64 render_end_timestamp;
@@ -50,7 +62,7 @@ struct s_rasterizer_globals
 
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char rasterizer_globals_presentation_interval_offset[(offsetof(s_rasterizer_globals, presentation_interval) == 0x5c) ? 1 : -1];
-typedef char rasterizer_globals_vblank_callback_installed_offset[(offsetof(s_rasterizer_globals, vblank_callback_installed) == 0x60) ? 1 : -1];
+typedef char rasterizer_globals_initialized_offset[(offsetof(s_rasterizer_globals, initialized) == 0x60) ? 1 : -1];
 typedef char rasterizer_globals_render_begin_offset[(offsetof(s_rasterizer_globals, render_begin_timestamp) == 0x68) ? 1 : -1];
 typedef char rasterizer_globals_size[(sizeof(s_rasterizer_globals) == 0x78) ? 1 : -1];
 #endif

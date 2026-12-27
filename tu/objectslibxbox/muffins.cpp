@@ -30,7 +30,7 @@
 #include "render/render.h"
 #include "rasterizer/rasterizer.h"
 #include "effects/effects.h"
-#include "objects/widgets/muffin_tls.h"
+#include "physics/havok_proxies_globals.h"
 #include "objects/object_render_state_tls.h"
 #include "geometry/compression_info_types.h"
 #include "objects/widgets/muffins_render.h"
@@ -45,9 +45,9 @@
 #include "objects/object_node_matrices_inline.h"
 #include "memory/data_absolute_index.h"
 #include "cache/render_model_region_types.h"
-// @address 0x252c08 ?__tls_set_g_muffin_data_allocator@@YAXPAX@Z
+#include "effects/effect_deterministic_types.h"
+// @address 0x252c08 ?__tls_set_g_havok_proxy_data_allocator@@YAXPAX@Z
 
-typedef s_visibility_cached_object_render_state muffins_render_state;
 
 // match: 0x382048: reads the slot directly; the inlined tls_muffin_data() accessor moves the register choice
 // @address 0x1202000 g_muffin_data
@@ -60,9 +60,9 @@ void muffins_dispose()
     }
 }
 
-void __tls_set_g_muffin_data_allocator(void *object)
+void __tls_set_g_havok_proxy_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&tls_muffin_map_data(), (s_data_array *)object);
+    data_set_new_base_address(&g_havok_proxy_data, (s_data_array *)new_address);
 }
 
 static __forceinline long object_get_first_widget(long object_index)
@@ -70,41 +70,41 @@ static __forceinline long object_get_first_widget(long object_index)
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, NONE);
     return object->first_widget_index;
 }
-static __forceinline s_widget_datum *widget_get(long widget_index)
+static __forceinline widget_datum *widget_get(long widget_index)
 {
-    return datum_get<s_widget_datum>(tls_widget_data(), widget_index);
+    return datum_get<widget_datum>(tls_widget_data(), widget_index);
 }
-static __forceinline void widget_get_type_data(long widget_index, long *type, long *type_data)
+static __forceinline void widget_get_type_data(long widget_index, long *widget_type, long *widget_type_datum_index)
 {
-    s_widget_datum *widget = widget_get(widget_index);
-    *type = widget->type;
-    *type_data = widget->type_data;
+    widget_datum *widget = widget_get(widget_index);
+    *widget_type = widget->type;
+    *widget_type_datum_index = widget->type_datum_index;
 }
 static __forceinline long widget_get_next_widget(long widget_index)
 {
-    s_widget_datum *widget = widget_get(widget_index);
-    return widget->next_widget;
+    widget_datum *widget = widget_get(widget_index);
+    return widget->next_widget_index;
 }
 namespace {
-static __forceinline void widget_transfer_objects(long widget_index, long old_object_index, long new_object_index)
+static __forceinline void widget_transfer_objects(long object_widget_index, long old_object_index, long new_object_index)
 {
-    s_widget_datum *widget = widget_get(widget_index);
+    widget_datum *widget = widget_get(object_widget_index);
     bool delete_datum = false;
-    widget_delete_type_datum(old_object_index, widget->type_data, delete_datum);
+    widget_delete_type_datum(old_object_index, widget->type_datum_index, delete_datum);
     object_datum *object = (object_datum *)object_get_and_verify_type(new_object_index, _object_mask_all);
     long next_widget = object->first_widget_index;
-    object->first_widget_index = widget_index;
-    widget->next_widget = next_widget;
-    s_widget_type *definition = &widget_type_table()[widget->type];
-    if (definition->transfer)
-        definition->transfer(widget_index, old_object_index, new_object_index);
+    object->first_widget_index = object_widget_index;
+    widget->next_widget_index = next_widget;
+    widget_type_definition *definition = &widget_type_table()[widget->type];
+    if (definition->transfer_objects_proc)
+        definition->transfer_objects_proc(object_widget_index, old_object_index, new_object_index);
 }
 }
 
-// @address 0x381da0 ?muffins_update_base_address@@YAXPAX@Z
-void muffins_update_base_address(void *object)
+// @address 0x381da0 ?__tls_set_g_muffin_data_allocator@@YAXPAX@Z
+void __tls_set_g_muffin_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&tls_muffin_data(), (s_data_array *)object);
+    data_set_new_base_address(&tls_muffin_data(), (s_data_array *)new_address);
 }
 
 // @address 0x381db8 ?muffins_transfer_to_new_object@@YAXJJ@Z
@@ -148,19 +148,19 @@ void muffins_initialize(void)
 }
 
 // @address 0x381fb8 ?muffins_delete@@YAXJ@Z
-void muffins_delete(long muffin_index)
+void muffins_delete(long muffin_datum_index)
 {
-    ::datum_delete(tls_muffin_data(), muffin_index);
+    ::datum_delete(tls_muffin_data(), muffin_datum_index);
 }
 
-// @address 0x382018 muffins_initialize_data_for_new_map
-void muffins_initialize_data_for_new_map()
+// @address 0x382018 muffins_initialize_for_new_map
+void muffins_initialize_for_new_map()
 {
     data_make_valid(tls_muffin_data());
 }
 
-// @address 0x382030 muffins_dispose_data_from_old_map
-void muffins_dispose_data_from_old_map()
+// @address 0x382030 muffins_dispose_from_old_map
+void muffins_dispose_from_old_map()
 {
     tls_muffin_data()->valid = false;
 }
@@ -168,25 +168,25 @@ void muffins_dispose_data_from_old_map()
 namespace {
 }
 
-__forceinline s_muffin_datum *s_muffin_datum::get(long muffin_index)
+__forceinline s_muffin_datum *s_muffin_datum::get(long muffin_datum_index)
 {
-    return datum_get<s_muffin_datum>(tls_muffin_data(), muffin_index);
+    return datum_get<s_muffin_datum>(tls_muffin_data(), muffin_datum_index);
 }
 
 // @address 0x381f10 ?muffins_new@@YAJJJPAUreal_matrix4x3@@@Z
-long muffins_new(long object_index, long widget_index, real_matrix4x3 *matrix)
+long muffins_new(long muffin_definition_index, long object_index, real_matrix4x3 *unattached_matrix)
 {
     long muffin_index = -1;
-    if (object_index != -1 && widget_index != -1)
+    if (muffin_definition_index != -1 && object_index != -1)
     {
         muffin_index = datum_new(tls_muffin_data());
         if (muffin_index != -1)
         {
             s_muffin_datum *muffin = s_muffin_datum::get(muffin_index);
-            muffin->definition_index = object_index;
-            muffin->object_index = widget_index;
-            muffin->time = 0.0f;
-            if (!muffin_create(muffin_index, widget_index))
+            muffin->definition_index = muffin_definition_index;
+            muffin->object_index = object_index;
+            muffin->time_accumulator = 0.0f;
+            if (!muffin_create(muffin_index, object_index))
             {
                 ::datum_delete(tls_muffin_data(), muffin_index);
                 muffin_index = -1;
@@ -215,23 +215,23 @@ void muffins_render_opaque(long muffin_index, long entry_point)
     long state_index = object_get_cached_render_state(muffin->object_index);
     if (state_index != -1 && definition->render_model.index != -1)
     {
-        muffins_render_state *state = &((muffins_render_state *)tls_object_render_state_data()->data)[(unsigned short)state_index];
+        object_render_state *state = &((object_render_state *)tls_object_render_state_data()->data)[(unsigned short)state_index];
         render_model_definition *model = TAG_GET('mode', render_model_definition, definition->render_model.index);
-        render_mesh_submit_compression((const s_compression_info *)model->render_geometry.compression_info.address);
+        render_mesh_submit_compression((const s_compression_info *)model->render_geometry.compression_infos.address);
         unsigned long active_mask = g_active_structure_bsp_mask;
-        render_method_submit_set_extern_info(31 - _CountLeadingZeros(-active_mask & active_mask), &state->shader_info);
-        if (entry_point >= 5)
-            render_objects_set_lighting_constants(&state->shader_info.lighting, 0, entry_point);
-        for (long piece_index = 0; piece_index < muffin->piece_count; ++piece_index)
+        render_method_submit_data(31 - _CountLeadingZeros(-active_mask & active_mask), &state->render_info);
+        if (entry_point >= _entry_point_static_lighting_sh)
+            lighting_interface_setup_object_lighting_for_entry_point(&state->render_info.lighting, 0, entry_point);
+        for (long piece_index = 0; piece_index < muffin->muffin_count; ++piece_index)
         {
-            s_muffin_piece *piece = &muffin->pieces[piece_index];
-            if (piece->flags & 2)
+            s_muffin *piece = &muffin->muffins[piece_index];
+            if (piece->flags & FLAG(s_muffin::_muffin_visible_bit))
             {
                 if (c_render_globals::get_skinning_constants_owned())
                 {
                     s_model_skinning_matrix *constants = (s_model_skinning_matrix *)D3DDevice_GpuBeginShaderConstantF4(
                         c_rasterizer::get_device(), FALSE, 16, 8);
-                    const real_matrix4x3 *matrix = piece->render_matrices;
+                    const real_matrix4x3 *matrix = piece->fixed_world_to_muffin_matrices;
                     unsigned long count = 2;
                     do
                     {
@@ -244,7 +244,7 @@ void muffins_render_opaque(long muffin_index, long entry_point)
                 else
                 {
                     long start = 16;
-                    const real_matrix4x3 *matrix = piece->render_matrices;
+                    const real_matrix4x3 *matrix = piece->fixed_world_to_muffin_matrices;
                     for (; start < 22; start += 3, ++matrix)
                     {
                         s_model_skinning_matrix constants;
@@ -255,13 +255,13 @@ void muffins_render_opaque(long muffin_index, long entry_point)
                         D3DDevice_SetVertexShaderConstantFN(c_rasterizer::get_device(), start, (const float *)&constants, 3, mask);
                     }
                 }
-                muffins_render_mesh *mesh = &((muffins_render_mesh *)model->render_geometry.meshes.address)[piece->mesh_index];
+                s_mesh *mesh = &((s_mesh *)model->render_geometry.meshes.address)[piece->mesh_index];
                 for (long part_index = 0; part_index < mesh->parts.count; ++part_index)
                 {
-                    muffins_render_part *part = &((muffins_render_part *)mesh->parts.address)[part_index];
-                    muffins_render_material *materials = (muffins_render_material *)model->materials.address;
+                    s_part *part = &((s_part *)mesh->parts.address)[part_index];
+                    geometry_material *materials = (geometry_material *)model->materials.address;
                     bool opaque;
-                    if (part->part_type != 5 && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1)
+                    if (part->type != _geometry_part_type_lightmap_only && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1)
                         opaque = true;
                     else
                         opaque = false;
@@ -279,15 +279,15 @@ void muffins_render_opaque(long muffin_index, long entry_point)
 }
 
 // @address 0x3824c8 ?muffin_check_for_delete@@YAXJ@Z
-void muffin_check_for_delete(long muffin_index)
+void muffin_check_for_delete(long muffin_datum_index)
 {
-    s_muffin_datum *muffin = s_muffin_datum::get(muffin_index);
+    s_muffin_datum *muffin = s_muffin_datum::get(muffin_datum_index);
     long object_index = muffin->object_index;
     bool delete_muffin = false;
     if (object_index != -1)
     {
         object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_all);
-        if (object_get_type(object_index) == 0 && (bool)((object->damage_flags >> 2) & 1))
+        if (object_get_type(object_index) == _object_type_biped && (bool)((object->damage_flags >> _object_dead_bit) & 1))
         {
             float time = game_ticks_to_seconds((float)(tls_game_time_globals()->time - object->last_motion_time));
             if (time > 10.0f)
@@ -297,10 +297,10 @@ void muffin_check_for_delete(long muffin_index)
     if (!delete_muffin)
     {
         delete_muffin = true;
-        for (long piece_index = 0; piece_index < muffin->piece_count; piece_index++)
+        for (long piece_index = 0; piece_index < muffin->muffin_count; piece_index++)
         {
-            s_muffin_piece *piece = &muffin->pieces[piece_index];
-            if (!(piece->flags & 4))
+            s_muffin *piece = &muffin->muffins[piece_index];
+            if (!(piece->flags & FLAG(s_muffin::_muffin_dead_bit)))
             {
                 delete_muffin = false;
                 break;
@@ -308,7 +308,7 @@ void muffin_check_for_delete(long muffin_index)
         }
     }
     if (delete_muffin)
-        widget_delete_type_datum(object_index, muffin_index, true);
+        widget_delete_type_datum(object_index, muffin_datum_index, true);
 }
 
 // @address 0x136d88 ?muffins_update@@YAXM@Z
@@ -317,10 +317,10 @@ void muffins_update(float dt)
     long muffin_index = data_next_index(tls_muffin_data(), -1);
     while (muffin_index != -1) {
         s_muffin_datum *muffin = s_muffin_datum::get(muffin_index);
-        float *time = &muffin->time;
+        float *time = &muffin->time_accumulator;
         *time += dt;
         if (*time >= 1.0f / 30.0f) {
-            havok_muffin_update(muffin_index, *time);
+            muffin_datum_update(muffin_index, *time);
             *time = 0.0f;
             muffin_check_for_delete(muffin_index);
         }
@@ -329,40 +329,40 @@ void muffins_update(float dt)
     }
 }
 
-// @address 0x383270 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?muffins_update_base_address@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x383270 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_muffin_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
-    static_cast<void (*)(void *)>(0), &muffins_update_base_address>::allocate(unsigned int size, const char *name)
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0),
+    static_cast<void (*)(void *)>(0), &__tls_set_g_muffin_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_register_member(3, name, "", size, 0,
-        &muffins_update_base_address, 0, 0);
+    m_member_index = restricted_region_register_member(k_game_state_shared_region, name, "", size, 0,
+        &__tls_set_g_muffin_data_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
-// @address 0x383310 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?muffins_update_base_address@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x383310 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_muffin_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
-    static_cast<void (*)(void *)>(0), &muffins_update_base_address>::deallocate(void *memory)
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0),
+    static_cast<void (*)(void *)>(0), &__tls_set_g_muffin_data_allocator>::deallocate(void *memory)
 {
     tls_muffin_data() = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
-// @address 0x382ed0 muffins_destroy_piece_with_effect
-extern "C" void muffins_destroy_piece_with_effect(s_muffin_piece *piece, s_muffin_datum *muffin,
-    const s_muffin_definition_piece *piece_definition)
+// @address 0x382ed0 muffin_kill_muffin
+extern "C" void muffin_kill_muffin(s_muffin *piece, s_muffin_datum *muffin,
+    const s_muffin_type *piece_definition)
 {
-    piece->flags |= 4;
-    if ((piece->flags & 2) != 0)
+    piece->flags |= FLAG(s_muffin::_muffin_dead_bit);
+    if ((piece->flags & FLAG(s_muffin::_muffin_visible_bit)) != 0)
     {
-        piece->flags &= ~2;
-        if (piece_definition->destroyed_effect.index != -1)
+        piece->flags &= ~FLAG(s_muffin::_muffin_visible_bit);
+        if (piece_definition->death_effect.index != -1)
         {
             unsigned int object_index = muffin->object_index;
             char markers_buf[0x78];
             bool found = false;
-            if (object_try_and_get_and_verify_type(object_index, 0xffffffffu) != 0)
+            if (object_try_and_get_and_verify_type(object_index, _object_mask_all) != 0)
             {
                 short marker_count = internal_object_get_markers_by_string_id(object_index, piece->marker_name, (object_marker *)markers_buf, 1, false);
                 if (marker_count != 0)
@@ -370,53 +370,53 @@ extern "C" void muffins_destroy_piece_with_effect(s_muffin_piece *piece, s_muffi
             }
             if (found)
             {
-                ::effect_new_attached_from_marker_name(piece_definition->destroyed_effect.index, 0, 0, muffin->object_index,
-                    (unsigned short)piece->object_node_index, piece->marker_name, 1.0f, 1.0f, 0,
-                    0, 0, 0);
+                ::effect_new_attached_from_marker_name(piece_definition->death_effect.index, 0, _string_id_empty_string, muffin->object_index,
+                    (unsigned short)piece->attached_node_index, piece->marker_name, 1.0f, 1.0f, 0,
+                    0, 0, _effect_not_deterministic);
                 return;
             }
-            if ((piece->flags & 0x10) != 0)
+            if ((piece->flags & FLAG(s_muffin::_muffin_matrices_valid_bit)) != 0)
             {
-                effect_new_unattached_from_point(piece_definition->destroyed_effect.index, &piece->render_matrices[0].position,
-                    &piece->render_matrices[0].rotation.forward, &piece->render_matrices[0].rotation.forward, 1, 0, 0, 0);
+                effect_new_from_point_vector(piece_definition->death_effect.index, &piece->fixed_world_to_muffin_matrices[0].position,
+                    &piece->fixed_world_to_muffin_matrices[0].matrix3x3.forward, &piece->fixed_world_to_muffin_matrices[0].matrix3x3.forward, _match_all_markers, _effect_not_deterministic, 0, 0);
             }
         }
     }
 }
 
 // @address 0x382308 ?muffins_transfer@@YAXJJJ@Z
-void muffins_transfer(long widget_index, long old_object_index, long new_object_index)
+void muffins_transfer(long object_widget_index, long old_object_index, long new_object_index)
 {
     long widget_type;
     long muffin_index;
-    widget_get_type_data(widget_index, &widget_type, &muffin_index);
+    widget_get_type_data(object_widget_index, &widget_type, &muffin_index);
     s_muffin_datum *muffin = datum_get<s_muffin_datum>(tls_muffin_data(), muffin_index);
     s_muffin_definition *definition = TAG_GET('mufn', s_muffin_definition, muffin->definition_index);
     muffin->object_index = new_object_index;
-    for (long piece_index = 0; piece_index < muffin->piece_count; piece_index++) {
-        s_muffin_piece *piece = &muffin->pieces[piece_index];
-        if ((piece->flags & 4) == 0) {
-            s_muffin_definition_piece *piece_definition = &definition->pieces[piece->node_index];
+    for (long piece_index = 0; piece_index < muffin->muffin_count; piece_index++) {
+        s_muffin *piece = &muffin->muffins[piece_index];
+        if ((piece->flags & FLAG(s_muffin::_muffin_dead_bit)) == 0) {
+            s_muffin_type *piece_definition = &definition->pieces[piece->type_index];
             object_marker old_marker;
             object_marker new_marker;
             object_get_markers_by_string_id(old_object_index, piece->marker_name, &old_marker, 1);
             if (object_get_markers_by_string_id(new_object_index, piece->marker_name, &new_marker, 1) <= 0) {
-                muffins_destroy_piece_with_effect(piece, muffin, piece_definition);
+                muffin_kill_muffin(piece, muffin, piece_definition);
             } else {
-                short old_node_index = piece->object_node_index;
-                piece->object_node_index = (unsigned char)new_marker.node_index;
+                short old_node_index = piece->attached_node_index;
+                piece->attached_node_index = (unsigned char)new_marker.node_index;
                 long old_node_count;
                 long new_node_count;
                 real_matrix4x3 *old_node_matrices = object_get_node_matrices(old_object_index, &old_node_count);
                 real_matrix4x3 *new_node_matrices = object_get_node_matrices(new_object_index, &new_node_count);
-                if ((piece_definition->flags & 2) != 0) {
-                    piece->matrix = new_marker.node_to_marker;
+                if ((piece_definition->flags & FLAG(s_muffin_type::_jump_to_marker_on_transition_bit)) != 0) {
+                    piece->fixed_node_to_muffin_matrix = new_marker.node_matrix;
                 } else {
                     real_matrix4x3 old_marker_matrix;
                     real_matrix4x3 new_node_inverse;
-                    matrix4x3_compute_product(&old_node_matrices[old_node_index], &piece->matrix, &old_marker_matrix);
+                    matrix4x3_multiply(&old_node_matrices[old_node_index], &piece->fixed_node_to_muffin_matrix, &old_marker_matrix);
                     matrix4x3_inverse(&new_node_matrices[new_marker.node_index], &new_node_inverse);
-                    matrix4x3_compute_product(&new_node_inverse, &old_marker_matrix, &piece->matrix);
+                    matrix4x3_multiply(&new_node_inverse, &old_marker_matrix, &piece->fixed_node_to_muffin_matrix);
                 }
             }
         }
@@ -424,26 +424,26 @@ void muffins_transfer(long widget_index, long old_object_index, long new_object_
 }
 
 // @address 0x3825f0 ?muffin_create@@YA_NJJ@Z
-bool muffin_create(long muffin_index, long widget_index)
+bool muffin_create(long muffin_datum_index, long object_index)
 {
-    s_muffin_datum *muffin = s_muffin_datum::get(muffin_index);
+    s_muffin_datum *muffin = s_muffin_datum::get(muffin_datum_index);
     const s_muffin_definition *definition = TAG_GET('mufn', s_muffin_definition, muffin->definition_index);
     const render_model_definition *render_model = TAG_GET('mode', render_model_definition, definition->render_model.index);
     const render_model_region *region = TAG_BLOCK_GET_ELEMENT(&render_model->regions, 0, render_model_region);
-    for (long entry_index = 0; entry_index < definition->entries.count; entry_index++) {
-        const s_muffin_entry *entry = TAG_BLOCK_GET_ELEMENT(&definition->entries, entry_index, s_muffin_entry);
-        if (muffin->piece_count >= NUMBEROF(muffin->pieces))
+    for (long entry_index = 0; entry_index < definition->muffin_markers.count; entry_index++) {
+        const s_muffin_marker *entry = TAG_BLOCK_GET_ELEMENT(&definition->muffin_markers, entry_index, s_muffin_marker);
+        if (muffin->muffin_count >= NUMBEROF(muffin->muffins))
             continue;
-        if (_random_range(get_local_random_seed_address(), 0, 0, 0, 0, 100) >= entry->probability)
+        if (_random_range(get_local_random_seed_address(), 0, 0, 0, 0, 100) >= entry->muffinage_chance)
             continue;
-        unsigned long bit_count = entry->piece_mask;
+        unsigned long bit_count = entry->allowed_muffin_types;
         long selected_piece = 0;
         bit_count = ((bit_count >> 1) & 0x55555555) + (bit_count & 0x55555555);
         bit_count = ((bit_count >> 2) & 0x33333333) + (bit_count & 0x33333333);
         bit_count = ((bit_count >> 4) & 0x0f0f0f0f) + (bit_count & 0x0f0f0f0f);
         bit_count = ((bit_count >> 8) & 0xFF) + (bit_count & 0xFF);
         long random_piece = _random_range(get_local_random_seed_address(), 0, 0, 0, 0, (short)bit_count);
-        unsigned long piece_mask = entry->piece_mask;
+        unsigned long piece_mask = entry->allowed_muffin_types;
         if (piece_mask != 0) {
             long last_piece = definition->piece_count - 1;
             do {
@@ -458,40 +458,40 @@ bool muffin_create(long muffin_index, long widget_index)
                 selected_piece++;
             } while (piece_mask != 0);
         }
-        const s_muffin_definition_piece *piece_definition = &definition->pieces[selected_piece];
-        if ((piece_definition->flags & 1) != 0)
+        const s_muffin_type *piece_definition = &definition->pieces[selected_piece];
+        if ((piece_definition->flags & FLAG(s_muffin_type::_debug_disable_bit)) != 0)
             continue;
         short permutation_index = piece_definition->permutation_index;
         if (permutation_index < 0 || permutation_index >= region->permutations.count)
             continue;
-        const s_render_model_permutation *permutation = &((const s_render_model_permutation *)region->permutations.address)[permutation_index];
+        const render_model_permutation *permutation = &((const render_model_permutation *)region->permutations.address)[permutation_index];
         long marker_name = entry->marker_name;
         object_marker marker;
-        if (internal_object_get_markers_by_string_id(widget_index, marker_name, &marker, 1, false) <= 0)
+        if (internal_object_get_markers_by_string_id(object_index, marker_name, &marker, 1, false) <= 0)
             continue;
-        s_muffin_piece *piece = &muffin->pieces[muffin->piece_count];
+        s_muffin *piece = &muffin->muffins[muffin->muffin_count];
         piece->flags = 0;
-        if (_real_random_range(get_local_random_seed_address(), 0.0f, 1.0f) < piece_definition->immortality)
-            piece->flags |= 8;
-        piece->node_index = (unsigned char)selected_piece;
-        piece->object_node_index = (unsigned char)marker.node_index;
-        piece->mesh_index = (unsigned char)permutation->start_index;
-        piece->countdown = (unsigned short)MIN(65535.0f,
+        if (_real_random_range(get_local_random_seed_address(), 0.0f, 1.0f) < piece_definition->immortal_percentage)
+            piece->flags |= FLAG(s_muffin::_muffin_immortal_bit);
+        piece->type_index = (unsigned char)selected_piece;
+        piece->attached_node_index = (unsigned char)marker.node_index;
+        piece->mesh_index = (unsigned char)permutation->mesh_start_index;
+        piece->event_delay = (unsigned short)MIN(65535.0f,
             game_seconds_to_ticks_real(
-                _real_random_range(get_local_random_seed_address(), piece_definition->minimum_delay, piece_definition->maximum_delay)));
-        if (piece->countdown <= 0)
-            piece->flags = 1;
-        float scale = _real_random_range(get_local_random_seed_address(), piece_definition->minimum_scale, piece_definition->maximum_scale);
+                _real_random_range(get_local_random_seed_address(), piece_definition->delay_min, piece_definition->delay_max)));
+        if (piece->event_delay <= 0)
+            piece->flags = FLAG(s_muffin::_muffin_initialize_bit);
+        float scale = _real_random_range(get_local_random_seed_address(), piece_definition->scale_min, piece_definition->scale_max);
         scale = PIN(scale * 256.0f, 1.0f, 255.0f);
         piece->marker_name = marker_name;
-        piece->start_time = 0;
+        piece->birth_time = 0;
         piece->scale = (unsigned char)scale;
-        memcpy(&piece->matrix, &marker.node_to_marker, sizeof(real_matrix4x3));
-        muffin->piece_count++;
+        memcpy(&piece->fixed_node_to_muffin_matrix, &marker.node_matrix, sizeof(real_matrix4x3));
+        muffin->muffin_count++;
     }
     return true;
 }
 
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
-    static_cast<void (*)(void *)>(0), &muffins_update_base_address> muffin_allocation_manager;
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0),
+    static_cast<void (*)(void *)>(0), &__tls_set_g_muffin_data_allocator> muffin_allocation_manager;
 muffin_allocation_manager g_muffin_data_allocator;

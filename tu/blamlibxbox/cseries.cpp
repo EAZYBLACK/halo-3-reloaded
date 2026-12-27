@@ -30,6 +30,7 @@
 #include "cseries/locale.h"
 #include "math/real_math_types.h"
 #include "units/biped_globals.h"
+#include "networking/online/online_gamer_region_types.h"
 
 // @address 0x76b578 g_current_language
 e_language g_current_language = static_cast<e_language>(-1);
@@ -83,14 +84,14 @@ extern "C" {
 bool g_catch_exceptions = true;
 }
 
-static unsigned char ascii_isupper(int c)
+static unsigned char ascii_isupper(int character_code)
 {
-    return c >= 'A' && c <= 'Z';
+    return character_code >= 'A' && character_code <= 'Z';
 }
-static int ascii_tolower(int c)
+static int ascii_tolower(int character_code)
 {
-    if (ascii_isupper(c)) return c + 32;
-    return c;
+    if (ascii_isupper(character_code)) return character_code + 32;
+    return character_code;
 }
 
 char *csstrnlwr(char *string, unsigned int size)
@@ -130,25 +131,25 @@ void *operator new(size_t size)
 void cseries_dispose(void)
 {
     for (long thread_index = 2; thread_index < 9; ++thread_index) {
-        if (g_thread_globals.handles[thread_index] != (void *)-1) {
-            g_thread_should_exit[thread_index].set(1);
-            wait_for_single_object_internal(g_thread_globals.handles[thread_index], 1000);
-            CloseHandle(g_thread_globals.handles[thread_index]);
-            g_thread_globals.handles[thread_index] = (void *)-1;
-            g_thread_globals.thread_ids[thread_index] = (unsigned long)-1;
+        if (g_thread_globals.thread_handle[thread_index] != (void *)-1) {
+            g_exit_thread_signal[thread_index].set(1);
+            wait_for_single_object_internal(g_thread_globals.thread_handle[thread_index], 1000);
+            CloseHandle(g_thread_globals.thread_handle[thread_index]);
+            g_thread_globals.thread_handle[thread_index] = (void *)-1;
+            g_thread_globals.thread_id[thread_index] = (unsigned long)-1;
         }
     }
     g_thread_system_initialized.set(0);
 
     g_synch_globals.initialized = false;
     for (long mutex_index = 0; mutex_index < 3; ++mutex_index) {
-        CloseHandle(g_synch_globals.mutexes[mutex_index].handle);
+        CloseHandle(g_synch_globals.mutex[mutex_index].handle);
     }
     for (long event_index = 0; event_index < 7; ++event_index) {
-        CloseHandle(g_synch_globals.events[event_index].handle);
+        CloseHandle(g_synch_globals.sync_event[event_index].handle);
     }
     for (long semaphore_index = 0; semaphore_index < 5; ++semaphore_index) {
-        CloseHandle(g_synch_globals.semaphores[semaphore_index].handle);
+        CloseHandle(g_synch_globals.semaphore[semaphore_index].handle);
     }
 }
 
@@ -169,7 +170,7 @@ int ascii_stricmp(const char *first, const char *second)
 
 e_locale get_e_locale_from_xbox_locale(long xbox_locale)
 {
-    e_locale result = _locale_default;
+    e_locale result = k_locale_default;
     switch (xbox_locale) {
     case XC_LOCALE_AUSTRALIA: result = _locale_australia; break;
     case XC_LOCALE_AUSTRIA: result = _locale_austria; break;
@@ -179,7 +180,7 @@ e_locale get_e_locale_from_xbox_locale(long xbox_locale)
     case XC_LOCALE_CHILE: result = _locale_chile; break;
     case XC_LOCALE_CHINA: result = _locale_china; break;
     case XC_LOCALE_COLOMBIA: result = _locale_colombia; break;
-    case XC_LOCALE_CZECH_REPUBLIC: result = _locale_czech_republic; break;
+    case XC_LOCALE_CZECH_REPUBLIC: result = _locale_czechoslovakia; break;
     case XC_LOCALE_DENMARK: result = _locale_denmark; break;
     case XC_LOCALE_FINLAND: result = _locale_finland; break;
     case XC_LOCALE_FRANCE: result = _locale_france; break;
@@ -193,20 +194,20 @@ e_locale get_e_locale_from_xbox_locale(long xbox_locale)
     case XC_LOCALE_JAPAN: result = _locale_japan; break;
     case XC_LOCALE_KOREA: result = _locale_korea; break;
     case XC_LOCALE_MEXICO: result = _locale_mexico; break;
-    case XC_LOCALE_NETHERLANDS: result = _locale_netherlands; break;
+    case XC_LOCALE_NETHERLANDS: result = _local_netherlands; break;
     case XC_LOCALE_NEW_ZEALAND: result = _locale_new_zealand; break;
     case XC_LOCALE_NORWAY: result = _locale_norway; break;
     case XC_LOCALE_POLAND: result = _locale_poland; break;
     case XC_LOCALE_PORTUGAL: result = _locale_portugal; break;
     case XC_LOCALE_SINGAPORE: result = _locale_singapore; break;
-    case XC_LOCALE_SLOVAK_REPUBLIC: result = _locale_slovak_republic; break;
+    case XC_LOCALE_SLOVAK_REPUBLIC: result = _locale_slovakia; break;
     case XC_LOCALE_SOUTH_AFRICA: result = _locale_south_africa; break;
     case XC_LOCALE_SPAIN: result = _locale_spain; break;
     case XC_LOCALE_SWEDEN: result = _locale_sweden; break;
     case XC_LOCALE_SWITZERLAND: result = _locale_switzerland; break;
     case XC_LOCALE_TAIWAN: result = _locale_taiwan; break;
     case XC_LOCALE_GREAT_BRITAIN: result = _locale_great_britain; break;
-    case XC_LOCALE_UNITED_STATES: result = _locale_default; break;
+    case XC_LOCALE_UNITED_STATES: result = k_locale_default; break;
     }
     return result;
 }
@@ -226,11 +227,11 @@ int csstricmp(const char *s1, const char *s2)
     }
 }
 
-int csstrnicmp(const char *s1, const char *s2, unsigned int n)
+int csstrnicmp(const char *s1, const char *s2, unsigned int count)
 {
     for (unsigned int i = 0; ; i++)
     {
-        if (i == n)
+        if (i == count)
             return 0;
         long c1 = towlower(s1[i]);
         long c2 = towlower(s2[i]);
@@ -244,13 +245,13 @@ int csstrnicmp(const char *s1, const char *s2, unsigned int n)
 }
 
 
-char *csstrtok(char *data, const char *delimiters, bool skip_delimiters, csstrtok_data *state)
+char *csstrtok(char *s, const char *delimiters, bool skip_multiple_delimiters, csstrtok_data *data)
 {
     char *current;
-    if (data == 0)
-        current = state->next;
+    if (s == 0)
+        current = data->next_string;
     else
-        current = data;
+        current = s;
 
     if (current != 0) {
         current += strspn(current, "\\");
@@ -266,7 +267,7 @@ char *csstrtok(char *data, const char *delimiters, bool skip_delimiters, csstrto
             current++;
         }
     }
-    state->next = current;
+    data->next_string = current;
     return token;
 }
 
@@ -295,16 +296,16 @@ static __forceinline void *system_malloc(unsigned int size)
 {
     return RtlAllocateHeap(GetProcessHeap(), 0, size);
 }
-static __forceinline void system_free(void *memory)
+static __forceinline void system_free(void *pointer)
 {
-    if (memory)
-        RtlFreeHeap(GetProcessHeap(), 0, memory);
+    if (pointer)
+        RtlFreeHeap(GetProcessHeap(), 0, pointer);
 }
 
 // 0x19a7c0
-void c_normal_allocation::deallocate(void *memory)
+void c_normal_allocation::deallocate(void *ptr)
 {
-    system_free(memory);
+    system_free(ptr);
 }
 
 // 0x19a800
@@ -324,11 +325,11 @@ const char *get_language_iso_639_1_name(e_language language)
     case _language_german: result = "de-DE"; break;
     case _language_french: result = "fr-FR"; break;
     case _language_spanish: result = "es-ES"; break;
-    case _language_mexican: result = "es-MX"; break;
+    case _language_mexican_spanish: result = "es-MX"; break;
     case _language_italian: result = "it-IT"; break;
     case _language_korean: result = "ko-KR"; break;
-    case _language_chinese_traditional: result = "zh-TW"; break;
-    case _language_chinese_simplified: result = "zh-CN"; break;
+    case _language_traditional_chinese: result = "zh-TW"; break;
+    case _language_simplified_chinese: result = "zh-CN"; break;
     case _language_portuguese: result = "pt-PT"; break;
     case _language_polish: result = "pl-PL"; break;
     }
@@ -338,116 +339,116 @@ const char *get_language_iso_639_1_name(e_language language)
 // @address 0x1cef30 get_dense_index_from_xbox_value
 extern "C" int get_dense_index_from_xbox_value(int xbox_value)
 {
-    int result = 100;
+    int result = _gamer_region_usa;
     switch (xbox_value) {
-    case XONLINE_COUNTRY_UNITED_ARAB_EMIRATES: result = 0; break;
-    case XONLINE_COUNTRY_ALBANIA: result = 1; break;
-    case XONLINE_COUNTRY_ARMENIA: result = 2; break;
-    case XONLINE_COUNTRY_ARGENTINA: result = 3; break;
-    case XONLINE_COUNTRY_AUSTRIA: result = 4; break;
-    case XONLINE_COUNTRY_AUSTRALIA: result = 5; break;
-    case XONLINE_COUNTRY_AZERBAIJAN: result = 6; break;
-    case XONLINE_COUNTRY_BELGIUM: result = 7; break;
-    case XONLINE_COUNTRY_BULGARIA: result = 8; break;
-    case XONLINE_COUNTRY_BAHRAIN: result = 9; break;
-    case XONLINE_COUNTRY_BRUNEI_DARUSSALAM: result = 10; break;
-    case XONLINE_COUNTRY_BOLIVIA: result = 11; break;
-    case XONLINE_COUNTRY_BRAZIL: result = 12; break;
-    case XONLINE_COUNTRY_BELARUS: result = 13; break;
-    case XONLINE_COUNTRY_BELIZE: result = 14; break;
-    case XONLINE_COUNTRY_CANADA: result = 15; break;
-    case XONLINE_COUNTRY_SWITZERLAND: result = 16; break;
-    case XONLINE_COUNTRY_CHILE: result = 17; break;
-    case XONLINE_COUNTRY_CHINA: result = 18; break;
-    case XONLINE_COUNTRY_COLOMBIA: result = 19; break;
-    case XONLINE_COUNTRY_COSTA_RICA: result = 20; break;
-    case XONLINE_COUNTRY_CZECH_REPUBLIC: result = 21; break;
-    case XONLINE_COUNTRY_GERMANY: result = 22; break;
-    case XONLINE_COUNTRY_DENMARK: result = 23; break;
-    case XONLINE_COUNTRY_DOMINICAN_REPUBLIC: result = 24; break;
-    case XONLINE_COUNTRY_ALGERIA: result = 25; break;
-    case XONLINE_COUNTRY_ECUADOR: result = 26; break;
-    case XONLINE_COUNTRY_ESTONIA: result = 27; break;
-    case XONLINE_COUNTRY_EGYPT: result = 28; break;
-    case XONLINE_COUNTRY_SPAIN: result = 29; break;
-    case XONLINE_COUNTRY_FINLAND: result = 30; break;
-    case XONLINE_COUNTRY_FAROE_ISLANDS: result = 31; break;
-    case XONLINE_COUNTRY_FRANCE: result = 32; break;
-    case XONLINE_COUNTRY_GREAT_BRITAIN: result = 33; break;
-    case XONLINE_COUNTRY_GEORGIA: result = 34; break;
-    case XONLINE_COUNTRY_GREECE: result = 35; break;
-    case XONLINE_COUNTRY_GUATEMALA: result = 36; break;
-    case XONLINE_COUNTRY_HONG_KONG: result = 37; break;
-    case XONLINE_COUNTRY_HONDURAS: result = 38; break;
-    case XONLINE_COUNTRY_CROATIA: result = 39; break;
-    case XONLINE_COUNTRY_HUNGARY: result = 40; break;
-    case XONLINE_COUNTRY_INDONESIA: result = 41; break;
-    case XONLINE_COUNTRY_IRELAND: result = 42; break;
-    case XONLINE_COUNTRY_ISRAEL: result = 43; break;
-    case XONLINE_COUNTRY_INDIA: result = 44; break;
-    case XONLINE_COUNTRY_IRAQ: result = 45; break;
-    case XONLINE_COUNTRY_IRAN: result = 46; break;
-    case XONLINE_COUNTRY_ICELAND: result = 47; break;
-    case XONLINE_COUNTRY_ITALY: result = 48; break;
-    case XONLINE_COUNTRY_JAMAICA: result = 49; break;
-    case XONLINE_COUNTRY_JORDAN: result = 50; break;
-    case XONLINE_COUNTRY_JAPAN: result = 51; break;
-    case XONLINE_COUNTRY_KENYA: result = 52; break;
-    case XONLINE_COUNTRY_KYRGYZSTAN: result = 53; break;
-    case XONLINE_COUNTRY_KOREA: result = 54; break;
-    case XONLINE_COUNTRY_KUWAIT: result = 55; break;
-    case XONLINE_COUNTRY_KAZAKHSTAN: result = 56; break;
-    case XONLINE_COUNTRY_LEBANON: result = 57; break;
-    case XONLINE_COUNTRY_LIECHTENSTEIN: result = 58; break;
-    case XONLINE_COUNTRY_LITHUANIA: result = 59; break;
-    case XONLINE_COUNTRY_LUXEMBOURG: result = 60; break;
-    case XONLINE_COUNTRY_LATVIA: result = 61; break;
-    case XONLINE_COUNTRY_LIBYA: result = 62; break;
-    case XONLINE_COUNTRY_MOROCCO: result = 63; break;
-    case XONLINE_COUNTRY_MONACO: result = 64; break;
-    case XONLINE_COUNTRY_MACEDONIA: result = 65; break;
-    case XONLINE_COUNTRY_MONGOLIA: result = 66; break;
-    case XONLINE_COUNTRY_MACAU: result = 67; break;
-    case XONLINE_COUNTRY_MALDIVES: result = 68; break;
-    case XONLINE_COUNTRY_MEXICO: result = 69; break;
-    case XONLINE_COUNTRY_MALAYSIA: result = 70; break;
-    case XONLINE_COUNTRY_NICARAGUA: result = 71; break;
-    case XONLINE_COUNTRY_NETHERLANDS: result = 72; break;
-    case XONLINE_COUNTRY_NORWAY: result = 73; break;
-    case XONLINE_COUNTRY_NEW_ZEALAND: result = 74; break;
-    case XONLINE_COUNTRY_OMAN: result = 75; break;
-    case XONLINE_COUNTRY_PANAMA: result = 76; break;
-    case XONLINE_COUNTRY_PERU: result = 77; break;
-    case XONLINE_COUNTRY_PHILIPPINES: result = 78; break;
-    case XONLINE_COUNTRY_PAKISTAN: result = 79; break;
-    case XONLINE_COUNTRY_POLAND: result = 80; break;
-    case XONLINE_COUNTRY_PUERTO_RICO: result = 81; break;
-    case XONLINE_COUNTRY_PORTUGAL: result = 82; break;
-    case XONLINE_COUNTRY_PARAGUAY: result = 83; break;
-    case XONLINE_COUNTRY_QATAR: result = 84; break;
-    case XONLINE_COUNTRY_ROMANIA: result = 85; break;
-    case XONLINE_COUNTRY_RUSSIAN_FEDERATION: result = 86; break;
-    case XONLINE_COUNTRY_SAUDI_ARABIA: result = 87; break;
-    case XONLINE_COUNTRY_SWEDEN: result = 88; break;
-    case XONLINE_COUNTRY_SINGAPORE: result = 89; break;
-    case XONLINE_COUNTRY_SLOVENIA: result = 90; break;
-    case XONLINE_COUNTRY_SLOVAK_REPUBLIC: result = 91; break;
-    case XONLINE_COUNTRY_EL_SALVADOR: result = 92; break;
-    case XONLINE_COUNTRY_SYRIA: result = 93; break;
-    case XONLINE_COUNTRY_THAILAND: result = 94; break;
-    case XONLINE_COUNTRY_TUNISIA: result = 95; break;
-    case XONLINE_COUNTRY_TURKEY: result = 96; break;
-    case XONLINE_COUNTRY_TRINIDAD_AND_TOBAGO: result = 97; break;
-    case XONLINE_COUNTRY_TAIWAN: result = 98; break;
-    case XONLINE_COUNTRY_UKRAINE: result = 99; break;
-    case XONLINE_COUNTRY_UNITED_STATES: result = 100; break;
-    case XONLINE_COUNTRY_URUGUAY: result = 101; break;
-    case XONLINE_COUNTRY_UZBEKISTAN: result = 102; break;
-    case XONLINE_COUNTRY_VENEZUELA: result = 103; break;
-    case XONLINE_COUNTRY_VIET_NAM: result = 104; break;
-    case XONLINE_COUNTRY_YEMEN: result = 105; break;
-    case XONLINE_COUNTRY_SOUTH_AFRICA: result = 106; break;
-    case XONLINE_COUNTRY_ZIMBABWE: result = 107; break;
+    case XONLINE_COUNTRY_UNITED_ARAB_EMIRATES: result = _gamer_region_uae; break;
+    case XONLINE_COUNTRY_ALBANIA: result = _gamer_region_albania; break;
+    case XONLINE_COUNTRY_ARMENIA: result = _gamer_region_armenia; break;
+    case XONLINE_COUNTRY_ARGENTINA: result = _gamer_region_argentina; break;
+    case XONLINE_COUNTRY_AUSTRIA: result = _gamer_region_austria; break;
+    case XONLINE_COUNTRY_AUSTRALIA: result = _gamer_region_australia; break;
+    case XONLINE_COUNTRY_AZERBAIJAN: result = _gamer_region_azerbaijan; break;
+    case XONLINE_COUNTRY_BELGIUM: result = _gamer_region_belgium; break;
+    case XONLINE_COUNTRY_BULGARIA: result = _gamer_region_bulgaria; break;
+    case XONLINE_COUNTRY_BAHRAIN: result = _gamer_region_bahrain; break;
+    case XONLINE_COUNTRY_BRUNEI_DARUSSALAM: result = _gamer_region_brunei; break;
+    case XONLINE_COUNTRY_BOLIVIA: result = _gamer_region_bolivia; break;
+    case XONLINE_COUNTRY_BRAZIL: result = _gamer_region_brazil; break;
+    case XONLINE_COUNTRY_BELARUS: result = _gamer_region_belarus; break;
+    case XONLINE_COUNTRY_BELIZE: result = _gamer_region_belize; break;
+    case XONLINE_COUNTRY_CANADA: result = _gamer_region_canada; break;
+    case XONLINE_COUNTRY_SWITZERLAND: result = _gamer_region_switzerland; break;
+    case XONLINE_COUNTRY_CHILE: result = _gamer_region_chile; break;
+    case XONLINE_COUNTRY_CHINA: result = _gamer_region_china; break;
+    case XONLINE_COUNTRY_COLOMBIA: result = _gamer_region_colombia; break;
+    case XONLINE_COUNTRY_COSTA_RICA: result = _gamer_region_costa_rica; break;
+    case XONLINE_COUNTRY_CZECH_REPUBLIC: result = _gamer_region_czechoslovakia; break;
+    case XONLINE_COUNTRY_GERMANY: result = _gamer_region_deutschland; break;
+    case XONLINE_COUNTRY_DENMARK: result = _gamer_region_denmark; break;
+    case XONLINE_COUNTRY_DOMINICAN_REPUBLIC: result = _gamer_region_dominican_republic; break;
+    case XONLINE_COUNTRY_ALGERIA: result = _gamer_region_algeria; break;
+    case XONLINE_COUNTRY_ECUADOR: result = _gamer_region_ecuador; break;
+    case XONLINE_COUNTRY_ESTONIA: result = _gamer_region_estonia; break;
+    case XONLINE_COUNTRY_EGYPT: result = _gamer_region_egypt; break;
+    case XONLINE_COUNTRY_SPAIN: result = _gamer_region_espana; break;
+    case XONLINE_COUNTRY_FINLAND: result = _gamer_region_finland; break;
+    case XONLINE_COUNTRY_FAROE_ISLANDS: result = _gamer_region_faroe_islands; break;
+    case XONLINE_COUNTRY_FRANCE: result = _gamer_region_france; break;
+    case XONLINE_COUNTRY_GREAT_BRITAIN: result = _gamer_region_scotland; break;
+    case XONLINE_COUNTRY_GEORGIA: result = _gamer_region_georgia; break;
+    case XONLINE_COUNTRY_GREECE: result = _gamer_region_greece; break;
+    case XONLINE_COUNTRY_GUATEMALA: result = _gamer_region_guatemala; break;
+    case XONLINE_COUNTRY_HONG_KONG: result = _gamer_region_hong_kong; break;
+    case XONLINE_COUNTRY_HONDURAS: result = _gamer_region_honduras; break;
+    case XONLINE_COUNTRY_CROATIA: result = _gamer_region_croatia; break;
+    case XONLINE_COUNTRY_HUNGARY: result = _gamer_region_hungary; break;
+    case XONLINE_COUNTRY_INDONESIA: result = _gamer_region_indonesia; break;
+    case XONLINE_COUNTRY_IRELAND: result = _gamer_region_ireland; break;
+    case XONLINE_COUNTRY_ISRAEL: result = _gamer_region_israel; break;
+    case XONLINE_COUNTRY_INDIA: result = _gamer_region_india; break;
+    case XONLINE_COUNTRY_IRAQ: result = _gamer_region_iraq; break;
+    case XONLINE_COUNTRY_IRAN: result = _gamer_region_iran; break;
+    case XONLINE_COUNTRY_ICELAND: result = _gamer_region_iceland; break;
+    case XONLINE_COUNTRY_ITALY: result = _gamer_region_italy; break;
+    case XONLINE_COUNTRY_JAMAICA: result = _gamer_region_jamaica; break;
+    case XONLINE_COUNTRY_JORDAN: result = _gamer_region_jordan; break;
+    case XONLINE_COUNTRY_JAPAN: result = _gamer_region_nippon; break;
+    case XONLINE_COUNTRY_KENYA: result = _gamer_region_kenya; break;
+    case XONLINE_COUNTRY_KYRGYZSTAN: result = _gamer_region_kyrgyztan; break;
+    case XONLINE_COUNTRY_KOREA: result = _gamer_region_korea; break;
+    case XONLINE_COUNTRY_KUWAIT: result = _gamer_region_kuwait; break;
+    case XONLINE_COUNTRY_KAZAKHSTAN: result = _gamer_region_boratzakhstan; break;
+    case XONLINE_COUNTRY_LEBANON: result = _gamer_region_lebanon; break;
+    case XONLINE_COUNTRY_LIECHTENSTEIN: result = _gamer_region_liechenstein; break;
+    case XONLINE_COUNTRY_LITHUANIA: result = _gamer_region_lithuania; break;
+    case XONLINE_COUNTRY_LUXEMBOURG: result = _gamer_region_luxembourg; break;
+    case XONLINE_COUNTRY_LATVIA: result = _gamer_region_latvia; break;
+    case XONLINE_COUNTRY_LIBYA: result = _gamer_region_libya; break;
+    case XONLINE_COUNTRY_MOROCCO: result = _gamer_region_morocco; break;
+    case XONLINE_COUNTRY_MONACO: result = _gamer_region_monaco; break;
+    case XONLINE_COUNTRY_MACEDONIA: result = _gamer_region_macedonia; break;
+    case XONLINE_COUNTRY_MONGOLIA: result = _gamer_region_mongolia; break;
+    case XONLINE_COUNTRY_MACAU: result = _gamer_region_macau; break;
+    case XONLINE_COUNTRY_MALDIVES: result = _gamer_region_maldives; break;
+    case XONLINE_COUNTRY_MEXICO: result = _gamer_region_mexico; break;
+    case XONLINE_COUNTRY_MALAYSIA: result = _gamer_region_malaysia; break;
+    case XONLINE_COUNTRY_NICARAGUA: result = _gamer_region_nicaragua; break;
+    case XONLINE_COUNTRY_NETHERLANDS: result = _gamer_region_netherlands; break;
+    case XONLINE_COUNTRY_NORWAY: result = _gamer_region_norway; break;
+    case XONLINE_COUNTRY_NEW_ZEALAND: result = _gamer_region_new_zealand; break;
+    case XONLINE_COUNTRY_OMAN: result = _gamer_region_oman; break;
+    case XONLINE_COUNTRY_PANAMA: result = _gamer_region_panama; break;
+    case XONLINE_COUNTRY_PERU: result = _gamer_region_peru; break;
+    case XONLINE_COUNTRY_PHILIPPINES: result = _gamer_region_philippines; break;
+    case XONLINE_COUNTRY_PAKISTAN: result = _gamer_region_pakistan; break;
+    case XONLINE_COUNTRY_POLAND: result = _gamer_region_poland; break;
+    case XONLINE_COUNTRY_PUERTO_RICO: result = _gamer_region_puerto_rico; break;
+    case XONLINE_COUNTRY_PORTUGAL: result = _gamer_region_portugal; break;
+    case XONLINE_COUNTRY_PARAGUAY: result = _gamer_region_paraguay; break;
+    case XONLINE_COUNTRY_QATAR: result = _gamer_region_qatar; break;
+    case XONLINE_COUNTRY_ROMANIA: result = _gamer_region_romania; break;
+    case XONLINE_COUNTRY_RUSSIAN_FEDERATION: result = _gamer_region_russia; break;
+    case XONLINE_COUNTRY_SAUDI_ARABIA: result = _gamer_region_saudi_arabia; break;
+    case XONLINE_COUNTRY_SWEDEN: result = _gamer_region_sweden; break;
+    case XONLINE_COUNTRY_SINGAPORE: result = _gamer_region_singapore; break;
+    case XONLINE_COUNTRY_SLOVENIA: result = _gamer_region_slovenia; break;
+    case XONLINE_COUNTRY_SLOVAK_REPUBLIC: result = _gamer_region_slovakia; break;
+    case XONLINE_COUNTRY_EL_SALVADOR: result = _gamer_region_el_salvador; break;
+    case XONLINE_COUNTRY_SYRIA: result = _gamer_region_syria; break;
+    case XONLINE_COUNTRY_THAILAND: result = _gamer_region_thailand; break;
+    case XONLINE_COUNTRY_TUNISIA: result = _gamer_region_tunisia; break;
+    case XONLINE_COUNTRY_TURKEY: result = _gamer_region_turkey; break;
+    case XONLINE_COUNTRY_TRINIDAD_AND_TOBAGO: result = _gamer_region_trinidad_and_tobago; break;
+    case XONLINE_COUNTRY_TAIWAN: result = _gamer_region_taiwan; break;
+    case XONLINE_COUNTRY_UKRAINE: result = _gamer_region_ukraine; break;
+    case XONLINE_COUNTRY_UNITED_STATES: result = _gamer_region_usa; break;
+    case XONLINE_COUNTRY_URUGUAY: result = _gamer_region_uruguay; break;
+    case XONLINE_COUNTRY_UZBEKISTAN: result = _gamer_region_uzbekistan; break;
+    case XONLINE_COUNTRY_VENEZUELA: result = _gamer_region_venezuela; break;
+    case XONLINE_COUNTRY_VIET_NAM: result = _gamer_region_viet_nam; break;
+    case XONLINE_COUNTRY_YEMEN: result = _gamer_region_yemen; break;
+    case XONLINE_COUNTRY_SOUTH_AFRICA: result = _gamer_region_south_africa; break;
+    case XONLINE_COUNTRY_ZIMBABWE: result = _gamer_region_zimbabwe; break;
     }
     return result;
 }
@@ -472,8 +473,8 @@ e_language get_e_language_from_xbox_language(unsigned long xbox_language)
     case _locale_chile:
     case _locale_colombia:
     case _locale_mexico:
-    case _locale_default:
-      return _language_mexican;
+    case k_locale_default:
+      return _language_mexican_spanish;
     default:
       return _language_spanish;
     }
@@ -482,9 +483,9 @@ e_language get_e_language_from_xbox_language(unsigned long xbox_language)
   case XC_LANGUAGE_KOREAN:
     return _language_korean;
   case XC_LANGUAGE_TCHINESE:
-    return _language_chinese_traditional;
+    return _language_traditional_chinese;
   case XC_LANGUAGE_SCHINESE:
-    return _language_chinese_simplified;
+    return _language_simplified_chinese;
   case XC_LANGUAGE_PORTUGUESE:
     return _language_portuguese;
   default:
@@ -492,20 +493,20 @@ e_language get_e_language_from_xbox_language(unsigned long xbox_language)
   }
 }
 
-const char *get_language_suffix(e_language language, bool english_no_suffix)
+const char *get_language_suffix(e_language language, bool english_is_empty)
 {
     switch (language)
     {
-    case _language_english: return english_no_suffix ? "" : "en";
+    case _language_english: return english_is_empty ? "" : "en";
     case _language_japanese: return "jpn";
     case _language_german: return "de";
     case _language_french: return "fr";
     case _language_spanish: return "sp";
-    case _language_mexican: return "mx";
+    case _language_mexican_spanish: return "mx";
     case _language_italian: return "it";
     case _language_korean: return "kor";
-    case _language_chinese_traditional: return "cht";
-    case _language_chinese_simplified: return "chs";
+    case _language_traditional_chinese: return "cht";
+    case _language_simplified_chinese: return "chs";
     case _language_portuguese: return "pt";
     case _language_polish: return "pl";
     // match: 0x1ceb08: without __assume(0) the jump table gains a cmplwi r3,11 + bgtlr range check and the shared blr moves
@@ -521,8 +522,8 @@ extern "C" const char *get_current_language_suffix(bool)
     return suffix(language, false);
 }
 
-// @address 0x1a8c08 scenario_tags_try_and_load
-extern "C" unsigned char scenario_tags_try_and_load(long campaign_id, long map_id, char const *scenario_path)
+// @address 0x1a8c08 scenario_load
+extern "C" unsigned char scenario_load(long campaign_id, long map_id, char const *scenario_path)
 {
     bool result = false;
     if (scenario_tags_load(scenario_path)) {
@@ -541,12 +542,12 @@ campaign_done:;
             matches = 0;
         if (matches != 0) {
             scenario_tags_fixup();
-            unsigned long address = (unsigned long)g_cache_file_globals.header.ranges[5].start;
+            unsigned long address = (unsigned long)g_cache_file_globals.header.ranges[_cache_file_allocation_read_only].start;
             if (((((address >> 20) + 0x200) & 0x1000) + (address & 0x1fffffff) - 0x40000000) != address)
-                XPhysicalProtect(pointer_from_address(address), (unsigned long)g_cache_file_globals.header.ranges[5].size, 2);
-            address = (unsigned long)g_cache_file_globals.header.ranges[1].start;
+                XPhysicalProtect(pointer_from_address(address), (unsigned long)g_cache_file_globals.header.ranges[_cache_file_allocation_read_only].size, 2);
+            address = (unsigned long)g_cache_file_globals.header.ranges[_cache_file_allocation_language_read_only].start;
             if (((((address >> 20) + 0x200) & 0x1000) + (address & 0x1fffffff) - 0x40000000) != address)
-                XPhysicalProtect(pointer_from_address(address), (unsigned long)g_cache_file_globals.header.ranges[1].size, 2);
+                XPhysicalProtect(pointer_from_address(address), (unsigned long)g_cache_file_globals.header.ranges[_cache_file_allocation_language_read_only].size, 2);
             result = true;
         }
         else

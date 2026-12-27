@@ -4,7 +4,7 @@
 class c_render_method;
 struct s_render_method_submit_cache
 {
-    bool valid;
+    bool enabled;
     const c_render_method *render_method;
     int vertex_type;
     int entry_point;

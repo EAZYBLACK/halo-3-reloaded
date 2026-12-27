@@ -11,7 +11,7 @@ class c_simulation_entity_definition;
 class c_simulation_type_collection
 {
 public:
-    __forceinline void initialize()
+    __forceinline void clear_types()
     {
         m_entity_type_count = -1;
         memset(m_entity_definitions, 0, sizeof(m_entity_definitions));
@@ -22,31 +22,31 @@ public:
     // Returns the number of registered event types.
     __forceinline long get_event_definition_count() const { return m_event_type_count; }
 
-    __forceinline c_simulation_event_definition *get_event_definition(e_simulation_event_type type) const
+    __forceinline c_simulation_event_definition *get_event_definition(e_simulation_event_type event_type) const
     {
-        c_simulation_event_definition *definition = m_event_definitions[type];
+        c_simulation_event_definition *definition = m_event_definitions[event_type];
         return definition;
     }
 
-    __forceinline c_simulation_entity_definition *get_entity_definition(long type) const
+    __forceinline c_simulation_entity_definition *get_entity_definition(long entity_type) const
     {
-        return m_entity_definitions[type];
+        return m_entity_definitions[entity_type];
     }
 
-    __forceinline void register_entity_definition(long type, c_simulation_entity_definition *definition)
+    __forceinline void register_entity_definition(long entity_type, c_simulation_entity_definition *entity_definition)
     {
-        m_entity_definitions[type] = definition;
+        m_entity_definitions[entity_type] = entity_definition;
     }
 
-    __forceinline void register_event_definition(long type, c_simulation_event_definition *definition)
+    __forceinline void register_event_definition(long event_type, c_simulation_event_definition *event_definition)
     {
-        m_event_definitions[type] = definition;
+        m_event_definitions[event_type] = event_definition;
     }
 
-    __forceinline void finish_types(long entity_count, long event_count)
+    __forceinline void finish_types(long entity_type_count, long event_type_count)
     {
-        m_event_type_count = event_count;
-        m_entity_type_count = entity_count;
+        m_event_type_count = event_type_count;
+        m_entity_type_count = entity_type_count;
     }
 
 private:

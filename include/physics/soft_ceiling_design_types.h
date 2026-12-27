@@ -5,7 +5,7 @@
 #include "tag_files/tag_types.h"
 
 class phys_bvh_bytecode;
-struct s_soft_ceiling_group;
+struct s_structure_soft_ceiling;
 
 // Shared design prefix used by soft-ceiling queries and breakable surfaces.
 struct s_soft_ceiling_design {
@@ -14,7 +14,7 @@ struct s_soft_ceiling_design {
   TAG_POINTER(phys_bvh_bytecode) code;
   long unusedc;
   long group_count;
-  TAG_POINTER(s_soft_ceiling_group) groups;
+  TAG_POINTER(s_structure_soft_ceiling) groups;
 };
 
 typedef char soft_ceiling_design_code_offset[(offsetof(s_soft_ceiling_design, code) == 8) ? 1 : -1];

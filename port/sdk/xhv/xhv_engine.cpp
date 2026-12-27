@@ -3,7 +3,7 @@
 // buffers -- is host code (xhv_voice.h); this file is the engine's state and its XAudio graph.
 //
 // How Halo 3 uses the engine (networking/online/voice_xenon.cpp, voice_observer.cpp, voice_queue.cpp):
-//   - XHVCreateEngine once (voice_initialize_engine): 4 local, 15 remote talkers, chat mode enabled for both, the
+//   - XHVCreateEngine once (xenon_voice_engine_initialize): 4 local, 15 remote talkers, chat mode enabled for both, the
 //     default remote talker effect chain = its c_remote_voice_ring_buffer_effect (mixbin: copies the talker's voice
 //     into the remote voice ring, channel = player index), the output chain = its headset ring effect.
 //   - RegisterLocalTalker per controller, Start/StopLocalProcessingModes(chat) as a player's voice is allowed.

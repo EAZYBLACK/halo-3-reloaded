@@ -3,30 +3,30 @@
 #include <stddef.h>
 // match: 0x22a0c8: byte alignment preserves the identifier-table memcpy codegen.
 #pragma pack(push, 1)
-struct s_campaign_metagame_player_slot
+struct s_metagame_state_secondary
 {
-    unsigned char key[8];
+    unsigned char player_identifier[8];
     union {
         struct { long deaths; long betrayals; };
         struct { long score_without_bonus; long bonus; long : 32; };
     };
-    long score;
+    long secondary_subtotal;
 };
 #pragma pack(pop)
-typedef char campaign_metagame_player_slot_deaths_offset[(offsetof(s_campaign_metagame_player_slot, deaths) == 8) ? 1 : -1];
-typedef char campaign_metagame_player_slot_betrayals_offset[(offsetof(s_campaign_metagame_player_slot, betrayals) == 0xc) ? 1 : -1];
-typedef char campaign_metagame_player_slot_size[(sizeof(s_campaign_metagame_player_slot) == 0x18) ? 1 : -1];
+typedef char campaign_metagame_player_slot_deaths_offset[(offsetof(s_metagame_state_secondary, deaths) == 8) ? 1 : -1];
+typedef char campaign_metagame_player_slot_betrayals_offset[(offsetof(s_metagame_state_secondary, betrayals) == 0xc) ? 1 : -1];
+typedef char campaign_metagame_player_slot_size[(sizeof(s_metagame_state_secondary) == 0x18) ? 1 : -1];
 
-struct s_campaign_metagame_player_globals
+struct s_campaign_metagame_runtime_globals_secondary
 {
-    long ticks;
-    unsigned char active;
+    long total_elapsed_tick_count;
+    unsigned char initialized;
     char : 8;
     char : 8;
     char : 8;
-    s_campaign_metagame_player_slot slots[4];
+    s_metagame_state_secondary stats[4];
 };
-typedef char campaign_metagame_player_globals_size[(sizeof(s_campaign_metagame_player_globals) == 0x68) ? 1 : -1];
-extern "C" s_campaign_metagame_player_globals g_campaign_metagame_player_globals;
+typedef char campaign_metagame_player_globals_size[(sizeof(s_campaign_metagame_runtime_globals_secondary) == 0x68) ? 1 : -1];
+extern "C" s_campaign_metagame_runtime_globals_secondary g_campaign_metagame_runtime_globals_secondary;
 
 #endif

@@ -10,7 +10,7 @@ struct s_cache_file_globals
 {
     bool tags_loaded;
     void *tag_cache_base_address;
-    void *tag_cache_interop_buffer; // March: the "tag cache interop" allocation; no unit in this tree reads it
+    void *tag_cache_interop_base_address; // March: the "tag cache interop" allocation; no unit in this tree reads it
     s_cache_file_header header;
     s_cache_file_tags_header *tags_header;
 };
@@ -19,7 +19,7 @@ struct s_cache_file_globals
 typedef char cache_file_globals_offset_tag_cache_base_address[(sizeof(void *) != 4
     || (offsetof(s_cache_file_globals, tag_cache_base_address) == 0x4)) ? 1 : -1];
 typedef char cache_file_globals_offset_tag_cache_interop_buffer[(sizeof(void *) != 4
-    || (offsetof(s_cache_file_globals, tag_cache_interop_buffer) == 0x8)) ? 1 : -1];
+    || (offsetof(s_cache_file_globals, tag_cache_interop_base_address) == 0x8)) ? 1 : -1];
 typedef char cache_file_globals_offset_header[(sizeof(void *) != 4 || (offsetof(s_cache_file_globals, header) == 0x10)) ? 1 : -1];
 typedef char cache_file_globals_offset_tags_header[(sizeof(void *) != 4 || (offsetof(s_cache_file_globals, tags_header) == 0x3010)) ? 1 : -1];
 typedef char cache_file_globals_size[(sizeof(void *) != 4 || (sizeof(s_cache_file_globals) == 0x3018)) ? 1 : -1];
@@ -55,8 +55,8 @@ static __forceinline long cache_file_get_global_tag_index(unsigned long group_ta
     long tag_index = -1;
     for (long i = 0; i < g_cache_file_globals.tags_header->global_tag_count; i++)
     {
-        if (g_cache_file_globals.tags_header->global_tags[i].group == group_tag)
-            tag_index = g_cache_file_globals.tags_header->global_tags[i].index;
+        if (g_cache_file_globals.tags_header->global_tags[i].group_tag == group_tag)
+            tag_index = g_cache_file_globals.tags_header->global_tags[i].tag_index;
     }
     return tag_index;
 }

@@ -10,7 +10,7 @@ class c_fullscreen_view : public c_view
 public:
     virtual void render();
     virtual void render_setup();
-    static void render_blank_frame(const real_rgb_color *color);
+    static void render_blank_frame(const real_rgb_color *background_color);
     void setup_camera(const s_observer_result *observer);
 private:
     char data[0x2a0 - sizeof(c_view)];
@@ -20,8 +20,9 @@ class c_first_person_view : public c_view
 {
 public:
     __forceinline c_first_person_view();
+    void override_projection(bool scale_far);
     using c_view::rasterizer_camera;
-    render_camera *original_camera;
+    render_camera *default_rasterizer_camera;
 
     static float m_fov_scale;
 };

@@ -13,7 +13,7 @@ public:
     virtual void compute_visibility() {}
     virtual void render_submit_visibility() {}
     bool m_is_screenshot;
-    long m_render_target;
+    long m_render_surface;
     long m_user_index;
 };
 

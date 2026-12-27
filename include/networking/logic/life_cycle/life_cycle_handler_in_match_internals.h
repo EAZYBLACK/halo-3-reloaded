@@ -22,6 +22,12 @@ struct s_life_cycle_handler_in_match_flags
     }
 };
 
+// bits of c_life_cycle_state_handler_in_match::m_flags
+enum e_life_cycle_state_handler_in_match_flags
+{
+    _life_cycle_state_handler_in_match_map_load = 0
+};
+
 class c_life_cycle_state_handler_in_match : public c_life_cycle_state_handler
 {
 public:
@@ -30,14 +36,14 @@ public:
     virtual void enter(c_life_cycle_state_handler *previous, long entry_data_size, void *entry_data);
     virtual void exit(c_life_cycle_state_handler *next);
     virtual const char *get_state_string();
-    __forceinline bool is_map_load_pending() const { return m_flags.test(0); }
+    __forceinline bool is_map_load_pending() const { return m_flags.test(_life_cycle_state_handler_in_match_map_load); }
 private:
     __forceinline bool group_has_required_session_parameters() const;
     s_life_cycle_handler_in_match_flags m_flags;
-    unsigned long m_time;
-    __int64 m_match_start_time;
-    bool m_simulation_aborted;
-    unsigned long m_index;
+    unsigned long m_match_start_time;
+    __int64 m_match_game_instance;
+    bool m_handled_simulation_abort;
+    unsigned long m_simulation_aborted_timestamp;
 };
 
 struct s_life_cycle_handler_in_match_globals

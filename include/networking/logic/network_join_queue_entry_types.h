@@ -6,7 +6,6 @@
 #include "networking/logic/logic_matchmaking_desirability.h"
 #include <stddef.h>
 
-typedef s_network_session_join_request_peer s_networking_join_queue_peer;
 
 // Queue entries retain the complete request following the sender's address.
 #pragma pack(push, 8)
@@ -22,8 +21,8 @@ struct __declspec(align(8)) s_networking_join_queue_entry
     bool join_from_recruiting;
     long payload_type;
     s_matchmaking_search_party_properties search_properties;
-    unsigned long time_received;
-    unsigned long time_last_acknowledged;
+    unsigned long time_inserted_into_the_queue;
+    unsigned long time_client_was_last_notified;
     long desirability;
 };
 #pragma pack(pop)
@@ -33,6 +32,6 @@ typedef char networking_join_entry_nonce[(offsetof(s_networking_join_queue_entry
 typedef char networking_join_entry_peers[(offsetof(s_networking_join_queue_entry, joining_peers) == 0x2c) ? 1 : -1];
 typedef char networking_join_entry_players[(offsetof(s_networking_join_queue_entry, joining_players) == 0x3b0) ? 1 : -1];
 typedef char networking_join_entry_properties[(offsetof(s_networking_join_queue_entry, search_properties) == 0x7b8) ? 1 : -1];
-typedef char networking_join_entry_received[(offsetof(s_networking_join_queue_entry, time_received) == 0x890) ? 1 : -1];
+typedef char networking_join_entry_received[(offsetof(s_networking_join_queue_entry, time_inserted_into_the_queue) == 0x890) ? 1 : -1];
 
 #endif

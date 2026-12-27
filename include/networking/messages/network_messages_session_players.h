@@ -9,7 +9,7 @@
 struct s_network_message_boot_machine
 {
     s_transport_secure_identifier session_id;
-    long reason;
+    long boot_reason;
     s_transport_secure_address boot_peer_address;
 };
 
@@ -34,18 +34,18 @@ struct s_network_message_player_add
     s_player_identifier player_identifier;
     unsigned long player_update_number;
     long controller_index;
-    s_player_configuration_from_client configuration;
-    unsigned long voice;
+    s_player_configuration_from_client player_data_from_client;
+    unsigned long player_voice_settings;
 };
 
 struct s_network_message_player_properties
 {
     s_transport_secure_identifier session_id;
     long user_index;
-    unsigned long update_number;
+    unsigned long player_update_number;
     long controller_index;
-    s_player_configuration_from_client configuration;
-    unsigned long voice;
+    s_player_configuration_from_client player_data_from_client;
+    unsigned long player_voice_settings;
 };
 
 #endif

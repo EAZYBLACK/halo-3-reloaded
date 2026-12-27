@@ -11,6 +11,7 @@
 #include "interface/gui_widget_navigation.h"
 #include "interface/gui_screens/start_menu/start_menu_string_ids.h"
 #include "interface/user_interface_utilities.h"
+#include "tag_files/string_ids.h"
 // @address 0x4d1ec0 ?post_initialize@c_start_menu_settings_appearance@@UAAXXZ
 void c_start_menu_settings_appearance::post_initialize()
 {
@@ -20,25 +21,25 @@ void c_start_menu_settings_appearance::post_initialize()
         c_gui_data *data = 0;
         for (long index = 0; index < m_datasource_count; index++)
         {
-            if (m_datasource[index]->get_name() == 0x1010f)
+            if (m_datasource[index]->get_name() == _string_id_gui__sidebar_items)
             {
                 data = m_datasource[index];
                 break;
             }
         }
         if (data)
-            data->set_disabled_element(668, 0x10133);
+            data->set_disabled_element(_string_id_global__name, _string_id_gui__model);
     }
 }
 
 // @address 0x4d4638 ?update_render_state@c_start_menu_settings_appearance@@UAAXK@Z
 void c_start_menu_settings_appearance::update_render_state(unsigned long current_milliseconds) {
     e_controller_index controller_index = get_any_responding_controller();
-    long color = controller_get(controller_index)->player_profile.customization.primary_change_color;
+    long color = controller_get(controller_index)->m_player_profile.m_appearance.primary_change_color;
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_widget *child = get_child_widget(_gui_bitmap_widget, _start_menu_string_base_color);
+    c_gui_widget *child = get_child_widget(_gui_bitmap, _string_id_gui__base_color);
     while (child != 0) {
-        if (child->m_name == _start_menu_string_base_color) tint_widget_to_change_color(child, color, false);
-        child = gui_widget_get_next_sibling_of_type(child, _gui_bitmap_widget);
+        if (child->m_name == _string_id_gui__base_color) tint_widget_to_change_color(child, color, false);
+        child = gui_widget_get_next_widget_of_type(child, _gui_bitmap);
     }
 }

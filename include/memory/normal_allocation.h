@@ -8,7 +8,7 @@ class c_normal_allocation : public c_allocation_base
 {
 public:
     virtual void *allocate(unsigned int size, const char *name);
-    virtual void deallocate(void *allocation);
+    virtual void deallocate(void *ptr);
 };
 
 // Storage for the global general-purpose allocator.

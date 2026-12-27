@@ -48,7 +48,7 @@ void *c_runtime_state_allocation::allocate(unsigned int size, const char *name)
 // @address 0x1ac7a8 ?runtime_state_initialize_for_new_map@@YAXXZ
 void runtime_state_initialize_for_new_map(void)
 {
-    g_runtime_state_globals.valid = true;
+    g_runtime_state_globals.locked = true;
 }
 
 // @address 0x233de8 ?runtime_state_initialize@@YAXXZ
@@ -69,13 +69,13 @@ void runtime_state_dispose_from_old_map(void)
 void *runtime_state_malloc(const char *name, const char *type, long requested_size)
 {
     void *result = 0;
-    void *unaligned_address = offset_pointer(g_runtime_state_globals.buffer, g_runtime_state_globals.size);
+    void *unaligned_address = offset_pointer(g_runtime_state_globals.base_address, g_runtime_state_globals.allocated_size);
     void *aligned_address = align_pointer(unaligned_address, 2);
     long true_size = (long)((char *)aligned_address - (char *)unaligned_address) + requested_size;
-    long allocated_size = g_runtime_state_globals.size + true_size;
+    long allocated_size = g_runtime_state_globals.allocated_size + true_size;
     if ((unsigned long)allocated_size <= k_runtime_state_size) {
-        g_runtime_state_globals.size = allocated_size;
-        g_runtime_state_globals.checksum = crc_checksum_buffer(g_runtime_state_globals.checksum, &true_size, sizeof(true_size));
+        g_runtime_state_globals.allocated_size = allocated_size;
+        g_runtime_state_globals.size_checksum = crc_checksum_buffer(g_runtime_state_globals.size_checksum, &true_size, sizeof(true_size));
         result = aligned_address;
     }
     return result;

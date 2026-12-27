@@ -1,26 +1,48 @@
 #ifndef AI_AI_INFORMATION_DATA_H
 #define AI_AI_INFORMATION_DATA_H
 
+#include "ai/joint_behavior_types.h"
+
+enum e_ai_information_type
+{
+    _ai_information_none,
+    _ai_information_allegiance,
+    _ai_information_combat_stimulus,
+    _ai_information_target_knowledge,
+    _ai_information_flee,
+    _ai_information_death_scream,
+    NUMBER_OF_AI_INFORMATION_TYPES
+};
+
+// An allegiance incident between two teams, passed to game_allegiance_incident.
+struct ai_allegiance_information_data
+{
+    short team1_index;
+    short team2_index;
+    short type;
+};
+
+struct ai_combat_stimulus_information_data
+{
+    long unused;
+};
+
+struct ai_information_target_knowledge_data
+{
+    long object_index;
+};
+
+// What one character passes on to another by speaking.
 struct ai_information_data
 {
+    long information_type; // e_ai_information_type
+    long pref_index;
     union
     {
-        long values[6];
-        struct
-        {
-            long type;
-            long prop_index;
-            long object_index;
-        };
-        // Type 1: an allegiance incident between two teams, passed to game_allegiance_incident.
-        struct
-        {
-            long type;
-            long prop_index;
-            short team;
-            short other_team;
-            short incident;
-        } allegiance_incident;
+        invitation_data invitation;
+        ai_allegiance_information_data allegiance;
+        ai_combat_stimulus_information_data combat_stimulus;
+        ai_information_target_knowledge_data target_knowledge;
     };
 };
 

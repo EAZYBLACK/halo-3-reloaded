@@ -4,8 +4,8 @@
 // @address 0x94dd0 ?update_with_quantum_entanglement@c_asynchronous_io_arena@@QAAX_N@Z
 // @address 0x1119c0 ?submit_async_read@c_asynchronous_io_arena@@QAA_NJKKV?$c_basic_buffer@X@@PAVc_asynchronous_io_marker@@@Z
 // @address 0x22b2e8 ?close_file@c_asynchronous_io_arena@@QAAXJ@Z
-// @address 0x22b6e8 ?update@c_sound_cache_bulk_reader@@UAAXK@Z
-// @address 0x3ea90 ??_7c_sound_cache_file_reader@@6B@
+// @address 0x22b6e8 ?sync@c_synchronous_bulk_reader_stream@@UAAXK@Z
+// @address 0x3ea90 ??_7c_cache_file_async_task_read_stream@@6B@
 
 #if !defined(_XBOX) || defined(__clang__)
 #include "cache/native_streaming.h"
@@ -17,26 +17,23 @@
 #include <string.h>
 #include "cseries/cseries.h"
 #include "cache/cache_file_tag_resource_runtime.h"
-#include "cache/cache_file_tag_resource_runtime_manager_storage.h"
+#include "cache/cache_file_tag_resource_runtime_interface.h"
 #include "main/main.h"
 #include "cache/cache_file_bulk_reader.h"
-#include "cache/sound_cache_bulk_reader.h"
-#include "cache/sound_cache_file_reader.h"
+#include "cache/cache_file_codec_work.h"
+#include "cache/cache_file_builtin_decompressors.h"
 
-#include "cache/cache_file_bulk_reader_slot_bits_types.h"
 #include "cache/async_io_file_types.h"
 #include "cache/async_io_last_read_types.h"
-#include "cache/cache_file_bulk_reader_set_bits_types.h"
 
 #include "cache/asynchronous_io_marker_types.h"
 #include "memory/basic_buffer.h"
 #include "cache/indirect_cache_file_reader_types.h"
 #include "cseries/xdk_async_io.h"
 #include "cache/cache_file_bulk_reader_dependencies.h"
-#include "cache/cache_file_bulk_reader_state_types.h"
 
-// @address 0x77dee0 g_asynchronous_io_arena
-c_asynchronous_io_arena g_asynchronous_io_arena = { INVALID_HANDLE_VALUE, { 0 }, { 0 }, 0, { 0, 0, -1, 0 } };
+// @address 0x77dee0 g_cache_file_io_arena
+c_asynchronous_io_arena g_cache_file_io_arena = { INVALID_HANDLE_VALUE, { 0 }, { 0 }, 0, { 0, 0, -1, 0 } };
 
 #include "cache/cache_file_resource_element_set.h"
 #include "memory/bit_vectors.h"
@@ -47,56 +44,29 @@ c_asynchronous_io_arena g_asynchronous_io_arena = { INVALID_HANDLE_VALUE, { 0 },
 #include "cache/tag_resource_cache_new.h"
 #include "cache/tag_resource_runtime_interfaces.h"
 #include "cache/cache_file_tag_resource_runtime_window_allocator_storage.h"
-#include "cache/cache_file_bulk_reader_requests.h"
 #include "cache/cache_file_bulk_reader_callbacks.h"
 
-struct s_sound_cache_async_hash_request
-{
-#ifdef HALO3_64BIT
-    c_basic_buffer<void> source_position;
-#else
-    unsigned __int64 source_position;
-#endif
-    unsigned char expected_digest[20];
-    volatile long *cancel;
-    volatile long *progress;
-    unsigned char *success;
-    unsigned char test_hash;
-    unsigned char source_open;
-    c_sound_cache_file_reader reader;
-    s_sound_cache_hash_state hash;
-};
-typedef char async_hash_reader_offset[(sizeof(void *) != 4 || ((offsetof(s_sound_cache_async_hash_request, reader) == 0x2c))) ? 1 : -1];
-typedef char async_hash_state_offset[(sizeof(void *) != 4 || ((offsetof(s_sound_cache_async_hash_request, hash) == 0x84))) ? 1 : -1];
-typedef char async_hash_source_offset[(sizeof(void *) != 4 || ((offsetof(s_sound_cache_hash_state, source) == 0x88))) ? 1 : -1];
-
-static __forceinline void cache_file_bulk_reader_set_io_status(c_asynchronous_io_marker *marker, long status)
+static __forceinline void cache_file_bulk_reader_set_io_status(c_asynchronous_io_marker *marker, long io_status)
 {
     __lwsync();
-    _InterlockedExchange(&marker->io_status, status);
+    _InterlockedExchange(&marker->io_status, io_status);
 }
 
-// @address 0x94d28 ?update_bulk_reader@c_cache_file_tag_resource_runtime_manager_storage@@QAAXXZ
-void c_cache_file_tag_resource_runtime_manager_storage::update_bulk_reader()
+// @address 0x94d28 ?pump_io@c_cache_file_tag_resource_runtime_manager@@QAAXXZ
+void c_cache_file_tag_resource_runtime_manager::pump_io()
 {
-    g_asynchronous_io_arena.update_with_quantum_entanglement(false);
-    s_cache_file_tag_resource_page_request *request = &m_page_cursor;
-    const volatile long &request_id = request->id;
-    if (!request->ready && request_id != -1) {
-        long completed = request->done.peek();
-        if (completed) {
-            request->ready = 1;
-        }
-    }
-    if (request->is_ready()) {
-        cache_file_bulk_reader_complete_request(request, &m_page_storage);
+    g_cache_file_io_arena.update_with_quantum_entanglement(false);
+    c_cache_file_async_decompression_task *request = &m_decompression_task;
+    request->update();
+    if (request->task_finished()) {
+        request->cleanup_decompression_task(&m_codec_service);
     }
 }
 
 void c_asynchronous_io_arena::update_with_quantum_entanglement(bool block_on_completion_port)
 {
     if (block_on_completion_port) {
-        main_update_idle_tasks();
+        main_loop_pregame();
     }
 #if !defined(_XBOX) || defined(__clang__)
     pump_io_completions(block_on_completion_port);
@@ -118,7 +88,7 @@ void c_asynchronous_io_arena::pump_io_completions(bool block_on_completion_port)
         c_asynchronous_io_marker *marker;
 #if !defined(_XBOX) || defined(__clang__)
         port_cache_completion completion;
-        int result = port_cache_io_next(this, completion_port, block_on_completion_port, &completion);
+        int result = port_cache_io_next(this, m_io_completion_port, block_on_completion_port, &completion);
         if (!result) return;
         marker = (c_asynchronous_io_marker *)completion.marker;
         file_index = (int)completion.slot;
@@ -133,7 +103,7 @@ void c_asynchronous_io_arena::pump_io_completions(bool block_on_completion_port)
             file_index = (int)completion_key;
         }
 #else
-        ok = GetQueuedCompletionStatus(completion_port, (unsigned long *)&bytes_transferred, (unsigned long *)&file_index,
+        ok = GetQueuedCompletionStatus(m_io_completion_port, (unsigned long *)&bytes_transferred, (unsigned long *)&file_index,
             (struct _OVERLAPPED **)&marker, timeout);
 #endif
         if (!ok) {
@@ -144,87 +114,80 @@ void c_asynchronous_io_arena::pump_io_completions(bool block_on_completion_port)
             files[file_index].outstanding_io_count -= 1;
             c_asynchronous_io_marker *io_marker = marker;
             outstanding_io_requests -= 1;
-            if (ok && io_marker->requested_size <= bytes_transferred) {
-                cache_file_bulk_reader_set_io_status(io_marker, 1);
+            if (ok && io_marker->unaligned_requested_size <= bytes_transferred) {
+                cache_file_bulk_reader_set_io_status(io_marker, _asynchronous_io_success);
             } else {
-                cache_file_bulk_reader_set_io_status(io_marker, 0);
+                cache_file_bulk_reader_set_io_status(io_marker, _asynchronous_io_failure);
             }
         }
     } while (ok && !block_on_completion_port && outstanding_io_requests > 0);
 }
 
-// @address 0x94fa8 cache_file_bulk_reader_complete_request
-void cache_file_bulk_reader_complete_request(s_cache_file_tag_resource_page_request *request, s_cache_file_tag_resource_page_state *state)
+// @address 0x94fa8 ?cleanup_decompression_task@c_cache_file_async_decompression_task@@QAAXPAVc_cache_file_tag_resource_codec_service@@@Z
+void c_cache_file_async_decompression_task::cleanup_decompression_task(c_cache_file_tag_resource_codec_service *codec_service)
 {
-    long slot;
-    c_sound_cache_hash_source *source;
-    s_cache_file_tag_resource_slot_source *slot_source;
+    long decompressor_identifier;
+    c_cache_file_decompressor *decompressor;
     c_asynchronous_io_marker *marker;
     int success;
-    state->busy = false;
-    slot = request->slot;
-    source = request->source;
-    if (slot == -1) {
-        state->stream.object = 0;
-    } else if ((slot & (int)0x80000000) == 0) {
-        slot_source = state->sources[slot];
-#if defined(_XBOX) && !defined(__clang__)
-        // match: 0x94fa8: one argument keeps r5/r6 unset before the slot 3 bctrl
-        slot_source->handle(source);
-#else
-        slot_source->handle(source, 0, 0);
-#endif
+    codec_service->m_decompression_buffer_locked = false;
+    decompressor_identifier = m_active_decompressor_identifier;
+    decompressor = m_active_decompressor;
+    if (decompressor_identifier == -1) {
+        codec_service->m_uncompressed_decompressor.destruct();
+    } else if ((decompressor_identifier & (int)0x80000000) == 0) {
+        codec_service->m_actual_runtime_decompressors[decompressor_identifier]->dispose_decompressor(decompressor);
     } else {
-        state->cursor.object = 0;
+        codec_service->m_streaming_sublocation_decompressor.destruct();
     }
-    marker = request->marker;
-    success = (request->success != 0);
+    marker = m_task_io_marker;
+    success = (m_task_success != 0);
     __lwsync();
     _InterlockedExchange((long *)&marker->io_status, success);
-    request->ready = 0;
-    request->id = -1;
+    m_task_done = 0;
+    m_task_id = -1;
 }
 
 
 bool c_asynchronous_io_arena::submit_async_read(
-    long file_index, unsigned long offset, unsigned long size, c_basic_buffer<void> buffer, c_asynchronous_io_marker *marker)
+    long file_index, unsigned long offset, unsigned long unaligned_size, c_basic_buffer<void> output_buffer, c_asynchronous_io_marker *in_out_asynchronous_marker)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (!port_cache_io_available(marker)) return false;
+    if (!port_cache_io_available(in_out_asynchronous_marker)) return false;
     if ((unsigned long)file_index >= 32 || !valid_files.test(file_index)) {
-        cache_file_bulk_reader_set_io_status(marker, 0);
+        cache_file_bulk_reader_set_io_status(in_out_asynchronous_marker, _asynchronous_io_failure);
         return false;
     }
 #endif
-    void *handle = files[file_index].handle;
-    marker->offset = offset;
-    marker->offset_high = 0;
-    marker->event = 0;
-    marker->requested_size = size;
+    void *handle = files[file_index].file;
+    in_out_asynchronous_marker->offset = offset;
+    in_out_asynchronous_marker->overlapped_offset_high = 0;
+    in_out_asynchronous_marker->overlapped_event = 0;
+    in_out_asynchronous_marker->unaligned_requested_size = unaligned_size;
 #if !defined(_XBOX) || defined(__clang__)
-    bool success = port_cache_io_submit(this, file_index, handle, offset, size,
-        buffer.m_size, buffer.m_address, marker) != 0;
+    bool success = port_cache_io_submit(this, file_index, handle, offset, unaligned_size,
+        output_buffer.m_size, output_buffer.m_address, in_out_asynchronous_marker) != 0;
 #else
-    unsigned long aligned_size = (size + 4095) & ~4095;
-    unsigned long count = aligned_size <= buffer.m_size ? aligned_size : buffer.m_size;
+    unsigned long aligned_size = (unaligned_size + 4095) & ~4095;
+    unsigned long count = aligned_size <= output_buffer.m_size ? aligned_size : output_buffer.m_size;
     unsigned long bytes_read;
-    long submitted = ReadFile(handle, buffer.m_address, count, &bytes_read, (struct _OVERLAPPED *)marker);
+    long submitted = ReadFile(handle, output_buffer.m_address, count, &bytes_read, (struct _OVERLAPPED *)in_out_asynchronous_marker);
     unsigned long error = GetLastError();
     bool success = submitted != 0 || error == 997;
 #endif
     if (success) {
         ++outstanding_io_requests;
         ++files[file_index].outstanding_io_count;
-        unsigned long read_offset = marker->offset;
+        unsigned long read_offset = in_out_asynchronous_marker->offset;
         if (last_read.state < 3) {
             last_read.file_index = file_index;
             last_read.offset = read_offset;
             if (last_read.state < 1)
                 last_read.state = 1;
         }
-        cache_file_bulk_reader_set_io_status(marker, 2);
+        cache_file_bulk_reader_set_io_status(in_out_asynchronous_marker, _asynchronous_io_in_progress);
     } else {
-        cache_file_bulk_reader_set_io_status(marker, 0);
+        cache_file_bulk_reader_set_io_status(in_out_asynchronous_marker, _asynchronous_io_failure);
     }
     return success;
 }
@@ -246,7 +209,7 @@ void c_asynchronous_io_arena::close_file(long file_index)
 #if !defined(_XBOX) || defined(__clang__)
                 // Sound idle can drain this same port. Once it retires our last
                 // read, blocking on the shared port would wait on another file.
-                main_update_idle_tasks();
+                main_loop_pregame();
                 if (files[file_index].outstanding_io_count > 0)
                     pump_io_completions(true);
 #else
@@ -254,9 +217,9 @@ void c_asynchronous_io_arena::close_file(long file_index)
 #endif
             } while (files[file_index].outstanding_io_count > 0);
         }
-        CloseHandle(files[file_index].handle);
+        CloseHandle(files[file_index].file);
 #if !defined(_XBOX) || defined(__clang__)
-        files[file_index].handle = NULL;
+        files[file_index].file = NULL;
 #endif
         valid_files.set(file_index, false);
     }
@@ -269,56 +232,56 @@ static __forceinline long cache_file_bulk_reader_first_slot(unsigned long mask)
     return 31 - _CountLeadingZeros(mask & -mask);
 }
 
-// @address 0x1c34f0 ?submit_resource_read@c_cache_file_tag_resource_runtime_manager_storage@@QAAEJEJJV?$c_basic_buffer@X@@PAVc_asynchronous_io_marker@@@Z
-unsigned char c_cache_file_tag_resource_runtime_manager_storage::submit_resource_read(
-    long index, unsigned char high_priority, long offset, long size, c_basic_buffer<void> buffer, c_asynchronous_io_marker *marker)
+// @address 0x1c34f0 ?resource_stream_async@c_cache_file_tag_resource_runtime_manager@@QAAEJEJJV?$c_basic_buffer@X@@PAVc_asynchronous_io_marker@@@Z
+unsigned char c_cache_file_tag_resource_runtime_manager::resource_stream_async(
+    long resource_handle, unsigned char allowed_to_stream_unconditionally, long offset, long used_size, c_basic_buffer<void> stream_destination, c_asynchronous_io_marker *io_marker)
 {
     bool success = false;
-    if (index != -1)
+    if (resource_handle != -1)
     {
         s_cache_file_tag_resource_data *entry = (s_cache_file_tag_resource_data *)get_gestalt()->resources.address
-            + (index & 0xffff);
-        if (entry->salt == (index >> 16))
+            + (resource_handle & 0xffff);
+        if (entry->resource_handle_salt == (resource_handle >> 16))
         {
-            if (m_streaming_enabled)
+            if (m_cache_streaming_data)
             {
                 unsigned char alternate = false;
                 unsigned long result = 0xFFFFFFFF;
-                if (m_element_set.first->find_direct(entry->fixup_index, offset, size, &alternate, &result))
+                if (m_uber_location_table.m_file_location_table->get_streaming_location_cached_offset(entry->location_index, offset, used_size, &alternate, &result))
                 {
-                    success = tag_resource_cache_get_page_data(&m_resource_cache.m_cache, index, alternate != 0, result, size, buffer);
+                    success = tag_resource_cache_new_copy_resource_data(&m_threaded_tag_resource_cache, resource_handle, alternate != 0, result, used_size, stream_destination);
                     if (success)
-                        cache_file_bulk_reader_set_io_status(marker, 1);
+                        cache_file_bulk_reader_set_io_status(io_marker, _asynchronous_io_success);
                 }
             }
             if (!success)
             {
                 const s_cache_file_zone_manifest *bits =
                     get_gestalt()->dvd_always_streaming_zone_manifests.begin();
-                long absolute_index = index & 0xffff;
-                bool loaded = bit_vector_test(bits->required_resources.begin(), absolute_index) ||
-                    bit_vector_test(bits->streamed_resources.begin(), absolute_index);
-                if (!m_streaming_enabled || high_priority || loaded)
+                long absolute_index = resource_handle & 0xffff;
+                bool loaded = bit_vector_test(bits->required_resources_bitvector.begin(), absolute_index) ||
+                    bit_vector_test(bits->streamed_resources_bitvector.begin(), absolute_index);
+                if (!m_cache_streaming_data || allowed_to_stream_unconditionally || loaded)
                 {
-                    long sel = entry->fixup_index;
+                    long sel = entry->location_index;
                     s_indirect_cache_file_read_request request;
-                    request.buffer = buffer;
+                    request.storage = stream_destination;
                     unsigned char alternate;
                     unsigned long result;
-                    if (m_element_set.first->find_with_offset(sel, offset, size, &alternate, &result))
+                    if (m_uber_location_table.m_file_location_table->get_streaming_location_io_offset(sel, offset, used_size, &alternate, &result))
                     {
                         long location;
                         if (alternate)
-                            location = tag_resource_fixed_array_get_second_handle(&m_element_set, sel);
+                            location = cache_file_resource_uber_location_table_get_optional_location_handle(&m_uber_location_table, sel);
                         else
-                            location = cache_file_resource_get_first_handle_datum(&m_element_set, sel);
-                        request.position = m_window_allocator.get_page_position(location);
+                            location = cache_file_resource_uber_location_table_get_pageable_location_handle(&m_uber_location_table, sel);
+                        request.location_identifier = m_resource_location_handler.get_location_indirect_identifier(location);
                         request.offset = result;
-                        request.size = size;
-                        request.uncompressed_size = size;
-                        request.hash_source_index = -1;
-                        request.validate_hash = false;
-                        return g_asynchronous_io_arena.submit_indirect_async_read(get_location_atlas(), &request, marker);
+                        request.unaligned_read_size = used_size;
+                        request.used_storage_size = used_size;
+                        request.decompressor_identifier = -1;
+                        request.valid_checksum = false;
+                        return g_cache_file_io_arena.submit_indirect_async_read(get_location_atlas(), &request, io_marker);
                     }
                 }
             }
@@ -328,236 +291,233 @@ unsigned char c_cache_file_tag_resource_runtime_manager_storage::submit_resource
 }
 
 // 0x21aba0
-void c_sound_cache_bulk_reader::update(unsigned long timeout_milliseconds)
+void c_synchronous_bulk_reader_stream::sync(unsigned long time)
 {
-    m_io_arena->update_with_quantum_entanglement(timeout_milliseconds == 0xFFFFFFFF);
+    m_io_arena->update_with_quantum_entanglement(time == 0xFFFFFFFF);
 }
 
-static __forceinline void cache_file_bulk_reader_clear_masks(s_cache_file_bulk_reader_slot_set *slots)
+__forceinline void c_simple_io_pipe::clear_packet_flags()
 {
-    slots->mask_1 = 0;
-    slots->mask_2 = 0;
+    m_free_packets = 0;
+    m_valid_packets = 0;
 }
 
-static void cache_file_bulk_reader_clear_buffers(s_cache_file_bulk_reader_slot *slot)
+static void simple_io_pipe_reset_packets(c_simple_io_pipe::s_pipe_packet *packets)
 {
-    slot[0].reset(); slot[1].reset();
+    packets[0].reset(); packets[1].reset();
 }
 
-static __forceinline void cache_file_bulk_reader_reset_slots(s_cache_file_bulk_reader_slot_set *slots)
+__forceinline void c_simple_io_pipe::reset()
 {
-    slots->bits.value &= 3;
-    cache_file_bulk_reader_clear_masks(slots);
-    cache_file_bulk_reader_clear_buffers(slots->slots);
-    cache_file_bulk_reader_clear_masks(slots);
+    m_identifiers.value &= 3;
+    clear_packet_flags();
+    simple_io_pipe_reset_packets(m_packets);
+    clear_packet_flags();
 }
 
-static void cache_file_bulk_reader_initialize_slots(s_cache_file_bulk_reader_slot_set *slots, c_basic_buffer<void> buffer)
+// Splits the buffer into 64 KB packets, two at most.
+void c_simple_io_pipe::initialize(c_basic_buffer<void> decompression_buffer)
 {
-    unsigned long count = (buffer.m_size + 0xFFFF) >> 16;
-    cache_file_bulk_reader_reset_slots(slots);
+    unsigned long count = (decompression_buffer.m_size + 0xFFFF) >> 16;
+    reset();
     if (count >= 2)
         count = 2;
-    slots->stream_count = (unsigned char)count;
-    slots->mask_1 = (unsigned char)((1i64 << slots->stream_count) - 1);
-    const c_basic_buffer<void> *source = &buffer;
+    m_used_packets = (unsigned char)count;
+    m_free_packets = (unsigned char)((1i64 << m_used_packets) - 1);
+    const c_basic_buffer<void> *source = &decompression_buffer;
     unsigned long offset = 0;
-    for (long index = 0; index < slots->stream_count; index++) {
+    for (long index = 0; index < m_used_packets; index++) {
         c_basic_buffer<void> block;
         block.m_address = (char *)source->m_address + offset;
         block.m_size = 0x10000;
-        slots->slots[index].buffer = block;
+        m_packets[index].buffer = block;
         offset += 0x10000;
     }
 }
 
-// @address 0x22ba08 cache_file_bulk_reader_initialize_hash_state
-void cache_file_bulk_reader_initialize_hash_state(s_sound_cache_hash_state *state, unsigned long read_size, c_basic_buffer<void> buffer,
-    c_sound_cache_hash_source *source, bool hash_enabled)
+// @address 0x22ba08 ??0c_cache_file_decompression_task@@QAA@KV?$c_basic_buffer@X@@PAVc_cache_file_decompressor@@_N@Z
+c_cache_file_decompression_task::c_cache_file_decompression_task(unsigned long compressed_size, c_basic_buffer<void> decompression_buffer,
+    c_cache_file_decompressor *decompressor, bool generate_checksum)
 {
-    cache_file_bulk_reader_initialize_slots(&state->slots, buffer);
-    state->read_offset = 0;
-    state->read_bytes = 0;
-    state->hash_offset = 0;
-    state->read_size = read_size;
-    state->source = source;
-    state->read_completed = 0;
-    state->read_failed = 0;
-    state->hash_valid = 0;
-    state->hash_completed = 0;
-    state->hash_enabled = hash_enabled;
+    m_io_pipe.initialize(decompression_buffer);
+    m_total_bytes_initiated = 0;
+    m_total_bytes_completed = 0;
+    m_processed_compressed_size = 0;
+    m_compressed_size = compressed_size;
+    m_decompressor = decompressor;
+    m_decompression_finished = 0;
+    m_failed = 0;
+    m_hash_initialized = 0;
+    m_hash_committed = 0;
+    m_generate_checksum = generate_checksum;
 }
 
-// @address 0x22bb00 cache_file_bulk_reader_test_expected_hash
-bool cache_file_bulk_reader_test_expected_hash(s_sound_cache_hash_state *state, const void *expected_digest)
+// @address 0x22bb00 ?finish_and_verify_hash@c_cache_file_decompression_task@@QAA_NPBUs_network_http_request_hash@@@Z
+bool c_cache_file_decompression_task::finish_and_verify_hash(const s_network_http_request_hash *verify_decompression_hash)
 {
     bool result = false;
-    if (state->hash_enabled != 0 && state->hash_valid != 0 && state->hash_completed == 0) {
+    if (m_generate_checksum != 0 && m_hash_initialized != 0 && m_hash_committed == 0) {
         int digest[8];
-        XHashMemoryEnd((const _XHASH_STATE *)state, (unsigned char *)digest);
-        if (expected_digest != 0) {
-            result = memcmp(expected_digest, digest, XHASHMEMORY_DIGEST_SIZE) == 0;
+        XHashMemoryEnd((const _XHASH_STATE *)m_hash_workspace, (unsigned char *)digest);
+        if (verify_decompression_hash != 0) {
+            result = memcmp(verify_decompression_hash, digest, XHASHMEMORY_DIGEST_SIZE) == 0;
         }
-        state->hash_completed = 1;
+        m_hash_committed = 1;
     }
     return result;
 }
 
-// @address 0x22bb98 cache_file_bulk_reader_finish_pending_reads
-void cache_file_bulk_reader_finish_pending_reads(s_sound_cache_hash_state *state, void *reader_address)
+// @address 0x22bb98 ?abort@c_cache_file_decompression_task@@QAAXPAVc_cache_file_read_stream@@@Z
+void c_cache_file_decompression_task::abort(c_cache_file_read_stream *read_stream)
 {
-    c_sound_cache_reader *reader = static_cast<c_sound_cache_reader *>(reader_address);
-    if (state->hash_enabled != 0 && state->hash_valid != 0 && state->hash_completed == 0) {
+    if (m_generate_checksum != 0 && m_hash_initialized != 0 && m_hash_committed == 0) {
         int digest[6];
-        XHashMemoryEnd((const _XHASH_STATE *)state, (unsigned char *)digest);
-        state->hash_completed = 1;
+        XHashMemoryEnd((const _XHASH_STATE *)m_hash_workspace, (unsigned char *)digest);
+        m_hash_committed = 1;
     }
-    if (state->slots.stream_count != 0) {
-        unsigned char stream_index = 0;
+    if (m_io_pipe.m_used_packets != 0) {
+        unsigned char packet_index = 0;
         do {
-            int mask = 1 << stream_index;
-            if ((state->slots.mask_1 & mask) == 0 && (state->slots.mask_2 & mask) == 0) {
-                unsigned long bytes_read;
-                bool success;
-                while (!reader->read_complete(stream_index, &bytes_read, &success)) {
+            int mask = 1 << packet_index;
+            if ((m_io_pipe.m_free_packets & mask) == 0 && (m_io_pipe.m_valid_packets & mask) == 0) {
+                unsigned long used_size;
+                bool read_success;
+                while (!read_stream->read_finished(packet_index, &used_size, &read_success)) {
 #if !defined(_XBOX) || defined(__clang__)
                     // This drain must finish before the task can be reused.
                     // A native sibling read may still be on disk.
-                    reader->update(port_cache_io_poll_delay_ms());
+                    read_stream->sync(port_cache_io_poll_delay_ms());
 #else
-                    reader->update(0);
+                    read_stream->sync(0);
 #endif
                 }
             }
-            stream_index++;
-        } while (stream_index < state->slots.stream_count);
+            packet_index++;
+        } while (packet_index < m_io_pipe.m_used_packets);
     }
 }
 
-// @address 0x22c230 ?update@c_sound_cache_file_reader@@UAAXK@Z
-void c_sound_cache_file_reader::update(unsigned long timeout_milliseconds)
+// @address 0x22c230 ?sync@c_cache_file_async_task_read_stream@@UAAXK@Z
+void c_cache_file_async_task_read_stream::sync(unsigned long time)
 {
-    SleepEx(timeout_milliseconds, 1);
+    SleepEx(time, 1);
 }
 
-// @address 0x22c240 ?read_complete@c_sound_cache_file_reader@@UAA_NJPAKPA_N@Z
-bool c_sound_cache_file_reader::read_complete(long request_index, unsigned long *bytes_read, bool *success)
+// @address 0x22c240 ?read_finished@c_cache_file_async_task_read_stream@@UAA_NJPAKPA_N@Z
+bool c_cache_file_async_task_read_stream::read_finished(long read_index, unsigned long *out_used_size, bool *out_read_actual_success)
 {
-    bool complete = m_completions[request_index].done.peek() != 0;
-    if (complete)
+    bool finished = m_read_results[read_index].done.peek() != 0;
+    if (finished)
     {
-        if (m_completions[request_index].error == 0)
+        if (m_read_results[read_index].error_code == 0)
         {
-            unsigned long size = m_completions[request_index].bytes_read;
-            unsigned long remaining = m_total_size - m_contexts[request_index].offset + m_base_offset;
+            unsigned long size = m_read_results[read_index].bytes_transferred;
+            unsigned long remaining = m_unaligned_read_size - m_overlapped[read_index].offset + m_read_offset;
 #if !defined(_XBOX) || defined(__clang__)
             // Submission already advanced past this block. A short host read can
             // omit alignment padding, but missing payload would strand the hash cursor.
-            if (size < remaining && size < m_completions[request_index].requested_size)
+            if (size < remaining && size < m_read_results[read_index].bytes_requested)
             {
-                *success = false;
+                *out_read_actual_success = false;
                 return true;
             }
 #endif
             if (size <= remaining)
                 remaining = size;
-            *bytes_read = remaining;
-            *success = true;
+            *out_used_size = remaining;
+            *out_read_actual_success = true;
         }
         else
         {
-            *success = false;
+            *out_read_actual_success = false;
         }
     }
-    return complete;
+    return finished;
 }
 
 
 
 // 0x21b788
-// @address 0x22c2d0 ?cache_file_bulk_reader_handle_async_read@@YA?AW4e_async_completion@@PAUs_async_task@@PAXJ@Z
-e_async_completion cache_file_bulk_reader_handle_async_read(s_async_task *task, void *data, long data_size)
+// @address 0x22c2d0 ?async_decompress_file_section_callback@@YA?AW4e_async_completion@@PAUs_async_task@@PAXJ@Z
+e_async_completion async_decompress_file_section_callback(s_async_task *in_task, void *data, long data_size)
 {
-    s_sound_cache_async_hash_request *request = static_cast<s_sound_cache_async_hash_request *>(data);
-    e_async_completion open_result = _async_completion_pending;
-    c_sound_cache_hash_source *source = request->hash.source;
-    if (!request->source_open) {
-        if (source->open(request->source_position)) {
-            open_result = _async_completion_pending;
-            request->source_open = true;
+    s_async_decompress_file_section_task *task = static_cast<s_async_decompress_file_section_task *>(data);
+    e_async_completion begin_completion = _async_completion_retry;
+    c_cache_file_decompressor *decompressor = task->decompression_job.m_decompressor;
+    if (!task->initialized_decompression) {
+        if (decompressor->begin(task->uncompressed_output_buffer)) {
+            begin_completion = _async_completion_retry;
+            task->initialized_decompression = true;
         } else {
-            open_result = _async_completion_done;
-            *request->success = false;
+            begin_completion = _async_completion_done;
+            *task->out_decompression_success = false;
         }
     }
-    if (request->source_open) {
+    if (task->initialized_decompression) {
         e_async_completion completion;
-        s_sound_cache_hash_state *hash = &request->hash;
-        bool finished = hash->read_failed || hash->read_completed;
+        c_cache_file_decompression_task *decompression_job = &task->decompression_job;
+        bool finished = decompression_job->done();
         if (!finished) {
-            long cancelled = 0;
-            if (request->cancel) {
-                cancelled = *request->cancel;
-                __lwsync();
-            }
-            if (cancelled) {
+            long abort_requested = 0;
+            if (task->abort_signal)
+                abort_requested = task->abort_signal->peek();
+            if (abort_requested) {
 #if !defined(_XBOX) || defined(__clang__)
-                request->reader.cancel_pending_reads();
+                task->async_task_read_stream.cancel_pending_reads();
 #endif
-                cache_file_bulk_reader_finish_pending_reads(hash, &request->reader);
-                *request->success = false;
+                decompression_job->abort(&task->async_task_read_stream);
+                *task->out_decompression_success = false;
                 completion = _async_completion_done;
             } else {
-                cache_file_bulk_reader_update_hash_state(hash, &request->reader);
-                completion = _async_completion_pending;
+                decompression_job->run_decompression_loop(&task->async_task_read_stream);
+                completion = _async_completion_retry;
             }
         } else {
             bool success = false;
-            if (request->hash.read_completed) {
-                if (!request->test_hash || cache_file_bulk_reader_test_expected_hash(hash, request->expected_digest))
+            if (task->decompression_job.m_decompression_finished) {
+                if (!task->valid_hash || decompression_job->finish_and_verify_hash(&task->verify_decompression_hash))
                     success = true;
             }
-            *request->success = success;
+            *task->out_decompression_success = success;
             completion = _async_completion_done;
         }
-        volatile long *progress = request->progress;
-        if (progress) {
-            finished = hash->read_failed || hash->read_completed;
-            if (!finished || request->hash.read_completed) {
-                unsigned long hashed = hash->hash_offset;
-                if (hashed > hash->read_size)
-                    hashed = hash->read_size;
-                __lwsync();
-                _InterlockedExchange(progress, hashed);
+        c_synchronized_long *out_bytes_read = task->out_bytes_read;
+        if (out_bytes_read) {
+            finished = decompression_job->done();
+            if (!finished || task->decompression_job.m_decompression_finished) {
+                unsigned long bytes_read = decompression_job->m_processed_compressed_size;
+                if (bytes_read > decompression_job->m_compressed_size)
+                    bytes_read = decompression_job->m_compressed_size;
+                out_bytes_read->set(bytes_read);
             }
         }
         return completion;
     }
-    return open_result;
+    return begin_completion;
 }
 
 
 // @address 0x111828 ?submit_indirect_async_read@c_asynchronous_io_arena@@QAA_NPAVc_indirect_cache_file_location_atlas@@PBUs_indirect_cache_file_read_request@@PAVc_asynchronous_io_marker@@@Z
 bool c_asynchronous_io_arena::submit_indirect_async_read(
-    c_indirect_cache_file_location_atlas *atlas, const s_indirect_cache_file_read_request *request, c_asynchronous_io_marker *marker)
+    c_indirect_cache_file_location_atlas *location_atlas, const s_indirect_cache_file_read_request *read_request, c_asynchronous_io_marker *out_async_request_done)
 {
     s_indirect_cache_file_location location;
     bool result = false;
-    if (atlas->get_location(request->position, &location)) {
-        result = submit_async_read(location.file_index, location.offset + request->offset, request->size, request->buffer, marker);
+    if (location_atlas->get_location(read_request->location_identifier, &location)) {
+        result = submit_async_read(location.file_index, location.offset + read_request->offset, read_request->unaligned_read_size, read_request->storage, out_async_request_done);
     }
     return result;
 }
 
 
-// @address 0x22c118 ?start_read@c_sound_cache_file_reader@@UAA_NV?$c_basic_buffer@X@@KPAKJ@Z
-bool c_sound_cache_file_reader::start_read(c_basic_buffer<void> buffer, unsigned long offset, unsigned long *bytes_read, long request_index)
+// @address 0x22c118 ?read@c_cache_file_async_task_read_stream@@UAA_NV?$c_basic_buffer@X@@KPAKJ@Z
+bool c_cache_file_async_task_read_stream::read(c_basic_buffer<void> buffer, unsigned long offset, unsigned long *out_used_size, long read_index)
 {
     bool result = false;
-    *bytes_read = 0;
-    unsigned long total = m_total_size;
+    *out_used_size = 0;
+    unsigned long total = m_unaligned_read_size;
     if (offset <= total) {
-        s_async_read_context *context = &m_contexts[request_index];
+        s_async_read_context *context = &m_overlapped[read_index];
 #if !defined(_XBOX) || defined(__clang__)
         if (!port_cache_io_available(context)) return false;
 #endif
@@ -565,29 +525,29 @@ bool c_sound_cache_file_reader::start_read(c_basic_buffer<void> buffer, unsigned
         unsigned long aligned = (total + 4095) & (unsigned long)~4095;
         unsigned long available = aligned - offset;
         unsigned long clamped = (size > available) ? available : size;
-        unsigned long base = m_base_offset;
-        s_async_read_completion *completion = &m_completions[request_index];
+        unsigned long base = m_read_offset;
+        s_simple_read_file_ex_overlapped_result *read_result = &m_read_results[read_index];
         context->offset_high = 0;
         context->offset = base + offset;
-        context->completion = completion;
-        completion->requested_size = clamped;
-        completion->done.set(0);
+        context->completion = read_result;
+        read_result->bytes_requested = clamped;
+        read_result->done.set(0);
 #if !defined(_XBOX) || defined(__clang__)
         unsigned long logical = size < total - offset ? size : total - offset;
-        if (!port_cache_io_read_page(m_handle, buffer.m_address, logical, clamped,
-            context, (void *)lruv_complete_request))
+        if (!port_cache_io_read_page(m_file_handle, buffer.m_address, logical, clamped,
+            context, (void *)simple_read_file_ex_completion_routine))
 #else
-        unsigned long submit_available = ((m_total_size + 4095) & (unsigned long)~4095) - offset;
-        if (ReadFileEx(m_handle, buffer.m_address, (size > submit_available ? submit_available : size),
-                (OVERLAPPED *)context, (LPOVERLAPPED_COMPLETION_ROUTINE)lruv_complete_request) == 0)
+        unsigned long submit_available = ((m_unaligned_read_size + 4095) & (unsigned long)~4095) - offset;
+        if (ReadFileEx(m_file_handle, buffer.m_address, (size > submit_available ? submit_available : size),
+                (OVERLAPPED *)context, (LPOVERLAPPED_COMPLETION_ROUTINE)simple_read_file_ex_completion_routine) == 0)
 #endif
         {
             GetLastError();
         } else {
-            unsigned long final_size = m_total_size - offset;
+            unsigned long final_size = m_unaligned_read_size - offset;
             if (size <= final_size)
                 final_size = size;
-            *bytes_read = final_size;
+            *out_used_size = final_size;
             result = true;
         }
     }
@@ -599,13 +559,13 @@ bool c_sound_cache_file_reader::start_read(c_basic_buffer<void> buffer, unsigned
 void asynchronous_io_arena_dispose(void)
 {
     for (long file_index = 0; file_index < 32; file_index++) {
-        g_asynchronous_io_arena.close_file(file_index);
+        g_cache_file_io_arena.close_file(file_index);
     }
 #if !defined(_XBOX) || defined(__clang__)
-    port_cache_io_close(g_asynchronous_io_arena.completion_port);
-    g_asynchronous_io_arena.completion_port = NULL;
+    port_cache_io_close(g_cache_file_io_arena.m_io_completion_port);
+    g_cache_file_io_arena.m_io_completion_port = NULL;
 #else
-    CloseHandle(g_asynchronous_io_arena.completion_port);
+    CloseHandle(g_cache_file_io_arena.m_io_completion_port);
 #endif
 }
 
@@ -615,139 +575,139 @@ void asynchronous_io_arena_dispose(void)
 // and registers the arena's dispose at exit.
 __attribute__((constructor)) static void asynchronous_io_arena_initialize(void)
 {
-    g_asynchronous_io_arena.outstanding_io_requests = 0;
-    g_asynchronous_io_arena.valid_files.fill(32, 0);
-    g_asynchronous_io_arena.completion_port = port_cache_io_open();
+    g_cache_file_io_arena.outstanding_io_requests = 0;
+    g_cache_file_io_arena.valid_files.fill(32, 0);
+    g_cache_file_io_arena.m_io_completion_port = port_cache_io_open();
     atexit(asynchronous_io_arena_dispose);
 }
 #endif
 
 
-// @address 0x22bca0 cache_file_bulk_reader_update_hash_state
-void cache_file_bulk_reader_update_hash_state(s_sound_cache_hash_state *state, c_sound_cache_reader *reader)
+// @address 0x22bca0 ?run_decompression_loop@c_cache_file_decompression_task@@QAAXPAVc_cache_file_read_stream@@@Z
+void c_cache_file_decompression_task::run_decompression_loop(c_cache_file_read_stream *read_stream)
 {
-    if (!state->read_failed)
-        cache_file_bulk_reader_update_reads(state, reader);
-    if (!state->read_failed && !state->read_completed)
-        cache_file_bulk_reader_update_hash(state);
-    if (state->read_failed)
-        cache_file_bulk_reader_finish_pending_reads(state, reader);
+    if (!m_failed)
+        try_to_read_another_buffer(read_stream);
+    if (!m_failed && !m_decompression_finished)
+        try_to_decompress_another_buffer();
+    if (m_failed)
+        abort(read_stream);
 }
 
-// @address 0x22bd20 cache_file_bulk_reader_update_reads
-extern "C" void cache_file_bulk_reader_update_reads(s_sound_cache_hash_state *state, void *reader)
+// @address 0x22bd20 ?try_to_read_another_buffer@c_cache_file_decompression_task@@QAAXPAVc_cache_file_read_stream@@@Z
+void c_cache_file_decompression_task::try_to_read_another_buffer(c_cache_file_read_stream *read_stream)
 {
-    s_sound_cache_hash_state * state_loc = state;
-    while (cache_file_bulk_reader_first_slot(state_loc->slots.mask_1) != -1 && state_loc->read_offset < state_loc->read_size)
+    c_cache_file_decompression_task *task = this;
+    while (cache_file_bulk_reader_first_slot(task->m_io_pipe.m_free_packets) != -1 && task->m_total_bytes_initiated < task->m_compressed_size)
     {
-        s_cache_file_bulk_reader_slot_set *slots = &state_loc->slots;
-        long index = cache_file_bulk_reader_first_slot(slots->mask_1);
-        volatile unsigned char *mask_ptr = &slots->mask_1;
+        c_simple_io_pipe *pipe = &task->m_io_pipe;
+        long index = cache_file_bulk_reader_first_slot(pipe->m_free_packets);
+        volatile unsigned char *free_packets = &pipe->m_free_packets;
         unsigned long mask = 1 << index;
-        *mask_ptr = *mask_ptr & (unsigned char)~mask;
-        s_cache_file_bulk_reader_set_bits bits;
-        bits.value = slots->bits.value;
-        slots->slots[index].bits.index = bits.index;
-        s_cache_file_bulk_reader_set_bits next_bits;
-        next_bits.value = slots->bits.value;
-        ++next_bits.index;
-        slots->bits.value = next_bits.value;
-        slots->slots[index].bits.offset = 0;
-        unsigned long bytes_read;
-        const s_cache_file_bulk_reader_slot *slot = &slots->slots[index];
-        if (static_cast<c_sound_cache_reader *>(reader)->start_read(slot->buffer, state_loc->read_offset, &bytes_read, index))
-            state_loc->read_offset += bytes_read;
+        *free_packets = *free_packets & (unsigned char)~mask;
+        s_simple_io_pipe_identifiers identifiers;
+        identifiers.value = pipe->m_identifiers.value;
+        pipe->m_packets[index].sequence_id.sequence_id = identifiers.next_read_id;
+        s_simple_io_pipe_identifiers next_identifiers;
+        next_identifiers.value = pipe->m_identifiers.value;
+        ++next_identifiers.next_read_id;
+        pipe->m_identifiers.value = next_identifiers.value;
+        pipe->m_packets[index].sequence_id.used_size = 0;
+        unsigned long used_size;
+        const c_simple_io_pipe::s_pipe_packet *packet = &pipe->m_packets[index];
+        if (read_stream->read(packet->buffer, task->m_total_bytes_initiated, &used_size, index))
+            task->m_total_bytes_initiated += used_size;
         else
         {
-            s_cache_file_bulk_reader_slot_set *failed_slots = &state_loc->slots;
-            failed_slots->slots[index].bits.offset = 0;
-            failed_slots->mask_2 |= mask;
-            state_loc->read_failed = true;
+            c_simple_io_pipe *failed_pipe = &task->m_io_pipe;
+            failed_pipe->m_packets[index].sequence_id.used_size = 0;
+            failed_pipe->m_valid_packets |= mask;
+            task->m_failed = true;
         }
     }
-    if (!state_loc->read_failed)
+    if (!task->m_failed)
     {
-        if (!state_loc->hash_valid && state_loc->hash_enabled)
-            state_loc->hash_valid = security_initialize_hash(state_loc, 88, true);
-        static_cast<c_sound_cache_reader *>(reader)->update(0);
+        if (!task->m_hash_initialized && task->m_generate_checksum)
+            task->m_hash_initialized = security_incremental_hash_begin(task->m_hash_workspace, sizeof(task->m_hash_workspace), true);
+        read_stream->sync(0);
     }
     else
-        cache_file_bulk_reader_finish_pending_reads(state_loc, reader);
-    if (state_loc->slots.stream_count != 0)
+        task->abort(read_stream);
+    if (task->m_io_pipe.m_used_packets != 0)
     {
-        unsigned char stream_index = 0;
+        unsigned char packet_index = 0;
         do
         {
-            if ((state_loc->slots.mask_1 & (1 << stream_index)) == 0 && (state_loc->slots.mask_2 & (1 << stream_index)) == 0)
+            if ((task->m_io_pipe.m_free_packets & (1 << packet_index)) == 0 && (task->m_io_pipe.m_valid_packets & (1 << packet_index)) == 0)
             {
-                unsigned long bytes_read;
-                bool success;
-                if (static_cast<c_sound_cache_reader *>(reader)->read_complete(stream_index, &bytes_read, &success))
+                unsigned long used_size;
+                bool read_success;
+                if (read_stream->read_finished(packet_index, &used_size, &read_success))
                 {
-                    if (success)
+                    if (read_success)
                     {
-                        s_cache_file_bulk_reader_slot_set *slots = &state_loc->slots;
-                        long index = stream_index;
-                        state_loc->read_bytes += bytes_read;
-                        slots->slots[index].bits.offset = bytes_read;
-                        slots->mask_2 |= (1 << index);
+                        c_simple_io_pipe *pipe = &task->m_io_pipe;
+                        long index = packet_index;
+                        task->m_total_bytes_completed += used_size;
+                        pipe->m_packets[index].sequence_id.used_size = used_size;
+                        pipe->m_valid_packets |= (1 << index);
                     }
                     else
-                        state_loc->read_failed = true;
+                        task->m_failed = true;
                 }
             }
-            stream_index++;
-        } while (stream_index < state_loc->slots.stream_count);
+            packet_index++;
+        } while (packet_index < task->m_io_pipe.m_used_packets);
     }
 }
 
-// @address 0x22bf80 cache_file_bulk_reader_update_hash
-extern "C" void cache_file_bulk_reader_update_hash(s_sound_cache_hash_state *state)
+// @address 0x22bf80 ?try_to_decompress_another_buffer@c_cache_file_decompression_task@@QAAXXZ
+void c_cache_file_decompression_task::try_to_decompress_another_buffer()
 {
-    s_cache_file_bulk_reader_slot_set *slots = &state->slots;
-    if (cache_file_tag_resource_find_ready_slot(slots) != -1)
+    c_simple_io_pipe *pipe = &m_io_pipe;
+    if (pipe->find_next_output_packet_index() != -1)
     {
-        long index = cache_file_tag_resource_find_ready_slot(slots);
-        c_basic_buffer<void> output;
+        long index = pipe->find_next_output_packet_index();
+        c_basic_buffer<void> decompressed_buffer;
         long mask = 1 << index;
-        slots->mask_2 &= ~mask;
-        s_cache_file_bulk_reader_set_bits bits;
-        bits.value = slots->bits.value;
-        bits.offset++;
-        slots->bits.value = bits.value;
-        s_cache_file_bulk_reader_slot *slot = &slots->slots[index];
-        s_cache_file_bulk_reader_slot_bits slot_bits;
-        slot_bits.value = slot->bits.value;
-        c_basic_buffer<void> buffer = slot->buffer;
-        c_basic_buffer<void> request;
-        request.m_address = buffer.m_address;
-        request.m_size = slot_bits.offset;
-        bool success = state->source->read(request, &output);
-        state->hash_offset += request.m_size;
+        pipe->m_valid_packets &= ~mask;
+        s_simple_io_pipe_identifiers identifiers;
+        identifiers.value = pipe->m_identifiers.value;
+        identifiers.next_write_id++;
+        pipe->m_identifiers.value = identifiers.value;
+        c_simple_io_pipe::s_pipe_packet *packet = &pipe->m_packets[index];
+        s_simple_io_pipe_packet_identifier packet_identifier;
+        packet_identifier.value = packet->sequence_id.value;
+        c_basic_buffer<void> buffer = packet->buffer;
+        c_basic_buffer<void> input_buffer;
+        input_buffer.m_address = buffer.m_address;
+        input_buffer.m_size = packet_identifier.used_size;
+        bool success = m_decompressor->decompress_buffer(input_buffer, &decompressed_buffer);
+        m_processed_compressed_size += input_buffer.m_size;
         if (!success)
         {
-            slots->mask_2 &= ~mask;
-            slots->mask_1 |= mask;
-            state->read_failed = true;
+            pipe->m_valid_packets &= ~mask;
+            pipe->m_free_packets |= mask;
+            m_failed = true;
         }
         else
         {
-            slots->mask_2 &= ~mask;
-            slots->mask_1 |= mask;
-            if (state->hash_valid && output.m_size)
-                XHashMemoryUpdate((_XHASH_STATE *)state, output.m_address, output.m_size);
+            pipe->m_valid_packets &= ~mask;
+            pipe->m_free_packets |= mask;
+            if (m_hash_initialized && decompressed_buffer.m_size)
+                XHashMemoryUpdate((_XHASH_STATE *)m_hash_workspace, decompressed_buffer.m_address, decompressed_buffer.m_size);
         }
     }
-    else if (state->hash_offset >= state->read_size)
+    else if (m_processed_compressed_size >= m_compressed_size)
     {
-        c_basic_buffer<void> output;
-        if (state->source->finish(&output))
+        c_basic_buffer<void> decompressed_buffer;
+        if (m_decompressor->finish(&decompressed_buffer))
         {
-            if (state->hash_valid && output.m_size)
-                XHashMemoryUpdate((_XHASH_STATE *)state, output.m_address, output.m_size);
-            state->read_completed = true;
+            if (m_hash_initialized && decompressed_buffer.m_size)
+                XHashMemoryUpdate((_XHASH_STATE *)m_hash_workspace, decompressed_buffer.m_address, decompressed_buffer.m_size);
+            m_decompression_finished = true;
         }
         else
-            state->read_failed = true;
+            m_failed = true;
     }
 }

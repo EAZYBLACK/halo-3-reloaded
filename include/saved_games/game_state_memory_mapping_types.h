@@ -4,6 +4,14 @@
 #include <stddef.h>
 #include "multithreading/synchronized_value.h"
 
+// values of s_game_state_memory_mapping::storage_mode
+enum e_game_state_storage_type
+{
+    _game_state_storage_none = 0,
+    _game_state_storage_memory,
+    _game_state_storage_file
+};
+
 struct s_game_state_memory_mapping {
     unsigned char allocated;
     void *address;

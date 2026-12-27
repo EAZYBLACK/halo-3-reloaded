@@ -11,7 +11,7 @@ enum e_network_join_refuse_reason;
 struct s_network_message_join_refuse
 {
     s_transport_secure_identifier session_id;
-    e_network_join_refuse_reason reason;
+    e_network_join_refuse_reason join_refuse_reason;
 };
 
 struct s_network_message_peer_establish
@@ -27,26 +27,34 @@ struct s_network_message_peer_establish
 struct s_network_message_session_boot
 {
     s_transport_secure_identifier session_id;
-    long reason;
+    long boot_reason;
 };
 
 typedef char network_message_join_refuse_size[(sizeof(s_network_message_join_refuse) == 12) ? 1 : -1];
 typedef char network_message_peer_establish_size[(sizeof(s_network_message_peer_establish) == 48) ? 1 : -1];
 typedef char network_message_peer_establish_address[(offsetof(s_network_message_peer_establish, host_address) == 12) ? 1 : -1];
 
+// values of s_network_message_time_synchronize::synchronization_stage
+enum e_network_time_synchronize_stage
+{
+    _network_time_synchronize_stage_initiate = 0,
+    _network_time_synchronize_stage_reply,
+    k_network_time_synchronize_stage_count
+};
+
 struct s_network_message_time_synchronize
 {
     s_transport_secure_identifier session_id;
-    unsigned long client_timestamp[2];
-    unsigned long authority_timestamp[2];
+    unsigned long client_timestamps[2];
+    unsigned long authority_timestamps[2];
     long synchronization_stage;
 };
 
 struct s_network_message_host_handoff
 {
     s_transport_secure_identifier session_id;
-    s_transport_secure_address host_address;
-    short host_peer_index;
+    s_transport_secure_address new_host_address;
+    short new_host_peer_index;
 };
 
 struct s_network_message_host_reestablish
@@ -56,7 +64,7 @@ struct s_network_message_host_reestablish
     // copies previous_description over them; handle_host_reestablish reads them back as a description).
     union
     {
-        s_transport_session_description previous_description;
+        s_transport_session_description new_session;
         struct
         {
             s_transport_secure_identifier new_session_id;
@@ -74,43 +82,43 @@ struct s_network_message_host_decline
     bool peer_exists;
     bool host_exists;
     unsigned char pad_0b;
-    s_transport_secure_address host_address;
+    s_transport_secure_address host_secure_address;
 };
 
 class c_network_message_session_boot
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 class c_network_message_time_synchronize
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
-    static bool compare(long message_storage_size, void *message_storage, void *comparison_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
+    static bool compare(long message_storage_size, void *message1_storage, void *message2_storage);
 };
 
 class c_network_message_host_handoff
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 class c_network_message_host_reestablish
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 class c_network_message_host_decline
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 typedef char network_message_session_boot_size[(sizeof(s_network_message_session_boot) == 12) ? 1 : -1];
@@ -118,7 +126,7 @@ typedef char network_message_time_synchronize_size[(sizeof(s_network_message_tim
 typedef char network_message_host_handoff_size[(sizeof(s_network_message_host_handoff) == 46) ? 1 : -1];
 typedef char network_message_host_reestablish_size[(sizeof(s_network_message_host_reestablish) == 72) ? 1 : -1];
 typedef char network_message_host_decline_size[(sizeof(s_network_message_host_decline) == 48) ? 1 : -1];
-typedef char network_message_host_decline_address_offset[(offsetof(s_network_message_host_decline, host_address) == 12) ? 1 : -1];
+typedef char network_message_host_decline_address_offset[(offsetof(s_network_message_host_decline, host_secure_address) == 12) ? 1 : -1];
 
 void network_message_types_register_session_protocol(c_network_message_type_collection *message_collection);
 

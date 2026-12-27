@@ -4349,7 +4349,7 @@ function routeGameResult(body, ip) {
     return null;
 }
 
-// Halo 3: ODST's results (s_blffile_webstats_campaign_result, game_lsp_submit_campaign_result), which every ODST
+// Halo 3: ODST's results (s_blffile_campaign_results, game_lsp_submit_campaign_result), which every ODST
 // machine sends at the end of each Firefight game (game over, quit or restart) and of each campaign mission won.
 // The PC ports' layout: little-endian, with Halo 3's game_options shape ('gmop', the options at +0x10), the scoring
 // ('cmrp', s_campaing_metagame_globals at +0x10) and the deaths ('cmrs', at +0x10). It names no xuid or gamertag:

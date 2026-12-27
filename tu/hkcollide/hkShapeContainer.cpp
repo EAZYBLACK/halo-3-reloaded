@@ -39,7 +39,7 @@ unsigned int phys_shape_container::get_collision_filter_info(phys_shape_key key)
 int phys_shape_container::get_child_shape_count() const
 {
     int count = 0;
-    for (phys_shape_key key = get_first_key(); key != PHYS_INVALID_SHAPE_KEY; key = get_next_key(key)) {
+    for (phys_shape_key key = getFirstKey(); key != PHYS_INVALID_SHAPE_KEY; key = getNextKey(key)) {
         count++;
     }
     return count;

@@ -10,25 +10,17 @@
 #include "interface/gui_selected_items.h"
 #include "interface/gui_simple_selected_item.h"
 #include "interface/gui_selected_items_difficulty.h"
+#include "tag_files/string_ids.h"
 // @address 0x505650 ?get_column_names@c_gui_difficulty_category_datasource@@UAAXQAJPAJ@Z
 // @address 0x5056c0 ?get_integer_value@c_gui_difficulty_category_datasource@@UAA_NJJPAJ@Z
 // @address 0x5057b0 ?get_string_id_value@c_gui_difficulty_category_datasource@@UAA_NJJPAJ@Z
 // @address 0x505410 ?find_title_and_description@c_gui_difficulty_selected_item@@SA_NW4e_campaign_difficulty_level@@PAV?$c_static_wchar_string@$0EAA@@@1@Z
 
-enum
-{
-    _string_id_category = 254,
-    _string_id_image_index = 0x10327,
-    _string_id_title = 0x29d,
-    _string_id_description = 0x29e,
-    _string_id_image_name = 0x10326,
-    _string_id_difficulty_image = 0x1032d,
-};
 
 typedef char difficulty_item_size[(sizeof(void *) != 4 || (sizeof(c_gui_difficulty_selected_item) == 0x198)) ? 1 : -1];
 typedef char difficulty_item_value_offset[(sizeof(void *) != 4 || (offsetof(c_gui_difficulty_selected_item, m_difficulty) == 0x190)) ? 1 : -1];
-typedef char difficulty_items_offset[(sizeof(void *) != 4 || (offsetof(c_gui_difficulty_category_datasource, m_selected_items) == 0x110)) ? 1 : -1];
-typedef char difficulty_item_count_offset[(sizeof(void *) != 4 || (offsetof(c_gui_difficulty_category_datasource, m_selected_item_count) == 0x770)) ? 1 : -1];
+typedef char difficulty_items_offset[(sizeof(void *) != 4 || (offsetof(c_gui_difficulty_category_datasource, m_difficulties) == 0x110)) ? 1 : -1];
+typedef char difficulty_item_count_offset[(sizeof(void *) != 4 || (offsetof(c_gui_difficulty_category_datasource, m_difficulty_count) == 0x770)) ? 1 : -1];
 
 struct s_gui_selected_item_file_info
 {
@@ -45,7 +37,7 @@ e_gui_selected_item_location c_gui_simple_selected_item::get_location() const
 // @address 0x232600 ?get_title@c_gui_simple_selected_item@@UBAPB_WXZ
 const wchar_t *c_gui_simple_selected_item::get_title() const
 {
-    return m_metadata.name;
+    return m_metadata.display_name;
 }
 
 // @address 0x232608 ?get_description@c_gui_simple_selected_item@@UBAPB_WXZ
@@ -57,25 +49,25 @@ const wchar_t *c_gui_simple_selected_item::get_description() const
 // @address 0x2324e0 ?is_valid@c_gui_simple_selected_item@@UBA_NXZ
 bool c_gui_simple_selected_item::is_valid() const
 {
-    return m_type != _gui_selected_item_none;
+    return m_selection_type != _gui_selection_type_none;
 }
 
-// @address 0x232668 ?get_flag14@c_gui_simple_selected_item@@UBA_NXZ
-bool c_gui_simple_selected_item::get_flag14() const
-{
-    return m_flag14;
-}
-
-// @address 0x232670 ?get_enabled@c_gui_simple_selected_item@@UBA_NXZ
+// @address 0x232668 ?get_is_new@c_gui_simple_selected_item@@UBA_NXZ
 bool c_gui_simple_selected_item::get_enabled() const
 {
-    return m_flag15;
+    return m_enabled;
 }
 
-// @address 0x232678 ?get_corrupt@c_gui_simple_selected_item@@UBA_NXZ
+// @address 0x232670 ?get_is_new@c_gui_simple_selected_item@@UBA_NXZ
 bool c_gui_simple_selected_item::get_corrupt() const
 {
-    return m_flag16;
+    return m_corrupt;
+}
+
+// @address 0x232678 ?get_is_new@c_gui_simple_selected_item@@UBA_NXZ
+bool c_gui_simple_selected_item::get_is_new() const
+{
+    return m_is_new;
 }
 
 // @address 0x232680 gui_selected_item_get_file_info
@@ -105,10 +97,10 @@ bool c_gui_difficulty_selected_item::find_title_and_description(
     long title_id = NONE;
     long description_id = NONE;
     switch (difficulty) {
-    case _campaign_difficulty_easy: title_id = 0x119; description_id = 0x102fa; break;
-    case _campaign_difficulty_normal: title_id = 0xad; description_id = 0x102fb; break;
-    case _campaign_difficulty_heroic: title_id = 0x11a; description_id = 0x102fc; break;
-    case _campaign_difficulty_legendary: title_id = 0x11b; description_id = 0x102fd; break;
+    case _campaign_difficulty_level_easy: title_id = _string_id_global__easy; description_id = _string_id_gui__easy_description; break;
+    case _campaign_difficulty_level_normal: title_id = _string_id_global__normal; description_id = _string_id_gui__normal_description; break;
+    case _campaign_difficulty_level_hard: title_id = _string_id_global__heroic; description_id = _string_id_gui__heroic_description; break;
+    case _campaign_difficulty_level_impossible: title_id = _string_id_global__legendary; description_id = _string_id_gui__legendary_description; break;
     }
     if (title_id != NONE && description_id != NONE) {
         user_interface_global_string_get(title_id, (unsigned short *)title);
@@ -126,12 +118,12 @@ bool c_gui_difficulty_selected_item::find_title_and_description(
 // @address 0x5054c8 ??0c_gui_difficulty_category_datasource@@QAA@XZ
 c_gui_difficulty_category_datasource::c_gui_difficulty_category_datasource()
 {
-    m_selected_item_count = 0;
+    m_difficulty_count = 0;
 }
 
 long c_gui_difficulty_category_datasource::get_current_item_count_internal()
 {
-    return m_selected_item_count;
+    return m_difficulty_count;
 }
 
 // @address 0x505560 ?initialize@c_gui_difficulty_category_datasource@@UAA_NJ@Z
@@ -139,35 +131,35 @@ bool c_gui_difficulty_category_datasource::initialize(long name)
 {
     c_static_wchar_string<1024> difficulty_title;
     c_static_wchar_string<1024> difficulty_description;
-    long difficulty = 0;
+    long difficulty = _campaign_difficulty_level_easy;
     m_name = name;
-    m_selected_item_count = 0;
+    m_difficulty_count = 0;
     do
     {
         if ((unsigned char)c_gui_difficulty_selected_item::find_title_and_description((e_campaign_difficulty_level)difficulty,
                 &difficulty_title, &difficulty_description))
         {
-            long index = m_selected_item_count;
-            m_selected_item_count = index + 1;
-            m_selected_items[index] = c_gui_difficulty_selected_item(difficulty_title.get_string(),
+            long index = m_difficulty_count;
+            m_difficulty_count = index + 1;
+            m_difficulties[index] = c_gui_difficulty_selected_item(difficulty_title.get_string(),
                 difficulty_description.get_string(), static_cast<e_campaign_difficulty_level>(difficulty),
                 c_gui_selected_item::_special_item_type_none);
         }
         difficulty = difficulty + 1;
-    } while (difficulty < 4);
+    } while (difficulty < k_campaign_difficulty_levels_count);
     return 1;
 }
 
 void c_gui_difficulty_category_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[*column_count] = _string_id_category;
+    column_names[*column_count] = _string_id_global__category;
     ++*column_count;
-    column_names[*column_count] = _string_id_title;
+    column_names[*column_count] = _string_id_global__title;
     ++*column_count;
-    column_names[*column_count] = _string_id_description;
+    column_names[*column_count] = _string_id_global__description;
     ++*column_count;
-    column_names[*column_count] = _string_id_image_index;
+    column_names[*column_count] = _string_id_gui__image_index;
     ++*column_count;
 }
 
@@ -175,38 +167,38 @@ bool c_gui_difficulty_category_datasource::get_integer_value(long element_handle
 {
     bool result = false;
     *value = NONE;
-    if (element_handle >= 0 && element_handle < m_selected_item_count)
+    if (element_handle >= 0 && element_handle < m_difficulty_count)
     {
-        if (value_name != _string_id_category)
+        if (value_name != _string_id_global__category)
         {
-            if (value_name == _string_id_image_index)
+            if (value_name == _string_id_gui__image_index)
             {
-                *value = m_selected_items[element_handle].get_difficulty();
+                *value = m_difficulties[element_handle].get_difficulty();
                 result = true;
             }
         }
         else
         {
-            *value = m_selected_items[element_handle].get_difficulty();
+            *value = m_difficulties[element_handle].get_difficulty();
             result = true;
         }
     }
     return result;
 }
 
-bool c_gui_difficulty_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_difficulty_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool found = false;
-    if (element_handle >= 0 && element_handle < m_selected_item_count)
+    if (element_handle >= 0 && element_handle < m_difficulty_count)
     {
         switch (value_name)
         {
-        case _string_id_title:
-            value->set(m_selected_items[element_handle].get_title());
+        case _string_id_global__title:
+            buffer->set(m_difficulties[element_handle].get_title());
             found = true;
             break;
-        case _string_id_description:
-            value->set(m_selected_items[element_handle].get_description());
+        case _string_id_global__description:
+            buffer->set(m_difficulties[element_handle].get_description());
             found = true;
             break;
         }
@@ -217,8 +209,8 @@ bool c_gui_difficulty_category_datasource::get_text_value(long element_handle, l
 bool c_gui_difficulty_category_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (value_name == _string_id_image_name) {
-        *value = _string_id_difficulty_image;
+    if (value_name == _string_id_gui__image_name) {
+        *value = _string_id_gui__difficulty_image;
         found = true;
     }
     return found;
@@ -226,5 +218,5 @@ bool c_gui_difficulty_category_datasource::get_string_id_value(long element_hand
 
 const c_gui_selected_item *c_gui_difficulty_category_datasource::get_gui_selected_item(long element_handle) const
 {
-    return &m_selected_items[element_handle];
+    return &m_difficulties[element_handle];
 }

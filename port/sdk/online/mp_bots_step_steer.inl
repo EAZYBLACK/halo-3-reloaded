@@ -62,7 +62,7 @@ void s_bot_now::steer()
     sidestepping = !dodging && on_ground && !in_vehicle && !brain.launched && !riding_lift &&
         !bot_ab_off(player_absolute_index, _bot_ab_dodge) &&
         travel_avoid_vehicle(brain, (int)player_absolute_index, now_tick, me->unit_index,
-            my_pos, my_unit->object.linear_velocity);
+            my_pos, my_unit->object.translational_velocity);
     float diversion_yaw = 0.0f;
     bool optional_step = !sidestepping && !dodging && under_pressure && route_active && on_ground &&
         !direct_entry && !brain.launched && !brain.leap_kind && !brain.leap_go &&

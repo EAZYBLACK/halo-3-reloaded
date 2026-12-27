@@ -65,6 +65,8 @@ class c_gui_list_item_widget;
 #include "memory/tls_globals.h"
 #include "saved_games/content_catalogue_types.h"
 #include "saved_games/content_catalogue_externs.h"
+#include "game/game_skull_types.h"
+#include "networking/logic/squad_join_permission_types.h"
 
 // @address 0x4c3040 ?handle_leave_game_response@c_start_menu_game_multiplayer@@SA_NPAVc_start_menu_pane_screen_widget@@PBVc_dialog_result_message@@@Z
 // @address 0x5b6148 XShowMarketplaceUI_thunk
@@ -73,15 +75,15 @@ class c_gui_list_item_widget;
 struct s_start_menu_game_campaign_marketplace_binding
 {
     e_controller_index controller_index;
-    s_player_marketplace_user *check;
+    c_player_marketplace *check;
 };
 
 // @address 0x9c770 ?user_interface_squad_exists@@YA_NXZ
 // @address 0x3c6f38 ?network_squad_session_get_maximum_player_count@@YAJXZ
 // @address 0x3c8520 ?user_interface_networking_get_closed@@YA_NXZ
 
-// @address 0x49bcc8 parse_lobby_privacy
-bool parse_lobby_privacy(void *context, wchar_t *output, long capacity)
+// @address 0x49bcc8 parse_xml_ui_screen_party_privacy
+bool parse_xml_ui_screen_party_privacy(void *context, wchar_t *output, long buffer_length)
 {
     bool copied;
     int max_players;
@@ -93,26 +95,26 @@ bool parse_lobby_privacy(void *context, wchar_t *output, long capacity)
         c_static_wchar_string<1024> buffer;
         max_players = network_squad_session_get_maximum_player_count();
         if (::user_interface_squad_get_player_count() >= max_players) {
-            string_id = _string_id_privacy_full;
-        } else if (::network_squad_session_get_session_class() == 1) {
-            string_id = _string_id_privacy_system_link;
-        } else if (::network_squad_session_get_session_class() == 0) {
-            string_id = _string_id_privacy_offline;
+            string_id = _string_id_gui__privacy_full;
+        } else if (::network_squad_session_get_session_class() == _network_session_class_system_link) {
+            string_id = _string_id_gui__privacy_system_link;
+        } else if (::network_squad_session_get_session_class() == _network_session_class_offline) {
+            string_id = _string_id_gui__privacy_offline;
         } else if (user_interface_networking_get_closed()) {
-            string_id = _string_id_privacy_closed;
+            string_id = _string_id_gui__privacy_closed;
         } else {
             campaign_mode = user_interface_squad_get_join_mode();
             switch (campaign_mode) {
-            case 0: string_id = _string_id_privacy_open_to_public; break;
-            case 1: string_id = _string_id_privacy_open_to_friends; break;
-            case 2: string_id = _string_id_privacy_invite_only; break;
-            case 3: string_id = _string_id_privacy_closed; break;
+            case _permission_game_open: string_id = _string_id_gui__privacy_open_to_public; break;
+            case _permission_game_friends: string_id = _string_id_gui__privacy_open_to_friends; break;
+            case _permission_game_invite: string_id = _string_id_gui__privacy_invite_only; break;
+            case _permission_game_closed: string_id = _string_id_gui__privacy_closed; break;
             // match: 0x49bcc8: assume keeps string_id in a register; without it string_id spills to stack and the frame grows
             default: __assume(0);
             }
         }
         if (static_cast<c_gui_screen_widget *>(context)->get_string_by_string_id(string_id, &buffer)) {
-            copy_length = (unsigned int)capacity;
+            copy_length = (unsigned int)buffer_length;
             if (copy_length > 0x400) copy_length = 0x400;
             ustrnzcpy(output, buffer.get_string(), copy_length);
             copied = true;
@@ -122,21 +124,21 @@ bool parse_lobby_privacy(void *context, wchar_t *output, long capacity)
 }
 
 // @address 0x4c2128 ?parse_xml_primary_mission_objectives@@YA_NPAXPA_WJ@Z
-bool parse_xml_primary_mission_objectives(void *context, wchar_t *output, long capacity)
+bool parse_xml_primary_mission_objectives(void *context, wchar_t *buffer, long buffer_length)
 {
     c_static_wchar_string<256> text;
     user_interface_build_primary_objectives_text(&text);
-    ustrnzcpy(output, text.get_string(), capacity);
-    return *output != 0;
+    ustrnzcpy(buffer, text.get_string(), buffer_length);
+    return *buffer != 0;
 }
 
 // @address 0x4c2190 ?parse_xml_secondary_mission_objectives@@YA_NPAXPA_WJ@Z
-bool parse_xml_secondary_mission_objectives(void *context, wchar_t *output, long capacity)
+bool parse_xml_secondary_mission_objectives(void *context, wchar_t *buffer, long buffer_length)
 {
     c_static_wchar_string<256> text;
     user_interface_build_secondary_objectives_text(&text);
-    ustrnzcpy(output, text.get_string(), capacity);
-    return *output != 0;
+    ustrnzcpy(buffer, text.get_string(), buffer_length);
+    return *buffer != 0;
 }
 
 // @address 0x5026a8 ?close_start_menu@c_start_menu_pane_screen_widget@@QAAXXZ
@@ -149,7 +151,7 @@ void c_start_menu_game_campaign::initialize()
         c_magic_string_game_tag_parser(L"<primary-objectives", this, parse_xml_primary_mission_objectives));
     add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy)
         c_magic_string_game_tag_parser(L"<secondary-objectives", this, parse_xml_secondary_mission_objectives));
-    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<lobby-privacy", this, parse_lobby_privacy));
+    add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<lobby-privacy", this, parse_xml_ui_screen_party_privacy));
 }
 
 // @address 0x4c18d0 ?post_initialize@c_start_menu_game_campaign@@UAAXXZ
@@ -158,14 +160,14 @@ void c_start_menu_game_campaign::post_initialize()
     int driving_controller;
     c_controller_interface *controller_interface;
     driving_controller = (int)get_driving_controller();
-    if ((unsigned int)driving_controller <= 3)
+    if ((unsigned int)driving_controller <= _controller3)
     {
         controller_interface = controller_get((e_controller_index)driving_controller);
         if (controller_interface->is_signed_in_to_machine() &&
-            !content_catalogue_has_storage_device(&g_content_catalogue_globals.catalogues[controller_interface->get_controller_index()]) &&
+            !content_catalogue_has_storage_device(&g_content_catalogue_globals.user_catalogues[controller_interface->get_controller_index()]) &&
             !controller_interface->is_guest() && !controller_interface->is_unsigned_in_user())
         {
-            user_interface_show_device_selection_dialog((e_controller_index)driving_controller, m_name, m_screen_index);
+            user_interface_offer_opportunity_to_select_storage_device((e_controller_index)driving_controller, m_name, m_screen_index);
         }
     }
     c_start_menu_pane_screen_widget::post_initialize();
@@ -183,7 +185,7 @@ void c_start_menu_game_campaign::initialize_datasource()
         c_gui_data **datasource = m_datasource;
         do
         {
-            if ((*datasource)->get_name() == 0x1010f)
+            if ((*datasource)->get_name() == _string_id_gui__sidebar_items)
             {
                 c_start_menu_item_gui_data *item = (c_start_menu_item_gui_data *)m_datasource[datasource_index];
                 if (item != 0)
@@ -191,17 +193,17 @@ void c_start_menu_game_campaign::initialize_datasource()
                     item->clear_disabled_elements();
                     // Directly launched offline Campaign has no hosted squad.
                     const bool local_campaign = tls_game_globals()->options.game_simulation == _game_simulation_local;
-                    if (!local_campaign && !network_life_cycle_is_squad_host())
+                    if (!local_campaign && !network_life_cycle_squad_local_peer_is_host())
                     {
-                        item->set_disabled_element(0x29c, 0x11f);
-                        item->set_disabled_element(0x29c, 0x120);
+                        item->set_disabled_element(_string_id_global__name, _string_id_global__revert_to_last_save);
+                        item->set_disabled_element(_string_id_global__name, _string_id_global__restart_level);
                     }
                     else
                     {
                         game_globals_storage *globals = tls_game_globals();
-                        if (globals->options.game_mode == 1 && !game_campaign_is_multiplayer() &&
-                            (((unsigned int)(globals->options.game_mode == 1 ? globals->options.primary_skulls : 0) & 1u) != 0))
-                            item->set_disabled_element(0x29c, 0x11f);
+                        if (globals->options.game_mode == _game_mode_campaign && !game_is_cooperative() &&
+                            (((unsigned int)(globals->options.game_mode == _game_mode_campaign ? globals->options.campaign_active_primary_skulls : 0) & FLAG(_campaign_skull_primary_iron)) != 0))
+                            item->set_disabled_element(_string_id_global__name, _string_id_global__revert_to_last_save);
                     }
                     const long max_coop_players = saved_game_files_get_max_coop_players();
                     const long total_players = user_interface_squad_exists() ? user_interface_squad_get_player_count() : 1;
@@ -209,13 +211,13 @@ void c_start_menu_game_campaign::initialize_datasource()
                     const bool allow_save_and_quit = !user_interface_squad_exists()
                         || (total_players >= 1 && total_players <= max_coop_players && local_players == total_players);
                     if (!allow_save_and_quit)
-                        item->set_disabled_element(0x29c, 0x121);
+                        item->set_disabled_element(_string_id_global__name, _string_id_global__save_and_quit);
                     else
-                        item->set_disabled_element(0x29c, 0x106);
+                        item->set_disabled_element(_string_id_global__name, _string_id_global__leave_game);
                     if (!network_life_cycle_squad_local_peer_is_leader())
-                        item->set_disabled_element(0x29c, 0x30053);
-                    if (network_squad_session_get_session_class() != 2 || game_campaign_is_multiplayer())
-                        item->set_disabled_element(0x29c, 0x30053);
+                        item->set_disabled_element(_string_id_global__name, _string_id_gui_dialog__in_game_change_network_privacy);
+                    if (network_squad_session_get_session_class() != _network_session_class_xbox_live || game_is_cooperative())
+                        item->set_disabled_element(_string_id_global__name, _string_id_gui_dialog__in_game_change_network_privacy);
                 }
                 break;
             }
@@ -229,14 +231,14 @@ void c_start_menu_game_campaign::initialize_datasource()
 void c_start_menu_game_campaign::update(unsigned long current_milliseconds)
 {
     c_start_menu_pane_screen_widget::update(current_milliseconds);
-    c_gui_custom_bitmap_widget *map_bitmap = (c_gui_custom_bitmap_widget *)get_child_widget(_gui_bitmap_widget, _string_id_map_image);
+    c_gui_custom_bitmap_widget *map_bitmap = (c_gui_custom_bitmap_widget *)get_child_widget(_gui_bitmap, _string_id_gui__map_image);
     bool show_widget;
     if (game_time_globals->initialized) {
-        show_widget = (bool)((game_time_globals->flags >> 2) & 1);
+        show_widget = (bool)((game_time_globals->paused_flags >> _game_time_pause_ui) & 1);
     } else {
         show_widget = false;
     }
-    c_gui_widget *widget = get_child_widget(_gui_group_widget, 0x341);
+    c_gui_widget *widget = get_child_widget(_gui_group, _string_id_global__pause);
     if (widget) {
         widget->set_visible(show_widget);
     }
@@ -253,48 +255,48 @@ void c_start_menu_game_campaign::update(unsigned long current_milliseconds)
 // @address 0x294128 ?content_catalogue_display_device_selection_guide_interface@@YAXW4e_controller_index@@@Z
 
 // @address 0x4c1c58 ?handle_dialog_result@c_start_menu_game_campaign@@UAA_NPBVc_dialog_result_message@@@Z
-bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_message *message)
+bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
-    bool handled = c_start_menu_game_multiplayer::handle_leave_game_response(this, message);
+    bool handled = c_start_menu_game_multiplayer::handle_leave_game_response(this, dialog_result_message);
     if (!handled)
     {
-        switch (message->get_dialog_name())
+        switch (dialog_result_message->get_dialog_name())
         {
-        case _start_menu_string_in_campaign_save_and_quit:
-        case _start_menu_string_in_coop_end_game:
-            if (message->get_dialog_result() == 0)
+        case _string_id_gui_dialog__in_campaign_save_and_quit:
+        case _string_id_gui_dialog__in_coop_end_game:
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             {
                 c_window_manager *manager = &g_window_manager;
                 manager->m_fade_in = 1;
-                manager->m_fade_held = 1;
+                manager->m_fade_out_and_quit_campaign = 1;
                 close_start_menu();
             }
             handled = true;
             break;
-        case _start_menu_string_in_campaign_revert_to_last_save:
-            if (message->get_dialog_result() == 0)
+        case _string_id_gui_dialog__in_campaign_revert_to_last_save:
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             {
-                ::simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_main_revert_map);
+                ::simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_revert_map);
                 close_start_menu();
             }
             handled = true;
             break;
-        case _start_menu_string_in_campaign_restart_level:
-            if (message->get_dialog_result() == 0)
+        case _string_id_gui_dialog__in_campaign_restart_level:
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
             {
-                ::simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_main_save_map);
+                ::simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_reset_map);
                 close_start_menu();
             }
             handled = true;
             break;
-        case _start_menu_string_lobby_privacy:
+        case _string_id_gui_dialog__in_game_change_network_privacy:
         {
             long advertisement = user_interface_networking_get_session_advertisement();
-            switch ((unsigned long)message->get_dialog_result())
+            switch ((unsigned long)dialog_result_message->get_dialog_result())
             {
-            case 0: advertisement = 0; break;
-            case 1: advertisement = 1; break;
-            case 2: advertisement = 2; break;
+            case _gui_dialog_choice_first: advertisement = _network_advertise_xbox_live_public; break;
+            case _gui_dialog_choice_second: advertisement = _network_advertise_xbox_live_friends_only; break;
+            case _gui_dialog_choice_third: advertisement = _network_advertise_xbox_live_invite_only; break;
             }
             user_interface_networking_set_session_advertisement(advertisement);
             handled = true;
@@ -307,10 +309,10 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
     if (!handled)
     {
         handled = false;
-        if (message->get_dialog_name() == _start_menu_string_device_selection)
+        if (dialog_result_message->get_dialog_name() == _string_id_gui_dialog__need_to_select_storage_device_to_save)
         {
-            if (message->get_dialog_result() == 0)
-                content_catalogue_display_device_selection_guide_interface(message->get_controller());
+            if (dialog_result_message->get_dialog_result() == _gui_dialog_choice_first)
+                content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
             handled = true;
         }
     }
@@ -331,7 +333,7 @@ static __forceinline s_start_menu_game_campaign_marketplace_binding start_menu_g
 {
     s_start_menu_game_campaign_marketplace_binding binding;
     binding.controller_index = controller_index;
-    binding.check = &g_player_marketplace_users[controller_index];
+    binding.check = &g_player_marketplace[controller_index];
     return binding;
 }
 
@@ -340,22 +342,22 @@ bool c_gui_start_menu_hq_service_record::handle_list_item_chosen(const c_control
     long list, c_gui_list_item_widget *item, c_gui_data *data)
 {
     bool handled = false;
-    if (list == _start_menu_string_start_menu_items)
+    if (list == _string_id_gui__sidebar)
     {
         long value = -1;
-        const bool &has_value = data->get_string_id_value(item->get_element_handle(), _start_menu_string_name, &value);
+        const bool &has_value = data->get_string_id_value(item->get_element_handle(), _string_id_global__name, &value);
         if (has_value)
         {
             switch (value)
             {
-            case _start_menu_string_marketplace:
+            case _string_id_gui__marketplace:
             {
 #if !defined(_XBOX) || defined(__clang__)
                 auto *menu = (c_start_menu_screen_widget *)get_parent_screen();
                 if (menu)
                 {
-                    menu->load_pane(BLAM_CATEGORIES, false, _screen_transition_custom0, -1, -1, m_translation, m_rotation);
-                    item->start_animation_at_time(_animation_state_custom0, (unsigned long)-1, true);
+                    menu->load_pane(BLAM_CATEGORIES, false, _screen_transition_type_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
+                    item->start_animation_at_time(_custom_animation0, (unsigned long)-1, true);
                 }
                 handled = true;
 #else
@@ -364,26 +366,26 @@ bool c_gui_start_menu_hq_service_record::handle_list_item_chosen(const c_control
 #endif
                 break;
             }
-            case _start_menu_string_file_share_bungie:
+            case _string_id_gui__file_share_bungie:
                 if (get_alpha_is_external_beta())
                     handled = true;
                 break;
-            case _start_menu_string_bnet_pro:
+            case _string_id_gui__bnet_pro:
             {
                 const s_start_menu_game_campaign_marketplace_binding &binding = start_menu_game_campaign_bind_marketplace(
                     this->get_any_responding_controller());
-                binding.check->controller_index = binding.controller_index;
-                s_player_marketplace_user *user = binding.check;
-                if (user->pending)
+                binding.check->m_controller_index = binding.controller_index;
+                c_player_marketplace *marketplace = binding.check;
+                if (marketplace->m_subscription_info_valid)
                 {
-                    if (!user->consume_pending)
-                        marketplace_consume_assets(user, user->offer_id);
+                    if (!marketplace->m_purchase_attempted_this_session)
+                        marketplace->show_purchase_ui(marketplace->m_subscription_next_offer_id);
                     else
 #if defined(__clang__)
-                        marketplace_consume_assets(user, 0);
+                        marketplace->show_purchase_ui(0);
 #else
                         // match: 0x4c6538: identity rotate emits the else-path mr r3,r11 copy; without it the copy is missing
-                        marketplace_consume_assets((s_player_marketplace_user *)_rotl((unsigned long)user, 32), 0);
+                        ((c_player_marketplace *)_rotl((unsigned long)marketplace, 32))->show_purchase_ui(0);
 #endif
                 }
                 break;
@@ -398,80 +400,80 @@ bool c_gui_start_menu_hq_service_record::handle_list_item_chosen(const c_control
 
 // @address 0x4c1e38 ?handle_list_item_chosen@c_start_menu_game_campaign@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_start_menu_game_campaign::handle_list_item_chosen(const c_controller_input_message *message,
-    long list, c_gui_list_item_widget *item, c_gui_data *data)
+    long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list == _start_menu_string_start_menu_items)
+    if (list_name == _string_id_gui__sidebar)
     {
         long choice = -1;
-        if (data->get_string_id_value(item->get_element_handle(), _start_menu_string_name, &choice))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_global__name, &choice))
         {
 #if !defined(_XBOX) || defined(__clang__)
             // Going back is the host's to do in a predicted campaign game (networking/campaign_netcode_setting.h).
-            if ((choice == _start_menu_string_restart_level || choice == _start_menu_string_revert_to_last_save) &&
+            if ((choice == _string_id_global__restart_level || choice == _string_id_global__revert_to_last_save) &&
                 simulation_campaign_state_is_client())
-                choice = _start_menu_string_leave_game;
+                choice = _string_id_global__leave_game;
 #endif
             switch (choice)
             {
-            case _start_menu_string_restart_level:
+            case _string_id_global__restart_level:
             {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                 c_load_dialog_screen_message *dialog = memory
                     ? new (memory)
                           c_load_dialog_screen_message(message->get_controller(), get_render_window(), get_name(),
-                              _start_menu_string_in_campaign_restart_level, get_name())
+                              _string_id_gui_dialog__in_campaign_restart_level, get_name())
                     : 0;
                 if (dialog) ::user_interface_messaging_post(dialog);
                 handled = true;
                 break;
             }
-            case _start_menu_string_revert_to_last_save:
+            case _string_id_global__revert_to_last_save:
             {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                 c_load_dialog_screen_message *dialog = memory
                     ? new (memory)
                           c_load_dialog_screen_message(message->get_controller(), get_render_window(), get_name(),
-                              _start_menu_string_in_campaign_revert_to_last_save, get_name())
+                              _string_id_gui_dialog__in_campaign_revert_to_last_save, get_name())
                     : 0;
                 if (dialog) ::user_interface_messaging_post(dialog);
                 handled = true;
                 break;
             }
-            case _start_menu_string_leave_game:
+            case _string_id_global__leave_game:
             {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                 c_load_dialog_screen_message *dialog = memory
                     ? new (memory)
                           c_load_dialog_screen_message(message->get_controller(), get_render_window(), get_name(),
-                              _start_menu_string_in_coop_end_game, get_name())
+                              _string_id_gui_dialog__in_coop_end_game, get_name())
                     : 0;
                 if (dialog) ::user_interface_messaging_post(dialog);
                 handled = true;
                 break;
             }
-            case _start_menu_string_save_and_quit:
+            case _string_id_global__save_and_quit:
             {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                 c_load_dialog_screen_message *dialog = memory
                     ? new (memory)
                           c_load_dialog_screen_message(message->get_controller(), get_render_window(), get_name(),
-                              _start_menu_string_in_campaign_save_and_quit, get_name())
+                              _string_id_gui_dialog__in_campaign_save_and_quit, get_name())
                     : 0;
                 if (dialog) ::user_interface_messaging_post(dialog);
                 handled = true;
                 break;
             }
-            case _start_menu_string_resume:
+            case _string_id_gui__resume:
                 close_start_menu();
                 handled = true;
                 break;
-            case _start_menu_string_lobby_privacy:
+            case _string_id_gui_dialog__in_game_change_network_privacy:
             {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                 c_load_dialog_screen_message *dialog = memory
                     ? new (memory)
-                          c_load_dialog_screen_message(message->get_controller(), get_render_window(), get_name(), _start_menu_string_lobby_privacy, get_name())
+                          c_load_dialog_screen_message(message->get_controller(), get_render_window(), get_name(), _string_id_gui_dialog__in_game_change_network_privacy, get_name())
                     : 0;
                 if (dialog)
                 {
@@ -485,14 +487,14 @@ bool c_start_menu_game_campaign::handle_list_item_chosen(const c_controller_inpu
         }
     }
     if (!handled)
-        handled = c_start_menu_pane_screen_widget::handle_list_item_chosen(message, list, item, data);
+        handled = c_start_menu_pane_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return handled;
 }
 
 // @address 0x4dffd8 ?create_bitmap_widget@c_start_menu_game_campaign@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_start_menu_game_campaign::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _string_id_map_image)
+    if (definition->widget_identifier == _string_id_gui__map_image)
         return new (0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new (0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }

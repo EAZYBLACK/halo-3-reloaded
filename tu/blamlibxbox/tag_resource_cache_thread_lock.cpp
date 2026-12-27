@@ -18,37 +18,37 @@
 #include "cache/tag_resource_cache_thread_lock.h"
 
 
-void c_tag_resource_cache_thread_lock_lock_freeish::release_unlocked_access_cache(c_tag_resource_cache_file_access_cache *cache)
+void c_tag_resource_cache_thread_lock_lock_freeish::release_unlocked_access_cache(c_tag_resource_cache_file_access_cache *access_cache)
 {
-    c_synchronized_access_cache *owned = get_owned_access_cache(cache);
+    c_synchronized_access_cache *owned = get_owned_access_cache(access_cache);
     owned->reset();
-    queue_access_cache(owned, &m_available_caches);
+    queue_access_cache(owned, &m_available_cache_list);
     --m_reference_count;
 }
 
 
 // @address 0x98450 ?publish_access_cache@c_tag_resource_cache_thread_lock_lock_freeish@@QAAXPAVc_tag_resource_cache_file_access_cache@@@Z
-void c_tag_resource_cache_thread_lock_lock_freeish::publish_access_cache(c_tag_resource_cache_file_access_cache *cache)
+void c_tag_resource_cache_thread_lock_lock_freeish::publish_access_cache(c_tag_resource_cache_file_access_cache *access_cache)
 {
-    c_synchronized_access_cache *synchronized_access_cache = get_owned_access_cache(cache);
+    c_synchronized_access_cache *synchronized_access_cache = get_owned_access_cache(access_cache);
     t_event_queue<s_access_cache_available_event,3>::s_entry *on_release_event = allocate_on_release_event(synchronized_access_cache);
     synchronized_access_cache->acquire_for_publishing(on_release_event);
     ++m_reference_count;
-    c_critical_section_scope critical_section(47);
+    c_critical_section_scope critical_section(k_crit_section_resource_cache_publish);
     c_synchronized_access_cache *previous_access_cache = publish_cache(synchronized_access_cache);
     release_access_cache_internal(previous_access_cache);
 }
 
 
 // @address 0x98ef8 ?release_access_cache@c_tag_resource_cache_thread_lock_lock_freeish@@QAAXPAVc_tag_resource_cache_file_access_cache@@@Z
-void c_tag_resource_cache_thread_lock_lock_freeish::release_access_cache(c_tag_resource_cache_file_access_cache *cache)
+void c_tag_resource_cache_thread_lock_lock_freeish::release_access_cache(c_tag_resource_cache_file_access_cache *access_cache)
 {
-    if (cache)
+    if (access_cache)
     {
-        c_synchronized_access_cache *owned = get_owned_access_cache(cache);
+        c_synchronized_access_cache *owned = get_owned_access_cache(access_cache);
         release_access_cache_internal(owned);
     }
-    m_access_lock.read_unlock();
+    m_access_cache_lock.read_unlock();
 }
 
 // @address 0x2c0238 ?dequeue_access_cache@c_tag_resource_cache_thread_lock_lock_freeish@@SAPAVc_synchronized_access_cache@1@PAV?$t_event_queue@Us_access_cache_available_event@c_tag_resource_cache_thread_lock_lock_freeish@@$02@@_N@Z
@@ -135,35 +135,35 @@ void c_wrapped_array_allocation_description<unsigned long>::assign_storage(c_raw
     iterator.set_wrapped_array<unsigned long>(*m_wrapped_array, m_element_count);
 }
 
-__forceinline void c_tag_resource_cache_file_access_cache::initialize(unsigned long count, c_allocation_base *allocator)
+__forceinline void c_tag_resource_cache_file_access_cache::initialize(unsigned long maximum_resource_count, c_allocation_base *allocator)
 {
     c_wrapped_array_no_init<s_allocation_description_holder> list_storage;
-    c_wrapped_array_allocation_description<void *> values_description(m_resource_values, count);
-    c_wrapped_array_allocation_description<long> handles_description(m_resource_handles, count);
-    c_wrapped_array_allocation_description<__int64> pages_description(m_resource_pages, count);
+    c_wrapped_array_allocation_description<void *> values_description(m_cached_resources, maximum_resource_count);
+    c_wrapped_array_allocation_description<long> handles_description(m_cached_resource_handles, maximum_resource_count);
+    c_wrapped_array_allocation_description<__int64> pages_description(m_cached_resource_snapshots, maximum_resource_count);
     s_allocation_description_holder descriptions[] = {
         { values_description },
         { handles_description },
         { pages_description },
         // match: 0x2c0120: building the flags description in place schedules its target store after holders[2]
-        { c_wrapped_array_allocation_description<unsigned long>(m_resource_flags, count) }
+        { c_wrapped_array_allocation_description<unsigned long>(m_resource_access_flags, maximum_resource_count) }
     };
     // match: 0x2c0120: storing the allocator after the descriptions keeps the loop pointer based at m_resource_handles
     m_allocator = allocator;
     c_wrapped_array<s_allocation_description_holder> *list =
         new (&list_storage) c_wrapped_array<s_allocation_description_holder>(descriptions);
-    allocate_list_contiguous(allocator, *list, "tag resource access cache", &m_allocation, 0);
+    allocate_list_contiguous(allocator, *list, "tag resource access cache", &m_allocation_base, 0);
 }
 
 // @address 0x2c0120 ?initialize_for_new_map@c_tag_resource_cache_thread_lock_lock_freeish@@QAAXKPAVc_allocation_base@@@Z
-void c_tag_resource_cache_thread_lock_lock_freeish::initialize_for_new_map(unsigned long count, c_allocation_base *allocator)
+void c_tag_resource_cache_thread_lock_lock_freeish::initialize_for_new_map(unsigned long maximum_resource_count, c_allocation_base *allocator)
 {
-    m_available_caches.reset();
-    m_on_release_events.reset();
+    m_available_cache_list.reset();
+    m_released_cache_list.reset();
     for (long index = 0; index < 3; index++)
     {
         c_synchronized_access_cache *cache = &m_access_cache_storage[index];
-        cache->initialize(count, allocator);
+        cache->initialize(maximum_resource_count, allocator);
         ++m_reference_count;
         release_unlocked_access_cache(cache);
     }

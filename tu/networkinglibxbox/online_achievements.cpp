@@ -25,6 +25,7 @@
 #include "networking/online/online_globals_types.h"
 #include "interface/c_window_manager.h"
 #include "interface/user_interface_window_manager.h"
+#include "tag_files/string_ids.h"
 // @flags /TP /O2 /Oc
 // @address 0x3baaa0 ?start@c_achievements_enumerate_overlapped_task@@UAAKPAX@Z
 // @address 0x3bab80 ?success@c_achievements_enumerate_overlapped_task@@UAAXK@Z
@@ -42,34 +43,34 @@
 class c_achievements_enumerate_overlapped_task : public c_overlapped_task {
 public:
  c_achievements_enumerate_overlapped_task() : c_overlapped_task(0, 0), controller_index(k_no_controller),
-     enumerator(0), details(0), achievement_count(0) {} 
+     enumeration_handle(0), achievements(0), achievement_count(0) {} 
  virtual const char *get_context_string() const;
  virtual void complete();
  virtual void success(unsigned long achievement_count);
- virtual unsigned long start(void *overlapped);
+ virtual unsigned long start(void *platform_handle);
  e_controller_index controller_index;
- void *enumerator;
- XACHIEVEMENT_DETAILS *details;
+ void *enumeration_handle;
+ XACHIEVEMENT_DETAILS *achievements;
  long achievement_count;
 };
 class c_achievement_write_overlapped_task : public c_overlapped_task {
 public:
  c_achievement_write_overlapped_task() : c_overlapped_task(0, 0), controller_index(k_no_controller),
-     achievements(), achievement_buffer(0)
+     m_achievements_bitvector(), m_achievement_storage(0)
  {
-  memset(&achievements, 0, sizeof(achievements));
+  memset(&m_achievements_bitvector, 0, sizeof(m_achievements_bitvector));
  }
- virtual unsigned long start(void *overlapped);
+ virtual unsigned long start(void *platform_handle);
  virtual const char *get_context_string() const;
  virtual void complete();
  e_controller_index controller_index;
- s_controller_achievements achievements;
- XUSER_ACHIEVEMENT *achievement_buffer;
+ s_launch_and_dlc_achievement_bit_vector m_achievements_bitvector;
+ XUSER_ACHIEVEMENT *m_achievement_storage;
 };
 typedef char achievement_details_size[(sizeof(void *) != 4 || ((sizeof(XACHIEVEMENT_DETAILS) == 36))) ? 1 : -1];
 typedef char achievement_write_controller_offset[(sizeof(void *) != 4 || ((offsetof(c_achievement_write_overlapped_task, controller_index) == 8))) ? 1 : -1];
-typedef char achievement_write_bits_offset[(sizeof(void *) != 4 || ((offsetof(c_achievement_write_overlapped_task, achievements) == 12))) ? 1 : -1];
-typedef char achievement_write_buffer_offset[(sizeof(void *) != 4 || ((offsetof(c_achievement_write_overlapped_task, achievement_buffer) == 24))) ? 1 : -1];
+typedef char achievement_write_bits_offset[(sizeof(void *) != 4 || ((offsetof(c_achievement_write_overlapped_task, m_achievements_bitvector) == 12))) ? 1 : -1];
+typedef char achievement_write_buffer_offset[(sizeof(void *) != 4 || ((offsetof(c_achievement_write_overlapped_task, m_achievement_storage) == 24))) ? 1 : -1];
 
 // @address 0x27638 k_online_achievement_ids
 // @rdata 0x82027638..0x82027774
@@ -87,7 +88,7 @@ const unsigned long k_online_achievement_ids[79] = {
 // @rdata-end
 static __forceinline long achievement_get_by_id(unsigned long id) {
  long result=-1;
- for(long achievement=0;achievement<k_number_of_achievements;achievement++) { if(k_online_achievement_ids[achievement]==id) { result=achievement; break; } }
+ for(long achievement=0;achievement<k_launch_and_dlc_achievement_count;achievement++) { if(k_online_achievement_ids[achievement]==id) { result=achievement; break; } }
  return result;
 }
 #if !defined(_XBOX) || defined(__clang__)
@@ -102,16 +103,16 @@ extern "C" int port_achievements_take_restored(unsigned long user_index); // por
 #define BIT_VECTOR_TEST_FLAG(v, i) (((v)[(i) >> 5] & (1 << ((i) & 31))) != 0)
 static __forceinline bool controller_has_achievement(const c_controller_interface *controller, long achievement)
 {
-    if ((unsigned long)achievement <= k_number_of_achievements - 1)
-        return controller->achievements.test(achievement);
+    if ((unsigned long)achievement <= k_launch_and_dlc_achievement_count - 1)
+        return controller->m_achievements.test(achievement);
     return false;
 }
 
 
 static __forceinline void controller_reset_achievements(c_controller_interface *controller) {
- controller->achievements.get_writeable_bits_direct()[0] = 0;
- controller->achievements.get_writeable_bits_direct()[1] = 0;
- controller->achievements.get_writeable_bits_direct()[2] = 0;
+ controller->m_achievements.get_writeable_bits_direct()[0] = 0;
+ controller->m_achievements.get_writeable_bits_direct()[1] = 0;
+ controller->m_achievements.get_writeable_bits_direct()[2] = 0;
 }
 
 const char *c_achievements_enumerate_overlapped_task::get_context_string() const
@@ -119,19 +120,19 @@ const char *c_achievements_enumerate_overlapped_task::get_context_string() const
  return "XUserCreateAchievementEnumerator";
 }
 
-unsigned long c_achievements_enumerate_overlapped_task::start(void *overlapped)
+unsigned long c_achievements_enumerate_overlapped_task::start(void *platform_handle)
 {
  unsigned long result = 0;
  c_controller_interface *controller = controller_get(controller_index);
  controller_reset_achievements(controller);
  unsigned long buffer_size;
  result = ((c_controller_interface *)controller)->is_signed_in_to_machine()
-  ? XUserCreateAchievementEnumerator(0, controller_index, 0, 32, 0, k_number_of_achievements, &buffer_size, &enumerator)
+  ? XUserCreateAchievementEnumerator(0, controller_index, 0, 32, 0, k_launch_and_dlc_achievement_count, &buffer_size, &enumeration_handle)
   : 0x80004005;
  if (result == 0) {
-  if (buffer_size <= sizeof(XACHIEVEMENT_DETAILS) * k_number_of_achievements) {
-   details = (XACHIEVEMENT_DETAILS *)overlapped_malloc_tracked(sizeof(XACHIEVEMENT_DETAILS) * k_number_of_achievements, 0, 0);
-   if (details) result = XEnumerate(enumerator, details, sizeof(XACHIEVEMENT_DETAILS) * k_number_of_achievements, 0, overlapped);
+  if (buffer_size <= sizeof(XACHIEVEMENT_DETAILS) * k_launch_and_dlc_achievement_count) {
+   achievements = (XACHIEVEMENT_DETAILS *)overlapped_malloc_tracked(sizeof(XACHIEVEMENT_DETAILS) * k_launch_and_dlc_achievement_count, 0, 0);
+   if (achievements) result = XEnumerate(enumeration_handle, achievements, sizeof(XACHIEVEMENT_DETAILS) * k_launch_and_dlc_achievement_count, 0, platform_handle);
    else result = 8;
   } else result = 8;
  }
@@ -141,42 +142,42 @@ unsigned long c_achievements_enumerate_overlapped_task::start(void *overlapped)
 void c_achievements_enumerate_overlapped_task::success(unsigned long return_result) {
  c_controller_interface *controller=controller_get(controller_index);
  long achievement_count=return_result;
- if(achievement_count>k_number_of_achievements) achievement_count=k_number_of_achievements;
+ if(achievement_count>k_launch_and_dlc_achievement_count) achievement_count=k_launch_and_dlc_achievement_count;
 #if !defined(_XBOX) || defined(__clang__)
  // PC fix for the 2008 Security armor glitch. Bungie stored each achievement's gamerscore by its place in the
  // enumeration (the SPA's order, by id), but the armor unlocks (c_player_profile_interface::
- // get_total_achievement_value) read it by the game's own achievement index, whose order differs from index 12
+ // get_total_achievement_points) read it by the game's own achievement index, whose order differs from index 12
  // on. The total then added the wrong achievements' gamerscore and the 250/500/750/1000 unlocks came early, late
  // or never. Each value is now stored under the achievement it belongs to; one the game does not know is skipped.
  memset(g_achievement_progress, 0, sizeof(g_achievement_progress));
 #endif
  for(long achievement_index=0;achievement_index<achievement_count;achievement_index++) {
-  bool earned=(details[achievement_index].dwFlags & 0x20000)!=0;
+  bool earned=(achievements[achievement_index].dwFlags & 0x20000)!=0;
 #if !defined(_XBOX) || defined(__clang__)
   {
-   long achievement=achievement_get_by_id(details[achievement_index].dwId);
-   if(achievement>=0 && achievement<k_number_of_achievements) g_achievement_progress[achievement]=details[achievement_index].dwCred;
+   long achievement=achievement_get_by_id(achievements[achievement_index].dwId);
+   if(achievement>=0 && achievement<k_launch_and_dlc_achievement_count) g_achievement_progress[achievement]=achievements[achievement_index].dwCred;
   }
 #else
-  g_achievement_progress[achievement_index]=details[achievement_index].dwCred;
+  g_achievement_progress[achievement_index]=achievements[achievement_index].dwCred;
 #endif
   if(earned) {
-   unsigned long id=details[achievement_index].dwId;
+   unsigned long id=achievements[achievement_index].dwId;
    long achievement=achievement_get_by_id(id);
-   if(achievement>=0 && achievement<k_number_of_achievements) controller->achievements.m_storage[achievement >> 5] |= 1 << (achievement & 31);
+   if(achievement>=0 && achievement<k_launch_and_dlc_achievement_count) controller->m_achievements.m_storage[achievement >> 5] |= 1 << (achievement & 31);
   }
  }
 }
 
 void c_achievements_enumerate_overlapped_task::complete()
 {
- if (enumerator && enumerator != (void *)-1) {
-  CloseHandle(enumerator);
-  enumerator = (void *)-1;
+ if (enumeration_handle && enumeration_handle != (void *)-1) {
+  CloseHandle(enumeration_handle);
+  enumeration_handle = (void *)-1;
  }
- if (details) {
-  overlapped_free(details);
-  details = 0;
+ if (achievements) {
+  overlapped_free(achievements);
+  achievements = 0;
  }
 }
 
@@ -187,13 +188,13 @@ const char *c_achievement_write_overlapped_task::get_context_string() const
 
 void c_achievement_write_overlapped_task::complete()
 {
- if (achievement_buffer) {
-  overlapped_free(achievement_buffer);
-  achievement_buffer = 0;
+ if (m_achievement_storage) {
+  overlapped_free(m_achievement_storage);
+  m_achievement_storage = 0;
  }
 }
 
-unsigned long c_achievement_write_overlapped_task::start(void *overlapped)
+unsigned long c_achievement_write_overlapped_task::start(void *platform_handle)
 {
     int achievement_count;
     achievement_count = 0;
@@ -206,41 +207,41 @@ unsigned long c_achievement_write_overlapped_task::start(void *overlapped)
     do {
         storage_index = achievement_index >> 5;
         achievement_id_or_mask = 1 << (achievement_index & 31);
-        if (bit_vector_test(this->achievements.flags, achievement_index)) {
-            int achievement_out_of_range = achievement_index < 0 ? 1 : achievement_index >= k_number_of_achievements ? 1 : 0;
+        if (bit_vector_test(this->m_achievements_bitvector.bits, achievement_index)) {
+            int achievement_out_of_range = achievement_index < 0 ? 1 : achievement_index >= k_launch_and_dlc_achievement_count ? 1 : 0;
             if (!achievement_out_of_range) {
-                unsigned long *word_pointer = &controller->achievements.get_writeable_bits_direct()[storage_index];
+                unsigned long *word_pointer = &controller->m_achievements.get_writeable_bits_direct()[storage_index];
                 unsigned long &word = *word_pointer;
                 word |= (unsigned int)achievement_id_or_mask;
             }
             achievement_count = achievement_count + 1;
         }
         achievement_index = achievement_index + 1;
-    } while (achievement_index < k_number_of_achievements);
+    } while (achievement_index < k_launch_and_dlc_achievement_count);
     if (achievement_count > 0) {
         XUSER_ACHIEVEMENT *achievement_storage;
         achievement_storage = (XUSER_ACHIEVEMENT *)::overlapped_malloc_tracked(achievement_count * sizeof(XUSER_ACHIEVEMENT), 0, 0);
-        this->achievement_buffer = achievement_storage;
+        this->m_achievement_storage = achievement_storage;
         if (achievement_storage != 0) {
             storage_index = 0;
             achievement_index = 0;
             do {
-                if (bit_vector_test(this->achievements.flags, achievement_index)) {
-                    if ((unsigned int)achievement_index <= k_number_of_achievements - 1)
+                if (bit_vector_test(this->m_achievements_bitvector.bits, achievement_index)) {
+                    if ((unsigned int)achievement_index <= k_launch_and_dlc_achievement_count - 1)
                         achievement_id_or_mask = k_online_achievement_ids[achievement_index];
-                    if ((unsigned int)achievement_index <= k_number_of_achievements - 1 && (unsigned int)achievement_id_or_mask != 0) {
-                        this->achievement_buffer[storage_index].dwUserIndex = this->controller_index;
-                        this->achievement_buffer[storage_index].dwAchievementId = achievement_id_or_mask;
+                    if ((unsigned int)achievement_index <= k_launch_and_dlc_achievement_count - 1 && (unsigned int)achievement_id_or_mask != 0) {
+                        this->m_achievement_storage[storage_index].dwUserIndex = this->controller_index;
+                        this->m_achievement_storage[storage_index].dwAchievementId = achievement_id_or_mask;
                         ++storage_index;
                     } else {
                         achievement_count = achievement_count - 1;
                     }
                 }
                 achievement_index = achievement_index + 1;
-            } while (achievement_index < k_number_of_achievements);
+            } while (achievement_index < k_launch_and_dlc_achievement_count);
             if (achievement_count > 0 && controller->is_signed_in_to_machine()) {
-                XUSER_ACHIEVEMENT *storage = this->achievement_buffer;
-                return XUserWriteAchievements(achievement_count, storage, overlapped);
+                XUSER_ACHIEVEMENT *storage = this->m_achievement_storage;
+                return XUserWriteAchievements(achievement_count, storage, platform_handle);
             } else {
                 return 0x80004005;
             }
@@ -258,43 +259,43 @@ unsigned long c_achievement_write_overlapped_task::start(void *overlapped)
 
 void achievements_initialize(void)
 {
- g_achievement_globals.enumerate_task = new (0, 0, _overlapped_allocation_marker) c_achievements_enumerate_overlapped_task;
- g_achievement_globals.write_task = new (0, 0, _overlapped_allocation_marker) c_achievement_write_overlapped_task;
+ g_achievement_globals.enumeration_task = new (0, 0, _overlapped_allocation_marker) c_achievements_enumerate_overlapped_task;
+ g_achievement_globals.achievement_write_task = new (0, 0, _overlapped_allocation_marker) c_achievement_write_overlapped_task;
 
  for (long controller = 0; controller < 4; controller++) {
-  g_achievement_globals.enumeration_pending[controller] = 0;
-  memset(&g_achievement_globals.controllers[controller], 0, sizeof(g_achievement_globals.controllers[controller]));
+  g_achievement_globals.pending_enumerations[controller] = 0;
+  memset(&g_achievement_globals.pending_achievement_writes[controller], 0, sizeof(g_achievement_globals.pending_achievement_writes[controller]));
  }
- g_achievement_globals.last_update = 0.0f;
+ g_achievement_globals.achievement_wait_for_cinematics_finished_timer = 0.0f;
 }
 
 void achievements_dispose()
 {
- if (g_achievement_globals.enumerate_task) {
-  overlapped_track_delete(g_achievement_globals.enumerate_task);
-  g_achievement_globals.enumerate_task = 0;
+ if (g_achievement_globals.enumeration_task) {
+  overlapped_track_delete(g_achievement_globals.enumeration_task);
+  g_achievement_globals.enumeration_task = 0;
  }
- if (g_achievement_globals.write_task) {
-  overlapped_track_delete(g_achievement_globals.write_task);
-  g_achievement_globals.write_task = 0;
+ if (g_achievement_globals.achievement_write_task) {
+  overlapped_track_delete(g_achievement_globals.achievement_write_task);
+  g_achievement_globals.achievement_write_task = 0;
  }
 }
 
 bool gamer_has_achievement(e_controller_index controller_index, e_achievement achievement)
 {
     return (unsigned char)(controller_has_achievement(controller_get(controller_index), achievement)
-        || BIT_VECTOR_TEST_FLAG(g_achievement_globals.controllers[controller_index].flags, achievement));
+        || BIT_VECTOR_TEST_FLAG(g_achievement_globals.pending_achievement_writes[controller_index].bits, achievement));
 }
 
 void gamer_grant_achievement(e_controller_index controller_index, e_achievement achievement)
 {
- if (game_is_cooperative()) return;
- s_controller *controller = controller_get(controller_index);
+ if (game_is_playback()) return;
+ c_controller_interface *controller = controller_get(controller_index);
  if (!((c_controller_interface *)controller)->in_use()) return;
  if (((c_controller_interface *)controller)->is_guest()) return;
- if ((bool)(_rotl(controller->flags, 30) & 1)) return;
+ if ((bool)(_rotl(controller->m_state_flags, 32 - _temporary_bit) & 1)) return;
  if (gamer_has_achievement(controller_index, achievement)) return;
- g_achievement_globals.controllers[controller_index].flags[achievement >> 5] |= 1 << (achievement & 31);
+ g_achievement_globals.pending_achievement_writes[controller_index].bits[achievement >> 5] |= 1 << (achievement & 31);
 }
 
 template<class t_task> static __forceinline bool achievement_task_busy(const t_task *task)
@@ -311,57 +312,57 @@ static __forceinline bool achievement_game_suppressed()
 {
  bool result = false;
  if (cinematic_globals)
-  result = cinematic_globals->in_progress;
+  result = cinematic_globals->cinematic_in_progress;
  return result;
 }
-static __forceinline void achievement_write_initialize(c_achievement_write_overlapped_task *task, long controller, const s_controller_achievements *bits)
+static __forceinline void achievement_write_initialize(c_achievement_write_overlapped_task *task, long controller, const s_launch_and_dlc_achievement_bit_vector *bits)
 {
  task->controller_index = (e_controller_index)controller;
- task->achievements.flags[0] = bits->flags[0];
- task->achievements.flags[1] = bits->flags[1];
- task->achievements.flags[2] = bits->flags[2];
+ task->m_achievements_bitvector.bits[0] = bits->bits[0];
+ task->m_achievements_bitvector.bits[1] = bits->bits[1];
+ task->m_achievements_bitvector.bits[2] = bits->bits[2];
 }
 
-void achievements_update(float elapsed)
+void achievements_update(float world_seconds_elapsed)
 {
  s_achievement_globals *globals = &g_achievement_globals;
 #if !defined(_XBOX) || defined(__clang__)
  // PC: achievements the server gave back to a profile (a new PC, a profile made again) are read again, so the armor
  // unlocks count them (port/sdk/online/xlive_offline.cpp port_achievements_restore).
- for (long controller = 0; controller < 4; ++controller)
+ for (long controller = 0; controller < k_number_of_controllers; ++controller)
   if (port_achievements_take_restored(controller))
-   globals->enumeration_pending[controller] = 1;
+   globals->pending_enumerations[controller] = 1;
 #endif
  long enumeration_controller = -1;
  long write_controller = -1;
- for (long controller = 0; controller < 4; ++controller)
+ for (long controller = 0; controller < k_number_of_controllers; ++controller)
  {
-  if (enumeration_controller == -1 && globals->enumeration_pending[controller])
+  if (enumeration_controller == -1 && globals->pending_enumerations[controller])
    enumeration_controller = controller;
-  if (write_controller == -1 && bit_vector_lowest_bit_set(globals->controllers[controller].flags, k_number_of_achievements) != -1)
+  if (write_controller == -1 && bit_vector_lowest_bit_set(globals->pending_achievement_writes[controller].bits, k_launch_and_dlc_achievement_count) != -1)
    write_controller = controller;
  }
- if ((unsigned long)enumeration_controller <= 3 && globals->enumerate_task && !achievement_task_busy(globals->enumerate_task))
+ if ((unsigned long)enumeration_controller <= _controller3 && globals->enumeration_task && !achievement_task_busy(globals->enumeration_task))
  {
-  globals->enumerate_task->reset();
-  globals->enumerate_task->controller_index = (e_controller_index)enumeration_controller;
-  if (overlapped_task_start_internal((c_overlapped_task *)globals->enumerate_task, "..\\networking\\online\\online_achievements.cpp", 625))
-   globals->enumeration_pending[enumeration_controller] = 0;
+  globals->enumeration_task->reset();
+  globals->enumeration_task->controller_index = (e_controller_index)enumeration_controller;
+  if (overlapped_task_start_internal((c_overlapped_task *)globals->enumeration_task, "..\\networking\\online\\online_achievements.cpp", 625))
+   globals->pending_enumerations[enumeration_controller] = 0;
  }
- c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, 0x10081);
- if (game_time_is_paused() || online_guide_is_active() || screen)
-  globals->last_update = 0.0f;
+ c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_gui__start_menu);
+ if (game_time_get_paused() || online_guide_is_active() || screen)
+  globals->achievement_wait_for_cinematics_finished_timer = 0.0f;
  else if (achievement_game_suppressed())
-  globals->last_update = 2.0f;
- else if (globals->last_update > 0.0f)
-  globals->last_update -= elapsed;
- if ((unsigned long)write_controller <= 3 && globals->write_task && !achievement_task_busy(globals->write_task) &&
-     globals->last_update <= 0.0f)
+  globals->achievement_wait_for_cinematics_finished_timer = 2.0f;
+ else if (globals->achievement_wait_for_cinematics_finished_timer > 0.0f)
+  globals->achievement_wait_for_cinematics_finished_timer -= world_seconds_elapsed;
+ if ((unsigned long)write_controller <= _controller3 && globals->achievement_write_task && !achievement_task_busy(globals->achievement_write_task) &&
+     globals->achievement_wait_for_cinematics_finished_timer <= 0.0f)
  {
-  globals->write_task->reset();
-  achievement_write_initialize(globals->write_task, write_controller, &globals->controllers[write_controller]);
-  if (overlapped_task_start_internal((c_overlapped_task *)globals->write_task, "..\\networking\\online\\online_achievements.cpp", 673))
-   memset(&globals->controllers[write_controller], 0, sizeof(globals->controllers[write_controller]));
+  globals->achievement_write_task->reset();
+  achievement_write_initialize(globals->achievement_write_task, write_controller, &globals->pending_achievement_writes[write_controller]);
+  if (overlapped_task_start_internal((c_overlapped_task *)globals->achievement_write_task, "..\\networking\\online\\online_achievements.cpp", 673))
+   memset(&globals->pending_achievement_writes[write_controller], 0, sizeof(globals->pending_achievement_writes[write_controller]));
  }
 }
 

@@ -80,7 +80,7 @@ void s_bot_now::look()
         if (!eu)
             continue;
 
-        real_point3d epos = eu->object.position;
+        real_point3d epos = eu->object.relative_position;
         if (eu->object.parent_object_index != NONE)
             object_get_origin(foe_unit, &epos); // (riding in something)
         float dist = vec_dist(my_pos, epos);
@@ -105,7 +105,7 @@ void s_bot_now::look()
             if (dist > sight)
                 break;
             // Respect active camouflage beyond close range unless they're firing.
-            bool cloaked = (eu->unit.unit_flags & (1UL << _unit_flag_active_camouflage)) != 0;
+            bool cloaked = (eu->unit.unit_flags & (1UL << _unit_active_camouflaged_bit)) != 0;
             if (cloaked && dist > 3.5f && eu->unit.primary_trigger < 0.1f)
                 break;
             // About 165 degrees of view. The one exception is whoever the bot is fighting at close quarters: when

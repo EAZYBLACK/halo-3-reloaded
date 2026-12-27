@@ -7,15 +7,15 @@
 
 static __forceinline c_game_engine *game_engine_get(void)
 {
-    if (((s_game_engine_globals *)game_engine_globals)->game_engine_index >= 1 &&
-        ((s_game_engine_globals *)game_engine_globals)->game_engine_index <= 10)
+    if (((s_game_engine_globals *)game_engine_globals)->game_engine_index >= _game_engine_type_ctf &&
+        ((s_game_engine_globals *)game_engine_globals)->game_engine_index <= _game_engine_type_infection)
         return game_engines[((s_game_engine_globals *)game_engine_globals)->game_engine_index];
     return 0;
 }
 
 static __forceinline c_map_variant *game_engine_get_runtime_map_variant(void)
 {
-    return &tls_game_engine_globals()->map_info;
+    return &tls_game_engine_globals()->runtime_map_variant;
 }
 
 

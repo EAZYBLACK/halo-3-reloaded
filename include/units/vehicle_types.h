@@ -4,7 +4,7 @@
 enum e_vehicle_type {
     _vehicle_type_human_tank = 0,
     _vehicle_type_human_jeep = 1,
-    _vehicle_type_human_boat = 2,
+    _vehicle_type_human_plane = 2,
     _vehicle_type_alien_scout = 3,
     _vehicle_type_alien_fighter = 4,
     _vehicle_type_turret = 5,

@@ -26,28 +26,28 @@ def types(header):
     values = {}
     names = []
     for line in body.strip().splitlines():
-        m = re.fullmatch(r"(_hs_type_\w+|k_hs_type_count) = (\w+),?", line.strip())
+        m = re.fullmatch(r"(_hs_\w+|(?:FIRST|LAST)_HS_ENUM_TYPE|NUMBER_OF_HS_NODE_TYPES) = (\w+),?", line.strip())
         if not m or m[1] in values:
             raise ValueError(f"Unexpected HS type: {line}")
         key, value = m.groups()
         if value.isdecimal():
             values[key] = int(value)
-            if key != "k_hs_type_count":
+            if key != "NUMBER_OF_HS_NODE_TYPES":
                 if int(value) != len(names):
                     raise ValueError(f"Non-contiguous HS type {key}")
-                names.append(key.removeprefix("_hs_type_"))
+                names.append(key.removeprefix("_hs_").removeprefix("type_"))
         elif value in values:
             values[key] = values[value]
         else:
             raise ValueError(f"Unresolved HS type {value}")
-    if values.get("k_hs_type_count") != len(names):
+    if values.get("NUMBER_OF_HS_NODE_TYPES") != len(names):
         raise ValueError("HS type count mismatch")
     return names, values
 
 
 def registrations(text, values):
     """Expand the scalar assignments and the four ranges in the initializer."""
-    start = text.index('extern "C" void hs_initialize_type_conversion_table()\n{')
+    start = text.index('extern "C" void hs_typecasting_table_initialize()\n{')
     end = text.index("\n}", start)
     lines = text[start:end].splitlines()
     if lines[2].strip() != "long type;":
@@ -64,14 +64,14 @@ def registrations(text, values):
             if not pending:
                 raise ValueError(f"Empty conversion range at {number}")
             continue
-        m = re.fullmatch(r"g_hs_typecasting_table\[(\w+)\]\[(\w+)\] = (\w+);", line)
+        m = re.fullmatch(r"g_typecasting_procedures\[(\w+)\]\[(\w+)\] = (\w+);", line)
         if not m or (m[2] == "type") != (pending is not None):
             raise ValueError(f"Unknown conversion assignment at {number}")
         desired = values[m[1]]
         for actual in pending or [values[m[2]]]:
             pair = actual, desired
-            if pair in result or not (0 <= actual < values["k_hs_type_count"] and
-                                      0 <= desired < values["k_hs_type_count"]):
+            if pair in result or not (0 <= actual < values["NUMBER_OF_HS_NODE_TYPES"] and
+                                      0 <= desired < values["NUMBER_OF_HS_NODE_TYPES"]):
                 raise ValueError(f"Duplicate or out-of-range conversion at {number}")
             result[pair] = m[3], number
         pending = None
@@ -87,7 +87,7 @@ def dispatch(text, names, registered):
             "passthrough", "ai", ["object", "unit", "vehicle", "weapon", "device",
                                   "scenery", "effect_scenery"], [n + "_name" for n in names[65:72]]):
         raise ValueError("Review hs_cast numeric ranges")
-    cursor = text.index("long hs_cast(long thread,")
+    cursor = text.index("long hs_cast(long thread_index,")
     end = text.index("\n}", cursor)
     lines = {}
     for key, fragment in (
@@ -97,7 +97,7 @@ def dispatch(text, names, registered):
         ("resolve_name", "actual_type >= 72 && actual_type <= 78"),
         ("resolve_ai", "actual_type == 19"),
         ("object_fallback", "result = value;"),
-        ("table", "g_hs_typecasting_table[desired_type][actual_type](value)"),
+        ("table", "g_typecasting_procedures[desired_type][actual_type](value)"),
     ):
         cursor = text.index(fragment, cursor, end)
         lines[key] = text.count("\n", 0, cursor) + 1
@@ -160,7 +160,7 @@ def identifiers(source, names, data=None):
     xbox, _, pc = body.partition("#else")
     addresses = re.findall(r"\{ (\d+), \(const char \*\*\)(0x\w+) \}", xbox)
     records = re.findall(r"\{ (\d+), (\w+) \}", pc)
-    first, last = names.index("game_difficulty"), names.index("character_physics")
+    first, last = names.index("enum_game_difficulty"), names.index("enum_character_physics_override")
     if len(addresses) != last - first + 1 or len(records) != len(addresses):
         raise ValueError("Review the HS enum table")
     xml = {} if data is None else {
@@ -179,7 +179,7 @@ def identifiers(source, names, data=None):
 
 
 def catalog(header, runtime, names, sizes):
-    m = re.search(r"k_hs_inspect_functions\[(\d+)\] =\s*\{([^}]+)\};", runtime)
+    m = re.search(r"hs_type_inspectors\[(\d+)\] =\s*\{([^}]+)\};", runtime)
     if not m or int(m[1]) != len(names):
         raise ValueError("Inspect table size mismatch")
     inspectors = [s.strip() for s in m[2].strip().removesuffix(",").split(",")]
@@ -197,7 +197,7 @@ def catalog(header, runtime, names, sizes):
     if unexpected:
         raise ValueError(f"Unknown types: {unexpected}")
     for i, name in enumerate(names):
-        line = header.count("\n", 0, header.index(f"_hs_type_{name} = ")) + 1
+        line = header.count("\n", 0, re.search(rf"_hs_(?:type_)?{name} = ", header).start()) + 1
         yield (i, name, line, inspectors[i], results[name], parameters[name],
                globals_[name], backed[name], sizes.get(i, ""))
 
@@ -206,7 +206,7 @@ def load():
     header = (ROOT / "include/hs/hs_types.h").read_text(encoding="utf8")
     runtime = (ROOT / RUNTIME).read_text(encoding="utf8")
     names, values = types(header)
-    if f"g_hs_typecasting_table[{len(names)}][{len(names)}]" not in runtime:
+    if f"g_typecasting_procedures[{len(names)}][{len(names)}]" not in runtime:
         raise ValueError("Conversion table dimensions changed")
     return header, runtime, names, registrations(runtime, values)
 

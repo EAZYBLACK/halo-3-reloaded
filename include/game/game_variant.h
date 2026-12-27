@@ -28,18 +28,12 @@ class c_game_engine_infection_variant;
 
 class c_game_variant {
 public:
-    union {
-        long m_game_engine_index;
-        long engine_type;
-        long game_engine_index;
-    };
+    long m_game_engine_index;
     // Four-byte packing keeps the storage union aligned as before: the
     // eight-byte metadata fields below must not raise its alignment.
 #pragma pack(push, 4)
     union {
         char m_variant_storage[0x260];
-        char variant_storage[0x260];
-        char storage[0x260];
         struct {
             // Overlaid c_game_engine_base_variant head: vtable pointer, checksum,
             // then the saved-game metadata (name, description, author, ...).
@@ -54,16 +48,13 @@ public:
 #endif
             long m_checksum;
             unsigned __int64 unique_id;
-            union {
-                wchar_t m_name[16];
-                wchar_t name[16];
-            };
+            wchar_t m_name[16];
             char description[128];
             char author[16];
             long file_type;
-            bool author_is_online;
-            // The compiler pads here before author_id, as in s_saved_game_item_metadata.
-            unsigned __int64 author_id;
+            bool author_is_xuid_online;
+            // The compiler pads here before author_xuid, as in s_saved_game_item_metadata.
+            unsigned __int64 author_xuid;
             unsigned __int64 size_in_bytes;
             unsigned __int64 date;
             long length_seconds;
@@ -71,8 +62,8 @@ public:
             long map_id;
             long game_engine_type;
             long campaign_difficulty;
-            short campaign_insertion_point;
-            short campaign_survival_enabled;
+            unsigned short hopper_id;
+            short pad;
             unsigned __int64 game_id;
             unsigned char flags;
             unsigned char round_time_limit_minutes;
@@ -88,7 +79,7 @@ public:
             unsigned char respawn_player_traits_duration_seconds; // (March get_respawn_player_traits_duration_seconds, +7)
             c_player_traits respawn_player_traits;          // respawn options m_respawn_player_traits (March get_respawn_player_traits, +8)
             unsigned short social_options_flags;            // social options m_flags
-            short team_changing;                            // social options m_team_changing
+            short team_changing;                            // social options m_team_change_setting
             unsigned long variant_flags;                    // map override options m_flags
             c_player_traits base_player_traits;             // map override options (March get_base_player_traits, +4)
             short weapon_set_absolute_index;
@@ -107,7 +98,7 @@ public:
 
     c_game_variant()
     {
-        m_game_engine_index = 0;
+        m_game_engine_index = _game_engine_type_none;
         memset(m_variant_storage, 0, sizeof(m_variant_storage));
         memset(m_variant_storage, 0, sizeof(m_variant_storage));
     }
@@ -139,26 +130,26 @@ public:
     }
     __forceinline bool has_teams() const { return (m_variant_storage[0x100 + sizeof(void *) - 4] & 1) != 0; }
     __forceinline void initialize() {
-        engine_type = 0;
-        memset(variant_storage, 0, sizeof(variant_storage));
-        memset(variant_storage, 0, sizeof(variant_storage));
+        m_game_engine_index = _game_engine_type_none;
+        memset(m_variant_storage, 0, sizeof(m_variant_storage));
+        memset(m_variant_storage, 0, sizeof(m_variant_storage));
     }
     __forceinline void clear() { initialize(); }
 
     void encode(c_bitstream *packet) const;
     __forceinline bool get_integer_game_engine_setting(e_game_variant_parameter parameter, long *out_value) const {
-        return get_game_engine_setting(parameter, _text_value_pair_parameter_integer, out_value);
+        return get_game_engine_setting(parameter, _integer_value, out_value);
     }
     __forceinline bool get_string_id_game_engine_setting(e_game_variant_parameter parameter, long *out_value) const {
-        return get_game_engine_setting(parameter, _text_value_pair_parameter_string_id, out_value);
+        return get_game_engine_setting(parameter, _string_id_value, out_value);
     }
     __forceinline bool set_integer_game_engine_setting(e_game_variant_parameter parameter, long value) {
-        return set_game_engine_setting(parameter, _text_value_pair_parameter_integer, value);
+        return set_game_engine_setting(parameter, _integer_value, value);
     }
     __forceinline bool set_string_id_game_engine_setting(e_game_variant_parameter parameter, long value) {
-        return set_game_engine_setting(parameter, _text_value_pair_parameter_string_id, value);
+        return set_game_engine_setting(parameter, _string_id_value, value);
     }
-    void copy_from_and_validate(const c_game_variant *source);
+    void copy_from_and_validate(const c_game_variant *other);
     bool is_equal_to(const c_game_variant *other) const;
     void recreate_variant_vtable_for_game_engine_index(e_game_engine_type game_engine_index);
     void set_game_engine_index(e_game_engine_type engine_type);
@@ -168,7 +159,7 @@ public:
 
 protected:
     bool get_game_engine_setting(e_game_variant_parameter parameter, e_text_value_pair_parameter_type parameter_type, long *out_value) const;
-    bool set_game_engine_setting(e_game_variant_parameter parameter, e_text_value_pair_parameter_type parameter_type, long value);
+    bool set_game_engine_setting(e_game_variant_parameter parameter, e_text_value_pair_parameter_type type, long value);
 };
 
 typedef char game_variant_size_check[(sizeof(c_game_variant) == 0x264) ? 1 : -1];
@@ -179,7 +170,7 @@ typedef char game_variant_off_name[(offsetof(c_game_variant, m_name) == 0x14) ? 
 typedef char game_variant_off_checksum[(offsetof(c_game_variant, m_checksum) == 8) ? 1 : -1];
 typedef char game_variant_off_unique_id[(offsetof(c_game_variant, unique_id) == 0x0c) ? 1 : -1];
 typedef char game_variant_off_description[(offsetof(c_game_variant, description) == 0x34) ? 1 : -1];
-typedef char game_variant_off_author_id[(offsetof(c_game_variant, author_id) == 0xcc) ? 1 : -1];
+typedef char game_variant_off_author_id[(offsetof(c_game_variant, author_xuid) == 0xcc) ? 1 : -1];
 typedef char game_variant_off_game_id[(offsetof(c_game_variant, game_id) == 0xfc) ? 1 : -1];
 typedef char game_variant_off_flags[(offsetof(c_game_variant, flags) == 0x104) ? 1 : -1];
 typedef char game_variant_off_round_time_limit_minutes[(offsetof(c_game_variant, round_time_limit_minutes) == 0x105) ? 1 : -1];
@@ -210,6 +201,6 @@ typedef char game_variant_off_base_variant_flags[(offsetof(c_game_variant, base_
 typedef char game_variant_off_team_scoring_method[(offsetof(c_game_variant, team_scoring_method) == 0x1ae) ? 1 : -1];
 #endif
 
-extern "C" void game_variant_set_from(c_game_variant *variant, const c_game_variant *source);
+extern "C" void game_variant_copy_from_unsafe(c_game_variant *variant, const c_game_variant *other);
 
 #endif // GAME_GAME_VARIANT_H

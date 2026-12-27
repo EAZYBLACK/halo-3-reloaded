@@ -13,7 +13,7 @@
 #include <stdlib.h>
 #include "networking/logic/network_search.h"
 #include "networking/logic/network_recruiting_search.h"
-#include "networking/session_tracker_types.h"
+#include "networking/logic/logic_session_tracker_types.h"
 #include "networking/transport/transport_security.h"
 #include "cseries/crt_xdk.h"
 #include "shell/shell_types.h"
@@ -30,13 +30,12 @@
 #endif
 // @address 0x82be1c g_network_search_globals
 #if defined(_XBOX) && !defined(__clang__)
-static s_available_squad_globals g_network_search_globals;
+static s_network_search_globals g_network_search_globals;
 #else
 // The port links the search globals by name (networking/logic/network_search_globals.h, C linkage): the game
 // browser units read the squads this unit finds.
-s_available_squad_globals g_network_search_globals;
+s_network_search_globals g_network_search_globals;
 #endif
-typedef s_available_session session;
 
 
 
@@ -52,8 +51,8 @@ struct s_search_globals
     s_voice_interface_globals voice;
     __declspec(align(8)) s_online_url_name_globals url;
     __declspec(align(8)) s_transport_qos_globals qos; // TU2: url grew to 0x94; qos stays 8-aligned (0x10ed618)
-    s_bandwidth_globals bandwidth;
-    s_available_squad_globals squads;
+    s_network_bandwidth_globals bandwidth;
+    s_network_search_globals squads;
     s_online_lsp_globals lsp;
     s_network_broadcast_search_globals search;
 };
@@ -66,6 +65,7 @@ typedef char network_search_squads_offset[(sizeof(void *) != 4 || ((offsetof(s_s
 typedef char network_search_broadcast_offset[(sizeof(void *) != 4 || ((offsetof(s_search_globals, search) == 0x5b8))) ? 1 : -1];
 
 #include "networking/logic/life_cycle/life_cycle_matchmaking_quality.h"
+#include "networking/transport/transport_platform_types.h"
 
 bool network_search_initialize()
 {
@@ -75,104 +75,104 @@ bool network_search_initialize()
 
 struct s_network_recruiting_search_globals;
 // The Xbox build lays transport, voice, url, qos, bandwidth, squads, lsp and broadcast search end to end from
-// transport_startup_state, and this unit reaches the squads (+0x4f4) and broadcast search (+0x5a0) through that base.
-// The PC link places each global on its own, so the port names transport_startup_state, g_network_search_globals and
+// transport_globals, and this unit reaches the squads (+0x4f4) and broadcast search (+0x5a0) through that base.
+// The PC link places each global on its own, so the port names transport_globals, g_network_search_globals and
 // g_broadcast_search_globals directly.
-#define network_search_globals (*(s_search_globals *)&transport_startup_state)
+#define network_search_globals (*(s_search_globals *)&transport_globals)
 
 static __forceinline bool slot_active(const s_available_session *slot)
 {
-  return slot->active != 0 && 1;
+  return slot->session_valid != 0 && 1;
 }
 static __forceinline bool slot_ready(const s_available_session *slot)
 {
-  return slot_active(slot) && slot->status.flags == 0;
+  return slot_active(slot) && slot->status_data.header.network_platform == _transport_platform_xenon;
 }
 
 static __forceinline bool network_search_physical_link_available()
 {
 #if defined(__clang__)
-  bool result = transport_startup_state.initialized && transport_startup_state.started;
+  bool result = transport_globals.initialized && transport_globals.started;
 #else
   bool result = network_search_globals.transport.initialized && network_search_globals.transport.started;
 #endif
   return result;
 }
 
-static __forceinline bool network_search_broadcast_search_begin(long controller,long maximum,session *storage)
+static __forceinline bool network_search_broadcast_search_begin(long controller,long maximum,s_available_session *storage)
 {
 #if defined(__clang__)
   s_network_broadcast_search_globals &g = g_broadcast_search_globals;
 #else
   s_network_broadcast_search_globals &g = network_search_globals.search;
 #endif
-  if (!g.searching)
+  if (!g.search_active)
   {
     if (network_search_physical_link_available())
     {
-      g.searching = true;
-      g.changed = false;
-      g.last_search_time = 0;
+      g.search_active = true;
+      g.sessions_updated = false;
+      g.last_broadcast_message_sent = 0;
       g.search_nonce = transport_secure_nonce_generate();
-      g.session_count = maximum;
-      g.sessions = storage;
-      memset(g.sessions, 0, sizeof(session) * g.session_count);
+      g.maximum_session_count = maximum;
+      g.session_storage = storage;
+      memset(g.session_storage, 0, sizeof(s_available_session) * g.maximum_session_count);
     }
   }
-  return g.searching;
+  return g.search_active;
 }
 
-static __forceinline bool network_search_recruiting_search_begin(long controller,long flags,long maximum,session *storage)
+static __forceinline bool network_search_recruiting_search_begin(long controller,long flags,long maximum,s_available_session *storage)
 {
   s_network_recruiting_search_globals &g = g_recruiting_search_globals;
-  if (!g.enabled)
+  if (!g.search_active)
   {
     bool success = false;
     bool unused = false;
     g.matchmaking_quality.initialize();
-    success = g.seeker.search_begin( (e_controller_index)controller, flags,
+    success = g.recruiting_seeker.search_begin( (e_controller_index)controller, flags,
         unused, &g.matchmaking_quality);
     if (success)
     {
-      g.enabled = true;
-      g.dirty = false;
-      g.count = maximum;
-      g.entries = storage;
-      memset(g.entries, 0, sizeof(session) * g.count);
+      g.search_active = true;
+      g.sessions_updated = false;
+      g.maximum_session_count = maximum;
+      g.session_storage = storage;
+      memset(g.session_storage, 0, sizeof(s_available_session) * g.maximum_session_count);
     }
   }
-  return g.enabled;
+  return g.search_active;
 }
 
-s_available_session *network_search_session(long index)
+s_available_session *network_search_session(long session_index)
 {
   s_available_session *result = 0;
-  if (index >= 0 && index < g_network_search_globals.count) {
-    s_available_session *slot = &g_network_search_globals.slots[index];
+  if (session_index >= 0 && session_index < g_network_search_globals.available_sessions_count) {
+    s_available_session *slot = &g_network_search_globals.available_sessions[session_index];
     if (slot_ready(slot))
       result = slot;
   }
   return result;
 }
 
-extern "C" bool network_search_begin(long controller)
+extern "C" bool network_search_begin(long controller_index)
 {
   bool result = false;
 #if defined(__clang__)
-  s_available_squad_globals &g = g_network_search_globals;
+  s_network_search_globals &g = g_network_search_globals;
 #else
-  s_available_squad_globals &g = network_search_globals.squads;
+  s_network_search_globals &g = network_search_globals.squads;
 #endif
-  if (!g.slots)
-    g.slots = (session *)((c_allocation_base *)g.allocator)->allocate(sizeof(session) * g.maximum, "session_array");
-  if (g.slots)
+  if (!g.available_sessions)
+    g.available_sessions = (s_available_session *)((c_allocation_base *)g.available_sessions_allocator)->allocate(sizeof(s_available_session) * g.maximum_sessions, "session_array");
+  if (g.available_sessions)
   {
-    g.count = g.maximum;
-    switch (g.active)
+    g.available_sessions_count = g.maximum_sessions;
+    switch (g.search_category)
     {
-    case 0: result = network_search_broadcast_search_begin(controller, g.count, g.slots); break;
-    case 1: result = network_search_recruiting_search_begin(controller, g.flags, g.count, g.slots); break;
-    case 2: result = true; break;
+    case _category_system_link: result = network_search_broadcast_search_begin(controller_index, g.available_sessions_count, g.available_sessions); break;
+    case _category_xbox_live: result = network_search_recruiting_search_begin(controller_index, g.squad_search_flags, g.available_sessions_count, g.available_sessions); break;
+    case _category_dummy_sessions: result = true; break;
     // match: 0x419908: without it the switch gains a cmplwi 3/bge range check before the jump table
     default: __assume(0);
     }
@@ -180,35 +180,35 @@ extern "C" bool network_search_begin(long controller)
   return result;
 }
 
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 
 static __forceinline void network_search_recruiting_search_end()
 {
   s_network_recruiting_search_globals &g = g_recruiting_search_globals;
-  long start = g.seeker.start_time;
-  long now = g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+  long start = g.recruiting_seeker.m_search_start_time;
+  long now = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
   g.matchmaking_quality.m_search_time = (now - start) / 1000;
   // match: 0x419ad0: direct flag-byte access preserves the elapsed-time/flag-test schedule.
-  if (g.seeker.flags.m_storage & 4)
-    g.seeker.flags.m_storage &= ~4;
-  ((c_session_tracker *)&session_tracker_globals)->release_storage();
-  g.seeker.flags.m_storage &= ~1;
+  if (g.recruiting_seeker.flags.m_storage & FLAG(_recruiting_seeker_online_search_in_progress_bit))
+    g.recruiting_seeker.flags.m_storage &= ~FLAG(_recruiting_seeker_online_search_in_progress_bit);
+  session_tracker_globals.session_tracker.release_storage();
+  g.recruiting_seeker.flags.m_storage &= ~FLAG(_recruiting_seeker_search_in_progress_bit);
   // match: 0x419ad0: spelled `= false`, the zero is hoisted into nonvolatile r28 and the frame grows 112->128B
-  g.enabled = (bool)(_rotl(g.seeker.flags.m_storage & ~1u, 32) & 1);
+  g.search_active = (bool)(_rotl(g.recruiting_seeker.flags.m_storage & ~FLAG(_recruiting_seeker_search_in_progress_bit), 32 - _recruiting_seeker_search_in_progress_bit) & 1);
 }
 
 void network_search_end()
 {
-  s_available_squad_globals &g = g_network_search_globals;
-  switch (g.active)
+  s_network_search_globals &g = g_network_search_globals;
+  switch (g.search_category)
   {
-  case 0: network_broadcast_search_end(); break;
-  case 1: network_search_recruiting_search_end(); break;
+  case _category_system_link: network_broadcast_search_end(); break;
+  case _category_xbox_live: network_search_recruiting_search_end(); break;
   }
-  if (g.slots)
+  if (g.available_sessions)
   {
-    ((c_allocation_base *)g.allocator)->deallocate(g.slots);
-    g.slots = 0;
-    g.count = 0;
+    ((c_allocation_base *)g.available_sessions_allocator)->deallocate(g.available_sessions);
+    g.available_sessions = 0;
+    g.available_sessions_count = 0;
   }
 }

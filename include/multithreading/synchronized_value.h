@@ -25,13 +25,13 @@ class c_interlocked_long
 {
 public:
     c_interlocked_long() : value(0) {}
-    c_interlocked_long(long initial_value) : value(initial_value) {}
+    c_interlocked_long(long starting_value) : value(starting_value) {}
     ~c_interlocked_long() {}
 
     long set(long new_value) { return _InterlockedExchange(&value, new_value); }
-    long set_if_equal(long new_value, long comparison_value)
+    long set_if_equal(long new_value, long comperand)
     {
-        return _InterlockedCompareExchange(&value, new_value, comparison_value);
+        return _InterlockedCompareExchange(&value, new_value, comperand);
     }
     long peek() const { return value; }
     long add(long amount) { return _InterlockedExchangeAdd(&value, amount); }
@@ -40,9 +40,9 @@ public:
     long bitwise_and(long mask) { return _InterlockedAnd(&value, mask); }
     long bitwise_or(long mask) { return _InterlockedOr(&value, mask); }
     long bitwise_xor(long mask) { return _InterlockedXor(&value, mask); }
-    long set_bit(long bit, bool enabled)
+    long set_bit(long bit, bool setting)
     {
-        return enabled ? bitwise_or(1 << bit) : bitwise_and(~(1 << bit));
+        return setting ? bitwise_or(1 << bit) : bitwise_and(~(1 << bit));
     }
     bool test_bit(long bit) const
     {
@@ -65,7 +65,7 @@ public:
     c_synchronized_long() : value(0) {}
     struct s_defer_initialization {};
     explicit c_synchronized_long(s_defer_initialization) {}
-    c_synchronized_long(long initial_value) : value(initial_value) {}
+    c_synchronized_long(long starting_value) : value(starting_value) {}
     ~c_synchronized_long() {}
 
     long set(long new_value)
@@ -74,10 +74,10 @@ public:
         return _InterlockedExchange(&value, new_value);
     }
 
-    long set_if_equal(long new_value, long comparison_value)
+    long set_if_equal(long new_value, long comperand)
     {
         __lwsync();
-        return _InterlockedCompareExchange(&value, new_value, comparison_value);
+        return _InterlockedCompareExchange(&value, new_value, comperand);
     }
 
     long peek() const
@@ -126,7 +126,7 @@ public:
 
     // Defined out of line in synchronized_value.cpp.
     // March: return enabled ? bitwise_or(1 << bit) : bitwise_and(~(1 << bit));
-    long set_bit(long bit, bool enabled);
+    long set_bit(long bit, bool setting);
 
     bool test_bit(long bit) const
     {
@@ -138,8 +138,8 @@ public:
     c_synchronized_long &operator=(long new_value) { set(new_value); return *this; }
     c_synchronized_long &operator=(bool new_value) { set(new_value != 0); return *this; }
     c_synchronized_long &operator=(c_synchronized_long &other) { set(other.value); return *this; }
-    c_synchronized_long &operator+=(long amount) { add(amount); return *this; }
-    c_synchronized_long &operator-=(long amount) { add(-amount); return *this; }
+    c_synchronized_long &operator+=(long value) { add(value); return *this; }
+    c_synchronized_long &operator-=(long value) { add(-value); return *this; }
     c_synchronized_long &operator&=(long mask) { bitwise_and(mask); return *this; }
     c_synchronized_long &operator|=(long mask) { bitwise_or(mask); return *this; }
 
@@ -188,10 +188,10 @@ public:
         return _InterlockedExchange64(&value, new_value);
     }
 
-    __int64 set_if_equal(__int64 new_value, __int64 comparison_value)
+    __int64 set_if_equal(__int64 new_value, __int64 comperand)
     {
         __lwsync();
-        return _InterlockedCompareExchange64(&value, new_value, comparison_value);
+        return _InterlockedCompareExchange64(&value, new_value, comperand);
     }
 
     __int64 peek() const
@@ -220,7 +220,7 @@ public:
     }
 
     operator __int64() const { return peek(); }
-    c_synchronized_int64 &operator=(c_synchronized_int64 &other) { set(other.value); return *this; }
+    c_synchronized_int64 &operator=(c_synchronized_int64 &value) { set(value.value); return *this; }
 
     volatile __int64 value; // synchronized 64-bit integer
 };

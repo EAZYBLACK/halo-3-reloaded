@@ -1,7 +1,7 @@
 // port/sdk/d3d: the D3DX image file calls (d3dx9tex.obj) the game's custom bitmaps use: gui_custom_bitmap_storage_xenon
 // reads an image's size and decodes it into a surface (the map preview banners of the lobbies, maps/images/*.blf
 // 'mapi' chunks; file share thumbnails; screenshots), and saves a surface as a JPEG (the Theater screenshot,
-// gui_custom_bitmap_storage_capture_screenshot). Reading goes through the port's JPEG / PNG decoders (d3dx_decode.cpp);
+// saved_film_take_screenshot_start_screenshot). Reading goes through the port's JPEG / PNG decoders (d3dx_decode.cpp);
 // the destination surface is written as D3DX writes it on the console: resized into the destination rectangle
 // (D3DX_FILTER_*), packed into the surface's format (8_8_8_8 in its channel order, or DXT1 / DXT2_3 / DXT4_5 blocks)
 // at the surface's tiled or linear addresses, through the surface's own lock (so the device knows the CPU wrote that

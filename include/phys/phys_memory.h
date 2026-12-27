@@ -35,8 +35,8 @@ public:
     static void replace_singleton_instance(phys_memory *memory);
     static __forceinline phys_memory &get_singleton_instance() { return *s_instance; }
     __forceinline int get_available_memory() {
-        int havok_get_available_memory();
-        return havok_get_available_memory();
+        int havok_available_memory_get();
+        return havok_available_memory_get();
     }
 
     __forceinline void add_object_reference() { ++m_memory_ref_count; }

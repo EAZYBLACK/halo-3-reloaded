@@ -18,23 +18,23 @@ template<typename t_type> inline t_type const &mixing_board_slider_min(t_type co
 {
     return a > b ? b : a;
 }
-inline float clamp_to_unit_space(float value)
+inline float clamp_to_unit_space(float input)
 {
-    return MIN(MAX(value, 0.0f), 1.0f);
+    return MIN(MAX(input, 0.0f), 1.0f);
 }
 
 // 0xdbed0
-void c_mixing_board_slider::move_to_target(e_slider_target_positions target_position, e_slider_movement_pattern movement_pattern, float duration)
+void c_mixing_board_slider::move_to_target(e_slider_target_positions target_position, e_slider_movement_pattern movement_pattern, float seconds)
 {
     t_short_fixed<8> scaled;
     movement_pattern = (e_slider_movement_pattern)PIN(movement_pattern, 0, 6);
-    duration = PIN(duration, 0.0f, 127.0f);
+    seconds = PIN(seconds, 0.0f, 127.0f);
     if ((g_short_fixed_8_scale_initialized & 1) == 0)
     {
         g_short_fixed_8_scale_initialized |= 1;
         g_short_fixed_8_scale = literal_256_0f;
     }
-    scaled.m_value = (short)(g_short_fixed_8_scale * duration);
+    scaled.m_value = (short)(g_short_fixed_8_scale * seconds);
     move_to_target(target_position, movement_pattern, scaled);
 }
 
@@ -43,17 +43,17 @@ void c_mixing_board_slider::move_to_target(e_slider_target_positions target_posi
 {
     c_mixing_board_slider *slider = this;
     movement_pattern = (e_slider_movement_pattern)PIN(movement_pattern, 0, 6);
-    if (target_position == slider->m_target_position && movement_pattern == slider->m_movement_pattern)
+    if (target_position == slider->m_slider_target && movement_pattern == slider->m_slider_pattern)
     {
-        slider->m_initial_velocity = slider->m_initial_velocity > duration ? duration : slider->m_initial_velocity;
+        slider->m_seconds_remaining = slider->m_seconds_remaining > duration ? duration : slider->m_seconds_remaining;
     }
     else
     {
-        slider->m_target_position = target_position;
-        slider->m_movement_pattern = movement_pattern;
-        slider->m_velocity = duration;
-        slider->m_initial_velocity = duration;
-        slider->m_start_position = slider->m_position;
+        slider->m_slider_target = target_position;
+        slider->m_slider_pattern = movement_pattern;
+        slider->m_total_seconds = duration;
+        slider->m_seconds_remaining = duration;
+        slider->m_starting_value = slider->m_value;
     }
 }
 
@@ -64,7 +64,7 @@ void c_mixing_board_slider::snap_to_position(float position)
 {
     freeze();
     position = clamp_to_unit_space(position);
-    m_position.import_real(position);
+    m_value.import_real(position);
 }
 
 // @address 0x7bd824 k_mixing_board_slider_targets
@@ -92,21 +92,21 @@ static __forceinline float evaluate_slider_movement_pattern(float fraction, e_sl
     fraction = PIN(fraction, 0.0001f, 1.0f);
     switch (movement_pattern)
     {
-    case 0:
+    case _movement_pattern_linear:
         break;
-    case 1:
+    case _movement_pattern_light_ease_in:
         fraction = (1.0f - fraction) * fraction + fraction;
         break;
-    case 2:
+    case _movement_pattern_full_ease_in:
         fraction = (1.0f - fraction) * fraction * fraction + fraction;
         break;
-    case 3:
+    case _movement_pattern_light_ease_out:
         fraction = fraction * fraction;
         break;
-    case 4:
+    case _movement_pattern_full_ease_out:
         fraction = fraction * fraction * fraction;
         break;
-    case 5:
+    case _movement_pattern_light_ease_in_and_out:
         if (fraction < 0.5f)
         {
             float t = fraction * 2.0f;
@@ -118,7 +118,7 @@ static __forceinline float evaluate_slider_movement_pattern(float fraction, e_sl
             fraction = ((1.0f - t) * t + t) * 0.5f + 0.5f;
         }
         break;
-    case 6:
+    case _movement_pattern_full_ease_in_and_out:
         if (fraction < 0.5f)
         {
             float t = fraction * 2.0f;
@@ -142,41 +142,41 @@ static __forceinline float evaluate_slider_movement_pattern(float fraction, e_sl
 
 __forceinline bool c_mixing_board_slider::update()
 {
-    unsigned char target_position = m_target_position.m_value;
-    if (target_position != _slider_target_position_none)
+    unsigned char target_position = m_slider_target.m_storage;
+    if (target_position != _slider_target_unspecified)
     {
         const t_short_fixed<13> &target_entry = k_mixing_board_slider_targets[target_position];
         t_short_fixed<13> target = target_entry;
-        if (m_position.m_value != target.m_value)
+        if (m_value.m_value != target.m_value)
         {
-            if (m_velocity.m_value != 0)
+            if (m_total_seconds.m_value != 0)
             {
                 t_short_fixed<8> tick;
                 mixing_board_slider_import_duration(&tick, mixing_board_slider_seconds_per_tick());
-                if (m_initial_velocity > tick)
+                if (m_seconds_remaining > tick)
                 {
-                    float remaining = m_initial_velocity.export_real();
+                    float remaining = m_seconds_remaining.export_real();
                     remaining -= mixing_board_slider_seconds_per_tick();
-                    float start = m_start_position.export_real();
+                    float start = m_starting_value.export_real();
                     float distance = target.export_real() - start;
-                    float fraction = 1.0f - remaining / m_velocity.export_real();
-                    fraction = evaluate_slider_movement_pattern(fraction, m_movement_pattern);
-                    short old_position = m_position.m_value;
+                    float fraction = 1.0f - remaining / m_total_seconds.export_real();
+                    fraction = evaluate_slider_movement_pattern(fraction, m_slider_pattern);
+                    short old_position = m_value.m_value;
                     float position = fraction * distance + start;
-                    m_position.import_real(position);
-                    short start_position = m_start_position.m_value;
+                    m_value.import_real(position);
+                    short start_position = m_starting_value.m_value;
                     short lower = start_position > target.m_value ? target.m_value : start_position;
                     short upper = start_position > target.m_value ? start_position : target.m_value;
-                    m_position.m_value = PIN(m_position.m_value, lower, upper);
-                    mixing_board_slider_import_duration(&m_initial_velocity, remaining);
-                    if (m_position.m_value == old_position)
+                    m_value.m_value = PIN(m_value.m_value, lower, upper);
+                    mixing_board_slider_import_duration(&m_seconds_remaining, remaining);
+                    if (m_value.m_value == old_position)
                     {
-                        if (m_position.m_value < target.m_value)
-                            m_position.m_value++;
-                        else if (m_position.m_value > target.m_value)
-                            m_position.m_value--;
+                        if (m_value.m_value < target.m_value)
+                            m_value.m_value++;
+                        else if (m_value.m_value > target.m_value)
+                            m_value.m_value--;
                         else
-                            snap_to_target(m_target_position);
+                            snap_to_target(m_slider_target);
                     }
                 }
                 else

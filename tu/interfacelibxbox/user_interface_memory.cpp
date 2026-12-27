@@ -12,6 +12,9 @@
 #include "interface/user_interface_memory_globals.h"
 #include "memory/memory_pool_inline.h"
 #include "cseries/crt_xdk.h"
+#include "cache/map_memory_configuration.h"
+#include "memory/physical_memory_map.h"
+#include "cache/critical_sections_types.h"
 extern "C" {
 
 // @address 0x11bccd5 g_user_interface_memory_allocation_failed
@@ -20,23 +23,23 @@ bool g_user_interface_memory_allocation_failed;
 // @address 0x4ee20 k_user_interface_memory_pool_name
 const char k_user_interface_memory_pool_name[] = "ui memory pool";
 // @rdata-end
-// @address 0x8e6988 g_user_interface_memory_pool
-s_memory_pool *g_user_interface_memory_pool;
-// @address 0x8e698c g_user_interface_memory_pool_size
-unsigned int g_user_interface_memory_pool_size;
+// @address 0x8e6988 g_ui_memory_pool
+s_memory_pool *g_ui_memory_pool;
+// @address 0x8e698c g_ui_memory_pool_size
+unsigned int g_ui_memory_pool_size;
 // @address 0x723574 RtlLeaveCriticalSection
 }
 
-// @address 0x7e25e0 ?g_user_interface_memory_allocator@@3Vc_physical_memory_allocation@@A
-c_physical_memory_allocation g_user_interface_memory_allocator = c_physical_memory_allocation((memory_stage)4);
+// @address 0x7e25e0 ?g_physical_memory_allocation@@3Vc_physical_memory_allocation@@A
+c_physical_memory_allocation g_physical_memory_allocation = c_physical_memory_allocation(_memory_stage_map_configuration);
 namespace {
-class c_user_interface_memory_scope
+class c_ui_memory_scope_lock
 {
 public:
-    __forceinline c_user_interface_memory_scope() { internal_critical_section_enter(19); }
-    __forceinline ~c_user_interface_memory_scope()
+    __forceinline c_ui_memory_scope_lock() { internal_critical_section_enter(k_crit_section_ui_memory_lock); }
+    __forceinline ~c_ui_memory_scope_lock()
     {
-        s_critical_section_handle *section = &g_synch_globals.critical_sections[19];
+        c_critical_section_data *section = &g_synch_globals.critical_section[k_crit_section_ui_memory_lock];
         _InterlockedDecrement(&section->lock_count.value);
         RtlLeaveCriticalSection(&section->critical_section);
     }
@@ -51,18 +54,18 @@ void *c_user_interface_allocation::allocate(unsigned int size, const char *name)
 {
     return user_interface_malloc_tracked(size, 0, 0);
 }
-void c_user_interface_allocation::deallocate(void *pointer)
+void c_user_interface_allocation::deallocate(void *ptr)
 {
-    user_interface_free(pointer);
+    user_interface_free(ptr);
 }
 // @address 0x49c058 user_interface_memory_initialize
-extern "C" void user_interface_memory_initialize(e_map_memory_configuration configuration)
+extern "C" void user_interface_memory_initialize(e_map_memory_configuration memory_configuration)
 {
     bool use_small_pool;
     int pool_size;
     s_memory_pool *pool;
     pool_size = 0xd00000;
-    use_small_pool = (configuration == 4) || (configuration == 5) || (configuration == 6);
+    use_small_pool = (memory_configuration == _map_memory_configuration_campaign) || (memory_configuration == _map_memory_configuration_campaign_saved_film) || (memory_configuration == _map_memory_configuration_campaign_epilogue);
     if (use_small_pool) {
 #ifdef HALO3_64BIT
         pool_size = 0x100000;
@@ -70,40 +73,40 @@ extern "C" void user_interface_memory_initialize(e_map_memory_configuration conf
         pool_size = 0x80000;
 #endif
     }
-    pool = memory_pool_new(k_user_interface_memory_pool_name, pool_size, 0, (unsigned int *)&g_user_interface_memory_allocator);
+    pool = memory_pool_new(k_user_interface_memory_pool_name, pool_size, 0, (unsigned int *)&g_physical_memory_allocation);
 #if defined(_XBOX) && !defined(__clang__)
-    // match: 0x49c058: shared base register with g_user_interface_memory_pool_size (one lis/addi, stw -4 and 0 off it)
-    ((s_memory_pool **)&g_user_interface_memory_pool_size)[-1] = pool;
+    // match: 0x49c058: shared base register with g_ui_memory_pool_size (one lis/addi, stw -4 and 0 off it)
+    ((s_memory_pool **)&g_ui_memory_pool_size)[-1] = pool;
 #else
-    g_user_interface_memory_pool = pool;
+    g_ui_memory_pool = pool;
 #endif
-    g_user_interface_memory_pool_size = pool_size + sizeof(s_memory_pool);
+    g_ui_memory_pool_size = pool_size + sizeof(s_memory_pool);
     if (pool != 0) {
-        pool->reference_tracking_disabled = true;
-        pool->allocation_from_anywhere = true;
+        pool->doesnt_track_references = true;
+        pool->can_allocate_from_anywhere_in_the_pool = true;
     }
 }
 void user_interface_memory_dispose()
 {
-    if (g_user_interface_memory_pool) {
-        memory_pool_dispose(g_user_interface_memory_pool);
-        g_user_interface_memory_pool = 0;
+    if (g_ui_memory_pool) {
+        memory_pool_dispose(g_ui_memory_pool);
+        g_ui_memory_pool = 0;
     }
 }
 void *user_interface_malloc_tracked(unsigned int size, const char *file, long line)
 {
-    c_user_interface_memory_scope lock;
+    c_ui_memory_scope_lock lock;
     void *pointer;
-    if (!memory_pool_block_allocate(g_user_interface_memory_pool, &pointer, size, file, line) &&
-        !memory_pool_block_allocate(g_user_interface_memory_pool, &pointer, size, file, line)) {
+    if (!memory_pool_block_allocate(g_ui_memory_pool, &pointer, size, file, line) &&
+        !memory_pool_block_allocate(g_ui_memory_pool, &pointer, size, file, line)) {
         user_interface_memory_allocation_failed(size, file, line);
         pointer = 0;
     }
     return pointer;
 }
-void user_interface_free(const void *pointer)
+void user_interface_free(const void *ptr)
 {
-    c_user_interface_memory_scope lock;
-    void **reference = (void **)&pointer;
-    memory_pool_block_free(g_user_interface_memory_pool, reference);
+    c_ui_memory_scope_lock lock;
+    void **reference = (void **)&ptr;
+    memory_pool_block_free(g_ui_memory_pool, reference);
 }

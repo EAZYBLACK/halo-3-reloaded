@@ -1,4 +1,5 @@
 // blamlibxbox/hs_function.obj: from the records 0x120288 0x216740 0x2bbbc0 0x2bbda0 0x2bc1c0 0x2bc240 0x2bc2e8 0x2bc370 0x2bc3f8 0x2bc430 0x2bc448 0x2bc580 0x2bc630 0x2bc668 0x2bc740 0x2bc818 0x2bc888 0x2bc908 0x2bc988 0x2bca08 0x2bcaf8 0x2bcb78 0x2bcbf0 0x2bcc68 0x2bcd80 0x2bcdf0 0x2bce98 0x2bcf10 0x2bcf80 0x2bd088 0x2bd0f8 0x2bd170 0x2bd1e0 0x2bd250 0x2bd2c0 0x2bd330 0x2bd3a8 0x2bd420 0x2bd490 0x2bd588 0x2bd608 0x2bd688 0x2bd6f8 0x2bd7a8 0x2bd820 0x2bd898 0x2bd910 0x2bd980 0x2bd9f8 0x2bda38 0x2bdaa8 0x2bdba0 0x2bdc10 0x2bdc90 0x2bdd60 0x2bde10 0x2bdec8 0x2bdf40 0x2be010 0x2be080 0x2be150 0x2be200 0x2be278 0x2be328 0x2be3d8 0x2be448 0x2be4b8 0x2be530 0x2be5e0 0x2be670 0x2be780 0x2be7f0 0x2be898 0x2be910 0x2be990 0x2bea88 0x2beb70 0x2bebf0 0x2bec88 0x2bed18 0x2bed98 0x2bee10 0x2bee80 0x2beef8 0x2bef20 0x2bef48 0x2bef80 0x2beff0 0x2bf060 0x2bf110 0x2bf1c8 0x2bf278 0x2bf2e8 0x2bf358 0x2bf3c8 0x2bf478 0x2bf528 0x2bf5f8 0x2bf6e8 0x2bf780 0x2bf800 0x2bf8d8 0x2bf958 0x2bf9d8 0x2bfa50 0x2bfac8 0x2bfb80 0x2bfc40 0x2bfd08 0x2bfd40 0x2bfdc8 0x2bfe58 0x2bff38 0x2bffb0 0x2bffe8 0x2c0068 0x2c00e8 0x2c0168 0x2c01f0 0x2c02c8 0x2c0350 0x2c03c8 0x2c0470 0x2c0500 0x2c0570 0x2c0610 0x2c0698 0x2c06b8 0x2c06e0 0x2c0708 0x2c0780 0x2c0840 0x2c08d8 0x2c0948 0x2c09c8 0x2c0a40 0x2c0a78 0x2c0b00 0x2c0b88 0x2c0c10 0x2c0c98 0x2c0d20 0x2c0da8 0x2c0e18 0x2c0e90 0x2c0f40 0x2c0fd8 0x2c10a0 0x2c1118 0x2c11b8 0x2c1258 0x2c1310 0x2c1428 0x2c14a0 0x2c1528 0x2c1618 0x2c16a0 0x2c1790 0x2c1818 0x2c18d0 0x2c1990 0x2c1a20 0x2c1a98 0x2c1b10 0x2c1b88 0x2c1c38 0x2c1cc8 0x2c1d78 0x2c1e28 0x2c1ed0 0x2c1f80 0x2c1ff8 0x2c20a8 0x2c21d8 0x2c2248 0x2c2360 0x2c23e8 0x2c2490 0x2c2560 0x2c2680 0x2c2760 0x2c27e0 0x2c2860 0x2c2900 0x2c2970 0x2c29e0 0x2c2a58 0x2c2ad0 0x2c2b48 0x2c2bc0 0x2c2c40 0x2c2d58 0x2c2df8 0x2c2e30 0x2c2f20 0x2c2fa0 0x2c3020 0x2c30d8 0x2c3170 0x2c3270 0x2c3320 0x2c33f0 0x2c34f8 0x2c3600 0x2c36f0 0x2c3768 0x2c37d8 0x2c3848 0x2c3918 0x2c3990 0x2c3a90 0x2c3b10 0x2c3bb8 0x2c3c28 0x2c3cc8 0x2c3d90 0x2c3e30 0x2c3ea0 0x2c3f38 0x2c3fb8 0x2c4028 0x2c40c8 0x2c4170 0x2c4218 0x2c42c0 0x2c4330 0x2c43b0 0x2c4430 0x2c4510 0x2c45e0 0x2c4658 0x2c46a0 0x2c4718 0x2c4790 0x2c4838 0x2c48a8 0x2c4970 0x2c49e0 0x2c4a60 0x2c4ad0 0x2c4b80 0x2c4c50 0x2c4cc0 0x2c4d30 0x2c4dd0 0x2c4e40 0x2c4eb8 0x2c4f38 0x2c5020 0x2c5090 0x2c5108 0x2c5208 0x2c5280 0x2c52f8 0x2c5368 0x2c53a8 0x2c5478 0x2c54e8 0x2c5558 0x2c5610 0x2c5680 0x2c56f0 0x2c5760 0x2c57f8 0x2c58a0 0x2c5940 0x2c59b0 0x2c5a38 0x2c5ac8 0x2c5ba8 0x2c5c18 0x2c5c88 0x2c5cf8 0x2c5da0 0x2c5e48 0x2c5ec0 0x2c5f38 0x2c5fa8 0x2c6018 0x2c60a0 0x2c61a0 0x2c6220 0x2c6298 0x2c6308 0x2c6378 0x2c6440 0x2c64f8 0x2c6568 0x2c65e0 0x2c6668 0x2c6728 0x2c67b0 0x2c6830 0x2c68c0 0x2c6948 0x2c69d0 0x2c6a40 0x2c6af8 0x2c6ba8 0x2c6c80 0x2c6d00 0x2c6d80 0x2c6df8 0x2c6e78 0x2c6ef0 0x2c6f68 0x2c6fe0 0x2c7018 0x2c70e8 0x2c7198 0x2c7290 0x2c7318 0x2c7398 0x2c7418 0x2c7500 0x2c7578 0x2c7638 0x2c76b0 0x2c7788 0x2c7840 0x2c78b8 0x2c7930 0x2c79a8 0x2c7a20 0x2c7a98 0x2c7b08 0x2c7b78 0x2c7c00 0x2c7ca0 0x2c7d60 0x2c7e10 0x2c7ea8 0x2c7f20 0x2c7fb0 0x2c80d8 0x2c8190 0x2c8220 0x2c82b0 0x2c8430 0x2c84b8 0x2c8720 0x2c8798 0x2c87f0 0x2c8848 0x2c88a0 0x2c88f8 0x2c89b0 0x2c8a68 0x2c8b20 0x2c8bd0 0x2c8c70 0x2c8d00 0x2c8d98 0x2c8e38 0x2c8ee0 0x2c8f90 0x2c9048 0x2c9108 0x2c91f0 0x2c9298 0x2c9340 0x2c93d8 0x2c9480 0x2c9538 0x2c9610 0x2c96c8 0x2c97a0 0x2c9860 0x2c9928 0x2c99e0 0x2c9ab8 0x2c9b98 0x2c9c68 0x2c9d08 0x2c9d88 0x2c9e78 0x2c9f68 0x2ca018 0x2ca120 0x2ca1a0 0x2ca220 0x2ca2a0 0x2ca320 0x2ca3e0 0x2ca4f8 0x2ca5c0 0x2ca6d0 0x2ca798 0x2ca8b8 0x2ca988 0x2caaa0 0x2cab60 0x2cac78 0x2cad40 0x2cae50 0x2caf10 0x2cb028 0x2cb0f0 0x2cb200 0x2cb2c8 0x2cb3e8 0x2cb4b8 0x2cb5d0 0x2cb690 0x2cb798 0x2cb858 0x2cb960 0x2cba18 0x2cbb20 0x2cbbd8 0x2cbcd8 0x2cbd98 0x2cbea0 0x2cbf60 0x2cc068 0x2cc148 0x2cc278 0x2cc358 0x2cc488 0x2cc538 0x2cc630 0x2cc6f0 0x2cc7f8 0x2cc8b0 0x2cc9b0 0x2cca80 0x2ccb98 0x2ccc68 0x2ccd80 0x2cce38 0x2ccf38 0x2cd000 0x2cd128 0x2cd1f0 0x2cd318 0x2cd3e0 0x2cd4f8 0x2cd5b8 0x2cd6c0 0x2cd7a8 0x2cd8e8 0x2cd9a0 0x2cdaa8 0x2cdb78 0x2cdc98 0x2cdd68 0x2cde88 0x2cdf58 0x2ce078 0x2ce148 0x2ce268 0x2ce330 0x2ce400 0x2ce4c8 0x2ce598 0x2ce658 0x2ce768 0x2ce820 0x2ce920 0x2ce9d8 0x2cead8 0x2ceba0 0x2cecb0 0x2ced78 0x2cef10 0x2cefd0 0x2cf0d8 0x2cf198 0x2cf2a0 0x2cf360 0x2cf428 0x2cf4f8 0x2cf5e8 0x2cf6b0 0x2cf798 0x2cf850 0x2cf928 0x2cf9e0 0x2cfab8 0x2cfb70 0x2cfc48 0x2cfd00 0x2cfdd8 0x2cfe90 0x2cff68 0x2d0038 0x2d0110 0x2d01c0 0x2d0270 0x2d0340 0x2d0418 0x2d04c8 0x2d0580 0x2d0630 0x2d06e0 0x2d0790 0x2d0848 0x2d08f8 0x2d09b0 0x2d0a60 0x2d0b10 0x2d0bc0 0x2d0cb8 0x2d0d70 0x2d0e48 0x2d0ef8 0x2d0fb0 0x2d1060 0x2d1118 0x2d11d0 0x2d12a8 0x2d1360 0x2d1438 0x2d1510 0x2d1600 0x2d16b0 0x2d1760 0x2d1818 0x2d18f0 0x2d19b8 0x2d1aa0 0x2d1b58 0x2d1c30 0x2d1cd0 0x2d1d70 0x2d1e28 0x2d1f00 0x2d1f78 0x2d2060 0x2d2148 0x2d2238 0x2d22f0 0x2d23c8 0x2d24a8 0x2d25b8 0x2d2670 0x2d2748 0x2d27f8 0x2d28b0 0x2d2940 0x2d2a00 0x2d2a90 0x2d2b60 0x2d2bf0 0x2d2cc0 0x2d2d70 0x2d2e28 0x2d2eb8 0x2d2f78 0x2d3030 0x2d30f0 0x2d31a8 0x2d32a8 0x2d3360 0x2d3468 0x2d3520 0x2d3628 0x2d3698 0x2d3710 0x2d3788 0x2d3818 0x2d38a8 0x2d3930 0x2d39b8 0x2d3a40 0x2d3ac8 0x2d3b58 0x2d3b98 0x2d3cc0 0x2d3d50 0x2d3dc0 0x2d3e40 0x2d3eb0 0x2d3f20 0x2d3fa8 0x2d4038 0x2d4098 0x2d40f8 0x2d41b0 0x2d42a8 0x2d42d0 0x2d4320 0x2d43a0 0x2d4418 0x2d4490 0x2d4558 0x2d4620 0x2d46c0 0x2d46e8 0x2d4730 0x2d4778 0x2d47c0 0x2d4808 0x2d4850 0x2d4898 0x2d48e0 0x2d4928 0x2d4990 0x2d49f8 0x2d4a60 0x2d4aa8 0x2d4af0 0x2d4b38 0x2d4b80 0x2d4bd8 0x2d4c30 0x2d4c78 0x2d4cc0 0x2d4d08 0x2d4d58 0x2d4db0 0x2d4e28 0x2d4ea0 0x2d4f18 0x2d4f90 0x2d5038 0x2d50e0 0x2d5138 0x2d5180 0x2d51c8 0x2d51f0 0x2d5260 0x2d52d0 0x2d52e0 0x2d5330 0x2d5430 0x2d54a8 0x2d5520 0x2d5558 0x2d5590 0x2d55b0 0x2d55d0 0x2d5648 0x2d56e0 0x2d5758 0x2d57c8 0x2d5840 0x2d58b0 0x2d5928 0x2d59a8 0x2d5a20 0x2d5a38 0x2d5ab0 0x2d5b20 0x2d5b98 0x2d5c68 0x2d5ca0 0x2d5d10 0x2d5d48 0x2d5db8 0x2d5df0 0x2d5ef8 0x2d5f68 0x2d6038 0x2d60a8 0x2d6118 0x2d6188 0x2d6280 0x2d62f8 0x2d6378 0x2d6440 0x2d6568 0x2d6698 0x2d6710 0x2d6810 0x2d6890 0x2d6920 0x2d6998 0x2d6a10 0x2d6a90 0x2d6b08 0x2d6bf0 0x2d6c68 0x2d6e68 0x2d6ef0 0x2d6f78 0x2d7000 0x2d7088 0x2d7178 0x2d71b0 0x2d7220 0x2d7248 0x2d7290 0x2d72d8 0x2d7388 0x2d73f8 0x2d74f8 0x2d75e8 0x2d76b0 0x2d7718 0x2d77b0 0x2d7818 0x2d78b0 0x2d78c0 0x2d7908 0x2d7a50 0x2d7a98 0x2d7ab8 0x2d7b00 0x2d7b48 0x2d7bb0 0x2d7c18 0x2d7c88 0x2d7d00 0x2d7d88 0x2d7e30 0x2d7eb8 0x2d7f58 0x2d7fc8 0x2d8080 0x2d80f0 0x2d8160 0x2d81d8 0x2d8248 0x2d8300 0x2d8378 0x2d83e8 0x2d8458 0x2d8520 0x2d85f0 0x2d8688 0x2d8728 0x2d8800 0x2d88d0 0x2d8968 0x2d89f0 0x2d8a60 0x2d8af0 0x2d8ba0 0x2d8c48 0x2d8cc0 0x2d8d38 0x2d8db0 0x2d8e48 0x2d8e80 0x2d8eb8 0x2d8ef0 0x2d8fd8 0x2d9048 0x2d90b8 0x2d9180 0x2d91f8 0x2d9270 0x2d92e8 0x2d9360 0x2d93d8 0x2d9450 0x2d94c8 0x2d9540 0x2d95b8 0x2d9650 0x2d96e0 0x2d9780 0x2d9800 0x2d98d8 0x2d99a0 0x2d9a18 0x2d9a90 0x2d9b08 0x2d9b80 0x2d9c68 0x2d9d18 0x2d9d80 0x2d9df8 0x2d9ea0 0x2d9ef0 0x2d9f98 0x2da040 0x2da0c8 0x2da150 0x2da1d8 0x2da250 0x2da2c0 0x2da330 0x2da3d0 0x2da490 0x2da540 0x2da5b8 0x2da660 0x2da6f0 0x2da7b8 0x2da848 0x2da8f0 0x2da988 0x2daa00 0x2daab0 0x2dab60 0x2dabe8 0x2dacb8 0x2dad40 0x2dadc8 0x2dae80 0x2daef8 0x2daf70 0x2dafe8 0x2db050 0x2db108 0x2db1b0 0x2db228 0x2db2a0 0x2db318 0x2db3c0 0x2db408 0x2db428 0x2db4a0 0x2db4c0 0x2db4e0 0x2db570 0x2db5f0 0x2db698 0x2db728 0x2db7a0 0x2db810 0x2db890 0x2db980 0x2dba20 0x2dbad0 0x2dbae8 0x2dbb00 0x2dbb68 0x2dbc50 0x2dbd58 0x2dbe18 0x2dbee0 0x2dbf50 0x2dc018 0x2dc0e0 0x2dc118 0x2dc2c8 0x2dc340 0x2dc3c0 0x2dc438 0x2dc4b0 0x2dc530 0x2dc5b0 0x2dc670 0x2dc708 0x2dc778 0x2dc818 0x2dc8b8 0x2dc990 0x2dca28 0x2dcaa8 0x2dcb38 0x2dcc28 0x2dcc80 0x2dcd00 0x2dcd18 0x2dcd68 0x2dcdd8 0x2dce48 0x2dcf78 0x2dcfe8 0x2dd060 0x2dd0d0 0x2dd148 0x2dd1c0 0x2dd238 0x2dd2a8 0x2dd3d0 0x2dd440 0x2dd630 0x2dd6a0 0x2dd710 0x2dd780 0x2dd7f8 0x2dd870 0x2dd940 0x2dda28 0x2dda98 0x2ddb38 0x2ddbf8 0x2ddc80 0x2ddcf0 0x2ddd80 0x2dde18 0x2dde50 0x2ddf10 0x2ddfe0 0x2de028 0x2de128 0x2de228 0x2de2c8 0x2de300 0x2de380 0x2de3b8 0x2de3f8 0x2de468 0x2de4e0 0x2de598 0x2de688 0x2de6c0 0x2de760 0x458828 0x458b80 0x5067a8 0x506880 0x2d7990
+#include "tag_files/string_ids.h"
 #include "math/real_constant_pool.h"
 #include "ai/ai_player_tls.h"
 #include "scenario/scenario_runtime_symbols.h"
@@ -19,7 +20,7 @@
 #include "hs/hs_thread_deterministic_data.h"
 #include "objects/object_memory_pool.h"
 #include "objects/object_name_list.h"
-#include "render/camera_fx_globals_types.h"
+#include "render/scripted_exposure.h"
 #include "physics/physics_constants_tls.h"
 #include "interface/chud/chud_manager.h"
 #include "game/player_control_globals.h"
@@ -151,8 +152,8 @@
 #include "devices/device_group.h"
 #include "ai/ai_player_types.h"
 #include "animations/animation_manager.h"
-#include "game/render_postprocess_color_tweaking_types.h"
-#include "interface/chud/chud_dispose_state_types.h"
+#include "rasterizer/hue_saturation_control.h"
+#include "interface/chud/cortana_globals_types.h"
 #include "objects/light_sh_data_types.h"
 #include "cache/cache_files.h"
 #include "hs/hs_function.h"
@@ -230,7 +231,7 @@
 #include "hs/hs_unit_seats.h"
 #include "units/unit_animation_storage_types.h"
 #include "units/unit_inventory_inline.h"
-#include "interface/first_person_weapon_data_types.h"
+#include "interface/first_person_weapon_runtime_types.h"
 #include "ai/ai_script_dialogue.h"
 #include "game/campaign_metagame.h"
 #include "ai/cl_engine_commands.h"
@@ -240,8 +241,8 @@
 #include "sound/sound_classes_types.h"
 #include "sound/game_sound_player_effects_types.h"
 #include "game/player_training_types.h"
-#include "interface/chud/chud_scripting_globals_types.h"
-#include "effects/effect_render_globals.h"
+#include "interface/chud/chud_persistent_global_data.h"
+#include "rasterizer/rasterizer_game_states.h"
 #include "cseries/async_xoverlapped_globals.h"
 #include "hs/hs_function_dependencies.h"
 #include "simulation/simulation_queue_global_events.h"
@@ -252,7 +253,7 @@
 #include "devices/device_terminals.h"
 #include "text/string_list_strings.h"
 #include "memory/bit_vectors.h"
-#include "game/game_tuning_types.h"
+#include "rasterizer/rasterizer_performance_throttles.h"
 #include "networking/online/online_achievements.h"
 #include "game/game_achievements.h"
 #include "sound/looping_sound_definitions.h"
@@ -262,14 +263,20 @@
 #include "tag_files/tag_groups.h"
 #include "math/random_math_range.h"
 #include "hs/object_list_inlines.h"
+#include "interface/first_person_weapon_runtime_types.h"
+#include "game/director_perspective_types.h"
+#include "text/draw_string.h"
+#include "text/font_id_types.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "game/game_simulation_types.h"
 // @address 0x8c3f2c g_active_designer_zone_mask
 // @address 0x8c3f30 g_active_cinematic_zone_mask
 // @address 0x119cb88 g_controller_globals
 // @address 0x1201f0c g_director_globals
-// @address 0x12020cc ?g_observer_globals@@3PAUs_player_globals@@A
-// @address 0x1201f5c g_chud_scripting_globals
-// @address 0x76b8d0 g_geometry_globals
-// @address 0x1201f1c g_effect_render_globals
+// @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
+// @address 0x1201f5c x_persistent_global_data
+// @address 0x76b8d0 g_resource_runtime_manager
+// @address 0x1201f1c g_rasterizer_game_states
 // @address 0x12020d8 g_first_person_weapon_data
 // @address 0x27778 k_achievement_name_ids
 // @address 0x12020c0 g_cinematic_light_globals
@@ -278,23 +285,22 @@
 
 
 struct s_data_array;
-struct s_camera_script_globals;
+struct s_scripted_camera_globals;
 struct s_cinematic_new_globals_definition;
-struct s_player_training_entry_data;
+struct s_player_training_user;
 struct s_depth_of_field;
 struct s_object_globals;
-struct s_camera_fx_globals;
+struct s_scripted_exposure;
 struct ai_player_state;
-struct s_campaing_metagame_globals;
-struct chud_scripting_globals_tls;
-struct s_effect_render_globals;
-struct chud_dispose_state;
+struct s_campaign_metagame_runtime_globals;
+struct s_rasterizer_game_states;
+struct s_cortana_globals;
 struct s_cinematic_light_globals;
 
 struct s_memory_pool;
 struct ai_index_squad_iterator;
 union real_point3d;
-// @address 0x227100 player0_set_pitch_evaluate
+// @address 0x227100 player0_set_pitch
 
 
 
@@ -324,7 +330,7 @@ __forceinline long hs_function_first_active_user()
 {
     long result = -1;
     for (long user = 0; user < 4; ++user) {
-        if (player_mapping_globals->player_user_mapping[user] != -1) {
+        if (player_mapping_globals->input_user_player_mapping[user] != -1) {
             result = user;
             break;
         }
@@ -337,19 +343,19 @@ __forceinline float hs_function_pin(float value, float lower, float upper)
     return value > lower ? (value < upper ? value : upper) : lower;
 }
 
-// @address 0x227100 player0_set_pitch_evaluate
-extern "C" bool player0_set_pitch_evaluate(long player_number, float pitch, long ticks)
+// @address 0x227100 player0_set_pitch
+extern "C" bool player0_set_pitch(long player_number, float pitch, long ticks)
 {
     long user = hs_function_first_active_user();
     bool success = false;
     short player = 0;
     for (; user != -1; user = players_get_next_user_with_player(user), ++player) {
         if (player == player_number) {
-            s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->users[user];
+            s_player_control_input_state *control = &((s_player_control_globals *)player_control_globals)->input_state[user];
             float angle = pitch * 0.01745329238474369f;
-            float delta = hs_function_pin(angle, -1.4922565f, 1.4922565f) - control->action.look.pitch;
-            control->pitch_kick_ticks = ticks < 1 ? 1 : ticks;
-            control->pitch_kick = delta / (float)control->pitch_kick_ticks;
+            float delta = hs_function_pin(angle, -1.4922565f, 1.4922565f) - control->state.desired_angles.pitch;
+            control->scripted_set_pitch_ticks = ticks < 1 ? 1 : ticks;
+            control->scripted_set_pitch_velocity = delta / (float)control->scripted_set_pitch_ticks;
             success = true;
             break;
         }
@@ -364,25 +370,25 @@ extern "C" bool player0_set_pitch_evaluate(long player_number, float pitch, long
 
 
 namespace {
-static __forceinline float hs_interpolator_get_current_phase(long name)
+static __forceinline float hs_interpolator_get_current_phase(long name_id)
 {
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, 0);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, 0);
     float result = 0.0f;
     if (state)
-        result = state->integrated;
+        result = state->phase;
     return result;
 }
-static __forceinline float hs_interpolator_get_start_time(long name)
+static __forceinline float hs_interpolator_get_start_time(long name_id)
 {
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, 0);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, 0);
     float result = 0.0f;
     if (state)
         result = state->start_time;
     return result;
 }
-static __forceinline float hs_interpolator_get_final_time(long name)
+static __forceinline float hs_interpolator_get_final_time(long name_id)
 {
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, 0);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, 0);
     float result = 0.0f;
     if (state)
         result = state->end_time;
@@ -391,26 +397,26 @@ static __forceinline float hs_interpolator_get_final_time(long name)
 }
 
 namespace {
-static __forceinline float hs_function_interpolator_get_start_value(long name, bool evaluate)
+static __forceinline float hs_interpolator_get_start_value(long name_id, bool use_function)
 {
     long index = -1;
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, &index);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, &index);
     float result = 0.0f;
     if (state) {
         result = state->start;
-        if (evaluate)
+        if (use_function)
             result = scenario_interpolator_evaluate_at(index, result);
     }
     return result;
 }
-static __forceinline float hs_function_interpolator_get_final_value(long name, bool evaluate)
+static __forceinline float hs_interpolator_get_final_value(long name_id, bool use_function)
 {
     long index = -1;
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, &index);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, &index);
     float result = 0.0f;
     if (state) {
         result = state->target;
-        if (evaluate)
+        if (use_function)
             result = scenario_interpolator_evaluate_at(index, result);
     }
     return result;
@@ -424,9 +430,9 @@ static __forceinline void object_set_ranged_attack_inhibited(long object_index, 
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (inhibited)
-            object->inhibited_flags |= 2;
+            object->inhibited_flags |= FLAG(_object_ranged_attack_inhibited_bit);
         else
-            object->inhibited_flags &= ~2;
+            object->inhibited_flags &= ~FLAG(_object_ranged_attack_inhibited_bit);
     }
 }
 static __forceinline void object_set_melee_attack_inhibited(long object_index, bool inhibited)
@@ -434,19 +440,19 @@ static __forceinline void object_set_melee_attack_inhibited(long object_index, b
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (inhibited)
-            object->inhibited_flags |= 1;
+            object->inhibited_flags |= FLAG(_object_melee_attack_inhibited_bit);
         else
-            object->inhibited_flags &= ~1;
+            object->inhibited_flags &= ~FLAG(_object_melee_attack_inhibited_bit);
     }
 }
-static __forceinline void object_scripting_set_physics(long object_index, bool enabled)
+static __forceinline void object_scripting_set_physics(long object_index, bool physics_enabled)
 {
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
-        if (!enabled)
-            object->physics_flags |= 256;
+        if (!physics_enabled)
+            object->physics_flags |= FLAG(_object_disable_physics_bit);
         else
-            object->physics_flags &= ~256;
+            object->physics_flags &= ~FLAG(_object_disable_physics_bit);
     }
 }
 static __forceinline long object_scripting_get_parent(long object_index)
@@ -458,9 +464,9 @@ static __forceinline long object_scripting_get_parent(long object_index)
 }
 }
 namespace {
-static __forceinline void physics_constants_set_gravity_halo_relative(float gravity)
+static __forceinline void physics_constants_set_gravity_halo_relative(float halo_relative_scale)
 {
-    g_physics_constants->gravity = gravity * 4.1712594f;
+    g_physics_constants->gravity = halo_relative_scale * 4.1712594f;
 }
 static __forceinline void global_physics_velocity_frame_set(float x, float y, float z)
 {
@@ -469,73 +475,73 @@ static __forceinline void global_physics_velocity_frame_set(float x, float y, fl
 }
 
 namespace {
-static __forceinline void breakable_surfaces_enable(bool enabled)
+static __forceinline void breakable_surfaces_enable(bool enable)
 {
-    ((collisions_breakable_surface_globals *)g_breakable_surface_globals)->active = enabled;
+    ((s_breakable_surface_globals *)g_breakable_surface_globals)->enabled = enable;
 }
 }
 
 namespace {
-static __forceinline void unit_scripting_can_blink(long unit_index, bool enabled)
+static __forceinline void unit_scripting_can_blink(long unit_index, bool can_blink)
 {
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        if (!enabled)
-            unit->unit.unit_flags |= 0x20000;
+        if (!can_blink)
+            unit->unit.unit_flags |= FLAG(_unit_cannot_blink_bit);
         else
-            unit->unit.unit_flags &= ~0x20000;
+            unit->unit.unit_flags &= ~FLAG(_unit_cannot_blink_bit);
     }
 }
 }
 
 namespace {
-static __forceinline void unit_scripting_actively_controlled(long unit_index, bool enabled)
+static __forceinline void unit_scripting_actively_controlled(long unit_index, bool actively_controlled)
 {
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        if (enabled)
-            unit->unit.unit_flags |= 2;
+        if (actively_controlled)
+            unit->unit.unit_flags |= FLAG(_unit_actively_controlled_bit);
         else
-            unit->unit.unit_flags &= ~2;
+            unit->unit.unit_flags &= ~FLAG(_unit_actively_controlled_bit);
     }
 }
 }
 
 namespace {
-static __forceinline void unit_scripting_aim_without_turning(long unit_index, bool enabled)
+static __forceinline void unit_scripting_aim_without_turning(long unit_index, bool aim_without_turning)
 {
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        if (enabled)
-            unit->unit.unit_flags |= 0x800;
+        if (aim_without_turning)
+            unit->unit.unit_flags |= FLAG(_unit_aim_without_turning_bit);
         else
-            unit->unit.unit_flags &= ~0x800;
+            unit->unit.unit_flags &= ~FLAG(_unit_aim_without_turning_bit);
     }
 }
 }
 
 namespace {
-static __forceinline void unit_scripting_set_enterable_by_player(long unit_index, bool enabled)
+static __forceinline void unit_scripting_set_enterable_by_player(long unit_index, bool enterable_by_player)
 {
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        if (!enabled)
-            unit->unit.unit_flags |= 0x1000;
+        if (!enterable_by_player)
+            unit->unit.unit_flags |= FLAG(_unit_not_enterable_by_player_bit);
         else
-            unit->unit.unit_flags &= ~0x1000;
+            unit->unit.unit_flags &= ~FLAG(_unit_not_enterable_by_player_bit);
     }
 }
 }
 
 namespace {
-static __forceinline void unit_scripting_set_only_takes_damage_from_players_team_bit(long unit_index, bool enabled)
+static __forceinline void unit_scripting_set_only_takes_damage_from_players_team_bit(long unit_index, bool only_takes_damage_from_players_team)
 {
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        if (enabled)
-            unit->unit.unit_flags |= 0x20000000;
+        if (only_takes_damage_from_players_team)
+            unit->unit.unit_flags |= FLAG(_unit_only_takes_damage_from_players_team_bit);
         else
-            unit->unit.unit_flags &= ~0x20000000;
+            unit->unit.unit_flags &= ~FLAG(_unit_only_takes_damage_from_players_team_bit);
     }
 }
 }
@@ -545,20 +551,20 @@ static __forceinline bool unit_scripting_get_enterable_by_player(long unit_index
 {
     bool enterable = true;
     if (unit_index != -1)
-        enterable = (((unit_datum *)object_get(unit_index))->unit.unit_flags >> 12) & 1;
+        enterable = (((unit_datum *)object_get(unit_index))->unit.unit_flags >> _unit_not_enterable_by_player_bit) & 1;
     return enterable;
 }
 }
 
 namespace {
-static __forceinline bool lights_enable(bool enabled)
+static __forceinline bool lights_enable(bool enable)
 {
-    ((lights_game_globals_definition *)lights_game_globals)->enabled = enabled;
-    return enabled;
+    ((lights_game_globals_definition *)lights_game_globals)->render_lights = enable;
+    return enable;
 }
-static __forceinline void ai_globals_set_ai_active(bool active)
+static __forceinline void ai_globals_set_ai_active(bool enable)
 {
-    ai_globals->ai_active = active;
+    ai_globals->ai_active = enable;
 }
 }
 
@@ -574,9 +580,9 @@ static __forceinline void cs_abort_on_alert_thread_1(long thread_index, bool ena
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
     if (enabled)
-        thread->flags2 |= 2;
+        thread->ai_flags |= FLAG(_hs_thread_ai_abort_on_alert_bit);
     else
-        thread->flags2 &= ~2;
+        thread->ai_flags &= ~FLAG(_hs_thread_ai_abort_on_alert_bit);
 }
 }
 
@@ -585,9 +591,9 @@ static __forceinline void cs_abort_on_damage_thread_1(long thread_index, bool en
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
     if (enabled)
-        thread->flags2 |= 1;
+        thread->ai_flags |= FLAG(_hs_thread_ai_abort_on_damage_bit);
     else
-        thread->flags2 &= ~1;
+        thread->ai_flags &= ~FLAG(_hs_thread_ai_abort_on_damage_bit);
 }
 }
 
@@ -596,76 +602,76 @@ static __forceinline void cs_abort_on_vehicle_exit_thread_1(long thread_index, b
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
     if (enabled)
-        thread->flags2 |= 8;
+        thread->ai_flags |= FLAG(_hs_thread_ai_abort_on_vehicle_exit_bit);
     else
-        thread->flags2 &= ~8;
+        thread->ai_flags &= ~FLAG(_hs_thread_ai_abort_on_vehicle_exit_bit);
 }
 }
 
 namespace {
-static __forceinline void scripted_camera_set_first_person(long object_index)
+static __forceinline void scripted_camera_set_first_person(long unit_index)
 {
-    if (object_index != -1) {
-        s_camera_script_globals *state = g_camera_script_globals;
-        state->mode = 4;
-        state->animation_changed = true;
-        state->object_index = object_index;
+    if (unit_index != -1) {
+        s_scripted_camera_globals *state = g_camera_script_globals;
+        state->mode = _camera_script_mode_first_person;
+        state->first_update = true;
+        state->relative_object_index = unit_index;
     }
 }
 static __forceinline void game_pvs_scripted_set_object(long object_index)
 {
     if (object_index == -1)
-        game_globals->scripted_type = 0;
+        game_globals->pvs_activation_type = _pvs_activation_none;
     else {
         game_globals_storage *globals = game_globals;
-        globals->scripted_type = 1;
+        globals->pvs_activation_type = _pvs_activation_object;
         globals->scripted_object = object_index;
     }
 }
-static __forceinline void player_input_enable(bool enabled)
+static __forceinline void player_input_enable(bool enable)
 {
-    players_globals->inhibited = !enabled;
+    players_globals->input_inhibited = !enable;
 }
-static __forceinline void player_input_mostly_inhibit(bool inhibited)
+static __forceinline void player_input_mostly_inhibit(bool inhibit)
 {
-    players_globals->mostly_inhibited = inhibited;
+    players_globals->input_mostly_inhibited = inhibit;
 }
 static __forceinline void cinematic_show_letterbox(bool show)
 {
-    cinematic_globals->letterbox_closing = show;
+    cinematic_globals->letter_box = show;
 }
 static __forceinline void cinematic_scripting_suppress_bsp_object_creation(bool suppress)
 {
-    cinematic_globals->suppress_bsp_object_creation = suppress;
+    cinematic_globals->cinematic_suppress_bsp_object_creation = suppress;
 }
-static __forceinline void cinematic_set(long scene)
+static __forceinline void cinematic_set(long cinematic_tag_index)
 {
-    cinematic_new_globals->current_scene = scene;
+    cinematic_new_globals->cinematic_tag_index = cinematic_tag_index;
 }
-static __forceinline void cinematic_set_shot(long shot, long frame)
+static __forceinline void cinematic_set_shot(long scene_tag_index, long shot_index)
 {
-    cinematic_new_globals->scene_tag_index = shot;
-    cinematic_new_globals->current_shot = frame;
+    cinematic_new_globals->scene_tag_index = scene_tag_index;
+    cinematic_new_globals->shot_index = shot_index;
 }
-static __forceinline void cinematic_set_early_exit(long early_exit)
+static __forceinline void cinematic_set_early_exit(long set_state)
 {
-    cinematic_new_globals->early_exit = early_exit;
+    cinematic_new_globals->early_exit = set_state;
 }
-static __forceinline void cinematic_set_active_camera(long camera)
+static __forceinline void cinematic_set_active_camera(long camera_name)
 {
-    g_camera_script_globals->camera_track.active_camera = camera;
+    g_camera_script_globals->internal_cinematic.active_camera_name = camera_name;
 }
 }
 
 namespace {
-static __forceinline void object_scripting_set_phantom_power(long object_index, bool enabled)
+static __forceinline void object_scripting_set_phantom_power(long object_index, bool phantom_power_on)
 {
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
-        if (enabled)
-            object->physics_flags |= 0x1000;
+        if (phantom_power_on)
+            object->physics_flags |= FLAG(_object_physics_phantom_power_on_bit);
         else
-            object->physics_flags &= ~0x1000;
+            object->physics_flags &= ~FLAG(_object_physics_phantom_power_on_bit);
     }
 }
 }
@@ -676,22 +682,22 @@ static __forceinline void object_cinematic_lod(long object_index, bool enabled)
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (enabled)
-            object->object_flags |= 0x80000;
+            object->flags |= FLAG(_object_cinematic_lod_bit);
         else
-            object->object_flags &= ~0x80000;
+            object->flags &= ~FLAG(_object_cinematic_lod_bit);
     }
 }
 }
 
 namespace {
-static __forceinline void object_cinematic_visibility(long object_index, bool enabled)
+static __forceinline void object_cinematic_visibility(long object_index, bool visible)
 {
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
-        if (enabled)
-            object->object_flags |= 0x200000;
+        if (visible)
+            object->flags |= FLAG(_object_cinematic_visibility_bit);
         else
-            object->object_flags &= ~0x200000;
+            object->flags &= ~FLAG(_object_cinematic_visibility_bit);
     }
 }
 }
@@ -700,7 +706,7 @@ namespace {
 static __forceinline void object_scripting_set_deleted_when_deactivated(long object_index)
 {
     if (object_index != -1)
-        object_get(object_index)->object_flags |= 0x20000;
+        object_get(object_index)->flags |= FLAG(_object_deleted_when_deactivated_bit);
 }
 static __forceinline void hs_object_set_shield_stun_infinite(long object_index)
 {
@@ -711,29 +717,29 @@ static __forceinline void hs_object_set_shield_stun(long object_index, float sec
 {
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
-        long ticks = (long)((float)game_time_globals->ticks_per_second * seconds + 0.5f);
+        long ticks = (long)((float)game_time_globals->tick_rate * seconds + 0.5f);
         object->shield_stun_ticks = (short)((ticks > 0 ? ticks : 0) < 32766 ? (ticks > 0 ? ticks : 0) : 32766);
     }
 }
 }
 
-struct s_player_training_entry_data;
+struct s_player_training_user;
 
 namespace {
 static __forceinline void player_training_show_scripted_training_text(bool show)
 {
-    player_training_globals->show_scripted_training_text = show;
+    player_training_globals->show_scripted_training_string = show;
 }
-static __forceinline void player_training_set_scripted_training_text(long text)
+static __forceinline void player_training_set_scripted_training_text(long string_id_text)
 {
-    player_training_globals->scripted_training_text = text;
+    player_training_globals->scripted_training_string = string_id_text;
 }
 static __forceinline void scripted_player_effect_set_translation(float x, float y, float z)
 {
     s_player_effect_globals *globals = (s_player_effect_globals *)g_player_effect_globals;
-    globals->scripted_effect.position[0] = x;
-    globals->scripted_effect.position[1] = y;
-    globals->scripted_effect.position[2] = z;
+    globals->scripted_effect.max_translation[0] = x;
+    globals->scripted_effect.max_translation[1] = y;
+    globals->scripted_effect.max_translation[2] = z;
 }
 static __forceinline real_euler_angles3d *hs_function_set_euler_angles(real_euler_angles3d *angles, float yaw, float pitch, float roll)
 {
@@ -744,23 +750,23 @@ static __forceinline real_euler_angles3d *hs_function_set_euler_angles(real_eule
 }
 static __forceinline void scripted_player_effect_set_rotation(float yaw, float pitch, float roll)
 {
-    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.angles[0] = yaw * 0.017453292f;
-    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.angles[1] = pitch * 0.017453292f;
-    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.angles[2] = roll * 0.017453292f;
+    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.max_rotation[0] = yaw * 0.017453292f;
+    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.max_rotation[1] = pitch * 0.017453292f;
+    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.max_rotation[2] = roll * 0.017453292f;
 }
-static __forceinline void scripted_player_effect_set_rumble(float low_frequency, float high_frequency)
+static __forceinline void scripted_player_effect_set_rumble(float left_frequency, float right_frequency)
 {
     s_rumble_globals *globals = (s_rumble_globals *)g_rumble_globals;
-    globals->scripted_left = low_frequency;
-    globals->scripted_right = high_frequency;
+    globals->scripted_left = left_frequency;
+    globals->scripted_right = right_frequency;
 }
 static __forceinline void user_interface_primary_objectives_show_up_to(long objective_index)
 {
     if (objective_index >= 0 && objective_index < 10) {
         for (long i = 0; i <= objective_index; ++i) {
-            signed char *objectives = g_objectives_state;
-            if (objectives[i] == 0)
-                objectives[i] = 2;
+            s_current_objective_state *objectives = g_objectives;
+            if (objectives->primary_objective_states[i] == _objective_state_hidden)
+                objectives->primary_objective_states[i] = _objective_state_shown;
         }
     }
 }
@@ -768,76 +774,76 @@ static __forceinline void user_interface_primary_objectives_finish_up_to(long ob
 {
     if (objective_index >= 0 && objective_index < 10) {
         for (long i = 0; i <= objective_index; ++i)
-            g_objectives_state[i] = 3;
+            g_objectives->primary_objective_states[i] = _objective_state_completed;
     }
 }
 static __forceinline void user_interface_secondary_objective_show(long objective_index)
 {
     if (objective_index >= 0 && objective_index < 10)
-        g_objectives_state[objective_index + 10] = 2;
+        g_objectives->secondary_objective_states[objective_index] = _objective_state_shown;
 }
 static __forceinline void user_interface_secondary_objective_finish(long objective_index)
 {
     if (objective_index >= 0 && objective_index < 10)
-        g_objectives_state[objective_index + 10] = 3;
+        g_objectives->secondary_objective_states[objective_index] = _objective_state_completed;
 }
 static __forceinline void user_interface_secondary_objective_make_unavailable(long objective_index)
 {
     if (objective_index >= 0 && objective_index < 10)
-        g_objectives_state[objective_index + 10] = 1;
+        g_objectives->secondary_objective_states[objective_index] = _objective_state_unavailable;
 }
 }
 
 namespace {
-static __forceinline long hs_interpolator_start_smooth(long name, float target, float duration)
+static __forceinline long hs_interpolator_start_smooth(long name_id, float final_value, float time_to_reach_final_value)
 {
-    long result = hs_interpolator_start(name, target, duration);
+    long result = hs_interpolator_start(name_id, final_value, time_to_reach_final_value);
     if (result != -1) {
-        s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, 0);
-        state->flags |= 2;
+        s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, 0);
+        state->flags |= FLAG(_scenario_interpolator_state_smooth_bit);
     }
     return result;
 }
-static __forceinline long hs_interpolator_stop(long name)
+static __forceinline long hs_interpolator_stop(long name_id)
 {
     long index = -1;
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, &index);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, &index);
     if (state)
-        state->flags &= ~1;
+        state->flags &= ~FLAG(_scenario_interpolator_state_active_bit);
     return index;
 }
-static __forceinline long hs_interpolator_restart(long name)
+static __forceinline long hs_interpolator_restart(long name_id)
 {
     long index = -1;
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, &index);
-    if (state && !(state->flags & 1)) {
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, &index);
+    if (state && !(state->flags & FLAG(_scenario_interpolator_state_active_bit))) {
         float now = game_time_get_safe_in_seconds();
-        state->start_time += now - state->last_time;
-        state->end_time += now - state->last_time;
-        state->last_time = now;
-        state->flags |= 1;
+        state->start_time += now - state->time_current;
+        state->end_time += now - state->time_current;
+        state->time_current = now;
+        state->flags |= FLAG(_scenario_interpolator_state_active_bit);
     }
     return index;
 }
-static __forceinline long hs_interpolator_set_current_value(long name, float value)
+static __forceinline long hs_interpolator_set_current_value(long name_id, float value)
 {
     long index = -1;
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, &index);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, &index);
     if (state) {
-        state->current = value;
-        state->flags |= 1;
+        state->value_current = value;
+        state->flags |= FLAG(_scenario_interpolator_state_active_bit);
     }
     return index;
 }
-static __forceinline float hs_interpolator_get_current_time_fraction(long name)
+static __forceinline float hs_interpolator_get_current_time_fraction(long name_id)
 {
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, 0);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, 0);
     float result = 0.0f;
     if (state && state->end_time > state->start_time) {
-        result = (state->last_time - state->start_time) / (state->end_time - state->start_time) < 0.0f
+        result = (state->time_current - state->start_time) / (state->end_time - state->start_time) < 0.0f
             ? 0.0f
-            : (state->last_time - state->start_time) / (state->end_time - state->start_time);
-        if (state->flags & 2)
+            : (state->time_current - state->start_time) / (state->end_time - state->start_time);
+        if (state->flags & FLAG(_scenario_interpolator_state_smooth_bit))
             result = scenario_interpolator_time_fraction_smooth(result);
     }
     return result;
@@ -854,100 +860,100 @@ unsigned char g_vehicle_ghost_effects_enabled;
 e_runtime_platform_type active_type;
 
 namespace {
-static __forceinline void vehicle_enable_ghost_effects(bool enabled)
+static __forceinline void vehicle_enable_ghost_effects(bool enable)
 {
-    g_vehicle_ghost_effects_enabled = enabled;
+    g_vehicle_ghost_effects_enabled = enable;
 }
-static __forceinline void scripting_game_sound_enable_ambience_details(bool enabled)
+static __forceinline void scripting_game_sound_enable_ambience_details(bool enable)
 {
-    g_game_sound_globals->environment.ambience_details_enabled = enabled;
+    g_game_sound_globals->global_environment_parameters.ambience_details_enabled = enable;
 }
-static __forceinline void render_enable_depth_of_field(bool enabled)
+static __forceinline void render_enable_depth_of_field(bool enable)
 {
     s_depth_of_field *globals = g_depth_of_field_game_globals;
-    globals->enabled = enabled;
-    globals->unknown = false;
+    globals->enabled = enable;
+    globals->animate = false;
 }
 static __forceinline void render_set_depth_of_field(float depth)
 {
     double distance = depth;
     if (distance <= 0.001)
         distance = 0.001;
-    g_depth_of_field_game_globals->transition = (float)(1.0 / distance);
+    g_depth_of_field_game_globals->aperture = (float)(1.0 / distance);
 }
 }
 
 class c_allocation_base;
 struct s_object_globals;
 typedef char flock_datum_size[(sizeof(flock_datum) == 76) ? 1 : -1];
-typedef char hs_flock_definition_offset[(offsetof(flock_datum, tag_index) == 4) ? 1 : -1];
-typedef char hs_flock_active_offset[(offsetof(flock_datum, check_sources) == 17) ? 1 : -1];
+typedef char hs_flock_definition_offset[(offsetof(flock_datum, definition_index) == 4) ? 1 : -1];
+typedef char hs_flock_active_offset[(offsetof(flock_datum, emitting) == 17) ? 1 : -1];
 namespace {
-static __forceinline short object_list_count(long list_index)
+static __forceinline short object_list_count(long object_list_index)
 {
     short count = 0;
-    if (list_index != -1)
-        count = datum_get<s_object_list_header>(g_object_list_header_data, list_index)->reference_count;
+    if (object_list_index != -1)
+        count = datum_get<object_list_header_datum>(g_object_list_header_data, object_list_index)->count;
     return count;
 }
-static __forceinline void object_scripting_clear_function_variable(long object_index, long name)
+static __forceinline void object_scripting_clear_function_variable(long object_index, long function_variable_string)
 {
-    if (object_index != -1 && name != 0 && name != -1) {
+    if (object_index != -1 && function_variable_string != 0 && function_variable_string != -1) {
         s_object_scripting_state *globals = (s_object_scripting_state *)g_object_scripting_state;
         for (long i = 0; i < 32; ++i) {
-            if (globals->variable_object_indices[i] == object_index && globals->function_variables[i].variable_index == name)
-                globals->variable_object_indices[i] = -1;
+            if (globals->variable_owner_indexes[i] == object_index && globals->variables[i].function_variable_string == function_variable_string)
+                globals->variable_owner_indexes[i] = -1;
         }
     }
 }
-static __forceinline void objects_enable_warthog_chaingun_light(bool enabled)
+static __forceinline void objects_enable_warthog_chaingun_light(bool enable)
 {
-    ((s_object_globals *)object_globals)->warthog_chaingun_light_disabled = !enabled;
+    ((s_object_globals *)object_globals)->warthog_chaingun_light_disabled = !enable;
 }
 static __forceinline float device_get_power(long device_index)
 {
     float value = 0.0f;
     if (device_index != -1)
-        value = ((s_machine_datum *)object_get(device_index))->power;
+        value = ((_machine_datum *)object_get(device_index))->power;
     return value;
 }
 static __forceinline float device_get_position(long device_index)
 {
     float value = 0.0f;
     if (device_index != -1)
-        value = ((s_machine_datum *)object_get(device_index))->device_position;
+        value = ((_machine_datum *)object_get(device_index))->position;
     return value;
 }
 static __forceinline float device_group_get_value(long group_index)
 {
-    return datum_get<s_device_group_datum>(g_device_groups_data, group_index)->actual_value;
+    return datum_get<device_group_datum>(g_device_groups_data, group_index)->desired_value;
 }
-static __forceinline bool flock_start(long name)
+static __forceinline bool flock_start(long flock_name)
 {
     bool result = false;
-    long index = flock_get_by_name(name);
+    long index = flock_get_by_name(flock_name);
     if (index != -1) {
         flock_datum *flock = datum_get<flock_datum>(g_flocks_data, index);
-        flock->check_sources = true;
+        flock->emitting = true;
         result = true;
     }
     return result;
 }
-static __forceinline bool flock_stop(long name)
+static __forceinline bool flock_stop(long flock_name)
 {
     bool result = false;
-    long index = flock_get_by_name(name);
+    long index = flock_get_by_name(flock_name);
     if (index != -1) {
         flock_datum *flock = datum_get<flock_datum>(g_flocks_data, index);
-        flock->check_sources = false;
+        flock->emitting = false;
         result = true;
     }
     return result;
 }
-static __forceinline bool hs_function_flock_delete(long name)
+static __forceinline bool ai_scripting_flock_delete(long flock_name)
 {
     bool result = false;
-    long index = flock_get_by_name(name);
+    long index = flock_get_by_name(flock_name);
     if (index != -1) {
         flocks_dispose_from_old_structure_bsp(index);
         result = true;
@@ -960,49 +966,49 @@ static __forceinline bool hs_function_flock_delete(long name)
 namespace {
 static __forceinline void render_texture_camera_render_mode(long mode)
 {
-    g_render_texture_camera_globals->render_mode = (mode > 0 ? mode : 0) < 1 ? (mode > 0 ? mode : 0) : 1;
+    g_render_texture_camera_globals->render_mode = (mode > _texture_camera_render_default ? mode : _texture_camera_render_default) < _texture_camera_render_target_only ? (mode > _texture_camera_render_default ? mode : _texture_camera_render_default) : _texture_camera_render_target_only;
 }
 static __forceinline bool scripted_player_control_set_camera_control(bool enabled)
 {
     s_player_control_globals *globals = (s_player_control_globals *)player_control_globals;
     if (!enabled)
-        globals->input_released_flags |= 1;
+        globals->control_flags |= FLAG(_player_control_camera_off_bit);
     else
-        globals->input_released_flags &= ~1;
+        globals->control_flags &= ~FLAG(_player_control_camera_off_bit);
     return enabled;
 }
-static __forceinline void camera_render_main_camera_to_texture_camera(bool enabled)
+static __forceinline void camera_render_main_camera_to_texture_camera(bool render_to_texture_camera)
 {
-    g_camera_script_globals->camera_track.render_main_camera_to_texture = enabled;
+    g_camera_script_globals->internal_cinematic.render_main_camera_to_texture_camera = render_to_texture_camera;
 }
 static __forceinline long vehicle_count_bipeds_killed(long vehicle_index)
 {
     long count = 0;
     if (vehicle_index != -1)
-        count = ((vehicle_datum *)object_get(vehicle_index))->vehicle.counter;
+        count = ((vehicle_datum *)object_get(vehicle_index))->vehicle.bipeds_killed;
     return count;
 }
 static __forceinline void input_feedback_suppress(bool suppress)
 {
-    input_globals.rumble_suppressed = suppress;
+    input_globals.feedback_suppressed = suppress;
 }
 static __forceinline void render_autoexposure_instant(long frames)
 {
-    camera_fx_globals->instant_autoexposure = frames;
+    scripted_exposure_game_globals->g_exposure_adapt_instantly_frames = frames;
 }
 }
 
 struct squad_group_datum;
 namespace {
-static __forceinline long ai_player_get_vehicle_squad(long unit_index)
+static __forceinline long ai_player_get_vehicle_squad(long player_unit_index)
 {
     long result = 0;
-    if (unit_index != -1) {
-        unit_datum *unit = (unit_datum *)object_get(unit_index);
+    if (player_unit_index != -1) {
+        unit_datum *unit = (unit_datum *)object_get(player_unit_index);
         if ((unsigned short)unit->unit.parent_seat_index != 0xffff && unit->object.parent_object_index != -1) {
             long vehicle_index = ai_get_root_vehicle(unit->object.parent_object_index);
             vehicle_datum *vehicle = (vehicle_datum *)object_get(vehicle_index);
-            if (((1 << vehicle->object.object_type) & 2) != 0 && vehicle->vehicle.squad_index != -1)
+            if (((1 << vehicle->object.type) & _object_mask_vehicle) != 0 && vehicle->vehicle.squad_index != -1)
                 result = (vehicle->vehicle.squad_index & 0xffff) | 0x20000000;
         }
     }
@@ -1017,7 +1023,7 @@ static __forceinline bool ai_vehicle_overturned(long vehicle_index)
 }
 static __forceinline short ai_scripting_combat_status(long ai_index)
 {
-    short status = 0;
+    short status = _actor_combat_status_asleep;
     ai_index_actor_iterator iterator;
     ai_index_actor_iterator_new(ai_index, &iterator);
     actor_datum *actor;
@@ -1030,26 +1036,26 @@ static __forceinline short ai_scripting_combat_status(long ai_index)
 }
 
 namespace {
-static __forceinline void unit_enable_eye_tracking(long unit_index, bool enabled)
+static __forceinline void unit_enable_eye_tracking(long unit_index, bool setting)
 {
     unit_datum *unit = (unit_datum *)object_get(unit_index);
-    if (enabled && (unit->unit.left_eye_marker == -1 || unit->unit.right_eye_marker == -1))
-        enabled = false;
-    if (enabled)
-        unit->unit.unit_flags |= 0x800000;
+    if (setting && (unit->unit.left_eye_node == -1 || unit->unit.right_eye_node == -1))
+        setting = false;
+    if (setting)
+        unit->unit.unit_flags |= FLAG(_unit_enable_eye_tracking);
     else
-        unit->unit.unit_flags &= ~0x800000;
+        unit->unit.unit_flags &= ~FLAG(_unit_enable_eye_tracking);
 }
 static __forceinline bool unit_scripting_has_any_equipment(long unit_index)
 {
     return unit_index != -1 && ((unit_datum *)object_get(unit_index))->unit.equipment_object_index != -1;
 }
-static __forceinline bool unit_scripting_has_equipment(long unit_index, long definition_index)
+static __forceinline bool unit_scripting_has_equipment(long unit_index, long equipment_definition_index)
 {
     bool result = false;
-    if (unit_index != -1 && definition_index != -1) {
+    if (unit_index != -1 && equipment_definition_index != -1) {
         long equipment_index = ((unit_datum *)object_get(unit_index))->unit.equipment_object_index;
-        if (equipment_index != -1 && object_get(equipment_index)->definition_index == definition_index)
+        if (equipment_index != -1 && object_get(equipment_index)->definition_index == equipment_definition_index)
             result = true;
     }
     return result;
@@ -1057,24 +1063,24 @@ static __forceinline bool unit_scripting_has_equipment(long unit_index, long def
 static __forceinline void cinematic_show_letterbox_immediate(bool show)
 {
     s_cinematic_globals_definition *globals = cinematic_globals;
-    globals->letterbox_closing = show;
-    globals->letterbox_fraction = show ? 1.0f : 0.0f;
+    globals->letter_box = show;
+    globals->letter_box_amount = show ? 1.0f : 0.0f;
 }
-static __forceinline void scripted_player_effect_start(float scale, float duration)
+static __forceinline void scripted_player_effect_start(float max_intensity, float attack)
 {
-    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.intensity = scale;
-    short ticks = (short)(long)((float)game_time_globals->ticks_per_second * duration + 0.5f);
-    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.ticks = ticks;
-    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.total_ticks = ticks;
-    ((s_player_effect_globals *)g_player_effect_globals)->scripted_flags =
-        (((s_player_effect_globals *)g_player_effect_globals)->scripted_flags & ~3) | 1;
+    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.max_intensity = max_intensity;
+    short ticks = (short)(long)((float)game_time_globals->tick_rate * attack + 0.5f);
+    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.timer = ticks;
+    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.total_time = ticks;
+    ((s_player_effect_globals *)g_player_effect_globals)->global_flags =
+        (((s_player_effect_globals *)g_player_effect_globals)->global_flags & ~(FLAG(_scripted_effect_running_bit) | FLAG(_scripted_effect_ending_bit))) | FLAG(_scripted_effect_running_bit);
 }
-static __forceinline void scripted_player_effect_stop(float duration)
+static __forceinline void scripted_player_effect_stop(float decay)
 {
-    short ticks = (short)(long)((float)game_time_globals->ticks_per_second * duration + 0.5f);
-    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.ticks = ticks;
-    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.total_ticks = ticks;
-    ((s_player_effect_globals *)g_player_effect_globals)->scripted_flags |= 2;
+    short ticks = (short)(long)((float)game_time_globals->tick_rate * decay + 0.5f);
+    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.timer = ticks;
+    ((s_player_effect_globals *)g_player_effect_globals)->scripted_effect.total_time = ticks;
+    ((s_player_effect_globals *)g_player_effect_globals)->global_flags |= FLAG(_scripted_effect_ending_bit);
 }
 }
 
@@ -1082,16 +1088,16 @@ static __forceinline void scripted_player_effect_stop(float duration)
 namespace {
 static __forceinline short hs_function_game_difficulty_get()
 {
-    return game_globals->options.game_mode == 1 ? game_globals->options.campaign_difficulty_level : 1;
+    return game_globals->options.game_mode == _game_mode_campaign ? game_globals->options.campaign_difficulty : 1;
 }
 static __forceinline bool hs_function_action_test(long action)
 {
-    return (g_player_control_globals_deterministic->action_test_flags >> action) & 1;
+    return (g_player_control_globals_deterministic->deterministic_action_test_flags >> action) & 1;
 }
 static __forceinline bool hs_function_action_test_requested(long action)
 {
-    ((s_player_control_globals *)player_control_globals)->input_locked_flags |= 1 << action;
-    ((s_player_control_globals *)player_control_globals)->input_held_flags |= 1 << action;
+    ((s_player_control_globals *)player_control_globals)->testing_for_action_flags |= 1 << action;
+    ((s_player_control_globals *)player_control_globals)->inhibit_button_flags |= 1 << action;
     return hs_function_action_test(action);
 }
 }
@@ -1100,16 +1106,16 @@ static __forceinline bool hs_function_action_test_requested(long action)
 namespace {
 static __forceinline void hs_function_game_save(long request_kind)
 {
-    if (g_game_save_globals->state < request_kind) {
-        g_game_save_globals->state = request_kind;
-        g_game_save_globals->safe_check_ticks = 0;
-        g_game_save_globals->start_time = game_time_globals->time;
-        g_game_save_globals->safe_count = 0;
+    if (g_game_save_globals->save_priority < request_kind) {
+        g_game_save_globals->save_priority = request_kind;
+        g_game_save_globals->ticks_until_next_save_check = 0;
+        g_game_save_globals->save_start_time = game_time_globals->time;
+        g_game_save_globals->safe_interval_count = 0;
     }
 }
 static __forceinline long hs_function_camera_time_hs_ticks()
 {
-    float seconds = (float)g_camera_script_globals->animation_duration * game_time_globals->tick_length;
+    float seconds = (float)g_camera_script_globals->game_tick_timer * game_time_globals->tick_length;
     return (long)(seconds * 30.0f + 0.5f);
 }
 }
@@ -1122,12 +1128,12 @@ namespace {
 static __forceinline long hs_function_bink_time_left()
 {
     long result = 0;
-    if (bink_globals.runtime.bink) {
-        unsigned long frames_left = bink_globals.runtime.bink->frame_count - bink_globals.runtime.bink->current_frame;
+    if (bink_globals.bink_runtime.bink) {
+        unsigned long frames_left = bink_globals.bink_runtime.bink->frame_count - bink_globals.bink_runtime.bink->current_frame;
         unsigned long total_milliseconds =
-            bink_globals.runtime.bink->frame_count * bink_globals.runtime.bink->frame_rate * 1000 / bink_globals.runtime.bink->frame_rate_divisor;
+            bink_globals.bink_runtime.bink->frame_count * bink_globals.bink_runtime.bink->frame_rate * 1000 / bink_globals.bink_runtime.bink->frame_rate_divisor;
         long milliseconds_left =
-            total_milliseconds * frames_left / (bink_globals.runtime.bink->frame_count > 1 ? bink_globals.runtime.bink->frame_count : 1);
+            total_milliseconds * frames_left / (bink_globals.bink_runtime.bink->frame_count > 1 ? bink_globals.bink_runtime.bink->frame_count : 1);
         result = (long)((float)milliseconds_left / 1000.0f * 30.0f + 0.5f);
         result = result > 0 ? result : 0;
     }
@@ -1141,7 +1147,7 @@ static __forceinline void hs_function_interpolators_stop_all()
 {
     if (scenario_interpolator_globals && global_scenario) {
         for (long index = 0; index < global_scenario->interpolators.count; ++index)
-            ((s_scenario_interpolator_globals *)scenario_interpolator_globals)->states[index].flags &= ~1;
+            ((s_scenario_interpolator_globals *)scenario_interpolator_globals)->states[index].flags &= ~FLAG(_scenario_interpolator_state_active_bit);
     }
 }
 static __forceinline void hs_function_interpolators_restart_all()
@@ -1150,11 +1156,11 @@ static __forceinline void hs_function_interpolators_restart_all()
         float now = game_time_get_safe_in_seconds();
         for (long index = 0; index < global_scenario->interpolators.count; ++index) {
             s_scenario_interpolator_state *state = &((s_scenario_interpolator_globals *)scenario_interpolator_globals)->states[index];
-            if (!(state->flags & 1)) {
-                state->start_time += now - state->last_time;
-                state->end_time += now - state->last_time;
-                state->last_time = now;
-                state->flags |= 1;
+            if (!(state->flags & FLAG(_scenario_interpolator_state_active_bit))) {
+                state->start_time += now - state->time_current;
+                state->end_time += now - state->time_current;
+                state->time_current = now;
+                state->flags |= FLAG(_scenario_interpolator_state_active_bit);
             }
         }
     }
@@ -1162,21 +1168,21 @@ static __forceinline void hs_function_interpolators_restart_all()
 }
 
 namespace {
-static __forceinline float hs_function_pin_real(float value, float lower, float upper)
+static __forceinline float hs_pin(float value, float lower, float upper)
 {
     return (value > lower ? value : lower) < upper ? (value > lower ? value : lower) : upper;
 }
 }
 
-// @address 0x2d1500 ?hs_damage_object_effect_evaluate@@YAXJJ@Z
-void hs_damage_object_effect_evaluate(long damage_effect, long object_list_index)
+// @address 0x2d1500 ?hs_damage_object_effect_list@@YAXJJ@Z
+void hs_damage_object_effect_list(long definition_index, long object_list_index)
 {
     long reference_index;
     long object_index = object_list_get_first_or_none(object_list_index, &reference_index);
     if (object_index != -1) {
         long next_reference = reference_index;
         do {
-            hs_damage_object_effect(damage_effect, object_index);
+            hs_damage_object_effect(definition_index, object_index);
             object_index = object_list_get_next(object_list_index, &next_reference);
         } while (object_index != -1);
     }
@@ -1185,14 +1191,14 @@ void hs_damage_object_effect_evaluate(long damage_effect, long object_list_index
 
 
 // @address 0x2d16e0 ?hs_damage_object_list@@YAXJJM@Z
-void hs_damage_object_list(long object_list_index, long region_name, float damage_amount)
+void hs_damage_object_list(long object_list_index, long material_name, float damage_amount)
 {
     long reference_index;
     long object_index = object_list_get_first_or_none(object_list_index, &reference_index);
     if (object_index != -1) {
         long next_reference = reference_index;
         do {
-            hs_damage_object(object_index, region_name, damage_amount);
+            hs_damage_object(object_index, material_name, damage_amount);
             object_index = object_list_get_next(object_list_index, &next_reference);
         } while (object_index != -1);
     }
@@ -1218,7 +1224,7 @@ void hs_pin_evaluate(short function_index, long thread_index, bool initialize)
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         hs_value result;
-        result.real_value = hs_function_pin_real(arguments[0].real_value, arguments[1].real_value, arguments[2].real_value);
+        result.real_value = hs_pin(arguments[0].real_value, arguments[1].real_value, arguments[2].real_value);
         hs_return(thread_index, result.long_value);
     }
 }
@@ -1272,7 +1278,7 @@ void hs_scripting_kill_all_threads_evaluate(short function_index, long thread_in
 // @address 0x2d1d70 ?hs_scripting_get_executing_thread_index_evaluate@@YAXFJ_N@Z
 void hs_scripting_get_executing_thread_index_evaluate(short function_index, long thread_index, bool initialize)
 {
-    hs_return(thread_index, ((hs_runtime_globals *)g_hs_runtime_globals)->executing_thread_index);
+    hs_return(thread_index, ((s_hs_runtime_globals *)g_hs_runtime_globals)->executing_thread_index);
 }
 
 
@@ -1318,7 +1324,7 @@ static __forceinline void scenario_kill_trigger_volume_enable(long trigger_volum
         scenario_trigger_volume *trigger_volume = &((scenario_trigger_volume *)global_scenario->trigger_volumes.address)[trigger_volume_index];
         if (trigger_volume->kill_trigger_volume_index != -1)
             g_scenario_kill_trigger_volumes_state
-                ->disabled_volumes[trigger_volume->kill_trigger_volume_index >> 5] &= ~(
+                ->inactive_volumes_bit_vector[trigger_volume->kill_trigger_volume_index >> 5] &= ~(
                 1 << (trigger_volume->kill_trigger_volume_index & 31));
     }
 }
@@ -1328,7 +1334,7 @@ static __forceinline void scenario_kill_trigger_volume_disable(long trigger_volu
         scenario_trigger_volume *trigger_volume = &((scenario_trigger_volume *)global_scenario->trigger_volumes.address)[trigger_volume_index];
         if (trigger_volume->kill_trigger_volume_index != -1)
             g_scenario_kill_trigger_volumes_state
-                ->disabled_volumes[trigger_volume->kill_trigger_volume_index >> 5] |= 1
+                ->inactive_volumes_bit_vector[trigger_volume->kill_trigger_volume_index >> 5] |= 1
                 << (trigger_volume->kill_trigger_volume_index & 31);
     }
 }
@@ -1338,7 +1344,7 @@ static __forceinline void scenario_kill_trigger_volume_disable(long trigger_volu
 // @address 0x2d1f70 ?hs_players_evaluate@@YAXFJ_N@Z
 void hs_players_evaluate(short function_index, long thread_index, bool initialize)
 {
-    hs_return(thread_index, hs_players_new_unit_list());
+    hs_return(thread_index, hs_players());
 }
 
 
@@ -1411,7 +1417,7 @@ static __forceinline bool scenario_trigger_volume_test_players(long trigger_volu
     while (player_iterator_next(&iterator)) {
         if (iterator.m_datum->unit_index != -1) {
             object_datum *unit = object_get(iterator.m_datum->unit_index);
-            if (::scenario_trigger_volume_test_point(trigger_volume_index, &unit->bounding_center)) {
+            if (::scenario_trigger_volume_test_point(trigger_volume_index, &unit->bounding_sphere_center)) {
                 result = true;
                 break;
             }
@@ -1489,13 +1495,13 @@ void scenario_trigger_volume_return_objects_by_type_evaluate(short function_inde
 
 
 
-// @address 0x2d26c0 object_at_index_evaluate
-extern "C" void object_at_index_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d26c0 hs_object_list_get_element_evaluate
+extern "C" void hs_object_list_get_element_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         hs_value result;
-        result.long_value = object_set_damage_taking_internal(arguments[0].long_value, (short)arguments[1].short_value);
+        result.long_value = hs_object_list_get_element(arguments[0].long_value, (short)arguments[1].short_value);
         hs_return(thread_index, result.long_value);
     }
 }
@@ -1514,14 +1520,14 @@ void object_list_count_evaluate(short function_index, long thread_index, bool in
 }
 
 
-// @address 0x2d27d8 object_list_count_excluding_dead_evaluate
-extern "C" void object_list_count_excluding_dead_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d27d8 object_list_count_not_dead_evaluate
+extern "C" void object_list_count_not_dead_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.short_value = object_list_get_count_not_dead(arguments[0].long_value);
+        result.short_value = object_list_count_not_dead(arguments[0].long_value);
         hs_return(thread_index, result.long_value);
     }
 }
@@ -1540,8 +1546,8 @@ void hs_effect_new_from_object_marker_evaluate(short function_index, long thread
 
 
 
-// @address 0x2d2b90 ?hs_damage_object_effect_list_evaluate@@YAXFJ_N@Z
-void hs_damage_object_effect_list_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d2b90 ?hs_damage_object_effect_evaluate@@YAXFJ_N@Z
+void hs_damage_object_effect_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -1552,19 +1558,19 @@ void hs_damage_object_effect_list_evaluate(short function_index, long thread_ind
 
 
 
-// @address 0x2d2c00 hs_damage_objects_effect_evaluate
-extern "C" void hs_damage_objects_effect_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d2c00 hs_damage_object_effect_list_evaluate
+extern "C" void hs_damage_object_effect_list_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_damage_object_effect_evaluate(arguments[0].long_value, arguments[1].long_value);
+        hs_damage_object_effect_list(arguments[0].long_value, arguments[1].long_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2d2c70 ?hs_damage_object_list_evaluate@@YAXFJ_N@Z
-void hs_damage_object_list_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d2c70 ?hs_damage_object_evaluate@@YAXFJ_N@Z
+void hs_damage_object_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -1575,8 +1581,8 @@ void hs_damage_object_list_evaluate(short function_index, long thread_index, boo
 
 
 
-// @address 0x2d2ce8 hs_damage_objects_evaluate
-extern "C" void hs_damage_objects_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d2ce8 hs_damage_object_list_evaluate
+extern "C" void hs_damage_object_list_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -1643,12 +1649,12 @@ void hs_object_create_anew_containing_evaluate(short function_index, long thread
 
 
 
-// @address 0x2d3250 hs_objects_create_by_name_evaluate
-extern "C" void hs_objects_create_by_name_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d3250 hs_object_create_folder_evaluate
+extern "C" void hs_object_create_folder_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_objects_create_by_name(arguments[0].long_value);
+        hs_object_create_folder(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -1686,10 +1692,10 @@ void hs_object_destroy_all_type_mask_evaluate(short function_index, long thread_
 
 
 namespace {
-static __forceinline void hs_object_set_shadowless(long index, float value)
+static __forceinline void scripted_object_function_set(long function_index, float value)
 {
-    if (index >= 0 && index < sizeof(((s_object_globals *)0)->shadowless_values) / sizeof(float))
-        ((s_object_globals *)object_globals)->shadowless_values[index] = hs_function_pin(value, 0.0f, 1.0f);
+    if (function_index >= 0 && function_index < sizeof(((s_object_globals *)0)->scripted_object_functions) / sizeof(float))
+        ((s_object_globals *)object_globals)->scripted_object_functions[function_index] = hs_function_pin(value, 0.0f, 1.0f);
 }
 }
 
@@ -1715,12 +1721,12 @@ void hs_objects_delete_by_definition_evaluate(short function_index, long thread_
 
 
 
-// @address 0x2d3578 hs_objects_destroy_by_name_evaluate
-extern "C" void hs_objects_destroy_by_name_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d3578 hs_object_destroy_folder_evaluate
+extern "C" void hs_object_destroy_folder_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_objects_delete_by_name(arguments[0].long_value);
+        hs_object_destroy_folder(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -1740,7 +1746,7 @@ void hs_object_hide_evaluate(short function_index, long thread_index, bool initi
 
 
 namespace {
-static __forceinline void hs_function_object_set_visibility_flag(long object_index, bool enable)
+static __forceinline void hs_object_set_shadowless(long object_index, bool shadowless)
 {
     if (object_index != -1) {
         long ultimate_parent_index = -1;
@@ -1750,32 +1756,32 @@ static __forceinline void hs_function_object_set_visibility_flag(long object_ind
             parent_index = object_get(parent_index)->parent_object_index;
         }
         object_datum *object = object_get(ultimate_parent_index);
-        if (enable)
-            object->object_flags |= 0x10000;
+        if (shadowless)
+            object->flags |= FLAG(_object_shadowless_bit);
         else
-            object->object_flags &= ~0x10000;
+            object->flags &= ~FLAG(_object_shadowless_bit);
         object_update_visibility_culling(ultimate_parent_index);
     }
 }
 }
 
-// @address 0x2d3668 hs_object_set_lightmap_shadowless_evaluate
-extern "C" void hs_object_set_lightmap_shadowless_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d3668 hs_object_set_shadowless_evaluate
+extern "C" void hs_object_set_shadowless_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_object_set_visibility_flag(arguments[0].long_value, arguments[1].boolean_value);
+        hs_object_set_shadowless(arguments[0].long_value, arguments[1].boolean_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2d37e8 ?hs_object_set_shadowless_evaluate@@YAXFJ_N@Z
-void hs_object_set_shadowless_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d37e8 ?scripted_object_function_set_evaluate@@YAXFJ_N@Z
+void scripted_object_function_set_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_object_set_shadowless(arguments[0].long_value, arguments[1].real_value);
+        scripted_object_function_set(arguments[0].long_value, arguments[1].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -1824,7 +1830,7 @@ void object_scripting_set_phantom_power_evaluate(short function_index, long thre
 }
 
 namespace {
-static __forceinline void hs_function_object_wake_physics(long object_index)
+static __forceinline void object_scripting_wake_physics(long object_index)
 {
     if (object_index != -1)
         object_set_at_rest(object_index, false);
@@ -1837,7 +1843,7 @@ void object_scripting_wake_physics_evaluate(short function_index, long thread_in
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_object_wake_physics(arguments[0].long_value);
+        object_scripting_wake_physics(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -1919,7 +1925,7 @@ void object_scripting_get_parent_evaluate(short function_index, long thread_inde
 }
 
 namespace {
-static __forceinline void objects_scripting_attach(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name)
+static __forceinline void objects_scripting_attach(long parent_object_index, long parent_marker_name_id, long child_object_index, long child_marker_name_id)
 {
     if (parent_object_index != -1 && child_object_index != -1) {
         object_datum *child_object = object_get(child_object_index);
@@ -1931,10 +1937,10 @@ static __forceinline void objects_scripting_attach(long parent_object_index, lon
                 parent_index = object_get(parent_index)->parent_object_index;
             }
             if (ultimate_parent_index != child_object_index) {
-                if (!((1 << child_object->object_type) & 0xc) || !((item_datum *)child_object)->owner_relation) {
-                    object_attach_to_marker_with_type(parent_object_index, parent_marker_name, child_object_index, child_marker_name);
+                if (!((1 << child_object->type) & _object_mask_item) || !((item_datum *)child_object)->inventory_state) {
+                    object_attach_to_marker(parent_object_index, parent_marker_name_id, child_object_index, child_marker_name_id);
                     if (child_object->parent_object_index == parent_object_index)
-                        ::simulation_action_object_update(child_object_index, 0x800);
+                        ::simulation_action_object_update(child_object_index, FLAG(_simulation_object_update_parent_bit));
                 }
             }
         }
@@ -1974,20 +1980,20 @@ void objects_scripting_set_scale_evaluate(short function_index, long thread_inde
 }
 
 namespace {
-static __forceinline void hs_function_object_set_lifetime(long object_index, float seconds)
+static __forceinline void object_scripting_set_collision_damage_armor_scale(long object_index, float scale)
 {
     if (object_index != -1) {
-        long ticks = (long)(seconds * 20.0f);
+        long ticks = (long)(scale * 20.0f);
         object_datum *object = object_get(object_index);
         if (ticks == 0) {
-            if (seconds > 0.0f)
+            if (scale > 0.0f)
                 ticks = 1;
         }
         else if (ticks < 0)
             ticks = 0;
         else if (ticks > 255)
             ticks = 255;
-        object->scripted_lifetime_ticks = (unsigned char)ticks;
+        object->collision_damage_armor_scale = (unsigned char)ticks;
     }
 }
 }
@@ -2016,41 +2022,41 @@ void object_scripting_set_velocity_evaluate(short function_index, long thread_in
 }
 
 namespace {
-static __forceinline void hs_function_object_set_scripted_timeout(long object_index, float seconds)
+static __forceinline void object_scripting_set_inertia_tensor_scale(long object_index, float scale)
 {
     if (object_index != -1) {
-        long ticks = (long)(seconds * 20.0f);
+        long ticks = (long)(scale * 20.0f);
         object_datum *object = object_get(object_index);
         if (ticks == 0) {
-            if (seconds > 0.0f)
+            if (scale > 0.0f)
                 ticks = 1;
         }
         else if (ticks < 0)
             ticks = 0;
         else if (ticks > 255)
             ticks = 255;
-        object->scripted_timeout_ticks = (unsigned char)ticks;
+        object->inertia_tensor_scale = (unsigned char)ticks;
         ::havok_object_rebuild(object_index, 0);
     }
 }
 }
 
-// @address 0x2d4288 object_set_timeout_evaluate
-extern "C" void object_set_timeout_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d4288 object_scripting_set_inertia_tensor_scale_evaluate
+extern "C" void object_scripting_set_inertia_tensor_scale_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_object_set_scripted_timeout(arguments[0].long_value, arguments[1].real_value);
+        object_scripting_set_inertia_tensor_scale(arguments[0].long_value, arguments[1].real_value);
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2d4380 object_set_lifetime_evaluate
-extern "C" void object_set_lifetime_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d4380 object_scripting_set_collision_damage_armor_scale_evaluate
+extern "C" void object_scripting_set_collision_damage_armor_scale_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_object_set_lifetime(arguments[0].long_value, arguments[1].real_value);
+        object_scripting_set_collision_damage_armor_scale(arguments[0].long_value, arguments[1].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -2081,7 +2087,7 @@ void object_scripting_cannot_die_evaluate(short function_index, long thread_inde
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        object_set_cannot_die(arguments[0].long_value, arguments[1].boolean_value);
+        object_scripting_cannot_die(arguments[0].long_value, arguments[1].boolean_value);
         hs_return(thread_index, 0);
     }
 }
@@ -2103,8 +2109,8 @@ void object_scripting_vitality_pinned_evaluate(short function_index, long thread
 // @address 0x2d47f0 ?garbage_collect_now_evaluate@@YAXFJ_N@Z
 void garbage_collect_now_evaluate(short function_index, long thread_index, bool initialize)
 {
-    object_globals->garbage_collect_now = true;
-    object_globals->garbage_collect_aggressive = false;
+    object_globals->force_garbage_collection = true;
+    object_globals->garbage_collection_unsafe = false;
     hs_return(thread_index, 0);
 }
 
@@ -2112,8 +2118,8 @@ void garbage_collect_now_evaluate(short function_index, long thread_index, bool 
 // @address 0x2d4818 ?garbage_collect_unsafe_evaluate@@YAXFJ_N@Z
 void garbage_collect_unsafe_evaluate(short function_index, long thread_index, bool initialize)
 {
-    object_globals->garbage_collect_now = true;
-    object_globals->garbage_collect_aggressive = true;
+    object_globals->force_garbage_collection = true;
+    object_globals->garbage_collection_unsafe = true;
     hs_return(thread_index, 0);
 }
 
@@ -2143,9 +2149,9 @@ static __forceinline void object_cinematic_collision(long object_index, bool ena
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (enabled)
-            object->object_flags |= 0x100000;
+            object->flags |= FLAG(_object_cinematic_collision_bit);
         else
-            object->object_flags &= ~0x100000;
+            object->flags &= ~FLAG(_object_cinematic_collision_bit);
         object_update_collision_culling(object_index);
     }
 }
@@ -2199,7 +2205,7 @@ static __forceinline void hs_object_set_shield(long object_index, float shield_a
 {
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
-        shield_amount = hs_function_pin_real(shield_amount, 0.0f, 1.0f);
+        shield_amount = hs_pin(shield_amount, 0.0f, 1.0f);
         object->shield_vitality = object->maximum_shield_vitality * shield_amount;
     }
 }
@@ -2251,8 +2257,8 @@ void hs_object_teleport_evaluate(short function_index, long thread_index, bool i
 }
 
 
-// @address 0x2d4cc0 hs_object_teleport_to_point_evaluate
-extern "C" void hs_object_teleport_to_point_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d4cc0 hs_object_teleport_ai_evaluate
+extern "C" void hs_object_teleport_ai_evaluate(short function_index, long thread_index, bool initialize)
 {
     const hs_function_definition *function = hs_function_table[function_index];
     s_object_teleport_to_point_arguments *arguments = (s_object_teleport_to_point_arguments *)hs_arguments_evaluate(
@@ -2263,8 +2269,8 @@ extern "C" void hs_object_teleport_to_point_evaluate(short function_index, long 
         real_point3d position;
         real_vector3d forward;
         real_vector3d up;
-        if (point_try_and_get_frame(point_reference, &position, &forward, &up))
-            hs_object_teleport_to_position(object_index, &position, &forward, &up, true, true);
+        if (point_ref_get_position_and_orientation(point_reference, &position, &forward, &up))
+            hs_object_orient(object_index, &position, &forward, &up, true, true);
         hs_return(thread_index, 0);
     }
 }
@@ -2284,7 +2290,7 @@ extern "C" void hs_object_set_facing_evaluate(short function_index, long thread_
         real_vector3d up;
         vector3d_from_euler_angles2d(&forward, &flag->facing);
         generate_up_vector3d(&forward, &up);
-        hs_object_teleport_to_position(object_index, &flag->position, &forward, &up, false, true);
+        hs_object_orient(object_index, &flag->position, &forward, &up, false, true);
         hs_return(thread_index, 0);
     }
 }
@@ -2299,7 +2305,7 @@ void hs_object_set_region_state_evaluate(short function_index, long thread_index
         long object_index = arguments->object_index;
         if (object_index != -1) {
             object_datum *object = object_get(object_index);
-            s_object_definition *definition = (s_object_definition *)tag_get(0, object->definition_index);
+            _object_definition *definition = (_object_definition *)tag_get(0, object->definition_index);
             const long &model = definition->model.index;
             if (model != -1) {
                 object_set_model_state(object_index, model_find_region_by_name(model, arguments->region_name), arguments->state, true);
@@ -2366,7 +2372,7 @@ void game_engine_get_game_object_list_evaluate(short function_index, long thread
     long list_index = object_list_new();
     if (list_index != -1 && current_game_engine()) {
         s_game_engine_globals *globals = game_engine_globals;
-        for (long index = 0; index < globals->game_object_count; ++index)
+        for (long index = 0; index < globals->multiplayer_weapon_count; ++index)
             object_list_add(list_index, globals->multiplayer_weapons[index].weapon_index);
     }
     hs_return(thread_index, list_index);
@@ -2407,7 +2413,7 @@ void physics_constants_reset_evaluate(short function_index, long thread_index, b
 }
 
 
-// @address 0x2d5638?physics_constants_set_gravity_halo_relative_evaluate@@YAXFJ_N@Z
+// @address 0x2d5638 ?physics_constants_set_gravity_halo_relative_evaluate@@YAXFJ_N@Z
 void physics_constants_set_gravity_halo_relative_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
@@ -2430,8 +2436,8 @@ void global_physics_velocity_frame_set_evaluate(short function_index, long threa
 namespace {
 static __forceinline void disable_character_ground_adhesion_forces(float seconds)
 {
-    float disable_seconds = hs_function_pin_real(seconds, 0.0f, 5.0f);
-    g_physics_constants->character_ground_adhesion_forces_disable_time = game_time_globals->time + game_seconds_to_ticks_round(disable_seconds);
+    float disable_seconds = hs_pin(seconds, 0.0f, 5.0f);
+    g_physics_constants->character_ground_adhesion_forces_enable_time = game_time_globals->time + game_seconds_to_ticks_round(disable_seconds);
 }
 }
 
@@ -2485,7 +2491,7 @@ void recorded_animation_play_and_delete_evaluate(short function_index, long thre
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = recorded_animation_play_internal(arguments[0].long_value, (short)arguments[1].short_value, 8);
+        result.boolean_value = recorded_animation_play_internal(arguments[0].long_value, (short)arguments[1].short_value, FLAG(_recording_thread_delete_unit_on_complete_bit));
         hs_return(thread_index, result.long_value);
     }
 }
@@ -2498,7 +2504,7 @@ void recorded_animation_play_and_hover_evaluate(short function_index, long threa
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = recorded_animation_play_internal(arguments[0].long_value, (short)arguments[1].short_value, 16);
+        result.boolean_value = recorded_animation_play_internal(arguments[0].long_value, (short)arguments[1].short_value, FLAG(_recording_thread_hover_vehicle_on_complete_bit));
         hs_return(thread_index, result.long_value);
     }
 }
@@ -2509,14 +2515,14 @@ static __forceinline void recorded_animation_kill(long unit_index)
 {
     animation_thread *thread = get_controlling_thread(unit_index, 0);
     if (thread)
-        thread->flags |= 3;
+        thread->flags |= (FLAG(_recording_thread_finished_bit) | FLAG(_recording_thread_killed_bit));
 }
 static __forceinline short recorded_animation_get_time_left_for_scripting(long unit_index)
 {
     animation_thread *thread = get_controlling_thread(unit_index, 0);
     long ticks_left = 0;
     if (thread && thread->unit_index == unit_index)
-        ticks_left = (long)((float)thread->ticks * game_time_globals->tick_length * 30.0f + 0.5f);
+        ticks_left = (long)((float)thread->ticks_left * game_time_globals->tick_length * 30.0f + 0.5f);
     return (short)ticks_left;
 }
 }
@@ -2576,20 +2582,20 @@ static __forceinline real_point3d *hs_function_set_point(real_point3d *point, fl
     point->z = z;
     return point;
 }
-static __forceinline void render_texture_camera_set_position(float x, float y, float z)
+static __forceinline void render_texture_camera_set_position(float position_x, float position_y, float position_z)
 {
     s_render_texture_camera_globals *globals = g_render_texture_camera_globals;
-    globals->position_type = 1;
-    hs_function_set_point(&globals->position, x, y, z);
+    globals->position_type = _texture_camera_type_position;
+    hs_function_set_point(&globals->position, position_x, position_y, position_z);
     globals->position_offset.i = 0.0f;
     globals->position_offset.j = 0.0f;
     globals->position_offset.k = 0.0f;
 }
-static __forceinline void render_texture_camera_set_target(float x, float y, float z)
+static __forceinline void render_texture_camera_set_target(float position_x, float position_y, float position_z)
 {
     s_render_texture_camera_globals *globals = g_render_texture_camera_globals;
-    globals->target_type = 1;
-    hs_function_set_point(&globals->target, x, y, z);
+    globals->target_type = _texture_camera_type_position;
+    hs_function_set_point(&globals->target, position_x, position_y, position_z);
 }
 }
 
@@ -2616,12 +2622,12 @@ void render_texture_camera_set_target_evaluate(short function_index, long thread
 
 
 
-// @address 0x2d5df8 render_texture_camera_position_object_evaluate
-extern "C" void render_texture_camera_position_object_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d5df8 render_texture_camera_attach_to_object_evaluate
+extern "C" void render_texture_camera_attach_to_object_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        render_texture_camera_set_position_object(arguments[0].long_value, arguments[1].long_value);
+        render_texture_camera_attach_to_object(arguments[0].long_value, arguments[1].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -2629,13 +2635,13 @@ extern "C" void render_texture_camera_position_object_evaluate(short function_in
 
 
 namespace {
-static __forceinline void render_texture_camera_target_object(long object_index, long marker_name)
+static __forceinline void render_texture_camera_target_object(long object_index, long marker_id)
 {
-    if (object_try_and_get_and_verify_type(object_index, 0xffffffff)) {
+    if (object_try_and_get_and_verify_type(object_index, _object_mask_all)) {
         s_render_texture_camera_globals *globals = g_render_texture_camera_globals;
-        globals->target_type = 0;
+        globals->target_type = _texture_camera_type_marker_id;
         globals->target_object_index = object_index;
-        globals->target_marker_name = marker_name;
+        globals->target_marker_id = marker_id;
     }
 }
 }
@@ -2652,20 +2658,20 @@ void render_texture_camera_target_object_evaluate(short function_index, long thr
 
 
 namespace {
-static __forceinline void hs_function_render_texture_camera_position_offset(float i, float j, float k)
+static __forceinline void render_texture_camera_position_world_offset(float offset_x, float offset_y, float offset_z)
 {
-    g_render_texture_camera_globals->position_offset.i = i;
-    g_render_texture_camera_globals->position_offset.j = j;
-    g_render_texture_camera_globals->position_offset.k = k;
+    g_render_texture_camera_globals->position_offset.i = offset_x;
+    g_render_texture_camera_globals->position_offset.j = offset_y;
+    g_render_texture_camera_globals->position_offset.k = offset_z;
 }
 }
 
-// @address 0x2d5f08 render_texture_camera_set_position_offset_evaluate
-extern "C" void render_texture_camera_set_position_offset_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d5f08 render_texture_camera_position_world_offset_evaluate
+extern "C" void render_texture_camera_position_world_offset_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_render_texture_camera_position_offset(arguments[0].real_value, arguments[1].real_value, arguments[2].real_value);
+        render_texture_camera_position_world_offset(arguments[0].real_value, arguments[1].real_value, arguments[2].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -2674,16 +2680,16 @@ extern "C" void render_texture_camera_set_position_offset_evaluate(short functio
 // @address 0x2d5f90 ?render_texture_camera_on_evaluate@@YAXFJ_N@Z
 void render_texture_camera_on_evaluate(short function_index, long thread_index, bool initialize)
 {
-    g_render_texture_camera_globals->enabled = true;
+    g_render_texture_camera_globals->active = true;
     hs_return(thread_index, 0);
 }
 
 
-// @address 0x2d5fb0 render_texture_camera_on_with_dynamic_lights_evaluate
-extern "C" void render_texture_camera_on_with_dynamic_lights_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d5fb0 render_texture_camera_bink_evaluate
+extern "C" void render_texture_camera_bink_evaluate(short function_index, long thread_index, bool initialize)
 {
-    g_render_texture_camera_globals->enabled = true;
-    g_render_texture_camera_globals->dynamic_lights = true;
+    g_render_texture_camera_globals->active = true;
+    g_render_texture_camera_globals->bink_is_active = true;
     hs_return(thread_index, 0);
 }
 
@@ -2691,8 +2697,8 @@ extern "C" void render_texture_camera_on_with_dynamic_lights_evaluate(short func
 // @address 0x2d5fd8 render_texture_camera_off_evaluate
 extern "C" void render_texture_camera_off_evaluate(short function_index, long thread_index, bool initialize)
 {
-    g_render_texture_camera_globals->enabled = false;
-    g_render_texture_camera_globals->dynamic_lights = false;
+    g_render_texture_camera_globals->active = false;
+    g_render_texture_camera_globals->bink_is_active = false;
     hs_return(thread_index, 0);
 }
 
@@ -2713,7 +2719,7 @@ static __forceinline long hs_function_pin_long(long value, long lower, long uppe
 {
     return (value > lower ? value : lower) < upper ? (value > lower ? value : lower) : upper;
 }
-static __forceinline void hs_function_render_texture_camera_set_resolution(long width, long height)
+static __forceinline void render_texture_camera_set_resolution(long width, long height)
 {
 #if !defined(_XBOX) || defined(__clang__)
     g_render_texture_camera_globals->width = hs_function_pin_long(width, 1, 4096);
@@ -2730,7 +2736,7 @@ extern "C" void render_texture_camera_set_resolution_evaluate(short function_ind
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_render_texture_camera_set_resolution(arguments[0].long_value, arguments[1].long_value);
+        render_texture_camera_set_resolution(arguments[0].long_value, arguments[1].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -2747,50 +2753,50 @@ void render_texture_camera_render_mode_evaluate(short function_index, long threa
 }
 
 
-// @address 0x2d61d0 render_texture_camera_set_field_of_view_degrees_evaluate
-extern "C" void render_texture_camera_set_field_of_view_degrees_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d61d0 render_texture_camera_set_fov_evaluate
+extern "C" void render_texture_camera_set_fov_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        render_texture_camera_set_field_of_view(arguments[0].real_value);
+        render_texture_camera_set_fov(arguments[0].real_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2d6240 render_texture_camera_set_field_of_view_evaluate
-extern "C" void render_texture_camera_set_field_of_view_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d6240 render_texture_camera_set_fov_frame_target_evaluate
+extern "C" void render_texture_camera_set_fov_frame_target_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         float field_of_view = arguments[0].real_value;
-        g_render_texture_camera_globals->field_of_view_type = 1;
-        g_render_texture_camera_globals->field_of_view = field_of_view;
+        g_render_texture_camera_globals->fov_type = _texture_camera_fov_frame_target;
+        g_render_texture_camera_globals->vertical_fov_radians = field_of_view;
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2d62c0 render_texture_camera_render_lights_evaluate
-extern "C" void render_texture_camera_render_lights_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d62c0 render_texture_camera_enable_dynamic_lights_evaluate
+extern "C" void render_texture_camera_enable_dynamic_lights_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        g_render_texture_camera_globals->render_lights = arguments[0].boolean_value;
+        g_render_texture_camera_globals->dynamic_lights = arguments[0].boolean_value;
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x1152620 g_render_postprocess_color_tweaking
+// @address 0x1152620 c_hue_saturation_control::x_exposed_to_hs
 namespace {
 static __forceinline void render_postprocess_reset_color_tweaking()
 {
-    g_render_postprocess_color_tweaking.hue_shift = 0.0f;
-    g_render_postprocess_color_tweaking.saturation = 1.0f;
-    g_render_postprocess_color_tweaking.color_filter.red = 1.0f;
-    g_render_postprocess_color_tweaking.color_filter.green = 1.0f;
-    g_render_postprocess_color_tweaking.color_filter.blue = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_hue = 0.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_saturation = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_filter_red = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_filter_green = 1.0f;
+    c_hue_saturation_control::x_exposed_to_hs.m_current_filter_blue = 1.0f;
 }
 }
 
@@ -2827,10 +2833,10 @@ void unit_scripting_can_blink_evaluate(short function_index, long thread_index, 
 }
 
 namespace {
-static __forceinline void unit_scripting_set_active_camo(long unit_index, bool enable, float transition_time)
+static __forceinline void unit_scripting_set_active_camo(long unit_index, bool enable_active_camo, float transition_time)
 {
     if (unit_index != -1) {
-        if (enable)
+        if (enable_active_camo)
             unit_active_camouflage_enable(unit_index, transition_time, false);
         else
             unit_active_camouflage_disable(unit_index, transition_time);
@@ -2860,16 +2866,16 @@ static __forceinline void unit_scripting_open(long unit_index)
         action_request request;
         action_request_initialize(&request);
         action_request_initialize(&request);
-        request.action = _action_open;
-        request.bytes.a = 0;
-        request.bytes.b = 0;
+        request.type = _action_open;
+        request.vehicle_open_or_close.immediate = 0;
+        request.vehicle_open_or_close.startup_only = 0;
         action_submit(unit_index, &request);
     }
 }
 static __forceinline void unit_scripting_close(long unit_index)
 {
     if (unit_index != -1) {
-        action_submit_event(unit_index, 19);
+        action_submit(unit_index, _action_close);
     }
 }
 }
@@ -2900,14 +2906,14 @@ namespace {
 static __forceinline void unit_kill(long unit_index)
 {
     if (unit_index != -1) {
-        object_get(unit_index)->damage_flags |= 0x40;
+        object_get(unit_index)->damage_flags |= FLAG(_object_die_act_of_god_bit);
         object_wake(unit_index);
     }
 }
 static __forceinline void unit_kill_silent(long unit_index)
 {
     if (unit_index != -1) {
-        object_get(unit_index)->damage_flags |= 0x80;
+        object_get(unit_index)->damage_flags |= FLAG(_object_die_act_of_god_silent_bit);
         object_wake(unit_index);
     }
 }
@@ -2939,7 +2945,7 @@ namespace {
 static __forceinline bool unit_scripting_is_emitting(long unit_index)
 {
     bool emitting = false;
-    if (unit_index != -1 && !(bool)((object_get(unit_index)->damage_flags >> 2) & 1))
+    if (unit_index != -1 && !(bool)((object_get(unit_index)->damage_flags >> _object_dead_bit) & 1))
         emitting = action_executing(unit_index, _action_emit_ai);
     return emitting;
 }
@@ -2965,9 +2971,9 @@ static __forceinline short unit_get_custom_animation_scripting_ticks_remaining(l
     if (unit_index != -1) {
         object_datum *unit = object_get(unit_index);
         c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->animation.offset);
-        if ((bool)((animation->m_flags >> 6) & 1) && animation->m_current_goal.state == 182) {
+        if ((bool)((animation->m_flags >> _animation_manager_valid_goals_underway) & 1) && animation->m_goal_settings.state == _string_id_global__user_animation) {
             float frame_count;
-            float frame = motor_animation_base_channel_time(unit_index, &frame_count);
+            float frame = motor_animation_get_animation_time(unit_index, &frame_count);
             seconds_remaining = frame_count - frame;
         }
     }
@@ -2990,39 +2996,39 @@ void unit_get_custom_animation_scripting_ticks_remaining_evaluate(short function
 
 
 namespace {
-static __forceinline bool unit_start_user_animation_loop(long unit_index, long animation_graph, long animation_name, bool interpolate)
+static __forceinline bool unit_start_user_animation_loop(long unit_index, long animation_graph_index, long animation_name_id, bool interpolate)
 {
     if (unit_index != -1) {
         action_request request;
         action_request_initialize(&request);
-        request.action = _action_custom_animation;
-        request.play.graph = animation_graph;
-        request.play.animation = animation_name;
-        request.play.custom = interpolate;
-        request.play.object_index = -1;
-        request.play.interpolate = true;
-        request.play.use_position = false;
-        request.play.loop = false;
-        request.play.extra = false;
+        request.type = _action_custom_animation;
+        request.custom_animation.animation_graph_index = animation_graph_index;
+        request.custom_animation.animation_name_id = animation_name_id;
+        request.custom_animation.interpolate = interpolate;
+        request.custom_animation.relative_object_index = -1;
+        request.custom_animation.enable_looping = true;
+        request.custom_animation.alignment_and_position_valid = false;
+        request.custom_animation.hold_last_frame = false;
+        request.custom_animation.animate_to_death = false;
         return action_submit(unit_index, &request);
     }
     return false;
 }
 static __forceinline bool unit_start_user_animation_relative_loop(
-    long unit_index, long animation_graph, long animation_name, bool interpolate, long object_index)
+    long unit_index, long animation_graph_index, long animation_name_id, bool interpolate, long relative_object_index)
 {
     if (unit_index != -1) {
         action_request request;
         action_request_initialize(&request);
-        request.action = _action_custom_animation;
-        request.play.graph = animation_graph;
-        request.play.animation = animation_name;
-        request.play.custom = interpolate;
-        request.play.object_index = object_index;
-        request.play.interpolate = true;
-        request.play.use_position = false;
-        request.play.loop = false;
-        request.play.extra = false;
+        request.type = _action_custom_animation;
+        request.custom_animation.animation_graph_index = animation_graph_index;
+        request.custom_animation.animation_name_id = animation_name_id;
+        request.custom_animation.interpolate = interpolate;
+        request.custom_animation.relative_object_index = relative_object_index;
+        request.custom_animation.enable_looping = true;
+        request.custom_animation.alignment_and_position_valid = false;
+        request.custom_animation.hold_last_frame = false;
+        request.custom_animation.animate_to_death = false;
         return action_submit(unit_index, &request);
     }
     return false;
@@ -3030,7 +3036,7 @@ static __forceinline bool unit_start_user_animation_relative_loop(
 static __forceinline void unit_scripting_stop_custom_animation(long unit_index)
 {
     if (unit_index != -1) {
-        action_submit_event(unit_index, 2);
+        action_submit(unit_index, _action_stop_custom_animation);
     }
 }
 }
@@ -3113,21 +3119,21 @@ void unit_scripting_start_user_animation_list_evaluate(short function_index, lon
 
 
 namespace {
-static __forceinline bool hs_function_unit_custom_animation_at_frame(long unit_index, long animation, long flags, bool relative, short frame)
+static __forceinline bool unit_custom_animation_at_frame(long unit_index, long animation_graph_index, long animation_name_id, bool interpolate, short frame_index)
 {
     bool result = false;
-    if (unit_start_user_animation(unit_index, animation, flags, relative)) {
-        ((bool(*)(long,float,bool))&unit_animation_set_animation_time)(unit_index, (float)frame * (1.0f / 30.0f), false);
+    if (unit_start_user_animation(unit_index, animation_graph_index, animation_name_id, interpolate)) {
+        ((bool(*)(long,float,bool))&unit_animation_set_animation_time)(unit_index, (float)frame_index * (1.0f / 30.0f), false);
         result = true;
     }
     return result;
 }
-static __forceinline bool hs_function_unit_custom_animation_relative_at_frame(
-    long unit_index, long animation, long flags, long relative_object_index, bool relative, short frame)
+static __forceinline bool unit_custom_animation_relative_at_frame(
+    long unit_index, long animation_graph_index, long animation_name_id, long relative_object_index, bool interpolate, short frame_index)
 {
     bool result = false;
-    if (unit_start_user_animation_relative(unit_index, animation, flags, relative, relative_object_index)) {
-        ((bool(*)(long,float,bool))&unit_animation_set_animation_time)(unit_index, (float)frame * (1.0f / 30.0f), false);
+    if (unit_start_user_animation_relative(unit_index, animation_graph_index, animation_name_id, interpolate, relative_object_index)) {
+        ((bool(*)(long,float,bool))&unit_animation_set_animation_time)(unit_index, (float)frame_index * (1.0f / 30.0f), false);
         result = true;
     }
     return result;
@@ -3141,7 +3147,7 @@ void unit_custom_animation_at_frame_evaluate(short function_index, long thread_i
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = hs_function_unit_custom_animation_at_frame(arguments[0].long_value, arguments[1].long_value,
+        result.boolean_value = unit_custom_animation_at_frame(arguments[0].long_value, arguments[1].long_value,
             arguments[2].long_value, arguments[3].boolean_value, arguments[4].short_value);
         hs_return(thread_index, result.long_value);
     }
@@ -3154,7 +3160,7 @@ void unit_custom_animation_relative_at_frame_evaluate(short function_index, long
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = hs_function_unit_custom_animation_relative_at_frame(arguments[0].long_value, arguments[1].long_value,
+        result.boolean_value = unit_custom_animation_relative_at_frame(arguments[0].long_value, arguments[1].long_value,
             arguments[2].long_value, arguments[3].long_value, arguments[4].boolean_value, arguments[5].short_value);
         hs_return(thread_index, result.long_value);
     }
@@ -3174,13 +3180,13 @@ void unit_is_playing_custom_animation_evaluate(short function_index, long thread
 
 
 namespace {
-static __forceinline void object_set_custom_animations_hold_on_last_frame(bool hold)
+static __forceinline void object_set_custom_animations_hold_on_last_frame(bool setting)
 {
-    ((s_object_globals *)object_globals)->custom_animations_hold_on_last_frame = hold;
+    ((s_object_globals *)object_globals)->custom_animations_hold_on_last_frame = setting;
 }
-static __forceinline void object_set_custom_animations_prevent_lipsync_head_movement(bool prevent)
+static __forceinline void object_set_custom_animations_prevent_lipsync_head_movement(bool setting)
 {
-    ((s_object_globals *)object_globals)->custom_animations_prevent_lipsync_head_movement = prevent;
+    ((s_object_globals *)object_globals)->custom_animations_prevent_lipsync_head_movement = setting;
 }
 }
 
@@ -3232,10 +3238,10 @@ void unit_scripting_actively_controlled_evaluate(short function_index, long thre
 namespace {
 static __forceinline short unit_get_team_index(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
     long team_index = -1;
     if (unit)
-        team_index = unit->unit.team;
+        team_index = unit->unit.team_index;
     return (short)team_index;
 }
 }
@@ -3296,24 +3302,24 @@ void unit_scripting_set_only_takes_damage_from_players_team_bit_evaluate(short f
 }
 
 namespace {
-static __forceinline void hs_function_unit_set_flag_200(long unit_index, bool enable)
+static __forceinline void unit_falling_damage_disable(long unit_index, bool disable)
 {
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        if (enable)
-            unit->unit.unit_flags |= 0x200;
+        if (disable)
+            unit->unit.unit_flags |= FLAG(_unit_no_falling_damage_bit);
         else
-            unit->unit.unit_flags &= ~0x200;
+            unit->unit.unit_flags &= ~FLAG(_unit_no_falling_damage_bit);
     }
 }
 }
 
-// @address 0x2d7878 unit_scripting_immune_to_falling_damage_evaluate
-extern "C" void unit_scripting_immune_to_falling_damage_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d7878 unit_falling_damage_disable_evaluate
+extern "C" void unit_falling_damage_disable_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_unit_set_flag_200(arguments[0].long_value, arguments[1].boolean_value);
+        unit_falling_damage_disable(arguments[0].long_value, arguments[1].boolean_value);
         hs_return(thread_index, 0);
     }
 }
@@ -3328,11 +3334,11 @@ static __forceinline short unit_scripting_object_get_turret_count(long object_in
         long child_index = object->first_child_object_index;
         while (child_index != -1) {
             object_datum *child = object_get(child_index);
-            if (((1 << child->object_type) & 2)) {
+            if (((1 << child->type) & _object_mask_vehicle)) {
                 vehicle_definition *definition = (vehicle_definition *)tag_get(0, object_get(child_index)->definition_index);
                 long vehicle_type = 11;
                 for (long physics_type = 0; physics_type < 10; physics_type++) {
-                    if (definition->types[physics_type].count != 0) {
+                    if (definition->physics_types[physics_type].count != 0) {
                         vehicle_type = physics_type;
                         break;
                     }
@@ -3372,21 +3378,21 @@ void unit_scripting_object_get_turret_evaluate(short function_index, long thread
 }
 
 namespace {
-static __forceinline void unit_scripting_board_vehicle(long unit_index, long seat_label)
+static __forceinline void unit_scripting_board_vehicle(long unit_index, long seat_name_id)
 {
-    if (seat_label != 0 && unit_index != -1) {
+    if (seat_name_id != _string_id_empty_string && unit_index != -1) {
         object_datum *unit = object_get(unit_index);
         if (unit->parent_object_index != -1) {
             object_datum *parent = object_get(unit->parent_object_index);
-            if (parent->object_type == 1) {
+            if (parent->type == _object_type_vehicle) {
                 long seat_index = 0;
                 unit_definition *definition =
                     (unit_definition *)tag_get(0, parent->definition_index);
                 if (0 < definition->seats.count()) {
                     unit_seat *seat = (unit_seat *)definition->seats.address;
                     do {
-                        if (seat_label == seat->label) {
-                            action_submit_event(unit_index, 16);
+                        if (seat_name_id == seat->label) {
+                            action_submit(unit_index, _action_vehicle_board);
                             break;
                         }
                         seat_index++;
@@ -3411,10 +3417,10 @@ void unit_scripting_board_vehicle_evaluate(short function_index, long thread_ind
 
 
 namespace {
-static __forceinline void unit_scripting_set_emotion(long unit_index, long emotion, float value, float rate)
+static __forceinline void unit_scripting_set_emotion(long unit_index, long emotion_index, float weight, float seconds)
 {
     if (unit_index != -1)
-        unit_set_emotional_state(unit_index, emotion, value, rate);
+        unit_set_emotional_state(unit_index, emotion_index, weight, seconds);
 }
 }
 
@@ -3430,12 +3436,12 @@ void unit_scripting_set_emotion_evaluate(short function_index, long thread_index
 
 
 namespace {
-static __forceinline void unit_scripting_set_emotion_by_name(long unit_index, long name, float value, float time)
+static __forceinline void unit_scripting_set_emotion_by_name(long unit_index, long emotion_name, float weight, float seconds)
 {
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
-        animation->set_target_emotion_by_name(name, value, time);
+        animation->set_target_emotion_by_name(emotion_name, weight, seconds);
     }
 }
 }
@@ -3467,16 +3473,16 @@ static __forceinline void unit_scripting_set_integrated_flashlight(long unit_ind
     if (unit_index != -1) {
         long weapon_index = -1;
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        if (unit->unit.current_weapon_indices[0] != -1)
-            weapon_index = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[0]];
+        if (unit->unit.current_weapon_indices[_unit_weapon_set_primary] != -1)
+            weapon_index = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[_unit_weapon_set_primary]];
         if (enable)
-            unit->unit.unit_flags |= 0x8000000;
+            unit->unit.unit_flags |= FLAG(_unit_integrated_light_on_bit);
         else
-            unit->unit.unit_flags &= ~0x8000000;
+            unit->unit.unit_flags &= ~FLAG(_unit_integrated_light_on_bit);
         if (weapon_index != -1) {
             weapon_datum *weapon = (weapon_datum *)(unit_datum *)object_get(weapon_index);
-            weapon->flags &= ~0x10;
-            weapon->integrated_light_power = enable ? 1.0f : 0.0f;
+            weapon->flags &= ~FLAG(_weapon_power_changing_bit);
+            weapon->desired_power = enable ? 1.0f : 0.0f;
             object_wake(weapon_index);
         }
     }
@@ -3502,7 +3508,7 @@ static __forceinline bool unit_scripting_in_vehicle(long unit_index)
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if ((unsigned short)unit->unit.parent_seat_index != 0xffff) {
             long vehicle_index = ai_get_root_vehicle(object_get(unit_index)->parent_object_index);
-            if (((1 << object_header_get(vehicle_index)->object_type) & 2) && vehicle_get_type(vehicle_index) != 5)
+            if (((1 << object_header_get(vehicle_index)->type) & _object_mask_vehicle) && vehicle_get_type(vehicle_index) != _vehicle_type_turret)
                 in_vehicle = true;
         }
     }
@@ -3551,14 +3557,14 @@ void unit_scripting_vehicle_test_seat_evaluate(short function_index, long thread
 
 
 namespace {
-static __forceinline void unit_set_prefer_tight_camera_track(long unit_index, bool prefer)
+static __forceinline void unit_set_prefer_tight_camera_track(long unit_index, bool setting)
 {
-    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
     if (unit) {
-        if (prefer)
-            unit->unit.unit_flags |= 0x10000;
+        if (setting)
+            unit->unit.unit_flags |= FLAG(_unit_desires_tight_camera_track);
         else
-            unit->unit.unit_flags &= ~0x10000;
+            unit->unit.unit_flags &= ~FLAG(_unit_desires_tight_camera_track);
     }
 }
 }
@@ -3591,7 +3597,7 @@ void units_scripting_set_maximum_vitality_evaluate(short function_index, long th
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        unit_scripting_list_set_maximum_vitality(arguments[0].long_value, arguments[1].real_value, arguments[2].real_value);
+        units_scripting_set_maximum_vitality(arguments[0].long_value, arguments[1].real_value, arguments[2].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -3602,27 +3608,27 @@ void units_scripting_set_current_vitality_evaluate(short function_index, long th
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        unit_scripting_list_set_current_vitality(arguments[0].long_value, arguments[1].real_value, arguments[2].real_value);
+        units_scripting_set_current_vitality(arguments[0].long_value, arguments[1].real_value, arguments[2].real_value);
         hs_return(thread_index, 0);
     }
 }
 
 
 namespace {
-static __forceinline short vehicle_scripting_unload(long vehicle_index, long seat_label)
+static __forceinline short vehicle_scripting_unload(long object_index, long hs_unit_seat_designator)
 {
     short unloaded_count = 0;
-    if (vehicle_index != -1) {
+    if (object_index != -1) {
         unit_seat_source sources[64];
-        long source_count = hs_get_unit_seats(vehicle_index, seat_label, _vehicle_seat_desire_any, _unit_seat_occupancy_occupied, sources, 64);
+        long source_count = hs_get_unit_seats(object_index, hs_unit_seat_designator, _vehicle_seat_desire_any, _unit_seat_occupied, sources, 64);
         for (long source_index = 0; source_index < source_count; source_index++) {
             if (sources[source_index].unit_index != -1) {
                 long occupant_index = ::unit_seat_get_occupant(sources[source_index].unit_index, sources[source_index].seat_index);
                 if (occupant_index != -1) {
                     action_request request;
                     action_request_initialize(&request);
-                    request.action = _action_vehicle_exit;
-                    request.exit_vehicle.exit = true;
+                    request.type = _action_vehicle_exit;
+                    request.vehicle_exit.detach = true;
                     if (action_submit(occupant_index, &request))
                         unloaded_count++;
                 }
@@ -3661,12 +3667,12 @@ void vehicle_scripting_unload_evaluate(short function_index, long thread_index, 
 
 
 namespace {
-static __forceinline void unit_scripting_set_animation_mode(long unit_index, long mode_name)
+static __forceinline void unit_scripting_set_animation_mode(long unit_index, long animation_mode_id)
 {
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         s_unit_animation_storage *animation = (s_unit_animation_storage *)((char *)unit + unit->unit.animation_storage.offset);
-        animation->desired_mode = mode_name;
+        animation->desired_mode = animation_mode_id;
     }
 }
 }
@@ -3693,7 +3699,7 @@ static __forceinline long unit_scripting_unit_riders(long unit_index)
             long rider_index = unit->object.first_child_object_index;
             while (rider_index != -1) {
                 unit_datum *rider = (unit_datum *)object_get(rider_index);
-                if (((1 << rider->object.object_type) & 0x1003) && (unsigned short)rider->unit.parent_seat_index != 0xffff)
+                if (((1 << rider->object.type) & _object_mask_unit) && (unsigned short)rider->unit.parent_seat_index != 0xffff)
                     object_list_add(object_list_index, rider_index);
                 rider_index = rider->object.next_object_index;
             }
@@ -3725,23 +3731,23 @@ void unit_scripting_unit_riders_evaluate(short function_index, long thread_index
 namespace {
 static __forceinline long unit_scripting_unit_driver(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
     long driver_index = -1;
     if (unit)
-        driver_index = unit->unit.driver_object_index;
+        driver_index = unit->unit.motion_control_unit_index;
     return driver_index;
 }
 static __forceinline long unit_scripting_unit_gunner(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
     long gunner_index = -1;
     if (unit)
-        gunner_index = unit->unit.gunner_object_index;
+        gunner_index = unit->unit.weapon_control_unit_index;
     return gunner_index;
 }
 static __forceinline short unit_scripting_get_grenade_count(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
+    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, _object_mask_unit);
     short grenade_count = 0;
     if (unit) {
         for (long grenade_type = 0; grenade_type < 4; grenade_type++)
@@ -3861,9 +3867,9 @@ void unit_scripting_has_equipment_evaluate(short function_index, long thread_ind
     }
 }
 
-static __forceinline s_first_person_weapon_user_data *hs_function38_first_person_user_get(long user_index)
+static __forceinline first_person_weapon *hs_function38_first_person_user_get(long user_index)
 {
-    return &((s_first_person_weapon_user_data *)g_first_person_weapon_data)[user_index];
+    return &g_first_person_weapon_data[user_index];
 }
 
 // @address 0x2d8d50 ?unit_scripting_lower_weapon_evaluate@@YAXFJ_N@Z
@@ -3883,8 +3889,8 @@ void unit_scripting_lower_weapon_evaluate(short function_index, long thread_inde
                 }
             }
             if (user_index >= 0 && user_index < 4) {
-                first_person_weapon_set_user_state(user_index, duration);
-                hs_function38_first_person_user_get(user_index)->flags |= 0x100;
+                first_person_handle_lowering_weapon_on_unit(user_index, duration);
+                hs_function38_first_person_user_get(user_index)->flags |= FLAG(_first_person_waiting_for_scripting_bit);
             }
         }
         hs_return(thread_index, 0);
@@ -3900,16 +3906,16 @@ extern "C" void unit_scripting_drop_support_weapon_evaluate(short function_index
         long target_index = arguments[0].long_value;
         if (target_index != -1) {
             unit_datum *unit = (unit_datum *)object_get(target_index);
-            int weapon = unit->unit.current_weapon_indices[0];
+            int weapon = unit->unit.current_weapon_indices[_unit_weapon_set_primary];
             if (weapon != -1) {
                 long weapon_index = unit->unit.weapon_object_indices[weapon];
                 if (weapon_index != -1) {
                     object_datum *weapon_object = object_get(weapon_index);
                     weapon_definition *definition =
                         (weapon_definition *)tag_get(0, weapon_object->definition_index);
-                    bool flag = (definition->flags >> 13) & 1;
+                    bool flag = (definition->flags >> _weapon_support_bit) & 1;
                     if (flag) {
-                        action_submit_event(target_index, 46);
+                        action_submit(target_index, _action_primary_weapon_drop);
                     }
                 }
             }
@@ -3918,13 +3924,13 @@ extern "C" void unit_scripting_drop_support_weapon_evaluate(short function_index
     }
 }
 
-// @address 0x2d9050 unit_scripting_spew_infection_evaluate
-extern "C" void unit_scripting_spew_infection_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d9050 unit_scripting_spew_action_evaluate
+extern "C" void unit_scripting_spew_action_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         if (arguments[0].long_value != -1) {
-            action_submit_event(arguments[0].long_value, 52);
+            action_submit(arguments[0].long_value, _action_infection_spew);
         }
         hs_return(thread_index, 0);
     }
@@ -3936,7 +3942,7 @@ void unit_scripting_doesnt_drop_items_evaluate(short function_index, long thread
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        unit_scripting_list_set_object_flag_8000(arguments[0].long_value);
+        unit_scripting_doesnt_drop_items(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -3947,21 +3953,21 @@ void unit_scripting_impervious_evaluate(short function_index, long thread_index,
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        unit_scripting_list_set_object_flag_40000(arguments[0].long_value, arguments[1].boolean_value);
+        unit_scripting_impervious(arguments[0].long_value, arguments[1].boolean_value);
         hs_return(thread_index, 0);
     }
 }
 
 
 namespace {
-static __forceinline void unit_scripting_suspended(long unit_index, bool suspended)
+static __forceinline void unit_scripting_suspended(long unit_index, bool suspend)
 {
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        if (suspended)
-            unit->unit.unit_flags |= 0x80000;
+        if (suspend)
+            unit->unit.unit_flags |= FLAG(_unit_suspended_bit);
         else
-            unit->unit.unit_flags &= ~0x80000;
+            unit->unit.unit_flags &= ~FLAG(_unit_suspended_bit);
         unit->object.translational_velocity = *global_zero_vector3d;
     }
 }
@@ -3980,18 +3986,18 @@ void unit_scripting_suspended_evaluate(short function_index, long thread_index, 
 
 
 namespace {
-static __forceinline void weapon_hold_trigger(long weapon_index, long trigger_index, bool hold)
+static __forceinline void weapon_hold_trigger_hs(long weapon_index, long trigger_index, bool hold)
 {
     if (weapon_index != -1) {
         weapon_datum *weapon = (weapon_datum *)(unit_datum *)object_get(weapon_index);
         weapon_definition *definition =
             (weapon_definition *)tag_get(0, ((object_datum *)weapon)->definition_index);
         if (trigger_index >= 0 && trigger_index < definition->trigger_count) {
-            s_weapon_trigger *trigger = &weapon->triggers[trigger_index];
+            weapon_trigger *trigger = &weapon->triggers[trigger_index];
             if (hold)
-                trigger->flags |= 0x80;
+                trigger->flags |= FLAG(_weapon_trigger_held_from_script_bit);
             else
-                trigger->flags &= ~0x80;
+                trigger->flags &= ~FLAG(_weapon_trigger_held_from_script_bit);
             object_wake(weapon_index);
         }
     }
@@ -4014,7 +4020,7 @@ void weapon_hold_trigger_hs_evaluate(short function_index, long thread_index, bo
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        weapon_hold_trigger(arguments[0].long_value, arguments[1].long_value, arguments[2].boolean_value);
+        weapon_hold_trigger_hs(arguments[0].long_value, arguments[1].long_value, arguments[2].boolean_value);
         hs_return(thread_index, 0);
     }
 }
@@ -4031,15 +4037,15 @@ void objects_enable_warthog_chaingun_light_evaluate(short function_index, long t
 }
 
 namespace {
-static __forceinline void device_set_never_appears_locked(long device_index, bool never_locked)
+static __forceinline void device_set_never_appears_locked(long device_index, bool never_appears_locked)
 {
     if (device_index != -1) {
-        s_machine_datum *device = (s_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+        _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_machine);
         if (device) {
-            if (never_locked)
-                device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 0x10);
+            if (never_appears_locked)
+                device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | FLAG(_machine_never_appears_locked_bit));
             else
-                device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~0x10);
+                device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_never_appears_locked_bit));
         }
     }
 }
@@ -4082,14 +4088,14 @@ void device_get_power_evaluate(short function_index, long thread_index, bool ini
 
 
 namespace {
-static __forceinline bool hs_function_device_set_desired_position(long device_index, float position)
+static __forceinline bool device_set_desired_position(long device_index, float desired_value)
 {
     bool result = false;
     if (device_index != -1) {
-        device_datum *device = (device_datum *)object_get(device_index);
+        _device_datum *device = (_device_datum *)object_get(device_index);
         long group_index = device->position_group_index;
         if (group_index != -1)
-            result = device_group_set_desired_value(device_index, group_index, position);
+            result = device_group_set_desired_value(device_index, group_index, desired_value);
         object_wake(device_index);
     }
     return result;
@@ -4102,7 +4108,7 @@ void device_set_desired_position_evaluate(short function_index, long thread_inde
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = hs_function_device_set_desired_position(arguments[0].long_value, arguments[1].real_value);
+        result.boolean_value = device_set_desired_position(arguments[0].long_value, arguments[1].real_value);
         hs_return(thread_index, result.long_value);
     }
 }
@@ -4145,12 +4151,12 @@ void device_group_get_value_evaluate(short function_index, long thread_index, bo
 namespace {
 static __forceinline void device_one_sided_set(long device_index, bool one_sided)
 {
-    s_machine_datum *device = (s_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_machine);
     if (device) {
         if (one_sided)
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 4);
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | FLAG(_machine_one_sided_bit));
         else
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~4);
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_one_sided_bit));
     }
 }
 }
@@ -4193,36 +4199,36 @@ void device_one_sided_set_evaluate(short function_index, long thread_index, bool
 
 
 namespace {
-static __forceinline void device_ignore_player_set(long device_index, bool ignore)
+static __forceinline void device_ignore_player_set(long device_index, bool ignore_player)
 {
-    s_machine_datum *device = (s_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_machine);
     if (device) {
-        if (ignore)
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 0x80);
+        if (ignore_player)
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | FLAG(_machine_ignores_player_bit));
         else
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~0x80);
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_ignores_player_bit));
         object_wake(device_index);
     }
 }
-static __forceinline void device_operates_automatically_set(long device_index, bool automatic)
+static __forceinline void device_operates_automatically_set(long device_index, bool operates_automatically)
 {
-    s_machine_datum *device = (s_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_machine);
     if (device) {
-        if (!automatic)
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 1);
+        if (!operates_automatically)
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | FLAG(_machine_does_not_operate_automatically_bit));
         else
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~1);
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_does_not_operate_automatically_bit));
         object_wake(device_index);
     }
 }
-static __forceinline void device_closes_automatically_set(long device_index, bool automatic)
+static __forceinline void device_closes_automatically_set(long device_index, bool closes_automatically)
 {
-    s_machine_datum *device = (s_machine_datum *)object_try_and_get_and_verify_type(device_index, 0x80);
+    _machine_datum *device = (_machine_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_machine);
     if (device) {
-        if (!automatic)
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 2);
+        if (!closes_automatically)
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | FLAG(_machine_does_not_close_automatically_bit));
         else
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~2);
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_does_not_close_automatically_bit));
         object_wake(device_index);
     }
 }
@@ -4289,15 +4295,15 @@ void device_set_position_track_evaluate(short function_index, long thread_index,
 
 
 namespace {
-static __forceinline void device_animate_position(long device_index, float position, float duration,
-    float acceleration_duration, float deceleration_duration, bool interpolate)
+static __forceinline void device_animate_position(long device_index, float target_pos, float travel_time,
+    float acceleration_time, float deceleration_time, bool inherit_current_velocity)
 {
     if (device_index != -1) {
-        device_datum *device = (device_datum *)object_try_and_get_and_verify_type(device_index, 0x190);
-        if (device && (device->device_flags & 0x8)) {
-            device->device_flags &= ~0x20;
-            setup_device_animation_control(&device->position_control, position, duration, acceleration_duration, deceleration_duration,
-                interpolate ? device->position_control.velocity : 0.0f, 0.0f);
+        _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_device);
+        if (device && (device->device_flags & FLAG(_device_animation_using_position_track))) {
+            device->device_flags &= ~FLAG(_device_position_track_animation_complete);
+            setup_device_animation_control(&device->position_track, target_pos, travel_time, acceleration_time, deceleration_time,
+                inherit_current_velocity ? device->position_track.current_velocity : 0.0f, 0.0f);
             object_wake(device_index);
         }
     }
@@ -4317,14 +4323,14 @@ void device_animate_position_evaluate(short function_index, long thread_index, b
 
 
 namespace {
-static __forceinline void device_animate_overlay(long device_index, float position, float duration,
-    float acceleration_duration, float deceleration_duration)
+static __forceinline void device_animate_overlay(long device_index, float target_pos, float travel_time,
+    float acceleration_time, float deceleration_time)
 {
     if (device_index != -1) {
-        device_datum *device = (device_datum *)object_try_and_get_and_verify_type(device_index, 0x190);
-        if (device && (device->device_flags & 0x10)) {
-            device->device_flags &= ~0x40;
-            setup_device_animation_control(&device->power_and_overlay_control, position, duration, acceleration_duration, deceleration_duration,
+        _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, _object_mask_device);
+        if (device && (device->device_flags & FLAG(_device_animation_using_overlay_track))) {
+            device->device_flags &= ~FLAG(_device_overlay_track_animation_complete);
+            setup_device_animation_control(&device->overlay_track, target_pos, travel_time, acceleration_time, deceleration_time,
                 0.0f, 0.0f);
             object_wake(device_index);
         }
@@ -4364,13 +4370,13 @@ void ai_globals_get_ai_active_evaluate(short function_index, long thread_index, 
 
 
 namespace {
-static __forceinline void ai_globals_grenades_enabled(bool enabled)
+static __forceinline void ai_globals_grenades_enabled(bool enable)
 {
-    ai_globals->grenades_enabled = enabled;
+    ai_globals->grenades_enabled = enable;
 }
-static __forceinline void ai_globals_dialogue_enable(bool enabled)
+static __forceinline void ai_globals_dialogue_enable(bool enable)
 {
-    ai_globals->dialogue_enabled = enabled;
+    ai_globals->dialogue_enabled = enable;
 }
 }
 
@@ -4397,21 +4403,21 @@ void ai_globals_dialogue_enable_evaluate(short function_index, long thread_index
 
 
 namespace {
-static __forceinline void hs_function_ai_globals_set_scripted_time(long ticks)
+static __forceinline void ai_globals_infection_suppress(long ticks)
 {
     if (ticks == -1)
-        ai_globals->scripted_unknown_time = -1;
+        ai_globals->infection_allowed_time = -1;
     else
-        ai_globals->scripted_unknown_time = game_time_globals->time + ticks;
+        ai_globals->infection_allowed_time = game_time_globals->time + ticks;
 }
 }
 
-// @address 0x2da0f0 ai_globals_set_scripted_time_evaluate
-extern "C" void ai_globals_set_scripted_time_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2da0f0 ai_globals_infection_suppress_evaluate
+extern "C" void ai_globals_infection_suppress_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_ai_globals_set_scripted_time(arguments[0].long_value);
+        ai_globals_infection_suppress(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -4492,11 +4498,11 @@ void ai_scripting_nearest_point_evaluate(short function_index, long thread_index
 namespace {
 static __forceinline cs_script_data *hs_function_scenario_get_script_data(scenario *scenario_data)
 {
-    return (cs_script_data *)scenario_data->script_data.address;
+    return (cs_script_data *)scenario_data->cs_script_data.address;
 }
 static __forceinline cs_point_set *hs_function_get_point_set(long point_set_index)
 {
-    return &((cs_point_set *)((cs_script_data *)global_scenario_get()->script_data.address)->point_sets.address)[point_set_index];
+    return &((cs_point_set *)((cs_script_data *)global_scenario_get()->cs_script_data.address)->point_sets.address)[point_set_index];
 }
 }
 
@@ -4507,10 +4513,10 @@ void ai_scripting_point_count_evaluate(short function_index, long thread_index, 
     if (arguments) {
         long point_count = 0;
         scenario *scenario_data = global_scenario_get();
-        if (scenario_data->script_data.count > 0) {
+        if (scenario_data->cs_script_data.count > 0) {
             short point_set_index = (short)arguments[0].short_value;
             if (point_set_index >= 0 && point_set_index < hs_function_scenario_get_script_data(scenario_data)->point_sets.count)
-                point_count = hs_function_get_point_set(point_set_index)->points.count;
+                point_count = hs_function_get_point_set(point_set_index)->point_data.count;
         }
         hs_return(thread_index, point_count);
     }
@@ -4525,10 +4531,10 @@ void ai_scripting_point_set_get_point_evaluate(short function_index, long thread
         short point_index = (short)arguments[1].short_value;
         long point_reference = -1;
         scenario *scenario_data = global_scenario_get();
-        if (scenario_data->script_data.count > 0) {
+        if (scenario_data->cs_script_data.count > 0) {
             short point_set_index = (short)arguments[0].short_value;
             if (point_set_index >= 0 && point_set_index < hs_function_scenario_get_script_data(scenario_data)->point_sets.count &&
-                point_index >= 0 && point_index < hs_function_get_point_set(point_set_index)->points.count)
+                point_index >= 0 && point_index < hs_function_get_point_set(point_set_index)->point_data.count)
                 point_reference = (point_set_index << 16) | (unsigned short)point_index;
         }
         hs_return(thread_index, point_reference);
@@ -4548,24 +4554,24 @@ void ai_scripting_attach_unit_evaluate(short function_index, long thread_index, 
     }
 }
 
-// @address 0x2da620 ai_scripting_attach_units_evaluate_hs
-extern "C" void ai_scripting_attach_units_evaluate_hs(short function_index, long thread_index, bool initialize)
+// @address 0x2da620 ai_scripting_attach_units_evaluate
+extern "C" void ai_scripting_attach_units_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        ai_scripting_attach_units_evaluate(arguments[0].long_value, arguments[1].long_value);
+        ai_scripting_attach_units(arguments[0].long_value, arguments[1].long_value);
         hs_return(thread_index, 0);
     }
 }
 
 
 
-// @address 0x2da730 ai_scripting_detach_unit_list_evaluate
-extern "C" void ai_scripting_detach_unit_list_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2da730 ai_scripting_detach_units_evaluate
+extern "C" void ai_scripting_detach_units_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        ai_scripting_detach_units_evaluate(arguments[0].long_value);
+        ai_scripting_detach_units(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -4618,14 +4624,14 @@ void ai_scripting_vitality_pinned_evaluate(short function_index, long thread_ind
 
 
 namespace {
-static __forceinline void ai_scripting_resurrect(long unit_index)
+static __forceinline void ai_scripting_resurrect(long object_index)
 {
-    if (unit_index != -1) {
+    if (object_index != -1) {
         for (short index = 0; index < 8; index++) {
-            if (ai_globals->mission_critical[index].unit_index == unit_index) {
-                unit_datum *unit = (unit_datum *)object_get(unit_index);
-                if ((bool)((unit->object.damage_flags >> 2) & 1) && ((biped_datum *)unit)->biped.swarm_actor_index != -1)
-                    ai_globals->mission_critical[index].flags |= 1;
+            if (ai_globals->mission_critical_units[index].object_index == object_index) {
+                unit_datum *unit = (unit_datum *)object_get(object_index);
+                if ((bool)((unit->object.damage_flags >> _object_dead_bit) & 1) && ((biped_datum *)unit)->biped.character_definition_index != -1)
+                    ai_globals->mission_critical_units[index].flags |= FLAG(_mission_critical_resurrect_bit);
                 break;
             }
         }
@@ -4692,7 +4698,7 @@ static __forceinline void ai_scripting_disposable(long ai_index, bool disposable
         while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
             actor->disposable = disposable;
             if (disposable && actor->clump_index != -1)
-                datum_get<clump_datum>(clump_data, actor->clump_index)->disposable_actors_pending = true;
+                datum_get<clump_datum>(clump_data, actor->clump_index)->contains_disposable = true;
         }
     }
 }
@@ -4703,7 +4709,7 @@ static __forceinline void ai_scripting_set_weapon_up(long ai_index, bool weapon_
         ai_index_actor_iterator_new(ai_index, &iterator);
         actor_datum *actor;
         while ((actor = ai_index_actor_iterator_next(&iterator)) != 0)
-            actor->weapon_up = weapon_up;
+            actor->force_weapon_up = weapon_up;
     }
 }
 static __forceinline void ai_scripting_suppress_combat(long ai_index, bool suppress)
@@ -4714,24 +4720,24 @@ static __forceinline void ai_scripting_suppress_combat(long ai_index, bool suppr
     while ((actor = ai_index_actor_iterator_next(&iterator)) != 0)
         actor->suppress_combat = suppress;
 }
-static __forceinline void ai_scripting_prefer_target_team(long ai_index, short team)
+static __forceinline void ai_scripting_prefer_target_team(long ai_index, short team_index)
 {
     ai_index_actor_iterator iterator;
     ai_index_actor_iterator_new(ai_index, &iterator);
     actor_datum *actor;
     while ((actor = ai_index_actor_iterator_next(&iterator)) != 0)
-        actor->prefer_target_team = team;
+        actor->preferred_target_team_index = team_index;
 }
-static __forceinline void hs_function_ai_set_scripted_target(long ai_index, long target_index, bool enable)
+static __forceinline void ai_scripting_prefer_target_ai(long ai_index, long target_ai_index, bool active)
 {
     ai_index_actor_iterator iterator;
     ai_index_actor_iterator_new(ai_index, &iterator);
     actor_datum *actor;
     while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
-        if (enable)
-            actor->scripted_target_index = target_index;
+        if (active)
+            actor->preferred_ai_index = target_ai_index;
         else
-            actor->scripted_target_index = -1;
+            actor->preferred_ai_index = -1;
     }
 }
 }
@@ -4814,15 +4820,15 @@ void ai_scripting_suppress_combat_evaluate(short function_index, long thread_ind
 
 
 namespace {
-static __forceinline void ai_scripting_allegiance_remove(short team, short other_team)
+static __forceinline void ai_scripting_allegiance_remove(short team1_index, short team2_index)
 {
-    if (team != -1 && other_team != -1)
-        game_allegiance_remove((e_game_team)team, (e_game_team)other_team);
+    if (team1_index != -1 && team2_index != -1)
+        game_allegiance_remove((e_game_team)team1_index, (e_game_team)team2_index);
 }
-static __forceinline void ai_scripting_allegiance_break(short team, short other_team)
+static __forceinline void ai_scripting_allegiance_break(short team1_index, short team2_index)
 {
-    if (team != -1 && other_team != -1)
-        game_allegiance_incident((e_game_team)team, (e_game_team)other_team, 3);
+    if (team1_index != -1 && team2_index != -1)
+        game_allegiance_incident((e_game_team)team1_index, (e_game_team)team2_index, _allegiance_incident_critical);
 }
 }
 
@@ -4880,34 +4886,34 @@ void ai_scripting_prefer_target_team_evaluate(short function_index, long thread_
 }
 
 
-// @address 0x2db700 ai_scripting_set_scripted_target_evaluate
-extern "C" void ai_scripting_set_scripted_target_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2db700 ai_scripting_prefer_target_ai_evaluate
+extern "C" void ai_scripting_prefer_target_ai_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_ai_set_scripted_target(arguments[0].long_value, arguments[1].long_value, arguments[2].boolean_value);
+        ai_scripting_prefer_target_ai(arguments[0].long_value, arguments[1].long_value, arguments[2].boolean_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2db7a8 ai_scripting_set_encounter_evaluate
-extern "C" void ai_scripting_set_encounter_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2db7a8 ai_scripting_set_targeting_group_evaluate
+extern "C" void ai_scripting_set_targeting_group_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        ai_scripting_set_actor_value(arguments[0].long_value, (short)arguments[1].short_value, 0);
+        ai_scripting_set_targeting_group2(arguments[0].long_value, (short)arguments[1].short_value, 0);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2db820 ai_scripting_set_encounter_salience_evaluate
-extern "C" void ai_scripting_set_encounter_salience_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2db820 ai_scripting_set_targeting_group2_evaluate
+extern "C" void ai_scripting_set_targeting_group2_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        ai_scripting_set_actor_value(arguments[0].long_value, (short)arguments[1].short_value, arguments[2].boolean_value);
+        ai_scripting_set_targeting_group2(arguments[0].long_value, (short)arguments[1].short_value, arguments[2].boolean_value);
         hs_return(thread_index, 0);
     }
 }
@@ -4926,10 +4932,10 @@ void ai_scripting_teleport_evaluate(short function_index, long thread_index, boo
 
 
 namespace {
-static __forceinline void ai_scripting_bring_forward(long unit_index, float value)
+static __forceinline void ai_scripting_bring_forward(long object_index, float radius)
 {
-    if (unit_index != -1)
-        actor_set_bring_forward(unit_index, true, value, 0.0f);
+    if (object_index != -1)
+        actor_set_bring_forward(object_index, true, radius, 0.0f);
 }
 }
 
@@ -4947,21 +4953,21 @@ void ai_scripting_bring_forward_evaluate(short function_index, long thread_index
 
 
 namespace {
-static __forceinline short hs_function_squad_migrate_form(long ai_index, short squad_index, short form)
+static __forceinline short ai_scripting_squad_migrate_form(long ai_index, short target, short form)
 {
     short migrated = 0;
     ai_index_actor_iterator iterator;
     ai_index_actor_iterator_new(ai_index, &iterator);
     actor_datum *actor = ai_index_actor_iterator_next(&iterator);
     while (actor != 0) {
-        if (actor->squad_index != squad_index && character_get_form(actor->character_index) == form) {
-            actor_change_squad(iterator.actor_index, squad_index);
+        if (actor->squad_index != target && character_get_form(actor->character_definition_index) == form) {
+            actor_change_squad(iterator.actor_index, target);
             migrated = (short)(migrated + 1);
         }
         actor = ai_index_actor_iterator_next(&iterator);
     }
     if (migrated > 0)
-        ai_handle_squad_placement(squad_index);
+        ai_handle_squad_placement(target);
     return migrated;
 }
 }
@@ -4981,7 +4987,7 @@ void ai_scripting_squad_migrate_form_evaluate(short function_index, long thread_
         if (((unsigned long)argument_value & 0xe0000000) == 0x20000000) {
             short squad_index = (short)argument_value;
             if (squad_index != -1)
-                migrated = hs_function_squad_migrate_form(arguments[0].long_value, squad_index, form);
+                migrated = ai_scripting_squad_migrate_form(arguments[0].long_value, squad_index, form);
         }
         result.short_value = migrated;
         hs_return(thread_index, result.long_value);
@@ -5078,34 +5084,34 @@ void ai_fighting_count_evaluate(short function_index, long thread_index, bool in
 namespace {
 static __forceinline short ai_scripting_living_count(long ai_index)
 {
-    return (short)ai_scripting_count_internal(ai_index, 0, 0, 0);
+    return (short)ai_scripting_count_internal(ai_index, _ai_count_living, 0, 0);
 }
 static __forceinline float ai_scripting_living_fraction(long ai_index)
 {
     float fraction = 0.0f;
     long total_count;
-    long living_count = ai_scripting_count_internal(ai_index, 0, &total_count, 0);
+    long living_count = ai_scripting_count_internal(ai_index, _ai_count_living, &total_count, 0);
     if (total_count > 0)
         fraction = (float)living_count / (float)total_count;
     return fraction;
 }
 static __forceinline short ai_scripting_in_vehicle_count(long ai_index)
 {
-    return (short)ai_scripting_count_internal(ai_index, 3, 0, 0);
+    return (short)ai_scripting_count_internal(ai_index, _ai_count_in_vehicle, 0, 0);
 }
 static __forceinline float ai_scripting_strength(long ai_index)
 {
     float strength = 0.0f;
-    ai_scripting_count_internal(ai_index, 0, 0, &strength);
+    ai_scripting_count_internal(ai_index, _ai_count_living, 0, &strength);
     return strength;
 }
 static __forceinline short ai_scripting_swarm_count(long ai_index)
 {
-    return (short)ai_scripting_count_internal(ai_index, 1, 0, 0);
+    return (short)ai_scripting_count_internal(ai_index, _ai_count_swarm, 0, 0);
 }
 static __forceinline short ai_scripting_nonswarm_count(long ai_index)
 {
-    return (short)ai_scripting_count_internal(ai_index, 2, 0, 0);
+    return (short)ai_scripting_count_internal(ai_index, _ai_count_nonswarm, 0, 0);
 }
 }
 
@@ -5148,14 +5154,14 @@ void ai_scripting_in_vehicle_count_evaluate(short function_index, long thread_in
 
 
 
-// @address 0x2dc188 ai_task_deaths_evaluate
-extern "C" void ai_task_deaths_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2dc188 ai_scripting_body_count_evaluate
+extern "C" void ai_scripting_body_count_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.short_value = (short)ai_task_get_count(arguments[0].long_value);
+        result.short_value = (short)ai_scripting_body_count(arguments[0].long_value);
         hs_return(thread_index, result.long_value);
     }
 }
@@ -5212,21 +5218,21 @@ void object_list_from_ai_reference_evaluate(short function_index, long thread_in
 
 
 namespace {
-static __forceinline bool hs_function_teams_are_traitors(short team, short other_team)
+static __forceinline bool ai_scripting_allegiance_broken(short team1_index, short team2_index)
 {
-    return ::game_team_is_traitor((e_game_team)team, (e_game_team)other_team) ||
-        ::game_team_is_traitor((e_game_team)other_team, (e_game_team)team);
+    return ::game_team_is_traitor((e_game_team)team1_index, (e_game_team)team2_index) ||
+        ::game_team_is_traitor((e_game_team)team2_index, (e_game_team)team1_index);
 }
 }
 
-// @address 0x2dc418 game_teams_are_traitors_evaluate
-extern "C" void game_teams_are_traitors_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2dc418 ai_scripting_allegiance_broken_evaluate
+extern "C" void ai_scripting_allegiance_broken_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = hs_function_teams_are_traitors((short)arguments[0].short_value, (short)arguments[1].short_value);
+        result.boolean_value = ai_scripting_allegiance_broken((short)arguments[0].short_value, (short)arguments[1].short_value);
         hs_return(thread_index, result.long_value);
     }
 }
@@ -5264,7 +5270,7 @@ static __forceinline bool hs_function_object_get_ai_index(long object_index, lon
     bool found = false;
     if (object_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(object_index);
-        if (((1 << unit->object.object_type) & 0x1003) && unit->unit.actor_index != -1) {
+        if (((1 << unit->object.type) & _object_mask_unit) && unit->unit.actor_index != -1) {
             found = true;
             *ai_index = (unit->unit.actor_index & 0x1fffffff) | (3 << 29);
         }
@@ -5430,8 +5436,8 @@ void ai_scripting_abort_activity_evaluate(short function_index, long thread_inde
             do {
                 actor_datum *activity = datum_get<actor_datum>(actor_data, iterator.actor_index);
                 activity->activity_index = -1;
-                activity->activity_variant = -1;
-                activity->activity_parameter = -1;
+                activity->activity_variant_index = -1;
+                activity->activity_point_set_index = -1;
             } while (ai_index_actor_iterator_next(&iterator));
         }
         hs_return(thread_index, 0);
@@ -5445,13 +5451,13 @@ static __forceinline long ai_vehicle_get(long ai_index)
 {
     long vehicle_index = -1;
     unsigned long type = (unsigned long)ai_index >> 29;
-    if (type == 3 || type == 4) {
+    if (type == _ai_index_actor || type == _ai_index_starting_location) {
         long actor_index = ai_index_get_actor(ai_index);
         if (actor_index != -1) {
             actor_datum *actor = (actor_datum *)datum_try_and_get(actor_data, actor_index);
             if (actor) {
                 long parent_index = object_get(actor->unit_index)->parent_object_index;
-                if (parent_index != -1 && (unsigned char)object_get(parent_index)->object_type == 1)
+                if (parent_index != -1 && (unsigned char)object_get(parent_index)->type == _object_type_vehicle)
                     vehicle_index = parent_index;
             }
         }
@@ -5531,20 +5537,20 @@ void ai_player_get_vehicle_squad_evaluate(short function_index, long thread_inde
 }
 
 
-// @address 0x2dced8 ai_vehicle_count_evaluate
-extern "C" void ai_vehicle_count_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2dced8 ai_scripting_vehicle_count_evaluate
+extern "C" void ai_scripting_vehicle_count_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.short_value = ai_vehicle_count(arguments[0].long_value);
+        result.short_value = ai_scripting_vehicle_count(arguments[0].long_value);
         hs_return(thread_index, result.long_value);
     }
 }
 
 namespace {
-static __forceinline bool hs_function_ai_any_actor_flag_387(long ai_index)
+static __forceinline bool ai_scripting_carrying_player(long ai_index)
 {
     bool result = false;
     if (ai_index != -1) {
@@ -5552,7 +5558,7 @@ static __forceinline bool hs_function_ai_any_actor_flag_387(long ai_index)
         ai_index_actor_iterator_new(ai_index, &iterator);
         actor_datum *actor;
         while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
-            if (actor->friendly_player_in_vehicle) {
+            if (actor->carrying_player) {
                 result = true;
                 break;
             }
@@ -5562,28 +5568,28 @@ static __forceinline bool hs_function_ai_any_actor_flag_387(long ai_index)
 }
 }
 
-// @address 0x2dcf50 ai_has_player_in_vehicle_evaluate
-extern "C" void ai_has_player_in_vehicle_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2dcf50 ai_scripting_carrying_player_evaluate
+extern "C" void ai_scripting_carrying_player_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = hs_function_ai_any_actor_flag_387(arguments[0].long_value);
+        result.boolean_value = ai_scripting_carrying_player(arguments[0].long_value);
         hs_return(thread_index, result.long_value);
     }
 }
 
 
 
-// @address 0x2dd010 vehicle_has_player_evaluate
-extern "C" void vehicle_has_player_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2dd010 ai_scripting_player_in_vehicle_evaluate
+extern "C" void ai_scripting_player_in_vehicle_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = ai_vehicle_has_player(arguments[0].long_value);
+        result.boolean_value = ai_scripting_player_in_vehicle(arguments[0].long_value);
         hs_return(thread_index, result.long_value);
     }
 }
@@ -5594,48 +5600,48 @@ static __forceinline short hs_function_ai_player_index_get(long player_index)
 {
     short ai_player_index = -1;
     for (long index = 0; index < 4; index++) {
-        if (tls_ai_players()[index].id == player_index) {
+        if (tls_ai_players()[index].player_index == player_index) {
             ai_player_index = (short)index;
             break;
         }
     }
     return ai_player_index;
 }
-static __forceinline unsigned char hs_function_unit_ai_player_check(long unit_index)
+static __forceinline unsigned char ai_scripting_player_needs_vehicle(long unit_index)
 {
     bool result = false;
     long player_index = ((unit_datum *)object_get(unit_index))->unit.player_index;
     if (player_index != -1)
-        result = ai_player_has_no_nearby_vehicle(hs_function_ai_player_index_get(player_index));
+        result = ai_player_state_needs_vehicle(hs_function_ai_player_index_get(player_index));
     return result;
 }
 }
 
-// @address 0x2dd088 ai_player_needs_vehicle_evaluate
-extern "C" void ai_player_needs_vehicle_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2dd088 ai_scripting_player_needs_vehicle_evaluate
+extern "C" void ai_scripting_player_needs_vehicle_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        unsigned char check = hs_function_unit_ai_player_check(arguments[0].long_value);
+        unsigned char check = ai_scripting_player_needs_vehicle(arguments[0].long_value);
         result.byte_value = check;
         hs_return(thread_index, result.long_value);
     }
 }
 
-// @address 0x2dd160 ai_any_player_needs_vehicle_evaluate
-extern "C" void ai_any_player_needs_vehicle_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2dd160 ai_scripting_player_any_needs_vehicle_evaluate
+extern "C" void ai_scripting_player_any_needs_vehicle_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
     ai_player_state *ai_players = tls_ai_players();
     bool found = false;
     for (short ai_player_index = 0; ai_player_index < 4; ++ai_player_index) {
-        long player_index = ai_players[ai_player_index].id;
+        long player_index = ai_players[ai_player_index].player_index;
         if (player_index != -1
             && datum_get<player_datum>(player_data, player_index)->unit_index != -1) {
-            found = ai_player_has_no_nearby_vehicle(ai_player_index);
+            found = ai_player_state_needs_vehicle(ai_player_index);
             if (found)
                 break;
         }
@@ -5647,11 +5653,11 @@ extern "C" void ai_any_player_needs_vehicle_evaluate(short function_index, long 
 
 
 namespace {
-static __forceinline void hs_function_ai_vehicle_enter2(long ai_index, long vehicle_index)
+static __forceinline void ai_vehicle_enter2(long ai_index, long unit_index)
 {
-    ai_vehicle_enter_internal(ai_index, vehicle_index, -1, false);
+    ai_vehicle_enter_internal(ai_index, unit_index, -1, false);
 }
-static __forceinline void hs_function_ai_vehicle_enter_immediate2(long ai_index, long vehicle_index)
+static __forceinline void ai_vehicle_enter_immediate2(long ai_index, long vehicle_index)
 {
     ai_vehicle_enter_internal(ai_index, vehicle_index, -1, true);
 }
@@ -5672,7 +5678,7 @@ void ai_vehicle_enter2_evaluate(short function_index, long thread_index, bool in
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_ai_vehicle_enter2(arguments[0].long_value, arguments[1].long_value);
+        ai_vehicle_enter2(arguments[0].long_value, arguments[1].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -5692,7 +5698,7 @@ void ai_vehicle_enter_immediate2_evaluate(short function_index, long thread_inde
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_ai_vehicle_enter_immediate2(arguments[0].long_value, arguments[1].long_value);
+        ai_vehicle_enter_immediate2(arguments[0].long_value, arguments[1].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -5727,8 +5733,8 @@ static __forceinline void ai_vehicle_flip(long vehicle_index)
 {
     action_request request;
     action_request_initialize(&request);
-    request.action = _action_vehicle_flip;
-    request.update.value = -1;
+    request.type = _action_vehicle_flip;
+    request.vehicle_flip.flipper_unit_index = -1;
     action_submit(vehicle_index, &request);
 }
 }
@@ -5787,7 +5793,7 @@ void ai_scripting_flock_delete_evaluate(short function_index, long thread_index,
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = hs_function_flock_delete(arguments[0].long_value);
+        result.boolean_value = ai_scripting_flock_delete(arguments[0].long_value);
         hs_return(thread_index, result.long_value);
     }
 }
@@ -5799,7 +5805,7 @@ static __forceinline bool ai_scripting_flock_definition_set(long flock_name, lon
     if (flock_name != -1 && definition_index != -1) {
         long flock_index = flock_get_by_name(flock_name);
         if (flock_index != -1)
-            datum_get<flock_datum>(g_flocks_data, flock_index)->tag_index = definition_index;
+            datum_get<flock_datum>(g_flocks_data, flock_index)->definition_index = definition_index;
     }
     return false;
 }
@@ -5829,7 +5835,7 @@ void ai_scripting_wall_lean_evaluate(short function_index, long thread_index, bo
         if (actor_index != -1) {
             unsigned long offset = (actor_index & 0xffff) * sizeof(actor_datum);
             long unit_index = ((actor_datum *)((char *)actor_data->data + offset))->unit_index;
-            submitted = action_submit_event(unit_index, 24);
+            submitted = action_submit(unit_index, _action_wall_lean);
         }
         result.boolean_value = submitted;
         hs_return(thread_index, result.long_value);
@@ -5873,8 +5879,8 @@ void ai_play_line_on_object_evaluate(short function_index, long thread_index, bo
 }
 
 
-// @address 0x2dde08 ai_play_line_at_point_evaluate
-extern "C" void ai_play_line_at_point_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2dde08 ai_play_line_on_point_set_evaluate
+extern "C" void ai_play_line_on_point_set_evaluate(short function_index, long thread_index, bool initialize)
 {
     const hs_function_definition *definition = hs_function_table[(short)function_index];
     hs_value result;
@@ -5883,15 +5889,15 @@ extern "C" void ai_play_line_at_point_evaluate(short function_index, long thread
         thread_index, definition->formal_parameter_count, definition->formal_parameters, initialize);
     if (!arguments)
         return;
-    unsigned short line_count = (unsigned short)arguments[2].short_value;
-    long point_reference = arguments[1].long_value;
-    long ai_index = arguments[0].long_value;
-    result.short_value = ai_play_line_at_point(ai_index, point_reference, line_count, 0);
+    unsigned short count = (unsigned short)arguments[2].short_value;
+    long point_set_ref = arguments[1].long_value;
+    long line_name = arguments[0].long_value;
+    result.short_value = ai_play_line_on_point_set2(line_name, point_set_ref, count, 0);
     hs_return(thread_index, result.long_value);
 }
 
-// @address 0x2dde90 ai_play_line_at_point_variant_evaluate
-extern "C" void ai_play_line_at_point_variant_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2dde90 ai_play_line_on_point_set2_evaluate
+extern "C" void ai_play_line_on_point_set2_evaluate(short function_index, long thread_index, bool initialize)
 {
     const hs_function_definition *definition = hs_function_table[(short)function_index];
     hs_value result;
@@ -5900,29 +5906,29 @@ extern "C" void ai_play_line_at_point_variant_evaluate(short function_index, lon
         thread_index, definition->formal_parameter_count, definition->formal_parameters, initialize);
     if (!arguments)
         return;
-    long variant = arguments[3].long_value;
-    unsigned short line_count = (unsigned short)arguments[2].short_value;
-    long point_reference = arguments[1].long_value;
-    long ai_index = arguments[0].long_value;
-    result.short_value = ai_play_line_at_point(ai_index, point_reference, line_count, variant);
+    long variant_name = arguments[3].long_value;
+    unsigned short count = (unsigned short)arguments[2].short_value;
+    long point_set_ref = arguments[1].long_value;
+    long line_name = arguments[0].long_value;
+    result.short_value = ai_play_line_on_point_set2(line_name, point_set_ref, count, variant_name);
     hs_return(thread_index, result.long_value);
 }
 
 
-// @address 0x2de0f8 game_campaign_metagame_enabled_evaluate
-extern "C" void game_campaign_metagame_enabled_evaluate(short function_index, long thread_index)
+// @address 0x2de0f8 campaign_metagame_enabled_evaluate
+extern "C" void campaign_metagame_enabled_evaluate(short function_index, long thread_index)
 {
     hs_value result;
     result.long_value = 0;
     result.boolean_value = game_globals->options.campaign_metagame_enabled != 0
-        && !(g_campaing_metagame_globals->flags & 0x10)
-        && !(g_campaing_metagame_globals->flags & 0x20);
+        && !(g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_disabled_due_to_saved_game_bit))
+        && !(g_campaign_metagame_runtime_globals->flags & FLAG(s_campaign_metagame_runtime_globals::_suppressed_due_to_no_gameplay_bit));
     hs_return(thread_index, result.long_value);
 }
 
 
-// @address 0x2de170 game_player_level_at_least_zero_evaluate
-extern "C" void game_player_level_at_least_zero_evaluate(short function_index, long thread_index)
+// @address 0x2de170 campaign_metagame_is_campaign_finished_easy_evaluate
+extern "C" void campaign_metagame_is_campaign_finished_easy_evaluate(short function_index, long thread_index)
 {
     hs_value result;
     result.long_value = 0;
@@ -5930,8 +5936,8 @@ extern "C" void game_player_level_at_least_zero_evaluate(short function_index, l
     hs_return(thread_index, result.long_value);
 }
 
-// @address 0x2de1c8 game_player_level_at_least_one_evaluate
-extern "C" void game_player_level_at_least_one_evaluate(short function_index, long thread_index)
+// @address 0x2de1c8 campaign_metagame_is_campaign_finished_normal_evaluate
+extern "C" void campaign_metagame_is_campaign_finished_normal_evaluate(short function_index, long thread_index)
 {
     hs_value result;
     result.long_value = 0;
@@ -5939,8 +5945,8 @@ extern "C" void game_player_level_at_least_one_evaluate(short function_index, lo
     hs_return(thread_index, result.long_value);
 }
 
-// @address 0x2de220 game_player_level_at_least_two_evaluate
-extern "C" void game_player_level_at_least_two_evaluate(short function_index, long thread_index)
+// @address 0x2de220 campaign_metagame_is_campaign_finished_heroic_evaluate
+extern "C" void campaign_metagame_is_campaign_finished_heroic_evaluate(short function_index, long thread_index)
 {
     hs_value result;
     result.long_value = 0;
@@ -5948,8 +5954,8 @@ extern "C" void game_player_level_at_least_two_evaluate(short function_index, lo
     hs_return(thread_index, result.long_value);
 }
 
-// @address 0x2de278 game_player_level_at_least_three_evaluate
-extern "C" void game_player_level_at_least_three_evaluate(short function_index, long thread_index)
+// @address 0x2de278 campaign_metagame_is_campaign_finished_legendary_evaluate
+extern "C" void campaign_metagame_is_campaign_finished_legendary_evaluate(short function_index, long thread_index)
 {
     hs_value result;
     result.long_value = 0;
@@ -5996,7 +6002,7 @@ static __forceinline long vs_role(long thread_index, short role)
 }
 
 namespace {
-static __forceinline void ai_scripting_cs_queue(long ai_index, short script_index)
+static __forceinline void ai_queue_cs(long ai_index, short script_index)
 {
     if (script_index != -1) {
         ai_index_actor_iterator iterator;
@@ -6005,7 +6011,7 @@ static __forceinline void ai_scripting_cs_queue(long ai_index, short script_inde
             cs_queue_command_script(iterator.actor_index, script_index, -1);
     }
 }
-static __forceinline void ai_scripting_cs_stack(long ai_index, short script_index)
+static __forceinline void ai_stack_cs(long ai_index, short script_index)
 {
     if (script_index != -1) {
         ai_index_actor_iterator iterator;
@@ -6021,7 +6027,7 @@ void ai_queue_cs_evaluate(short function_index, long thread_index, bool initiali
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        ai_scripting_cs_queue(arguments[0].long_value, (short)arguments[1].short_value);
+        ai_queue_cs(arguments[0].long_value, (short)arguments[1].short_value);
         hs_return(thread_index, 0);
     }
 }
@@ -6031,7 +6037,7 @@ void ai_stack_cs_evaluate(short function_index, long thread_index, bool initiali
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        ai_scripting_cs_stack(arguments[0].long_value, (short)arguments[1].short_value);
+        ai_stack_cs(arguments[0].long_value, (short)arguments[1].short_value);
         hs_return(thread_index, 0);
     }
 }
@@ -6228,8 +6234,8 @@ namespace {
 static __forceinline void cs_abort_on_combat_status_thread_1(long thread_index, short combat_status)
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
-    thread->flags2 |= 4;
-    thread->abort_combat_status = (unsigned char)combat_status;
+    thread->ai_flags |= FLAG(_hs_thread_ai_abort_on_combat_status_bit);
+    thread->ai_data = (unsigned char)combat_status;
 }
 }
 
@@ -6258,11 +6264,11 @@ namespace {
 static __forceinline void vs_set_cleanup_script_thread_1(long thread_index, short script_index)
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
-    if ((thread->flags2 & 0x10) == 0) {
+    if ((thread->ai_flags & FLAG(_hs_thread_ai_cleanup_bit)) == 0) {
         scenario *current_scenario = global_scenario;
-        if (script_index >= 0 && script_index < current_scenario->scripts.count) {
-            s_hs_script_definition *script = &((s_hs_script_definition *)current_scenario->scripts.address)[script_index];
-            if (script->type == 3 && script->parameters.count == 0)
+        if (script_index >= 0 && script_index < current_scenario->hs_scripts.count) {
+            hs_script *script = &((hs_script *)current_scenario->hs_scripts.address)[script_index];
+            if (script->script_type == _hs_script_static && script->parameters.count == 0)
                 thread->cleanup_script_index = script_index;
         }
     }
@@ -6535,7 +6541,7 @@ static __forceinline bool cs_command_script_queued(long ai_index, short script_i
         ai_index_actor_iterator_new(ai_index, &iterator);
         actor_datum *actor;
         while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
-            long command_script_index = actor->command_index;
+            long command_script_index = actor->first_command_script_index;
             while (command_script_index != -1) {
                 command_script_datum *command_script = datum_get<command_script_datum>(command_script_data, command_script_index);
                 if (command_script->script_index == script_index) {
@@ -6570,10 +6576,10 @@ static __forceinline short cs_number_queued(long ai_index)
 {
     short queued_count = 0;
     unsigned long type = (unsigned long)ai_index >> 29;
-    if (type == 3 || type == 4) {
+    if (type == _ai_index_actor || type == _ai_index_starting_location) {
         long actor_index = ai_index_get_actor(ai_index);
         if (actor_index != -1) {
-            long command_script_index = datum_get<actor_datum>(actor_data, actor_index)->command_index;
+            long command_script_index = datum_get<actor_datum>(actor_data, actor_index)->first_command_script_index;
             while (command_script_index != -1) {
                 queued_count++;
                 command_script_index = datum_get<command_script_datum>(command_script_data, command_script_index)->next_cs;
@@ -6604,7 +6610,7 @@ static __forceinline bool hs_function_actor_moving(long actor_index)
     bool moving = false;
     if (actor_index != -1) {
         actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-        if (actor->path.valid != 0 && actor->path_state == 1)
+        if (actor->path.valid != 0 && actor->path_status == _path_status_executing)
             moving = true;
     }
     return moving;
@@ -6647,7 +6653,7 @@ void cs_running_atom_evaluate(short function_index, long thread_index, bool init
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, 7);
+        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, FLAG(_atom_channel_movement) | FLAG(_atom_channel_action) | FLAG(_atom_channel_dialogue));
         hs_return(thread_index, result.long_value);
     }
 }
@@ -6660,7 +6666,7 @@ void cs_running_atom_movement_evaluate(short function_index, long thread_index, 
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, 1);
+        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, FLAG(_atom_channel_movement));
         hs_return(thread_index, result.long_value);
     }
 }
@@ -6673,7 +6679,7 @@ void cs_running_atom_action_evaluate(short function_index, long thread_index, bo
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, 2);
+        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, FLAG(_atom_channel_action));
         hs_return(thread_index, result.long_value);
     }
 }
@@ -6686,7 +6692,7 @@ void cs_running_atom_dialogue_evaluate(short function_index, long thread_index, 
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, 4);
+        result.boolean_value = cs_running_atom_internal(arguments[0].long_value, FLAG(_atom_channel_dialogue));
         hs_return(thread_index, result.long_value);
     }
 }
@@ -6694,13 +6700,13 @@ void cs_running_atom_dialogue_evaluate(short function_index, long thread_index, 
 
 
 namespace {
-static __forceinline void scripted_camera_set_animation(long graph_index, long animation_name)
+static __forceinline void scripted_camera_set_animation(long animation_graph_index, long animation_name_id)
 {
-    scripted_camera_set_animation_relative(graph_index, animation_name, -1, -1, 1.0f, false, 0.0f);
+    scripted_camera_set_animation_relative_with_speed_loop_offset(animation_graph_index, animation_name_id, -1, -1, 1.0f, false, 0.0f);
 }
-static __forceinline void scripted_camera_set_animation_with_speed(long graph_index, long animation_name, float playback_scale)
+static __forceinline void scripted_camera_set_animation_with_speed(long animation_graph_index, long animation_name_id, float playback_speed)
 {
-    scripted_camera_set_animation_relative(graph_index, animation_name, -1, -1, playback_scale, false, 0.0f);
+    scripted_camera_set_animation_relative_with_speed_loop_offset(animation_graph_index, animation_name_id, -1, -1, playback_speed, false, 0.0f);
 }
 }
 
@@ -6715,9 +6721,9 @@ static __forceinline void cs_cs_fly_to(long thread_index, hs_value *arguments)
         long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
         if (command_script_index != -1) {
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 17, true);
-            command->point_ref = destination;
-            command->parameter = 0.0f;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to, true);
+            command->ref_index = destination;
+            command->parameter1 = 0.0f;
             thread->sleep_until = -3;
         }
     }
@@ -6733,9 +6739,9 @@ static __forceinline void vs_cs_fly_to(long ai_index, bool active, hs_value *arg
         if (command_script_index != -1) {
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 17, active);
-            command->parameter = 0.0f;
-            command->point_ref = destination;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to, active);
+            command->parameter1 = 0.0f;
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -6775,9 +6781,9 @@ static __forceinline void cs_cs_fly_to2(long thread_index, hs_value *arguments)
         if (command_script_index != -1) {
             float radius = arguments[1].real_value;
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 17, true);
-            command->parameter = radius;
-            command->point_ref = destination;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to, true);
+            command->parameter1 = radius;
+            command->ref_index = destination;
             thread->sleep_until = -3;
         }
     }
@@ -6794,9 +6800,9 @@ static __forceinline void vs_cs_fly_to2(long ai_index, bool active, hs_value *ar
             float radius = arguments[3].real_value;
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 17, active);
-            command->parameter = radius;
-            command->point_ref = destination;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to, active);
+            command->parameter1 = radius;
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -6837,10 +6843,10 @@ static __forceinline void cs_cs_fly_to_and_face(long thread_index, hs_value *arg
         if (command_script_index != -1) {
             long destination2 = arguments[1].long_value;
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 19, true);
-            command->point_ref = destination;
-            command->seat_ref = destination2;
-            command->parameter = 0.0f;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to_and_face, true);
+            command->ref_index = destination;
+            command->ref_index2 = destination2;
+            command->parameter1 = 0.0f;
             thread->sleep_until = -3;
         }
     }
@@ -6857,10 +6863,10 @@ static __forceinline void vs_cs_fly_to_and_face(long ai_index, bool active, hs_v
             long destination2 = arguments[3].long_value;
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 19, active);
-            command->parameter = 0.0f;
-            command->point_ref = destination;
-            command->seat_ref = destination2;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to_and_face, active);
+            command->parameter1 = 0.0f;
+            command->ref_index = destination;
+            command->ref_index2 = destination2;
         }
     }
     if (started && active) {
@@ -6901,10 +6907,10 @@ static __forceinline void cs_cs_fly_to_and_face2(long thread_index, hs_value *ar
             float radius = arguments[2].real_value;
             long destination2 = arguments[1].long_value;
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 19, true);
-            command->parameter = radius;
-            command->point_ref = destination;
-            command->seat_ref = destination2;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to_and_face, true);
+            command->parameter1 = radius;
+            command->ref_index = destination;
+            command->ref_index2 = destination2;
             thread->sleep_until = -3;
         }
     }
@@ -6922,10 +6928,10 @@ static __forceinline void vs_cs_fly_to_and_face2(long ai_index, bool active, hs_
             long destination2 = arguments[3].long_value;
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 19, active);
-            command->parameter = radius;
-            command->point_ref = destination;
-            command->seat_ref = destination2;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_to_and_face, active);
+            command->parameter1 = radius;
+            command->ref_index = destination;
+            command->ref_index2 = destination2;
         }
     }
     if (started && active) {
@@ -6965,9 +6971,9 @@ static __forceinline void cs_cs_fly_by(long thread_index, hs_value *arguments)
         long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
         if (command_script_index != -1) {
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 18, true);
-            command->point_ref = destination;
-            command->parameter = 0.0f;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_by, true);
+            command->ref_index = destination;
+            command->parameter1 = 0.0f;
             thread->sleep_until = -3;
         }
     }
@@ -6983,9 +6989,9 @@ static __forceinline void vs_cs_fly_by(long ai_index, bool active, hs_value *arg
         if (command_script_index != -1) {
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 18, active);
-            command->parameter = 0.0f;
-            command->point_ref = destination;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_by, active);
+            command->parameter1 = 0.0f;
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -7025,9 +7031,9 @@ static __forceinline void cs_cs_fly_by2(long thread_index, hs_value *arguments)
         if (command_script_index != -1) {
             float radius = arguments[1].real_value;
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 18, true);
-            command->parameter = radius;
-            command->point_ref = destination;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_by, true);
+            command->parameter1 = radius;
+            command->ref_index = destination;
             thread->sleep_until = -3;
         }
     }
@@ -7044,9 +7050,9 @@ static __forceinline void vs_cs_fly_by2(long ai_index, bool active, hs_value *ar
             float radius = arguments[3].real_value;
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 18, active);
-            command->parameter = radius;
-            command->point_ref = destination;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_fly_by, active);
+            command->parameter1 = radius;
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -7086,9 +7092,9 @@ static __forceinline void cs_cs_go_to(long thread_index, hs_value *arguments)
         long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
         if (command_script_index != -1) {
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 1, true);
-            command->point_ref = destination;
-            command->parameter = 0.0f;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to, true);
+            command->ref_index = destination;
+            command->parameter1 = 0.0f;
             thread->sleep_until = -3;
         }
     }
@@ -7104,9 +7110,9 @@ static __forceinline void vs_cs_go_to(long ai_index, bool active, hs_value *argu
         if (command_script_index != -1) {
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 1, active);
-            command->parameter = 0.0f;
-            command->point_ref = destination;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to, active);
+            command->parameter1 = 0.0f;
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -7146,9 +7152,9 @@ static __forceinline void cs_cs_go_to2(long thread_index, hs_value *arguments)
         if (command_script_index != -1) {
             float radius = arguments[1].real_value;
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 1, true);
-            command->parameter = radius;
-            command->point_ref = destination;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to, true);
+            command->parameter1 = radius;
+            command->ref_index = destination;
             thread->sleep_until = -3;
         }
     }
@@ -7165,9 +7171,9 @@ static __forceinline void vs_cs_go_to2(long ai_index, bool active, hs_value *arg
             float radius = arguments[3].real_value;
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 1, active);
-            command->parameter = radius;
-            command->point_ref = destination;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to, active);
+            command->parameter1 = radius;
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -7208,10 +7214,10 @@ static __forceinline void cs_cs_go_by(long thread_index, hs_value *arguments)
         if (command_script_index != -1) {
             long destination2 = arguments[1].long_value;
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 2, true);
-            command->point_ref = destination;
-            command->seat_ref = destination2;
-            command->parameter = 0.0f;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_by, true);
+            command->ref_index = destination;
+            command->ref_index2 = destination2;
+            command->parameter1 = 0.0f;
             thread->sleep_until = -3;
         }
     }
@@ -7228,10 +7234,10 @@ static __forceinline void vs_cs_go_by(long ai_index, bool active, hs_value *argu
             long destination2 = arguments[3].long_value;
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 2, active);
-            command->parameter = 0.0f;
-            command->point_ref = destination;
-            command->seat_ref = destination2;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_by, active);
+            command->parameter1 = 0.0f;
+            command->ref_index = destination;
+            command->ref_index2 = destination2;
         }
     }
     if (started && active) {
@@ -7272,10 +7278,10 @@ static __forceinline void cs_cs_go_by2(long thread_index, hs_value *arguments)
             float radius = arguments[2].real_value;
             long destination2 = arguments[1].long_value;
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 2, true);
-            command->parameter = radius;
-            command->point_ref = destination;
-            command->seat_ref = destination2;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_by, true);
+            command->parameter1 = radius;
+            command->ref_index = destination;
+            command->ref_index2 = destination2;
             thread->sleep_until = -3;
         }
     }
@@ -7293,10 +7299,10 @@ static __forceinline void vs_cs_go_by2(long ai_index, bool active, hs_value *arg
             long destination2 = arguments[3].long_value;
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 2, active);
-            command->parameter = radius;
-            command->point_ref = destination;
-            command->seat_ref = destination2;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_by, active);
+            command->parameter1 = radius;
+            command->ref_index = destination;
+            command->ref_index2 = destination2;
         }
     }
     if (started && active) {
@@ -7336,9 +7342,9 @@ static __forceinline void cs_cs_go_to_and_face(long thread_index, hs_value *argu
         if (command_script_index != -1) {
             long destination2 = arguments[1].long_value;
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 3, true);
-            command->point_ref = destination;
-            command->seat_ref = destination2;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to_and_face, true);
+            command->ref_index = destination;
+            command->ref_index2 = destination2;
             thread->sleep_until = -3;
         }
     }
@@ -7355,9 +7361,9 @@ static __forceinline void vs_cs_go_to_and_face(long ai_index, bool active, hs_va
             long destination2 = arguments[3].long_value;
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 3, active);
-            command->point_ref = destination;
-            command->seat_ref = destination2;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to_and_face, active);
+            command->ref_index = destination;
+            command->ref_index2 = destination2;
         }
     }
     if (started && active) {
@@ -7397,9 +7403,9 @@ static __forceinline void cs_cs_go_to_and_posture(long thread_index, hs_value *a
         if (command_script_index != -1) {
             long destination2 = arguments[1].long_value;
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 4, true);
-            command->point_ref = destination;
-            command->seat_ref = destination2;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to_and_posture, true);
+            command->ref_index = destination;
+            command->ref_index2 = destination2;
             thread->sleep_until = -3;
         }
     }
@@ -7416,9 +7422,9 @@ static __forceinline void vs_cs_go_to_and_posture(long ai_index, bool active, hs
             long destination2 = arguments[3].long_value;
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 4, active);
-            command->point_ref = destination;
-            command->seat_ref = destination2;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_go_to_and_posture, active);
+            command->ref_index = destination;
+            command->ref_index2 = destination2;
         }
     }
     if (started && active) {
@@ -7493,7 +7499,7 @@ void cs_cs_go_to_nearest_evaluate(short function_index, long thread_index, bool 
 }
 
 namespace {
-static __forceinline void cs_cs_raw6a(long thread_index, hs_value *arguments)
+static __forceinline void cs_cs_move_towards(long thread_index, hs_value *arguments)
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
     long actor_index = ai_index_get_actor(thread->ai_index);
@@ -7501,14 +7507,14 @@ static __forceinline void cs_cs_raw6a(long thread_index, hs_value *arguments)
         long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
         if (command_script_index != -1) {
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 6, true);
-            command->point_ref = destination;
-            command->push = false;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_move_towards, true);
+            command->ref_index = destination;
+            command->bool_param2 = false;
             thread->sleep_until = -3;
         }
     }
 }
-static __forceinline void vs_cs_raw6a(long ai_index, bool active, hs_value *arguments, long thread_index)
+static __forceinline void vs_cs_move_towards(long ai_index, bool active, hs_value *arguments, long thread_index)
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
     bool started = false;
@@ -7519,9 +7525,9 @@ static __forceinline void vs_cs_raw6a(long ai_index, bool active, hs_value *argu
         if (command_script_index != -1) {
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 6, active);
-            command->point_ref = destination;
-            command->push = false;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_move_towards, active);
+            command->ref_index = destination;
+            command->bool_param2 = false;
         }
     }
     if (started && active) {
@@ -7590,28 +7596,28 @@ void cs_cs_move_in_direction_evaluate(short function_index, long thread_index, b
 }
 
 
-// @address 0x2e16b0 cs_cs_move_to_destination_evaluate
-extern "C" void cs_cs_move_to_destination_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e16b0 cs_cs_move_towards_evaluate
+extern "C" void cs_cs_move_towards_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        cs_cs_raw6a(thread_index, arguments);
+        cs_cs_move_towards(thread_index, arguments);
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2e1770 vs_cs_move_to_destination_evaluate
-extern "C" void vs_cs_move_to_destination_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e1770 vs_cs_move_towards_evaluate
+extern "C" void vs_cs_move_towards_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        vs_cs_raw6a(arguments[0].long_value, arguments[1].boolean_value, arguments, thread_index);
+        vs_cs_move_towards(arguments[0].long_value, arguments[1].boolean_value, arguments, thread_index);
         hs_return(thread_index, 0);
     }
 }
 
 namespace {
-static __forceinline void cs_cs_raw6b(long thread_index, hs_value *arguments)
+static __forceinline void cs_cs_move_towards2(long thread_index, hs_value *arguments)
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
     long actor_index = ai_index_get_actor(thread->ai_index);
@@ -7620,14 +7626,14 @@ static __forceinline void cs_cs_raw6b(long thread_index, hs_value *arguments)
         if (command_script_index != -1) {
             bool flag = arguments[1].boolean_value;
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 6, true);
-            command->point_ref = destination;
-            command->push = flag;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_move_towards, true);
+            command->ref_index = destination;
+            command->bool_param2 = flag;
             thread->sleep_until = -3;
         }
     }
 }
-static __forceinline void vs_cs_raw6b(long ai_index, bool active, hs_value *arguments, long thread_index)
+static __forceinline void vs_cs_move_towards2(long ai_index, bool active, hs_value *arguments, long thread_index)
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
     bool started = false;
@@ -7639,9 +7645,9 @@ static __forceinline void vs_cs_raw6b(long ai_index, bool active, hs_value *argu
             bool flag = arguments[3].boolean_value;
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 6, active);
-            command->point_ref = destination;
-            command->push = flag;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_move_towards, active);
+            command->ref_index = destination;
+            command->bool_param2 = flag;
         }
     }
     if (started && active) {
@@ -7651,22 +7657,22 @@ static __forceinline void vs_cs_raw6b(long ai_index, bool active, hs_value *argu
 }
 }
 
-// @address 0x2e1878 cs_cs_move_to_destination_flag_evaluate
-extern "C" void cs_cs_move_to_destination_flag_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e1878 cs_cs_move_towards2_evaluate
+extern "C" void cs_cs_move_towards2_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        cs_cs_raw6b(thread_index, arguments);
+        cs_cs_move_towards2(thread_index, arguments);
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2e1938 vs_cs_move_to_destination_flag_evaluate
-extern "C" void vs_cs_move_to_destination_flag_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e1938 vs_cs_move_towards2_evaluate
+extern "C" void vs_cs_move_towards2_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        vs_cs_raw6b(arguments[0].long_value, arguments[1].boolean_value, arguments, thread_index);
+        vs_cs_move_towards2(arguments[0].long_value, arguments[1].boolean_value, arguments, thread_index);
         hs_return(thread_index, 0);
     }
 }
@@ -7721,9 +7727,9 @@ void cs_cs_swarm_to_evaluate(short function_index, long thread_index, bool initi
                 long point_set = arguments[0].long_value;
                 float distance = arguments[1].real_value;
                 if (valid_point_set(point_set)) {
-                    cs_command *command = cs_initialize_command(command_script_index, 27, true);
-                    command->parameter = distance;
-                    command->point_ref = point_set;
+                    cs_command *command = cs_initialize_command(command_script_index, _ai_atom_swarm_to, true);
+                    command->parameter1 = distance;
+                    command->ref_index = point_set;
                 }
                 thread->sleep_until = -3;
             }
@@ -7752,9 +7758,9 @@ void vs_cs_swarm_to_evaluate(short function_index, long thread_index, bool initi
                 float distance = arguments[3].real_value;
                 started = true;
                 if (valid_point_set(point_set)) {
-                    cs_command *command = cs_initialize_command(command_script_index, 27, active);
-                    command->parameter = distance;
-                    command->point_ref = point_set;
+                    cs_command *command = cs_initialize_command(command_script_index, _ai_atom_swarm_to, active);
+                    command->parameter1 = distance;
+                    command->ref_index = point_set;
                 }
             }
         }
@@ -7781,9 +7787,9 @@ void cs_cs_swarm_from_evaluate(short function_index, long thread_index, bool ini
                 long point_ref = arguments[0].long_value;
                 float distance = arguments[1].real_value;
                 if (valid_point_ref(point_ref)) {
-                    cs_command *command = cs_initialize_command(command_script_index, 28, true);
-                    command->parameter = distance;
-                    command->point_ref = point_ref;
+                    cs_command *command = cs_initialize_command(command_script_index, _ai_atom_swarm_from, true);
+                    command->parameter1 = distance;
+                    command->ref_index = point_ref;
                 }
                 thread->sleep_until = -3;
             }
@@ -7822,9 +7828,9 @@ static __forceinline void cs_cs_grenade(long thread_index, hs_value *arguments)
         if (command_script_index != -1) {
             short direction = (short)arguments[1].short_value;
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 7, true);
-            command->point_ref = destination;
-            command->index = direction;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_grenade, true);
+            command->ref_index = destination;
+            command->atom_modifier = direction;
             thread->sleep_until = -3;
         }
     }
@@ -7841,9 +7847,9 @@ static __forceinline void vs_cs_grenade(long ai_index, bool active, hs_value *ar
             short direction = (short)arguments[3].short_value;
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 7, active);
-            command->point_ref = destination;
-            command->index = direction;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_grenade, active);
+            command->ref_index = destination;
+            command->atom_modifier = direction;
         }
     }
     if (started && active) {
@@ -7874,7 +7880,7 @@ void vs_cs_grenade_evaluate(short function_index, long thread_index, bool initia
 }
 
 namespace {
-static __forceinline void cs_cs_jump(long thread_index, hs_value *arguments)
+static __forceinline void cs_cs_equipment(long thread_index, hs_value *arguments)
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
     long actor_index = ai_index_get_actor(thread->ai_index);
@@ -7882,8 +7888,67 @@ static __forceinline void cs_cs_jump(long thread_index, hs_value *arguments)
         long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
         if (command_script_index != -1) {
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 8, true);
-            command->point_ref = destination;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_equipment, true);
+            command->ref_index = destination;
+            thread->sleep_until = -3;
+        }
+    }
+}
+static __forceinline void vs_cs_equipment(long ai_index, bool active, hs_value *arguments, long thread_index)
+{
+    hs_thread *thread = hs_function_get_thread(thread_index);
+    bool started = false;
+    ai_index_actor_iterator iterator;
+    ai_index_actor_iterator_new(ai_index, &iterator);
+    while (ai_index_actor_iterator_next(&iterator) != 0) {
+        long command_script_index = cs_index_from_thread(iterator.actor_index, thread_index, true);
+        if (command_script_index != -1) {
+            long destination = arguments[2].long_value;
+            started = true;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_equipment, active);
+            command->ref_index = destination;
+        }
+    }
+    if (started && active) {
+        thread->ai_index = ai_index;
+        thread->sleep_until = -3;
+    }
+}
+}
+
+// @address 0x2e21d0 ?cs_cs_equipment_evaluate@@YAXFJ_N@Z
+void cs_cs_equipment_evaluate(short function_index, long thread_index, bool initialize)
+{
+    hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
+    if (arguments) {
+        cs_cs_equipment(thread_index, arguments);
+        hs_return(thread_index, 0);
+    }
+}
+
+// @address 0x2e2288 ?vs_cs_equipment_evaluate@@YAXFJ_N@Z
+void vs_cs_equipment_evaluate(short function_index, long thread_index, bool initialize)
+{
+    hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
+    if (arguments) {
+        vs_cs_equipment(arguments[0].long_value, arguments[1].boolean_value, arguments, thread_index);
+        hs_return(thread_index, 0);
+    }
+}
+
+namespace {
+static __forceinline void cs_cs_jump(long thread_index, hs_value *arguments)
+{
+    hs_thread *thread = hs_function_get_thread(thread_index);
+    long actor_index = ai_index_get_actor(thread->ai_index);
+    if (actor_index != -1) {
+        long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
+        if (command_script_index != -1) {
+            float angle = arguments[1].real_value;
+            float parameter = arguments[0].real_value;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_jump, true);
+            command->parameter1 = parameter;
+            command->parameter2 = angle;
             thread->sleep_until = -3;
         }
     }
@@ -7897,10 +7962,12 @@ static __forceinline void vs_cs_jump(long ai_index, bool active, hs_value *argum
     while (ai_index_actor_iterator_next(&iterator) != 0) {
         long command_script_index = cs_index_from_thread(iterator.actor_index, thread_index, true);
         if (command_script_index != -1) {
-            long destination = arguments[2].long_value;
+            float angle = arguments[3].real_value;
+            float parameter = arguments[2].real_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 8, active);
-            command->point_ref = destination;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_jump, active);
+            command->parameter1 = parameter;
+            command->parameter2 = angle;
         }
     }
     if (started && active) {
@@ -7910,7 +7977,7 @@ static __forceinline void vs_cs_jump(long ai_index, bool active, hs_value *argum
 }
 }
 
-// @address 0x2e21d0 ?cs_cs_jump_evaluate@@YAXFJ_N@Z
+// @address 0x2e2388 ?cs_cs_jump_evaluate@@YAXFJ_N@Z
 void cs_cs_jump_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
@@ -7920,7 +7987,7 @@ void cs_cs_jump_evaluate(short function_index, long thread_index, bool initializ
     }
 }
 
-// @address 0x2e2288 ?vs_cs_jump_evaluate@@YAXFJ_N@Z
+// @address 0x2e2458 ?vs_cs_jump_evaluate@@YAXFJ_N@Z
 void vs_cs_jump_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
@@ -7940,9 +8007,9 @@ static __forceinline void cs_cs_jump_to_point(long thread_index, hs_value *argum
         if (command_script_index != -1) {
             float angle = arguments[1].real_value;
             float parameter = arguments[0].real_value;
-            cs_command *command = cs_initialize_command(command_script_index, 10, true);
-            command->parameter = parameter;
-            command->angle = angle;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_targeted_jump, true);
+            command->parameter1 = parameter;
+            command->parameter2 = angle;
             thread->sleep_until = -3;
         }
     }
@@ -7959,9 +8026,9 @@ static __forceinline void vs_cs_jump_to_point(long ai_index, bool active, hs_val
             float angle = arguments[3].real_value;
             float parameter = arguments[2].real_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 10, active);
-            command->parameter = parameter;
-            command->angle = angle;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_targeted_jump, active);
+            command->parameter1 = parameter;
+            command->parameter2 = angle;
         }
     }
     if (started && active) {
@@ -7971,7 +8038,7 @@ static __forceinline void vs_cs_jump_to_point(long ai_index, bool active, hs_val
 }
 }
 
-// @address 0x2e2388 ?cs_cs_jump_to_point_evaluate@@YAXFJ_N@Z
+// @address 0x2e2570 ?cs_cs_jump_to_point_evaluate@@YAXFJ_N@Z
 void cs_cs_jump_to_point_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
@@ -7981,73 +8048,12 @@ void cs_cs_jump_to_point_evaluate(short function_index, long thread_index, bool 
     }
 }
 
-// @address 0x2e2458 ?vs_cs_jump_to_point_evaluate@@YAXFJ_N@Z
+// @address 0x2e2640 ?vs_cs_jump_to_point_evaluate@@YAXFJ_N@Z
 void vs_cs_jump_to_point_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         vs_cs_jump_to_point(arguments[0].long_value, arguments[1].boolean_value, arguments, thread_index);
-        hs_return(thread_index, 0);
-    }
-}
-
-namespace {
-static __forceinline void cs_cs_action(long thread_index, hs_value *arguments)
-{
-    hs_thread *thread = hs_function_get_thread(thread_index);
-    long actor_index = ai_index_get_actor(thread->ai_index);
-    if (actor_index != -1) {
-        long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
-        if (command_script_index != -1) {
-            float angle = arguments[1].real_value;
-            float parameter = arguments[0].real_value;
-            cs_command *command = cs_initialize_command(command_script_index, 11, true);
-            command->parameter = parameter;
-            command->angle = angle;
-            thread->sleep_until = -3;
-        }
-    }
-}
-static __forceinline void vs_cs_action(long ai_index, bool active, hs_value *arguments, long thread_index)
-{
-    hs_thread *thread = hs_function_get_thread(thread_index);
-    bool started = false;
-    ai_index_actor_iterator iterator;
-    ai_index_actor_iterator_new(ai_index, &iterator);
-    while (ai_index_actor_iterator_next(&iterator) != 0) {
-        long command_script_index = cs_index_from_thread(iterator.actor_index, thread_index, true);
-        if (command_script_index != -1) {
-            float angle = arguments[3].real_value;
-            float parameter = arguments[2].real_value;
-            started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 11, active);
-            command->parameter = parameter;
-            command->angle = angle;
-        }
-    }
-    if (started && active) {
-        thread->ai_index = ai_index;
-        thread->sleep_until = -3;
-    }
-}
-}
-
-// @address 0x2e2570 ?cs_cs_action_evaluate@@YAXFJ_N@Z
-void cs_cs_action_evaluate(short function_index, long thread_index, bool initialize)
-{
-    hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
-    if (arguments) {
-        cs_cs_action(thread_index, arguments);
-        hs_return(thread_index, 0);
-    }
-}
-
-// @address 0x2e2640 ?vs_cs_action_evaluate@@YAXFJ_N@Z
-void vs_cs_action_evaluate(short function_index, long thread_index, bool initialize)
-{
-    hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
-    if (arguments) {
-        vs_cs_action(arguments[0].long_value, arguments[1].boolean_value, arguments, thread_index);
         hs_return(thread_index, 0);
     }
 }
@@ -8061,8 +8067,8 @@ static __forceinline void cs_cs_vocalize(long thread_index, hs_value *arguments)
         long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
         if (command_script_index != -1) {
             short direction = (short)arguments[0].short_value;
-            cs_command *command = cs_initialize_command(command_script_index, 14, true);
-            command->index = direction;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_vocalize, true);
+            command->atom_modifier = direction;
             thread->sleep_until = -3;
         }
     }
@@ -8078,8 +8084,8 @@ static __forceinline void vs_cs_vocalize(long ai_index, bool active, hs_value *a
         if (command_script_index != -1) {
             short direction = (short)arguments[2].short_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 14, active);
-            command->index = direction;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_vocalize, active);
+            command->atom_modifier = direction;
         }
     }
     if (started && active) {
@@ -8118,8 +8124,8 @@ static __forceinline void cs_cs_die(long thread_index, hs_value *arguments)
         long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
         if (command_script_index != -1) {
             short direction = (short)arguments[0].short_value;
-            cs_command *command = cs_initialize_command(command_script_index, 15, true);
-            command->index = direction;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_die, true);
+            command->atom_modifier = direction;
             thread->sleep_until = -3;
         }
     }
@@ -8135,8 +8141,8 @@ static __forceinline void vs_cs_die(long ai_index, bool active, hs_value *argume
         if (command_script_index != -1) {
             short direction = (short)arguments[2].short_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 15, active);
-            command->index = direction;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_die, active);
+            command->atom_modifier = direction;
         }
     }
     if (started && active) {
@@ -8164,8 +8170,8 @@ void cs_cs_play_sound_evaluate(short function_index, long thread_index, bool ini
     }
 }
 
-// @address 0x2e2ed0 cs_cs_custom_animation_evaluate
-extern "C" void cs_cs_custom_animation_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e2ed0 cs_cs_action_evaluate
+extern "C" void cs_cs_action_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -8174,7 +8180,7 @@ extern "C" void cs_cs_custom_animation_evaluate(short function_index, long threa
         if (actor_index != -1) {
             long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
             if (command_script_index != -1) {
-                cs_custom_animation_point(actor_index, command_script_index, true, arguments[0].long_value, (short)arguments[1].short_value);
+                cs_action(actor_index, command_script_index, true, arguments[0].long_value, (short)arguments[1].short_value);
                 thread->sleep_until = -3;
             }
         }
@@ -8182,8 +8188,8 @@ extern "C" void cs_cs_custom_animation_evaluate(short function_index, long threa
     }
 }
 
-// @address 0x2e2f90 vs_cs_custom_animation_evaluate
-extern "C" void vs_cs_custom_animation_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e2f90 vs_cs_action_evaluate
+extern "C" void vs_cs_action_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -8198,7 +8204,7 @@ extern "C" void vs_cs_custom_animation_evaluate(short function_index, long threa
             long command_script_index = cs_index_from_thread(actor_index, thread_index, true);
             if (command_script_index != -1) {
                 started = true;
-                cs_custom_animation_point(actor_index, command_script_index, active, arguments[2].long_value, (short)arguments[3].short_value);
+                cs_action(actor_index, command_script_index, active, arguments[2].long_value, (short)arguments[3].short_value);
             }
         }
         if (started && active) {
@@ -8210,7 +8216,7 @@ extern "C" void vs_cs_custom_animation_evaluate(short function_index, long threa
 }
 
 namespace {
-static __forceinline void cs_cs_custom_animation_object(long thread_index, hs_value *arguments)
+static __forceinline void cs_cs_action_at_object(long thread_index, hs_value *arguments)
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
     long actor_index = ai_index_get_actor(thread->ai_index);
@@ -8221,15 +8227,15 @@ static __forceinline void cs_cs_custom_animation_object(long thread_index, hs_va
             if (object_index != -1) {
                 short animation_index = (short)arguments[1].short_value;
                 c_ai_direction direction = {};
-                direction.type = 7;
-                direction.object_index = object_index;
-                cs_custom_animation(actor_index, command_script_index, true, &direction, animation_index);
+                direction.m_type = _ai_direction_object;
+                direction.m_object_index = object_index;
+                cs_action_internal(actor_index, command_script_index, true, &direction, animation_index);
             }
             thread->sleep_until = -3;
         }
     }
 }
-static __forceinline void vs_cs_custom_animation_object(long ai_index, bool active, hs_value *arguments, long thread_index)
+static __forceinline void vs_cs_action_at_object(long ai_index, bool active, hs_value *arguments, long thread_index)
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
     bool started = false;
@@ -8244,9 +8250,9 @@ static __forceinline void vs_cs_custom_animation_object(long ai_index, bool acti
             if (actor_index != -1 && object_index != -1) {
                 short animation_index = (short)arguments[3].short_value;
                 c_ai_direction direction = {};
-                direction.type = 7;
-                direction.object_index = object_index;
-                cs_custom_animation(actor_index, command_script_index, active, &direction, animation_index);
+                direction.m_type = _ai_direction_object;
+                direction.m_object_index = object_index;
+                cs_action_internal(actor_index, command_script_index, active, &direction, animation_index);
             }
         }
     }
@@ -8257,29 +8263,29 @@ static __forceinline void vs_cs_custom_animation_object(long ai_index, bool acti
 }
 }
 
-// @address 0x2e3098 cs_cs_custom_animation_object_evaluate
-extern "C" void cs_cs_custom_animation_object_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e3098 cs_cs_action_at_object_evaluate
+extern "C" void cs_cs_action_at_object_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        cs_cs_custom_animation_object(thread_index, arguments);
+        cs_cs_action_at_object(thread_index, arguments);
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2e3180 vs_cs_custom_animation_object_evaluate
-extern "C" void vs_cs_custom_animation_object_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e3180 vs_cs_action_at_object_evaluate
+extern "C" void vs_cs_action_at_object_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        vs_cs_custom_animation_object(arguments[0].long_value, arguments[1].boolean_value, arguments, thread_index);
+        vs_cs_action_at_object(arguments[0].long_value, arguments[1].boolean_value, arguments, thread_index);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2e32c0 cs_cs_custom_animation_player_evaluate
-extern "C" void cs_cs_custom_animation_player_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e32c0 cs_cs_action_at_player_evaluate
+extern "C" void cs_cs_action_at_player_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -8288,7 +8294,7 @@ extern "C" void cs_cs_custom_animation_player_evaluate(short function_index, lon
         if (actor_index != -1) {
             long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
             if (command_script_index != -1) {
-                cs_custom_animation_player(actor_index, command_script_index, true, (short)arguments[0].short_value);
+                cs_action_at_player(actor_index, command_script_index, true, (short)arguments[0].short_value);
                 thread->sleep_until = -3;
             }
         }
@@ -8296,8 +8302,8 @@ extern "C" void cs_cs_custom_animation_player_evaluate(short function_index, lon
     }
 }
 
-// @address 0x2e3378 vs_cs_custom_animation_player_evaluate
-extern "C" void vs_cs_custom_animation_player_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e3378 vs_cs_action_at_player_evaluate
+extern "C" void vs_cs_action_at_player_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -8312,7 +8318,7 @@ extern "C" void vs_cs_custom_animation_player_evaluate(short function_index, lon
             long command_script_index = cs_index_from_thread(actor_index, thread_index, true);
             if (command_script_index != -1) {
                 started = true;
-                cs_custom_animation_player(actor_index, command_script_index, active, (short)arguments[2].short_value);
+                cs_action_at_player(actor_index, command_script_index, active, (short)arguments[2].short_value);
             }
         }
         if (started && active) {
@@ -8417,8 +8423,8 @@ extern "C" void vs_cs_start_custom_animation2_evaluate(short function_index, lon
     }
 }
 
-// @address 0x2e3860 cs_cs_start_custom_animation_extra_evaluate
-extern "C" void cs_cs_start_custom_animation_extra_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e3860 cs_cs_start_custom_animation_death_evaluate
+extern "C" void cs_cs_start_custom_animation_death_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -8436,8 +8442,8 @@ extern "C" void cs_cs_start_custom_animation_extra_evaluate(short function_index
     }
 }
 
-// @address 0x2e3930 vs_cs_start_custom_animation_extra_evaluate
-extern "C" void vs_cs_start_custom_animation_extra_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e3930 vs_cs_start_custom_animation_death_evaluate
+extern "C" void vs_cs_start_custom_animation_death_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -8464,8 +8470,8 @@ extern "C" void vs_cs_start_custom_animation_extra_evaluate(short function_index
     }
 }
 
-// @address 0x2e3a50 cs_cs_start_custom_animation_extra_at_point_evaluate
-extern "C" void cs_cs_start_custom_animation_extra_at_point_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e3a50 cs_cs_start_custom_animation_death2_evaluate
+extern "C" void cs_cs_start_custom_animation_death2_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -8483,8 +8489,8 @@ extern "C" void cs_cs_start_custom_animation_extra_at_point_evaluate(short funct
     }
 }
 
-// @address 0x2e3b20 vs_cs_start_custom_animation_extra_at_point_evaluate
-extern "C" void vs_cs_start_custom_animation_extra_at_point_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e3b20 vs_cs_start_custom_animation_death2_evaluate
+extern "C" void vs_cs_start_custom_animation_death2_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -8610,8 +8616,8 @@ static __forceinline void cs_cs_deploy_turret(long thread_index, hs_value *argum
         long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
         if (command_script_index != -1) {
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 22, true);
-            command->point_ref = destination;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_deploy_turret, true);
+            command->ref_index = destination;
             thread->sleep_until = -3;
         }
     }
@@ -8627,8 +8633,8 @@ static __forceinline void vs_cs_deploy_turret(long ai_index, bool active, hs_val
         if (command_script_index != -1) {
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 22, active);
-            command->point_ref = destination;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_deploy_turret, active);
+            command->ref_index = destination;
         }
     }
     if (started && active) {
@@ -8709,7 +8715,7 @@ namespace {
 static __forceinline void hs_function_cs_approach_player(long script_index, bool active, float distance, float stop_distance, float max_distance)
 {
     command_script_datum *script = hs_function_get_command_script(script_index);
-    cs_initialize_command(script_index, 21, active);
+    cs_initialize_command(script_index, _ai_atom_approach, active);
     command_script_datum *reset_script = hs_function_get_command_script(script_index);
     if (reset_script->approach_pending || reset_script->approach_object_index != -1) {
         reset_script->approach_pending = false;
@@ -8790,9 +8796,9 @@ static __forceinline void cs_cs_go_to_vehicle(long thread_index, hs_value *argum
         long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
         if (command_script_index != -1) {
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 9, true);
-            command->point_ref = destination;
-            command->seat_ref = -1;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_vehicle, true);
+            command->ref_index = destination;
+            command->ref_index2 = -1;
             thread->sleep_until = -3;
         }
     }
@@ -8808,9 +8814,9 @@ static __forceinline void vs_cs_go_to_vehicle(long ai_index, bool active, hs_val
         if (command_script_index != -1) {
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 9, active);
-            command->point_ref = destination;
-            command->seat_ref = -1;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_vehicle, active);
+            command->ref_index = destination;
+            command->ref_index2 = -1;
         }
     }
     if (started && active) {
@@ -8860,9 +8866,9 @@ static __forceinline void cs_cs_go_to_vehicle2(long thread_index, hs_value *argu
         if (command_script_index != -1) {
             long destination2 = arguments[1].long_value;
             long destination = arguments[0].long_value;
-            cs_command *command = cs_initialize_command(command_script_index, 9, true);
-            command->point_ref = destination;
-            command->seat_ref = destination2;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_vehicle, true);
+            command->ref_index = destination;
+            command->ref_index2 = destination2;
             thread->sleep_until = -3;
         }
     }
@@ -8879,9 +8885,9 @@ static __forceinline void vs_cs_go_to_vehicle2(long ai_index, bool active, hs_va
             long destination2 = arguments[3].long_value;
             long destination = arguments[2].long_value;
             started = true;
-            cs_command *command = cs_initialize_command(command_script_index, 9, active);
-            command->point_ref = destination;
-            command->seat_ref = destination2;
+            cs_command *command = cs_initialize_command(command_script_index, _ai_atom_vehicle, active);
+            command->ref_index = destination;
+            command->ref_index2 = destination2;
         }
     }
     if (started && active) {
@@ -8968,7 +8974,7 @@ static __forceinline void cs_cs_force_combat_status(long thread_index, hs_value 
         if (command_script_index != -1) {
             command_script_datum *command_script = hs_function_get_command_script(command_script_index);
             short combat_status = (short)arguments[0].short_value;
-            if (combat_status >= 0 && combat_status <= 3)
+            if (combat_status >= 0 && combat_status <= _actor_combat_status_active)
                 command_script->forced_combat_status = combat_status;
         }
     }
@@ -8982,7 +8988,7 @@ static __forceinline void vs_cs_force_combat_status(long ai_index, long thread_i
         if (command_script_index != -1) {
             command_script_datum *command_script = hs_function_get_command_script(command_script_index);
             short combat_status = (short)arguments[1].short_value;
-            if (combat_status >= 0 && combat_status <= 3)
+            if (combat_status >= 0 && combat_status <= _actor_combat_status_active)
                 command_script->forced_combat_status = combat_status;
         }
     }
@@ -9225,8 +9231,8 @@ static __forceinline void vs_cs_raw14f(long ai_index, long thread_index, hs_valu
 }
 }
 
-// @address 0x2e5620 cs_cs_activity_disabled_evaluate
-extern "C" void cs_cs_activity_disabled_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e5620 cs_cs_suppress_activity_termination_evaluate
+extern "C" void cs_cs_suppress_activity_termination_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -9235,8 +9241,8 @@ extern "C" void cs_cs_activity_disabled_evaluate(short function_index, long thre
     }
 }
 
-// @address 0x2e56d8 vs_cs_activity_disabled_evaluate
-extern "C" void vs_cs_activity_disabled_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e56d8 vs_cs_suppress_activity_termination_evaluate
+extern "C" void vs_cs_suppress_activity_termination_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -9304,7 +9310,7 @@ static __forceinline void cs_cs_look(long thread_index, hs_value *arguments)
             command_script->look_at_target = enabled;
             if (enabled) {
                 command_script->look_target.index = target;
-                command_script->look_target.type = 2;
+                command_script->look_target.type = _cs_target_specification_point;
             }
         }
     }
@@ -9321,7 +9327,7 @@ static __forceinline void vs_cs_look(long ai_index, long thread_index, hs_value 
             long target = arguments[2].long_value;
             command_script->look_at_target = enabled;
             if (enabled) {
-                command_script->look_target.type = 2;
+                command_script->look_target.type = _cs_target_specification_point;
                 command_script->look_target.index = target;
             }
         }
@@ -9395,7 +9401,7 @@ static __forceinline void cs_cs_look_object(long thread_index, hs_value *argumen
             command_script->look_at_target = enabled;
             if (enabled) {
                 command_script->look_target.index = target;
-                command_script->look_target.type = 1;
+                command_script->look_target.type = _cs_target_specification_object;
             }
         }
     }
@@ -9412,7 +9418,7 @@ static __forceinline void vs_cs_look_object(long ai_index, long thread_index, hs
             long target = arguments[2].long_value;
             command_script->look_at_target = enabled;
             if (enabled) {
-                command_script->look_target.type = 1;
+                command_script->look_target.type = _cs_target_specification_object;
                 command_script->look_target.index = target;
             }
         }
@@ -9562,7 +9568,7 @@ static __forceinline void cs_cs_face(long thread_index, hs_value *arguments)
     if (actor_index != -1) {
         long command_script_index = cs_index_from_thread(actor_index, thread_index, false);
         if (command_script_index != -1) {
-            cs_face_point(actor_index, command_script_index, arguments[0].boolean_value, arguments[1].long_value);
+            cs_face(actor_index, command_script_index, arguments[0].boolean_value, arguments[1].long_value);
         }
     }
 }
@@ -9574,7 +9580,7 @@ static __forceinline void vs_cs_face(long ai_index, long thread_index, hs_value 
         long actor_index = iterator.actor_index;
         long command_script_index = cs_index_from_thread(actor_index, thread_index, true);
         if (command_script_index != -1) {
-            cs_face_point(actor_index, command_script_index, arguments[1].boolean_value, arguments[2].long_value);
+            cs_face(actor_index, command_script_index, arguments[1].boolean_value, arguments[2].long_value);
         }
     }
 }
@@ -9867,8 +9873,8 @@ void vs_cs_shoot_at_point_evaluate(short function_index, long thread_index, bool
     }
 }
 
-// @address 0x2e6af0 cs_cs_shoot_at_point_enabled_evaluate
-extern "C" void cs_cs_shoot_at_point_enabled_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e6af0 cs_cs_shoot_secondary_trigger_evaluate
+extern "C" void cs_cs_shoot_secondary_trigger_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -9877,8 +9883,8 @@ extern "C" void cs_cs_shoot_at_point_enabled_evaluate(short function_index, long
     }
 }
 
-// @address 0x2e6ba8 vs_cs_shoot_at_point_enabled_evaluate
-extern "C" void vs_cs_shoot_at_point_enabled_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e6ba8 vs_cs_shoot_secondary_trigger_evaluate
+extern "C" void vs_cs_shoot_secondary_trigger_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -9913,8 +9919,8 @@ static __forceinline void vs_cs_raw12d(long ai_index, long thread_index, hs_valu
 }
 }
 
-// @address 0x2e6c80 cs_cs_face_enabled_evaluate
-extern "C" void cs_cs_face_enabled_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e6c80 cs_cs_lower_weapon_evaluate
+extern "C" void cs_cs_lower_weapon_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -9923,8 +9929,8 @@ extern "C" void cs_cs_face_enabled_evaluate(short function_index, long thread_in
     }
 }
 
-// @address 0x2e6d38 vs_cs_face_enabled_evaluate
-extern "C" void vs_cs_face_enabled_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e6d38 vs_cs_lower_weapon_evaluate
+extern "C" void vs_cs_lower_weapon_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -10480,8 +10486,8 @@ static __forceinline void vs_cs_raw118(long ai_index, long thread_index, hs_valu
 }
 }
 
-// @address 0x2e7f90 cs_cs_posture_flag_evaluate
-extern "C" void cs_cs_posture_flag_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e7f90 cs_cs_walk_evaluate
+extern "C" void cs_cs_walk_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -10490,8 +10496,8 @@ extern "C" void cs_cs_posture_flag_evaluate(short function_index, long thread_in
     }
 }
 
-// @address 0x2e8048 vs_cs_posture_flag_evaluate
-extern "C" void vs_cs_posture_flag_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e8048 vs_cs_walk_evaluate
+extern "C" void vs_cs_walk_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -10796,12 +10802,12 @@ extern "C" void scripted_camera_set_animation_evaluate(short function_index, lon
 }
 
 
-// @address 0x2e91f0 scripted_camera_set_animation_relative_object_evaluate
-extern "C" void scripted_camera_set_animation_relative_object_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e91f0 scripted_camera_set_animation_relative_evaluate
+extern "C" void scripted_camera_set_animation_relative_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_camera_set_animation_relative(
+        scripted_camera_set_animation_relative_with_speed_loop_offset(
             arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, (short)arguments[3].short_value, 1.0f, false, 0.0f);
         hs_return(thread_index, 0);
     }
@@ -10824,31 +10830,31 @@ extern "C" void scripted_camera_set_animation_relative_with_speed_evaluate(short
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_camera_set_animation_relative(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
+        scripted_camera_set_animation_relative_with_speed_loop_offset(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
             (short)arguments[3].short_value, arguments[4].real_value, false, 0.0f);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2e9390 scripted_camera_set_animation_relative_with_looping_evaluate
-extern "C" void scripted_camera_set_animation_relative_with_looping_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e9390 scripted_camera_set_animation_relative_with_speed_loop_evaluate
+extern "C" void scripted_camera_set_animation_relative_with_speed_loop_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_camera_set_animation_relative(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
+        scripted_camera_set_animation_relative_with_speed_loop_offset(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
             (short)arguments[3].short_value, arguments[4].real_value, arguments[5].boolean_value, 0.0f);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2e9418 scripted_camera_set_animation_relative_fraction_evaluate
-extern "C" void scripted_camera_set_animation_relative_fraction_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e9418 scripted_camera_set_animation_relative_with_speed_loop_offset_evaluate
+extern "C" void scripted_camera_set_animation_relative_with_speed_loop_offset_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_camera_set_animation_relative(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
+        scripted_camera_set_animation_relative_with_speed_loop_offset(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
             (short)arguments[3].short_value, arguments[4].real_value, arguments[5].boolean_value, arguments[6].real_value);
         hs_return(thread_index, 0);
     }
@@ -10868,34 +10874,34 @@ void scripted_camera_set_first_person_evaluate(short function_index, long thread
 // @address 0x2e9530 ?scripted_camera_set_cinematic_evaluate@@YAXFJ_N@Z
 void scripted_camera_set_cinematic_evaluate(short function_index, long thread_index, bool initialize)
 {
-    g_camera_script_globals->camera_track.animation_start_tick = -1;
-    g_camera_script_globals->camera_track.cinematic_time = 0;
-    g_camera_script_globals->mode = 5;
-    g_camera_script_globals->animation_changed = true;
-    g_camera_script_globals->camera_track.cinematic_transition = false;
-    g_camera_script_globals->camera_track.render_main_camera_to_texture = false;
+    g_camera_script_globals->internal_cinematic.cinematic_scene_tag_index = -1;
+    g_camera_script_globals->internal_cinematic.total_cinematic_ticks = 0;
+    g_camera_script_globals->mode = _camera_script_mode_cinematic;
+    g_camera_script_globals->first_update = true;
+    g_camera_script_globals->internal_cinematic.texture_camera_enabled = false;
+    g_camera_script_globals->internal_cinematic.render_main_camera_to_texture_camera = false;
     hs_return(thread_index, 0);
 }
 
 
 
 namespace {
-static __forceinline void scripted_camera_set_cinematic_scene(long cinematic_tag_index, long scene_index, short flag_space)
+static __forceinline void scripted_camera_set_cinematic_scene(long cinematic_scene_index, long shot_index, short flag_index)
 {
-    if (cinematic_tag_index != -1 && g_camera_script_globals->mode == 5) {
-        s_cinematic_scene *definition = (s_cinematic_scene *)tag_get(0, cinematic_tag_index);
-        if (definition->shots.count > 0 && ((hs_cinematic_shot *)definition->shots.address)[scene_index].frame_count > 0) {
-            g_camera_script_globals->mode = 5;
-            g_camera_script_globals->animation_changed = true;
-            g_camera_script_globals->camera_track.cinematic_transition = false;
-            g_camera_script_globals->camera_track.render_main_camera_to_texture = false;
-            g_camera_script_globals->camera_track.cinematic_tag_index = cinematic_tag_index;
-            g_camera_script_globals->camera_track.cinematic_flag_space = flag_space;
-            g_camera_script_globals->camera_track.cinematic_scene_index = scene_index;
-            g_camera_script_globals->camera_track.cinematic_shot_index = -1;
-            g_camera_script_globals->camera_track.cinematic_frame = 0;
-            g_camera_script_globals->camera_track.cinematic_time = 0;
-            g_camera_script_globals->camera_track.cinematic_offset = *global_origin3d;
+    if (cinematic_scene_index != -1 && g_camera_script_globals->mode == _camera_script_mode_cinematic) {
+        s_cinematic_scene *definition = (s_cinematic_scene *)tag_get(0, cinematic_scene_index);
+        if (definition->shots.count > 0 && ((s_scene_shot *)definition->shots.address)[shot_index].frames_count > 0) {
+            g_camera_script_globals->mode = _camera_script_mode_cinematic;
+            g_camera_script_globals->first_update = true;
+            g_camera_script_globals->internal_cinematic.texture_camera_enabled = false;
+            g_camera_script_globals->internal_cinematic.render_main_camera_to_texture_camera = false;
+            g_camera_script_globals->internal_cinematic.cinematic_scene_tag_index = cinematic_scene_index;
+            g_camera_script_globals->internal_cinematic.relative_cutscene_flag_index = flag_index;
+            g_camera_script_globals->internal_cinematic.shot_index = shot_index;
+            g_camera_script_globals->internal_cinematic.frame_index = -1;
+            g_camera_script_globals->internal_cinematic.last_frame = 0;
+            g_camera_script_globals->internal_cinematic.total_cinematic_ticks = 0;
+            g_camera_script_globals->internal_cinematic.velocity_as_point = *global_origin3d;
         }
     }
 }
@@ -10962,7 +10968,7 @@ namespace {
 static __forceinline long hs_function_game_insertion_point_get()
 {
     long insertion_point;
-    if (game_globals->options.game_mode == 1)
+    if (game_globals->options.game_mode == _game_mode_campaign)
         insertion_point = game_globals->options.campaign_insertion_point;
     else
         insertion_point = 0;
@@ -11004,18 +11010,18 @@ void game_pvs_scripted_set_object_evaluate(short function_index, long thread_ind
 
 
 namespace {
-static __forceinline void game_pvs_scripted_set_camera_point(short point_index)
+static __forceinline void game_pvs_scripted_set_camera_point(short camera_point_index)
 {
-    if (point_index == -1) {
-        game_globals->scripted_type = 0;
+    if (camera_point_index == -1) {
+        game_globals->pvs_activation_type = _pvs_activation_none;
     } else {
         s_location location;
         scenario_location_from_point(&location,
-            &((scenario_cutscene_camera_point *)global_scenario->cutscene_camera_points.address)[point_index].position);
+            &((scenario_cutscene_camera_point *)global_scenario->cutscene_camera_points.address)[camera_point_index].position);
         if ((unsigned char)location.cluster_reference.bsp_index == 255) {
-            game_globals->scripted_type = 0;
+            game_globals->pvs_activation_type = _pvs_activation_none;
         } else {
-            game_globals->scripted_type = 2;
+            game_globals->pvs_activation_type = _pvs_activation_cluster;
             game_globals->scripted_cluster = location.cluster_reference;
         }
     }
@@ -11036,7 +11042,7 @@ void game_pvs_scripted_set_camera_point_evaluate(short function_index, long thre
 // @address 0x2e9ce8 ?game_pvs_scripted_clear_evaluate@@YAXFJ_N@Z
 void game_pvs_scripted_clear_evaluate(short function_index, long thread_index, bool initialize)
 {
-    game_globals->scripted_type = 0;
+    game_globals->pvs_activation_type = _pvs_activation_none;
     hs_return(thread_index, 0);
 }
 
@@ -11046,9 +11052,9 @@ void player_control_unzoom_all_evaluate(short function_index, long thread_index,
 {
     for (long user_index = 0; user_index < 4; ++user_index) {
         if (user_index != -1) {
-            s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->users[user_index];
-            control->action.zoom = -1;
-            control->zoom_held = false;
+            s_player_control_input_state *control = &((s_player_control_globals *)player_control_globals)->input_state[user_index];
+            control->state.desired_zoom_level = -1;
+            control->tracking_temporary_zoom = false;
         }
     }
     hs_return(thread_index, 0);
@@ -11076,18 +11082,18 @@ void player_input_mostly_inhibit_evaluate(short function_index, long thread_inde
 }
 
 namespace {
-static __forceinline void hs_function_player_input_set_unknown6(bool value)
+static __forceinline void player_weapon_pickup_inhibit(bool inhibit)
 {
-    players_globals->input_flag = value;
+    players_globals->weapon_pickup_inhibited = inhibit;
 }
 }
 
-// @address 0x2e9e58 player_input_inhibit_evaluate
-extern "C" void player_input_inhibit_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2e9e58 player_weapon_pickup_inhibit_evaluate
+extern "C" void player_weapon_pickup_inhibit_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_player_input_set_unknown6(arguments[0].boolean_value);
+        player_weapon_pickup_inhibit(arguments[0].boolean_value);
         hs_return(thread_index, 0);
     }
 }
@@ -11100,7 +11106,7 @@ static __forceinline bool hs_function_player_flashlight_on()
     player_iterator_new(&iterator);
     while ((iterator.m_datum = (player_datum *)::data_iterator_next(&iterator.m_iterator)) != 0) {
         long unit_index = iterator.m_datum->unit_index;
-        if (unit_index != -1 && ((unit_datum *)object_get(unit_index))->unit.vision_mode_fraction == 1.0f)
+        if (unit_index != -1 && ((unit_datum *)object_get(unit_index))->unit.integrated_light_power == 1.0f)
             return true;
     }
     return false;
@@ -11134,8 +11140,8 @@ void scripted_player_control_set_camera_control_evaluate(short function_index, l
 // @address 0x2ea100 ?player_control_action_test_reset_evaluate@@YAXFJ_N@Z
 void player_control_action_test_reset_evaluate(short function_index, long thread_index, bool initialize)
 {
-    ((s_player_control_globals *)player_control_globals)->input_flags = 0;
-    ((s_player_control_globals *)player_control_globals)->input_locked_flags = 0;
+    ((s_player_control_globals *)player_control_globals)->action_test_flags = 0;
+    ((s_player_control_globals *)player_control_globals)->testing_for_action_flags = 0;
     hs_return(thread_index, 0);
 }
 
@@ -11145,7 +11151,7 @@ void player_control_action_test_jump_evaluate(short function_index, long thread_
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(1);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_jump_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11155,7 +11161,7 @@ void player_control_action_test_primary_trigger_evaluate(short function_index, l
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(4);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_primary_trigger_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11165,7 +11171,7 @@ void player_control_action_test_grenade_trigger_evaluate(short function_index, l
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(5);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_grenade_trigger_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11175,7 +11181,7 @@ void player_control_action_test_vision_trigger_evaluate(short function_index, lo
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(20);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_vision_trigger_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11185,7 +11191,7 @@ void player_control_action_test_zoom_evaluate(short function_index, long thread_
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(9);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_zoom_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11195,17 +11201,17 @@ void player_control_action_test_rotate_weapons_evaluate(short function_index, lo
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(7);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_rotate_weapons_bit);
     hs_return(thread_index, result.long_value);
 }
 
 
-// @address 0x2ea2d8 ?player_control_action_test_rotate_grenades_evaluate@@YAXFJ_N@Z
-void player_control_action_test_rotate_grenades_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ea2d8 ?player_control_action_test_rotate_grenades_next_evaluate@@YAXFJ_N@Z
+void player_control_action_test_rotate_grenades_next_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(8);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_rotate_grenades_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11215,7 +11221,7 @@ void player_control_action_test_melee_evaluate(short function_index, long thread
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(6);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_melee_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11225,7 +11231,7 @@ void player_control_action_test_action_evaluate(short function_index, long threa
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test_requested(0);
+    result.boolean_value = hs_function_action_test_requested(_player_control_action_test_action_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11235,7 +11241,7 @@ void player_control_action_test_accept_evaluate(short function_index, long threa
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test_requested(2);
+    result.boolean_value = hs_function_action_test_requested(_player_control_action_test_accept_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11245,7 +11251,7 @@ void player_control_action_test_cancel_evaluate(short function_index, long threa
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test_requested(3);
+    result.boolean_value = hs_function_action_test_requested(_player_control_action_test_cancel_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11255,7 +11261,7 @@ void player_control_action_test_look_relative_up_evaluate(short function_index, 
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(10);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_look_positive_pitch_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11265,7 +11271,7 @@ void player_control_action_test_look_relative_down_evaluate(short function_index
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(11);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_look_negative_pitch_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11275,7 +11281,7 @@ void player_control_action_test_look_relative_left_evaluate(short function_index
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(12);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_look_positive_yaw_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11285,7 +11291,7 @@ void player_control_action_test_look_relative_right_evaluate(short function_inde
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(13);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_look_negative_yaw_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11295,7 +11301,7 @@ void player_control_action_test_look_relative_all_directions_evaluate(short func
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = (g_player_control_globals_deterministic->action_test_flags & 0x3c00) != 0;
+    result.boolean_value = (g_player_control_globals_deterministic->deterministic_action_test_flags & (FLAG(_player_control_action_test_look_positive_pitch_bit) | FLAG(_player_control_action_test_look_negative_pitch_bit) | FLAG(_player_control_action_test_look_positive_yaw_bit) | FLAG(_player_control_action_test_look_negative_yaw_bit))) != 0;
     hs_return(thread_index, result.long_value);
 }
 
@@ -11305,7 +11311,7 @@ void player_control_action_test_move_relative_all_directions_evaluate(short func
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = (g_player_control_globals_deterministic->action_test_flags & 0x3c000) != 0;
+    result.boolean_value = (g_player_control_globals_deterministic->deterministic_action_test_flags & (FLAG(_player_control_action_test_move_forward_bit) | FLAG(_player_control_action_test_move_backward_bit) | FLAG(_player_control_action_test_move_right_bit) | FLAG(_player_control_action_test_move_left_bit))) != 0;
     hs_return(thread_index, result.long_value);
 }
 
@@ -11315,7 +11321,7 @@ void player_control_action_test_cinematic_skip_evaluate(short function_index, lo
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(25);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_cinematic_skip_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11325,7 +11331,7 @@ void player_control_action_test_start_evaluate(short function_index, long thread
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(18);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_start_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11335,7 +11341,7 @@ void player_control_action_test_back_evaluate(short function_index, long thread_
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(19);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_back_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11350,7 +11356,7 @@ void player0_looking_up_evaluate(short function_index, long thread_index, bool i
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = player_control_get_look_pitch() >= g_player_looking_pitch_threshold;
+    result.boolean_value = player0_get_looking_pitch() >= g_player_looking_pitch_threshold;
     hs_return(thread_index, result.long_value);
 }
 
@@ -11359,17 +11365,17 @@ void player0_looking_down_evaluate(short function_index, long thread_index, bool
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = -player_control_get_look_pitch() >= g_player_looking_pitch_threshold;
+    result.boolean_value = -player0_get_looking_pitch() >= g_player_looking_pitch_threshold;
     hs_return(thread_index, result.long_value);
 }
 
 
-// @address 0x2ea7f0 player0_set_pitch_evaluate_hs
-extern "C" void player0_set_pitch_evaluate_hs(short function_index, long thread_index, bool initialize)
+// @address 0x2ea7f0 player0_set_pitch_evaluate
+extern "C" void player0_set_pitch_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        player0_set_pitch_evaluate(0, arguments[0].real_value, arguments[1].long_value);
+        player0_set_pitch(0, arguments[0].real_value, arguments[1].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -11380,7 +11386,7 @@ extern "C" void player1_set_pitch_evaluate(short function_index, long thread_ind
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        player0_set_pitch_evaluate(1, arguments[0].real_value, arguments[1].long_value);
+        player0_set_pitch(1, arguments[0].real_value, arguments[1].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -11391,7 +11397,7 @@ extern "C" void player2_set_pitch_evaluate(short function_index, long thread_ind
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        player0_set_pitch_evaluate(2, arguments[0].real_value, arguments[1].long_value);
+        player0_set_pitch(2, arguments[0].real_value, arguments[1].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -11402,7 +11408,7 @@ extern "C" void player3_set_pitch_evaluate(short function_index, long thread_ind
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        player0_set_pitch_evaluate(3, arguments[0].real_value, arguments[1].long_value);
+        player0_set_pitch(3, arguments[0].real_value, arguments[1].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -11411,25 +11417,25 @@ extern "C" void player3_set_pitch_evaluate(short function_index, long thread_ind
 namespace {
 static __forceinline void hs_function_player_control_set_scripted_look(long action_bit, float pitch, float yaw)
 {
-    set_bit_value(&((s_player_control_globals *)player_control_globals)->input_held_flags, 12, true);
-    set_bit_value(&((s_player_control_globals *)player_control_globals)->input_held_flags, 13, true);
-    set_bit_value(&((s_player_control_globals *)player_control_globals)->input_flags, action_bit, true);
-    ((s_player_control_globals *)player_control_globals)->d = yaw;
-    ((s_player_control_globals *)player_control_globals)->e = pitch;
+    set_bit_value(&((s_player_control_globals *)player_control_globals)->inhibit_button_flags, _player_control_action_test_look_positive_yaw_bit, true);
+    set_bit_value(&((s_player_control_globals *)player_control_globals)->inhibit_button_flags, _player_control_action_test_look_negative_yaw_bit, true);
+    set_bit_value(&((s_player_control_globals *)player_control_globals)->action_test_flags, action_bit, true);
+    ((s_player_control_globals *)player_control_globals)->maximum_down_pitch_allowed = yaw;
+    ((s_player_control_globals *)player_control_globals)->maximum_up_pitch_allowed = pitch;
 }
 static __forceinline void hs_function_player_control_clear_scripted_look()
 {
-    set_bit_value(&((s_player_control_globals *)player_control_globals)->input_held_flags, 12, false);
-    set_bit_value(&((s_player_control_globals *)player_control_globals)->input_held_flags, 13, false);
-    set_bit_value(&((s_player_control_globals *)player_control_globals)->input_flags, 21, false);
-    set_bit_value(&((s_player_control_globals *)player_control_globals)->input_flags, 22, false);
-    ((s_player_control_globals *)player_control_globals)->d = 0.0f;
-    ((s_player_control_globals *)player_control_globals)->e = 0.0f;
+    set_bit_value(&((s_player_control_globals *)player_control_globals)->inhibit_button_flags, _player_control_action_test_look_positive_yaw_bit, false);
+    set_bit_value(&((s_player_control_globals *)player_control_globals)->inhibit_button_flags, _player_control_action_test_look_negative_yaw_bit, false);
+    set_bit_value(&((s_player_control_globals *)player_control_globals)->action_test_flags, _player_control_action_test_look_up_training_bit, false);
+    set_bit_value(&((s_player_control_globals *)player_control_globals)->action_test_flags, _player_control_action_test_look_down_training_bit, false);
+    ((s_player_control_globals *)player_control_globals)->maximum_down_pitch_allowed = 0.0f;
+    ((s_player_control_globals *)player_control_globals)->maximum_up_pitch_allowed = 0.0f;
 }
 }
 
-// @address 0x2ea9d0 player_control_set_scripted_look_primary_evaluate
-extern "C" void player_control_set_scripted_look_primary_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ea9d0 player_control_action_test_look_up_begin_evaluate
+extern "C" void player_control_action_test_look_up_begin_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -11439,8 +11445,8 @@ extern "C" void player_control_set_scripted_look_primary_evaluate(short function
 }
 
 
-// @address 0x2eaa78 player_control_set_scripted_look_secondary_evaluate
-extern "C" void player_control_set_scripted_look_secondary_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2eaa78 player_control_action_test_look_down_begin_evaluate
+extern "C" void player_control_action_test_look_down_begin_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -11450,8 +11456,8 @@ extern "C" void player_control_set_scripted_look_secondary_evaluate(short functi
 }
 
 
-// @address 0x2eab20 player_control_clear_scripted_look_evaluate
-extern "C" void player_control_clear_scripted_look_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2eab20 player_control_action_test_look_pitch_end_evaluate
+extern "C" void player_control_action_test_look_pitch_end_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_function_player_control_clear_scripted_look();
     hs_return(thread_index, 0);
@@ -11463,7 +11469,7 @@ void player_control_action_test_lookstick_forward_evaluate(short function_index,
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = hs_function_action_test(23);
+    result.boolean_value = hs_function_action_test(_player_control_action_test_lookstick_forward_bit);
     hs_return(thread_index, result.long_value);
 }
 
@@ -11473,7 +11479,7 @@ void player_control_action_test_lookstick_backward_evaluate(short function_index
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = (g_player_control_globals_deterministic->action_test_bytes[BIG_ENDIAN_VIEW_INDEX(0, 4)] & 1) != 0;
+    result.boolean_value = (g_player_control_globals_deterministic->action_test_bytes[BIG_ENDIAN_VIEW_INDEX(0, 4)] & FLAG(_player_control_action_test_action_bit)) != 0;
     hs_return(thread_index, result.long_value);
 }
 
@@ -11481,8 +11487,8 @@ void player_control_action_test_lookstick_backward_evaluate(short function_index
 // @address 0x2eac08 ?main_reset_map_evaluate@@YAXFJ_N@Z
 void main_reset_map_evaluate(short function_index, long thread_index, bool initialize)
 {
-    main_globals.save_requested = true;
-    main_globals.reset_map_parameter = false;
+    main_globals.reset_map = true;
+    main_globals.reset_map_random_seed = false;
     hs_return(thread_index, 0);
 }
 
@@ -11521,14 +11527,14 @@ namespace {
 static __forceinline long hs_function_current_zone_set_get()
 {
     long zone_set_index = -1;
-    if (scenario_zone_set_is_active(global_zone_set_index))
+    if (scenario_zone_set_is_fully_active(global_zone_set_index))
         zone_set_index = global_zone_set_index;
     return zone_set_index;
 }
 }
 
-// @address 0x2ead20 scenario_current_zone_set_get_evaluate
-extern "C" void scenario_current_zone_set_get_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ead20 scenario_zone_set_index_get_if_fully_activated_evaluate
+extern "C" void scenario_zone_set_index_get_if_fully_activated_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = hs_function_current_zone_set_get();
@@ -11537,20 +11543,20 @@ extern "C" void scenario_current_zone_set_get_evaluate(short function_index, lon
 
 
 namespace {
-static __forceinline void game_time_set_rate_scale(float initial_scale, float final_scale, float seconds)
+static __forceinline void game_time_set_rate_scale(float rate_scale_initial, float rate_scale_final, float interpolation_seconds)
 {
-    initial_scale = hs_function_pin_real(initial_scale, 0.2f, 5.0f);
-    final_scale = hs_function_pin_real(final_scale, 0.2f, 5.0f);
-    if (seconds > 0.0f) {
+    rate_scale_initial = hs_pin(rate_scale_initial, 0.2f, 5.0f);
+    rate_scale_final = hs_pin(rate_scale_final, 0.2f, 5.0f);
+    if (interpolation_seconds > 0.0f) {
         game_time_globals_definition *globals = game_time_globals;
         globals->rate_scale_timer = 0.0f;
-        globals->rate_scale_duration = seconds;
-        globals->rate_scale_initial = initial_scale;
-        globals->rate_scale_final = final_scale;
+        globals->rate_scale_duration = interpolation_seconds;
+        globals->rate_scale_initial = rate_scale_initial;
+        globals->rate_scale_final = rate_scale_final;
     }
     else
-        initial_scale = final_scale;
-    game_time_set_rate_scale_direct(initial_scale);
+        rate_scale_initial = rate_scale_final;
+    game_time_set_rate_scale_direct(rate_scale_initial);
 }
 }
 
@@ -11602,11 +11608,11 @@ void cinematic_start_evaluate(short function_index, long thread_index, bool init
 namespace {
 static __forceinline void cinematic_skip_start()
 {
-    cinematic_globals->skip_in_progress = true;
+    cinematic_globals->cinematic_skip_in_progress = true;
 }
 static __forceinline void cinematic_skip_stop()
 {
-    cinematic_globals->skip_in_progress = false;
+    cinematic_globals->cinematic_skip_in_progress = false;
 }
 }
 
@@ -11684,7 +11690,7 @@ void hs_subtitle_evaluate(short function_index, long thread_index, bool initiali
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        subtitle_set(arguments[0].long_value, arguments[1].real_value);
+        hs_subtitle(arguments[0].long_value, arguments[1].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -11760,8 +11766,8 @@ void cinematic_object_destroy_evaluate(short function_index, long thread_index, 
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         const char *name = arguments[0].string_value;
-        for (long index = 0; index < cinematic_new_globals->count; index++) {
-            if (strcmp(name, cinematic_new_globals->entries[index].name) == 0)
+        for (long index = 0; index < cinematic_new_globals->object_count; index++) {
+            if (strcmp(name, cinematic_new_globals->object[index].object_name) == 0)
                 ::cinematic_object_destroy_internal(index);
         }
         hs_return(thread_index, 0);
@@ -11776,36 +11782,36 @@ void cinematic_destroy_evaluate(short function_index, long thread_index, bool in
 }
 
 
-// @address 0x2eb750 cinematic_reset_object_groups_evaluate
-extern "C" void cinematic_reset_object_groups_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2eb750 cinematic_clips_destroy_evaluate
+extern "C" void cinematic_clips_destroy_evaluate(short function_index, long thread_index, bool initialize)
 {
-    cinematic_reset_groups();
+    cinematic_reset();
     hs_return(thread_index, 0);
 }
 
 
-// @address 0x2eb788 cinematic_apply_item_evaluate
-extern "C" void cinematic_apply_item_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2eb788 cinematic_lights_initialize_for_shot_evaluate
+extern "C" void cinematic_lights_initialize_for_shot_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_camera_set_cinematic_lighting(arguments[0].long_value);
+        cinematic_lights_initialize_for_shot(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2eb7f8 cinematic_lighting_clear_evaluate
-extern "C" void cinematic_lighting_clear_evaluate(short function_index, long thread_index)
+// @address 0x2eb7f8 cinematic_lights_destroy_evaluate
+extern "C" void cinematic_lights_destroy_evaluate(short function_index, long thread_index)
 {
-    lights_reset_cinematic_lighting();
+    cinematic_lights_destroy();
     hs_return(thread_index, 0);
 }
 
 
 
-// @address 0x2eb830 cinematic_object_attach_lighting_evaluate
-extern "C" void cinematic_object_attach_lighting_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2eb830 cinematic_light_object_evaluate
+extern "C" void cinematic_light_object_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -11815,15 +11821,15 @@ extern "C" void cinematic_object_attach_lighting_evaluate(short function_index, 
         long cinematic_lighting_index = arguments[2].long_value;
         if (global_scenario && cinematic_lighting_index != -1) {
             long lighting_index =
-        ((s_scenario_cinematic_lighting *)global_scenario->cinematic_lighting.address)[cinematic_lighting_index].lighting.index;
-            if (lighting_index != -1 && object_index != -1 && object_try_and_get_and_verify_type(object_index, 0xffffffff) &&
+        ((s_scenario_cinematic_lighting_palette_entry *)global_scenario->cinematic_lighting_palette.address)[cinematic_lighting_index].cinematic_lighting_reference.index;
+            if (lighting_index != -1 && object_index != -1 && object_try_and_get_and_verify_type(object_index, _object_mask_all) &&
                 camera_point_index >= 0 && camera_point_index < global_scenario->cutscene_camera_points.count) {
                 scenario_cutscene_camera_point *camera_point =
                     &((scenario_cutscene_camera_point *)global_scenario->cutscene_camera_points.address)[camera_point_index];
                 real_matrix4x3 matrix;
                 matrix4x3_rotation_from_angles(&matrix, camera_point->orientation.yaw, camera_point->orientation.pitch,
                     camera_point->orientation.roll);
-                lights_set_cinematic_object_lighting(object_index, marker_name, lighting_index, &matrix);
+                cinematic_light_object_internal(object_index, marker_name, lighting_index, &matrix);
             }
         }
         hs_return(thread_index, 0);
@@ -11831,12 +11837,12 @@ extern "C" void cinematic_object_attach_lighting_evaluate(short function_index, 
 }
 
 
-// @address 0x2eb938 cinematic_lighting_clear_object_evaluate
-extern "C" void cinematic_lighting_clear_object_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2eb938 cinematic_light_object_off_evaluate
+extern "C" void cinematic_light_object_off_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        lights_delete_cinematic_object_lighting(arguments[0].long_value);
+        cinematic_light_object_off(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -11882,9 +11888,9 @@ static __forceinline long hs_function_cinematic_effect_scenery_get(const char *n
 {
     s_cinematic_new_globals_definition *globals = cinematic_new_globals;
     long object_index = -1;
-    for (long index = 0; index < globals->count && object_index == -1; index++) {
-        if (strcmp(name, globals->entries[index].name) == 0 && globals->entries[index].group_tag == 'efsc')
-            object_index = globals->entries[index].object_index;
+    for (long index = 0; index < globals->object_count && object_index == -1; index++) {
+        if (strcmp(name, globals->object[index].object_name) == 0 && globals->object[index].group_tag == 'efsc')
+            object_index = globals->object[index].object_index;
     }
     return object_index;
 }
@@ -11938,8 +11944,8 @@ static __forceinline long cinematic_tag_reference_get_effect(long cinematic_inde
     if (scene_tag_index != -1) {
         s_cinematic_scene *scene = (s_cinematic_scene *)tag_get(0, scene_tag_index);
         if (shot_index >= 0 && shot_index < scene->shots.count) {
-            hs_cinematic_shot *shot = &((hs_cinematic_shot *)scene->shots.address)[shot_index];
-            if (effect_index >= 0 && effect_index < shot->effect_count)
+            s_scene_shot *shot = &((s_scene_shot *)scene->shots.address)[shot_index];
+            if (effect_index >= 0 && effect_index < shot->effects_count)
                 effect_tag_index = shot->effects[effect_index].effect.index;
         }
     }
@@ -11952,9 +11958,9 @@ static __forceinline long cinematic_tag_reference_get_dialogue(long cinematic_in
     if (scene_tag_index != -1) {
         s_cinematic_scene *scene = (s_cinematic_scene *)tag_get(0, scene_tag_index);
         if (shot_index >= 0 && shot_index < scene->shots.count) {
-            hs_cinematic_shot *shot = &((hs_cinematic_shot *)scene->shots.address)[shot_index];
+            s_scene_shot *shot = &((s_scene_shot *)scene->shots.address)[shot_index];
             if (dialogue_index >= 0 && dialogue_index < shot->dialogue_count)
-                dialogue_tag_index = shot->dialogue[dialogue_index].sound.index;
+                dialogue_tag_index = shot->dialogue[dialogue_index].dialogue.index;
         }
     }
     return dialogue_tag_index;
@@ -12018,7 +12024,7 @@ void cinematic_tag_reference_get_music_evaluate(short function_index, long threa
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         hs_value result;
-        result.long_value = cinematic_tag_reference_get_music(
+        result.long_value = cinematic_tag_reference_get_music_looping(
             arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, arguments[3].long_value);
         hs_return(thread_index, result.long_value);
     }
@@ -12028,27 +12034,27 @@ void cinematic_tag_reference_get_music_evaluate(short function_index, long threa
 
 
 namespace {
-static __forceinline long hs_function_cinematic_tag_reference_get_scene_music(long cinematic_index, long scene_index, long music_index)
+static __forceinline long cinematic_tag_reference_get_animation(long cinematic_index, long scene_index, long object_index)
 {
     long music_tag_index = -1;
     long scene_tag_index = cinematic_tag_reference_get_scene(cinematic_index, scene_index);
     if (scene_tag_index != -1) {
         s_cinematic_scene *scene =
             (s_cinematic_scene *)tag_get(0, scene_tag_index);
-        if (music_index >= 0 && music_index < scene->objects.count)
-            music_tag_index = ((s_cinematic_scene_object *)scene->objects.address)[music_index].animation_graph.index;
+        if (object_index >= 0 && object_index < scene->objects.count)
+            music_tag_index = ((s_scene_object *)scene->objects.address)[object_index].animation_graph.index;
     }
     return music_tag_index;
 }
 }
 
-// @address 0x2ec150 cinematic_tag_reference_get_scene_music_evaluate
-extern "C" void cinematic_tag_reference_get_scene_music_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ec150 cinematic_tag_reference_get_animation_evaluate
+extern "C" void cinematic_tag_reference_get_animation_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         hs_value result;
-        result.long_value = hs_function_cinematic_tag_reference_get_scene_music(arguments[0].long_value, arguments[1].long_value,
+        result.long_value = cinematic_tag_reference_get_animation(arguments[0].long_value, arguments[1].long_value,
             arguments[2].long_value);
         hs_return(thread_index, result.long_value);
     }
@@ -12056,34 +12062,34 @@ extern "C" void cinematic_tag_reference_get_scene_music_evaluate(short function_
 
 
 
-// @address 0x2ec250 cinematic_tag_reference_test_scene_object_evaluate
-extern "C" void cinematic_tag_reference_test_scene_object_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ec250 cinematic_scripting_object_coop_flags_valid_evaluate
+extern "C" void cinematic_scripting_object_coop_flags_valid_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         result.boolean_value =
-    scripted_camera_is_object_valid_for_players(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value);
+    cinematic_scripting_object_coop_flags_valid(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value);
         hs_return(thread_index, result.long_value);
     }
 }
 
 
 namespace {
-static __forceinline void hs_function_cinematic_screen_fade_out(float red, float green, float blue, short ticks)
+static __forceinline void cinematic_scripting_fade_out(float fade_red, float fade_green, float fade_blue, short ticks)
 {
-    if (cinematic_new_globals->early_exit != 2)
-        scripted_player_effect_screen_fade_out(red, green, blue, ticks);
+    if (cinematic_new_globals->early_exit != _cinematic_early_exit_state_script_done)
+        scripted_player_effect_screen_fade_out(fade_red, fade_green, fade_blue, ticks);
 }
 }
 
-// @address 0x2ec2d0 cinematic_screen_fade_out_evaluate
-extern "C" void cinematic_screen_fade_out_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ec2d0 cinematic_scripting_fade_out_evaluate
+extern "C" void cinematic_scripting_fade_out_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_cinematic_screen_fade_out(arguments[0].real_value, arguments[1].real_value, arguments[2].real_value,
+        cinematic_scripting_fade_out(arguments[0].real_value, arguments[1].real_value, arguments[2].real_value,
             (short)arguments[3].short_value);
         hs_return(thread_index, 0);
     }
@@ -12111,9 +12117,9 @@ void game_lost_evaluate(short function_index, long thread_index, bool initialize
 // @address 0x2ecc60 ?main_revert_map_scripting_evaluate@@YAXFJ_N@Z
 void main_revert_map_scripting_evaluate(short function_index, long thread_index, bool initialize)
 {
-    main_globals.revert_requested = true;
-    main_globals.zone_change_requested = true;
-    main_globals.game_change_requested = true;
+    main_globals.revert_map = true;
+    main_globals.keep_playing_cinematic_outros_on_revert = true;
+    main_globals.reverted_by_scripting = true;
     hs_return(thread_index, 0);
 }
 
@@ -12123,7 +12129,7 @@ void game_is_cooperative_evaluate(short function_index, long thread_index, bool 
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = game_campaign_is_multiplayer();
+    result.boolean_value = game_is_cooperative();
     hs_return(thread_index, result.long_value);
 }
 
@@ -12142,9 +12148,9 @@ namespace {
 static __forceinline void game_can_use_flashlights_set(bool can_use)
 {
     lights_game_globals_definition *globals = (lights_game_globals_definition *)lights_game_globals;
-    if (globals->can_use_flashlights != can_use) {
-        globals->can_use_flashlights = can_use;
-        globals->can_use_flashlights_time = simulation_starting_up() ? game_time_globals->time : 0;
+    if (globals->can_use_flashlight != can_use) {
+        globals->can_use_flashlight = can_use;
+        globals->game_time_at_last_flashlight_change = game_in_progress() ? game_time_globals->time : 0;
     }
 }
 }
@@ -12160,29 +12166,29 @@ void game_can_use_flashlights_set_evaluate(short function_index, long thread_ind
 }
 
 
-// @address 0x2ecdc8 game_set_map_completed_evaluate
-extern "C" void game_set_map_completed_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ecdc8 game_insertion_point_unlock_evaluate
+extern "C" void game_insertion_point_unlock_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        game_mark_map_completed_at_difficulty((short)arguments[0].short_value);
+        game_insertion_point_unlock((short)arguments[0].short_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2ece38 game_clear_map_completed_evaluate
-extern "C" void game_clear_map_completed_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ece38 game_insertion_point_lock_evaluate
+extern "C" void game_insertion_point_lock_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         short difficulty = (short)arguments[0].short_value;
-        if (difficulty >= 0 && difficulty < 4 && game_globals->options.game_mode == 1 && !game_is_cooperative()) {
-            long map = levels_get_campaign_map_index(game_globals->options.campaign_id, game_globals->options.map_id);
+        if (difficulty >= 0 && difficulty < 4 && game_globals->options.game_mode == _game_mode_campaign && !game_is_playback()) {
+            long map = levels_get_campaign_level_index(game_globals->options.campaign_id, game_globals->options.map_id);
             for (long controller_index = 0; controller_index != -1;) {
-                s_controller *controller = &g_controller_globals.controllers[controller_index];
+                c_controller_interface *controller = &g_controller_globals.controller[controller_index];
                 if (controller->in_use())
-                    controller->get_player_profile_interface()->set_map_completed_at_difficulty_level(map, difficulty, false, true);
+                    controller->get_player_profile_interface()->player_campaign_progress_set_insertion_point(map, difficulty, false, true);
                 long next_index = -1;
                 if ((unsigned long)controller_index <= 2)
                     next_index = controller_index + 1;
@@ -12197,9 +12203,9 @@ extern "C" void game_clear_map_completed_evaluate(short function_index, long thr
 namespace {
 static __forceinline void main_load_core_name(const char *core_name)
 {
-    main_globals.load_core_requested = true;
-    strncpy(main_globals.core_name, core_name, sizeof(main_globals.core_name));
-    main_globals.core_name[sizeof(main_globals.core_name) - 1] = 0;
+    main_globals.load_core = true;
+    strncpy(main_globals.core_file_name, core_name, sizeof(main_globals.core_file_name));
+    main_globals.core_file_name[sizeof(main_globals.core_file_name) - 1] = 0;
 }
 static __forceinline void main_load_core()
 {
@@ -12207,9 +12213,9 @@ static __forceinline void main_load_core()
 }
 static __forceinline void main_save_core_name(const char *core_name)
 {
-    main_globals.save_core_requested = true;
-    strncpy(main_globals.core_name, core_name, sizeof(main_globals.core_name));
-    main_globals.core_name[sizeof(main_globals.core_name) - 1] = 0;
+    main_globals.save_core = true;
+    strncpy(main_globals.core_file_name, core_name, sizeof(main_globals.core_file_name));
+    main_globals.core_file_name[sizeof(main_globals.core_file_name) - 1] = 0;
 }
 static __forceinline void main_save_core()
 {
@@ -12334,7 +12340,7 @@ void game_save_safe_evaluate(short function_index, long thread_index, bool initi
 // @address 0x2ed4d8 ?game_save_cancel_evaluate@@YAXFJ_N@Z
 void game_save_cancel_evaluate(short function_index, long thread_index, bool initialize)
 {
-    g_game_save_globals->state = 0;
+    g_game_save_globals->save_priority = _game_save_priority_none;
     hs_return(thread_index, 0);
 }
 
@@ -12360,7 +12366,7 @@ void game_saving_evaluate(short function_index, long thread_index, bool initiali
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = main_globals.reset_requested != 0 || g_game_save_globals->state != 0;
+    result.boolean_value = main_globals.save_map != 0 || g_game_save_globals->save_priority != _game_save_priority_none;
     hs_return(thread_index, result.long_value);
 }
 
@@ -12417,11 +12423,11 @@ void scripted_sound_time_explicit_hs_ticks_evaluate(short function_index, long t
 namespace {
 static __forceinline void scripted_looping_sound_stop(long definition_index)
 {
-    scripted_looping_sound_stop_internal(definition_index, _looping_sound_fadeout_type_default);
+    scripted_looping_sound_stop_internal(definition_index, _looping_sound_fadeout_none);
 }
 static __forceinline void scripted_looping_sound_stop_immediately(long definition_index)
 {
-    scripted_looping_sound_stop_internal(definition_index, _looping_sound_fadeout_type_immediate);
+    scripted_looping_sound_stop_internal(definition_index, _looping_sound_fadeout_immediate);
 }
 }
 
@@ -12454,7 +12460,7 @@ static __forceinline void scripted_looping_sound_set_scale(long definition_index
         long looping_sound_index = ::scripted_looping_sound_get_sound_index(definition_index);
         if (looping_sound_index != -1) {
             game_looping_sound_datum *looping_sound = datum_get<game_looping_sound_datum>(game_looping_sound_data, looping_sound_index);
-            looping_sound->scale = hs_function_pin_real(scale, 0.0f, 1.0f);
+            looping_sound->scale = hs_pin(scale, 0.0f, 1.0f);
         }
     }
 }
@@ -12465,9 +12471,9 @@ static __forceinline void scripted_looping_sound_set_alternate(long definition_i
         if (looping_sound_index != -1) {
             game_looping_sound_datum *looping_sound = datum_get<game_looping_sound_datum>(game_looping_sound_data, looping_sound_index);
             if (alternate)
-                looping_sound->flags.set(4, true);
+                looping_sound->flags.set(_game_looping_sound_alternate_bit, true);
             else
-                looping_sound->flags.set(4, false);
+                looping_sound->flags.set(_game_looping_sound_alternate_bit, false);
         }
     }
 }
@@ -12496,15 +12502,15 @@ void scripted_looping_sound_set_alternate_evaluate(short function_index, long th
 
 
 namespace {
-static __forceinline void scripting_sound_class_set_gain(const char *name, float gain, short ticks)
+static __forceinline void scripting_sound_class_set_gain(const char *substring, float gain, short hs_ticks)
 {
-    sound_class_set_gain_db(name, real_gain_to_decibels(gain), hs_ticks_to_seconds(ticks), 0);
+    sound_class_set_gain_db(substring, real_gain_to_decibels(gain), hs_ticks_to_seconds(hs_ticks), _sound_class_gain_modifier_scripting);
 }
-static __forceinline void scripting_sound_class_set_gain_db(const char *name, float gain_db, short ticks)
+static __forceinline void scripting_sound_class_set_gain_db(const char *substring, float gain_in_decibels, short hs_ticks)
 {
     real_decibel decibels;
-    decibels.value = gain_db;
-    sound_class_set_gain_db(name, decibels, hs_ticks_to_seconds(ticks), 0);
+    decibels.value = gain_in_decibels;
+    sound_class_set_gain_db(substring, decibels, hs_ticks_to_seconds(hs_ticks), _sound_class_gain_modifier_scripting);
 }
 }
 
@@ -12531,16 +12537,16 @@ void scripting_sound_class_set_gain_db_evaluate(short function_index, long threa
 
 
 namespace {
-static __forceinline void scripting_sound_class_enable_ducker(const char *name, bool enable)
+static __forceinline void scripting_sound_class_enable_ducker(const char *substring, bool enable_ducker)
 {
     for (short sound_class_index = 0; sound_class_index < k_sound_class_count; sound_class_index++) {
         const char *sound_class_name = sound_class_names[sound_class_index];
-        if (*sound_class_name && strstr(sound_class_name, name)) {
+        if (*sound_class_name && strstr(sound_class_name, substring)) {
             sound_class_datum *sound_class = &((sound_class_datum *)g_sound_class_data)[sound_class_index];
-            if (!enable)
-                sound_class->flags |= 1;
+            if (!enable_ducker)
+                sound_class->flags |= FLAG(_sound_class_disable_ducker_bit);
             else
-                sound_class->flags &= ~1;
+                sound_class->flags &= ~FLAG(_sound_class_disable_ducker_bit);
         }
     }
 }
@@ -12558,10 +12564,10 @@ void scripting_sound_class_enable_ducker_evaluate(short function_index, long thr
 
 
 namespace {
-static __forceinline void scripted_game_sound_player_effects_set_global_effect_scale(long effect_index, float scale)
+static __forceinline void scripted_game_sound_player_effects_set_global_effect_scale(long effect_name, float scale)
 {
-    if (g_player_effects_globals->effects[1].active && g_player_effects_globals->effects[1].definition_index == effect_index)
-        g_player_effects_globals->effects[1].value.scale = scale;
+    if (g_game_sound_player_effects_globals->sound_effects[1].valid && g_game_sound_player_effects_globals->sound_effects[1].scripted.effect_id == effect_name)
+        g_game_sound_player_effects_globals->sound_effects[1].scripted.scale = scale;
 }
 }
 
@@ -12591,11 +12597,11 @@ namespace {
 static __forceinline void biped_ragdoll(long biped_index)
 {
     if (biped_index != -1) {
-        biped_datum *biped = (biped_datum *)object_try_and_get_and_verify_type(biped_index, 1);
+        biped_datum *biped = (biped_datum *)object_try_and_get_and_verify_type(biped_index, _object_mask_biped);
         if (biped) {
             unsigned long &flags = biped->object.damage_flags;
-            flags |= 128;
-            biped->unit.death_state = 1;
+            flags |= FLAG(_object_die_act_of_god_silent_bit);
+            biped->unit.special_death_type = _object_damage_aftermath_special_damage_type_headshot;
             object_wake(biped_index);
             object_set_at_rest(biped_index, false);
         }
@@ -12615,21 +12621,21 @@ void biped_ragdoll_evaluate(short function_index, long thread_index, bool initia
 
 
 namespace {
-static __forceinline void hs_function_object_limit_unknown_b4(long object_index)
+static __forceinline void water_physics_object_float_reset(long object_index)
 {
     if (object_index != -1) {
         object_datum *object = (object_datum *)object_get(object_index);
-        object->physics_reconnect_time = object->physics_reconnect_time < 1 ? object->physics_reconnect_time : 1;
+        object->in_water_ticks = object->in_water_ticks < 1 ? object->in_water_ticks : 1;
     }
 }
 }
 
-// @address 0x2ee5e0 object_clamp_b4_short_evaluate
-extern "C" void object_clamp_b4_short_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ee5e0 water_physics_object_float_reset_evaluate
+extern "C" void water_physics_object_float_reset_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_object_limit_unknown_b4(arguments[0].long_value);
+        water_physics_object_float_reset(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -12658,7 +12664,7 @@ void player_training_set_scripted_training_text_evaluate(short function_index, l
 namespace {
 static __forceinline void player_training_enable_scripted(bool enable)
 {
-    player_training_globals->scripted_training_enabled = enable;
+    player_training_globals->player_training_enabled = enable;
 }
 }
 
@@ -12677,7 +12683,7 @@ namespace {
 static __forceinline void player_training_activate_flashlight()
 {
     for (long user_index = hs_function_first_active_user(); user_index != -1; user_index = players_get_next_user_with_player(user_index))
-        ((s_player_training_entry_data *)player_training_globals)[user_index].trigger_flags |= 1;
+        ((s_player_training_user *)player_training_globals)[user_index].scripted_training |= FLAG(_scripted_training_flashlight_bit);
 }
 }
 
@@ -12693,7 +12699,7 @@ void player_training_activate_flashlight_evaluate(short function_index, long thr
 // @address 0x2ee888 ?player_training_activate_crouch_evaluate@@YAXFJ_N@Z
 void player_training_activate_crouch_evaluate(short function_index, long thread_index, bool initialize)
 {
-    player_training_set_user_bit(1);
+    player_training_activate_internal(1);
     hs_return(thread_index, 0);
 }
 
@@ -12701,7 +12707,7 @@ void player_training_activate_crouch_evaluate(short function_index, long thread_
 // @address 0x2ee8c0 ?player_training_activate_stealth_evaluate@@YAXFJ_N@Z
 void player_training_activate_stealth_evaluate(short function_index, long thread_index, bool initialize)
 {
-    player_training_set_user_bit(2);
+    player_training_activate_internal(2);
     hs_return(thread_index, 0);
 }
 
@@ -12709,7 +12715,7 @@ void player_training_activate_stealth_evaluate(short function_index, long thread
 // @address 0x2ee8f8 ?player_training_activate_jump_evaluate@@YAXFJ_N@Z
 void player_training_activate_jump_evaluate(short function_index, long thread_index, bool initialize)
 {
-    player_training_set_user_bit(4);
+    player_training_activate_internal(4);
     hs_return(thread_index, 0);
 }
 
@@ -12718,32 +12724,32 @@ void player_training_activate_jump_evaluate(short function_index, long thread_in
 
 
 namespace {
-static __forceinline void hs_function_chud_add_scripted_navpoint(short type, short navpoint_id, float value)
+static __forceinline void chud_activate_team_nav_point_with_flag(short team_index, short flag_index, float vertical_offset)
 {
     for (long user_index = 0; user_index < 4; user_index++)
-        c_chud_manager::x_persistent_user_data[user_index].m_navpoint_manager.add_scripted_navpoint(type,
-            navpoint_id, value);
+        c_chud_manager::x_persistent_user_data[user_index].m_navpoint_manager.add_scripted_navpoint(team_index,
+            flag_index, vertical_offset);
 }
 }
 
-// @address 0x2ee930 chud_add_scripted_navpoint_evaluate
-extern "C" void chud_add_scripted_navpoint_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ee930 chud_activate_team_nav_point_with_flag_evaluate
+extern "C" void chud_activate_team_nav_point_with_flag_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_chud_add_scripted_navpoint((short)arguments[0].short_value, (short)arguments[1].short_value, arguments[2].real_value);
+        chud_activate_team_nav_point_with_flag((short)arguments[0].short_value, (short)arguments[1].short_value, arguments[2].real_value);
         hs_return(thread_index, 0);
     }
 }
 
 
 
-// @address 0x2eea18 chud_remove_scripted_navpoint_evaluate
-extern "C" void chud_remove_scripted_navpoint_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2eea18 chud_deactivate_team_nav_point_with_flag_evaluate
+extern "C" void chud_deactivate_team_nav_point_with_flag_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        chud_navpoints_delete_navpoint((short)arguments[0].short_value, (short)arguments[1].short_value);
+        chud_deactivate_team_nav_point_with_flag((short)arguments[0].short_value, (short)arguments[1].short_value);
         hs_return(thread_index, 0);
     }
 }
@@ -12755,7 +12761,7 @@ void chud_texture_cam_set_evaluate(short function_index, long thread_index, bool
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        chud_set_texture_cam_enabled(arguments[0].boolean_value);
+        chud_texture_cam_set(arguments[0].boolean_value);
         hs_return(thread_index, 0);
     }
 }
@@ -12764,27 +12770,27 @@ void chud_texture_cam_set_evaluate(short function_index, long thread_index, bool
 namespace {
 static __forceinline void chud_scripting_show(bool show)
 {
-    g_chud_scripting_globals->scripting.show = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_all = show;
 }
 static __forceinline void chud_scripting_show_weapon_stats(bool show)
 {
-    g_chud_scripting_globals->scripting.show_weapon_stats = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_weapon_stats = show;
 }
 static __forceinline void chud_scripting_show_crosshair(bool show)
 {
-    g_chud_scripting_globals->scripting.show_crosshair = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_crosshair = show;
 }
 static __forceinline void chud_scripting_show_shield(bool show)
 {
-    g_chud_scripting_globals->scripting.show_shield = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_shield = show;
 }
 static __forceinline void chud_scripting_show_grenades(bool show)
 {
-    g_chud_scripting_globals->scripting.show_grenades = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_grenades = show;
 }
 static __forceinline void chud_scripting_show_messages(bool show)
 {
-    g_chud_scripting_globals->scripting.show_messages = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_messages = show;
 }
 }
 
@@ -12857,15 +12863,15 @@ void chud_scripting_show_messages_evaluate(short function_index, long thread_ind
 namespace {
 static __forceinline void chud_scripting_show_motion_sensor(bool show)
 {
-    g_chud_scripting_globals->scripting.show_motion_sensor = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_motion_sensor = show;
 }
-static __forceinline void hs_function_chud_scripting_show_14b(bool show)
+static __forceinline void chud_scripting_show_spike_grenades(bool show)
 {
-    g_chud_scripting_globals->scripting.show_spike_grenades = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_spike_grenades = show;
 }
-static __forceinline void hs_function_chud_scripting_show_14c(bool show)
+static __forceinline void chud_scripting_show_fire_grenades(bool show)
 {
-    g_chud_scripting_globals->scripting.show_fire_grenades = show;
+    c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_fire_grenades = show;
 }
 }
 
@@ -12885,7 +12891,7 @@ extern "C" void chud_scripting_show_spike_grenades_evaluate(short function_index
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_chud_scripting_show_14b(arguments[0].boolean_value);
+        chud_scripting_show_spike_grenades(arguments[0].boolean_value);
         hs_return(thread_index, 0);
     }
 }
@@ -12896,17 +12902,17 @@ extern "C" void chud_scripting_show_fire_grenades_evaluate(short function_index,
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_chud_scripting_show_14c(arguments[0].boolean_value);
+        chud_scripting_show_fire_grenades(arguments[0].boolean_value);
         hs_return(thread_index, 0);
     }
 }
 
 
 namespace {
-static __forceinline void chud_scripting_set_fade(float fade, float seconds)
+static __forceinline void chud_scripting_set_fade(float new_fade_value, float time)
 {
     for (long user_index = 0; user_index < 4; user_index++)
-        c_chud_manager::x_persistent_user_data[user_index].m_cinematic_fade.set_fade(fade, seconds);
+        c_chud_manager::x_persistent_user_data[user_index].m_cinematic_fade.set_fade(new_fade_value, time);
 }
 }
 
@@ -12976,59 +12982,59 @@ void scripted_player_effect_stop_evaluate(short function_index, long thread_inde
 
 
 
-// @address 0x2ef3e0 effect_render_set_camera_relative_evaluate
-extern "C" void effect_render_set_camera_relative_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ef3e0 rasterizer_game_state_set_atmosphere_fog_enable_evaluate
+extern "C" void rasterizer_game_state_set_atmosphere_fog_enable_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        g_effect_render_globals->camera_relative = arguments[0].boolean_value;
+        g_rasterizer_game_states->atmosphere_fog_enabled = arguments[0].boolean_value;
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2ef458 effect_render_set_flag0_evaluate
-extern "C" void effect_render_set_flag0_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ef458 rasterizer_game_state_set_motion_blur_enable_evaluate
+extern "C" void rasterizer_game_state_set_motion_blur_enable_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        g_effect_render_globals->render_unknown0 = arguments[0].boolean_value;
+        g_rasterizer_game_states->motion_blur_enabled = arguments[0].boolean_value;
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2ef4d0 effect_render_set_first_person_hidden_evaluate
-extern "C" void effect_render_set_first_person_hidden_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ef4d0 rasterizer_game_state_set_weather_enable_evaluate
+extern "C" void rasterizer_game_state_set_weather_enable_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        g_effect_render_globals->first_person_hidden = arguments[0].boolean_value;
+        g_rasterizer_game_states->weather_enabled = arguments[0].boolean_value;
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2ef548 effect_render_set_flag2_evaluate
-extern "C" void effect_render_set_flag2_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ef548 rasterizer_game_state_set_patchy_fog_enable_evaluate
+extern "C" void rasterizer_game_state_set_patchy_fog_enable_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        g_effect_render_globals->patchy_fog = arguments[0].boolean_value;
+        g_rasterizer_game_states->patchy_fog_enabled = arguments[0].boolean_value;
         hs_return(thread_index, 0);
     }
 }
 
 
 namespace {
-static __forceinline void player0_controller_set_look_invert(bool inverted)
+static __forceinline void player0_controller_set_look_invert(bool invert)
 {
     long user = hs_function_first_active_user();
     if (user != -1) {
-        long player = player_mapping_globals->player_user_mapping[user];
+        long player = player_mapping_globals->input_user_player_mapping[user];
         long controller = player_mapping_globals->player_input_controller_mapping[datum_index_to_absolute_index(player)];
         if (controller != -1)
-            g_controller_globals.controllers[controller].get_player_profile_interface()->set_controller_look_inverted(inverted, true);
+            g_controller_globals.controller[controller].get_player_profile_interface()->set_controller_look_inverted(invert, true);
     }
 }
 }
@@ -13052,18 +13058,18 @@ void player0_controller_get_look_invert_evaluate(short function_index, long thre
     bool inverted = false;
     long user = hs_function_first_active_user();
     if (user != -1) {
-        long player = player_mapping_globals->player_user_mapping[user];
+        long player = player_mapping_globals->input_user_player_mapping[user];
         long controller = player_mapping_globals->player_input_controller_mapping[datum_index_to_absolute_index(player)];
         if (controller != -1)
-            inverted = (g_controller_globals.controllers[controller].get_player_profile_interface()->flags & 1) != 0;
+            inverted = (g_controller_globals.controller[controller].get_player_profile_interface()->m_flags & FLAG(c_player_profile_interface::_look_inverted_bit)) != 0;
     }
     result.boolean_value = inverted;
     hs_return(thread_index, result.long_value);
 }
 
 
-// @address 0x2ef758 player_get_invalid_index_evaluate
-extern "C" void player_get_invalid_index_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ef758 hs_user_interface_controller_get_last_level_played_evaluate
+extern "C" void hs_user_interface_controller_get_last_level_played_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments)
@@ -13072,9 +13078,9 @@ extern "C" void player_get_invalid_index_evaluate(short function_index, long thr
 
 
 namespace {
-static __forceinline void overlapped_task_toggle_debug_rendering(bool enable)
+static __forceinline void overlapped_task_toggle_debug_rendering(bool enable_debug_rendering)
 {
-    g_overlapped_globals.debug_rendering = enable;
+    g_overlapped_globals.debug_render = enable_debug_rendering;
 }
 }
 
@@ -13093,14 +13099,14 @@ namespace {
 static __forceinline void closed_caption_enable(bool enable)
 {
     if (!enable) {
-        g_closed_caption_globals.font = 9;
-        g_closed_caption_globals.justification = 0;
-        memset(g_closed_caption_globals.captions, 0, sizeof(g_closed_caption_globals.captions));
+        g_closed_caption_globals.font = _subtitle_font;
+        g_closed_caption_globals.justification = _text_justification_left;
+        memset(g_closed_caption_globals.entries, 0, sizeof(g_closed_caption_globals.entries));
     }
     if (enable)
-        g_closed_caption_globals.flags |= 1;
+        g_closed_caption_globals.flags |= FLAG(s_closed_caption_globals::_caption_active_bit);
     else
-        g_closed_caption_globals.flags &= ~1;
+        g_closed_caption_globals.flags &= ~FLAG(s_closed_caption_globals::_caption_active_bit);
 }
 }
 
@@ -13118,11 +13124,11 @@ void closed_caption_enable_evaluate(short function_index, long thread_index, boo
 // @address 0x2ef8e0 ?user_interface_objectives_clear_evaluate@@YAXFJ_N@Z
 void user_interface_objectives_clear_evaluate(short function_index, long thread_index, bool initialize)
 {
-    signed char *objectives = g_objectives_state;
+    s_current_objective_state *objectives = g_objectives;
     for (long index = 0; index < 10; ++index)
-        objectives[index] = 0;
+        objectives->primary_objective_states[index] = _objective_state_hidden;
     for (long index = 0; index < 10; ++index)
-        objectives[index + 10] = 0;
+        objectives->secondary_objective_states[index] = _objective_state_hidden;
     hs_return(thread_index, 0);
 }
 
@@ -13196,15 +13202,15 @@ void bink_playback_time_left_hs_ticks_evaluate(short function_index, long thread
 
 
 namespace {
-static __forceinline long object_list_children_by_definition(long object_index, long definition_index)
+static __forceinline long object_list_children_by_definition(long parent_object_index, long object_definition_index)
 {
     long object_list_index = -1;
-    if (object_index != -1) {
+    if (parent_object_index != -1) {
         object_list_index = object_list_new();
         if (object_list_index != -1) {
-            long first_child_index = object_get(object_index)->first_child_object_index;
+            long first_child_index = object_get(parent_object_index)->first_child_object_index;
             if (first_child_index != -1)
-                resursive_add_child_objects_to_list(first_child_index, definition_index, object_list_index);
+                resursive_add_child_objects_to_list(first_child_index, object_definition_index, object_list_index);
         }
     }
     return object_list_index;
@@ -13269,20 +13275,20 @@ void hs_interpolator_restart_evaluate(short function_index, long thread_index, b
 }
 
 namespace {
-static __forceinline bool hs_interpolator_is_active(long name)
+static __forceinline bool hs_interpolator_is_active(long name_id)
 {
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, 0);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, 0);
     bool active = false;
     if (state)
-        active = (state->flags & 1) != 0;
+        active = (state->flags & FLAG(_scenario_interpolator_state_active_bit)) != 0;
     return active;
 }
-static __forceinline bool hs_interpolator_is_finished(long name)
+static __forceinline bool hs_interpolator_is_finished(long name_id)
 {
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, 0);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, 0);
     bool finished = false;
     if (state)
-        finished = state->last_time >= state->end_time;
+        finished = state->time_current >= state->end_time;
     return finished;
 }
 }
@@ -13341,7 +13347,7 @@ void hs_interpolator_get_start_value_evaluate(short function_index, long thread_
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         hs_value result;
-        result.real_value = hs_function_interpolator_get_start_value(arguments[0].long_value, arguments[1].boolean_value);
+        result.real_value = hs_interpolator_get_start_value(arguments[0].long_value, arguments[1].boolean_value);
         hs_return(thread_index, result.long_value);
     }
 }
@@ -13352,7 +13358,7 @@ void hs_interpolator_get_final_value_evaluate(short function_index, long thread_
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         hs_value result;
-        result.real_value = hs_function_interpolator_get_final_value(arguments[0].long_value, arguments[1].boolean_value);
+        result.real_value = hs_interpolator_get_final_value(arguments[0].long_value, arguments[1].boolean_value);
         hs_return(thread_index, result.long_value);
     }
 }
@@ -13405,14 +13411,14 @@ void hs_interpolator_get_final_time_evaluate(short function_index, long thread_i
 
 
 namespace {
-static __forceinline float hs_function_interpolator_evaluate_at(long name, float value, bool evaluate)
+static __forceinline float hs_interpolator_evaluate_at(long name_id, float value_in, bool use_function)
 {
     long index = -1;
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, &index);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, &index);
     float result = 0.0f;
     if (state) {
-        result = value;
-        if (evaluate)
+        result = value_in;
+        if (use_function)
             result = scenario_interpolator_evaluate_at(index, result);
     }
     return result;
@@ -13424,7 +13430,7 @@ void hs_interpolator_evaluate_at_evaluate(short function_index, long thread_inde
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         hs_value result;
-        result.real_value = hs_function_interpolator_evaluate_at(arguments[0].long_value, arguments[1].real_value, arguments[2].boolean_value);
+        result.real_value = hs_interpolator_evaluate_at(arguments[0].long_value, arguments[1].real_value, arguments[2].boolean_value);
         hs_return(thread_index, result.long_value);
     }
 }
@@ -13483,7 +13489,7 @@ void hs_interpolator_restart_all_evaluate(short function_index, long thread_inde
 void hs_interpolator_flip_last_interpolator_evaluate(short function_index, long thread_index, bool initialize)
 {
     if (scenario_interpolator_globals && global_scenario) {
-        long name = ((s_scenario_interpolator_globals *)scenario_interpolator_globals)->name;
+        long name = ((s_scenario_interpolator_globals *)scenario_interpolator_globals)->last_interpolator_name_id;
         if (name != 0) {
             float target;
             if (!(hs_interpolator_get_current_value(name, false) >= 0.5f))
@@ -13518,15 +13524,15 @@ void vehicle_enable_ghost_effects_evaluate(short function_index, long thread_ind
 }
 
 namespace {
-static __forceinline void scripting_game_sound_set_global_environment(float first_value, float second_value, float third_value,
-    float fourth_value, long index, float value)
+static __forceinline void scripting_game_sound_set_global_environment(float direct_gain, float direct_hf_gain, float reverb_gain,
+    float reverb_hf_gain, long speaker_filter_frequency, float speaker_filter_gain)
 {
-    g_game_sound_globals->environment.global_environment_values[0] = first_value;
-    g_game_sound_globals->environment.global_environment_values[1] = second_value;
-    g_game_sound_globals->environment.global_environment_values[2] = third_value;
-    g_game_sound_globals->environment.global_environment_values[3] = fourth_value;
-    g_game_sound_globals->environment.global_environment_index = index;
-    g_game_sound_globals->environment.global_environment_value = value;
+    g_game_sound_globals->global_environment_parameters.global_environment_values[0] = direct_gain;
+    g_game_sound_globals->global_environment_parameters.global_environment_values[1] = direct_hf_gain;
+    g_game_sound_globals->global_environment_parameters.global_environment_values[2] = reverb_gain;
+    g_game_sound_globals->global_environment_parameters.global_environment_values[3] = reverb_hf_gain;
+    g_game_sound_globals->global_environment_parameters.global_environment_index = speaker_filter_frequency;
+    g_game_sound_globals->global_environment_parameters.global_environment_value = speaker_filter_gain;
 }
 }
 
@@ -13553,7 +13559,7 @@ void game_save_cinematic_skip_evaluate(short function_index, long thread_index, 
 // @address 0x2f0e48 ?cinematic_outro_start_evaluate@@YAXFJ_N@Z
 void cinematic_outro_start_evaluate(short function_index, long thread_index, bool initialize)
 {
-    cinematic_globals->old_map_active = true;
+    cinematic_globals->cinematic_is_outro = true;
     hs_return(thread_index, 0);
 }
 
@@ -13572,7 +13578,7 @@ void scripting_game_sound_enable_ambience_details_evaluate(short function_index,
 // @address 0x2f0ee0 ?observer_block_for_one_frame_evaluate@@YAXFJ_N@Z
 void observer_block_for_one_frame_evaluate(short function_index, long thread_index, bool initialize)
 {
-    g_observer_globals->block_one_frame = true;
+    g_observer_globals->full_block_requested_for_next_tick = true;
     hs_return(thread_index, 0);
 }
 
@@ -13580,7 +13586,7 @@ void observer_block_for_one_frame_evaluate(short function_index, long thread_ind
 namespace {
 static __forceinline void scripting_game_sound_suppress_ambience_update_on_revert()
 {
-    g_game_sound_globals->environment.suppress_ambience_update_on_revert = true;
+    g_game_sound_globals->global_environment_parameters.suppress_ambience_update_on_revert = true;
 }
 }
 
@@ -13593,65 +13599,65 @@ void scripting_game_sound_suppress_ambience_update_on_revert_evaluate(short func
 
 
 namespace {
-static __forceinline void hs_function_camera_fx_set_flag_8(bool enable)
+static __forceinline void render_enable_autoexposure(bool enable)
 {
     if (!enable)
-        camera_fx_globals->flags |= 8;
+        scripted_exposure_game_globals->m_flags |= FLAG(s_scripted_exposure::_update_force_disable_autoexposure_bit);
     else
-        camera_fx_globals->flags &= ~8;
+        scripted_exposure_game_globals->m_flags &= ~FLAG(s_scripted_exposure::_update_force_disable_autoexposure_bit);
 }
 }
 
-// @address 0x2f0f20 render_enable_camera_fx_evaluate
-extern "C" void render_enable_camera_fx_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f0f20 render_enable_autoexposure_evaluate
+extern "C" void render_enable_autoexposure_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_camera_fx_set_flag_8(arguments[0].boolean_value);
+        render_enable_autoexposure(arguments[0].boolean_value);
         hs_return(thread_index, 0);
     }
 }
 
 
 
-// @address 0x2f0fb0 render_set_exposure_full_evaluate
-extern "C" void render_set_exposure_full_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f0fb0 render_animate_exposure_full_evaluate
+extern "C" void render_animate_exposure_full_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        camera_fx_animate_exposure(arguments[0].real_value, arguments[1].real_value, arguments[2].real_value, arguments[3].real_value,
+        render_animate_exposure_full(arguments[0].real_value, arguments[1].real_value, arguments[2].real_value, arguments[3].real_value,
             arguments[4].real_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2f10c0 render_set_exposure_evaluate
-extern "C" void render_set_exposure_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f10c0 render_animate_exposure_evaluate
+extern "C" void render_animate_exposure_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         float seconds = arguments[1].real_value;
         float exposure = arguments[0].real_value;
-        float current = camera_fx_globals->current_b;
+        float current = scripted_exposure_game_globals->m_exposure_blend;
         float start;
         if (current == 0.0f)
             start = exposure;
         else
-            start = camera_fx_globals->current_a;
-        camera_fx_animate_exposure(start, exposure, current, 1.0f, seconds);
+            start = scripted_exposure_game_globals->m_exposure_stops;
+        render_animate_exposure_full(start, exposure, current, 1.0f, seconds);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2f1030 ?render_animate_exposure_evaluate@@YAXFJ_N@Z
-void render_animate_exposure_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f1030 ?render_animate_exposure_fade_out_evaluate@@YAXFJ_N@Z
+void render_animate_exposure_fade_out_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        float exposure = camera_fx_globals->current_a;
-        camera_fx_animate_exposure(exposure, exposure, camera_fx_globals->current_b, 0.0f, arguments[0].real_value);
+        float exposure = scripted_exposure_game_globals->m_exposure_stops;
+        render_animate_exposure_full(exposure, exposure, scripted_exposure_game_globals->m_exposure_blend, 0.0f, arguments[0].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -13669,12 +13675,12 @@ void render_autoexposure_instant_evaluate(short function_index, long thread_inde
 
 
 
-// @address 0x2f11e0 render_set_exposure_scale_evaluate
-extern "C" void render_set_exposure_scale_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f11e0 render_exposure_set_environment_darken_evaluate
+extern "C" void render_exposure_set_environment_darken_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        camera_fx_set_exposure(arguments[0].real_value);
+        render_exposure_set_environment_darken(arguments[0].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -13691,16 +13697,16 @@ void render_enable_depth_of_field_evaluate(short function_index, long thread_ind
 }
 
 namespace {
-static __forceinline void hs_function_render_animate_depth_of_field(float near_distance, float far_distance, float focus, float time)
+static __forceinline void render_animate_depth_of_field(float near_distance, float far_distance, float depth, float ticks)
 {
     g_depth_of_field_game_globals->enabled = true;
-    g_depth_of_field_game_globals->unknown = true;
-    g_depth_of_field_game_globals->near_distance = near_distance;
-    g_depth_of_field_game_globals->far_distance = far_distance;
-    g_depth_of_field_game_globals->transition = (float)(1.0 / (focus > 0.001 ? focus : 0.001));
-    g_depth_of_field_game_globals->c = game_time_globals->time;
-    g_depth_of_field_game_globals->d = g_depth_of_field_game_globals->c + (long)ceil(time);
-    g_depth_of_field_game_globals->e = 0.0f;
+    g_depth_of_field_game_globals->animate = true;
+    g_depth_of_field_game_globals->focus_distance_near = near_distance;
+    g_depth_of_field_game_globals->focus_distance_far = far_distance;
+    g_depth_of_field_game_globals->aperture = (float)(1.0 / (depth > 0.001 ? depth : 0.001));
+    g_depth_of_field_game_globals->animation_start_time = game_time_globals->time;
+    g_depth_of_field_game_globals->animation_end_time = g_depth_of_field_game_globals->animation_start_time + (long)ceil(ticks);
+    g_depth_of_field_game_globals->animation_last_alpha = 0.0f;
 }
 }
 
@@ -13709,7 +13715,7 @@ void render_animate_depth_of_field_evaluate(short function_index, long thread_in
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_render_animate_depth_of_field(arguments[0].real_value, arguments[1].real_value, arguments[2].real_value, arguments[3].real_value);
+        render_animate_depth_of_field(arguments[0].real_value, arguments[1].real_value, arguments[2].real_value, arguments[3].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -13727,10 +13733,10 @@ void render_set_depth_of_field_evaluate(short function_index, long thread_index,
 namespace {
 static __forceinline void render_animate_depth_of_field_blur(float blur, float ticks)
 {
-    g_depth_of_field_game_globals->focus_a = g_depth_of_field_game_globals->focus_distance;
-    g_depth_of_field_game_globals->focus_b = blur;
-    g_depth_of_field_game_globals->a = game_time_globals->time;
-    g_depth_of_field_game_globals->b = g_depth_of_field_game_globals->a + (long)ceilf(ticks);
+    g_depth_of_field_game_globals->blur_start = g_depth_of_field_game_globals->actual_blur;
+    g_depth_of_field_game_globals->blur_target = blur;
+    g_depth_of_field_game_globals->blur_start_time = game_time_globals->time;
+    g_depth_of_field_game_globals->blur_end_time = g_depth_of_field_game_globals->blur_start_time + (long)ceilf(ticks);
 }
 }
 
@@ -13776,7 +13782,7 @@ namespace {
 static __forceinline long game_engine_players_by_team(long team_index)
 {
     long object_list_index = -1;
-    if ((unsigned long)team_index <= 7) {
+    if ((unsigned long)team_index <= _multiplayer_team_last) {
         object_list_index = object_list_new();
         if (object_list_index != -1) {
             for (long player_index = ::data_next_index(player_data, -1); player_index != -1;
@@ -13801,12 +13807,12 @@ static __forceinline long hs_function_player_data_next_index(s_data_array *array
 static __forceinline long game_engine_active_player_count_by_team(long team_index)
 {
     long count = 0;
-    if ((unsigned long)team_index <= 7) {
+    if ((unsigned long)team_index <= _multiplayer_team_last) {
         for (long player_index = ::data_next_index(player_data, -1); player_index != -1;
             player_index = hs_function_player_data_next_index(player_data, player_index))
         {
             player_datum *player = datum_get<player_datum>(player_data, player_index);
-            if (player->configuration.host.team_index == team_index && (player->unit_index != -1 || player->lives > 0))
+            if (player->configuration.host.team_index == team_index && (player->unit_index != -1 || player->remaining_lives > 0))
                 count++;
         }
     }
@@ -13841,15 +13847,15 @@ void game_engine_active_player_count_by_team_evaluate(short function_index, long
 
 
 
-// @address 0x2f1730 game_engine_queue_global_event_evaluate
-extern "C" void game_engine_queue_global_event_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f1730 game_engine_finish_game_evaluate
+extern "C" void game_engine_finish_game_evaluate(short function_index, long thread_index, bool initialize)
 {
-    if (game_in_progress() && game_globals->options.game_mode == 2) {
+    if (game_in_progress_inline() && game_globals->options.game_mode == _game_mode_multiplayer) {
         bool playback = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             playback = true;
         if (!playback)
-            simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_main_game_won);
+            simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_game_finish);
     }
     hs_return(thread_index, 0);
 }
@@ -13863,10 +13869,10 @@ void game_engine_game_won_evaluate(short function_index, long thread_index, bool
     if (arguments) {
         short team_index = arguments[0].short_value;
         bool playback = false;
-        if (game_globals->options.game_simulation == 4)
+        if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             playback = true;
         if (!playback && game_engine_has_teams() && team_index >= 0 && team_index < 8)
-            game_engine_end_round_with_winner(team_index, true, hs_function_end_condition_won);
+            game_engine_end_round_with_winner(team_index, true, _game_engine_game_end_scripting);
         hs_return(thread_index, 0);
     }
 }
@@ -13907,7 +13913,7 @@ void game_engine_ai_scripting_allegiance_evaluate(short function_index, long thr
         if (!hs_team1_is_invalid(team1)) {
             if (!hs_team2_is_invalid(team2)) {
                 bool playback = false;
-                if (game_globals->options.game_simulation == 4)
+                if (game_globals->options.game_simulation == _game_simulation_distributed_client)
                     playback = true;
                 if (!playback)
                     ai_scripting_allegiance(team1, team2);
@@ -13927,7 +13933,7 @@ void game_engine_mp_team_allegiance_evaluate(short function_index, long thread_i
         if (!hs_team2_is_invalid(team1)) {
             if (!hs_team2_is_invalid(team2)) {
                 bool playback = false;
-                if (game_globals->options.game_simulation == 4)
+                if (game_globals->options.game_simulation == _game_simulation_distributed_client)
                     playback = true;
                 if (!playback)
                     ai_scripting_allegiance(team1, team2);
@@ -13948,25 +13954,25 @@ void game_engine_in_round_evaluate(short function_index, long thread_index, bool
 
 
 namespace {
-static __forceinline void hs_function_send_script_event(long event)
+static __forceinline void game_engine_debug_award_medal(long medal_index)
 {
-    if (current_game_engine() && game_globals->options.game_mode == 2 && (unsigned long)event <= 57) {
-        s_user_globals *globals = player_mapping_globals;
-        long player_index = globals->player_user_mapping[0];
+    if (current_game_engine() && game_globals->options.game_mode == _game_mode_multiplayer && (unsigned long)medal_index <= _game_results_medal_unused3) {
+        s_player_mapping_globals *globals = player_mapping_globals;
+        long player_index = globals->input_user_player_mapping[0];
         if (player_index != -1) {
-            long other = globals->player_user_mapping[1];
+            long other = globals->input_user_player_mapping[1];
             long flags = 0;
-            ::game_engine_handle_time_messages(event, (unsigned short)player_index, player_index, other, (int *)(&flags));
+            ::game_engine_award_medal(medal_index, (unsigned short)player_index, player_index, other, (int *)(&flags));
         }
     }
 }
 }
-// @address 0x2f1af0 ?object_list_count_not_dead_evaluate@@YAXFJ_N@Z
-void object_list_count_not_dead_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f1af0 ?game_engine_debug_award_medal_evaluate@@YAXFJ_N@Z
+void game_engine_debug_award_medal_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_send_script_event((short)arguments[0].short_value);
+        game_engine_debug_award_medal((short)arguments[0].short_value);
         hs_return(thread_index, 0);
     }
 }
@@ -14055,7 +14061,7 @@ void game_engine_give_object_ownership_to_team_evaluate(short function_index, lo
 namespace {
 static __forceinline bool director_get_camera_third_person(long user_index)
 {
-    return g_director_globals->slots[user_index].perspective == 1;
+    return g_director_globals->director_info[user_index].perspective == _director_perspective_third_person;
 }
 }
 
@@ -14073,14 +14079,14 @@ void director_get_camera_third_person_evaluate(short function_index, long thread
 
 
 namespace {
-static __forceinline bool mover_scripting_set_program(long object_index, short program)
+static __forceinline bool mover_scripting_set_program(long object_index, short program_index)
 {
     bool success = false;
-    if ((1 << object_header_get(object_index)->object_type) & 0x1803) {
+    if ((1 << object_header_get(object_index)->type) & _object_mask_mover) {
         object_datum *object = object_get(object_index);
-        c_motor_program_state *motor = (c_motor_program_state *)((char *)object + ((unit_datum *)object)->unit.motor_offset);
-        if (program >= 0 && program < 16)
-            success = motor->set_program(object_index, (e_motor_program)program);
+        c_motor_program_state *motor = (c_motor_program_state *)((char *)object + ((unit_datum *)object)->unit.motor_state_offset);
+        if (program_index >= 0 && program_index < k_motor_program_type_count)
+            success = motor->set_program(object_index, (e_motor_program)program_index);
     }
     return success;
 }
@@ -14121,12 +14127,12 @@ void predict_bink_movie_evaluate(short function_index, long thread_index, bool i
 
 
 
-// @address 0x2f2378 bink_play_index_raw_evaluate
-extern "C" void bink_play_index_raw_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f2378 predict_bink_movie_from_tag_evaluate
+extern "C" void predict_bink_movie_from_tag_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        predict_bink_movie_fullpath("", arguments[0].long_value, 0x1000);
+        predict_bink_movie_fullpath("", arguments[0].long_value, FLAG(_bink_playback_from_tag_bit));
         hs_return(thread_index, 0);
     }
 }
@@ -14136,7 +14142,7 @@ extern "C" void bink_play_index_raw_evaluate(short function_index, long thread_i
 void game_coop_player_count_evaluate(short function_index, long thread_index, bool initialize)
 {
     long result = 0;
-    if (game_globals->options.game_mode == 1)
+    if (game_globals->options.game_mode == _game_mode_campaign)
         result = players_get_active_and_in_game_count(true);
     hs_return(thread_index, result);
 }
@@ -14165,7 +14171,7 @@ void runtime_platform_on_target_platform_evaluate(short function_index, long thr
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = active_type != 1;
+    result.boolean_value = active_type != _runtime_platform_not_xbox;
     hs_return(thread_index, result.long_value);
 }
 
@@ -14175,7 +14181,7 @@ void main_activate_designer_zone_evaluate(short function_index, long thread_inde
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        main_set_designer_zone_active((short)arguments[0].short_value);
+        main_activate_designer_zone((short)arguments[0].short_value);
         hs_return(thread_index, 0);
     }
 }
@@ -14186,23 +14192,23 @@ static __forceinline unsigned long hs_function_zone_set_designer_zones_get()
 {
     unsigned long designer_zones;
     if (global_zone_set_index != -1)
-        designer_zones = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[global_zone_set_index].designer_zone_required_mask;
+        designer_zones = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[global_zone_set_index].required_designer_zone_flags;
     else
         designer_zones = 0;
     return designer_zones;
 }
 static __forceinline bool hs_function_main_zone_requests_empty()
 {
-    return main_globals.designer_zones_to_deactivate == 0 && main_globals.designer_zones_to_activate == 0 &&
-        main_globals.cinematic_zones_to_deactivate == 0 && main_globals.cinematic_zones_to_activate == 0;
+    return main_globals.deactivating_designer_zone_mask == 0 && main_globals.activating_designer_zone_mask == 0 &&
+        main_globals.deactivating_cinematic_zone_mask == 0 && main_globals.activating_cinematic_zone_mask == 0;
 }
 static __forceinline void main_deactivate_designer_zone(long designer_zone_index)
 {
     unsigned long zone_set_designer_zones = hs_function_zone_set_designer_zones_get();
     if (!(zone_set_designer_zones & (1 << designer_zone_index)) && (g_active_designer_zone_mask & (1 << designer_zone_index))) {
-        main_globals.designer_zones_to_deactivate |= 1 << designer_zone_index;
-        main_globals.designer_zones_to_activate &= ~(1 << designer_zone_index);
-        main_globals.zone_activation_pending = !hs_function_main_zone_requests_empty();
+        main_globals.deactivating_designer_zone_mask |= 1 << designer_zone_index;
+        main_globals.activating_designer_zone_mask &= ~(1 << designer_zone_index);
+        main_globals.modify_zone_activation = !hs_function_main_zone_requests_empty();
     }
 }
 }
@@ -14244,8 +14250,8 @@ void scenario_active_zone_is_tag_available_evaluate(short function_index, long t
 }
 
 
-// @address 0x2f29b0 object_set_invalid_for_recycling_evaluate_hs
-extern "C" void object_set_invalid_for_recycling_evaluate_hs(short function_index, long thread_index, bool initialize)
+// @address 0x2f29b0 object_set_invalid_for_recycling_evaluate
+extern "C" void object_set_invalid_for_recycling_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -14255,12 +14261,12 @@ extern "C" void object_set_invalid_for_recycling_evaluate_hs(short function_inde
 }
 
 
-// @address 0x2f2a98 game_tuning_set_value_evaluate
-extern "C" void game_tuning_set_value_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f2a98 set_performance_throttle_evaluate
+extern "C" void set_performance_throttle_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        game_tuning_set_value(arguments[0].string_value, arguments[1].long_value, arguments[2].real_value);
+        c_performance_throttles::set_performance_throttle(arguments[0].string_value, arguments[1].long_value, arguments[2].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -14271,24 +14277,24 @@ static __forceinline unsigned long hs_function_zone_set_cinematic_zones_get()
 {
     unsigned long cinematic_zones;
     if (global_zone_set_index != -1)
-        cinematic_zones = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[global_zone_set_index].cinematic_zones;
+        cinematic_zones = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[global_zone_set_index].cinematic_zone_flags;
     else
         cinematic_zones = 0;
     return cinematic_zones;
 }
-static __forceinline void hs_function_main_activate_cinematic_zone(long cinematic_zone_index)
+static __forceinline void main_activate_cinematic_zone(long cinematic_zone_index)
 {
     long zone_set_index = global_zone_set_index;
     unsigned long active_cinematic_zones = g_active_cinematic_zone_mask;
     unsigned long zone_set_cinematic_zones;
     if (zone_set_index != -1)
-        zone_set_cinematic_zones = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].cinematic_zones;
+        zone_set_cinematic_zones = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].cinematic_zone_flags;
     else
         zone_set_cinematic_zones = 0;
     if ((zone_set_cinematic_zones & (1 << cinematic_zone_index)) && !(active_cinematic_zones & (1 << cinematic_zone_index))) {
-        main_globals.cinematic_zones_to_activate |= 1 << cinematic_zone_index;
-        main_globals.cinematic_zones_to_deactivate &= ~(1 << cinematic_zone_index);
-        main_globals.zone_activation_pending = !hs_function_main_zone_requests_empty();
+        main_globals.activating_cinematic_zone_mask |= 1 << cinematic_zone_index;
+        main_globals.deactivating_cinematic_zone_mask &= ~(1 << cinematic_zone_index);
+        main_globals.modify_zone_activation = !hs_function_main_zone_requests_empty();
     }
 }
 }
@@ -14310,87 +14316,87 @@ extern "C" void main_activate_cinematic_zone_evaluate(short function_index, long
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_main_activate_cinematic_zone(arguments[0].long_value);
+        main_activate_cinematic_zone(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2f2d20 main_enable_cinematic_zone_evaluate
-extern "C" void main_enable_cinematic_zone_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f2d20 main_deactivate_cinematic_zone_evaluate
+extern "C" void main_deactivate_cinematic_zone_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        main_set_cinematic_zone_inactive(arguments[0].long_value);
+        main_deactivate_cinematic_zone(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
 
 
 
-// @address 0x2f2d90 render_get_state_evaluate
-extern "C" void render_get_state_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f2d90 rasterizer_get_current_tiling_configuration_evaluate
+extern "C" void rasterizer_get_current_tiling_configuration_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_return(thread_index, c_rasterizer::g_tiling_configuration);
 }
 
 
-// @address 0x2f2f80 main_set_active_zone_set_evaluate
-extern "C" void main_set_active_zone_set_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f2f80 main_prepare_for_switch_zone_set_evaluate
+extern "C" void main_prepare_for_switch_zone_set_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        main_set_active_zone_set((short)arguments[0].short_value);
+        main_prepare_for_switch_zone_set((short)arguments[0].short_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2f2ff0 main_disable_cinematic_zone_evaluate
-extern "C" void main_disable_cinematic_zone_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f2ff0 main_activate_cinematic_zone_for_debugging_evaluate
+extern "C" void main_activate_cinematic_zone_for_debugging_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        main_set_cinematic_zone_active(arguments[0].long_value);
+        main_activate_cinematic_zone_for_debugging(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2f3060 unit_dodge_evaluate
-extern "C" void unit_dodge_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3060 unit_play_random_ping_evaluate
+extern "C" void unit_play_random_ping_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_function_definition *definition = (hs_function_definition *)hs_function_table[function_index];
     long *arguments = hs_arguments_evaluate(thread_index, definition->formal_parameter_count, definition->formal_parameters, initialize);
     if (arguments) {
-        unit_cause_random_idle_action(arguments[0]);
+        unit_play_random_ping(arguments[0]);
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2f30d0 player_control_fade_out_evaluate
-extern "C" void player_control_fade_out_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f30d0 player_control_fade_out_all_input_evaluate
+extern "C" void player_control_fade_out_all_input_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        player_control_set_input_scale(0.0f, arguments[0].real_value);
+        player_control_scale_all_input(0.0f, arguments[0].real_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2f3148 player_control_fade_in_evaluate
-extern "C" void player_control_fade_in_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3148 player_control_fade_in_all_input_evaluate
+extern "C" void player_control_fade_in_all_input_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        player_control_set_input_scale(1.0f, arguments[0].real_value);
+        player_control_scale_all_input(1.0f, arguments[0].real_value);
         hs_return(thread_index, 0);
     }
 }
 
 namespace {
-static __forceinline void hs_function_unit_player_set_look_point(long unit_index, long point_reference, float angle)
+static __forceinline void unit_scripting_player_lock_gaze(long unit_index, long point_ref, float seconds)
 {
     int user_mapping_storage[2];
     if (unit_index != -1) {
@@ -14401,23 +14407,23 @@ static __forceinline void hs_function_unit_player_set_look_point(long unit_index
         else
             user_index = *(int *)user_mapping_storage;
         if (user_index != -1)
-            player_control_set_look_point(user_index, point_reference, angle);
+            player_control_lock_gaze(user_index, point_ref, seconds);
     }
 }
 }
 
-// @address 0x2f31c0 player_control_lock_gaze_evaluate
-extern "C" void player_control_lock_gaze_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f31c0 unit_scripting_player_lock_gaze_evaluate
+extern "C" void unit_scripting_player_lock_gaze_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_unit_player_set_look_point(arguments[0].long_value, arguments[1].long_value, arguments[2].real_value);
+        unit_scripting_player_lock_gaze(arguments[0].long_value, arguments[1].long_value, arguments[2].real_value);
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2f3290 player_control_unlock_gaze_evaluate
-extern "C" void player_control_unlock_gaze_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3290 unit_scripting_player_unlock_gaze_evaluate
+extern "C" void unit_scripting_player_unlock_gaze_evaluate(short function_index, long thread_index, bool initialize)
 {
     int user_mapping_storage[2];
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
@@ -14431,27 +14437,27 @@ extern "C" void player_control_unlock_gaze_evaluate(short function_index, long t
             else
                 user_index = *(int *)user_mapping_storage;
             if (user_index != -1) {
-                s_player_control_user_state *control = &((s_player_control_globals *)player_control_globals)->users[user_index];
-                control->active = 0;
-                control->angle = 0.0f;
+                s_player_control_input_state *control = &((s_player_control_globals *)player_control_globals)->input_state[user_index];
+                control->gaze_at_point = 0;
+                control->gaze_max_velocity = 0.0f;
             }
         }
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2f3378 player_control_set_fade_evaluate
-extern "C" void player_control_set_fade_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3378 player_control_scale_all_input_evaluate
+extern "C" void player_control_scale_all_input_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        player_control_set_input_scale(arguments[0].real_value, arguments[1].real_value);
+        player_control_scale_all_input(arguments[0].real_value, arguments[1].real_value);
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2f33e8 cinematic_get_tag_field_evaluate
-extern "C" void cinematic_get_tag_field_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f33e8 cinematic_tag_reference_get_bink_evaluate
+extern "C" void cinematic_tag_reference_get_bink_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -14463,8 +14469,8 @@ extern "C" void cinematic_get_tag_field_evaluate(short function_index, long thre
     }
 }
 
-// @address 0x2f3640 chud_set_navpoints_active_evaluate
-extern "C" void chud_set_navpoints_active_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3640 chud_show_arbiter_ai_navpoint_evaluate
+extern "C" void chud_show_arbiter_ai_navpoint_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -14473,7 +14479,7 @@ extern "C" void chud_set_navpoints_active_evaluate(short function_index, long th
         c_chud_persistent_user_data *p = c_chud_manager::x_persistent_user_data;
         do {
             count--;
-            p->m_navpoint_manager.campaign_navpoints_enabled = value;
+            p->m_navpoint_manager.show_arbiter_ai_navpoint = value;
             p++;
         } while (count != 0);
         hs_return(thread_index, 0);
@@ -14481,13 +14487,13 @@ extern "C" void chud_set_navpoints_active_evaluate(short function_index, long th
 }
 
 
-// @address 0x2f36d0 chud_get_cutscene_flag_evaluate
-extern "C" void chud_get_cutscene_flag_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f36d0 cortana_tag_reference_get_scene_evaluate
+extern "C" void cortana_tag_reference_get_scene_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         long value = -1;
-        long index = g_chud_cinematic_state->index;
+        long index = g_cortana_globals->cortana_effect_index;
         if (index != -1)
             value = ((s_cortana_effect_definition *)tag_get(0, index))->cinematic_scene.index;
         hs_return(thread_index, value);
@@ -14495,28 +14501,28 @@ extern "C" void chud_get_cutscene_flag_evaluate(short function_index, long threa
 }
 
 
-// @address 0x2f3768 font_cache_disable_evaluate
-extern "C" void font_cache_disable_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3768 font_initialize_emergency_evaluate
+extern "C" void font_initialize_emergency_evaluate(short function_index, long thread_index, bool initialize)
 {
-    font_cache_initialize();
+    font_initialize_emergency();
     hs_return(thread_index, 0);
 }
 
 
-// @address 0x2f37a0 biped_set_flag13_evaluate
-extern "C" void biped_set_flag13_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f37a0 biped_force_ground_fitting_on_evaluate
+extern "C" void biped_force_ground_fitting_on_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         long object_index = arguments[0].long_value;
         if (object_index != -1) {
-            s_object_header *header = object_header_get(object_index);
-            if (header->object_type == 0) {
+            object_header_datum *header = object_header_get(object_index);
+            if (header->type == _object_type_biped) {
                 biped_datum *biped = (biped_datum *)header->datum;
                 if (arguments[1].boolean_value)
-                    biped->biped.flags |= 0x2000;
+                    biped->biped.flags |= FLAG(_biped_force_ground_fitting_on_bit);
                 else
-                    biped->biped.flags &= ~0x2000;
+                    biped->biped.flags &= ~FLAG(_biped_force_ground_fitting_on_bit);
             }
         }
         hs_return(thread_index, 0);
@@ -14526,39 +14532,39 @@ extern "C" void biped_set_flag13_evaluate(short function_index, long thread_inde
 
 
 namespace {
-static __forceinline void hs_function_cutscene_title_show(short title_index)
+static __forceinline void cinematic_set_chud_objective(short title_index)
 {
     scenario *current_scenario = global_scenario;
-    if (title_index >= 0 && title_index < current_scenario->cutscene_titles.count) {
-        long string_list_index = current_scenario->cutscene_title_strings.index;
-        s_scenario_cutscene_title *title = &((s_scenario_cutscene_title *)current_scenario->cutscene_titles.address)[title_index];
+    if (title_index >= 0 && title_index < current_scenario->cutscene_chapter_titles.count) {
+        long string_list_index = current_scenario->chapter_title_text.index;
+        s_scenario_cutscene_title *title = &((s_scenario_cutscene_title *)current_scenario->cutscene_chapter_titles.address)[title_index];
         if (string_list_index != -1) {
             long string_index = title->name;
             c_static_wchar_string<256> text;
             text.clear();
             string_list_get_normal_string(string_list_index, string_index, &text);
-            chud_set_cutscene_title(text.m_string, title->start_time);
+            chud_set_campaign_objective(text.m_string, title->up_time);
         }
     }
 }
 }
 
-// @address 0x2f3860 cutscene_title_show_evaluate
-extern "C" void cutscene_title_show_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3860 cinematic_set_chud_objective_evaluate
+extern "C" void cinematic_set_chud_objective_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_cutscene_title_show((short)arguments[0].short_value);
+        cinematic_set_chud_objective((short)arguments[0].short_value);
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2f3930 player_input_get_flag_d8_evaluate
-extern "C" void player_input_get_flag_d8_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3930 terminal_is_being_read_evaluate
+extern "C" void terminal_is_being_read_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = players_globals->suppressed;
+    result.boolean_value = players_globals->reading_terminal;
     hs_return(thread_index, result.long_value);
 }
 
@@ -14567,8 +14573,8 @@ static __forceinline bool hs_function_terminal_flag_test(long terminal_object_in
 {
     bool result = false;
     object_datum *object = object_get(terminal_object_index);
-    if (((1 << object->object_type) & 0x10) != 0) {
-        short terminal_index = ((s_terminal_definition *)tag_get(0, object->definition_index))->terminal_number;
+    if (((1 << object->type) & _object_mask_terminal) != 0) {
+        short terminal_index = ((terminal_definition *)tag_get(0, object->definition_index))->terminal_number;
         if (terminal_index > 0)
             result = ((1 << (terminal_index - 1)) & terminal_flags) != 0;
     }
@@ -14576,8 +14582,8 @@ static __forceinline bool hs_function_terminal_flag_test(long terminal_object_in
 }
 }
 
-// @address 0x2f3978 terminal_is_accessed_evaluate
-extern "C" void terminal_is_accessed_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3978 terminal_was_accessed_evaluate
+extern "C" void terminal_was_accessed_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
@@ -14588,8 +14594,8 @@ extern "C" void terminal_is_accessed_evaluate(short function_index, long thread_
     }
 }
 
-// @address 0x2f3a78 terminal_is_read_evaluate
-extern "C" void terminal_is_read_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3a78 terminal_was_completed_evaluate
+extern "C" void terminal_was_completed_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
@@ -14600,56 +14606,56 @@ extern "C" void terminal_is_read_evaluate(short function_index, long thread_inde
     }
 }
 
-// @address 0x2f3b78 unit_get_current_weapon_evaluate
-extern "C" void unit_get_current_weapon_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3b78 unit_get_current_primary_weapon_evaluate
+extern "C" void unit_get_current_primary_weapon_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         long weapon_index = -1;
         unit_datum *unit = (unit_datum *)object_get(arguments[0].long_value);
-        if (unit->unit.current_weapon_indices[0] != -1)
-            weapon_index = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[0]];
+        if (unit->unit.current_weapon_indices[_unit_weapon_set_primary] != -1)
+            weapon_index = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[_unit_weapon_set_primary]];
         hs_return(thread_index, weapon_index);
     }
 }
 
-// @address 0x2f3c18 game_unlock_maps_after_won_evaluate
-extern "C" void game_unlock_maps_after_won_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3c18 game_award_level_complete_achievements_evaluate
+extern "C" void game_award_level_complete_achievements_evaluate(short function_index, long thread_index, bool initialize)
 {
-    game_record_campaign_completion();
+    game_award_level_complete_achievements();
     hs_return(thread_index, 0);
 }
 
-// @address 0x2f3c50 player_input_set_flag78_evaluate
-extern "C" void player_input_set_flag78_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3c50 players_set_safe_to_respawn_evaluate
+extern "C" void players_set_safe_to_respawn_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        players_globals->respawn_unsafe = !arguments[0].boolean_value;
+        players_globals->scripted_dont_allow_respawning = !arguments[0].boolean_value;
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2f3cd0 chud_dispose_cinematic_evaluate
-extern "C" void chud_dispose_cinematic_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3cd0 cortana_effect_kill_evaluate
+extern "C" void cortana_effect_kill_evaluate(short function_index, long thread_index, bool initialize)
 {
     chud_stop_screen_effect();
     hs_return(thread_index, 0);
 }
 
-// @address 0x2f3db8 effect_render_enable_evaluate
-extern "C" void effect_render_enable_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3db8 rasterizer_game_state_set_cinematic_motion_blur_enable_evaluate
+extern "C" void rasterizer_game_state_set_cinematic_motion_blur_enable_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        g_effect_render_globals->enabled = arguments[0].boolean_value;
+        g_rasterizer_game_states->cinematic_motion_blur = arguments[0].boolean_value;
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2f3e30 ai_set_avoidance_disabled_evaluate
-extern "C" void ai_set_avoidance_disabled_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3e30 ai_scripting_dont_do_avoidance_evaluate
+extern "C" void ai_scripting_dont_do_avoidance_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -14660,7 +14666,7 @@ extern "C" void ai_set_avoidance_disabled_evaluate(short function_index, long th
             ai_index_actor_iterator_new(ai_index, &iterator);
             if (ai_index_actor_iterator_next(&iterator)) {
                 do {
-                    datum_get<actor_datum>(actor_data, iterator.actor_index)->avoidance_disabled = value;
+                    datum_get<actor_datum>(actor_data, iterator.actor_index)->dont_do_avoidance = value;
                 } while (ai_index_actor_iterator_next(&iterator));
             }
         }
@@ -14670,8 +14676,8 @@ extern "C" void ai_set_avoidance_disabled_evaluate(short function_index, long th
 
 
 
-// @address 0x2f3ee8 ai_set_erase_time_evaluate
-extern "C" void ai_set_erase_time_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3ee8 ai_scripting_erase_inactive_evaluate
+extern "C" void ai_scripting_erase_inactive_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -14688,7 +14694,7 @@ extern "C" void ai_set_erase_time_evaluate(short function_index, long thread_ind
         actor_datum *actor = ai_index_actor_iterator_next(&iterator);
         while (actor) {
             if (actor->active)
-                actor->erase_time = erase_time;
+                actor->inactive_erase_time = erase_time;
             else
                 actor_erase(iterator.actor_index, false);
             actor = ai_index_actor_iterator_next(&iterator);
@@ -14699,14 +14705,14 @@ extern "C" void ai_set_erase_time_evaluate(short function_index, long thread_ind
 
 
 
-// @address 0x2f40b0 game_pvs_test_cluster_evaluate
-extern "C" void game_pvs_test_cluster_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f40b0 scenario_budget_resource_get_model_animation_graph_reference_evaluate
+extern "C" void scenario_budget_resource_get_model_animation_graph_reference_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         long value = arguments[0].long_value;
         long result = -1;
-        bool valid = value != -1 && bit_vector_test(g_geometry_globals.manager->m_active_tag_flags, value & 0xffff);
+        bool valid = value != -1 && bit_vector_test(g_resource_runtime_manager.m_live_object->m_active_resource_owners_mask, value & 0xffff);
         if (valid)
             result = value;
         hs_return(thread_index, result);
@@ -14715,15 +14721,14 @@ extern "C" void game_pvs_test_cluster_evaluate(short function_index, long thread
 
 extern "C" {
 
-// @address 0x757510 g_game_tuning_globals
-// @address 0x757548 g_game_tuning_players
-// @address 0x46f990 game_tuning_get_value
+// @address 0x757510 g_object_fade_modifiers
+// @address 0x757548 c_performance_throttles::m_default_throttles
 
-// Global and per-player game tuning multipliers, verbatim image bytes.
-s_global_tuning g_game_tuning_globals = {
+// Verbatim image bytes.
+float g_object_fade_modifiers[14] = {
     1.0f, 1.0f, 0.8f, 0.5f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.5f, 1.0f, 1.0f, 1.0f
 };
-s_player_tuning g_game_tuning_players[4] = {
+s_performance_throttles c_performance_throttles::m_default_throttles[4] = {
     { 0, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 6, 1.0f, 2, 1.0f, 5, 0.7f },
     { 1, 0.0f, 0.8f, 0.25f, 0.8f, 0.8f, 0.8f, 0.0f, 3, 0.7f, 1, 0.5f, 0, 0.0f },
     { 7, 0.0f, 0.3f, 0.25f, 0.5f, 0.5f, 0.5f, 0.0f, 0, 0.0f, 0, 0.0f, 0, 0.0f },
@@ -14731,89 +14736,89 @@ s_player_tuning g_game_tuning_players[4] = {
 };
 }
 
-// @address 0x46f638 game_tuning_set_value
-void game_tuning_set_value(const char *name, int player, float value)
+// @address 0x46f638 c_performance_throttles::set_performance_throttle
+void c_performance_throttles::set_performance_throttle(const char *throttle_name, long num_players, float value)
 {
-    if ((unsigned int)(player - 1) > 3)
+    if ((unsigned int)(num_players - 1) > 3)
         return;
-    if (::csstricmp((char const *)(name), (char const *)("water")) == 0)
-        g_game_tuning_players[player - 1].f4 = value;
-    else if (::csstricmp((char const *)(name), (char const *)("decorator")) == 0)
-        g_game_tuning_players[player - 1].f8 = value;
-    else if (::csstricmp((char const *)(name), (char const *)("effect")) == 0)
-        g_game_tuning_players[player - 1].fc = value;
-    else if (::csstricmp((char const *)(name), (char const *)("instance")) == 0)
-        g_game_tuning_players[player - 1].f10 = value;
-    else if (::csstricmp((char const *)(name), (char const *)("object_fade")) == 0)
-        g_game_tuning_players[player - 1].f14 = value;
-    else if (::csstricmp((char const *)(name), (char const *)("biped_modifier")) == 0)
-        g_game_tuning_globals.f0 = value;
-    else if (::csstricmp((char const *)(name), (char const *)("vehicle_modifier")) == 0)
-        g_game_tuning_globals.f4 = value;
-    else if (::csstricmp((char const *)(name), (char const *)("weapon_modifier")) == 0)
-        g_game_tuning_globals.f8 = value;
-    else if (::csstricmp((char const *)(name), (char const *)("equipment_modifier")) == 0)
-        g_game_tuning_globals.fc = value;
-    else if (::csstricmp((char const *)(name), (char const *)("scenery_modifier")) == 0)
-        g_game_tuning_globals.f18 = value;
-    else if (::csstricmp((char const *)(name), (char const *)("machine_modifier")) == 0)
-        g_game_tuning_globals.f1c = value;
-    else if (::csstricmp((char const *)(name), (char const *)("crate_modifier")) == 0)
-        g_game_tuning_globals.f28 = value;
-    else if (::csstricmp((char const *)(name), (char const *)("object_lod")) == 0)
-        g_game_tuning_players[player - 1].f18 = value;
-    else if (::csstricmp((char const *)(name), (char const *)("decals")) == 0)
-        g_game_tuning_players[player - 1].f1c = value;
-    else if (::csstricmp((char const *)(name), (char const *)("cpu_light_count")) == 0)
-        g_game_tuning_players[player - 1].i20 = (int)value;
-    else if (::csstricmp((char const *)(name), (char const *)("gpu_light_count")) == 0)
-        g_game_tuning_players[player - 1].i28 = (int)value;
-    else if (::csstricmp((char const *)(name), (char const *)("shadow_count")) == 0)
-        g_game_tuning_players[player - 1].i30 = (int)value;
-    else if (::csstricmp((char const *)(name), (char const *)("shadow_quality")) == 0)
-        g_game_tuning_players[player - 1].f34 = value;
+    if (::csstricmp((char const *)(throttle_name), (char const *)("water")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].water_lod = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("decorator")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].decorator_fade_distance_scale = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("effect")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].effects_lod_distance_scale = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("instance")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].instance_fade_modifier = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("object_fade")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].object_fade_modifier = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("biped_modifier")) == 0)
+        g_object_fade_modifiers[_object_type_biped] = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("vehicle_modifier")) == 0)
+        g_object_fade_modifiers[_object_type_vehicle] = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("weapon_modifier")) == 0)
+        g_object_fade_modifiers[_object_type_weapon] = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("equipment_modifier")) == 0)
+        g_object_fade_modifiers[_object_type_equipment] = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("scenery_modifier")) == 0)
+        g_object_fade_modifiers[_object_type_scenery] = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("machine_modifier")) == 0)
+        g_object_fade_modifiers[_object_type_machine] = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("crate_modifier")) == 0)
+        g_object_fade_modifiers[_object_type_crate] = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("object_lod")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].object_lod_modifier = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("decals")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].decal_fade_distance_scale = value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("cpu_light_count")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].cpu_dynamic_light_max_count = (int)value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("gpu_light_count")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].gpu_dynamic_light_max_count = (int)value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("shadow_count")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].shadow_generate_count = (int)value;
+    else if (::csstricmp((char const *)(throttle_name), (char const *)("shadow_quality")) == 0)
+        c_performance_throttles::m_default_throttles[num_players - 1].shadow_quality_lod = value;
 }
 
-// @address 0x46f990 game_tuning_get_value
-float game_tuning_get_value(const char *name, int player)
+// @address 0x46f990 c_performance_throttles::get_performance_throttle
+float c_performance_throttles::get_performance_throttle(const char *throttle_name, long num_players)
 {
-    if ((unsigned int)(player - 1) <= 3) {
-        if (::csstricmp((char const *)(name), (char const *)("water")) == 0)
-            return g_game_tuning_players[player - 1].f4;
-        if (::csstricmp((char const *)(name), (char const *)("decorator")) == 0)
-            return g_game_tuning_players[player - 1].f8;
-        if (::csstricmp((char const *)(name), (char const *)("effect")) == 0)
-            return g_game_tuning_players[player - 1].fc;
-        if (::csstricmp((char const *)(name), (char const *)("instance")) == 0)
-            return g_game_tuning_players[player - 1].f10;
-        if (::csstricmp((char const *)(name), (char const *)("object_fade")) == 0)
-            return g_game_tuning_players[player - 1].f14;
-        if (::csstricmp((char const *)(name), (char const *)("biped_modifier")) == 0)
-            return g_game_tuning_globals.f0;
-        if (::csstricmp((char const *)(name), (char const *)("vehicle_modifier")) == 0)
-            return g_game_tuning_globals.f4;
-        if (::csstricmp((char const *)(name), (char const *)("weapon_modifier")) == 0)
-            return g_game_tuning_globals.f8;
-        if (::csstricmp((char const *)(name), (char const *)("equipment_modifier")) == 0)
-            return g_game_tuning_globals.fc;
-        if (::csstricmp((char const *)(name), (char const *)("scenery_modifier")) == 0)
-            return g_game_tuning_globals.f18;
-        if (::csstricmp((char const *)(name), (char const *)("machine_modifier")) == 0)
-            return g_game_tuning_globals.f1c;
-        if (::csstricmp((char const *)(name), (char const *)("crate_modifier")) == 0)
-            return g_game_tuning_globals.f28;
-        if (::csstricmp((char const *)(name), (char const *)("object_lod")) == 0)
-            return g_game_tuning_players[player - 1].f18;
-        if (::csstricmp((char const *)(name), (char const *)("decals")) == 0)
-            return g_game_tuning_players[player - 1].f1c;
-        if (::csstricmp((char const *)(name), (char const *)("cpu_light_count")) == 0)
-            return (float)g_game_tuning_players[player - 1].i20;
-        if (::csstricmp((char const *)(name), (char const *)("gpu_light_count")) == 0)
-            return (float)g_game_tuning_players[player - 1].i28;
-        if (::csstricmp((char const *)(name), (char const *)("shadow_count")) == 0)
-            return (float)g_game_tuning_players[player - 1].i30;
-        if (::csstricmp((char const *)(name), (char const *)("shadow_quality")) == 0)
-            return g_game_tuning_players[player - 1].f34;
+    if ((unsigned int)(num_players - 1) <= 3) {
+        if (::csstricmp((char const *)(throttle_name), (char const *)("water")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].water_lod;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("decorator")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].decorator_fade_distance_scale;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("effect")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].effects_lod_distance_scale;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("instance")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].instance_fade_modifier;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("object_fade")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].object_fade_modifier;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("biped_modifier")) == 0)
+            return g_object_fade_modifiers[_object_type_biped];
+        if (::csstricmp((char const *)(throttle_name), (char const *)("vehicle_modifier")) == 0)
+            return g_object_fade_modifiers[_object_type_vehicle];
+        if (::csstricmp((char const *)(throttle_name), (char const *)("weapon_modifier")) == 0)
+            return g_object_fade_modifiers[_object_type_weapon];
+        if (::csstricmp((char const *)(throttle_name), (char const *)("equipment_modifier")) == 0)
+            return g_object_fade_modifiers[_object_type_equipment];
+        if (::csstricmp((char const *)(throttle_name), (char const *)("scenery_modifier")) == 0)
+            return g_object_fade_modifiers[_object_type_scenery];
+        if (::csstricmp((char const *)(throttle_name), (char const *)("machine_modifier")) == 0)
+            return g_object_fade_modifiers[_object_type_machine];
+        if (::csstricmp((char const *)(throttle_name), (char const *)("crate_modifier")) == 0)
+            return g_object_fade_modifiers[_object_type_crate];
+        if (::csstricmp((char const *)(throttle_name), (char const *)("object_lod")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].object_lod_modifier;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("decals")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].decal_fade_distance_scale;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("cpu_light_count")) == 0)
+            return (float)c_performance_throttles::m_default_throttles[num_players - 1].cpu_dynamic_light_max_count;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("gpu_light_count")) == 0)
+            return (float)c_performance_throttles::m_default_throttles[num_players - 1].gpu_dynamic_light_max_count;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("shadow_count")) == 0)
+            return (float)c_performance_throttles::m_default_throttles[num_players - 1].shadow_generate_count;
+        if (::csstricmp((char const *)(throttle_name), (char const *)("shadow_quality")) == 0)
+            return c_performance_throttles::m_default_throttles[num_players - 1].shadow_quality_lod;
     }
     return -1.0f;
 }
@@ -14828,8 +14833,8 @@ static __forceinline void hs_function_ai_detach_unit(long object_index)
     }
 }
 }
-// @address 0x5205e8 ai_scripting_attach_units_evaluate
-extern "C" long ai_scripting_attach_units_evaluate(long object_list_index, long ai_index)
+// @address 0x5205e8 ai_scripting_attach_units
+extern "C" long ai_scripting_attach_units(long object_list_index, long ai_index)
 {
     long reference_index;
     long object_index = object_list_get_first_or_none(object_list_index, &reference_index);
@@ -14843,8 +14848,8 @@ extern "C" long ai_scripting_attach_units_evaluate(long object_list_index, long 
     return object_index;
 }
 
-// @address 0x5206c0 ?ai_scripting_detach_units_evaluate@@YAXJ@Z
-void ai_scripting_detach_units_evaluate(long object_list_index)
+// @address 0x5206c0 ?ai_scripting_detach_units@@YAXJ@Z
+void ai_scripting_detach_units(long object_list_index)
 {
     long reference_index;
     long object_index = object_list_get_first_or_none(object_list_index, &reference_index);
@@ -14880,24 +14885,24 @@ void scripted_sound_stop_evaluate(short function_index, long thread_index, bool 
 
 
 
-// @address 0x2efd00 ?bink_play_evaluate@@YAXFJ_N@Z
-void bink_play_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2efd00 ?play_bink_movie_from_tag_evaluate@@YAXFJ_N@Z
+void play_bink_movie_from_tag_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        bink_playback_play_by_tag_index(arguments[0].long_value);
+        play_bink_movie_from_tag(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
 
 
 
-// @address 0x2f26b8 ?saved_film_set_playback_game_speed_evaluate@@YAXFJ_N@Z
-void saved_film_set_playback_game_speed_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f26b8 ?saved_film_manager_set_playback_game_speed_evaluate@@YAXFJ_N@Z
+void saved_film_manager_set_playback_game_speed_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        saved_film_set_playback_game_speed(arguments[0].real_value);
+        saved_film_manager_set_playback_game_speed(arguments[0].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -14916,16 +14921,16 @@ void scenario_trigger_volume_return_objects_evaluate(short function_index, long 
 }
 
 
-// @address 0x2d3738 giant_get_slider_value_evaluate
-extern "C" void giant_get_slider_value_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d3738 hs_object_buckling_magnitude_get_evaluate
+extern "C" void hs_object_buckling_magnitude_get_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         long giant_index = arguments[0].long_value;
         hs_value result;
         float value = 0.0f;
-        if (giant_index != -1 && ((1 << object_header_get(giant_index)->object_type) & 0x1000))
-            value = giant_get_slider_value(giant_index);
+        if (giant_index != -1 && ((1 << object_header_get(giant_index)->type) & _object_mask_giant))
+            value = giant_buckling_magnitude_get(giant_index);
         result.real_value = value;
         hs_return(thread_index, result.long_value);
     }
@@ -14973,7 +14978,7 @@ void object_cannot_take_damage_evaluate(short function_index, long thread_index,
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        damage_set_object_list_flag(arguments[0].long_value, 0);
+        object_set_damage_taking_internal(arguments[0].long_value, 0);
         hs_return(thread_index, 0);
     }
 }
@@ -14983,7 +14988,7 @@ void object_can_take_damage_evaluate(short function_index, long thread_index, bo
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        damage_set_object_list_flag(arguments[0].long_value, 1);
+        object_set_damage_taking_internal(arguments[0].long_value, 1);
         hs_return(thread_index, 0);
     }
 }
@@ -15004,7 +15009,7 @@ void unit_scripting_exit_vehicle_evaluate(short function_index, long thread_inde
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        unit_scripting_exit_vehicle2(arguments[0].long_value, 0);
+        unit_scripting_exit_vehicle(arguments[0].long_value, 0);
         hs_return(thread_index, 0);
     }
 }
@@ -15014,7 +15019,7 @@ void unit_scripting_exit_vehicle2_evaluate(short function_index, long thread_ind
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        unit_scripting_exit_vehicle2(arguments[0].long_value, (short)arguments[1].short_value);
+        unit_scripting_exit_vehicle(arguments[0].long_value, (short)arguments[1].short_value);
         hs_return(thread_index, 0);
     }
 }
@@ -15039,7 +15044,7 @@ void ai_scripting_migrate_evaluate(short function_index, long thread_index, bool
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         long squad_index = arguments[1].long_value;
-        if ((squad_index & 0xe0000000) == 0x20000000 && ai_globals->enabled)
+        if ((squad_index & 0xe0000000) == 0x20000000 && ai_globals->ai_initialized_for_map)
             ((void (*)(long, long))ai_scripting_migrate_internal)(arguments[0].long_value, squad_index & 0xffff);
         hs_return(thread_index, 0);
     }
@@ -15051,7 +15056,7 @@ void ai_scripting_ignore_evaluate(short function_index, long thread_index, bool 
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        object_list_set_ignored(arguments[0].long_value, arguments[1].byte_value);
+        ai_scripting_ignore(arguments[0].long_value, arguments[1].byte_value);
         hs_return(thread_index, 0);
     }
 }
@@ -15064,7 +15069,7 @@ void ai_scripting_biped_morph_evaluate(short function_index, long thread_index, 
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = action_submit_initial_animation(arguments[0].long_value);
+        result.boolean_value = ai_scripting_biped_morph(arguments[0].long_value);
         hs_return(thread_index, result.long_value);
     }
 }
@@ -15116,24 +15121,24 @@ void scripted_camera_pan_evaluate(short function_index, long thread_index, bool 
 
 
 
-// @address 0x2ec360 ?scripted_camera_set_animation_relative_evaluate@@YAXFJ_N@Z
-void scripted_camera_set_animation_relative_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ec360 ?cinematic_scripting_create_object_evaluate@@YAXFJ_N@Z
+void cinematic_scripting_create_object_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_camera_set_animation_relative(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
+        scripted_camera_set_animation_relative_with_speed_loop_offset(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
             (short)arguments[3].short_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2ec3d8 cinematic_object_create_from_scene_evaluate
-extern "C" void cinematic_object_create_from_scene_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ec3d8 cinematic_scripting_create_cinematic_object_evaluate
+extern "C" void cinematic_scripting_create_cinematic_object_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        cinematic_activate_scene_object(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value);
+        cinematic_scripting_create_cinematic_object(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -15161,9 +15166,9 @@ void scripted_sound_trigger_evaluate(short function_index, long thread_index, bo
 }
 
 namespace {
-static __forceinline void hs_function_scripted_sound_new_cutscene(long sound, long object_index, float scale, float gain, float distance)
+static __forceinline void scripted_sound_new_cutscene(long definition_index, long source_object_index, float scale, float positional_gain, float first_person_gain)
 {
-    scripted_sound_new_internal(sound, object_index, scale, real_gain_to_decibels(gain), real_gain_to_decibels(distance), -1, 0);
+    scripted_sound_new_internal(definition_index, source_object_index, scale, real_gain_to_decibels(positional_gain), real_gain_to_decibels(first_person_gain), -1, 0);
 }
 }
 
@@ -15172,7 +15177,7 @@ void scripted_sound_new_cutscene_evaluate(short function_index, long thread_inde
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_scripted_sound_new_cutscene(
+        scripted_sound_new_cutscene(
             arguments[0].long_value, arguments[1].long_value, arguments[2].real_value, arguments[3].real_value, arguments[4].real_value);
         hs_return(thread_index, 0);
     }
@@ -15200,7 +15205,7 @@ extern "C" void scripted_sound_new_with_subtitle_evaluate(short function_index, 
         scripted_sound_new_internal(arguments[0].long_value, arguments[1].long_value, arguments[2].real_value,
             k_scripted_sound_default_gain, k_scripted_sound_default_gain,
             arguments[3].long_value, &playing_time);
-        subtitle_set(string_id, playing_time);
+        hs_subtitle(string_id, playing_time);
         hs_return(thread_index, 0);
     }
 }
@@ -15222,7 +15227,7 @@ void scripted_sound_mark_as_outro_evaluate(short function_index, long thread_ind
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_sound_set_outro_flag(arguments[0].long_value);
+        scripted_sound_mark_as_outro(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -15240,12 +15245,12 @@ void vehicle_set_auto_turret_evaluate(short function_index, long thread_index, b
 }
 
 
-// @address 0x2efc90 bink_play_by_index_evaluate
-extern "C" void bink_play_by_index_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2efc90 play_bink_movie_evaluate
+extern "C" void play_bink_movie_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        bink_playback_play_by_name(arguments[0].long_value);
+        play_bink_movie(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -15261,20 +15266,20 @@ void cinematic_move_attached_objects_evaluate(short function_index, long thread_
     }
 }
 
-// @address 0x2f2b10 game_tuning_get_value_evaluate
-extern "C" void game_tuning_get_value_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f2b10 get_performance_throttle_evaluate
+extern "C" void get_performance_throttle_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         hs_value result;
-        result.real_value = game_tuning_get_value(arguments[0].string_value, arguments[1].long_value);
+        result.real_value = c_performance_throttles::get_performance_throttle(arguments[0].string_value, arguments[1].long_value);
         hs_return(thread_index, result.long_value);
     }
 }
 
 
-// @address 0x2f3d08 cinematic_reset_evaluate
-extern "C" void cinematic_reset_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3d08 cinematic_scripting_destroy_cortana_effect_cinematic_evaluate
+extern "C" void cinematic_scripting_destroy_cortana_effect_cinematic_evaluate(short function_index, long thread_index, bool initialize)
 {
     cinematic_destroy();
     cinematic_reset_scene_and_show_chud();
@@ -15282,8 +15287,8 @@ extern "C" void cinematic_reset_evaluate(short function_index, long thread_index
 }
 
 
-// @address 0x2f3d48 ai_migrate_evaluate
-extern "C" void ai_migrate_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3d48 ai_scripting_migrate_infantry_evaluate
+extern "C" void ai_scripting_migrate_infantry_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
@@ -15293,10 +15298,10 @@ extern "C" void ai_migrate_evaluate(short function_index, long thread_index, boo
 }
 
 
-// @address 0x2f3fd8 bink_stop_evaluate
-extern "C" void bink_stop_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3fd8 bink_playback_stop_evaluate
+extern "C" void bink_playback_stop_evaluate(short function_index, long thread_index, bool initialize)
 {
-    bink_playback_stop_and_cleanup();
+    bink_playback_stop();
     hs_return(thread_index, 0);
 }
 
@@ -15347,9 +15352,9 @@ void vs_cs_swarm_from_evaluate(short function_index, long thread_index, bool ini
                 float distance = arguments[3].real_value;
                 started = true;
                 if (valid_point_ref(point_ref)) {
-                    cs_command *command = cs_initialize_command(command_script_index, 28, active);
-                    command->parameter = distance;
-                    command->point_ref = point_ref;
+                    cs_command *command = cs_initialize_command(command_script_index, _ai_atom_swarm_from, active);
+                    command->parameter1 = distance;
+                    command->ref_index = point_ref;
                 }
             }
         }
@@ -15593,8 +15598,8 @@ void vs_cs_stop_sound_evaluate(short function_index, long thread_index, bool ini
 
 // ---- u-blamlibxbox-hs_function-21: scenario / player / cinematic evaluates ----
 
-// @address 0x130160 hs_players_new_unit_list
-extern "C" long hs_players_new_unit_list(void)
+// @address 0x130160 hs_players
+extern "C" long hs_players(void)
 {
     long object_list_index = object_list_new();
     if (object_list_index != -1) {
@@ -15614,42 +15619,42 @@ extern "C" long hs_players_new_unit_list(void)
 }
 
 namespace {
-static __forceinline void hs_function_zone_set_trigger_volume_enable(long name, bool enable)
+static __forceinline void zone_set_switch_trigger_volume_enable(long trigger_volume_name, bool enable)
 {
     scenario *current_scenario = global_scenario;
     for (long index = 0; index < current_scenario->zone_set_switch_trigger_volumes.count; index++) {
         short trigger_volume_index =
-            ((s_scenario_zone_set_switch_trigger_volume *)current_scenario->zone_set_switch_trigger_volumes.address)[index].trigger_volume;
-        if (trigger_volume_index != -1 && ((scenario_trigger_volume *)current_scenario->trigger_volumes.address)[trigger_volume_index].name == name) {
+            ((s_scenario_zone_set_switch_trigger_volume *)current_scenario->zone_set_switch_trigger_volumes.address)[index].trigger_volume_index;
+        if (trigger_volume_index != -1 && ((scenario_trigger_volume *)current_scenario->trigger_volumes.address)[trigger_volume_index].name == trigger_volume_name) {
             if (!enable)
-                players_globals->disabled[index >> 5] |= 1 << (index & 31);
+                players_globals->disabled_zone_set_switch_trigger_volume_flags[index >> 5] |= 1 << (index & 31);
             else
-                players_globals->disabled[index >> 5] &= ~(1 << (index & 31));
+                players_globals->disabled_zone_set_switch_trigger_volume_flags[index >> 5] &= ~(1 << (index & 31));
         }
     }
 }
 }
 
-// @address 0x2d25a8 ?hs_object_list_get_element_evaluate@@YAXFJ_N@Z
-void hs_object_list_get_element_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2d25a8 ?zone_set_switch_trigger_volume_enable_evaluate@@YAXFJ_N@Z
+void zone_set_switch_trigger_volume_enable_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_zone_set_trigger_volume_enable(arguments[0].long_value, arguments[1].boolean_value);
+        zone_set_switch_trigger_volume_enable(arguments[0].long_value, arguments[1].boolean_value);
         hs_return(thread_index, 0);
     }
 }
 
 namespace {
-static __forceinline void hs_function_scenario_soft_ceiling_enable(long name, bool enable)
+static __forceinline void scenario_soft_ceiling_enable(long name, bool enable)
 {
     scenario *current_scenario = global_scenario;
     for (long index = 0; index < current_scenario->soft_ceilings.count; index++) {
         if (((s_scenario_soft_ceiling *)current_scenario->soft_ceilings.address)[index].name == name) {
             if (enable)
-                g_scenes_played[index >> 5] |= 1 << (index & 31);
+                g_scenario_soft_ceilings_globals[index >> 5] |= 1 << (index & 31);
             else
-                g_scenes_played[index >> 5] &= ~(1 << (index & 31));
+                g_scenario_soft_ceilings_globals[index >> 5] &= ~(1 << (index & 31));
         }
     }
 }
@@ -15660,7 +15665,7 @@ void scenario_soft_ceiling_enable_evaluate(short function_index, long thread_ind
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_scenario_soft_ceiling_enable(arguments[0].long_value, arguments[1].boolean_value);
+        scenario_soft_ceiling_enable(arguments[0].long_value, arguments[1].boolean_value);
         hs_return(thread_index, 0);
     }
 }
@@ -15685,100 +15690,100 @@ void player_active_camouflage_on_evaluate(short function_index, long thread_inde
 }
 
 namespace {
-static __forceinline hs_cinematic_shot *hs_function_cinematic_shot_get(long cinematic_index, long scene_index, long shot_index)
+static __forceinline s_scene_shot *hs_function_cinematic_shot_get(long cinematic_index, long scene_index, long shot_index)
 {
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (scene && shot_index >= 0 && shot_index < scene->shots.count)
-        return &((hs_cinematic_shot *)scene->shots.address)[shot_index];
+        return &((s_scene_shot *)scene->shots.address)[shot_index];
     return 0;
 }
-static __forceinline void hs_function_cinematic_play_dialogue(
+static __forceinline void cinematic_scripting_start_dialogue(
     long cinematic_index, long scene_index, const long &shot_index, long dialogue_index, long object_index)
 {
-    hs_cinematic_shot *shot = hs_function_cinematic_shot_get(cinematic_index, scene_index, shot_index);
+    s_scene_shot *shot = hs_function_cinematic_shot_get(cinematic_index, scene_index, shot_index);
     if (shot && dialogue_index >= 0 && dialogue_index < shot->dialogue_count) {
-        hs_cinematic_dialogue *dialogue = &shot->dialogue[dialogue_index];
+        s_scene_shot_dialogue *dialogue = &shot->dialogue[dialogue_index];
         long subtitle = dialogue->subtitle;
         float playing_time;
         scripted_sound_new_internal(
-            dialogue->sound.index, object_index, dialogue->scale, k_scripted_sound_default_gain, k_scripted_sound_default_gain,
-                dialogue->playback_label, &playing_time);
-        subtitle_set(subtitle, playing_time);
+            dialogue->dialogue.index, object_index, dialogue->scale, k_scripted_sound_default_gain, k_scripted_sound_default_gain,
+                dialogue->default_sound_effect, &playing_time);
+        hs_subtitle(subtitle, playing_time);
     }
 }
-static __forceinline void hs_function_cinematic_start_effect(
+static __forceinline void cinematic_scripting_start_effect(
     long cinematic_index, long scene_index, const long &shot_index, long effect_index, long object_index)
 {
-    hs_cinematic_shot *shot = hs_function_cinematic_shot_get(cinematic_index, scene_index, shot_index);
-    if (shot && effect_index >= 0 && effect_index < shot->effect_count) {
-        hs_cinematic_effect *effect = &shot->effects[effect_index];
+    s_scene_shot *shot = hs_function_cinematic_shot_get(cinematic_index, scene_index, shot_index);
+    if (shot && effect_index >= 0 && effect_index < shot->effects_count) {
+        s_scene_shot_effect *effect = &shot->effects[effect_index];
         hs_effect_new_from_object_marker(effect->effect.index, object_index, effect->marker_name);
     }
 }
-static __forceinline void hs_function_cinematic_start_screen_effect(long cinematic_index, long scene_index, long shot_index, long effect_index)
+static __forceinline void cinematic_scripting_play_cortana_effect(long cinematic_index, long scene_index, long shot_index, long cortana_effect_index)
 {
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (scene && shot_index >= 0 && shot_index < scene->shots.count) {
-        hs_cinematic_shot *shot = &((hs_cinematic_shot *)scene->shots.address)[shot_index];
-        if (shot && effect_index >= 0 && effect_index < shot->screen_effect_count) {
-            chud_start_screen_effect(shot->screen_effects[effect_index].effect.index);
-            g_render_texture_camera_globals->enabled = true;
+        s_scene_shot *shot = &((s_scene_shot *)scene->shots.address)[shot_index];
+        if (shot && cortana_effect_index >= 0 && cortana_effect_index < shot->cortana_effects_count) {
+            cortana_effect_play(shot->cortana_effects[cortana_effect_index].effect.index);
+            g_render_texture_camera_globals->active = true;
         }
     }
 }
 }
 
-// @address 0x2ec548 cinematic_start_effect_evaluate
-extern "C" void cinematic_start_effect_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ec548 cinematic_scripting_start_effect_evaluate
+extern "C" void cinematic_scripting_start_effect_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_cinematic_start_effect(
+        cinematic_scripting_start_effect(
             arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, arguments[3].long_value, arguments[4].long_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2ec630 cinematic_start_shot_sound_evaluate
-extern "C" void cinematic_start_shot_sound_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ec630 cinematic_scripting_start_music_evaluate
+extern "C" void cinematic_scripting_start_music_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_camera_start_shot_sound(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, arguments[3].long_value);
+        cinematic_scripting_start_music(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, arguments[3].long_value);
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2ec6a8 cinematic_play_dialogue_evaluate
-extern "C" void cinematic_play_dialogue_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ec6a8 cinematic_scripting_start_dialogue_evaluate
+extern "C" void cinematic_scripting_start_dialogue_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_cinematic_play_dialogue(
+        cinematic_scripting_start_dialogue(
             arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, arguments[3].long_value, arguments[4].long_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2eca40 cinematic_scene_object_create_evaluate
-extern "C" void cinematic_scene_object_create_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2eca40 cinematic_scripting_create_and_animate_cinematic_object_no_animation_evaluate
+extern "C" void cinematic_scripting_create_and_animate_cinematic_object_no_animation_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_camera_show_object(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, -1, arguments[3].long_value,
-            0, arguments[4].boolean_value);
+        cinematic_scripting_create_and_animate_object(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, -1, arguments[3].long_value,
+            _string_id_empty_string, arguments[4].boolean_value);
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2ecac8 cinematic_start_screen_effect_evaluate
-extern "C" void cinematic_start_screen_effect_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ecac8 cinematic_scripting_play_cortana_effect_evaluate
+extern "C" void cinematic_scripting_play_cortana_effect_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        hs_function_cinematic_start_screen_effect(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, arguments[3].long_value);
+        cinematic_scripting_play_cortana_effect(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, arguments[3].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -15792,32 +15797,32 @@ static __forceinline long hs_function_achievement_from_name(long name)
     // TU2: an empty name (-1) matches no achievement
     if (name == -1)
         return -1;
-    for (long achievement = 0; achievement < k_number_of_achievements; achievement++) {
+    for (long achievement = 0; achievement < k_launch_and_dlc_achievement_count; achievement++) {
         if (k_achievement_name_ids[achievement] == name)
             return achievement;
     }
     return -1;
 }
-static __forceinline bool hs_function_gamer_has_achievement_by_name(e_controller_index controller_index, long name)
+static __forceinline bool scripting_gamer_has_achievement_by_name(e_controller_index controller_index, long achievement_name)
 {
     e_controller_index controller = controller_index;
     bool result;
-    long achievement = hs_function_achievement_from_name(name);
-    if (achievement >= 0 && achievement < k_number_of_achievements)
+    long achievement = hs_function_achievement_from_name(achievement_name);
+    if (achievement >= 0 && achievement < k_launch_and_dlc_achievement_count)
         result = gamer_has_achievement(controller, (e_achievement)achievement);
     else
         result = false;
     return result;
 }
-static __forceinline void hs_function_gamer_grant_achievement_by_name(e_controller_index controller_index, long name)
+static __forceinline void scripting_grant_achievement_by_name(e_controller_index controller_index, long achievement_name)
 {
     e_controller_index controller = controller_index;
-    long achievement = hs_function_achievement_from_name(name);
-    if (achievement >= 0 && achievement < k_number_of_achievements)
+    long achievement = hs_function_achievement_from_name(achievement_name);
+    if (achievement >= 0 && achievement < k_launch_and_dlc_achievement_count)
         gamer_grant_achievement(controller, (e_achievement)achievement);
 #if !defined(_XBOX) || defined(__clang__)
     else
-        port_achievement_unknown_name(controller, name); // port/probe/extra/achievements_exit_flush.cpp
+        port_achievement_unknown_name(controller, achievement_name); // port/probe/extra/achievements_exit_flush.cpp
 #endif
 }
 }
@@ -15831,8 +15836,8 @@ void scripting_gamer_has_achievement_by_name_evaluate(short function_index, long
     if (arguments) {
         short controller_index = (short)arguments[0].short_value;
         long name = arguments[1].long_value;
-        if (controller_index >= 0 && controller_index < 4)
-            result.boolean_value = hs_function_gamer_has_achievement_by_name((e_controller_index)controller_index, name);
+        if (controller_index >= 0 && controller_index < k_number_of_controllers)
+            result.boolean_value = scripting_gamer_has_achievement_by_name((e_controller_index)controller_index, name);
         else
             result.boolean_value = false;
         hs_return(thread_index, result.long_value);
@@ -15846,8 +15851,8 @@ void scripting_grant_achievement_by_name_evaluate(short function_index, long thr
     if (arguments) {
         short controller_index = (short)arguments[0].short_value;
         long name = arguments[1].long_value;
-        if (controller_index >= 0 && controller_index < 4)
-            hs_function_gamer_grant_achievement_by_name((e_controller_index)controller_index, name);
+        if (controller_index >= 0 && controller_index < k_number_of_controllers)
+            scripting_grant_achievement_by_name((e_controller_index)controller_index, name);
         hs_return(thread_index, 0);
     }
 }
@@ -15862,24 +15867,24 @@ void scripted_foley_predict_evaluate(short function_index, long thread_index, bo
         if (foley_index != -1) {
             looping_sound_definition *foley = (looping_sound_definition *)tag_get(0, foley_index);
             for (short index = 0; index < foley->tracks.count; index++)
-                scripted_sound_predict(((looping_sound_track_definition *)foley->tracks.address)[index].loop.index);
+                scripted_sound_predict(((looping_sound_track *)foley->tracks.address)[index].loop_sound.index);
         }
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2eeaf8 chud_cinematic_start_evaluate
-extern "C" void chud_cinematic_start_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2eeaf8 cortana_effect_play_evaluate
+extern "C" void cortana_effect_play_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         long name = arguments[0].long_value;
         scenario *current_scenario = global_scenario;
         if (current_scenario) {
-            for (long index = 0; index < current_scenario->chud_references.count; index++) {
-                long tag_index = ((s_tag_reference *)current_scenario->chud_references.address)[index].index;
+            for (long index = 0; index < current_scenario->cortana_effects.count; index++) {
+                long tag_index = ((s_tag_reference *)current_scenario->cortana_effects.address)[index].index;
                 if (tag_index != -1 && *(long *)tag_get(0, tag_index) == name)
-                    chud_start_screen_effect(tag_index);
+                    cortana_effect_play(tag_index);
             }
         }
         hs_return(thread_index, 0);
@@ -15894,51 +15899,51 @@ static __forceinline void hs_function_bink_play_credits(unsigned long flags)
     path.print("d:\\bink\\%s_%d.bik", "credits", 60);
     if (predict_bink_movie_fullpath(path.m_string, -1, flags)) {
         bink_prediction_update();
-        bink_globals.runtime.playback_requested = 1;
-        bink_playback_start_movie(flags);
+        bink_globals.bink_runtime.bink_playback_start = 1;
+        bink_playback_start_internal(flags);
     }
-    bink_globals.playing = true;
+    bink_globals.should_be_playing_deterministic_bink = true;
 }
 }
 
-// @address 0x2efd70 bink_play_credits_skippable_evaluate
-extern "C" void bink_play_credits_skippable_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2efd70 play_credits_movie_skippable_to_main_menu_evaluate
+extern "C" void play_credits_movie_skippable_to_main_menu_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_function_bink_play_credits(0x241e);
     hs_return(thread_index, 0);
 }
 
 namespace {
-static __forceinline void hs_function_unit_set_animation_speed(long unit_index, const hs_value *arguments)
+static __forceinline void object_set_custom_animation_speed(long unit_index, const hs_value *arguments)
 {
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         unsigned short offset = unit->object.animation.offset;
         if (offset != 0xffff) {
             c_animation_manager *animation = (c_animation_manager *)((char *)unit + (short)offset);
-            if (animation->valid() && animation->get_state_name() == 182)
+            if (animation->valid() && animation->get_state_name() == _string_id_global__user_animation)
                 ((c_animation_channel *)animation)->set_playback_speed(arguments[1].real_value);
         }
     }
 }
 }
 
-// @address 0x2f3488 unit_set_animation_speed_evaluate
-extern "C" void unit_set_animation_speed_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f3488 object_set_custom_animation_speed_evaluate
+extern "C" void object_set_custom_animation_speed_evaluate(short function_index, long thread_index, bool initialize)
 {
     unsigned short count = hs_function_table[function_index]->formal_parameter_count;
     const short *parameters = hs_function_table[function_index]->formal_parameters;
     hs_value *arguments = (hs_value *)hs_arguments_evaluate(thread_index, count, parameters, initialize);
     if (arguments) {
-        hs_function_unit_set_animation_speed(arguments[0].long_value, arguments);
+        object_set_custom_animation_speed(arguments[0].long_value, arguments);
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2f4010 bink_play_credits_evaluate
-extern "C" void bink_play_credits_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f4010 play_credits_movie_unskippable_evaluate
+extern "C" void play_credits_movie_unskippable_evaluate(short function_index, long thread_index, bool initialize)
 {
-    hs_function_bink_play_credits(0x41c);
+    hs_function_bink_play_credits(FLAG(_bink_playback_prevent_events_to_ui_bit) | FLAG(_bink_playback_dont_render_ui_bit) | FLAG(_bink_playback_full_screen_bit) | FLAG(_bink_playback_outro_bit));
     hs_return(thread_index, 0);
 }
 
@@ -15947,9 +15952,9 @@ static __forceinline void hs_function_object_set_dynamic_simulation_disabled(lon
 {
     object_datum *object = object_get(object_index);
     if (disabled)
-        object->physics_flags |= 64;
+        object->physics_flags |= FLAG(_object_dynamic_simulation_disabled_bit);
     else
-        object->physics_flags &= ~64;
+        object->physics_flags &= ~FLAG(_object_dynamic_simulation_disabled_bit);
 }
 }
 
@@ -15963,7 +15968,7 @@ void object_scripting_dynamic_simulation_disable_evaluate(short function_index, 
         long object_index = arguments[0].long_value;
         bool disabled = arguments[1].boolean_value;
         if (object_index != -1) {
-            bool was_disabled = ((object_get(object_index)->physics_flags >> 6) & 1) != 0;
+            bool was_disabled = ((object_get(object_index)->physics_flags >> _object_dynamic_simulation_disabled_bit) & 1) != 0;
             hs_function_object_set_dynamic_simulation_disabled(object_index, disabled);
             if (was_disabled != disabled)
                 ::havok_object_rebuild(object_index, 0);
@@ -16025,14 +16030,14 @@ void vs_cs_play_line_evaluate(short function_index, long thread_index, bool init
     }
 }
 
-// @address 0x2ec4d0 cinematic_scene_object_hide_evaluate
-extern "C" void cinematic_scene_object_hide_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ec4d0 cinematic_scripting_destroy_object_evaluate
+extern "C" void cinematic_scripting_destroy_object_evaluate(short function_index, long thread_index, bool initialize)
 {
     unsigned short count = hs_function_table[function_index]->formal_parameter_count;
     const short *parameters = hs_function_table[function_index]->formal_parameters;
     hs_value *arguments = (hs_value *)hs_arguments_evaluate(thread_index, count, parameters, initialize);
     if (arguments) {
-        scripted_camera_hide_object(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, arguments[3].long_value);
+        cinematic_scripting_destroy_object(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, arguments[3].long_value);
         hs_return(thread_index, 0);
     }
 }
@@ -16043,7 +16048,7 @@ void hs_director_set_camera_mode_evaluate(short function_index, long thread_inde
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        g_director_globals->directors[arguments[0].long_value].get_director()->set_camera_mode((e_camera_mode)arguments[1].long_value, 0.0f, 0);
+        g_director_globals->directors[arguments[0].long_value].get_director()->set_camera_mode((e_camera_mode)arguments[1].long_value, 0.0f);
         hs_return(thread_index, 0);
     }
 }
@@ -16054,7 +16059,7 @@ void director_set_camera_third_person_evaluate(short function_index, long thread
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         g_director_globals->directors[arguments[0].long_value].get_director()
-            ->set_camera_mode(arguments[1].boolean_value ? _camera_mode_following : _camera_mode_first_person, 0.0f, 0);
+            ->set_camera_mode(arguments[1].boolean_value ? _camera_mode_following : _camera_mode_first_person, 0.0f);
         hs_return(thread_index, 0);
     }
 }
@@ -16064,8 +16069,8 @@ enum e_director_perspective;
 struct s_observer_command;
 
 
-// @address 0x2f2488 director_setup_flying_camera_at_camera_point_evaluate
-extern "C" void director_setup_flying_camera_at_camera_point_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f2488 director_setup_flying_camera_at_scenario_point_evaluate
+extern "C" void director_setup_flying_camera_at_scenario_point_evaluate(short function_index, long thread_index, bool initialize)
 {
     const hs_function_definition *definition = hs_function_table[(short)function_index];
     hs_value *arguments = (hs_value *)hs_arguments_evaluate(
@@ -16079,7 +16084,7 @@ extern "C" void director_setup_flying_camera_at_camera_point_evaluate(short func
             real_vector3d forward;
             real_vector3d up;
             vectors3d_from_euler_angles3d(&forward, &up, &camera_point->orientation);
-            director->set_camera_mode(_camera_mode_flying, 0.0f, 0);
+            director->set_camera_mode(_camera_mode_flying, 0.0f);
             director->get_camera()->set_position(&camera_point->position);
             director->get_camera()->set_forward(&forward);
         }
@@ -16218,18 +16223,18 @@ void scripted_game_sound_player_effects_set_global_effect_evaluate(short functio
         float scale = arguments[1].real_value;
         long playback_index = game_sound_find_platform_playback_by_label(label);
         if (playback_index != -1) {
-            s_player_effect *globals = &g_player_effects_globals->effects[1];
-            if (globals->active) {
+            s_game_sound_effect_datum *globals = &g_game_sound_player_effects_globals->sound_effects[1];
+            if (globals->valid) {
                 long effect_index = globals->sound_effect_index;
                 if (effect_index != -1)
                     sound_effect_stop_internal(effect_index);
             }
-            globals->active = true;
+            globals->valid = true;
             long effect_index = ((long (*)(long, float, long))sound_effect_manager_create_manual)(playback_index, scale, 8);
             globals->sound_effect_index = effect_index;
-            globals->value.scale = scale;
-            globals->definition_index = label;
-            globals->time = 0.0f;
+            globals->scripted.scale = scale;
+            globals->scripted.effect_id = label;
+            globals->time_elapsed = 0.0f;
         }
         hs_return(thread_index, 0);
     }
@@ -16254,7 +16259,7 @@ void ai_scripting_teleport_to_starting_location_if_outside_bsp_evaluate(short fu
     hs_function_definition *definition = (hs_function_definition *)hs_function_table[function_index];
     long *arguments = hs_arguments_evaluate(thread_index, definition->formal_parameter_count, definition->formal_parameters, initialize);
     if (arguments) {
-        squads_test_activation(arguments[0]);
+        ai_scripting_teleport_to_starting_location_if_outside_bsp(arguments[0]);
         hs_return(thread_index, 0);
     }
 }
@@ -16285,34 +16290,34 @@ void hs_object_set_permutation_evaluate(short function_index, long thread_index,
     }
 }
 
-// @address 0x2dd880 flock_create_evaluate
-extern "C" void flock_create_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2dd880 ai_scripting_flock_create_evaluate
+extern "C" void ai_scripting_flock_create_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value result;
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = flock_create_from_key(arguments[0].long_value);
+        result.boolean_value = ai_scripting_flock_create(arguments[0].long_value);
         hs_return(thread_index, result.long_value);
     }
 }
 
-// @address 0x2eb6e0 cinematic_scene_start_evaluate
-extern "C" void cinematic_scene_start_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2eb6e0 cinematic_clips_initialize_for_shot_evaluate
+extern "C" void cinematic_clips_initialize_for_shot_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        cinematic_setup_scene_groups(arguments[0].long_value);
+        cinematic_clips_initialize_for_shot(arguments[0].long_value);
         hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2ec450 cinematic_object_start_animation_evaluate
-extern "C" void cinematic_object_start_animation_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2ec450 cinematic_scripting_start_animation_evaluate
+extern "C" void cinematic_scripting_start_animation_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        scripted_camera_start_object_animation(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
+        cinematic_scripting_start_animation(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
             arguments[3].long_value, arguments[4].long_value);
         hs_return(thread_index, 0);
     }
@@ -16334,10 +16339,10 @@ void ai_scripting_braindead_evaluate(short function_index, long thread_index, bo
                     long actor_index = iterator.actor_index;
                     actor_datum *actor = &((actor_datum *)actor_data->data)[(unsigned short)actor_index];
                     if (braindead) {
-                        actor->behavior_mode = 0;
+                        actor->state_mode = _actor_mode_braindead;
                         actor_freeze(actor_index);
-                    } else if (actor->behavior_mode == 0) {
-                        actor->behavior_mode = 3;
+                    } else if (actor->state_mode == _actor_mode_braindead) {
+                        actor->state_mode = _actor_mode_alert;
                     }
                 } while (ai_index_actor_iterator_next(&iterator));
             }
@@ -16394,8 +16399,8 @@ void unit_scripting_raise_weapon_evaluate(short function_index, long thread_inde
                 }
             }
             if (user_index >= 0 && user_index < 4) {
-                hs_function38_first_person_user_get(user_index)->flags &= ~0x100;
-                first_person_weapon_raise(user_index, duration);
+                hs_function38_first_person_user_get(user_index)->flags &= ~FLAG(_first_person_waiting_for_scripting_bit);
+                first_person_handle_raising_weapon(user_index, duration);
             }
         }
         hs_return(thread_index, 0);
@@ -16403,12 +16408,12 @@ void unit_scripting_raise_weapon_evaluate(short function_index, long thread_inde
 }
 
 
-// @address 0x2f35d0 game_set_coop_player_mapping_evaluate
-extern "C" void game_set_coop_player_mapping_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2f35d0 saved_film_manager_set_reproduction_enabled_evaluate
+extern "C" void saved_film_manager_set_reproduction_enabled_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        saved_film_set_player_remap(arguments[0].boolean_value);
+        saved_film_manager_set_reproduction_enabled(arguments[0].boolean_value);
         hs_return(thread_index, 0);
     }
 }
@@ -16417,37 +16422,37 @@ extern "C" void game_set_coop_player_mapping_evaluate(short function_index, long
 extern "C" void cinematic_lighting_rebuild_all_evaluate(short function_index, long thread_index, bool initialize)
 {
     s_cinematic_light_globals *globals = g_cinematic_light_globals;
-    for (long index = 0; index < globals->object_entry_count; ++index) {
-        s_light_sh_data *entry = &globals->object_sh_entries[index];
-        entry->scale = 1.0f;
-        memset(entry->sh0, 0, sizeof(entry->sh0));
-        memset(entry->sh1, 0, sizeof(entry->sh1));
-        memset(entry->sh2, 0, sizeof(entry->sh2));
-        lights_update_cinematic_sh_lighting(entry, entry->definition_index, &entry->matrix);
+    for (long index = 0; index < globals->sh_light_count; ++index) {
+        s_sh_light_state *entry = &globals->sh_lights[index];
+        entry->sampled_lighting_scale = 1.0f;
+        memset(entry->sh.r, 0, sizeof(entry->sh.r));
+        memset(entry->sh.g, 0, sizeof(entry->sh.g));
+        memset(entry->sh.b, 0, sizeof(entry->sh.b));
+        apply_cinematic_sh_lighting(entry, entry->cinematic_lighting_tag_index, &entry->camera_matrix);
     }
     hs_return(thread_index, 0);
 }
 
 
-// @address 0x2eb560 ?director_setup_flying_camera_at_scenario_point_evaluate@@YAXFJ_N@Z
-void director_setup_flying_camera_at_scenario_point_evaluate(short function_index, long thread_index, bool initialize)
+// @address 0x2eb560 ?cinematic_object_create_cinematic_anchor_evaluate@@YAXFJ_N@Z
+void cinematic_object_create_cinematic_anchor_evaluate(short function_index, long thread_index, bool initialize)
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        director_setup_flying_camera_at_scenario_point(arguments[0].string_value, (short)arguments[1].short_value);
+        cinematic_object_create_cinematic_anchor(arguments[0].string_value, (short)arguments[1].short_value);
         hs_return(thread_index, 0);
     }
 }
 
 
-// @address 0x2daf70 ai_scripting_set_objective_evaluate
-extern "C" void ai_scripting_set_objective_evaluate(short p0, long p1, bool p2)
+// @address 0x2daf70 ai_scripting_flood_disperse_evaluate
+extern "C" void ai_scripting_flood_disperse_evaluate(short function_index, long thread_index, bool initialize)
 {
-    const hs_function_definition *function = hs_function_table[(short)p0];
-    long *arguments = hs_arguments_evaluate(p1, function->formal_parameter_count, function->formal_parameters, p2);
+    const hs_function_definition *function = hs_function_table[(short)function_index];
+    long *arguments = hs_arguments_evaluate(thread_index, function->formal_parameter_count, function->formal_parameters, initialize);
     if (arguments) {
-        ai_scripting_set_objective((int)arguments[0], (int)arguments[1]);
-        hs_return(p1, 0);
+        ai_scripting_flood_disperse((int)arguments[0], (int)arguments[1]);
+        hs_return(thread_index, 0);
     }
 }
 
@@ -16462,23 +16467,23 @@ void hs_effect_new_on_ground_evaluate(short function_index, long thread_index, b
     }
 }
 
-// @address 0x2ec930 cinematic_scene_object_create_with_animation_evaluate
-extern "C" void cinematic_scene_object_create_with_animation_evaluate(short p0, long p1, bool p2)
+// @address 0x2ec930 cinematic_scripting_create_and_animate_cinematic_object_evaluate
+extern "C" void cinematic_scripting_create_and_animate_cinematic_object_evaluate(short function_index, long thread_index, bool initialize)
 {
-    const hs_function_definition *function = hs_function_table[(short)p0];
-    hs_value *arguments = (hs_value *)hs_arguments_evaluate(p1, function->formal_parameter_count, function->formal_parameters, p2);
+    const hs_function_definition *function = hs_function_table[(short)function_index];
+    hs_value *arguments = (hs_value *)hs_arguments_evaluate(thread_index, function->formal_parameter_count, function->formal_parameters, initialize);
     if (arguments) {
-        scripted_camera_show_object(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, -1, arguments[3].long_value,
+        cinematic_scripting_create_and_animate_object(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, -1, arguments[3].long_value,
             arguments[4].long_value, arguments[5].boolean_value);
-        hs_return(p1, 0);
+        hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2d3038 hs_object_create_if_needed_evaluate
-extern "C" void hs_object_create_if_needed_evaluate(short p0, long p1, bool p2)
+// @address 0x2d3038 hs_object_create_if_necessary_evaluate
+extern "C" void hs_object_create_if_necessary_evaluate(short function_index, long thread_index, bool initialize)
 {
-    const hs_function_definition *function = hs_function_table[(short)p0];
-    long *arguments = hs_arguments_evaluate(p1, function->formal_parameter_count, function->formal_parameters, p2);
+    const hs_function_definition *function = hs_function_table[(short)function_index];
+    long *arguments = hs_arguments_evaluate(thread_index, function->formal_parameter_count, function->formal_parameters, initialize);
     if (arguments == 0) {
         return;
     }
@@ -16488,39 +16493,39 @@ extern "C" void hs_object_create_if_needed_evaluate(short p0, long p1, bool p2)
             ::object_new_by_name(id, 0, 0);
         }
     }
-    hs_return(p1, 0);
+    hs_return(thread_index, 0);
 }
 
 // @address 0x2d29c8 ?hs_effect_new_at_ai_point_evaluate@@YAXFJ_N@Z
-void hs_effect_new_at_ai_point_evaluate(short p0, long p1, bool p2)
+void hs_effect_new_at_ai_point_evaluate(short function_index, long thread_index, bool initialize)
 {
-    const hs_function_definition *function = hs_function_table[(short)p0];
-    long *arguments = hs_arguments_evaluate(p1, function->formal_parameter_count, function->formal_parameters, p2);
+    const hs_function_definition *function = hs_function_table[(short)function_index];
+    long *arguments = hs_arguments_evaluate(thread_index, function->formal_parameter_count, function->formal_parameters, initialize);
     if (arguments != 0) {
         hs_effect_new_at_ai_point(arguments[0], arguments[1]);
-        hs_return(p1, 0);
+        hs_return(thread_index, 0);
     }
 }
 
 // @address 0x2d8350 ?unit_scripting_set_current_vitality_evaluate@@YAXFJ_N@Z
-void unit_scripting_set_current_vitality_evaluate(short p0, long p1, bool p2)
+void unit_scripting_set_current_vitality_evaluate(short function_index, long thread_index, bool initialize)
 {
-    const hs_function_definition *function = hs_function_table[(short)p0];
-    hs_value *arguments = (hs_value *)hs_arguments_evaluate(p1, function->formal_parameter_count, function->formal_parameters, p2);
+    const hs_function_definition *function = hs_function_table[(short)function_index];
+    hs_value *arguments = (hs_value *)hs_arguments_evaluate(thread_index, function->formal_parameter_count, function->formal_parameters, initialize);
     if (arguments != 0) {
         unit_scripting_set_current_vitality(arguments[0].long_value, arguments[1].real_value, arguments[2].real_value);
-        hs_return(p1, 0);
+        hs_return(thread_index, 0);
     }
 }
 
 // @address 0x2d2b20 ?hs_damage_new_evaluate@@YAXFJ_N@Z
-void hs_damage_new_evaluate(short p0, long p1, bool p2)
+void hs_damage_new_evaluate(short function_index, long thread_index, bool initialize)
 {
-    const hs_function_definition *function = hs_function_table[(short)p0];
-    hs_value *arguments = (hs_value *)hs_arguments_evaluate(p1, function->formal_parameter_count, function->formal_parameters, p2);
+    const hs_function_definition *function = hs_function_table[(short)function_index];
+    hs_value *arguments = (hs_value *)hs_arguments_evaluate(thread_index, function->formal_parameter_count, function->formal_parameters, initialize);
     if (arguments != 0) {
         ::hs_damage_new(arguments[0].long_value, (unsigned short)arguments[1].short_value);
-        hs_return(p1, 0);
+        hs_return(thread_index, 0);
     }
 }
 
@@ -16538,13 +16543,13 @@ void hs_object_create_clone_multiplayer_cinematic_evaluate(short function_index,
 }
 
 // @address 0x2f2a20 scripted_looping_sound_start_with_effect_evaluate
-extern "C" void scripted_looping_sound_start_with_effect_evaluate(short p0, long p1, bool p2)
+extern "C" void scripted_looping_sound_start_with_effect_evaluate(short function_index, long thread_index, bool initialize)
 {
-    const hs_function_definition *definition = ((hs_function_definition **)hs_function_table)[(short)p0];
-    hs_value *arguments = (hs_value *)hs_arguments_evaluate(p1, definition->formal_parameter_count, definition->formal_parameters, p2);
+    const hs_function_definition *definition = ((hs_function_definition **)hs_function_table)[(short)function_index];
+    hs_value *arguments = (hs_value *)hs_arguments_evaluate(thread_index, definition->formal_parameter_count, definition->formal_parameters, initialize);
     if (arguments != 0) {
         scripted_looping_sound_start_with_effect(arguments[0].long_value, arguments[1].long_value, arguments[2].real_value, arguments[3].long_value);
-        hs_return(p1, 0);
+        hs_return(thread_index, 0);
     }
 }
 
@@ -16561,26 +16566,26 @@ void hs_object_create_clone_evaluate(short function_index, long thread_index, bo
 }
 
 // @address 0x2d2ec8 ?hs_object_create_evaluate@@YAXFJ_N@Z
-void hs_object_create_evaluate(short p0, long p1, bool p2)
+void hs_object_create_evaluate(short function_index, long thread_index, bool initialize)
 {
-    const hs_function_definition *definition = ((hs_function_definition **)hs_function_table)[(short)p0];
-    long *arguments = hs_arguments_evaluate(p1, definition->formal_parameter_count, definition->formal_parameters, p2);
+    const hs_function_definition *definition = ((hs_function_definition **)hs_function_table)[(short)function_index];
+    long *arguments = hs_arguments_evaluate(thread_index, definition->formal_parameter_count, definition->formal_parameters, initialize);
     if (arguments != 0) {
         unsigned short object_name = *(unsigned short *)arguments;
         if (object_name != 0xffff) ::object_new_by_name((short)object_name, 0, 0);
-        hs_return(p1, 0);
+        hs_return(thread_index, 0);
     }
 }
 
-// @address 0x2ec9b8 cinematic_scene_object_create_with_name_evaluate
-extern "C" void cinematic_scene_object_create_with_name_evaluate(short p0, long p1, bool p2)
+// @address 0x2ec9b8 cinematic_scripting_create_and_animate_object_no_animation_evaluate
+extern "C" void cinematic_scripting_create_and_animate_object_no_animation_evaluate(short function_index, long thread_index, bool initialize)
 {
-    const hs_function_definition *definition = ((hs_function_definition **)hs_function_table)[(short)p0];
-    hs_value *arguments = (hs_value *)hs_arguments_evaluate(p1, definition->formal_parameter_count, definition->formal_parameters, p2);
+    const hs_function_definition *definition = ((hs_function_definition **)hs_function_table)[(short)function_index];
+    hs_value *arguments = (hs_value *)hs_arguments_evaluate(thread_index, definition->formal_parameter_count, definition->formal_parameters, initialize);
     if (arguments != 0) {
-        scripted_camera_show_object(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
-            (short)arguments[3].short_value, arguments[4].long_value, 0, arguments[5].boolean_value);
-        hs_return(p1, 0);
+        cinematic_scripting_create_and_animate_object(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value,
+            (short)arguments[3].short_value, arguments[4].long_value, _string_id_empty_string, arguments[5].boolean_value);
+        hs_return(thread_index, 0);
     }
 }
 
@@ -16629,7 +16634,7 @@ void ai_scripting_berserk_evaluate(short function_index, long thread_index, bool
             ai_index_actor_iterator_new(actor_index, &iterator);
             if (ai_index_actor_iterator_next(&iterator) != 0) {
                 do {
-                    actor_set_berserk(iterator.actor_index, berserk, 0);
+                    actor_berserk(iterator.actor_index, berserk, 0);
                 } while (ai_index_actor_iterator_next(&iterator) != 0);
             }
         }
@@ -16650,7 +16655,7 @@ void hs_effect_new_random_evaluate(short function_index, long thread_index, bool
             if (point_set_index >= 0) {
                 if (point_set_index < hs_function_scenario_get_script_data(global_scenario)->point_sets.count) {
                     long point_count =
-               ((cs_point_set *)hs_function_scenario_get_script_data(global_scenario)->point_sets.address)[point_set_index].points.count;
+               ((cs_point_set *)hs_function_scenario_get_script_data(global_scenario)->point_sets.address)[point_set_index].point_data.count;
                     if (point_count > 0) {
                         short point_index = _random_range(tls_random_seed(), 0, 0, 0, 0, (short)point_count);
                         hs_effect_new_at_ai_point(object_index, (point_set_index << 16) | (unsigned short)point_index);
@@ -16674,10 +16679,10 @@ void hs_effect_new_evaluate(short function_index, long thread_index, bool initia
 
 
 // @address 0x2da898 ?ai_scripting_place_in_vehicle_evaluate@@YAXFJ_N@Z
-void ai_scripting_place_in_vehicle_evaluate(short p0, long p1, bool p2)
+void ai_scripting_place_in_vehicle_evaluate(short function_index, long thread_index, bool initialize)
 {
-    hs_function_definition *definition = ((hs_function_definition **)hs_function_table)[p0];
-    long *arguments = hs_arguments_evaluate(p1, definition->formal_parameter_count, definition->formal_parameters, p2);
+    hs_function_definition *definition = ((hs_function_definition **)hs_function_table)[function_index];
+    long *arguments = hs_arguments_evaluate(thread_index, definition->formal_parameter_count, definition->formal_parameters, initialize);
     if (arguments != 0) {
         long squad_group_index = arguments[0];
         long squad_identifier = arguments[1];
@@ -16691,9 +16696,9 @@ void ai_scripting_place_in_vehicle_evaluate(short p0, long p1, bool p2)
                     squad_load_in_squad(iterator.squad_index, objective_index);
                 } while (ai_index_squad_iterator_next(&iterator) != 0);
             }
-            ai_globals->current_squad = squad_group_index;
+            ai_globals->last_squad_placed = squad_group_index;
         }
-        hs_return(p1, 0);
+        hs_return(thread_index, 0);
     }
 }
 
@@ -16717,16 +16722,16 @@ void vs_cast_1_evaluate(short function_index, long thread_index, bool initialize
     }
 }
 
-// @address 0x2ec8a8 cinematic_scene_object_create_with_name_animation_evaluate
-extern "C" void cinematic_scene_object_create_with_name_animation_evaluate(short p0, long p1, bool p2)
+// @address 0x2ec8a8 cinematic_scripting_create_and_animate_object_evaluate
+extern "C" void cinematic_scripting_create_and_animate_object_evaluate(short function_index, long thread_index, bool initialize)
 {
-    const hs_function_definition *function = hs_function_table[(short)p0];
+    const hs_function_definition *function = hs_function_table[(short)function_index];
     hs_value *arguments = (hs_value *)hs_arguments_evaluate(
-        p1, function->formal_parameter_count, function->formal_parameters, p2);
+        thread_index, function->formal_parameter_count, function->formal_parameters, initialize);
     if (arguments != 0) {
-        scripted_camera_show_object(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, arguments[3].short_value,
+        cinematic_scripting_create_and_animate_object(arguments[0].long_value, arguments[1].long_value, arguments[2].long_value, arguments[3].short_value,
             arguments[4].long_value, arguments[5].long_value, arguments[6].boolean_value);
-        hs_return(p1, 0);
+        hs_return(thread_index, 0);
     }
 }
 

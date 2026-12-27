@@ -134,12 +134,12 @@ static bool bot_physics_read(void)
     p.gravity = pc ? pc->gravity : 0.0f;
     p.gravity_scale = def->physics.ground.gravity_scale;
     p.jump_velocity = def->jump_velocity;
-    p.stand_height = def->physics.height_standing;
-    p.crouch_height = def->physics.height_crouching;
-    p.radius = def->physics.radius;
-    const s_player_information_definition *info = (global_game_globals && global_game_globals->player_information.address)
-        ? (const s_player_information_definition *)global_game_globals->player_information.address : 0;
-    p.run_speed = info ? info->run_forward : 2.25f;
+    p.stand_height = def->physics.collision_height_standing;
+    p.crouch_height = def->physics.collision_height_crouching;
+    p.radius = def->physics.collision_radius;
+    const s_game_globals_player_information *info = (global_game_globals && global_game_globals->player_information.address)
+        ? (const s_game_globals_player_information *)global_game_globals->player_information.address : 0;
+    p.run_speed = info ? info->run_forward_speed : 2.25f;
     float g = p.gravity * ((p.gravity_scale > 0.05f && p.gravity_scale < 5.0f) ? p.gravity_scale : 1.0f);
     bool sane = (g > 0.25f && g < 60.0f && p.jump_velocity > 0.5f && p.jump_velocity < 20.0f);
     p.jump_height = sane ? p.jump_velocity * p.jump_velocity / (2.0f * g) : 0.0f;
@@ -197,7 +197,7 @@ static float bot_player_effective_hop(const player_datum *pl)
     float base_hop = (g_phys.hop > 0.4f) ? g_phys.hop : 0.86f;
     if (!pl)
         return base_hop;
-    float tg = pl->traits.get_movement_traits()->get_gravity();
+    float tg = pl->player_traits.get_movement_traits()->get_gravity();
     if (tg < 0.25f || tg > 3.0f)
         return base_hop;
     // Scale the shared biped measurement for this player, including role changes.
@@ -603,41 +603,41 @@ static void sv_begin(long now_tick)
     memset(&g_sv, 0, sizeof(g_sv));
     g_sv.phase = 1;
     g_sv.start_tick = now_tick;
-    if (global_scenario && global_scenario->player_starting_locations.address &&
-        global_scenario->player_starting_locations.count > 0)
+    if (global_scenario && global_scenario->players.address &&
+        global_scenario->players.count > 0)
     {
-        const s_scenario_player_starting_location *locs =
-            (const s_scenario_player_starting_location *)global_scenario->player_starting_locations.address;
-        for (long i = 0; i < global_scenario->player_starting_locations.count; i++)
+        const scenario_player *locs =
+            (const scenario_player *)global_scenario->players.address;
+        for (long i = 0; i < global_scenario->players.count; i++)
             sv_add_seed(locs[i].position, 0);
     }
     s_data_array *objs = tls_object_header_data();
     if (objs && objs->data) {
-        long limit = objs->first_unallocated;
+        long limit = objs->count;
         if (limit > 2048)
             limit = 2048;
         for (long i = 0; i < limit; i++) {
-            const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+            const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
             if (!hdr || hdr->identifier == 0 || !hdr->datum)
                 continue;
             const object_datum *obj = (const object_datum *)hdr->datum;
-            if (hdr->object_type == _object_type_weapon || hdr->object_type == _object_type_equipment) {
+            if (hdr->type == _object_type_weapon || hdr->type == _object_type_equipment) {
                 if (obj->parent_object_index == NONE)
-                    sv_add_seed(obj->position, 1);
+                    sv_add_seed(obj->relative_position, 1);
                 continue;
             }
             // Where this game's players really are and start: the players themselves, and the game type's and the
             // map variant's own markers (Forge spawn points, respawn zones, flags, bombs, hills, territories). A
             // Forge map can be built anywhere over the level - a court up in the sky, a floor far under it - and the
             // level's own start points say nothing about it. (Kind 2: may be up in the air over where they land.)
-            if (hdr->object_type == _object_type_biped)
+            if (hdr->type == _object_type_biped)
                 continue; // (players come in once there are some: sv_add_player_seeds)
             const s_multiplayer_object_properties *mp = (obj->multiplayer_data_offset != NONE) ?
-                (const s_multiplayer_object_properties *)((const char *)obj + obj->multiplayer_properties.offset) : 0;
-            if (mp && mp->object_type >= _multiplayer_object_type_spawn_point &&
-                mp->object_type <= _multiplayer_object_type_juggernaut_destination)
+                (const s_multiplayer_object_properties *)((const char *)obj + obj->multiplayer.offset) : 0;
+            if (mp && mp->type >= _player_spawn_location &&
+                mp->type <= _juggernaut_destination_zone)
             {
-                sv_add_seed(obj->position, 2);
+                sv_add_seed(obj->relative_position, 2);
             }
         }
     }
@@ -650,16 +650,16 @@ static void sv_add_player_seeds(void)
     s_data_array *objs = tls_object_header_data();
     if (!objs || !objs->data)
         return;
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048)
         limit = 2048;
     for (long i = 0; i < limit; i++) {
-        const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
-        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->object_type != _object_type_biped)
+        const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
+        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_biped)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
         if (obj->parent_object_index == NONE)
-            sv_add_seed(obj->position, 3);
+            sv_add_seed(obj->relative_position, 3);
     }
 }
 

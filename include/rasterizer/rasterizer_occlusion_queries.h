@@ -5,10 +5,10 @@
 
 // Functions defined in tu/graphicslibxbox/rasterizer_occlusion_queries.cpp that other units call.
 
-void rasterizer_occlusions_retrieve(long pool_index);
+void rasterizer_occlusions_retrieve(long player_window_index);
 extern "C" void rasterizer_occlusion_initialize(void);
-bool rasterizer_occlusions_get_result(e_occlusion_query_types type, long key, long player_window_index, long *result, long *context);
-long rasterizer_occlusion_submit(e_occlusion_query_types type, long flags, long key, long player_window_index, void (*callback)(long));
+bool rasterizer_occlusions_get_result(e_occlusion_query_types type, long user_index, long player_window_index, long *pixels_visible, long *conditional_rendering_index);
+long rasterizer_occlusion_submit(e_occlusion_query_types type, long flags, long user_index, long player_window_index, void (*render_callback)(long));
 
 // Data defined in tu/graphicslibxbox/rasterizer_occlusion_queries.cpp that other units use.
 

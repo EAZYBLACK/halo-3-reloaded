@@ -6,9 +6,9 @@ struct render_model_definition;
 class c_animation_manager;
 struct real_orientation;
 
-void internal_object_compute_animated_node_orientations(long object_index, float blend_ratio, const render_model_definition *render_model,
+void internal_object_compute_animated_node_orientations(long object_index, float weight, const render_model_definition *render_model,
     c_animation_manager *animation_manager, const c_static_flags<255> *node_mask, long node_orientations_count,
-    real_orientation *node_orientations, bool interpolate);
+    real_orientation *node_orientations, bool allow_interpolation);
 
 #if defined(_XBOX) && !defined(__clang__)
 extern "C" {

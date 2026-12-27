@@ -11,7 +11,7 @@ struct unit_seat_source
 {
     long unit_index;
     short seat_index;
-    const unit_seat *definition;
+    const unit_seat *seat;
 };
 
 // March hs_get_unit_seats applies seat-role filtering for 0..3; 4 accepts
@@ -23,13 +23,13 @@ enum e_vehicle_seat_desire
 
 enum e_unit_seat_occupancy_type
 {
-    _unit_seat_occupancy_any = 0,
-    _unit_seat_occupancy_occupied = 1,
-    _unit_seat_occupancy_empty = 2
+    _unit_seat_dont_care = 0,
+    _unit_seat_occupied = 1,
+    _unit_seat_empty = 2
 };
 
 typedef char unit_seat_source_size[(sizeof(void *) != 4 || sizeof(unit_seat_source) == 12) ? 1 : -1];
 typedef char unit_seat_source_index_offset[(offsetof(unit_seat_source, seat_index) == 4) ? 1 : -1];
-typedef char unit_seat_source_definition_offset[(sizeof(void *) != 4 || (offsetof(unit_seat_source, definition) == 8)) ? 1 : -1];
+typedef char unit_seat_source_seat_offset[(sizeof(void *) != 4 || (offsetof(unit_seat_source, seat) == 8)) ? 1 : -1];
 
 #endif // UNITS_UNIT_SEAT_SOURCE_H

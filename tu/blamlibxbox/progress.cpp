@@ -34,44 +34,44 @@ extern "C" void progress_new(const char *description)
     // March: csstrnzcpy(progress_globals.description, description, NUMBEROF(progress_globals.description))
     strncpy(progress_globals.description, description, NUMBEROF(progress_globals.description));
     progress_globals.description[NUMBEROF(progress_globals.description) - 1] = 0;
-    progress_globals.last_percentage = -1;
-    progress_globals.last_update_time = 0;
+    progress_globals.last_progress = -1;
+    progress_globals.last_milliseconds = 0;
     if (!progress_globals.disable_callbacks)
     {
-        if (progress_globals.custom_callbacks.progress_new_proc)
+        if (progress_globals.custom_callbacks.new_proc)
         {
-            progress_globals.custom_callbacks.progress_new_proc(progress_globals.description,
-                progress_globals.custom_callbacks.progress_data);
+            progress_globals.custom_callbacks.new_proc(progress_globals.description,
+                progress_globals.custom_callbacks.user_data);
         }
-        else if (progress_globals.default_callbacks.progress_new_proc)
+        else if (progress_globals.default_callbacks.new_proc)
         {
-            progress_globals.default_callbacks.progress_new_proc(progress_globals.description,
-                progress_globals.default_callbacks.progress_data);
+            progress_globals.default_callbacks.new_proc(progress_globals.description,
+                progress_globals.default_callbacks.user_data);
         }
     }
 }
 
-extern "C" long progress_update_with_description(long current, long total)
+extern "C" long progress_update_with_description(long current_amount, long total_amount, const char *optional_description)
 {
     unsigned long now = GetTickCount();
-    __int64 numerator = MIN(MAX(current, 0), total);
-    __int64 denominator = MAX(total, 1);
+    __int64 numerator = MIN(MAX(current_amount, 0), total_amount);
+    __int64 denominator = MAX(total_amount, 1);
     long percentage = (long)(numerator * 100 / denominator);
     if (progress_globals.currently_valid)
     {
-        progress_globals.last_percentage = percentage;
-        progress_globals.last_update_time = now;
+        progress_globals.last_progress = percentage;
+        progress_globals.last_milliseconds = now;
         if (!progress_globals.disable_callbacks)
         {
-            if (progress_globals.custom_callbacks.progress_update_proc)
+            if (progress_globals.custom_callbacks.update_proc)
             {
-                progress_globals.custom_callbacks.progress_update_proc(progress_globals.description, NULL, percentage,
-                    progress_globals.custom_callbacks.progress_data);
+                progress_globals.custom_callbacks.update_proc(progress_globals.description, NULL, percentage,
+                    progress_globals.custom_callbacks.user_data);
             }
-            else if (progress_globals.default_callbacks.progress_update_proc)
+            else if (progress_globals.default_callbacks.update_proc)
             {
-                progress_globals.default_callbacks.progress_update_proc(progress_globals.description, NULL, percentage,
-                    progress_globals.default_callbacks.progress_data);
+                progress_globals.default_callbacks.update_proc(progress_globals.description, NULL, percentage,
+                    progress_globals.default_callbacks.user_data);
             }
         }
     }
@@ -84,15 +84,15 @@ extern "C" void progress_done(void)
     {
         if (!progress_globals.disable_callbacks)
         {
-            if (progress_globals.custom_callbacks.progress_done_proc)
+            if (progress_globals.custom_callbacks.done_proc)
             {
-                progress_globals.custom_callbacks.progress_done_proc(progress_globals.description,
-                    progress_globals.custom_callbacks.progress_data);
+                progress_globals.custom_callbacks.done_proc(progress_globals.description,
+                    progress_globals.custom_callbacks.user_data);
             }
-            else if (progress_globals.default_callbacks.progress_done_proc)
+            else if (progress_globals.default_callbacks.done_proc)
             {
-                progress_globals.default_callbacks.progress_done_proc(progress_globals.description,
-                    progress_globals.default_callbacks.progress_data);
+                progress_globals.default_callbacks.done_proc(progress_globals.description,
+                    progress_globals.default_callbacks.user_data);
             }
         }
         progress_globals.currently_valid = false;

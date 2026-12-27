@@ -75,7 +75,7 @@ void reset_immediate()
     unregister_all_servers();
     if (g_online_lsp_globals.search_task->busy())
         overlapped_task_terminate(g_online_lsp_globals.search_task);
-    g_online_lsp_globals.current_state = 0;
+    g_online_lsp_globals.current_state = _online_lsp_state_none;
 }
 
 void unregister_all_servers()
@@ -98,25 +98,25 @@ void unregister_all_servers()
 void online_lsp_update(void)
 {
     if (!online_lsp_service_available())
-        g_online_lsp_globals.desired_state = 0;
-    if (g_online_lsp_globals.current_state == 0)
+        g_online_lsp_globals.desired_state = _online_lsp_state_none;
+    if (g_online_lsp_globals.current_state == _online_lsp_state_none)
     {
-        if (g_online_lsp_globals.desired_state == 1 && !g_online_lsp_globals.search_task->busy())
+        if (g_online_lsp_globals.desired_state == _online_lsp_state_searching && !g_online_lsp_globals.search_task->busy())
         {
             unregister_all_servers();
             g_online_lsp_globals.search_task->reset();
             if (overlapped_task_start_internal(g_online_lsp_globals.search_task, "..\\networking\\online\\online_lsp_xenon.cpp", 261))
-                g_online_lsp_globals.current_state = 1;
+                g_online_lsp_globals.current_state = _online_lsp_state_searching;
         }
     }
     else if (online_lsp_service_available())
     {
-        if (g_online_lsp_globals.desired_state == 0)
+        if (g_online_lsp_globals.desired_state == _online_lsp_state_none)
         {
             if (!g_online_lsp_globals.search_task->busy())
             {
-                if (g_online_lsp_globals.current_state == 1)
-                    g_online_lsp_globals.current_state = 0;
+                if (g_online_lsp_globals.current_state == _online_lsp_state_searching)
+                    g_online_lsp_globals.current_state = _online_lsp_state_none;
                 reset_immediate();
             }
         }
@@ -124,28 +124,28 @@ void online_lsp_update(void)
         {
             switch (g_online_lsp_globals.search_task->get_task_state())
             {
-            case 0:
+            case _overlapped_task_state_none:
                 break;
-            case 1:
-            case 2:
-            case 3:
-                g_online_lsp_globals.current_state = 1;
-                g_online_lsp_globals.desired_state = 1;
+            case _overlapped_task_state_starting:
+            case _overlapped_task_state_pending:
+            case _overlapped_task_state_completing:
+                g_online_lsp_globals.current_state = _online_lsp_state_searching;
+                g_online_lsp_globals.desired_state = _online_lsp_state_searching;
                 break;
-            case 5:
-                g_online_lsp_globals.current_state = 3;
-                g_online_lsp_globals.desired_state = 3;
+            case _overlapped_task_state_failed:
+                g_online_lsp_globals.current_state = _online_lsp_state_search_failed;
+                g_online_lsp_globals.desired_state = _online_lsp_state_search_failed;
                 break;
-            case 4:
+            case _overlapped_task_state_succeeded:
                 if (g_online_lsp_globals.search_task->get_found_server_count() == 0)
                 {
-                    g_online_lsp_globals.current_state = 3;
-                    g_online_lsp_globals.desired_state = 3;
+                    g_online_lsp_globals.current_state = _online_lsp_state_search_failed;
+                    g_online_lsp_globals.desired_state = _online_lsp_state_search_failed;
                 }
                 else
                 {
-                    g_online_lsp_globals.current_state = 2;
-                    g_online_lsp_globals.desired_state = 2;
+                    g_online_lsp_globals.current_state = _online_lsp_state_search_succeeded;
+                    g_online_lsp_globals.desired_state = _online_lsp_state_search_succeeded;
                 }
                 break;
             default:

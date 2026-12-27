@@ -25,7 +25,7 @@ public:
 
     struct s_allocation
     {
-        long start;
+        long address;
         unsigned long count;
     };
 
@@ -44,9 +44,9 @@ public:
     virtual void getStatSynopsis(phys_memory_stats *statistics);
 
     // March physics\havok_memory_pool.h:158.
-    __forceinline s_allocation *get_allocation(long index)
+    __forceinline s_allocation *get_allocation(long allocation_index)
     {
-        return (s_allocation *)(m_buffer + m_buffer_count) - (index + 1);
+        return (s_allocation *)(m_buffer + m_buffer_count) - (allocation_index + 1);
     }
 
     __forceinline bool can_create_additional_allocation_record();
@@ -98,7 +98,7 @@ __forceinline bool c_havok_memory_pool::can_create_additional_allocation_record(
     if (m_current_allocation_count > 0)
     {
         s_allocation *last_allocation = get_allocation(m_current_allocation_count - 1);
-        end_of_last_allocation = last_allocation->start + last_allocation->count;
+        end_of_last_allocation = last_allocation->address + last_allocation->count;
     }
     const long &next_count = calculate_next_buffer_count();
     return end_of_last_allocation < next_count;
@@ -123,7 +123,7 @@ __forceinline void *c_havok_memory_pool::alignedAllocateInSpace(s_allocation *al
         case 1:
             if (end_address >= start_address + nbytes)
             {
-                allocation->start = start_address;
+                allocation->address = start_address;
                 allocation->count = nbytes;
                 result = m_buffer + start_address;
             }
@@ -136,7 +136,7 @@ __forceinline void *c_havok_memory_pool::alignedAllocateInSpace(s_allocation *al
             long aligned_start = (start_address + (vector_alignment - 1)) & ~(vector_alignment - 1);
             if (end_address >= aligned_start + nbytes)
             {
-                allocation->start = aligned_start;
+                allocation->address = aligned_start;
                 allocation->count = nbytes;
                 result = m_buffer + aligned_start;
             }

@@ -22,10 +22,10 @@ typedef char cache_files_globals_size[(sizeof(cache_files_progress_globals) == 0
 #else
 extern "C" {
 extern unsigned char g_cache_files_enabled;
-extern bool g_cache_files_override;
+extern bool g_cache_file_should_read_from_maps_directory;
 }
 #define CACHE_FILES_ENABLED g_cache_files_enabled
-#define CACHE_FILES_OVERRIDE g_cache_files_override
+#define CACHE_FILES_OVERRIDE g_cache_file_should_read_from_maps_directory
 #endif
 
 #endif

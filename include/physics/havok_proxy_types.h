@@ -7,8 +7,8 @@ class phys_rigid_body;
 struct s_havok_proxy_datum
 {
     long salt;
-    phys_rigid_body *body;
-    real_matrix4x3 matrix;
+    phys_rigid_body *rigid_body;
+    real_matrix4x3 transform;
     long object_index;
     long creation_time;
 };

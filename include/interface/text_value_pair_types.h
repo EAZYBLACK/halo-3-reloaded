@@ -7,10 +7,10 @@
 // March's c_game_variant accessors and text-value-pair readers use this enum.
 enum e_text_value_pair_parameter_type
 {
-    _text_value_pair_parameter_invalid = -1,
-    _text_value_pair_parameter_integer = 0,
-    _text_value_pair_parameter_string_id = 1,
-    _text_value_pair_parameter_real = 2
+    _parameter_type_invalid = -1,
+    _integer_value = 0,
+    _string_id_value = 1,
+    _real_range_value = 2
 };
 
 // The settings tag identifies a parameter and its display strings before the
@@ -19,13 +19,13 @@ struct s_text_value_pair_definition
 {
     long parameter;
     long name;
-    long description;
-    s_tag_block values;
+    long parameter_description_text;
+    s_tag_block text_value_pair_block;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char text_value_pair_definition_size[(sizeof(s_text_value_pair_definition) == 0x18) ? 1 : -1];
-typedef char text_value_pair_definition_values_offset[(offsetof(s_text_value_pair_definition, values) == 0xc) ? 1 : -1];
+typedef char text_value_pair_definition_text_value_pair_block_offset[(offsetof(s_text_value_pair_definition, text_value_pair_block) == 0xc) ? 1 : -1];
 #endif
 
 #endif // INTERFACE_TEXT_VALUE_PAIR_TYPES_H

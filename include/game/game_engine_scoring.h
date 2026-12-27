@@ -3,48 +3,56 @@
 
 #include "game/game_types.h"
 
+enum
+{
+    _team_scoring_sum = 0,
+    _team_scoring_minimum,
+    _team_scoring_maximum,
+    k_number_of_team_scoring_settings
+};
+
 enum e_game_engine_score_comparison_key
 {
-    _game_engine_score_key_player_playing = 0,
-    _game_engine_score_key_player_active = 1,
-    _game_engine_score_key_player_alive = 2,
-    _game_engine_score_key_player_reserved = 3,
-    _game_engine_score_key_player_round_score = 4,
-    _game_engine_score_key_player_score = 5,
-    _game_engine_score_key_player_stat_1 = 6,
-    _game_engine_score_key_player_kills = 7,
-    _game_engine_score_key_player_deaths = 8,
-    _game_engine_score_key_player_assists = 9,
-    _game_engine_score_key_team_active = 10,
-    _game_engine_score_key_team_alive = 11,
-    _game_engine_score_key_team_round_score = 12,
-    _game_engine_score_key_team_score = 13,
-    _game_engine_score_key_team_stat_1 = 14,
-    _game_engine_score_key_team_kills = 15,
-    _game_engine_score_key_team_deaths = 16,
-    _game_engine_score_key_team_assists = 17,
-    _game_engine_score_key_team_index = 18,
-    _game_engine_score_key_player_engine = 19,
-    _game_engine_score_key_team_engine = 20,
+    _game_engine_rank_compare_key_left_game = 0,
+    _game_engine_rank_compare_key_connecting_to_game = 1,
+    _game_engine_rank_compare_key_out_of_lives = 2,
+    _game_engine_rank_compare_key_observer = 3,
+    _game_engine_rank_compare_key_rounds_won = 4,
+    _game_engine_rank_compare_key_round_score = 5,
+    _game_engine_rank_compare_key_total_score = 6,
+    _game_engine_rank_compare_key_kills = 7,
+    _game_engine_rank_compare_key_deaths = 8,
+    _game_engine_rank_compare_key_assists = 9,
+    _game_engine_rank_compare_key_team_active = 10,
+    _game_engine_rank_compare_key_team_out_of_lives = 11,
+    _game_engine_rank_compare_key_team_rounds_won = 12,
+    _game_engine_rank_compare_key_team_round_score = 13,
+    _game_engine_rank_compare_key_team_total_score = 14,
+    _game_engine_rank_compare_key_team_kills = 15,
+    _game_engine_rank_compare_key_team_deaths = 16,
+    _game_engine_rank_compare_key_team_assists = 17,
+    _game_engine_rank_compare_key_team_index = 18,
+    _game_engine_rank_compare_key_game_type_custom_player = 19,
+    _game_engine_rank_compare_key_game_type_custom_team = 20,
 };
 
 // Functions defined in tu/blamlibxbox/game_engine_scoring.cpp.
 
 struct s_game_engine_score_list;
 
-long game_engine_scoring_get_player_compound_rank(long player_index, long team);
-void game_engine_scoring_build_score_list(s_game_engine_score_list *score_list, long mode, bool include_inactive);
+long game_engine_scoring_get_player_compound_rank(long player_index, long scoring_type);
+void game_engine_scoring_build_score_list(s_game_engine_score_list *out_list, long scoring_type, bool used_for_display);
 long game_engine_get_best_player_score(void);
-void game_engine_scoring_update_leaders_internal(s_game_engine_score_list *old_leaders, s_game_engine_score_list *new_leaders);
-extern "C" long game_engine_scoring_get_team_compound_rank(long team, long mode);
-bool game_engine_scoring_sort_players_compare_function(long player_a, long player_b, const void *context_data);
-extern "C" long game_engine_scoring_compute_player_compound_rank(long player, const s_game_engine_score_list *score_list, unsigned long mode);
+void game_engine_scoring_update_leaders_internal(s_game_engine_score_list *old_list, s_game_engine_score_list *new_list);
+extern "C" long game_engine_scoring_get_team_compound_rank(long team_index, long scoring_type);
+bool game_engine_scoring_sort_players_compare_function(long player_index_a, long player_index_b, const void *compare_data);
+extern "C" long game_engine_scoring_build_player_compound_rank_from_score_list(long player_index, const s_game_engine_score_list *score_list, unsigned long scoring_type);
 
 struct s_team_comparison;
 
-long game_engine_scoring_compare_teams_by_key(e_game_team a, e_game_team b, char key, bool deep);
-extern "C" bool game_engine_scoring_sort_teams_compare(e_game_team team_a, e_game_team team_b, const s_team_comparison *context);
-extern "C" long game_engine_scoring_compute_team_compound_rank(e_game_team team, const s_game_engine_score_list *teams, unsigned long mode);
+long game_engine_scoring_compare_teams_by_key(e_game_team team_index_a, e_game_team team_index_b, char key, bool building_list_for_display);
+extern "C" bool game_engine_scoring_sort_teams_compare_function(e_game_team team_index_a, e_game_team team_index_b, const s_team_comparison *compare_data);
+extern "C" long game_engine_scoring_build_team_compound_rank_from_score_list(e_game_team team_index, const s_game_engine_score_list *teams, unsigned long scoring_type);
 
 // The score-sort key strings game_engine_scoring.cpp reads from .rdata, one per sort mode.
 extern "C" {

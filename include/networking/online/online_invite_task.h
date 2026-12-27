@@ -11,7 +11,7 @@ public:
     c_invite_task();
     __forceinline virtual ~c_invite_task() {}
     virtual const char *get_context_string() const;
-    virtual unsigned long start(void *overlapped);
+    virtual unsigned long start(void *platform_handle);
     e_controller_index m_controller_index;
     unsigned __int64 m_target_xuid;
     wchar_t m_message_text[256];

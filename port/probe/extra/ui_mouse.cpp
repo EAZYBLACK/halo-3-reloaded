@@ -48,7 +48,7 @@ struct pointer_hit {
 
 bool locate_pointer(const port_ui_mouse_event &event, e_window_index window, pointer_hit &hit)
 {
-    const int width = c_rasterizer::render_globals.width, height = c_rasterizer::render_globals.height;
+    const int width = c_rasterizer::render_globals.k_render_resolution_x, height = c_rasterizer::render_globals.k_render_resolution_y;
     int target_w = width, target_h = height;
     port_vk_presented_extent(&target_w, &target_h);
     float u, v;
@@ -57,9 +57,9 @@ bool locate_pointer(const port_ui_mouse_event &event, e_window_index window, poi
 
     // The UI renderer already applied the authoring scale/anchoring to current_bounds.
     // Its window is in display pixels (including a split-screen origin); HD is 1:1.
-    hit.viewport = g_window_manager.m_window_bounds[window];
-    const float x = u * (float)width / g_interface_aspect_ratio_scaling.i;
-    const float y = v * (float)height / g_interface_aspect_ratio_scaling.j;
+    hit.viewport = g_window_manager.m_last_known_viewport_bounds[window];
+    const float x = u * (float)width / g_aspect_ratio_scale.i;
+    const float y = v * (float)height / g_aspect_ratio_scale.j;
     if (x < hit.viewport.x0 || x >= hit.viewport.x1 || y < hit.viewport.y0 || y >= hit.viewport.y1)
         return false;
     hit.point.x = x - hit.viewport.x0;
@@ -73,7 +73,7 @@ bool contains_uv(c_gui_widget *widget, const pointer_hit &hit, float pad, float 
     // rotation, translation and depth projection, yielding a parallelogram in window pixels.
     s_gui_widget_render_data data;
     widget->c_gui_widget::assemble_render_data(&data, &hit.viewport, _controller0, true, true, true);
-    const real_point2d *p = data.corners;
+    const real_point2d *p = data.vertex;
     const float ax = p[2].x - p[0].x, ay = p[2].y - p[0].y;
     const float bx = p[1].x - p[0].x, by = p[1].y - p[0].y;
     const float dx = hit.point.x - p[0].x, dy = hit.point.y - p[0].y;
@@ -154,7 +154,7 @@ bool widget_aabb(c_gui_widget *widget, const pointer_hit &hit, rect2f &out, real
 {
     s_gui_widget_render_data data;
     widget->c_gui_widget::assemble_render_data(&data, &hit.viewport, _controller0, true, true, true);
-    const real_point2d *p = data.corners;
+    const real_point2d *p = data.vertex;
     if (anchor)
         *anchor = p[0];
     float min_x = p[0].x, max_x = p[0].x;
@@ -180,33 +180,33 @@ bool measure_text_ink(c_gui_text_widget *label, const pointer_hit &hit, rectangl
     label->assemble_render_data(&data, &hit.viewport, _controller0, true, true, true);
     if (!data.text[0] || !(data.color >> 24))
         return false;
-    c_user_interface_draw_string draw;
+    c_hardware_draw_string draw;
     draw.set_font(static_cast<e_font_id>(data.font));
-    draw.m_initial_line = data.shadow_style;
+    draw.m_drop_shadow_style = data.drop_shadow_style;
     draw.m_style = static_cast<e_text_style>(data.style);
     draw.m_justification = static_cast<e_text_justification>(data.justification);
-    draw.m_flags.set(c_draw_string::_text_flag_wrap_horizontally, data.wrap_horizontally);
-    draw.m_flags.set(c_draw_string::_text_flag_align_bottom, data.align_vertically);
-    draw.m_bounds = data.bounds;
-    draw.m_clip_bounds = data.clip_bounds;
-    draw.set_scale(data.scale);
-    draw.m_tab_count = data.tab_count;
-    memcpy(draw.m_tab_stops, data.tabs, data.tab_count * sizeof(data.tabs[0]));
+    draw.m_flags.set(c_draw_string::_draw_text_wrap_horizontally_bit, data.wrap_horizontally);
+    draw.m_flags.set(c_draw_string::_draw_text_align_bottom_vertically_bit, data.align_vertically);
+    draw.m_bounds = data.bounds_rect;
+    draw.m_clip = data.clip_rect;
+    draw.set_scale(data.glyph_scale);
+    draw.m_tab_stop_count = data.tab_stop_count;
+    memcpy(draw.m_tab_stops, data.tab_stops, data.tab_stop_count * sizeof(data.tab_stops[0]));
 
     real_point2d point = hit.point;
-    if (data.rotation != 0.0f) {
+    if (data.rotation_angle_radians != 0.0f) {
         const auto *state = label->get_animated_state();
         const float ox = data.rotation_origin.x - hit.viewport.x0, oy = data.rotation_origin.y - hit.viewport.y0;
         const float dx = point.x - ox, dy = point.y - oy;
-        point.x = ox + state->rotation_cosine * dx + state->rotation_sine * dy;
-        point.y = oy - state->rotation_sine * dx + state->rotation_cosine * dy;
+        point.x = ox + state->cosine_rotation_angle * dx + state->sine_rotation_angle * dy;
+        point.y = oy - state->sine_rotation_angle * dx + state->cosine_rotation_angle * dy;
     }
     if (out_point)
         *out_point = point;
     if (out_clip)
-        *out_clip = data.clip_bounds;
+        *out_clip = data.clip_rect;
 
-    c_font_cache cache;
+    c_font_cache_base cache;
     return draw.compute_wchar_string_bounds(&cache, data.text, &ink, nullptr) &&
            ink.x1 > ink.x0 && ink.y1 > ink.y0;
 }
@@ -248,12 +248,12 @@ c_gui_widget *row_face(c_gui_list_item_widget *item)
     int bitmap_count = 0;
     bool has_label = false;
     for (auto *child = item->get_children(); child; child = child->get_next()) {
-        if (child->get_type() == _gui_text_widget) {
+        if (child->get_type() == _gui_text) {
             has_label = true;
-        } else if (child->get_type() == _gui_bitmap_widget) {
+        } else if (child->get_type() == _gui_bitmap) {
             bitmap = child;
             ++bitmap_count;
-            if (child->get_name() == _roster_data_column_base_color && child->should_render(nullptr))
+            if (child->get_name() == _string_id_gui__base_color && child->should_render(nullptr))
                 nameplate = child;
         } else {
             return nullptr;
@@ -264,8 +264,8 @@ c_gui_widget *row_face(c_gui_list_item_widget *item)
     if (!has_label || bitmap_count != 1 || bitmap->get_name() || !bitmap->should_render(nullptr) ||
         !(bitmap->get_core_definition()->flags & 8))
         return nullptr;
-    auto *focused = bitmap->get_widget_animation_definition(_animation_state_focused_ambient);
-    return focused && focused != bitmap->get_widget_animation_definition(_animation_state_unfocused_ambient) ? bitmap : nullptr;
+    auto *focused = bitmap->get_widget_animation_definition(_focused_ambient);
+    return focused && focused != bitmap->get_widget_animation_definition(_unfocused_ambient) ? bitmap : nullptr;
 }
 
 void controller_event(e_event_type type, e_controller_component component)
@@ -292,9 +292,9 @@ void collect_item_children(c_gui_widget *widget, const pointer_hit &hit, bool in
         if ((!inspect_locked && !child->get_enabled()) || !child->should_render(nullptr))
             continue;
         const auto type = child->get_type();
-        if (type == _gui_screen_widget || type == _gui_list_widget)
+        if (type == _gui_screen || type == _gui_list)
             continue;
-        if (type == _gui_text_widget) {
+        if (type == _gui_text) {
             if (child->get_animated_state()->color.alpha > 0.0f) {
                 auto *tw = static_cast<c_gui_text_widget *>(child);
                 rect2f aabb;
@@ -306,7 +306,7 @@ void collect_item_children(c_gui_widget *widget, const pointer_hit &hit, bool in
                     rect_union(geom.raw, (float)ink.x0, (float)ink.y0, (float)ink.x1, (float)ink.y1);
                 }
             }
-        } else if (type == _gui_bitmap_widget) {
+        } else if (type == _gui_bitmap) {
             rect2f aabb;
             if (widget_aabb(child, hit, aabb) &&
                 (aabb.x1 - aabb.x0) < vp_w * 0.95f && (aabb.y1 - aabb.y0) < vp_h * 0.95f) {
@@ -327,20 +327,20 @@ c_gui_list_item_widget *find_row(c_gui_widget *widget, const pointer_hit &hit, b
 c_gui_list_item_widget *find_row_in_list(c_gui_list_widget *list, const pointer_hit &hit, bool inspect_locked)
 {
     if (list->non_interactive() || list->is_submenu_that_needs_disposal() ||
-        list->is_animation_active(_animation_state_unload_as_submenu))
+        list->is_animation_active(_unload_as_submenu))
         return nullptr;
 
     // Nested lists (such as an active submenu) take priority over outer list items.
     for (auto *child = list->get_children(); child; child = child->get_next()) {
         if ((!inspect_locked && !child->get_enabled()) || !child->should_render(nullptr) ||
-            child->get_type() == _gui_screen_widget)
+            child->get_type() == _gui_screen)
             continue;
-        if (child->get_type() == _gui_list_widget) {
+        if (child->get_type() == _gui_list) {
             if (auto *nested = find_row(child, hit, inspect_locked))
                 return nested;
         } else {
             for (auto *grand = child->get_children(); grand; grand = grand->get_next()) {
-                if (grand->get_type() != _gui_screen_widget &&
+                if (grand->get_type() != _gui_screen &&
                     (inspect_locked || grand->get_enabled()) && grand->should_render(nullptr)) {
                     if (auto *nested = find_row(grand, hit, inspect_locked))
                         return nested;
@@ -359,7 +359,7 @@ c_gui_list_item_widget *find_row_in_list(c_gui_list_widget *list, const pointer_
     list_item_geometry items[64];
     int count = 0;
     for (auto *child = list->get_children(); child && count < 64; child = child->get_next()) {
-        if (child->get_type() != _gui_list_item_widget ||
+        if (child->get_type() != _gui_list_item ||
             (!inspect_locked && !child->get_enabled()) || !child->should_render(nullptr))
             continue;
         auto *item = static_cast<c_gui_list_item_widget *>(child);
@@ -546,11 +546,11 @@ c_gui_list_item_widget *find_row(c_gui_widget *widget, const pointer_hit &hit, b
 {
     if ((!inspect_locked && !widget->get_enabled()) || !widget->should_render(nullptr))
         return nullptr;
-    if (widget->get_type() == _gui_list_widget)
+    if (widget->get_type() == _gui_list)
         return find_row_in_list(static_cast<c_gui_list_widget *>(widget), hit, inspect_locked);
     for (auto *child = widget->get_children(); child; child = child->get_next()) {
         // Nested screens have their own window-manager stack entry and input ownership.
-        if (child->get_type() == _gui_screen_widget)
+        if (child->get_type() == _gui_screen)
             continue;
         if (auto *item = find_row(child, hit, inspect_locked))
             return item;
@@ -566,7 +566,7 @@ struct indicator_hit {
 bool hit_list_indicator(c_gui_list_widget *list, const pointer_hit &hit, int *direction)
 {
     if (!list || !list->get_enabled() || !list->should_render(nullptr) || list->non_interactive() ||
-        list->is_submenu_that_needs_disposal() || list->is_animation_active(_animation_state_unload_as_submenu))
+        list->is_submenu_that_needs_disposal() || list->is_animation_active(_unload_as_submenu))
         return false;
     c_gui_bitmap_widget *prev = list->get_more_items_preceeding_indicator();
     if (prev && prev->get_enabled() && prev->should_render(nullptr) && prev->get_animated_state()->color.alpha > 0.0f &&
@@ -587,7 +587,7 @@ bool find_list_indicator(c_gui_widget *widget, const pointer_hit &hit, indicator
 {
     if (!widget->get_enabled() || !widget->should_render(nullptr))
         return false;
-    if (widget->get_type() == _gui_list_widget) {
+    if (widget->get_type() == _gui_list) {
         auto *list = static_cast<c_gui_list_widget *>(widget);
         int dir = 0;
         if (hit_list_indicator(list, hit, &dir)) {
@@ -597,7 +597,7 @@ bool find_list_indicator(c_gui_widget *widget, const pointer_hit &hit, indicator
         }
     }
     for (auto *child = widget->get_children(); child; child = child->get_next()) {
-        if (child->get_type() == _gui_screen_widget)
+        if (child->get_type() == _gui_screen)
             continue;
         if (find_list_indicator(child, hit, out))
             return true;
@@ -610,17 +610,17 @@ void emit_list_step(c_gui_list_widget *list, int direction)
     const bool back = direction < 0;
     if (list->scrolls_horizontally())
         controller_event(back ? _event_type_tab_left : _event_type_tab_right,
-                         back ? _controller_component_dpad_left : _controller_component_dpad_right);
+                         back ? _controller_component_button_dpad_left : _controller_component_button_dpad_right);
     else
         controller_event(back ? _event_type_tab_up : _event_type_tab_down,
-                         back ? _controller_component_dpad_up : _controller_component_dpad_down);
+                         back ? _controller_component_button_dpad_up : _controller_component_button_dpad_down);
 }
 
 long count_visible_list_items(c_gui_list_widget *list)
 {
     long count = 0;
     for (auto *child = list->get_children(); child; child = child->get_next()) {
-        if (child->get_type() != _gui_list_item_widget)
+        if (child->get_type() != _gui_list_item)
             continue;
         auto *item = static_cast<c_gui_list_item_widget *>(child);
         const long index = item->get_list_item_index();
@@ -636,25 +636,25 @@ long count_visible_list_items(c_gui_list_widget *list)
 bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_ui_mouse_action action)
 {
     auto *parent = screen->get_parent_screen();
-    if (!parent || parent->get_name() != _start_menu_string_start_menu)
+    if (!parent || parent->get_name() != _string_id_gui__start_menu)
         return false;
     auto *start = static_cast<c_start_menu_screen_widget *>(parent);
-    if (!start->m_root_pane_shown || start->m_breadcrumbs.count() != 1)
+    if (!start->m_is_rooted || start->m_breadcrumbs.count() != 1)
         return false;
-    auto *tabs = start->get_child_list_widget(_start_menu_string_start_menu_sidebar);
+    auto *tabs = start->get_child_list_widget(_string_id_gui__top_menu);
     if (!tabs || !tabs->get_data())
         return false;
 
     const bool on_game = tabs->get_focused_element_handle() == _start_menu_sidebar_game;
     constexpr long top_menu_display_item1 = 0x1010d;
-    long title_name = on_game ? top_menu_display_item1 : start_menu_get_game_screen_name();
+    long title_name = on_game ? top_menu_display_item1 : start_menu_screen_widget_get_current_game_pane_name();
     if (title_name == -1)
-        title_name = _start_menu_string_top_menu_display_item0;
+        title_name = _string_id_gui__top_menu_display_item0;
     if (auto *title = screen->get_child_text_widget(title_name)) {
         if (title->should_render(nullptr) && contains_text(title, hit, 4.0f)) {
             const bool next = action == port_ui_mouse_choose ? on_game : action == port_ui_mouse_down;
             controller_event(next ? _event_type_tab_right : _event_type_tab_left,
-                             next ? _controller_component_dpad_right : _controller_component_dpad_left);
+                             next ? _controller_component_button_dpad_right : _controller_component_button_dpad_left);
             return true;
         }
     }
@@ -662,7 +662,7 @@ bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_
     int arrow_dir = 0;
     if (action == port_ui_mouse_choose && hit_list_indicator(tabs, hit, &arrow_dir)) {
         controller_event(arrow_dir > 0 ? _event_type_tab_right : _event_type_tab_left,
-                         arrow_dir > 0 ? _controller_component_dpad_right : _controller_component_dpad_left);
+                         arrow_dir > 0 ? _controller_component_button_dpad_right : _controller_component_button_dpad_left);
         return true;
     }
 
@@ -672,7 +672,7 @@ bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_
     if (action == port_ui_mouse_up || action == port_ui_mouse_down) {
         const bool next = action == port_ui_mouse_down;
         controller_event(next ? _event_type_tab_right : _event_type_tab_left,
-                         next ? _controller_component_dpad_right : _controller_component_dpad_left);
+                         next ? _controller_component_button_dpad_right : _controller_component_button_dpad_left);
         return true;
     }
     if (action != port_ui_mouse_choose)
@@ -698,33 +698,33 @@ bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_
             }
         }
         if (steps_right == 1) {
-            controller_event(_event_type_tab_right, _controller_component_dpad_right);
+            controller_event(_event_type_tab_right, _controller_component_button_dpad_right);
             return true;
         }
         if (steps_left == 1) {
-            controller_event(_event_type_tab_left, _controller_component_dpad_left);
+            controller_event(_event_type_tab_left, _controller_component_button_dpad_left);
             return true;
         }
         long pane_name = -1;
-        if (data->get_string_id_value(target_handle, _start_menu_string_screen_name, &pane_name) &&
+        if (data->get_string_id_value(target_handle, _string_id_gui__target, &pane_name) &&
             pane_name != -1 && pane_name != 0) {
             const bool go_right = steps_right > 0 && (steps_left == 0 || steps_right <= steps_left);
             tabs->set_focused_element_handle(target_handle, true);
-            c_gui_screen_widget *pane = start->m_pane != -1
-                ? static_cast<c_gui_screen_widget *>(start->get_child_widget(_gui_screen_widget, start->m_pane))
+            c_gui_screen_widget *pane = start->m_requested_pane != -1
+                ? static_cast<c_gui_screen_widget *>(start->get_child_widget(_gui_screen, start->m_requested_pane))
                 : nullptr;
-            const float translation = pane && start_menu_pane_is_valid_type(pane)
-                ? static_cast<c_start_menu_pane_screen_widget *>(pane)->m_translation
+            const float translation = pane && gui_screen_widget_is_start_menu_pane_screen(pane)
+                ? static_cast<c_start_menu_pane_screen_widget *>(pane)->m_appearance_camera_zoom
                 : 0.0f;
-            const float rotation = pane && start_menu_pane_is_valid_type(pane)
-                ? static_cast<c_start_menu_pane_screen_widget *>(pane)->m_rotation
+            const float rotation = pane && gui_screen_widget_is_start_menu_pane_screen(pane)
+                ? static_cast<c_start_menu_pane_screen_widget *>(pane)->m_appearance_camera_yaw
                 : 0.0f;
             start->load_pane(pane_name, true,
-                             go_right ? _screen_transition_start_menu_next : _screen_transition_start_menu_previous,
+                             go_right ? _screen_transition_type_cycle_next : _screen_transition_type_cycle_previous,
                              -1, -1, translation, rotation);
-            window_manager_play_input_sound(screen->m_core_definition.sound_override_index,
+            window_manager_play_controller_sound(screen->m_definition.sound_override_reference_index,
                                             go_right ? _event_type_tab_right : _event_type_tab_left,
-                                            go_right ? _controller_component_dpad_right : _controller_component_dpad_left);
+                                            go_right ? _controller_component_button_dpad_right : _controller_component_button_dpad_left);
             return true;
         }
         return false;
@@ -742,7 +742,7 @@ bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_
     if (!has_prev && !has_next)
         return false;
     controller_event(next ? _event_type_tab_right : _event_type_tab_left,
-                     next ? _controller_component_dpad_right : _controller_component_dpad_left);
+                     next ? _controller_component_button_dpad_right : _controller_component_button_dpad_left);
     return true;
 }
 
@@ -756,22 +756,22 @@ bool glyph_to_binding(wchar_t ch, e_event_type &type, e_controller_component &co
 {
     type = _event_type_button_press;
     switch (ch) {
-    case _ui_character_a_button:      component = _controller_component_none; return true;
-    case _ui_character_b_button:      component = _controller_component_button_b; return true;
-    case _ui_character_x_button:      component = _controller_component_button_x; return true;
-    case _ui_character_y_button:      component = _controller_component_button_y; return true;
-    case _ui_character_right_bumper:  component = (e_controller_component)4; return true;
-    case _ui_character_left_bumper:   component = (e_controller_component)5; return true;
-    case _ui_character_left_trigger:  component = (e_controller_component)6; return true;
-    case _ui_character_right_trigger: component = (e_controller_component)7; return true;
-    case _ui_character_dpad_up:       type = _event_type_tab_up; component = _controller_component_dpad_up; return true;
-    case _ui_character_dpad_down:     type = _event_type_tab_down; component = _controller_component_dpad_down; return true;
-    case _ui_character_dpad_left:     type = _event_type_tab_left; component = _controller_component_dpad_left; return true;
-    case _ui_character_dpad_right:    type = _event_type_tab_right; component = _controller_component_dpad_right; return true;
-    case _ui_character_start_button:  component = _controller_component_button_start; return true;
-    case _ui_character_back_button:   component = _controller_component_button_back; return true;
-    case _ui_character_left_thumb:    component = _controller_component_button_left_thumb; return true;
-    case _ui_character_right_thumb:   component = _controller_component_button_right_thumb; return true;
+    case _unicode_private_font_icon_a_button:      component = _controller_component_button_a; return true;
+    case _unicode_private_font_icon_b_button:      component = _controller_component_button_b; return true;
+    case _unicode_private_font_icon_x_button:      component = _controller_component_button_x; return true;
+    case _unicode_private_font_icon_y_button:      component = _controller_component_button_y; return true;
+    case _unicode_private_font_icon_right_bumper:  component = (e_controller_component)4; return true;
+    case _unicode_private_font_icon_left_bumper:   component = (e_controller_component)5; return true;
+    case _unicode_private_font_icon_left_trigger:  component = (e_controller_component)6; return true;
+    case _unicode_private_font_icon_right_trigger: component = (e_controller_component)7; return true;
+    case _unicode_private_font_icon_dpad_up:       type = _event_type_tab_up; component = _controller_component_button_dpad_up; return true;
+    case _unicode_private_font_icon_dpad_down:     type = _event_type_tab_down; component = _controller_component_button_dpad_down; return true;
+    case _unicode_private_font_icon_dpad_left:     type = _event_type_tab_left; component = _controller_component_button_dpad_left; return true;
+    case _unicode_private_font_icon_dpad_right:    type = _event_type_tab_right; component = _controller_component_button_dpad_right; return true;
+    case _unicode_private_font_icon_start_button:  component = _controller_component_button_start; return true;
+    case _unicode_private_font_icon_back_button:   component = _controller_component_button_back; return true;
+    case _unicode_private_font_icon_left_thumb:    component = _controller_component_button_left_thumb; return true;
+    case _unicode_private_font_icon_right_thumb:   component = _controller_component_button_right_thumb; return true;
     default: return false;
     }
 }
@@ -785,7 +785,7 @@ const float k_keycap_letters_per_height = 2.5f;
 float kbm_label_weight(const char *label)
 {
     const unsigned character = port_keycap_character(label, k_keycap_silver);
-    // the record's native s_font_cache_character_metrics: advance, pixel count, width, height (shorts)
+    // the record's native s_font_character: advance, pixel count, width, height (shorts)
     const unsigned char *record = character ? (const unsigned char *)port_keycap_record(character, 24) : nullptr;
     if (record) {
         short width, height;
@@ -813,7 +813,7 @@ bool match_keycap(wchar_t ch, e_event_type &type, e_controller_component &compon
     if (!label)
         return false;
     weight = kbm_label_weight(label);
-    for (wchar_t glyph = _ui_character_a_button; glyph <= _ui_character_right_thumb; ++glyph) {
+    for (wchar_t glyph = _unicode_private_font_icon_a_button; glyph <= _unicode_private_font_icon_right_thumb; ++glyph) {
         const char *bound = port_input_kbm_control_label(port_kbm_glyph_control(glyph));
         if (bound && strcmp(bound, label) == 0 && glyph_to_binding(glyph, type, component))
             return true;
@@ -827,8 +827,8 @@ bool match_kbm_token(const wchar_t *s, int &len, e_event_type &type, e_controlle
     if (*s != L'[')
         return false;
     struct { const wchar_t *tok; e_controller_component comp; } const k_tokens[] = {
-        { L"[Enter]", _controller_component_none },
-        { L"[ENTER]", _controller_component_none },
+        { L"[Enter]", _controller_component_button_a },
+        { L"[ENTER]", _controller_component_button_a },
         { L"[Esc]",   _controller_component_button_b },
         { L"[ESC]",   _controller_component_button_b },
         { L"[F1]",    _controller_component_button_start },
@@ -940,9 +940,9 @@ bool handle_prompt_text_widget(c_gui_screen_widget *screen, c_gui_widget *string
     }
 
     c_static_wchar_string<1024> raw;
-    if (tw->definition.string_list != 0 && tw->definition.string_list != -1) {
-        if (!string_owner || !string_owner->get_string_by_string_id(tw->definition.string_list, &raw))
-            screen->get_string_by_string_id(tw->definition.string_list, &raw);
+    if (tw->definition.value_identifier != 0 && tw->definition.value_identifier != -1) {
+        if (!string_owner || !string_owner->get_string_by_string_id(tw->definition.value_identifier, &raw))
+            screen->get_string_by_string_id(tw->definition.value_identifier, &raw);
     }
     const wchar_t *rendered = tw->get_text();
     prompt_binding bindings[16];
@@ -969,12 +969,12 @@ bool handle_button_key_widget(c_gui_screen_widget *screen, c_gui_button_key_widg
     if (!widget->get_enabled() || !widget->should_render(nullptr))
         return false;
     for (auto *child = widget->get_children(); child; child = child->get_next()) {
-        if (child->get_type() == _gui_screen_widget)
+        if (child->get_type() == _gui_screen)
             continue;
         if (handle_button_key_widget(screen, key_group, child, hit))
             return true;
     }
-    if (widget->get_type() != _gui_text_widget)
+    if (widget->get_type() != _gui_text)
         return false;
     return handle_prompt_text_widget(screen, key_group, static_cast<c_gui_text_widget *>(widget), hit, false);
 }
@@ -985,19 +985,19 @@ bool scan_button_keys_in_tree(c_gui_screen_widget *screen, c_gui_widget *widget,
         return false;
     for (auto *child = widget->get_children(); child; child = child->get_next()) {
         const auto type = child->get_type();
-        if (type == _gui_screen_widget || type == _gui_list_widget)
+        if (type == _gui_screen || type == _gui_list)
             continue;
-        if (!standalone_text && type == _gui_button_key_widget) {
+        if (!standalone_text && type == _gui_button_key) {
             if (handle_button_key_widget(screen, static_cast<c_gui_button_key_widget *>(child), child, hit))
                 return true;
             continue;
         }
-        if (standalone_text && type == _gui_text_widget) {
+        if (standalone_text && type == _gui_text) {
             if (handle_prompt_text_widget(screen, screen, static_cast<c_gui_text_widget *>(child), hit, true))
                 return true;
             continue;
         }
-        if (type == _gui_group_widget && scan_button_keys_in_tree(screen, child, hit, standalone_text))
+        if (type == _gui_group && scan_button_keys_in_tree(screen, child, hit, standalone_text))
             return true;
     }
     return false;
@@ -1015,7 +1015,7 @@ bool handle_button_keys(c_gui_screen_widget *screen, const pointer_hit &hit)
     if (scan_screen(screen))
         return true;
     auto *parent = screen->get_parent_screen();
-    if (parent && parent->get_name() == _start_menu_string_start_menu && scan_screen(parent))
+    if (parent && parent->get_name() == _string_id_gui__start_menu && scan_screen(parent))
         return true;
     return false;
 }
@@ -1033,7 +1033,7 @@ bool handle_pointer(c_gui_screen_widget *screen, e_window_index window, const po
     }
     // the lobby's friends panel (lobby_friends.h): its Invites are over the frame, not the screen's widgets
     if (event.action == port_ui_mouse_move || event.action == port_ui_mouse_choose) {
-        const int width = c_rasterizer::render_globals.width, height = c_rasterizer::render_globals.height;
+        const int width = c_rasterizer::render_globals.k_render_resolution_x, height = c_rasterizer::render_globals.k_render_resolution_y;
         int target_w = width, target_h = height;
         port_vk_presented_extent(&target_w, &target_h);
         float u, v;
@@ -1052,7 +1052,7 @@ bool handle_pointer(c_gui_screen_widget *screen, e_window_index window, const po
     pointer_hit hit;
     const bool wheel = event.action == port_ui_mouse_up || event.action == port_ui_mouse_down;
     auto *focused = screen->get_focused_widget();
-    auto *list = focused ? gui_widget_get_parent_list_widget(focused) : nullptr;
+    auto *list = focused ? gui_widget_get_parent_list(focused) : nullptr;
     auto *root = list && list->is_submenu() ? static_cast<c_gui_widget *>(list) : screen;
     const bool inside = locate_pointer(event, window, hit);
 
@@ -1083,19 +1083,19 @@ bool handle_pointer(c_gui_screen_widget *screen, e_window_index window, const po
         return true;
 
     if (item && focused != item) {
-        auto *hovered = gui_widget_get_parent_list_widget(item);
+        auto *hovered = gui_widget_get_parent_list(item);
         if (!wheel || hovered != list) {
             screen->transfer_focus_to_list(hovered, item->get_element_handle(), true, true);
             if (screen->get_focused_widget() != item)
                 return false;
             list = hovered;
-            g_user_interface_globals.last_input.set(g_user_interface_globals.milliseconds.peek());
-            window_manager_play_input_sound(screen->m_core_definition.sound_override_index,
-                _event_type_tab_down, _controller_component_dpad_down);
+            g_user_interface_globals.last_event_handled_milliseconds.set(g_user_interface_globals.m_current_milliseconds.peek());
+            window_manager_play_controller_sound(screen->m_definition.sound_override_reference_index,
+                _event_type_tab_down, _controller_component_button_dpad_down);
         }
     }
     if (item && event.action == port_ui_mouse_choose) {
-        controller_event(_event_type_button_press, _controller_component_none); // A
+        controller_event(_event_type_button_press, _controller_component_button_a); // A
         return true;
     }
     if (!item && inside && root != screen && event.action == port_ui_mouse_choose) {
@@ -1107,10 +1107,10 @@ bool handle_pointer(c_gui_screen_widget *screen, e_window_index window, const po
         const bool up = event.action == port_ui_mouse_up;
         if (list->scrolls_horizontally())
             controller_event(up ? _event_type_tab_left : _event_type_tab_right,
-                             up ? _controller_component_dpad_left : _controller_component_dpad_right);
+                             up ? _controller_component_button_dpad_left : _controller_component_button_dpad_right);
         else
             controller_event(up ? _event_type_tab_up : _event_type_tab_down,
-                             up ? _controller_component_dpad_up : _controller_component_dpad_down);
+                             up ? _controller_component_button_dpad_up : _controller_component_button_dpad_down);
         return true;
     }
     return false;

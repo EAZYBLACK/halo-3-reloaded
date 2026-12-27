@@ -5,7 +5,7 @@
 enum D3DPRIMITIVETYPE { D3DPT_POINTLIST, D3DPT_LINELIST, D3DPT_LINESTRIP,
     D3DPT_TRIANGLELIST, D3DPT_TRIANGLEFAN, D3DPT_TRIANGLESTRIP, D3DPT_QUADLIST, D3DPT_FORCE_DWORD };
 enum { D3DRS_ALPHABLENDENABLE, D3DRS_CULLMODE, D3DRS_COLORWRITEENABLE,
-       _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default };
+       _vertex_type_screen, _transfer_vertex_none, _entry_point_default };
 struct c_rasterizer_index_buffer {
     enum e_primitive_type { point, list=3, _primitive_type_triangle_strip=5 } kind;
     e_primitive_type get_primitive_type() const { return kind; }
@@ -27,14 +27,15 @@ struct c_rasterizer_texture_ref {
 };
 using rasterizer_sampler_texture_reference_call = void (*)(int,const c_rasterizer_texture_ref &);
 struct c_rasterizer_globals {
+    enum { _shader_pixel_copy = 89 };
     c_rasterizer_texture_ref get_default_texture_rasterizer_texture_ref(int n) { return {n}; }
 } defaults;
 void *tag_get(int,long) { return &defaults; }
 struct game { struct { long index; } rasterizer_globals_ref; } globals;
 game *global_game_globals=&globals;
 struct c_rasterizer {
-    enum { _alpha_blend_opaque, _stencil_mode_off, _sampler_filter_mode_point };
-    enum e_surface { _surface_none=-1, target=8 };
+    enum { _alpha_blend_opaque, _stencil_mode_off, _sampler_filter_point, _sampler_address_clamp, _z_buffer_mode_off };
+    enum e_surface { _surface_none=-1, _surface_depth_stencil_fill=8, target=_surface_depth_stencil_fill };
     using e_z_buffer_mode=int;
     using e_sampler_address_mode=int;
     static inline device *g_device=&capture;

@@ -13,68 +13,68 @@ class c_bitstream;
 // collection's 46 entries).
 enum e_network_message_type
 {
-    _network_message_type_ping = 0,
-    _network_message_type_pong,
-    _network_message_type_broadcast_search,
-    _network_message_type_broadcast_reply,
-    _network_message_type_connect_request,
-    _network_message_type_connect_refuse,
-    _network_message_type_connect_establish,
-    _network_message_type_connect_closed,
-    _network_message_type_join_request,
-    _network_message_type_peer_connect,
-    _network_message_type_join_abort,                   // 10
-    _network_message_type_join_refuse,
-    _network_message_type_leave_session,
-    _network_message_type_leave_acknowledge,
-    _network_message_type_session_disband,
-    _network_message_type_session_boot,
-    _network_message_type_host_handoff,
-    _network_message_type_peer_handoff,
-    _network_message_type_host_transition,
-    _network_message_type_host_reestablish,
-    _network_message_type_host_decline,                 // 20
-    _network_message_type_peer_reestablish,
-    _network_message_type_peer_establish,
-    _network_message_type_election,
-    _network_message_type_election_refuse,
-    _network_message_type_time_synchronize,
-    _network_message_type_membership_update,
-    _network_message_type_peer_properties,
-    _network_message_type_delegate_leadership,
-    _network_message_type_boot_machine,
-    _network_message_type_player_add,                   // 30
-    _network_message_type_player_refuse,
-    _network_message_type_player_remove,
-    _network_message_type_player_properties,
-    _network_message_type_parameters_update,
-    _network_message_type_parameters_request,
-    _network_message_type_view_establishment,
-    _network_message_type_player_acknowledge,
-    _network_message_type_synchronous_update,
-    _network_message_type_synchronous_playback_control,
-    _network_message_type_synchronous_actions,          // 40
-    _network_message_type_synchronous_acknowledge,
-    _network_message_type_synchronous_gamestate,
-    _network_message_type_distributed_game_results,     // "game-results" (March: network_messages_simulation_distributed.obj)
-    _network_message_type_synchronous_client_ready,
-    _network_message_type_test,
+    _network_message_ping = 0,
+    _network_message_pong,
+    _network_message_broadcast_search,
+    _network_message_broadcast_reply,
+    _network_message_connect_request,
+    _network_message_connect_refuse,
+    _network_message_connect_establish,
+    _network_message_connect_closed,
+    _network_message_join_request,
+    _network_message_peer_connect,
+    _network_message_join_abort,                   // 10
+    _network_message_join_refuse,
+    _network_message_leave_session,
+    _network_message_leave_acknowledge,
+    _network_message_session_disband,
+    _network_message_session_boot,
+    _network_message_host_handoff,
+    _network_message_peer_handoff,
+    _network_message_host_transition,
+    _network_message_host_reestablish,
+    _network_message_host_decline,                 // 20
+    _network_message_peer_reestablish,
+    _network_message_peer_establish,
+    _network_message_election,
+    _network_message_election_refuse,
+    _network_message_time_synchronize,
+    _network_message_membership_update,
+    _network_message_peer_properties,
+    _network_message_delegate_leadership,
+    _network_message_boot_machine,
+    _network_message_player_add,                   // 30
+    _network_message_player_refuse,
+    _network_message_player_remove,
+    _network_message_player_properties,
+    _network_message_parameters_update,
+    _network_message_parameters_request,
+    _network_message_view_establishment,
+    _network_message_player_acknowledge,
+    _network_message_synchronous_update,
+    _network_message_synchronous_playback_control,
+    _network_message_synchronous_actions,          // 40
+    _network_message_synchronous_acknowledge,
+    _network_message_synchronous_gamestate,
+    _network_message_distributed_game_results,     // "game-results" (March: network_messages_simulation_distributed.obj)
+    _network_message_synchronous_client_ready,
+    _network_message_test,
 
     k_network_message_type_count                        // 46
 };
 
 // One message type's definition: name, size limits and encode/decode/compare/dispose callbacks.
-struct s_network_message_type_definition
+struct s_message_type
 {
     bool initialized;
     const char *name;
     long flags;
-    long minimum_size;
-    long maximum_size;
-    void (*encode)(c_bitstream *, long, const void *);
-    bool (*decode)(c_bitstream *, long, void *);
-    bool (*compare)(long, void *, void *);
-    void (*dispose)(long, void *);
+    long message_size;
+    long message_size_maximum;
+    void (*encode_function)(c_bitstream *, long, const void *);
+    bool (*decode_function)(c_bitstream *, long, void *);
+    bool (*compare_function)(long, void *, void *);
+    void (*dispose_function)(long, void *);
 };
 
 class c_network_message_type_collection
@@ -88,12 +88,12 @@ public:
         void (*)(c_bitstream *, long, const void *), bool (*)(c_bitstream *, long, void *),
         bool (*)(long, void *, void *), void (*)(long, void *));
 
-    s_network_message_type_definition m_message_types[k_network_message_type_count];
+    s_message_type m_message_types[k_network_message_type_count];
 };
 
-typedef char network_message_type_definition_size_check[(sizeof(void *) != 4 || ((sizeof(s_network_message_type_definition) == 36) )) ? 1 : -1];
-typedef char network_message_type_definition_name_offset[(sizeof(void *) != 4 || ((offsetof(s_network_message_type_definition, name) == 4) )) ? 1 : -1];
-typedef char network_message_type_definition_encode_offset[(sizeof(void *) != 4 || ((offsetof(s_network_message_type_definition, encode) == 20) )) ? 1 : -1];
+typedef char network_message_type_definition_size_check[(sizeof(void *) != 4 || ((sizeof(s_message_type) == 36) )) ? 1 : -1];
+typedef char network_message_type_definition_name_offset[(sizeof(void *) != 4 || ((offsetof(s_message_type, name) == 4) )) ? 1 : -1];
+typedef char network_message_type_definition_encode_function_offset[(sizeof(void *) != 4 || ((offsetof(s_message_type, encode_function) == 20) )) ? 1 : -1];
 typedef char network_message_type_collection_size_check[(sizeof(void *) != 4 || ((sizeof(c_network_message_type_collection) == 0x678) )) ? 1 : -1];
 
 #endif // NETWORKING_MESSAGES_NETWORK_MESSAGE_TYPE_COLLECTION_H

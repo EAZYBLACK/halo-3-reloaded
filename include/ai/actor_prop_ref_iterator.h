@@ -40,7 +40,7 @@ static __forceinline prop_ref_datum *actor_prop_ref_iterator_next(actor_prop_ref
     {
         result = actor_prop_ref_iterator_ref_get(tls_prop_ref_data(), iterator->next_index);
         iterator->index = iterator->next_index;
-        iterator->next_index = result->next_prop_ref_index;
+        iterator->next_index = result->actor_next_prop_ref_index;
     }
     return result;
 }

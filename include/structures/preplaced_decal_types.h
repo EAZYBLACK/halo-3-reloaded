@@ -4,13 +4,13 @@
 #include <stddef.h>
 #include "math/real_math_types.h"
 
-struct s_preplaced_decal
+struct scenario_decal
 {
     short palette_index;
     real_orientation orientation;
 };
 
-typedef char preplaced_decal_orientation_offset[(offsetof(s_preplaced_decal, orientation) == 4) ? 1 : -1];
-typedef char preplaced_decal_size[(sizeof(s_preplaced_decal) == 0x24) ? 1 : -1];
+typedef char preplaced_decal_orientation_offset[(offsetof(scenario_decal, orientation) == 4) ? 1 : -1];
+typedef char preplaced_decal_size[(sizeof(scenario_decal) == 0x24) ? 1 : -1];
 
 #endif

@@ -10,6 +10,6 @@ enum e_player_model_choice;
 
 s_multiplayer_customized_model_character *get_multiplayer_customized_model_character(e_player_model_choice player_model_choice);
 
-void model_customization_get_overrides_for_placement(struct s_player_appearance const * _sym_p0, struct object_placement_data * _sym_p1);
+void model_customization_get_overrides_for_placement(struct s_player_appearance const * appearance, struct object_placement_data * placement_data);
 
 #endif // OBJECTS_MODEL_CUSTOMIZATION_H

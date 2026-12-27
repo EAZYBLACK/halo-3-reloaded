@@ -1,10 +1,10 @@
 // graphicslibxbox/rasterizer_dx9_dynamic_geometry.obj: from the records 0x16df18 0x183fa0 0x1859b8 0x18f488 0x18f648 0x18fdb8 0x18ff60 0x190048 0x190190 0x1902a0 0x1921a8 0x2a4d68 0x2a4e30 0x2a4f70 0x2a5340 0x2a5560 0x2a55e0 0x2a5658 0x44bc20 0x455ee8 0x4590a0 0x459200 0x4592c0 0x4595b0 0x459950 0x459a50 0x459b48 0x459d70 0x459e40
-// @address 0x75042c g_interface_aspect_ratio_scaling
+// @address 0x75042c g_aspect_ratio_scale
 // @address 0x757664 g_rasterizer_particle_submission_state
 // @address 0x7e6bf8 g_rasterizer_sampler_filter_modes
 // @address 0x83f61c g_rasterizer_current_z_buffer_mode
-// @address 0x8e6378 g_rasterizer_tiling_alignment
-// @address 0x8e6388 g_rasterizer_tiling_globals
+// @address 0x8e6378 g_screenshot_globals_alignment
+// @address 0x8e6388 screenshot_globals
 // @address 0x96afd8 main_globals
 // @address 0x1147ea0 g_rasterizer_player_views
 // @address 0x1a5df8 rasterizer_device_set_sampler_filter_modes
@@ -13,10 +13,8 @@
 // @sparse_bss 0x828e6370..0x828e672c
 
 extern "C" {
-// @address 0x764618 g_rasterizer_tiling_alpha
-float g_rasterizer_tiling_alpha = 1.9500000476837158f;
-// @address 0x8e6740 g_rasterizer_distortion_visible
-bool g_rasterizer_distortion_visible;
+// @address 0x764618 g_screenshot_gamma
+float g_screenshot_gamma = 1.9500000476837158f;
 }
 // match: 0x19fee8: a literal drops the lfs for the negative scale and changes the tile-normalization fadds to fsubs.
 // @address 0xabc k_rasterizer_screen_x_offset_scale
@@ -31,15 +29,17 @@ const float k_rasterizer_screen_x_offset_scale = -2.0f;
 #include "render/render_water_globals.h"
 #include "rasterizer/rasterizer_render_target_types.h"
 #include "rasterizer/rasterizer_shader_definitions.h"
-#include "rasterizer/rasterizer_tiling_types.h"
+#include "main/screenshot_globals.h"
 #include "main/main_flag_state.h"
 #include "main/game_tick_time_samples.h"
 #include "bitmaps/bitmap_group_definitions.h"
 #include "rasterizer/rasterizer_depth_bias_globals.h"
 #include "rasterizer/rasterizer_shader_gpr_types.h"
-#include "rasterizer/rasterizer_screenshot_calls.h"
+#include "main/screenshot_render_engine.h"
 #include "rasterizer/rasterizer_viewport_state.h"
 #include "main/main_screenshot.h"
+#include "main/saved_camera.h"
+#include "render/render.h"
 #include "game/game_globals.h"
 #include "rasterizer/rasterizer_main_globals.h"
 #include <math.h>
@@ -74,7 +74,6 @@ const float k_rasterizer_screen_x_offset_scale = -2.0f;
 #include "rasterizer/rasterizer_global_definitions.h"
 #include "rasterizer/rasterizer_textures_cache.h"
 #include "render/views/player_view_types.h"
-#include "rasterizer/dx9/rasterizer_screenshot_types.h"
 #include "rasterizer/dx9/rasterizer_dynamic_screen_geometry_types.h"
 #include "render/render_cameras.h"
 #include <string.h>
@@ -110,10 +109,10 @@ struct c_rasterizer_vertex_shader;
 struct c_rasterizer_pixel_shader;
 
 // @address 0x17df90 ?draw_fullscreen_quad@c_rasterizer@@SAXHH@Z
-void c_rasterizer::draw_fullscreen_quad(int width, int height)
+void c_rasterizer::draw_fullscreen_quad(int target_width, int target_height)
 {
-    float x_offset = (float)(-1.0 / width);
-    float y_offset = (float)(1.0 / height);
+    float x_offset = (float)(-1.0 / target_width);
+    float y_offset = (float)(1.0 / target_height);
 
     rasterizer_vertex_screen vertices[3];
     vertices[0].x = -1.0f + x_offset;
@@ -150,26 +149,26 @@ void c_rasterizer::draw_worldspace_polygon(const rasterizer_vertex_world *vertic
 }
 
 // @address 0x195a30 ?draw_fullscreen_quad_with_texture_xform@c_rasterizer@@SAXHHPBTreal_rectangle2d@@@Z
-void c_rasterizer::draw_fullscreen_quad_with_texture_xform(int width, int height, const real_rectangle2d *rectangle)
+void c_rasterizer::draw_fullscreen_quad_with_texture_xform(int target_width, int target_height, const real_rectangle2d *texture_rect)
 {
-    float x_offset = (float)(-1.0 / width);
-    float y_offset = (float)(1.0 / height);
+    float x_offset = (float)(-1.0 / target_width);
+    float y_offset = (float)(1.0 / target_height);
 
     rasterizer_vertex_screen vertices[3];
     vertices[0].x = -1.0f + x_offset;
     vertices[0].y = 1.0f + y_offset;
-    vertices[0].u = rectangle->x0;
-    vertices[0].v = rectangle->y0;
+    vertices[0].u = texture_rect->x0;
+    vertices[0].v = texture_rect->y0;
     vertices[0].color = 0xffffffff;
     vertices[1].x = 1.0f + x_offset;
     vertices[1].y = 1.0f + y_offset;
-    vertices[1].u = rectangle->x1;
-    vertices[1].v = rectangle->y0;
+    vertices[1].u = texture_rect->x1;
+    vertices[1].v = texture_rect->y0;
     vertices[1].color = 0xffffffff;
     vertices[2].x = -1.0f + x_offset;
     vertices[2].y = -1.0f + y_offset;
-    vertices[2].u = rectangle->x0;
-    vertices[2].v = rectangle->y1;
+    vertices[2].u = texture_rect->x0;
+    vertices[2].v = texture_rect->y1;
     vertices[2].color = 0xffffffff;
 
     D3DDevice_SetRenderState_CullMode(g_device, 0);
@@ -179,26 +178,26 @@ void c_rasterizer::draw_fullscreen_quad_with_texture_xform(int width, int height
 }
 
 // @address 0x19fa00 ?draw_screen_quad_with_texture_transform@c_rasterizer@@SAXHHPBTreal_rectangle2d@@0@Z
-void c_rasterizer::draw_screen_quad_with_texture_transform(int width, int height, const real_rectangle2d *rectangle, const real_rectangle2d *rectangle2)
+void c_rasterizer::draw_screen_quad_with_texture_transform(int target_width, int target_height, const real_rectangle2d *dest_texcoords, const real_rectangle2d *source_texcoords)
 {
-    float x_offset = (float)(-1.0 / width);
-    float y_offset = (float)(1.0 / height);
+    float x_offset = (float)(-1.0 / target_width);
+    float y_offset = (float)(1.0 / target_height);
 
     rasterizer_vertex_screen vertices[3];
-    vertices[0].x = rectangle->x0 * 2.0f - 1.0f + x_offset;
-    vertices[0].y = y_offset - rectangle->y0 * 2.0f + 1.0f;
-    vertices[0].u = rectangle2->x0;
-    vertices[0].v = rectangle2->y0;
+    vertices[0].x = dest_texcoords->x0 * 2.0f - 1.0f + x_offset;
+    vertices[0].y = y_offset - dest_texcoords->y0 * 2.0f + 1.0f;
+    vertices[0].u = source_texcoords->x0;
+    vertices[0].v = source_texcoords->y0;
     vertices[0].color = 0xffffffff;
-    vertices[1].x = rectangle->x1 * 2.0f - 1.0f + x_offset;
-    vertices[1].y = y_offset - rectangle->y0 * 2.0f + 1.0f;
-    vertices[1].u = rectangle2->x1;
-    vertices[1].v = rectangle2->y0;
+    vertices[1].x = dest_texcoords->x1 * 2.0f - 1.0f + x_offset;
+    vertices[1].y = y_offset - dest_texcoords->y0 * 2.0f + 1.0f;
+    vertices[1].u = source_texcoords->x1;
+    vertices[1].v = source_texcoords->y0;
     vertices[1].color = 0xffffffff;
-    vertices[2].x = rectangle->x0 * 2.0f - 1.0f + x_offset;
-    vertices[2].y = y_offset - rectangle->y1 * 2.0f + 1.0f;
-    vertices[2].u = rectangle2->x0;
-    vertices[2].v = rectangle2->y1;
+    vertices[2].x = dest_texcoords->x0 * 2.0f - 1.0f + x_offset;
+    vertices[2].y = y_offset - dest_texcoords->y1 * 2.0f + 1.0f;
+    vertices[2].u = source_texcoords->x0;
+    vertices[2].v = source_texcoords->y1;
     vertices[2].color = 0xffffffff;
 
     D3DDevice_SetRenderState_CullMode(g_device, 0);
@@ -207,7 +206,7 @@ void c_rasterizer::draw_screen_quad_with_texture_transform(int width, int height
     D3DDevice_SetRenderState_CullMode(g_device, 2);
 }
 
-typedef char rasterizer_player_view_index_offset[(sizeof(void *) != 4 || ((offsetof(c_player_view, view_index) == 0x29c0))) ? 1 : -1];
+typedef char rasterizer_player_user_index_offset[(sizeof(void *) != 4 || ((offsetof(c_player_view, user_index) == 0x29c0))) ? 1 : -1];
 
 // The hardware-format slot packs with the wrapper frame: inlining the bitmap local
 // into rasterizer_quad_screenspace grows its frame 0x70 -> 0x80, so the wrapper stays.
@@ -241,7 +240,7 @@ void rasterizer_quad_screenspace(const point2d (&points)[4], unsigned long color
         long index = MIN(MAX(bitmap_index, 0), bitmap_group->bitmaps.count - 1);
         if (rasterizer_dx9_dynamic_geometry_get_bitmap_hardware_format(bitmap_reference->index, index, &texture_ref))
         {
-            rasterizer_quad_screenspace_explicit(points, color, texture_ref, false, (c_rasterizer::e_alpha_blend_mode)3);
+            rasterizer_quad_screenspace_explicit(points, color, texture_ref, false, c_rasterizer::_alpha_blend_alpha_blend);
         }
     }
 }
@@ -263,62 +262,62 @@ void rasterizer_quad_screenspace_explicit(const point2d (&points)[4], unsigned l
         vertices[i].color = color;
     }
     calculate_aspect_ratio_scaling();
-    real_vector2d scale = g_interface_aspect_ratio_scaling;
+    real_vector2d scale = g_aspect_ratio_scale;
     rasterizer_scale_screen_vertices(vertices, 4, &scale);
-    parameters.scale1.i = parameters.scale1.j = 1.0f;
-    parameters.scale0.i = parameters.scale0.j = 1.0f;
-    parameters.textures[0] = texture_ref;
-    parameters.explicit_shader_index = NONE;
-    parameters.alpha_blend_mode = (short)alpha_blend_mode;
+    parameters.map_texture_scale[0].i = parameters.map_texture_scale[0].j = 1.0f;
+    parameters.map_scale[0].i = parameters.map_scale[0].j = 1.0f;
+    parameters.hardware_formats[0] = texture_ref;
+    parameters.explicit_override_index = NONE;
+    parameters.framebuffer_blend_function = (short)alpha_blend_mode;
     parameters.point_sampled = false;
-    rasterizer_draw_dynamic_screen_quad(&parameters, vertices);
+    rasterizer_psuedo_dynamic_screen_quad_draw(&parameters, vertices);
 }
 
 extern "C" {
 
-// match: 0x1a1e88: retain one sparse static BSS layout for the shared tiling and GPR base.
-static __declspec(align(16)) unsigned char g_rasterizer_tiling_alignment[0x10];
-static __declspec(align(16)) volatile s_rasterizer_tiling_state g_rasterizer_tiling_globals;
-const void *rasterizer_dx9_dynamic_geometry_bss_padding_anchor = g_rasterizer_tiling_alignment;
+// match: 0x1a1e88: retain one sparse static BSS layout for the shared screenshot and GPR base.
+static __declspec(align(16)) unsigned char g_screenshot_globals_alignment[0x10];
+static __declspec(align(16)) volatile s_screenshot_globals screenshot_globals;
+const void *rasterizer_dx9_dynamic_geometry_bss_padding_anchor = g_screenshot_globals_alignment;
 
 }
 
-// TU2 (12070) 0x2b6e80 (a leaf, so stage 1 could not place it by pdata); TU2 also clears camera_data.
-// @address 0x2b6e80 rasterizer_tiling_initialize
-extern "C" unsigned char rasterizer_tiling_initialize(short width, short height)
+// TU2 (12070): also clears saved_camera_buffer.
+// @address 0x2b6e80 init_screenshot
+extern "C" unsigned char init_screenshot(short width, short height)
 {
-    volatile s_rasterizer_tiling_state *tiling = (s_rasterizer_tiling_state *)&g_rasterizer_tiling_globals;
-    tiling->disabled = false;
-    tiling->width = width;
-    tiling->height = height;
-    tiling->pass_count = 1;
-    tiling->spare_after_enabled = false;
-    tiling->include_ui = true;
-    tiling->end_callback = 0;
-    tiling->pad_to_tile_grid = false;
-    tiling->camera_data = 0;
-    tiling->fence_destination = 0;
-    tiling->render_bloom = c_screen_postprocess::x_editable_settings.bloom_mode != 0;
-    tiling->render_flares = tiling->render_bloom;
-    tiling->skip_postprocess = false;
-    tiling->tiling_initialized = true;
-    tiling->composite_tiles = true;
-    tiling->use_half_size_tiles = false;
-    tiling->reserved_tiling_flag = false;
-    tiling->screenshot_delay = 0;
+    volatile s_screenshot_globals *globals = &screenshot_globals;
+    globals->simple_screenshot = false;
+    globals->screenshot_width = width;
+    globals->screenshot_height = height;
+    globals->num_screenshots = 1;
+    globals->disable_hud = false;
+    globals->render_ui = true;
+    globals->tile_callback = 0;
+    globals->force_exact_tiling_by_expanding_size = false;
+    globals->saved_camera_buffer = 0;
+    globals->fence_destination = 0;
+    globals->calc_bloom = c_screen_postprocess::x_editable_settings.m_bloom != 0;
+    globals->composite_bloom = globals->calc_bloom;
+    globals->raw_HDR = false;
+    globals->anisotropic_override = true;
+    globals->copy_to_display_while_rendering = true;
+    globals->force_smaller_tiles = false;
+    globals->disable_first_person = false;
+    globals->delay_timer = 0;
     return 1;
 }
 
-// @address 0x2b6f08 ?rasterizer_tiling_get_scale@@YAXPAM0@Z
-void rasterizer_tiling_get_scale(float *x_scale, float *y_scale)
+// @address 0x2b6f08 ?screenshot_get_scales@@YAXPAM0@Z
+void screenshot_get_scales(float *scale_x, float *scale_y)
 {
-    const volatile s_rasterizer_tiling_state *tiling = (const s_rasterizer_tiling_state *)&g_rasterizer_tiling_globals;
-    *x_scale = 1.0f;
-    *y_scale = 1.0f;
-    if (tiling->enabled)
+    const volatile s_screenshot_globals *globals = &screenshot_globals;
+    *scale_x = 1.0f;
+    *scale_y = 1.0f;
+    if (globals->in_progress)
     {
-        *x_scale = (float)(tiling->width / c_rasterizer::render_globals.width);
-        *y_scale = (float)(tiling->height / c_rasterizer::render_globals.height);
+        *scale_x = (float)(globals->screenshot_width / c_rasterizer::render_globals.k_render_resolution_x);
+        *scale_y = (float)(globals->screenshot_height / c_rasterizer::render_globals.k_render_resolution_y);
     }
 }
 
@@ -337,15 +336,15 @@ void c_rasterizer::draw_fullscreen_quad()
 static __forceinline void rasterizer_dx9_dynamic_geometry_set_z_buffer_off()
 {
     float scale = 1.0f;
-    union { float as_float; unsigned long as_dword; } slope_scale_bias = { g_rasterizer_depth_bias };
-    union { float as_float; unsigned long as_dword; } depth_bias = { g_rasterizer_depth_bias };
+    union { float as_float; unsigned long as_dword; } slope_scale_bias = { g_zero };
+    union { float as_float; unsigned long as_dword; } depth_bias = { g_zero };
 
     if (g_rasterizer_use_floating_point_z_buffer)
         scale = -1.0f;
 
-    if (g_rasterizer_current_z_buffer_mode != 2 || g_rasterizer_use_floating_point_z_buffer != g_rasterizer_current_z_buffer_floating_point)
+    if (g_rasterizer_current_z_buffer_mode != c_rasterizer::_z_buffer_mode_off || g_rasterizer_use_floating_point_z_buffer != g_rasterizer_current_z_buffer_floating_point)
     {
-        g_rasterizer_current_z_buffer_mode = 2;
+        g_rasterizer_current_z_buffer_mode = c_rasterizer::_z_buffer_mode_off;
         g_rasterizer_current_z_buffer_floating_point = g_rasterizer_use_floating_point_z_buffer;
         D3DDevice_SetRenderState_ZEnable(c_rasterizer::get_device(), 0);
         slope_scale_bias.as_float *= scale;
@@ -365,8 +364,8 @@ void c_rasterizer::draw_textured_screen_triangle_list(const rasterizer_vertex_sc
     D3DDevice_SetRenderState_CullMode(g_device, 2);
 }
 
-// @address 0x4708c8 ?draw_textured_transparent_polygon@c_rasterizer@@SA_NJ@Z
-bool c_rasterizer::draw_textured_transparent_polygon(long explicit_shader)
+// @address 0x4708c8 ?rasterizer_set_explicit_debug_shader@@YA_NJ@Z
+bool rasterizer_set_explicit_debug_shader(long explicit_shader)
 {
     bool result = false;
     s_game_globals *globals = ((s_game_globals *)global_game_globals);
@@ -375,19 +374,19 @@ bool c_rasterizer::draw_textured_transparent_polygon(long explicit_shader)
         c_rasterizer_globals *rasterizer_globals = globals->rasterizer_globals_ref.index != NONE
             ? (c_rasterizer_globals *)tag_get('rasg', globals->rasterizer_globals_ref.index)
             : NULL;
-        const c_rasterizer_globals::s_explicit_shader *shader = rasterizer_globals->get_explicit_shaders(1);
-        const s_tag_reference *vertex_shader_ref = &shader->vertex;
-        const s_tag_reference *pixel_shader_ref = &shader->pixel;
+        const c_rasterizer_globals::s_explicit_shader *shader = rasterizer_globals->get_explicit_shaders(c_rasterizer_globals::_shader_debug2d);
+        const s_tag_reference *vertex_shader_ref = &shader->vertex_shader;
+        const s_tag_reference *pixel_shader_ref = &shader->pixel_shader;
 
         if (pixel_shader_ref->index != NONE && vertex_shader_ref->index != NONE)
         {
-            D3DDevice_SetRenderState_CullMode(g_device, 0);
-            D3DDevice_SetVertexDeclaration(g_device, rasterizer_get_vertex_declaration(_vertex_type_debug, _transfer_vector_vertex_none, _entry_point_default));
+            D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 0);
+            D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(), rasterizer_get_vertex_declaration(_vertex_type_debug, _transfer_vertex_none, _entry_point_default));
             c_rasterizer::set_vertex_shader(c_rasterizer_vertex_shader::get(vertex_shader_ref->index), _vertex_type_debug,
-                _transfer_vector_vertex_none, _entry_point_default);
+                _transfer_vertex_none, _entry_point_default);
             c_rasterizer::set_pixel_shader(c_rasterizer_pixel_shader::get(pixel_shader_ref->index), _entry_point_default);
             result = true;
-            D3DDevice_SetRenderState_CullMode(g_device, 2);
+            D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
         }
     }
     return result;
@@ -401,10 +400,10 @@ rectangle2d g_rasterizer_viewport_bounds;
 #endif
 
 // @address 0x4709c0 ?draw_debug_line2d@c_rasterizer@@SAXABTreal_point3d@@0KK@Z
-void c_rasterizer::draw_debug_line2d(const real_point3d &point0, const real_point3d &point1, unsigned long color0, unsigned long color1)
+void c_rasterizer::draw_debug_line2d(const real_point3d &point1, const real_point3d &point2, unsigned long color0, unsigned long color1)
 {
     rasterizer_vertex_debug vertices[2];
-    const real_point3d *points[2] = { &point0, &point1 };
+    const real_point3d *points[2] = { &point1, &point2 };
     unsigned long colors[2] = { color0, color1 };
     for (long vertex_index = 0; vertex_index < 2; vertex_index++)
     {
@@ -423,7 +422,7 @@ void c_rasterizer::draw_debug_line2d(const real_point3d &point0, const real_poin
     vertices[1].position.x = vertices[1].position.x / width * 2.0f - 1.0f - (float)bounds->x0 / width * 2.0f;
     vertices[1].position.y = (float)bounds->y0 / height * 2.0f - (vertices[1].position.y / height * 2.0f - 1.0f);
 
-    if (draw_textured_transparent_polygon(1))
+    if (rasterizer_set_explicit_debug_shader(1))
     {
         D3DDevice_SetRenderState_CullMode(g_device, 0);
         rasterizer_dx9_dynamic_geometry_set_z_buffer_off();
@@ -458,22 +457,22 @@ void c_rasterizer::draw_textured_transparent_quad(const rasterizer_vertex_transp
     c_rasterizer_globals *rasterizer_globals = globals->rasterizer_globals_ref.index != NONE
         ? (c_rasterizer_globals *)tag_get('rasg', globals->rasterizer_globals_ref.index)
         : NULL;
-    const s_tag_reference *vertex_shader_ref = &rasterizer_globals->get_explicit_shaders(20)->vertex;
-    const s_tag_reference *pixel_shader_ref = &rasterizer_globals->get_explicit_shaders(20)->pixel;
+    const s_tag_reference *vertex_shader_ref = &rasterizer_globals->get_explicit_shaders(c_rasterizer_globals::_shader_transparent)->vertex_shader;
+    const s_tag_reference *pixel_shader_ref = &rasterizer_globals->get_explicit_shaders(c_rasterizer_globals::_shader_transparent)->pixel_shader;
 
     if (pixel_shader_ref->index != NONE && vertex_shader_ref->index != NONE)
     {
                 if (g_current_alpha_blend_mode != _alpha_blend_alpha_blend)
         {
             g_current_alpha_blend_mode = _alpha_blend_alpha_blend;
-            rasterizer_set_device_alpha_blend_mode(g_device, _alpha_blend_alpha_blend);
+            rasterizer_set_alpha_blend_mode(g_device, _alpha_blend_alpha_blend);
         }
-        c_rasterizer::set_z_buffer_mode(_z_buffer_mode_read_only);
+        c_rasterizer::set_z_buffer_mode(_z_buffer_mode_read);
         D3DDevice_SetRenderState_CullMode(g_device, 0);
         D3DDevice_SetVertexDeclaration(
-            g_device, rasterizer_get_vertex_declaration(_vertex_type_transparent, _transfer_vector_vertex_none, _entry_point_default));
+            g_device, rasterizer_get_vertex_declaration(_vertex_type_transparent, _transfer_vertex_none, _entry_point_default));
         c_rasterizer::set_vertex_shader(c_rasterizer_vertex_shader::get(vertex_shader_ref->index), _vertex_type_transparent,
-            _transfer_vector_vertex_none, _entry_point_default);
+            _transfer_vertex_none, _entry_point_default);
         c_rasterizer::set_pixel_shader(c_rasterizer_pixel_shader::get(pixel_shader_ref->index), _entry_point_default);
         D3DDevice_SetIndices(g_device, 0);
         D3DDevice_DrawVerticesUP(g_device, (D3DPRIMITIVETYPE)6, 4, vertices, 24);
@@ -486,16 +485,16 @@ void c_rasterizer::draw_textured_screen_quad(const rasterizer_vertex_screen *ver
 {
     D3DDevice_SetRenderState_CullMode(g_device, 0);
     rasterizer_dx9_dynamic_geometry_set_z_buffer_off();
-    D3DDevice_SetVertexDeclaration(g_device, rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default));
+    D3DDevice_SetVertexDeclaration(g_device, rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vertex_none, _entry_point_default));
     D3DDevice_SetIndices(g_device, 0);
     D3DDevice_DrawVerticesUP(g_device, (D3DPRIMITIVETYPE)5, 4, vertices, 20);
-    c_rasterizer::set_z_buffer_mode(_z_buffer_mode_read_only);
+    c_rasterizer::set_z_buffer_mode(_z_buffer_mode_read);
     D3DDevice_SetRenderState_CullMode(g_device, 2);
 }
 
-// @address 0x46ff18 rasterizer_draw_screen_grid
+// @address 0x46ff18 draw_tesselated_quad
 // Fill a 10x10 grid of textured screen-space triangles.
-extern "C" void rasterizer_draw_screen_grid()
+extern "C" void draw_tesselated_quad()
 {
     rasterizer_vertex_screen vertices[1500];
     for (long y = 0; y < 10; y++)
@@ -537,15 +536,15 @@ extern "C" void rasterizer_scale_screen_vertices(rasterizer_vertex_screen *verti
     }
 }
 
-// @address 0x462a38 rasterizer_render_water
-extern "C" void rasterizer_render_water(bool enabled)
+// @address 0x462a38 water_renderer_render_tessellation
+extern "C" void water_renderer_render_tessellation(bool is_screenshot)
 {
     if (g_water_refraction_enabled)
     {
         rasterizer_dx9_dynamic_geometry_set_z_buffer_off();
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 0);
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
-        int constant = enabled;
+        int constant = is_screenshot;
         D3DDevice_SetVertexShaderConstantB(c_rasterizer::get_device(), 104, &constant, 1);
         c_water_renderer::render_cluster_parts(_entry_point_water_tessellation, 3);
     }
@@ -570,8 +569,8 @@ float g_motion_blur_scale_y = 0.079999998211860656f;
 float g_motion_blur_center_falloff = 2.0f;
 }
 
-// @address 0x470138 rasterizer_set_motion_blur_constants
-extern "C" void rasterizer_set_motion_blur_constants()
+// @address 0x470138 set_motion_blur_parameters
+extern "C" void set_motion_blur_parameters()
 {
     s_motion_blur_shader_constants constants;
     constants.taps[0] = 0;
@@ -608,7 +607,7 @@ extern "C" void rasterizer_set_motion_blur_constants()
     constants.taps[0] = g_motion_blur_taps;
 
     constants.blur_parameters.i = (float)(unsigned long)constants.taps[0];
-    constants.blur_parameters.j = g_main_render_timing_data->maximum;
+    constants.blur_parameters.j = g_main_render_timing_data->world_dt;
     constants.blur_parameters.k = g_motion_blur_expected_dt;
     constants.blur_parameters.l = g_motion_blur_center_falloff;
     constants.blur_scale.i = g_motion_blur_max_x;
@@ -617,7 +616,7 @@ extern "C" void rasterizer_set_motion_blur_constants()
     constants.blur_scale.l = -g_motion_blur_scale_y;
     {
         real_rgb_color multiplier;
-        player_effect_get_screen_tint_multiplier(c_player_view::get_current()->view_index, &multiplier);
+        player_effect_get_motion_blur_adjustment(c_player_view::get_global_player_view()->user_index, &multiplier);
         constants.blur_scale.i *= multiplier.red;
         constants.blur_scale.j *= multiplier.red;
         constants.blur_scale.k *= multiplier.green;
@@ -629,7 +628,7 @@ extern "C" void rasterizer_set_motion_blur_constants()
     constants.blur_scale.l *= constants.blur_parameters.j;
     {
         real_point2d screen_point;
-        chud_draw_get_normalized_screen_point(c_player_view::get_current()->view_index, &screen_point);
+        chud_get_crosshair_screen_position(c_player_view::get_global_player_view()->user_index, &screen_point);
         constants.screen_center.i = screen_point.x * 2.0f - 1.0f;
         constants.screen_center.j = 1.0f - screen_point.y * 2.0f;
         constants.screen_center.l = 0.0f;
@@ -639,7 +638,7 @@ extern "C" void rasterizer_set_motion_blur_constants()
     c_rasterizer::get_device()->SetPixelShaderConstantF(172, &constants.blur_parameters.i, 1);
     c_rasterizer::get_device()->SetPixelShaderConstantF(173, &constants.blur_scale.i, 1);
     c_rasterizer::get_device()->SetPixelShaderConstantF(174, &constants.screen_center.i, 1);
-    BOOL enabled = g_rasterizer_distortion_visible;
+    BOOL enabled = c_render_globals::get_distortion_visible();
     c_rasterizer::get_device()->SetPixelShaderConstantB(2, &enabled, 1);
 }
 
@@ -650,12 +649,12 @@ static __forceinline c_render_surface *rasterizer_dx9_dynamic_geometry_get_rende
 static __forceinline long get_render_surface_width_in_pixels(long surface)
 {
     c_render_surface *render_surface = rasterizer_dx9_dynamic_geometry_get_render_surface(surface);
-    return render_surface->description.width;
+    return render_surface->description.m_texture_width;
 }
 static __forceinline long get_render_surface_height_in_pixels(long surface)
 {
     c_render_surface *render_surface = rasterizer_dx9_dynamic_geometry_get_render_surface(surface);
-    return render_surface->description.height;
+    return render_surface->description.m_texture_height;
 }
 static __forceinline void rasterizer_dx9_dynamic_geometry_set_pixel_shader_constants(long start, long count, const real_vector4d *values)
 {
@@ -665,15 +664,15 @@ static __forceinline void rasterizer_dx9_dynamic_geometry_set_pixel_shader_const
 // @address 0x46ccf8 rasterizer_draw_fullscreen_pass
 extern "C" void rasterizer_draw_fullscreen_pass(long unused, long shader)
 {
-    if (c_rasterizer::set_explicit_shaders(shader, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default))
+    if (c_rasterizer::set_explicit_shaders(shader, _vertex_type_screen, _transfer_vertex_none, _entry_point_default))
     {
-        c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)1);
-        c_rasterizer::set_sampler_address_mode(0, (c_rasterizer::e_sampler_address_mode)(1), (c_rasterizer::e_sampler_address_mode)(1),
-            (c_rasterizer::e_sampler_address_mode)(1));
-        if (g_rasterizer_sampler_filter_modes[0] != 1)
+        c_rasterizer::set_aliased_surface_as_texture(0, c_rasterizer::_surface_display);
+        c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp,
+            c_rasterizer::_sampler_address_clamp);
+        if (g_rasterizer_sampler_filter_modes[0] != c_rasterizer::_sampler_filter_point)
         {
-            g_rasterizer_sampler_filter_modes[0] = 1;
-            rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, 1, 1);
+            g_rasterizer_sampler_filter_modes[0] = c_rasterizer::_sampler_filter_point;
+            rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, c_rasterizer::_sampler_filter_point, c_rasterizer::_sampler_filter_point);
         }
         rasterizer_set_back_buffer_render_target(0, 1);
         real_vector4d texel;
@@ -704,8 +703,8 @@ const rasterizer_vertex_screen k_screen_bitmap_quad_vertices[4] = {
 }
 // @rdata-end
 
-// @address 0x19f0d0 rasterizer_draw_screen_bitmap
-extern "C" void rasterizer_draw_screen_bitmap(
+// @address 0x19f0d0 rasterizer_draw_screen_facing_lens_flare
+extern "C" void rasterizer_draw_screen_facing_lens_flare(
     const rasterizer_vertex_screen *vertices, long bitmap_group_index, long bitmap_index, float amount, float progress, float offset)
 {
     vertices = k_screen_bitmap_quad_vertices;
@@ -718,12 +717,12 @@ extern "C" void rasterizer_draw_screen_bitmap(
         unsigned char (*getter)(long, long, c_rasterizer_texture_ref *, const bitmap_data **, __int64 *) = &bitmap_group_get_xenon_hardware_format;
         getter(bitmap_group_index, bitmap_index, &texture, &bitmap, NULL);
         c_rasterizer::set_sampler_texture(0, texture);
-        c_rasterizer::set_sampler_address_mode(0, (c_rasterizer::e_sampler_address_mode)(1), (c_rasterizer::e_sampler_address_mode)(1),
-            (c_rasterizer::e_sampler_address_mode)(1));
-        if (g_rasterizer_sampler_filter_modes[0] != 2)
+        c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp,
+            c_rasterizer::_sampler_address_clamp);
+        if (g_rasterizer_sampler_filter_modes[0] != c_rasterizer::_sampler_filter_bilinear)
         {
-            g_rasterizer_sampler_filter_modes[0] = 2;
-            rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, 2, 2);
+            g_rasterizer_sampler_filter_modes[0] = c_rasterizer::_sampler_filter_bilinear;
+            rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, c_rasterizer::_sampler_filter_bilinear, c_rasterizer::_sampler_filter_bilinear);
         }
         tint.i = tint.j = tint.k = 1.0f;
         tint.l = c_rasterizer::get_render_target_alpha_multiplier(0);
@@ -746,8 +745,8 @@ extern "C" void rasterizer_draw_screen_bitmap(
     }
 }
 
-// @address 0x2b6750 rasterizer_setup_postprocess_pass
-extern "C" void rasterizer_setup_postprocess_pass()
+// @address 0x2b6750 ?initialize_render_display@c_screenshot_render_engine@@CAXXZ
+void c_screenshot_render_engine::initialize_render_display()
 {
     c_screen_postprocess::setup_rasterizer_for_postprocess(true);
     real_vector4d constants;
@@ -763,24 +762,25 @@ extern "C" void rasterizer_setup_postprocess_pass()
     constants.j = 0.0f;
     constants.k = 0.0f;
     c_rasterizer::get_device()->SetPixelShaderConstantF(5, constants.n, 1);
-    rasterizer_draw_fullscreen_pass(1, 50);
-    c_rasterizer::resolve_surface((c_rasterizer::e_surface)1, 0, 0, 0, 0);
+    rasterizer_draw_fullscreen_pass(1, c_rasterizer_globals::_shader_apply_color_matrix);
+    c_rasterizer::resolve_surface(c_rasterizer::_surface_display, 0, 0, 0, 0);
 }
 
 class c_camera_fx_values;
 
-// @address 0x2b6688 rasterizer_render_tiled_grid
+// @address 0x2b6688 ?calculate_bloom@c_screenshot_render_engine@@AAAXXZ
 // match: 0x2b6688: pointer __restrict qualifier prevents alias reload
-extern "C" void rasterizer_render_tiled_grid(rasterizer_dx9_dynamic_geometry_screenshot_parameters * __restrict parameters)
+void c_screenshot_render_engine::calculate_bloom()
 {
-    volatile s_rasterizer_tiling_state *tiling = (s_rasterizer_tiling_state *)&g_rasterizer_tiling_globals;
-    bool saved_tiling_flag = tiling->include_ui;
-    tiling->include_ui = 0;
-    rasterizer_clear_postprocess_target(0);
+    c_screenshot_render_engine *__restrict engine = this;
+    volatile s_screenshot_globals *globals = &screenshot_globals;
+    bool saved_render_ui = globals->render_ui;
+    globals->render_ui = 0;
+    init_bloom_accumulate(0);
     long row = 0;
-    if (parameters->dimensions[5] > 0)
+    if (engine->m_tile_count_y > 0)
     {
-        long column_count = parameters->dimensions[4];
+        long column_count = engine->m_tile_count_x;
         do
         {
             long column = 0;
@@ -788,96 +788,95 @@ extern "C" void rasterizer_render_tiled_grid(rasterizer_dx9_dynamic_geometry_scr
             {
                 do
                 {
-                    main_screenshot_setup_tile_camera(parameters, column, row);
-                    rasterizer_resolve_accumulation_targets(parameters);
-                    screen_postprocess_render_flare(parameters, column, row);
-                    column_count = parameters->dimensions[4];
+                    engine->build_camera_view(column, row);
+                    engine->render_single_tile();
+                    engine->bloom_accumulate_single_tile(column, row);
+                    column_count = engine->m_tile_count_x;
                     column = column + 1;
                 } while (column < column_count);
             }
             row = row + 1;
-        } while (row < parameters->dimensions[5]);
+        } while (row < engine->m_tile_count_y);
     }
-    tiling->include_ui = saved_tiling_flag;
-    c_camera_fx_values *fx_source = parameters->camera_fx;
+    globals->render_ui = saved_render_ui;
+    c_camera_fx_values *fx_source = engine->m_camera_fx_values;
     c_screen_postprocess::s_settings *settings = &c_screen_postprocess::x_editable_settings;
-    bool saved_bloom_flag = settings->debug;
-    settings->debug = 0;
-    c_screen_postprocess::postprocess_bloom_buffer((c_rasterizer::e_surface)30, *fx_source, c_rasterizer::_multires_full);
-    settings->debug = saved_bloom_flag;
+    bool saved_bloom_flag = settings->m_allow_debug_display;
+    settings->m_allow_debug_display = 0;
+    c_screen_postprocess::postprocess_bloom_buffer(c_rasterizer::_surface_aux_small, *fx_source, c_rasterizer::_res_default);
+    settings->m_allow_debug_display = saved_bloom_flag;
 }
 
-// @address 0x2b6c60 ?rasterizer_psuedo_dynamic_screen_quad_draw@@YAXPBUrasterizer_dynamic_screen_geometry_parameters@@@Z
-void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dynamic_screen_geometry_parameters *parameters)
+// @address 0x2b6c60 ?render_screenshot@c_screenshot_render_engine@@AAAXXZ
+void c_screenshot_render_engine::render_screenshot()
 {
-    const rasterizer_dx9_dynamic_geometry_screenshot_parameters *screenshot = (const rasterizer_dx9_dynamic_geometry_screenshot_parameters *)parameters;
-    volatile s_rasterizer_tiling_state *tiling = (s_rasterizer_tiling_state *)&g_rasterizer_tiling_globals;
-    for (long pass = 0; pass < tiling->pass_count; pass++)
+    volatile s_screenshot_globals *globals = &screenshot_globals;
+    for (long screenshot_index = 0; screenshot_index < globals->num_screenshots; screenshot_index++)
     {
-        if (tiling->composite_tiles)
-            rasterizer_setup_postprocess_pass();
-        for (long row = 0; row < screenshot->dimensions[5]; row++)
+        if (globals->copy_to_display_while_rendering)
+            initialize_render_display();
+        for (long row = 0; row < m_tile_count_y; row++)
         {
-            for (long column = 0; column < screenshot->dimensions[4]; column++)
+            for (long column = 0; column < m_tile_count_x; column++)
             {
                 bool tile_ready = true;
-                if (!tiling->disabled)
+                if (!globals->simple_screenshot)
                 {
-                    c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
-                    tile_ready = main_screenshot_setup_tile_camera(screenshot, column, row);
+                    c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_depth_stencil);
+                    tile_ready = build_camera_view(column, row);
                 }
                 if (tile_ready)
                 {
-                    rasterizer_resolve_accumulation_targets(screenshot);
+                    render_single_tile();
                 }
                 else
                 {
                     c_rasterizer::g_HDR_alpha_blend = 0;
-                    c_rasterizer::g_color_surfaces[0] = (c_rasterizer::e_surface)13;
-                    c_render_surface *render_surface0 = rasterizer_dx9_dynamic_geometry_get_render_surface(13);
+                    c_rasterizer::g_color_surfaces[0] = c_rasterizer::_surface_accum_LDR;
+                    c_render_surface *render_surface0 = rasterizer_dx9_dynamic_geometry_get_render_surface(c_rasterizer::_surface_accum_LDR);
                     D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 0, render_surface0->surface);
                     c_rasterizer::g_HDR_alpha_blend = 0;
-                    c_rasterizer::g_color_surfaces[1] = (c_rasterizer::e_surface)14;
-                    c_render_surface *render_surface1 = rasterizer_dx9_dynamic_geometry_get_render_surface(14);
+                    c_rasterizer::g_color_surfaces[1] = c_rasterizer::_surface_accum_HDR;
+                    c_render_surface *render_surface1 = rasterizer_dx9_dynamic_geometry_get_render_surface(c_rasterizer::_surface_accum_HDR);
                     D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 1, render_surface1->surface);
-                    c_rasterizer::clear(15, 0, 1.0f, 0);
+                    c_rasterizer::clear(c_rasterizer::_clear_target, 0, 1.0f, 0);
                     c_rasterizer::g_HDR_alpha_blend = 0;
-                    c_rasterizer::resolve_surface((c_rasterizer::e_surface)13, 0, 0, 0, 0);
+                    c_rasterizer::resolve_surface(c_rasterizer::_surface_accum_LDR, 0, 0, 0, 0);
                     c_rasterizer::g_HDR_alpha_blend = 0;
-                    c_rasterizer::resolve_surface((c_rasterizer::e_surface)14, 1, 0, 0, 0);
+                    c_rasterizer::resolve_surface(c_rasterizer::_surface_accum_HDR, 1, 0, 0, 0);
                 }
-                main_screenshot_render_tile(screenshot, column, row);
-                if (tiling->composite_tiles)
-                    rasterizer_composite_tile(screenshot, column, row);
-                if (tiling->end_callback != 0)
-                    tiling->end_callback(column, row,
-                        screenshot->dimensions[2], screenshot->dimensions[3], screenshot->dimensions[0], screenshot->dimensions[1],
-                        pass, 9 + (tiling->skip_postprocess == false));
+                composite_single_tile(column, row);
+                if (globals->copy_to_display_while_rendering)
+                    copy_composited_tile_to_display(column, row);
+                if (globals->tile_callback != 0)
+                    globals->tile_callback(column, row,
+                        m_tile_width, m_tile_height, m_screenshot_width, m_screenshot_height,
+                        screenshot_index, 9 + (globals->raw_HDR == false));
             }
         }
     }
 }
 
-// @address 0x2b6890 rasterizer_composite_tile
-extern "C" void rasterizer_composite_tile(const void *parameters, long column, long row)
+// @address 0x2b6890 ?copy_composited_tile_to_display@c_screenshot_render_engine@@AAAXJJ@Z
+void c_screenshot_render_engine::copy_composited_tile_to_display(long tile_x, long tile_y)
 {
-    const rasterizer_dx9_dynamic_geometry_screenshot_parameters *screenshot = (const rasterizer_dx9_dynamic_geometry_screenshot_parameters *)parameters;
-    const rasterizer_dx9_dynamic_geometry_screenshot_parameters *const *screenshot_reference = &screenshot;
+    const c_screenshot_render_engine *engine = this;
+    const c_screenshot_render_engine *const *engine_reference = &engine;
     c_screen_postprocess::setup_rasterizer_for_postprocess(true);
-    long source = 9 + !g_rasterizer_tiling_globals.skip_postprocess;
+    long source = 9 + !screenshot_globals.raw_HDR;
     real_vector4d tint;
-    tint.i = tint.j = tint.k = g_rasterizer_tiling_globals.skip_postprocess ? 0.0f : 1.0f;
-    tint.l = g_rasterizer_tiling_alpha;
+    tint.i = tint.j = tint.k = screenshot_globals.raw_HDR ? 0.0f : 1.0f;
+    tint.l = g_screenshot_gamma;
     c_rasterizer::get_device()->SetPixelShaderConstantF(5, tint.n, 1);
-    screen_postprocess_blit_scaled_surface(source, 11, screenshot->dimensions[2], screenshot->dimensions[3], 38);
+    crop_render_to_tile_size((c_rasterizer::e_surface)source, c_rasterizer::_surface_screenshot_display, engine->m_tile_width, engine->m_tile_height, c_rasterizer_globals::_shader_screenshot_display);
 
-    float width = (float)(*screenshot_reference)->dimensions[2];
-    float height = (float)(*screenshot_reference)->dimensions[3];
-    float scaled_width = (float)(*screenshot_reference)->dimensions[2] / (float)(*screenshot_reference)->dimensions[0]
-        * (float)c_rasterizer::render_globals.width;
-    float scaled_height = (float)(*screenshot_reference)->dimensions[3] / (float)(*screenshot_reference)->dimensions[1]
-        * (float)c_rasterizer::render_globals.height;
-    screen_postprocess_downsample_surface(&width, &height, scaled_width, scaled_height, 11);
+    float width = (float)(*engine_reference)->m_tile_width;
+    float height = (float)(*engine_reference)->m_tile_height;
+    float scaled_width = (float)(*engine_reference)->m_tile_width / (float)(*engine_reference)->m_screenshot_width
+        * (float)c_rasterizer::render_globals.k_render_resolution_x;
+    float scaled_height = (float)(*engine_reference)->m_tile_height / (float)(*engine_reference)->m_screenshot_height
+        * (float)c_rasterizer::render_globals.k_render_resolution_y;
+    preshrink_surface(width, height, scaled_width, scaled_height, c_rasterizer::_surface_screenshot_display);
 
     real_vector4d texture_transform;
     texture_transform.i = texture_transform.j = 0.0f;
@@ -889,7 +888,7 @@ extern "C" void rasterizer_composite_tile(const void *parameters, long column, l
     color.k = color.l = 0.0f;
     color.i = 1.0f;
     c_rasterizer::get_device()->SetPixelShaderConstantF(3, color.n, 1);
-    rasterizer_draw_fullscreen_pass(1, 40);
+    rasterizer_draw_fullscreen_pass(1, c_rasterizer_globals::_shader_crop);
     if (c_rasterizer::get_current_alpha_blend_mode() != c_rasterizer::_alpha_blend_additive)
     {
         D3DDevice *device = c_rasterizer::get_device();
@@ -903,17 +902,17 @@ extern "C" void rasterizer_composite_tile(const void *parameters, long column, l
     float width_scale = width / scaled_width;
     float height_scale = height / scaled_height;
     real_vector4d offset;
-    offset.i = 0.5f - ((float)column + 0.5f) * (float)(*screenshot_reference)->dimensions[2] * width_scale / (float)(*screenshot_reference)->dimensions[0];
-    offset.j = 0.5f - ((float)row + 0.5f) * (float)(*screenshot_reference)->dimensions[3] * height_scale / (float)(*screenshot_reference)->dimensions[1];
+    offset.i = 0.5f - ((float)tile_x + 0.5f) * (float)(*engine_reference)->m_tile_width * width_scale / (float)(*engine_reference)->m_screenshot_width;
+    offset.j = 0.5f - ((float)tile_y + 0.5f) * (float)(*engine_reference)->m_tile_height * height_scale / (float)(*engine_reference)->m_screenshot_height;
     offset.k = offset.l = 0.0f;
     c_rasterizer::set_pixel_shader_constant(3, 1, &offset);
-    c_screen_postprocess::apply_binary_op_ex(30, (c_rasterizer::e_surface)11, (c_rasterizer::e_surface)0, (c_rasterizer::e_surface)1,
-        (c_rasterizer::e_sampler_filter_mode)2, (c_rasterizer::e_sampler_address_mode)3, width_scale, 0.0f, 0.0f, height_scale, NULL);
-    c_rasterizer::resolve_surface((c_rasterizer::e_surface)1, 0, NULL, 0, 0);
+    c_screen_postprocess::apply_binary_op_ex(c_rasterizer_globals::_shader_rotate_2d, c_rasterizer::_surface_screenshot_display, c_rasterizer::_surface_none, c_rasterizer::_surface_display,
+        c_rasterizer::_sampler_filter_bilinear, c_rasterizer::_sampler_address_border, width_scale, 0.0f, 0.0f, height_scale, NULL);
+    c_rasterizer::resolve_surface(c_rasterizer::_surface_display, 0, NULL, 0, 0);
     if (c_rasterizer::get_current_alpha_blend_mode() != c_rasterizer::_alpha_blend_opaque)
     {
         c_rasterizer::set_current_alpha_blend_mode(c_rasterizer::_alpha_blend_opaque);
-        rasterizer_set_device_alpha_blend_mode(c_rasterizer::get_device(), 0);
+        rasterizer_set_alpha_blend_mode(c_rasterizer::get_device(), c_rasterizer::_alpha_blend_opaque);
     }
 }
 
@@ -932,13 +931,13 @@ static __forceinline real_vector2d rasterizer_dx9_dynamic_geometry_upper_corner(
 
 // @address 0x2b6f80 rasterizer_export_screenshot_tile
 extern "C" void rasterizer_export_screenshot_tile(
-    long tile_x, long tile_y, long tile_width, long tile_height, long image_width, long image_height, long unused, long surface)
+    long tile_x, long tile_y, long tile_width, long tile_height, long image_width, long image_height, long screenshot_index, long surface)
 {
     rasterizer_vertex_screen vertices[3];
     c_screen_postprocess::setup_rasterizer_for_postprocess(true);
     long surface_width = get_render_surface_width_in_pixels(surface);
     long surface_height = get_render_surface_height_in_pixels(surface);
-    D3DTexture *texture = (D3DTexture *)&g_rasterizer_tiling_globals.texture;
+    D3DTexture *texture = (D3DTexture *)&screenshot_globals.texture;
     XGTEXTURE_DESC description;
     XGGetTextureDesc(texture, 0, &description);
     real_vector4d constant_one;
@@ -950,27 +949,27 @@ extern "C" void rasterizer_export_screenshot_tile(
     constant_one.n[3] = 1.0f;
     constant_one.n[0] = 1.0f;
     c_rasterizer::get_device()->SetPixelShaderConstantF(5, constant_one.n, 1);
-    screen_postprocess_blit_scaled_surface(surface, 10, tile_width, tile_height, 38);
+    c_screenshot_render_engine::crop_render_to_tile_size((c_rasterizer::e_surface)surface, c_rasterizer::_surface_screenshot_composite_8bit, tile_width, tile_height, c_rasterizer_globals::_shader_screenshot_display);
     float width_scale = (float)tile_width;
     float height_scale = (float)tile_height;
-    screen_postprocess_downsample_surface(&width_scale, &height_scale,
+    c_screenshot_render_engine::preshrink_surface(width_scale, height_scale,
         (float)tile_width / (float)image_width * (float)description.Width,
-        (float)tile_height / (float)image_height * (float)description.Height, 10);
+        (float)tile_height / (float)image_height * (float)description.Height, c_rasterizer::_surface_screenshot_composite_8bit);
     D3DDevice *device = c_rasterizer::get_device();
     device->BeginExport(0, texture, 1);
-    if (c_rasterizer::set_explicit_shaders(83, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default))
+    if (c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_screenshot_memexport, _vertex_type_screen, _transfer_vertex_none, _entry_point_default))
     {
         c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)surface);
         c_rasterizer::set_sampler_address_mode(
-            0, (c_rasterizer::e_sampler_address_mode)3, (c_rasterizer::e_sampler_address_mode)3, (c_rasterizer::e_sampler_address_mode)3);
-        if (g_rasterizer_sampler_filter_modes[0] != 2)
+            0, c_rasterizer::_sampler_address_border, c_rasterizer::_sampler_address_border, c_rasterizer::_sampler_address_border);
+        if (g_rasterizer_sampler_filter_modes[0] != c_rasterizer::_sampler_filter_bilinear)
         {
-            g_rasterizer_sampler_filter_modes[0] = 2;
-            rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, 2, 2);
+            g_rasterizer_sampler_filter_modes[0] = c_rasterizer::_sampler_filter_bilinear;
+            rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, c_rasterizer::_sampler_filter_bilinear, c_rasterizer::_sampler_filter_bilinear);
         }
         D3DDevice_SetTexture(c_rasterizer::get_device(), 1, texture, 0x40000000);
-        c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)10);
-        c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
+        c_rasterizer::set_render_target(0, c_rasterizer::_surface_screenshot_composite_8bit);
+        c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
         real_rectangle2d normalized;
         normalized.x0 = (float)(tile_x * tile_width) / (float)image_width;
         normalized.x1 = (float)((tile_x + 1) * tile_width) / (float)image_width;
@@ -1005,10 +1004,10 @@ extern "C" void rasterizer_export_screenshot_tile(
         c_rasterizer::get_device()->SetPixelShaderConstantF(3, constant_transform.n, 1);
         constant_export.n[0] = (float)(description.RowPitch / (description.BitsPerPixel >> 3));
         constant_export.n[1] = (float)description.Height * constant_export.n[0];
-        constant_export.n[2] = g_rasterizer_tiling_alpha;
+        constant_export.n[2] = g_screenshot_gamma;
         constant_export.n[3] = 0.0f;
         c_rasterizer::get_device()->SetPixelShaderConstantF(4, constant_export.n, 1);
-        device->SetPixelShaderConstantF(5, (const float *)&g_rasterizer_tiling_globals.export_stream, 1);
+        device->SetPixelShaderConstantF(5, (const float *)&screenshot_globals.export_stream, 1);
         vertices[0].x = -1.0f;
         vertices[0].y = 1.0f;
         vertices[0].u = 0.0f;
@@ -1029,17 +1028,17 @@ extern "C" void rasterizer_export_screenshot_tile(
     device->EndExport(0, texture, 0);
 }
 
-// @address 0x757504 g_tiled_render_x_scale
-// @address 0x757508 g_tiled_render_y_scale
-// @address 0x8e688c g_tiled_render_x_offset
-// @address 0x8e6890 g_tiled_render_y_offset
+// @address 0x757504 g_screenspace_scale_x
+// @address 0x757508 g_screenspace_scale_y
+// @address 0x8e688c g_screenspace_offset_x
+// @address 0x8e6890 g_screenspace_offset_y
 
 static __forceinline void rasterizer_dx9_dynamic_geometry_screen_filter(long sampler, long mode)
 {
     if (g_rasterizer_sampler_filter_modes[sampler] != mode)
     {
         g_rasterizer_sampler_filter_modes[sampler] = mode;
-        if ((unsigned long)mode <= 7)
+        if ((unsigned long)mode <= c_rasterizer::_sampler_filter_lightprobe_texture_array)
             rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), sampler, mode, mode);
     }
 }
@@ -1050,58 +1049,58 @@ static __forceinline void rasterizer_dx9_dynamic_geometry_screen_normalize(float
     float y_scale = inverse_height * 2.0f;
     while (--count >= 0)
     {
-        vertices[count].x = (((vertices[count].x * g_tiled_render_x_scale + g_tiled_render_x_offset) - 0.5f) * x_scale - 1.0f) + x_offset;
-        vertices[count].y = (y_offset - (((vertices[count].y * g_tiled_render_y_scale + g_tiled_render_y_offset) - 0.5f) * y_scale - 1.0f));
+        vertices[count].x = (((vertices[count].x * g_screenspace_scale_x + g_screenspace_offset_x) - 0.5f) * x_scale - 1.0f) + x_offset;
+        vertices[count].y = (y_offset - (((vertices[count].y * g_screenspace_scale_y + g_screenspace_offset_y) - 0.5f) * y_scale - 1.0f));
     }
 }
 
-// @address 0x19fee8 rasterizer_draw_dynamic_screen_quad
+// @address 0x19fee8 rasterizer_psuedo_dynamic_screen_quad_draw
 #if !defined(_XBOX) || defined(__clang__)
 // Vector UI shapes use the same shaders, viewport and blend state as a bitmap.
 static void draw_screen_geometry(const rasterizer_dynamic_screen_geometry_parameters *parameters,
     rasterizer_vertex_screen *vertices, long vertex_count)
 #else
-extern "C" void rasterizer_draw_dynamic_screen_quad(const rasterizer_dynamic_screen_geometry_parameters *parameters, rasterizer_vertex_screen *vertices)
+extern "C" void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dynamic_screen_geometry_parameters *parameters, rasterizer_vertex_screen *vertices)
 #endif
 {
     s_game_globals *globals = ((s_game_globals *)global_game_globals);
     c_rasterizer_globals *rasterizer_globals = globals->rasterizer_globals_ref.index != NONE
         ? (c_rasterizer_globals *)tag_get('rasg', globals->rasterizer_globals_ref.index) : NULL;
     // TU2 (12070): explicit shader index -2 and -3 draw with the shared shaders 8 and 9 instead of a rasterizer globals
-    // explicit shader (c_gui_bitmap_widget_render asks for them).
-    long explicit_shader_index = parameters->explicit_shader_index;
+    // explicit shader (render_bitmap asks for them).
+    long explicit_shader_index = parameters->explicit_override_index;
 #if !defined(_XBOX) || defined(__clang__)
     // PC: should shared shader 8 or 9 not have been created, a bitmap that asks for one (the lobby's rank badges and
     // player bitmaps in matchmaking) is drawn the way TU0 drew it, with the default explicit shader, instead of not at
     // all.
-    if ((explicit_shader_index == -2 && !g_rasterizer_shared_shader_cache.pixel_shaders[8]) ||
-        (explicit_shader_index == -3 && !g_rasterizer_shared_shader_cache.pixel_shaders[9]))
+    if ((explicit_shader_index == c_rasterizer_globals::_shader_hack_au2_playlist_rating && !g_rasterizer_shared_shader_cache.pixel_shaders[8]) ||
+        (explicit_shader_index == c_rasterizer_globals::_shader_hack_au2_rank_tray && !g_rasterizer_shared_shader_cache.pixel_shaders[9]))
         explicit_shader_index = NONE;
 #endif
-    bool shared_shader = explicit_shader_index == -2 || explicit_shader_index == -3;
+    bool shared_shader = explicit_shader_index == c_rasterizer_globals::_shader_hack_au2_playlist_rating || explicit_shader_index == c_rasterizer_globals::_shader_hack_au2_rank_tray;
     const c_rasterizer_vertex_shader *vertex_shader = NULL;
     const c_rasterizer_pixel_shader *pixel_shader = NULL;
     if (!shared_shader)
     {
         const s_tag_reference *vertex_reference = &rasterizer_globals->get_explicit_shaders(
-            explicit_shader_index == NONE ? 2 : explicit_shader_index)->vertex;
+            explicit_shader_index == NONE ? c_rasterizer_globals::_shader_copy_scaled : explicit_shader_index)->vertex_shader;
         const s_tag_reference *pixel_reference = &rasterizer_globals->get_explicit_shaders(
-            explicit_shader_index == NONE ? 2 : explicit_shader_index)->pixel;
+            explicit_shader_index == NONE ? c_rasterizer_globals::_shader_copy_scaled : explicit_shader_index)->pixel_shader;
         vertex_shader = vertex_reference->index != NONE ? c_rasterizer_vertex_shader::get(vertex_reference->index) : NULL;
         pixel_shader = pixel_reference->index != NONE ? c_rasterizer_pixel_shader::get(pixel_reference->index) : NULL;
     }
     if (shared_shader || (pixel_shader && vertex_shader))
     {
-        if (parameters->textures[0].valid())
+        if (parameters->hardware_formats[0].valid())
         {
             if (shared_shader)
             {
-                if (explicit_shader_index == -2)
+                if (explicit_shader_index == c_rasterizer_globals::_shader_hack_au2_playlist_rating)
                 {
                     D3DDevice_SetPixelShader(c_rasterizer::get_device(), g_rasterizer_shared_shader_cache.pixel_shaders[8]);
                     D3DDevice_SetVertexShader(c_rasterizer::get_device(), g_rasterizer_shared_shader_cache.vertex_shaders[8]);
                 }
-                else if (explicit_shader_index == -3)
+                else if (explicit_shader_index == c_rasterizer_globals::_shader_hack_au2_rank_tray)
                 {
                     D3DDevice_SetPixelShader(c_rasterizer::get_device(), g_rasterizer_shared_shader_cache.pixel_shaders[9]);
                     D3DDevice_SetVertexShader(c_rasterizer::get_device(), g_rasterizer_shared_shader_cache.vertex_shaders[9]);
@@ -1109,17 +1108,17 @@ extern "C" void rasterizer_draw_dynamic_screen_quad(const rasterizer_dynamic_scr
             }
             else
             {
-                c_rasterizer::set_vertex_shader(vertex_shader, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default);
+                c_rasterizer::set_vertex_shader(vertex_shader, _vertex_type_screen, _transfer_vertex_none, _entry_point_default);
                 c_rasterizer::set_pixel_shader(pixel_shader, _entry_point_default);
             }
-            c_rasterizer::set_sampler_texture(0, parameters->textures[0]);
-            c_rasterizer::e_sampler_address_mode address0 = (c_rasterizer::e_sampler_address_mode)!parameters->texture_address[0];
+            c_rasterizer::set_sampler_texture(0, parameters->hardware_formats[0]);
+            c_rasterizer::e_sampler_address_mode address0 = (c_rasterizer::e_sampler_address_mode)!parameters->map_wrapped[0];
             c_rasterizer::set_sampler_address_mode(0, address0, address0, address0);
             rasterizer_dx9_dynamic_geometry_screen_filter(0, !parameters->point_sampled + 1);
-            if (parameters->textures[1].valid())
+            if (parameters->hardware_formats[1].valid())
             {
-                c_rasterizer::set_sampler_texture(1, parameters->textures[1]);
-                c_rasterizer::e_sampler_address_mode address1 = (c_rasterizer::e_sampler_address_mode)!parameters->texture_address[1];
+                c_rasterizer::set_sampler_texture(1, parameters->hardware_formats[1]);
+                c_rasterizer::e_sampler_address_mode address1 = (c_rasterizer::e_sampler_address_mode)!parameters->map_wrapped[1];
                 c_rasterizer::set_sampler_address_mode(1, address1, address1, address1);
                 rasterizer_dx9_dynamic_geometry_screen_filter(1, !parameters->point_sampled + 1);
             }
@@ -1127,20 +1126,20 @@ extern "C" void rasterizer_draw_dynamic_screen_quad(const rasterizer_dynamic_scr
             color.i = color.j = color.k = 1.0f;
             color.l = c_rasterizer::get_render_target_alpha_multiplier(0);
             D3DDevice_SetPixelShaderConstantF(c_rasterizer::get_device(), 2, &color.i, 1);
-            long alpha_blend_mode = parameters->alpha_blend_mode;
+            long alpha_blend_mode = parameters->framebuffer_blend_function;
             if (alpha_blend_mode != c_rasterizer::get_current_alpha_blend_mode())
             {
                 c_rasterizer::set_current_alpha_blend_mode(static_cast<c_rasterizer::e_alpha_blend_mode>(alpha_blend_mode));
-                rasterizer_set_device_alpha_blend_mode(c_rasterizer::get_device(), alpha_blend_mode);
+                rasterizer_set_alpha_blend_mode(c_rasterizer::get_device(), alpha_blend_mode);
             }
             rectangle2d bounds;
-            if (c_player_view::get_current())
-                bounds = c_player_view::get_current()->get_rasterizer_camera()->window_pixel_bounds;
+            if (c_player_view::get_global_player_view())
+                bounds = c_player_view::get_global_player_view()->get_rasterizer_camera()->window_pixel_bounds;
             else
             {
                 bounds.x0 = bounds.y0 = 0;
-                bounds.x1 = (short)c_rasterizer::render_globals.width;
-                bounds.y1 = (short)c_rasterizer::render_globals.height;
+                bounds.x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
+                bounds.y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
             }
             float inverse_width = 1.0f / (float)(bounds.x1 - bounds.x0);
             float inverse_height = 1.0f / (float)(bounds.y1 - bounds.y0);
@@ -1151,9 +1150,9 @@ extern "C" void rasterizer_draw_dynamic_screen_quad(const rasterizer_dynamic_scr
                     (float)bounds.x0 * inverse_width * k_rasterizer_screen_x_offset_scale,
                     (float)bounds.y0 * inverse_height * 2.0f);
                 D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(),
-                    rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default));
+                    rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vertex_none, _entry_point_default));
                 c_rasterizer::draw_textured_screen_triangle_list(vertices, vertex_count / 3);
-                c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+                c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
                 return;
             }
 #endif
@@ -1167,7 +1166,7 @@ extern "C" void rasterizer_draw_dynamic_screen_quad(const rasterizer_dynamic_scr
 }
 
 #if !defined(_XBOX) || defined(__clang__)
-extern "C" void rasterizer_draw_dynamic_screen_quad(const rasterizer_dynamic_screen_geometry_parameters *parameters,
+extern "C" void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dynamic_screen_geometry_parameters *parameters,
     rasterizer_vertex_screen *vertices)
 {
     draw_screen_geometry(parameters, vertices, 4);
@@ -1181,30 +1180,30 @@ extern "C" void rasterizer_draw_dynamic_screen_triangles(const rasterizer_dynami
 }
 #endif
 
-// @address 0x470428 rasterizer_render_displacement_pass
-void rasterizer_render_displacement_pass(const rectangle2d *bounds, s_displacement_motion_blur_transforms transforms, bool motion_blur)
+// @address 0x470428 ?draw_full_window_displacement@c_rasterizer@@SAXPBTrectangle2d@@Us_displacement_motion_blur_transforms@@_N@Z
+void c_rasterizer::draw_full_window_displacement(const rectangle2d *bounds, s_displacement_motion_blur_transforms transforms, bool motion_blur)
 {
-    if (rasterizer_is_surface_resolved((c_rasterizer::e_surface)52) || motion_blur)
+    if (c_rasterizer::surface_valid(c_rasterizer::_surface_distortion) || motion_blur)
     {
-        if (rasterizer_is_surface_resolved((c_rasterizer::e_surface)52))
-            c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)52);
+        if (c_rasterizer::surface_valid(c_rasterizer::_surface_distortion))
+            c_rasterizer::set_aliased_surface_as_texture(0, c_rasterizer::_surface_distortion);
         else
-            c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)52);
+            c_rasterizer::set_aliased_surface_as_texture(0, c_rasterizer::_surface_distortion);
         c_rasterizer::set_sampler_address_mode(
-            0, (c_rasterizer::e_sampler_address_mode)1, (c_rasterizer::e_sampler_address_mode)1, (c_rasterizer::e_sampler_address_mode)1);
-        rasterizer_dx9_dynamic_geometry_screen_filter(0, 2);
+            0, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
+        rasterizer_dx9_dynamic_geometry_screen_filter(0, _sampler_filter_bilinear);
         c_rasterizer::g_HDR_alpha_blend = 0;
-        c_rasterizer::set_aliased_surface_as_texture(1, (c_rasterizer::e_surface)13);
+        c_rasterizer::set_aliased_surface_as_texture(1, c_rasterizer::_surface_accum_LDR);
         c_rasterizer::set_sampler_address_mode(
-            1, (c_rasterizer::e_sampler_address_mode)1, (c_rasterizer::e_sampler_address_mode)1, (c_rasterizer::e_sampler_address_mode)1);
-        rasterizer_dx9_dynamic_geometry_screen_filter(1, 2);
+            1, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
+        rasterizer_dx9_dynamic_geometry_screen_filter(1, _sampler_filter_bilinear);
         if (motion_blur)
         {
-            c_rasterizer::set_aliased_surface_as_texture(3, (c_rasterizer::e_surface)3);
-            c_rasterizer::set_sampler_address_mode(3, (c_rasterizer::e_sampler_address_mode)1, (c_rasterizer::e_sampler_address_mode)1,
-                (c_rasterizer::e_sampler_address_mode)1);
-            rasterizer_dx9_dynamic_geometry_screen_filter(3, 1);
-            rasterizer_set_motion_blur_constants();
+            c_rasterizer::set_aliased_surface_as_texture(3, c_rasterizer::_surface_depth_stencil);
+            c_rasterizer::set_sampler_address_mode(3, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp,
+                c_rasterizer::_sampler_address_clamp);
+            rasterizer_dx9_dynamic_geometry_screen_filter(3, _sampler_filter_point);
+            set_motion_blur_parameters();
         }
         if (c_rasterizer::get_current_alpha_blend_mode() != c_rasterizer::_alpha_blend_opaque)
         {
@@ -1212,30 +1211,30 @@ void rasterizer_render_displacement_pass(const rectangle2d *bounds, s_displaceme
             D3DDevice_SetRenderState_AlphaBlendEnable(c_rasterizer::get_device(), 0);
         }
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_off);
-        rasterizer_main_setup_hdr_render_targets(true, false);
+        rasterizer_setup_targets_static_lighting_alpha_blend(true, false);
 
         s_game_globals *globals = ((s_game_globals *)global_game_globals);
         c_rasterizer_globals *rasterizer_globals = globals->rasterizer_globals_ref.index != NONE
             ? (c_rasterizer_globals *)tag_get('rasg', globals->rasterizer_globals_ref.index)
             : NULL;
-        const long &explicit_shader_index = motion_blur ? 81 : 37;
+        const long &explicit_shader_index = motion_blur ? c_rasterizer_globals::_shader_displacement_motion_blur : c_rasterizer_globals::_shader_displacement;
         const c_rasterizer_globals::s_explicit_shader *shader = rasterizer_globals->get_explicit_shaders(explicit_shader_index);
         c_rasterizer::set_vertex_shader(
-            c_rasterizer_vertex_shader::get(shader->vertex.index), _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default);
-        c_rasterizer::set_pixel_shader(c_rasterizer_pixel_shader::get(shader->pixel.index), _entry_point_default);
+            c_rasterizer_vertex_shader::get(shader->vertex_shader.index), _vertex_type_screen, _transfer_vertex_none, _entry_point_default);
+        c_rasterizer::set_pixel_shader(c_rasterizer_pixel_shader::get(shader->pixel_shader.index), _entry_point_default);
 
         rectangle2d viewport;
         viewport.y0 = 0;
         viewport.x0 = 0;
-        viewport.y1 = (short)c_rasterizer::render_globals.height;
-        viewport.x1 = (short)c_rasterizer::render_globals.width;
+        viewport.y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
+        viewport.x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
         c_rasterizer::set_viewport(viewport, 0.0f, 1.0f);
 
         real_vector4d screen_constants = { 0.0f };
         const rectangle2d *const *bounds_reference = &bounds;
         screen_constants.i = 1.0f / (float)((*bounds_reference)->x1 - (*bounds_reference)->x0);
         screen_constants.j = 1.0f / (float)((*bounds_reference)->y1 - (*bounds_reference)->y0);
-        rasterizer_tiling_get_scale(&screen_constants.k, &screen_constants.l);
+        screenshot_get_scales(&screen_constants.k, &screen_constants.l);
         c_rasterizer::set_pixel_shader_constant(203, 1, &screen_constants);
 
         real_vector4d texture_constants;
@@ -1251,21 +1250,18 @@ void rasterizer_render_displacement_pass(const rectangle2d *bounds, s_displaceme
             c_rasterizer::set_pixel_shader_constant(164, 4, transforms.transform1);
             c_rasterizer::set_pixel_shader_constant(168, 4, transforms.transform2);
         }
-        rasterizer_draw_screen_grid();
-        c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+        draw_tesselated_quad();
+        c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
         c_rasterizer::set_viewport(g_rasterizer_last_rectangles.viewport, 0.0f, 1.0f);
         c_rasterizer::set_scissor_rect(&g_rasterizer_last_rectangles.scissor);
     }
 }
 
-struct render_objects_static_lighting_screen_effect_settings;
-struct s_screenshot_options;
-
 extern "C" {
 
-// @address 0x74cd3f g_cinematic_letterbox_enabled
-bool g_cinematic_letterbox_enabled = true;
+// @address 0x74cd3f g_cinematic_restrict_scissor_rect
+bool g_cinematic_restrict_scissor_rect = true;
 
 // match: 0x1a1e88: retain the static GPR anchor spanning the adjacent configured limits.
 // @address 0x8e671c g_rasterizer_shader_gpr_globals
@@ -1273,37 +1269,36 @@ static __declspec(align(4)) s_rasterizer_shader_gpr_globals g_rasterizer_shader_
 
 }
 
-// @address 0x1a1e88 rasterizer_render_screenshot
-extern "C" unsigned char rasterizer_render_screenshot(rasterizer_dx9_dynamic_geometry_screenshot_parameters *parameters,
-    c_player_view *player_views, c_camera_fx_values *camera_fx, long flags)
+// @address 0x1a1e88 ?capture_screenshot_if_requested@c_screenshot_render_engine@@QAA_NPAVc_player_view@@PAVc_camera_fx_values@@J@Z
+bool c_screenshot_render_engine::capture_screenshot_if_requested(c_player_view *view, c_camera_fx_values *camera_fx_values, long view_count)
 {
-    parameters->camera_fx = camera_fx;
-    parameters->flags = flags;
-    long screenshot_delay = g_rasterizer_tiling_globals.screenshot_delay;
-    parameters->view = g_rasterizer_player_views;
-    if (screenshot_delay > 0)
+    m_camera_fx_values = camera_fx_values;
+    m_player_window_count = view_count;
+    long delay_timer = screenshot_globals.delay_timer;
+    m_view = g_rasterizer_player_views;
+    if (delay_timer > 0)
     {
-        parameters->active = true;
-        --g_rasterizer_tiling_globals.screenshot_delay;
+        m_allow_game_rendering = true;
+        --screenshot_globals.delay_timer;
     }
     else
     {
-        parameters->active = true;
+        m_allow_game_rendering = true;
     }
     __lwsync();
-    if (!main_globals.secondary_flag && g_rasterizer_tiling_globals.screenshot_delay == 0
-        && g_rasterizer_tiling_globals.screenshot_active && !g_rasterizer_tiling_globals.disabled)
+    if (!main_globals.switch_zone_set && screenshot_globals.delay_timer == 0
+        && screenshot_globals.take_screenshot && !screenshot_globals.simple_screenshot)
     {
-        parameters->active = false;
-        if (main_screenshot_compute_tile_layout((s_screenshot_options *)parameters))
+        m_allow_game_rendering = false;
+        if (init_tiling_settings())
         {
-            bool saved_render_flag = g_cinematic_letterbox_enabled;
-            g_cinematic_letterbox_enabled = false;
-            g_rasterizer_tiling_globals.enabled = true;
+            bool saved_restrict_scissor_rect = g_cinematic_restrict_scissor_rect;
+            g_cinematic_restrict_scissor_rect = false;
+            screenshot_globals.in_progress = true;
 #if defined(_XBOX) && !defined(__clang__)
             if (g_rasterizer_particle_submission_state.gpr_allocation != 0)
 #else
-            if (g_rasterizer_gpr_allocation != 0)
+            if (g_rasterizer_gpr_allocation != c_rasterizer::_gpr_default_d3d)
 #endif
             {
                 g_rasterizer_shader_gpr_globals[0] = 0;
@@ -1312,31 +1307,28 @@ extern "C" unsigned char rasterizer_render_screenshot(rasterizer_dx9_dynamic_geo
 #if defined(_XBOX) && !defined(__clang__)
                 g_rasterizer_particle_submission_state.gpr_allocation = 0;
 #else
-                g_rasterizer_gpr_allocation = 0;
+                g_rasterizer_gpr_allocation = c_rasterizer::_gpr_default_d3d;
 #endif
                 unsigned long allocation_flags;
                 c_rasterizer::get_device()->GetShaderGPRAllocation(&allocation_flags, &g_rasterizer_shader_gpr_globals[0], &g_rasterizer_shader_gpr_globals[1]);
             }
-            render_objects_compute_screen_effect(&parameters->view->get_rasterizer_camera()->position, &parameters->view->get_rasterizer_camera()->forward,
-                (render_objects_static_lighting_screen_effect_settings *)parameters->screen_effects, 0);
-            // TU2 (12070): hand the screenshot's camera back to main_screenshot_start_capture's caller: the render_camera
-            // (0x88 bytes), then its viewport frustum bounds (+0x88) and projection (+0x98).
-            if (g_rasterizer_tiling_globals.camera_data)
+            screen_effect_sample(&m_view->get_rasterizer_camera()->position, &m_view->get_rasterizer_camera()->forward,
+                &m_screen_effects, 0);
+            // TU2 (12070): hand the screenshot's camera back to screenshot_to_memory's caller.
+            if (screenshot_globals.saved_camera_buffer)
             {
-                memcpy(g_rasterizer_tiling_globals.camera_data, parameters->view->get_rasterizer_camera(), sizeof(render_camera));
-                render_camera_build_viewport_frustum_bounds(parameters->view->get_rasterizer_camera(),
-                    (real_rectangle2d *)((char *)g_rasterizer_tiling_globals.camera_data + sizeof(render_camera)));
-                render_camera_build_projection(parameters->view->get_rasterizer_camera(),
-                    (const real_rectangle2d *)((char *)g_rasterizer_tiling_globals.camera_data + sizeof(render_camera)),
-                    (render_projection *)((char *)g_rasterizer_tiling_globals.camera_data + sizeof(render_camera) + sizeof(real_rectangle2d)),
-                    0.0f);
+                memcpy(&screenshot_globals.saved_camera_buffer->camera, m_view->get_rasterizer_camera(), sizeof(render_camera));
+                render_camera_build_viewport_frustum_bounds(m_view->get_rasterizer_camera(),
+                    &screenshot_globals.saved_camera_buffer->frustum_bounds);
+                render_camera_build_projection(m_view->get_rasterizer_camera(),
+                    &screenshot_globals.saved_camera_buffer->frustum_bounds, &screenshot_globals.saved_camera_buffer->projection, 0.0f);
             }
-            if (!g_rasterizer_tiling_globals.render_bloom && !g_rasterizer_tiling_globals.render_flares)
-                rasterizer_clear_postprocess_target(0xff000000);
+            if (!screenshot_globals.calc_bloom && !screenshot_globals.composite_bloom)
+                init_bloom_accumulate(0xff000000);
             else
-                rasterizer_render_tiled_grid((rasterizer_dx9_dynamic_geometry_screenshot_parameters *)parameters);
-            rasterizer_psuedo_dynamic_screen_quad_draw((const rasterizer_dynamic_screen_geometry_parameters *)parameters);
-            long volatile *fence_destination = g_rasterizer_tiling_globals.fence_destination;
+                calculate_bloom();
+            render_screenshot();
+            long volatile *fence_destination = screenshot_globals.fence_destination;
             if (fence_destination)
             {
                 unsigned long fence = c_rasterizer::get_device()->InsertFence();
@@ -1345,50 +1337,50 @@ extern "C" unsigned char rasterizer_render_screenshot(rasterizer_dx9_dynamic_geo
 #else
                 g_game_state_render_fence = fence;
 #endif
-                long volatile *destination = g_rasterizer_tiling_globals.fence_destination;
+                long volatile *destination = screenshot_globals.fence_destination;
                 __lwsync();
                 InterlockedExchange(destination, fence);
             }
-            g_cinematic_letterbox_enabled = saved_render_flag;
-            g_tiled_render_x_scale = 1.0f;
-            g_tiled_render_y_scale = 1.0f;
-            g_tiled_render_x_offset = 0.0f;
-            g_tiled_render_y_offset = 0.0f;
+            g_cinematic_restrict_scissor_rect = saved_restrict_scissor_rect;
+            g_screenspace_scale_x = 1.0f;
+            g_screenspace_scale_y = 1.0f;
+            g_screenspace_offset_x = 0.0f;
+            g_screenspace_offset_y = 0.0f;
         }
-        g_rasterizer_tiling_globals.enabled = false;
-        g_rasterizer_tiling_globals.screenshot_active = 0;
-        g_rasterizer_tiling_globals.spare_after_enabled = false;
-        g_rasterizer_tiling_globals.include_ui = true;
-        g_rasterizer_tiling_globals.render_bloom = false;
-        g_rasterizer_tiling_globals.render_flares = false;
-        g_rasterizer_tiling_globals.skip_postprocess = false;
-        g_rasterizer_tiling_globals.disabled = false;
-        g_rasterizer_tiling_globals.tiling_initialized = false;
-        g_rasterizer_tiling_globals.composite_tiles = true;
-        g_rasterizer_tiling_globals.use_half_size_tiles = false;
-        g_rasterizer_tiling_globals.reserved_tiling_flag = false;
-        g_rasterizer_tiling_globals.end_callback = 0;
-        g_rasterizer_tiling_globals.pad_to_tile_grid = false;
-        g_rasterizer_tiling_globals.camera_data = 0;
-        g_rasterizer_tiling_globals.fence_destination = 0;
+        screenshot_globals.in_progress = false;
+        screenshot_globals.take_screenshot = 0;
+        screenshot_globals.disable_hud = false;
+        screenshot_globals.render_ui = true;
+        screenshot_globals.calc_bloom = false;
+        screenshot_globals.composite_bloom = false;
+        screenshot_globals.raw_HDR = false;
+        screenshot_globals.simple_screenshot = false;
+        screenshot_globals.anisotropic_override = false;
+        screenshot_globals.copy_to_display_while_rendering = true;
+        screenshot_globals.force_smaller_tiles = false;
+        screenshot_globals.disable_first_person = false;
+        screenshot_globals.tile_callback = 0;
+        screenshot_globals.force_exact_tiling_by_expanding_size = false;
+        screenshot_globals.saved_camera_buffer = 0;
+        screenshot_globals.fence_destination = 0;
     }
-    return parameters->active;
+    return m_allow_game_rendering;
 }
 
 // @address 0x8e6718 g_rasterizer_use_floating_point_z_buffer
 
 // match: 0x188e08: an ordinary cross-unit storage accessor keeps the owner's shared BSS base when inlined into callers.
-extern "C" volatile s_rasterizer_tiling_state *rasterizer_tiling_get_state()
+extern "C" volatile s_screenshot_globals *screenshot_globals_get()
 {
-    return &g_rasterizer_tiling_globals;
+    return &screenshot_globals;
 }
 
-const volatile s_rasterizer_tiling_state_header *rasterizer_tiling_get_state_header()
+const volatile s_screenshot_globals_header *screenshot_globals_get_header()
 {
-    return &g_rasterizer_tiling_globals;
+    return &screenshot_globals;
 }
 
-// match: 0x188e08: obtain GPR storage from the same owner as the tiling state to share their compiler anchor.
+// match: 0x188e08: obtain GPR storage from the same owner as the screenshot settings to share their compiler anchor.
 extern "C" s_rasterizer_shader_gpr_globals *rasterizer_shader_gpr_get_globals()
 {
     return &g_rasterizer_shader_gpr_globals;

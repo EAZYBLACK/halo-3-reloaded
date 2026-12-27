@@ -14,15 +14,15 @@ static __forceinline bool hs_compile_test_node_flag(unsigned char value, long bi
 
 void hs_compile_postprocess_fast(void)
 {
-    const char *script_string_data = (const char *)global_scenario->script_string_data.address;
+    const char *script_string_data = (const char *)global_scenario->hs_string_constants.address;
     s_data_array *syntax_data = g_hs_syntax_data;
     long node_index = data_next_index(g_hs_syntax_data, NONE);
     if (node_index != NONE) {
         long next_index;
         do {
             hs_syntax_node *node = datum_get<hs_syntax_node>(syntax_data, node_index);
-            if (hs_compile_test_node_flag(node->flags, 0) && node->type == _hs_type_string &&
-                !hs_compile_test_node_flag(datum_get<hs_syntax_node>(syntax_data, node_index)->flags, 2))
+            if (hs_compile_test_node_flag(node->flags, _hs_syntax_node_primitive_bit) && node->type == _hs_type_string &&
+                !hs_compile_test_node_flag(datum_get<hs_syntax_node>(syntax_data, node_index)->flags, _hs_syntax_node_variable_bit))
             {
                 node->string_value = script_string_data + node->source_offset;
             }

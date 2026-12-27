@@ -1,5 +1,6 @@
 // interfacelibxbox/start_menu_settings_appearance_colors.obj: from the records 0x4bc628 0x4bc680 0x4bc898 0x4bc8d0 0x4bc920 0x4bcbe0 0x4bcf28 0x4bd1d8 0x4bd348 0x4bd3f0 0x4bd400 0x4bd410 0x4bd420 0x4bd430 0x4bd440 0x4bd450 0x4bd5f8 0x4be1f8 0x4be398 0x4be5a8 0x4be670
 // @flags /TP /O2 /Oc
+#include "objects/object_change_color_types.h"
 #include "game/extended_player_colors.h"
 #include "interface/gui_screen_widget_legacy.h"
 #include "memory/static_arrays.h"
@@ -64,17 +65,17 @@ void c_start_menu_settings_appearance_colors::initialize()
 {
     gui_screen_widget_initialize(this);
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<color-armor1", this, start_menu_settings_appearance_colors_get_primary));
+            c_magic_string_game_tag_parser(L"<color-armor1", this, parse_xml_armor1));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<color-armor2", this, start_menu_settings_appearance_colors_get_secondary));
+            c_magic_string_game_tag_parser(L"<color-armor2", this, parse_xml_armor2));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<color-armor3", this, start_menu_settings_appearance_colors_get_tertiary));
+            c_magic_string_game_tag_parser(L"<color-armor3", this, parse_xml_armor3));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<color-emblem1", this, start_menu_settings_appearance_colors_get_emblem_primary));
+            c_magic_string_game_tag_parser(L"<color-emblem1", this, parse_xml_emblem1));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<color-emblem2", this, start_menu_settings_appearance_colors_get_emblem_secondary));
+            c_magic_string_game_tag_parser(L"<color-emblem2", this, parse_xml_emblem2));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<color-emblem3", this, start_menu_settings_appearance_colors_get_emblem_background));
+            c_magic_string_game_tag_parser(L"<color-emblem3", this, parse_xml_emblem3));
 }
 
 // 0x4bc898
@@ -90,38 +91,38 @@ void c_start_menu_settings_appearance_colors::post_initialize()
 // @address 0x4d4ce0 ?update_color_picker_enabled_state@c_start_menu_settings_appearance_colors@@AAAXXZ
 void c_start_menu_settings_appearance_colors::update_color_picker_enabled_state()
 {
-    c_gui_widget *list = get_child_widget(_gui_list_widget, 0x1012f);
+    c_gui_widget *list = get_child_widget(_gui_list, _string_id_gui__group_selector);
     c_gui_widget *parent_list = get_focused_widget()
-        ? gui_widget_get_parent_list_widget(get_focused_widget())
+        ? gui_widget_get_parent_list(get_focused_widget())
         : 0;
     c_gui_widget *parent_item = get_focused_widget()
-        ? gui_widget_get_parent_list_item_widget(get_focused_widget())
+        ? gui_widget_get_parent_list_item(get_focused_widget())
         : 0;
-    c_gui_widget *group = get_child_widget(_gui_group_widget, _start_menu_string_color_swatch_focus);
+    c_gui_widget *group = get_child_widget(_gui_group, _string_id_gui__color_swatch_focus);
     if (list && parent_list && parent_item && group) {
         list->set_enabled(true);
         group->set_visible(!list->within_focus_chain());
-        for (c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item;
-            item = gui_widget_get_next_list_item(item, true)) {
-            c_gui_widget *item_group = get_child_widget(_gui_group_widget, item->get_name());
-            c_gui_widget *item_list = get_child_widget(_gui_list_widget, item->get_name());
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item); item;
+            item = gui_widget_get_next_list_item_widget(item, true)) {
+            c_gui_widget *item_group = get_child_widget(_gui_group, item->get_name());
+            c_gui_widget *item_list = get_child_widget(_gui_list, item->get_name());
             bool enabled = true;
             if (parent_list == list) {
                 if (parent_item != item) item->set_enabled(false);
                 enabled = false;
-                gui_screen_widget_set_display_group(this, 1, 0x10046);
+                gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__a_select_b_done);
             } else {
                 if (parent_list->get_name() != item->get_name()) {
                     item->set_enabled(false);
                     enabled = false;
                 }
-                gui_screen_widget_set_display_group(this, 1, _string_id_a_confirm_b_cancel);
+                gui_screen_widget_load_display_group_by_name(this, c_gui_screen_widget::_display_group_type_button_key, _string_id_gui__a_confirm_b_cancel);
             }
             if (item_list && item_group) {
                 bool visible = item->get_element_handle() == ((c_gui_list_widget *)list)->get_focused_element_handle();
                 item_group->set_visible(visible);
-                item_group->set_child_visible(_gui_text_widget, 0x10132, visible && parent_list == list);
-                item_group->set_child_visible(_gui_text_widget, 0x10131, visible && parent_list != list);
+                item_group->set_child_visible(_gui_text, _string_id_gui__instructions_choose_color, visible && parent_list == list);
+                item_group->set_child_visible(_gui_text, _string_id_gui__instructions_set_color, visible && parent_list != list);
                 item_list->set_enabled(enabled);
             }
         }
@@ -132,7 +133,7 @@ void c_start_menu_settings_appearance_colors::update_color_picker_enabled_state(
 // @address 0x4d4340 ?within_focus_chain@c_color_swatch_focus_list_item_widget@@MAA_NXZ
 bool c_color_swatch_focus_list_item_widget::within_focus_chain()
 {
-    c_gui_list_widget *list = gui_widget_get_parent_list_widget(this);
+    c_gui_list_widget *list = gui_widget_get_parent_list(this);
     long focused_item = list->m_focused_item_index;
     long item_index = get_list_item_index();
     return focused_item == item_index;
@@ -141,7 +142,7 @@ bool c_color_swatch_focus_list_item_widget::within_focus_chain()
 static __forceinline void start_menu_settings_appearance_colors_set_focused_item(
     c_gui_screen_widget *screen, long widget_name, long item_index)
 {
-    c_gui_widget *list = screen->get_child_widget(_gui_list_widget, widget_name);
+    c_gui_widget *list = screen->get_child_widget(_gui_list, widget_name);
 #if !defined(_XBOX) || defined(__clang__)
     // A profile can retain an extended color after opting out. Show retail White
     // instead of clamping the cursor to the last (brown) swatch. Do not rewrite the save.
@@ -156,21 +157,21 @@ static __forceinline void start_menu_settings_appearance_colors_set_focused_item
 void c_start_menu_settings_appearance_colors::set_color_values_from_profile()
 {
     e_controller_index controller_index = get_any_responding_controller();
-    if ((unsigned long)controller_index <= 3) {
+    if ((unsigned long)controller_index <= _controller3) {
         if (controller_get(controller_index)->in_use()) {
             c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
             start_menu_settings_appearance_colors_set_focused_item(
-                this, _appearance_color_primary, profile->customization.primary_change_color);
+                this, _string_id_gui__color_armor1, profile->m_appearance.primary_change_color);
             start_menu_settings_appearance_colors_set_focused_item(
-                this, _appearance_color_secondary, profile->customization.secondary_change_color);
+                this, _string_id_gui__color_armor2, profile->m_appearance.secondary_change_color);
             start_menu_settings_appearance_colors_set_focused_item(
-                this, _appearance_color_tertiary, profile->customization.tertiary_change_color);
-            start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem_primary,
-                s_emblem_info(profile->customization.emblem_info).primary_color);
-            start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem_secondary,
-                s_emblem_info(profile->customization.emblem_info).secondary_color);
-            start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem_background,
-                s_emblem_info(profile->customization.emblem_info).background_color);
+                this, _string_id_gui__color_armor3, profile->m_appearance.tertiary_change_color);
+            start_menu_settings_appearance_colors_set_focused_item(this, _string_id_gui__color_emblem1,
+                s_emblem_info(profile->m_appearance.emblem_info).primary_color_index);
+            start_menu_settings_appearance_colors_set_focused_item(this, _string_id_gui__color_emblem2,
+                s_emblem_info(profile->m_appearance.emblem_info).secondary_color_index);
+            start_menu_settings_appearance_colors_set_focused_item(this, _string_id_gui__color_emblem3,
+                s_emblem_info(profile->m_appearance.emblem_info).background_color_index);
         }
     }
 }
@@ -182,74 +183,74 @@ void c_start_menu_settings_appearance_colors::set_color_values_from_profile()
 c_gui_list_item_widget *c_start_menu_settings_appearance_colors::create_list_item_widget(
     const s_list_item_widget_block *list_item_widget_block)
 {
-    if (list_item_widget_block->core.name == _start_menu_string_color_swatch_focus)
+    if (list_item_widget_block->core.widget_identifier == _string_id_gui__color_swatch_focus)
         return new(0, 0, _ui_allocation_marker_dummy) c_color_swatch_focus_list_item_widget();
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_list_item_widget();
 }
 
 // 0x4bd3f0
-// @address 0x4d51a8 start_menu_settings_appearance_colors_get_primary
-extern "C" bool start_menu_settings_appearance_colors_get_primary(void *context, wchar_t *buffer, long count)
+// @address 0x4d51a8 parse_xml_armor1
+extern "C" bool parse_xml_armor1(void *context, wchar_t *buffer, long buffer_length)
 {
-    return start_menu_settings_appearance_colors_get_focused_color_text(context, buffer, count, _appearance_color_primary);
+    return parse_xml_color(context, buffer, buffer_length, _string_id_gui__color_armor1);
 }
 
 // 0x4bd400
-// @address 0x4d51b8 start_menu_settings_appearance_colors_get_secondary
-extern "C" bool start_menu_settings_appearance_colors_get_secondary(void *context, wchar_t *buffer, long count)
+// @address 0x4d51b8 parse_xml_armor2
+extern "C" bool parse_xml_armor2(void *context, wchar_t *buffer, long buffer_length)
 {
-    return start_menu_settings_appearance_colors_get_focused_color_text(context, buffer, count, _appearance_color_secondary);
+    return parse_xml_color(context, buffer, buffer_length, _string_id_gui__color_armor2);
 }
 
 // 0x4bd410
-// @address 0x4d51c8 start_menu_settings_appearance_colors_get_tertiary
-extern "C" bool start_menu_settings_appearance_colors_get_tertiary(void *context, wchar_t *buffer, long count)
+// @address 0x4d51c8 parse_xml_armor3
+extern "C" bool parse_xml_armor3(void *context, wchar_t *buffer, long buffer_length)
 {
-    return start_menu_settings_appearance_colors_get_focused_color_text(context, buffer, count, _appearance_color_tertiary);
+    return parse_xml_color(context, buffer, buffer_length, _string_id_gui__color_armor3);
 }
 
 // 0x4bd420
-// @address 0x4d51d8 start_menu_settings_appearance_colors_get_emblem_primary
-extern "C" bool start_menu_settings_appearance_colors_get_emblem_primary(void *context, wchar_t *buffer, long count)
+// @address 0x4d51d8 parse_xml_emblem1
+extern "C" bool parse_xml_emblem1(void *context, wchar_t *buffer, long buffer_length)
 {
-    return start_menu_settings_appearance_colors_get_focused_color_text(context, buffer, count, _appearance_color_emblem_primary);
+    return parse_xml_color(context, buffer, buffer_length, _string_id_gui__color_emblem1);
 }
 
 // 0x4bd430
-// @address 0x4d51e8 start_menu_settings_appearance_colors_get_emblem_secondary
-extern "C" bool start_menu_settings_appearance_colors_get_emblem_secondary(void *context, wchar_t *buffer, long count)
+// @address 0x4d51e8 parse_xml_emblem2
+extern "C" bool parse_xml_emblem2(void *context, wchar_t *buffer, long buffer_length)
 {
-    return start_menu_settings_appearance_colors_get_focused_color_text(context, buffer, count, _appearance_color_emblem_secondary);
+    return parse_xml_color(context, buffer, buffer_length, _string_id_gui__color_emblem2);
 }
 
 // 0x4bd440
-// @address 0x4d51f8 start_menu_settings_appearance_colors_get_emblem_background
-extern "C" bool start_menu_settings_appearance_colors_get_emblem_background(void *context, wchar_t *buffer, long count)
+// @address 0x4d51f8 parse_xml_emblem3
+extern "C" bool parse_xml_emblem3(void *context, wchar_t *buffer, long buffer_length)
 {
-    return start_menu_settings_appearance_colors_get_focused_color_text(context, buffer, count, _appearance_color_emblem_background);
+    return parse_xml_color(context, buffer, buffer_length, _string_id_gui__color_emblem3);
 }
 
 // 0x4bd450
-// @address 0x4d5208 start_menu_settings_appearance_colors_get_focused_color_text
-extern "C" bool start_menu_settings_appearance_colors_get_focused_color_text(void *context, wchar_t *buffer, long count, int widget_name)
+// @address 0x4d5208 parse_xml_color
+extern "C" bool parse_xml_color(void *screen_widget, wchar_t *buffer, long buffer_length, int list_name)
 {
     bool result = false;
-    c_gui_screen_widget *screen = (c_gui_screen_widget *)context;
-    c_gui_list_widget *list = (c_gui_list_widget *)screen->get_child_widget(_gui_list_widget, widget_name);
+    c_gui_screen_widget *screen = (c_gui_screen_widget *)screen_widget;
+    c_gui_list_widget *list = (c_gui_list_widget *)screen->get_child_widget(_gui_list, list_name);
     if (list != 0)
     {
         long focused_item = list->m_focused_item_index;
 #if !defined(_XBOX) || defined(__clang__)
-        if (count > 0 && extended_player_color(swatch_color(focused_item))) {
+        if (buffer_length > 0 && extended_player_color(swatch_color(focused_item))) {
             ustrnzcpy(buffer, focused_item == k_player_black ? L"Jet Black" :
-                swatch_color(focused_item) == k_mode_black ? L"Black" : L"Zombie", count);
+                swatch_color(focused_item) == k_mode_black ? L"Black" : L"Zombie", buffer_length);
             return true;
         }
 #endif
         c_gui_data *datasource = 0;
         for (long i = 0; i < screen->m_datasource_count; i++)
         {
-            if (screen->m_datasource[i]->get_name() == 0x10009)
+            if (screen->m_datasource[i]->get_name() == _string_id_gui__colors)
             {
                 datasource = screen->m_datasource[i];
                 break;
@@ -261,16 +262,16 @@ extern "C" bool start_menu_settings_appearance_colors_get_focused_color_text(voi
                 element = datasource->get_next_element_handle(element))
             {
                 long value = -1;
-                if (!datasource->get_integer_value(element, 0x1000a, &value) || value != focused_item)
+                if (!datasource->get_integer_value(element, _string_id_gui__color_index, &value) || value != focused_item)
                     continue;
                 long string_id;
-                if (!datasource->get_string_id_value(element, 0x29c, &string_id))
+                if (!datasource->get_string_id_value(element, _string_id_global__name, &string_id))
                     continue;
                 c_static_wchar_string<1024> string;
                 if (screen->get_string_by_string_id(string_id, &string))
                 {
-                    long size = count;
-                    if ((unsigned long)count > 0x400)
+                    long size = buffer_length;
+                    if ((unsigned long)buffer_length > 0x400)
                         size = 0x400;
                     ustrnzcpy(buffer, string.m_string, size);
                     result = true;
@@ -284,25 +285,25 @@ extern "C" bool start_menu_settings_appearance_colors_get_focused_color_text(voi
 
 
 // @address 0x4d6360 ?submenu_invoked@c_start_menu_settings_camera@@UAAXPAVc_gui_list_widget@@@Z
-void c_start_menu_settings_camera::submenu_invoked(c_gui_list_widget *list_widget)
+void c_start_menu_settings_camera::submenu_invoked(c_gui_list_widget *submenu_widget)
 {
     e_controller_index index = get_any_responding_controller();
-    if ((unsigned long)index > 3)
+    if ((unsigned long)index > _controller3)
         return;
     if (!controller_get(index)->in_use())
         return;
     c_player_profile_interface *profile = controller_get(index)->get_player_profile_interface();
     long value;
-    switch (list_widget->m_name - _start_menu_string_camera_horizontal_inversion) {
-    case 0: value = profile->camera.unknown_setting_20; break;
-    case 1: value = profile->camera.unknown_setting_24; break;
-    case 2: value = profile->camera.unknown_setting_28; break;
-    case 3: value = profile->camera.unknown_setting_2c; break;
-    case 4: value = profile->camera.unknown_setting_30; break;
+    switch (submenu_widget->m_name - _string_id_gui__camera_horizontal_inversion) {
+    case 0: value = profile->m_camera.attached_horizontal; break;
+    case 1: value = profile->m_camera.panning; break;
+    case 2: value = profile->m_camera.look_sensitivity; break;
+    case 3: value = profile->m_camera.flying_movement; break;
+    case 4: value = profile->m_camera.flying_thrust; break;
     default: return;
     }
     if (value != -1)
-        list_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
+        submenu_widget->set_focused_datasource_element_from_value(_string_id_global__value, value, false);
 }
 
 // 0x4bd5f8
@@ -317,17 +318,17 @@ void c_start_menu_settings_camera::initialize()
 {
     c_gui_screen_widget::initialize();
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
-        k_appearance_focused_item_tag, this, start_menu_settings_appearance_colors_get_focused_item_text));
+        k_appearance_focused_item_tag, this, parse_xml_camera_setting_description));
 }
 
-// @address 0x4d6428 start_menu_settings_appearance_colors_get_focused_item_text
-extern "C" bool start_menu_settings_appearance_colors_get_focused_item_text(void *context, wchar_t *output, long capacity)
+// @address 0x4d6428 parse_xml_camera_setting_description
+extern "C" bool parse_xml_camera_setting_description(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_screen_widget *screen = (c_gui_screen_widget *)context;
     bool success = false;
     c_gui_widget *focused = screen->get_focused_widget();
-    c_gui_widget *parent = focused ? gui_widget_get_parent_list_widget(focused) : 0;
-    c_gui_widget *sidebar = screen->get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
+    c_gui_widget *parent = focused ? gui_widget_get_parent_list(focused) : 0;
+    c_gui_widget *sidebar = screen->get_child_widget(_gui_list, _string_id_gui__sidebar);
     c_gui_data *data = sidebar ? ((c_gui_list_widget *)sidebar)->get_data() : 0;
     long value;
     do
@@ -335,16 +336,16 @@ extern "C" bool start_menu_settings_appearance_colors_get_focused_item_text(void
         if (parent == sidebar && data)
         {
             if (!data->get_string_id_value(
-                ((c_gui_list_widget *)sidebar)->get_focused_element_handle(), _start_menu_string_description, &value))
+                ((c_gui_list_widget *)sidebar)->get_focused_element_handle(), _string_id_global__description, &value))
                 break;
         }
         else
         {
-            c_gui_widget *first = screen->get_child_widget(_gui_list_widget, _start_menu_string_camera_horizontal_inversion);
-            c_gui_widget *second = screen->get_child_widget(_gui_list_widget, _start_menu_string_camera_panning);
-            c_gui_widget *third = screen->get_child_widget(_gui_list_widget, _start_menu_string_camera_look_sensitivity);
-            c_gui_widget *fourth = screen->get_child_widget(_gui_list_widget, _start_menu_string_camera_speed);
-            c_gui_widget *fifth = screen->get_child_widget(_gui_list_widget, _start_menu_string_camera_thrust);
+            c_gui_widget *first = screen->get_child_widget(_gui_list, _string_id_gui__camera_horizontal_inversion);
+            c_gui_widget *second = screen->get_child_widget(_gui_list, _string_id_gui__camera_panning);
+            c_gui_widget *third = screen->get_child_widget(_gui_list, _string_id_gui__camera_look_sensitivity);
+            c_gui_widget *fourth = screen->get_child_widget(_gui_list, _string_id_gui__camera_speed);
+            c_gui_widget *fifth = screen->get_child_widget(_gui_list, _string_id_gui__camera_thrust);
             c_gui_data *selected_data;
             long element;
             if (first && first->within_focus_chain())
@@ -376,7 +377,7 @@ extern "C" bool start_menu_settings_appearance_colors_get_focused_item_text(void
                 break;
             if (!selected_data || element == -1)
                 break;
-            if (!selected_data->get_string_id_value(element, _start_menu_string_description, &value))
+            if (!selected_data->get_string_id_value(element, _string_id_global__description, &value))
                 break;
         }
         if (value != -1)
@@ -384,10 +385,10 @@ extern "C" bool start_menu_settings_appearance_colors_get_focused_item_text(void
             c_static_wchar_string<1024> text;
             if (screen->get_string_by_string_id(value, &text))
             {
-                long count = capacity;
-                if ((unsigned long)capacity > 1024)
+                long count = buffer_length;
+                if ((unsigned long)buffer_length > 1024)
                     count = 1024;
-                ustrnzcpy(output, text.m_string, count);
+                ustrnzcpy(buffer, text.m_string, count);
                 success = true;
             }
         }
@@ -414,13 +415,13 @@ void c_start_menu_settings_appearance_colors::update_render_state(unsigned long 
 {
     c_gui_widget::update_render_state(current_milliseconds);
     // Use the same live swatch as the model, including before the choice is committed.
-    c_gui_widget *primary = get_child_widget(_gui_list_widget, _appearance_color_primary);
+    c_gui_widget *primary = get_child_widget(_gui_list, _string_id_gui__color_armor1);
     if (!primary)
         return;
     long color = start_menu_settings_appearance_colors_color_index(primary);
-    for (c_gui_widget *frame = get_child_widget(_gui_bitmap_widget, _start_menu_string_base_color);
-         frame; frame = gui_widget_get_next_sibling_of_type(frame, _gui_bitmap_widget))
-        if (frame->m_name == _start_menu_string_base_color)
+    for (c_gui_widget *frame = get_child_widget(_gui_bitmap, _string_id_gui__base_color);
+         frame; frame = gui_widget_get_next_widget_of_type(frame, _gui_bitmap))
+        if (frame->m_name == _string_id_gui__base_color)
             tint_widget_to_change_color(frame, color, false);
 }
 #endif
@@ -436,29 +437,29 @@ void c_start_menu_settings_appearance_colors::update(unsigned long current_milli
 // @address 0x4d46d8 ?update_model_widget@c_start_menu_settings_appearance_colors@@AAAXXZ
 void c_start_menu_settings_appearance_colors::update_model_widget()
 {
-    if (get_child_widget(_gui_list_widget, 0x1012f))
+    if (get_child_widget(_gui_list, _string_id_gui__group_selector))
     {
-        c_gui_widget *primary = get_child_widget(_gui_list_widget, _appearance_color_primary);
-        c_gui_widget *secondary = get_child_widget(_gui_list_widget, _appearance_color_secondary);
-        c_gui_widget *tertiary = get_child_widget(_gui_list_widget, _appearance_color_tertiary);
-        c_gui_widget *emblem_primary = get_child_widget(_gui_list_widget, _appearance_color_emblem_primary);
-        c_gui_widget *emblem_secondary = get_child_widget(_gui_list_widget, _appearance_color_emblem_secondary);
-        c_gui_widget *emblem_background = get_child_widget(_gui_list_widget, _appearance_color_emblem_background);
+        c_gui_widget *primary = get_child_widget(_gui_list, _string_id_gui__color_armor1);
+        c_gui_widget *secondary = get_child_widget(_gui_list, _string_id_gui__color_armor2);
+        c_gui_widget *tertiary = get_child_widget(_gui_list, _string_id_gui__color_armor3);
+        c_gui_widget *emblem_primary = get_child_widget(_gui_list, _string_id_gui__color_emblem1);
+        c_gui_widget *emblem_secondary = get_child_widget(_gui_list, _string_id_gui__color_emblem2);
+        c_gui_widget *emblem_background = get_child_widget(_gui_list, _string_id_gui__color_emblem3);
         if (primary && secondary && tertiary && emblem_primary && emblem_secondary && emblem_background)
         {
-            c_gui_widget *group = gui_widget_find_child_by_name(this, _gui_group_widget);
-            c_gui_widget *model = group ? gui_widget_find_child_by_name(group, _gui_model_widget) : 0;
+            c_gui_widget *group = gui_widget_get_first_child_widget_by_type(this, _gui_group);
+            c_gui_widget *model = group ? gui_widget_get_first_child_widget_by_type(group, _gui_model) : 0;
             if (model)
             {
                 s_player_appearance appearance;
                 c_player_profile_interface *profile = controller_get(get_any_responding_controller())->get_player_profile_interface();
                 profile->get_player_appearance(&appearance);
-                appearance.change_colors[0] = (signed char)start_menu_settings_appearance_colors_color_index(primary);
-                appearance.change_colors[1] = (signed char)start_menu_settings_appearance_colors_color_index(secondary);
-                appearance.change_colors[2] = (signed char)start_menu_settings_appearance_colors_color_index(tertiary);
-                appearance.emblem_primary_color = (signed char)start_menu_settings_appearance_colors_color_index(emblem_primary);
-                appearance.emblem_secondary_color = (signed char)start_menu_settings_appearance_colors_color_index(emblem_secondary);
-                appearance.emblem_background_color = (signed char)start_menu_settings_appearance_colors_color_index(emblem_background);
+                appearance.change_color_index[_object_change_color_primary] = (signed char)start_menu_settings_appearance_colors_color_index(primary);
+                appearance.change_color_index[_object_change_color_secondary] = (signed char)start_menu_settings_appearance_colors_color_index(secondary);
+                appearance.change_color_index[_object_change_color_tertiary] = (signed char)start_menu_settings_appearance_colors_color_index(tertiary);
+                appearance.emblem_info.primary_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_primary);
+                appearance.emblem_info.secondary_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_secondary);
+                appearance.emblem_info.background_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_background);
                 ((c_gui_model_widget *)model)->set_player_appearance(&appearance, -1);
             }
         }
@@ -472,28 +473,28 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
     long event_type = message->get_event_type();
     long component = message->get_component();
     c_gui_widget *focused = get_focused_widget();
-    c_gui_widget *parent = focused ? gui_widget_get_parent_list_widget(focused) : 0;
-    c_gui_widget *list = get_child_widget(_gui_list_widget, 0x1012f);
+    c_gui_widget *parent = focused ? gui_widget_get_parent_list(focused) : 0;
+    c_gui_widget *list = get_child_widget(_gui_list, _string_id_gui__group_selector);
     if (parent && list)
     {
         if (parent == list)
         {
             if (event_type == _event_type_button_press)
             {
-                if (component == 0)
+                if (component == _controller_component_button_a)
                 {
                     c_gui_widget *current = get_focused_widget();
-                    c_gui_widget *parent_item = current ? gui_widget_get_parent_list_item_widget(current) : 0;
+                    c_gui_widget *parent_item = current ? gui_widget_get_parent_list_item(current) : 0;
 #if !defined(_XBOX) || defined(__clang__)
                     if (!parent_item)
                         return false;
 #endif
-                    c_gui_widget *picker = get_child_widget(_gui_list_widget, parent_item->m_name);
+                    c_gui_widget *picker = get_child_widget(_gui_list, parent_item->m_name);
                     if (picker)
                     {
                         long selected = ((c_gui_list_widget *)picker)->m_focused_item_index;
-                        for (c_gui_widget *item = gui_widget_find_child_by_name(picker, _gui_list_item_widget); item;
-            item = gui_widget_get_next_list_item(item, true))
+                        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(picker, _gui_list_item); item;
+            item = gui_widget_get_next_list_item_widget(item, true))
                         {
                             if (selected == start_menu_settings_appearance_colors_item_index(item))
                             {
@@ -503,18 +504,18 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
                         }
                     }
                 }
-                else if (component == 1)
+                else if (component == _controller_component_button_b)
                 {
                     close_current_subpane();
                     handled = true;
                 }
             }
         }
-        else if (event_type == _event_type_button_press && (component == 0 || component == 1))
+        else if (event_type == _event_type_button_press && (component == _controller_component_button_a || component == _controller_component_button_b))
         {
             long name = parent->m_name;
-            for (c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item;
-            item = gui_widget_get_next_list_item(item, true))
+            for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item); item;
+            item = gui_widget_get_next_list_item_widget(item, true))
             {
                 if (item->m_name == name)
                 {
@@ -524,35 +525,35 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
                     break;
                 }
             }
-            if (component == 0)
+            if (component == _controller_component_button_a)
             {
                 e_player_color_index color = (e_player_color_index)((c_gui_list_widget *)parent)->m_focused_item_index;
 #if !defined(_XBOX) || defined(__clang__)
                 color = (e_player_color_index)swatch_color(color);
 #endif
                 c_player_profile_interface *profile = controller_get(message->get_controller())->get_player_profile_interface();
-                s_emblem_info emblem = profile->customization.emblem_info;
+                s_emblem_info emblem = profile->m_appearance.emblem_info;
                 switch (name)
                 {
-                case _appearance_color_primary: if (color >= 0) profile->set_primary_change_color(color, true); break;
-                case _appearance_color_secondary: if (color >= 0) profile->set_secondary_change_color(color, true); break;
-                case _appearance_color_tertiary: if (color >= 0) profile->set_tertiary_change_color(color, true); break;
-                case _appearance_color_emblem_primary:
-                    emblem.primary_color = (signed char)color;
+                case _string_id_gui__color_armor1: if (color >= 0) profile->set_primary_change_color(color, true); break;
+                case _string_id_gui__color_armor2: if (color >= 0) profile->set_secondary_change_color(color, true); break;
+                case _string_id_gui__color_armor3: if (color >= 0) profile->set_tertiary_change_color(color, true); break;
+                case _string_id_gui__color_emblem1:
+                    emblem.primary_color_index = (signed char)color;
                     profile->set_emblem_info(&emblem, true);
                     break;
-                case _appearance_color_emblem_secondary:
-                    emblem.secondary_color = (signed char)color;
+                case _string_id_gui__color_emblem2:
+                    emblem.secondary_color_index = (signed char)color;
                     profile->set_emblem_info(&emblem, true);
                     break;
-                case _appearance_color_emblem_background:
-                    emblem.background_color = (signed char)color;
+                case _string_id_gui__color_emblem3:
+                    emblem.background_color_index = (signed char)color;
                     profile->set_emblem_info(&emblem, true);
                     break;
                 }
                 handled = true;
             }
-            else if (component == 1)
+            else if (component == _controller_component_button_b)
             {
                 set_color_values_from_profile();
                 handled = true;
@@ -576,7 +577,7 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
 static __forceinline c_gui_widget *start_menu_settings_appearance_colors_focused_item(c_gui_screen_widget *screen)
 {
     c_gui_widget *item = screen->get_focused_widget();
-    if (item && item->get_type() == _gui_list_item_widget)
+    if (item && item->get_type() == _gui_list_item)
         return item;
     return 0;
 }
@@ -590,7 +591,7 @@ bool c_start_menu_settings_camera::handle_controller_input_message(const c_contr
     c_gui_data *data;
     if (focused)
     {
-        list = gui_widget_get_parent_list_widget(focused);
+        list = gui_widget_get_parent_list(focused);
         data = list ? ((c_gui_list_widget *)list)->get_data() : 0;
     }
     else
@@ -601,30 +602,30 @@ bool c_start_menu_settings_camera::handle_controller_input_message(const c_contr
     e_controller_index controller = message->get_controller();
     long event_type = message->get_event_type();
     long component = message->get_component();
-    if ((unsigned long)controller <= 3 && controller_get(controller)->in_use())
+    if ((unsigned long)controller <= _controller3 && controller_get(controller)->in_use())
     {
         c_player_profile_interface *profile = controller_get(controller)->get_player_profile_interface();
-        if (list && data && event_type == _event_type_button_press && component == 0)
+        if (list && data && event_type == _event_type_button_press && component == _controller_component_button_a)
         {
             long value = -1;
-            if (data->get_integer_value(((c_gui_list_widget *)list)->get_focused_element_handle(), _string_id_value, &value))
+            if (data->get_integer_value(((c_gui_list_widget *)list)->get_focused_element_handle(), _string_id_global__value, &value))
             {
                 switch (list->m_name)
                 {
-                case _start_menu_string_camera_horizontal_inversion:
-                    if (value >= 0) profile->set_unknown_setting_20(value, true);
+                case _string_id_gui__camera_horizontal_inversion:
+                    if (value >= 0) profile->set_camera_attached_horizontal(value, true);
                     break;
-                case _start_menu_string_camera_panning:
-                    if (value >= 0) profile->set_unknown_setting_24(value, true);
+                case _string_id_gui__camera_panning:
+                    if (value >= 0) profile->set_camera_panning(value, true);
                     break;
-                case _start_menu_string_camera_look_sensitivity:
-                    if (value >= 0) profile->set_unknown_setting_28(value, true);
+                case _string_id_gui__camera_look_sensitivity:
+                    if (value >= 0) profile->set_camera_look_sensitivity(value, true);
                     break;
-                case _start_menu_string_camera_speed:
-                    if (value >= 0) profile->set_unknown_setting_2c(value, true);
+                case _string_id_gui__camera_speed:
+                    if (value >= 0) profile->set_camera_flying_movement(value, true);
                     break;
-                case _start_menu_string_camera_thrust:
-                    if (value >= 0) profile->set_unknown_setting_30(value, true);
+                case _string_id_gui__camera_thrust:
+                    if (value >= 0) profile->set_camera_flying_thrust(value, true);
                     break;
                 }
                 focused->handle_widget_back_out();

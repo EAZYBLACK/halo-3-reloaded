@@ -6,10 +6,10 @@
 class c_environment_mopp_bv_tree_shape : public phys_bvh_tree_shape {
 public:
     // March 0x82bbc7e0: the shape holds a reference on its environment surface.
-    __forceinline c_environment_mopp_bv_tree_shape(const c_environment_surface_shape *environment_surface_shape, const phys_bvh_bytecode *code)
-        : phys_bvh_tree_shape(environment_surface_shape, code)
+    __forceinline c_environment_mopp_bv_tree_shape(const c_environment_surface_shape *collection, const phys_bvh_bytecode *code)
+        : phys_bvh_tree_shape(collection, code)
     {
-        m_environment_surface_shape = environment_surface_shape;
+        m_environment_surface_shape = collection;
         m_environment_surface_shape->add_object_reference();
     }
     virtual ~c_environment_mopp_bv_tree_shape();

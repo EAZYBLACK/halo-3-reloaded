@@ -10,48 +10,18 @@
 #include "game/player_configuration.h"
 #include "game/player_identifier_types.h"
 #include "networking/in_addr_types.h"
+#include "networking/session/network_session_peer_types.h"
 #include "networking/transport/transport_security.h"
 #include "networking/transport/transport_security_types.h"
 
 class c_bitstream;
 class c_network_message_type_collection;
 
-// The peer properties a peer sends its host (peer-properties) and the host replicates (membership-update).
-struct s_network_message_peer_properties_data
-{
-    wchar_t peer_name[16];
-    wchar_t peer_session_name[32];
-    long estimated_upstream_bandwidth;
-    long estimated_downstream_bandwidth;
-    long map_status;
-    long map_progress_percentage;
-    unsigned __int64 bandwidth;
-    long ready_hopper_id;
-    long game_start_error;
-    bool has_hard_drive;
-    in_addr address;
-    in_addr online_address;
-    bool address_flag;
-    long nat_type;
-    long connectivity_badness_rating;
-    long host_badness_rating;
-    long client_badness_rating;
-    unsigned short connectivity_mask;
-    unsigned short probe_mask;
-    long latency_min;
-    long latency_est;
-    long latency_max;
-    long language;
-    long determinism_version;
-    long determinism_compatible_version;
-    unsigned long flags;
-};
-
 struct s_network_message_peer_properties
 {
     s_transport_secure_identifier session_id;
     s_transport_secure_address secure_address;
-    s_network_message_peer_properties_data properties;
+    s_network_session_peer_properties properties;
 };
 
 struct s_network_message_delegate_leadership
@@ -65,73 +35,89 @@ struct s_network_message_delegate_leadership
 // membership-update: one peer's changes; the properties group starts at an 8-byte boundary (its bandwidth is 64-bit).
 struct s_network_message_membership_update_peer_properties
 {
-    bool name_updated;
-    unsigned short name[16];
-    unsigned short session_name[32];
+    bool peer_properties_name_updated;
+    unsigned short peer_name[16];
+    unsigned short peer_session_name[32];
     bool has_hard_drive;
-    unsigned short ready_hopper_id;
+    unsigned short ready_hopper_identifier;
     long game_start_error;
-    bool unknown_updated;
-    long unknown_value;
-    bool map_updated;
-    long map_status;
-    long map_progress_percentage;
-    bool connection_updated;
-    __int64 bandwidth;
-    bool bandwidth_updated;
-    long bandwidth_value;
-    bool addresses_updated;
-    in_addr address;
-    in_addr online_address;
-    bool address_flag;
-    long nat_type;
+    bool peer_map_id_updated;
+    long peer_map_id;
+    bool peer_properties_map_updated;
+    long peer_map_status;
+    long peer_map_progress_percentage;
+    bool peer_game_instance_updated;
+    __int64 peer_game_instance;
+    bool available_multiplayer_map_mask_updated;
+    long available_multiplayer_map_mask;
+    bool peer_properties_connection_updated;
+    in_addr peer_estimated_downstream_bandwidth_bps;
+    in_addr peer_estimated_upstream_bandwidth_bps;
+    bool peer_upstream_estimate_is_reliable;
+    long peer_nat_type;
     long connectivity_badness_rating;
     long host_badness_rating;
     long client_badness_rating;
-    long language;
-    unsigned short connectivity_mask;
-    unsigned short probe_mask;
-    long latency_min;
-    long latency_est;
-    long latency_max;
-    bool values_updated;
+    long peer_language;
+    unsigned short peer_to_peer_connectivity_mask;
+    unsigned short peer_to_peer_probed_mask;
+    long latency_minimum_msec;
+    long latency_estimate_msec;
+    long latency_maximum_msec;
+    bool peer_properties_version_updated;
     long determinism_version;
     long determinism_compatible_version;
     bool flags_updated;
     unsigned long flags;
 };
 
+// values of s_network_message_membership_update_peer::peer_update_type
+enum e_network_peer_update_type
+{
+    _network_peer_update_type_clear = 0,
+    _network_peer_update_type_set,
+    k_network_peer_update_type_count
+};
+
 struct s_network_message_membership_update_peer
 {
-    s_network_message_membership_update_peer() { properties.flags = 0; }
+    s_network_message_membership_update_peer() { properties_update.flags = 0; }
     long peer_index;
-    long update_type;
-    long connection_state;
-    bool info_updated;
-    s_transport_secure_address address;
+    long peer_update_type;
+    long peer_connection_state;
+    bool peer_info_updated;
+    s_transport_secure_address peer_address;
     unsigned __int64 party_nonce;
     unsigned __int64 join_nonce;
     long network_version_number;
     long creation_timestamp;
-    bool properties_updated;
-    s_network_message_membership_update_peer_properties properties;
+    bool peer_properties_updated;
+    s_network_message_membership_update_peer_properties properties_update;
+};
+
+// values of s_network_message_membership_update_player::player_update_type
+enum e_network_player_update_type
+{
+    _network_player_update_type_clear = 0,
+    _network_player_update_type_set,
+    k_network_player_update_type_count
 };
 
 struct s_network_message_membership_update_player
 {
     long player_index;
-    long update_type;
-    bool location_updated;
-    s_player_identifier identifier;
+    long player_update_type;
+    bool player_location_updated;
+    s_player_identifier player_identifier;
     unsigned short peer_index;
     unsigned short peer_user_index;
-    long player_addition_number;
-    bool occupies_a_public_slot;
-    bool properties_updated;
+    long player_sequence_number;
+    bool player_occupies_a_public_slot;
+    bool player_properties_updated;
     long player_update_number;
     long controller_index;
-    s_player_configuration configuration;
-    unsigned long voice;
+    s_player_configuration player_data;
+    unsigned long player_voice_settings;
 };
 
 struct s_network_message_membership_update
@@ -141,12 +127,12 @@ struct s_network_message_membership_update
     long update_number;
     long incremental_update_number;
     long baseline_checksum;
-    short peer_count;
-    short player_count;
-    s_network_message_membership_update_peer peers[16];
-    s_network_message_membership_update_player players[16];
-    bool player_addition_number_updated;
-    long player_addition_number;
+    short peer_update_count;
+    short player_update_count;
+    s_network_message_membership_update_peer peer_updates[16];
+    s_network_message_membership_update_player player_updates[16];
+    bool player_sequence_number_updated;
+    long player_sequence_number;
     bool leader_updated;
     long leader_peer_index;
     bool host_updated;
@@ -154,8 +140,8 @@ struct s_network_message_membership_update
     bool slot_counts_updated;
     long private_slot_count;
     long public_slot_count;
+    bool friends_only;
     bool are_slots_locked;
-    bool request_modification;
     long checksum;
 };
 

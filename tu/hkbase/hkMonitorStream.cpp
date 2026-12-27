@@ -51,18 +51,18 @@ void phys_monitor_stream::resize(int new_size)
     }
 }
 
-// @address 0x76b940 g_havok_monitor_globals
+// @address 0x76b940 g_havok_globals
 
 // @address 0x1ca6f8 phys_monitor_stream_new
 extern "C" void *phys_monitor_stream_new(void)
 {
-    return &g_havok_monitor_globals.monitor_streams[g_havok_monitor_globals.monitor_stream_count++];
+    return &g_havok_globals.thread_monitor_stream_buffer[g_havok_globals.thread_monitor_stream_buffer_count++];
 }
 
 // @address 0x1ca738 phys_monitor_stream_delete
 extern "C" void phys_monitor_stream_delete(void *data)
 {
-    g_havok_monitor_globals.monitor_stream_count--;
+    g_havok_globals.thread_monitor_stream_buffer_count--;
 }
 
 // @address 0x6236a8 ?init@phys_monitor_stream@@SAXXZ

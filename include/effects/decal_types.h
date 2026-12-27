@@ -10,7 +10,9 @@
 template<typename t_type, long k_count> class c_static_sized_dynamic_array;
 struct s_shader_extern_info;
 struct s_decal_collision_result;
-extern "C" bool decals_build_decal_mesh(c_decal *, unsigned char, const c_static_sized_dynamic_array<s_decal_collision_result, 16> *);
+struct s_decals_weld_buffers;
+struct s_decal_mesh_builder;
+extern "C" bool decal_build_mesh(c_decal *, unsigned char, const c_static_sized_dynamic_array<s_decal_collision_result, 16> *);
 
 struct rasterizer_vertex_world
 {
@@ -21,32 +23,46 @@ struct rasterizer_vertex_world
 class c_decal;
 class c_decal {
 public:
+    // bits of c_decal::m_flags
+    enum
+    {
+        _alive_bit = 0,
+        _floating_bit
+    };
+
+    static bool x_apply_floating_z_bias_always;
     class c_vertex_allocator;
     long m_datum_header;
-    long m_definition_index;
-    long m_system_index;
-    long m_next_decal_index;
-    long m_first_cache_handle;
-    long m_second_cache_handle;
-    unsigned short m_first_cache_count;
-    unsigned short m_second_cache_count;
+    long m_definition_block_index;
+    long m_parent_system_index;
+    long m_next_sibling_index;
+    long m_vertex_allocation_index;
+    long m_index_allocation_index;
+    unsigned short m_vertex_count;
+    unsigned short m_index_count;
     unsigned long m_flags;
     float m_age;
     float m_lifespan;
-    float m_fade_time;
+    float m_decay_period;
     union {
         struct { float m_width; float m_radius; };
-        real_point2d m_half_size;
+        real_point2d m_texture_scale;
     };
-    real_point2d m_texture_origin;
-    real_point2d m_texture_size;
-    rasterizer_vertex_world m_vertices[4];
+    real_point2d m_sprite_corner;
+    real_point2d m_sprite_size;
+    rasterizer_vertex_world m_floating_vertices[4];
     class c_index_allocator;
+    static c_vertex_allocator x_runtime_vertex_allocator;
+    static const c_decal *x_runtime_to_render_this_frame[2][0x400 / 4];
+    static c_index_allocator x_runtime_index_allocator;
+    static c_vertex_allocator x_preplaced_vertex_allocator;
+    static const c_decal *x_preplaced_to_render_this_frame[2][0x700 / 4];
+    static c_index_allocator x_preplaced_index_allocator;
 private:
     c_vertex_allocator *get_vertex_allocator() const;
     c_index_allocator *get_index_allocator() const;
     friend void ::decal_destroy(long);
-    friend bool ::decals_build_decal_mesh(c_decal *, unsigned char, const c_static_sized_dynamic_array<s_decal_collision_result, 16> *);
+    friend bool ::decal_build_mesh(c_decal *, unsigned char, const c_static_sized_dynamic_array<s_decal_collision_result, 16> *);
     float get_fade() const;
     long get_vertex_start() const;
     long get_index_start() const;
@@ -55,19 +71,19 @@ private:
     __forceinline void set_alive(bool alive)
     {
         if (alive)
-            m_flags |= 1;
+            m_flags |= FLAG(_alive_bit);
         else
-            m_flags &= ~1;
+            m_flags &= ~FLAG(_alive_bit);
     }
 
 public:
-    static long create(unsigned char type, long system_index, long definition_index);
+    static long create(unsigned char priority, long parent_index, long definition_block_index);
     static const s_shader_extern_info x_shader_extern_info;
-    static float shader_function_callback(long object_index, long function_name, long definition_index);
+    static float shader_function_callback(long object_index, long function_name, long function_owner_tag_index);
     static __forceinline void initialize_for_game();
-    static void dispose_from_game();
     void render() const;
     void choose_sprite();
+    bool build_mesh_recursive(s_decals_weld_buffers *buffers, s_decal_mesh_builder *builder) const;
     template<class t_buffer, class t_vertex> class c_mesh_allocator {
     public:
         c_mesh_allocator(unsigned long maximum_count) : m_maximum_count(maximum_count) {}
@@ -95,12 +111,12 @@ public:
     // March decals.cpp: each allocator's create_buffer makes the D3D buffer its mesh allocator manages.
     class c_vertex_allocator : public c_mesh_allocator<c_rasterizer_vertex_buffer, rasterizer_vertex_world> {
     public:
-        c_vertex_allocator(unsigned long maximum_count) : c_mesh_allocator<c_rasterizer_vertex_buffer, rasterizer_vertex_world>(maximum_count) {}
+        c_vertex_allocator(unsigned long max_elements) : c_mesh_allocator<c_rasterizer_vertex_buffer, rasterizer_vertex_world>(max_elements) {}
         virtual void create_buffer();
     };
     class c_index_allocator : public c_mesh_allocator<c_rasterizer_index_buffer, unsigned short> {
     public:
-        c_index_allocator(unsigned long maximum_count) : c_mesh_allocator<c_rasterizer_index_buffer, unsigned short>(maximum_count) {}
+        c_index_allocator(unsigned long max_elements) : c_mesh_allocator<c_rasterizer_index_buffer, unsigned short>(max_elements) {}
         virtual void create_buffer();
     };
 };
@@ -110,10 +126,6 @@ template<> void c_decal::c_mesh_allocator<c_rasterizer_vertex_buffer, rasterizer
 template<> void c_decal::c_mesh_allocator<c_rasterizer_index_buffer, unsigned short>::initialize_for_game();
 
 extern "C" {
-extern c_decal::c_vertex_allocator g_decal_preplaced_vertex_allocator;
-extern c_decal::c_index_allocator g_decal_preplaced_index_allocator;
-extern c_decal::c_vertex_allocator g_decal_runtime_vertex_allocator;
-extern c_decal::c_index_allocator g_decal_runtime_index_allocator;
 }
 
 #endif

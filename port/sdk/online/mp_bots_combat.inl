@@ -5,7 +5,7 @@
 //   - Grenade types (Frag, Plasma, Spike, Firebomb) are read from global_game_globals->grenades[0..3]
 //     projectile tags, and thrown along real ballistic trajectories via projectile_aim_ballistic().
 //   - Equipment & powerups (Overshield, Active Camo, Regenerator, Trip Mine, Radar Jammer, Flare,
-//     Power Drain, Bubble Shield, Deployable Cover, Grav Lift) are classified from s_equipment_definition
+//     Power Drain, Bubble Shield, Deployable Cover, Grav Lift) are classified from equipment_definition
 //     equipment_types[0..8], ai_flags, and spawner target definitions.
 //   - Melee footsies separate Energy Sword lunge-range discipline from Gravity Hammer bait-and-punish
 //     and objective-carrier evasion.
@@ -45,7 +45,7 @@ static s_bot_grenade_info bot_grenade_info(short slot)
         return info;
     if (slot >= global_game_globals->grenades.count())
         return info;
-    const s_grenade_definition *gd = &((const s_grenade_definition *)global_game_globals->grenades.address)[slot];
+    const s_game_globals_grenade *gd = &((const s_game_globals_grenade *)global_game_globals->grenades.address)[slot];
     if (!gd || gd->projectile.index == NONE)
         return info;
     const projectile_definition *pd = (const projectile_definition *)tag_get(0, gd->projectile.index);
@@ -53,8 +53,8 @@ static s_bot_grenade_info bot_grenade_info(short slot)
         return info;
 
     info.valid = true;
-    float spd = (pd->multiplayer_velocity > 0.5f && pd->multiplayer_velocity < 100.0f)
-        ? pd->multiplayer_velocity
+    float spd = (pd->ai_velocity_scale_legendary > 0.5f && pd->ai_velocity_scale_legendary < 100.0f)
+        ? pd->ai_velocity_scale_legendary
         : ((pd->initial_velocity > 0.5f && pd->initial_velocity < 100.0f) ? pd->initial_velocity : 8.2f);
     info.speed = clampf(spd, 5.5f, 14.0f);
     info.gravity_scale = (pd->air_gravity_scale > 0.05f && pd->air_gravity_scale < 5.0f) ? pd->air_gravity_scale : 1.0f;
@@ -68,15 +68,15 @@ static s_bot_grenade_info bot_grenade_info(short slot)
     // Inspect material responses (3 = attach/stick, 4/5 = bounce/reflect, 0/1 = impact detonate).
     bool has_attach = false;
     bool has_bounce = false;
-    if (pd->responses.count > 0 && pd->responses.address) {
-        long rcount = pd->responses.count < 128 ? pd->responses.count : 128;
-        const unsigned char *base = (const unsigned char *)pd->responses.address;
+    if (pd->material_responses.count > 0 && pd->material_responses.address) {
+        long rcount = pd->material_responses.count < 128 ? pd->material_responses.count : 128;
+        const unsigned char *base = (const unsigned char *)pd->material_responses.address;
         for (long ri = 0; ri < rcount; ri++) {
             const s_projectile_material_response_definition *mr =
                 (const s_projectile_material_response_definition *)(base + ri * 64);
-            if (mr->response == 3 || mr->potential_response == 3)
+            if (mr->default_response == 3 || mr->possible_response == 3)
                 has_attach = true;
-            if (mr->response == 4 || mr->response == 5)
+            if (mr->default_response == 4 || mr->default_response == 5)
                 has_bounce = true;
         }
     }
@@ -87,7 +87,7 @@ static s_bot_grenade_info bot_grenade_info(short slot)
     } else if (has_attach) {
         info.kind = _bot_nade_plasma;
         info.sticky = true;
-    } else if (!has_bounce || (pd->detonation_timer <= 0.15f && (pd->timer_start == 3 || pd->lifetime_minimum <= 0.15f))) {
+    } else if (!has_bounce || (pd->detonation_maximum_time <= 0.15f && (pd->detonation_timer_mode == 3 || pd->detonation_minimum_time <= 0.15f))) {
         info.kind = _bot_nade_firebomb;
         info.impact_detonate = true;
     } else {
@@ -234,20 +234,20 @@ static bool find_equipment_worth_taking(int self_abs, int side, const real_point
         return false;
     float best_score = 0.0f;
     bool found = false;
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048) limit = 2048;
     for (long i = 0; i < limit; i++) {
-        const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
-        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->object_type != _object_type_equipment)
+        const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
+        if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_equipment)
             continue;
         const equipment_datum *eq = (const equipment_datum *)hdr->datum;
         if (eq->item.object.parent_object_index != NONE)
             continue;
-        if (eq->item.object.m_damage_flags.test(_object_damage_body_depleted_bit))
+        if (eq->item.object.m_damage_flags.test(_object_dead_bit))
             continue;
         long eq_index = ((long)(unsigned short)hdr->identifier << 16) | (i & 0xFFFF);
         // Skip already deployed/active equipment on the ground (e.g. live trip mine or active regenerator!).
-        if (eq->activation_time != -1 || eq->charges_used > 0)
+        if (eq->last_use_time != -1 || eq->charges_used > 0)
             continue;
         if (equipment_active_fraction(eq_index) > 0.001f)
             continue;
@@ -259,7 +259,7 @@ static bool find_equipment_worth_taking(int self_abs, int side, const real_point
         if (!ei.is_powerup && has_held_equipment)
             continue;
 
-        const real_point3d &p = eq->item.object.position;
+        const real_point3d &p = eq->item.object.relative_position;
         float d2d = vec_dist_2d(my_pos, p);
         float dz = fabsf(p.z - my_pos.z);
         float eff_d = d2d + dz * 1.35f;

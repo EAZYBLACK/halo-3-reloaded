@@ -1,3 +1,4 @@
+#include "tag_files/string_ids.h"
 #include "memory/datum_index.h"
 #include "tag_files/tag_groups.h"
 // objectslibxbox/scenery.obj: from the records 0xdc180 0xec248 0x10ed60 0x10ee20 0x360f88 0x360fb0 0x3610a0 0x361150 0x361278
@@ -11,7 +12,6 @@
 #include "objects/object_datum.h"
 #include "objects/object_placement.h"
 // @address 0x11ec28 ?scenery_preprocess_root_node_matrix@@YAXJPAUreal_matrix4x3@@@Z
-// @address 0x11ece8 scenery_animation_has_active_overlay
 #include <ppcintrinsics.h>
 #include <stdlib.h>
 #include "objects/objects.h"
@@ -28,79 +28,70 @@
 
 #include "animations/animation_id.h"
 
-typedef char scenery_layout_33[(sizeof(s_scenery_object) == 0x170) ? 1 : -1];
-typedef char scenery_layout_34[(offsetof(s_scenery_object, instance_index) == 0x168) ? 1 : -1];
-typedef char scenery_layout_35[(offsetof(s_scenery_object, linked_object_index) == 0x16c) ? 1 : -1];
+typedef char scenery_layout_33[(sizeof(_scenery_datum) == 0x170) ? 1 : -1];
+typedef char scenery_layout_34[(offsetof(_scenery_datum, lightmap_object_index) == 0x168) ? 1 : -1];
+typedef char scenery_layout_35[(offsetof(_scenery_datum, animation_relative_object_index) == 0x16c) ? 1 : -1];
 // @address 0xbc528 ?object_try_and_get_and_verify_type@@YAPAXJK@Z
 
 #include "models/model_types.h"
 
-void scenery_preprocess_root_node_matrix(long scenery_index, real_matrix4x3 *matrix)
+void scenery_preprocess_root_node_matrix(long object_index, real_matrix4x3 *node_matrix)
 {
-  s_object_header *headers = (s_object_header *)object_header_data->data;
-  s_scenery_object *scenery = (s_scenery_object *)headers[datum_index_to_absolute_index(scenery_index)].datum;
-  unsigned int linked_object_index = scenery->linked_object_index;
-  if (linked_object_index != 0xffffffff && object_try_and_get_and_verify_type(linked_object_index, 0xffffffff) != 0)
+  object_header_datum *headers = (object_header_datum *)object_header_data->data;
+  _scenery_datum *scenery = (_scenery_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
+  unsigned int linked_object_index = scenery->animation_relative_object_index;
+  if (linked_object_index != 0xffffffff && object_try_and_get_and_verify_type(linked_object_index, _object_mask_all) != 0)
   {
-    s_scenery_object *linked_object = (s_scenery_object *)headers[datum_index_to_absolute_index(linked_object_index)].datum;
+    _scenery_datum *linked_object = (_scenery_datum *)headers[datum_index_to_absolute_index(linked_object_index)].datum;
     const real_matrix4x3 *root_node_matrix = (const real_matrix4x3 *)((char *)linked_object + linked_object->object.node_matrices.offset);
-    matrix4x3_compute_product(root_node_matrix, matrix, matrix);
+    matrix4x3_multiply(root_node_matrix, node_matrix, node_matrix);
   }
 }
 
-extern "C" bool scenery_animation_has_active_overlay(long scenery_index)
+// @address 0x376e68 ?scenery_initialize_for_new_structure_bsp@@YAXJ@Z
+void scenery_initialize_for_new_structure_bsp(long scenery_index)
 {
-  s_scenery_object *scenery = (s_scenery_object *)object_get(scenery_index);
-  c_animation_manager *animation_manager = (c_animation_manager *)((char *)scenery + scenery->object.animation.offset);
-  return animation_manager->m_transition_channel.m_enabled &&
-         animation_manager->m_transition_channel.m_graph_index != -1 &&
-         (unsigned short)animation_manager->m_transition_channel.m_animation_id.m_animation_index < 0x8000;
-}
-
-// @address 0x376e68 ?scenery_animation_clear_pending_index@@YAXJ@Z
-void scenery_animation_clear_pending_index(long scenery_index)
-{
-  s_scenery_object *scenery = (s_scenery_object *)object_get(scenery_index);
-  scenery->instance_index = -1;
+  _scenery_datum *scenery = (_scenery_datum *)object_get(scenery_index);
+  scenery->lightmap_object_index = -1;
 }
 
 // @address 0x376e90 ?scenery_place@@YAXJPAUs_scenario_scenery@@@Z
 void scenery_place(long scenery_index, s_scenario_scenery *scenario_scenery)
 {
-  short pathfinding_policy = 3;
-  s_scenery_object *scenery = (s_scenery_object *)object_get_and_verify_type(scenery_index, _object_mask_scenery);
-  scenery->object.flag_bits.set(_object_data_flag_22, false);
-  scenery->object.flag_bits.set(_object_data_flag_23, false);
+  short pathfinding_policy = _pathfinding_policy_none;
+  _scenery_datum *scenery = (_scenery_datum *)object_get_and_verify_type(scenery_index, _object_mask_scenery);
+  scenery->object.flag_bits.set(_object_static_pathfinding_bit, false);
+  scenery->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, false);
   if (scenery->object.definition_index != -1)
   {
     switch (scenario_scenery->pathfinding_policy)
     {
-    case 0:
-      pathfinding_policy = TAG_GET('scen', s_scenery_definition, scenery->object.definition_index)->pathfinding_policy;
+    case _scenario_scenery_pathfinding_default:
+      pathfinding_policy = TAG_GET('scen', scenery_definition, scenery->object.definition_index)->pathfinding_policy;
       break;
-    case 1:
-      pathfinding_policy = 2;
+    case _scenario_scenery_pathfinding_dynamic:
+      pathfinding_policy = _pathfinding_policy_dynamic;
       break;
-    case 2:
-      pathfinding_policy = 0;
+    case _scenario_scenery_cut_out:
+      pathfinding_policy = _pathfinding_policy_cut_out;
       break;
-    case 3:
-      pathfinding_policy = 1;
+    case _scenario_scenery_pathfinding_static:
+      pathfinding_policy = _pathfinding_policy_static;
       break;
     default:
-      pathfinding_policy = 3;
+      pathfinding_policy = _pathfinding_policy_none;
       break;
     }
   }
   scenery->pathfinding_policy = pathfinding_policy;
   switch (pathfinding_policy)
   {
-  case 1:
-    scenery->object.flag_bits.set(_object_data_flag_22, true);
+  case _pathfinding_policy_static:
+    scenery->object.flag_bits.set(_object_static_pathfinding_bit, true);
     // fall through
-  case 0:
-  case 3:
-    scenery->object.flag_bits.set(_object_data_flag_23, true);
+  case _pathfinding_policy_cut_out:
+  case _pathfinding_policy_none:
+    scenery->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, true);
     break;
   }
   object_update_collision_culling(scenery_index);
@@ -113,7 +104,7 @@ static const float k_scenery_animation_frames_per_second = 30.0f;
 
 static __forceinline c_animation_manager *scenery_get_animation_manager(long scenery_index, const object_header_block_reference *reference)
 {
-  s_scenery_object *scenery = (s_scenery_object *)object_get(scenery_index);
+  _scenery_datum *scenery = (_scenery_datum *)object_get(scenery_index);
   unsigned short offset = (unsigned short)reference->offset;
   return (c_animation_manager *)((char *)scenery + (short)offset);
 }
@@ -122,8 +113,8 @@ static __forceinline c_animation_manager *scenery_get_animation_manager(long sce
 bool scenery_update(long scenery_index)
 {
   bool requires_motion = false;
-  s_scenery_object *scenery = (s_scenery_object *)object_get(scenery_index);
-  short manager_offset = ((s_scenery_object *)object_get(scenery_index))->object.animation.offset;
+  _scenery_datum *scenery = (_scenery_datum *)object_get(scenery_index);
+  short manager_offset = ((_scenery_datum *)object_get(scenery_index))->object.animation.offset;
   if ((unsigned short)manager_offset != 0xffff)
   {
     c_animation_manager *manager = scenery_get_animation_manager(scenery_index, &scenery->object.animation);
@@ -138,7 +129,7 @@ bool scenery_update(long scenery_index)
       }
     }
   }
-  if ((bool)(_rotl(scenery->object.physics_flags, 12) & 1) && (bool)(_rotl(scenery->object.flags, 24) & 1))
+  if ((bool)(_rotl(scenery->object.physics_flags, 32 - _object_physics_force_dynamic) & 1) && (bool)(_rotl(scenery->object.flags, 32 - _object_connected_to_map_bit) & 1))
     object_in_early_mover_physics_update(scenery_index);
   return requires_motion;
 }
@@ -149,10 +140,10 @@ short scenery_animation_get_ticks_remaining_for_scripting(long scenery_index)
   short result = 0;
   if (scenery_index != -1)
   {
-      s_object_header *header = object_header_get(scenery_index);
-    if (header->object_type == 6)
+      object_header_datum *header = object_header_get(scenery_index);
+    if (header->type == _object_type_scenery)
     {
-      s_scenery_object *scenery = (s_scenery_object *)header->datum;
+      _scenery_datum *scenery = (_scenery_datum *)header->datum;
       unsigned short animation_manager_offset = (unsigned short)scenery->object.animation.offset;
       if (animation_manager_offset != 0xffff)
       {
@@ -160,7 +151,7 @@ short scenery_animation_get_ticks_remaining_for_scripting(long scenery_index)
         if (((const c_animation_manager *)manager)->valid())
         {
           const c_model_animation *animation = 0;
-          if ((unsigned short)manager->m_state_channel.m_animation_id.m_animation_index < 0x8000)
+          if ((unsigned short)manager->m_state_channel.m_animation_id.m_index < 0x8000)
             animation = ((const c_model_animation_graph *)tag_get(0, (unsigned short)manager->m_state_channel.m_graph_index))
                 ->get_animation(manager->m_state_channel.m_animation_id);
           float duration = (float)animation->frame_count * (1.0f / 30.0f);
@@ -174,39 +165,39 @@ short scenery_animation_get_ticks_remaining_for_scripting(long scenery_index)
   return result;
 }
 
-static __forceinline s_scenery_object *scenery_get(long scenery_index)
+static __forceinline _scenery_datum *scenery_get(long scenery_index)
 {
-  return (s_scenery_object *)object_get(scenery_index);
+  return (_scenery_datum *)object_get(scenery_index);
 }
 static __forceinline c_animation_manager *scenery_manager(long scenery_index, const object_header_block_reference *reference)
 {
-  s_scenery_object *scenery = scenery_get(scenery_index);
+  _scenery_datum *scenery = scenery_get(scenery_index);
   unsigned short offset = (unsigned short)reference->offset;
   return (c_animation_manager *)((char *)scenery + (short)offset);
 }
 // @address 0xebfd0 ?scenery_new@@YA_NJPAUobject_placement_data@@PA_N@Z
-bool scenery_new(long scenery_index, object_placement_data *placement_data, bool *)
+bool scenery_new(long object_index, object_placement_data *placement_data, bool *)
 {
-  s_scenery_object *scenery = (s_scenery_object *)object_get(scenery_index);
-  s_scenery_definition *definition =
-      (s_scenery_definition *)tag_get(0, scenery->object.definition_index);
-  scenery->instance_index = -1;
-  scenery->linked_object_index = -1;
-  scenery->pathfinding_policy = 3;
-  ::object_set_at_rest(scenery_index, true);
-  scenery_animation_start_idle(scenery_index);
+  _scenery_datum *scenery = (_scenery_datum *)object_get(object_index);
+  scenery_definition *definition =
+      (scenery_definition *)tag_get(0, scenery->object.definition_index);
+  scenery->lightmap_object_index = -1;
+  scenery->animation_relative_object_index = -1;
+  scenery->pathfinding_policy = _pathfinding_policy_none;
+  ::object_set_at_rest(object_index, true);
+  scenery_animation_start_idle(object_index);
   scenery->flags = 0;
-  if ((placement_data->flags & 64) != 0)
-    scenery->flags = scenery->flags | 4;
+  if ((placement_data->flags & FLAG(_new_object_sky_visibility_bit)) != 0)
+    scenery->flags = scenery->flags | FLAG(_scenery_sky_visibility_bit);
   else
-    scenery->flags = scenery->flags & 0xfffffffb;
+    scenery->flags = scenery->flags & ~FLAG(_scenery_sky_visibility_bit);
   long linked_definition_index = definition->model.index;
   if (linked_definition_index != -1)
   {
     s_model_definition *linked_definition =
         (s_model_definition *)tag_get(0, linked_definition_index);
-    if ((definition->scenery_flags & 1) != 0 || linked_definition->physics_model_index != -1)
-      scenery->flags = scenery->flags | 8;
+    if ((definition->flags & 1) != 0 || linked_definition->physics_model_index != -1)
+      scenery->flags = scenery->flags | FLAG(_scenery_non_collision_model_physics_bit);
   }
   return true;
 }
@@ -215,14 +206,14 @@ bool scenery_new(long scenery_index, object_placement_data *placement_data, bool
 // @address 0x376f80 ?scenery_animation_start_idle@@YAXJ@Z
 void scenery_animation_start_idle(long scenery_index)
 {
-  s_scenery_object *scenery = (s_scenery_object *)object_get(scenery_index);
-  scenery->flags &= ~1;
-  if ((unsigned short)((s_scenery_object *)object_get(scenery_index))->object.animation.offset != 0xffff)
+  _scenery_datum *scenery = (_scenery_datum *)object_get(scenery_index);
+  scenery->flags &= ~FLAG(_scenery_self_animated_idle_bit);
+  if ((unsigned short)((_scenery_datum *)object_get(scenery_index))->object.animation.offset != 0xffff)
   {
     c_animation_manager *manager = (c_animation_manager *)((char *)scenery + scenery->object.animation.offset);
     long graph_index = manager->m_graph_tag_index;
-    if (graph_index != -1 && scenery_animation_start_private(scenery_index, graph_index, 12, 0, -1, false, true))
-      scenery->flags |= 1;
+    if (graph_index != -1 && scenery_animation_start_private(scenery_index, graph_index, _string_id_global__idle, 0, -1, false, true))
+      scenery->flags |= FLAG(_scenery_self_animated_idle_bit);
   }
 }
 
@@ -231,7 +222,7 @@ class c_animation_channel;
 
 static __forceinline bool scenery_channel_valid(const c_animation_channel *channel)
 {
-  bool valid = channel->m_enabled && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+  bool valid = channel->m_initialized && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_index < 0x8000;
   return valid;
 }
 
@@ -249,7 +240,7 @@ static __forceinline const c_model_animation_graph *scenery_get_graph(c_animatio
 }
 static __forceinline bool scenery_animation_id_valid(const c_animation_id *animation)
 {
-  bool valid = animation->m_animation_index >= 0;
+  bool valid = animation->m_index >= 0;
   return valid;
 }
 static __forceinline void scenery_set_state_position(c_animation_manager *manager, short frame_index)
@@ -265,49 +256,49 @@ static __forceinline void scenery_set_state_position(c_animation_manager *manage
   float real_frame = (float)wide_frame;
   float seconds_per_tick = 1.0f / 30.0f;
   const float &authored_time = real_frame * seconds_per_tick;
-  valid = (active = channel->m_enabled) && (graph_index = channel->m_graph_index) != -1 &&
-          (animation_index = (unsigned short)channel->m_animation_id.m_animation_index) < 0x8000;
+  valid = (active = channel->m_initialized) && (graph_index = channel->m_graph_index) != -1 &&
+          (animation_index = (unsigned short)channel->m_animation_id.m_index) < 0x8000;
   if (valid)
     ((c_animation_channel *)manager)->set_frame_position(authored_time * k_scenery_animation_frames_per_second);
 }
 
 // @address 0x377158 ?scenery_animation_start_private@@YA_NJJJFJ_N0@Z
 bool scenery_animation_start_private(
-    long scenery_index, long graph_index, long animation_name, short frame_index, long linked_object_index, bool repeat, bool interpolate)
+    long scenery_index, long animation_graph_index, long animation_name_id, short frame_index, long relative_object_index, bool custom_animation, bool enable_looping)
 {
   bool success = false;
-  if (scenery_index != -1 && graph_index != -1 && animation_name != 0)
+  if (scenery_index != -1 && animation_graph_index != -1 && animation_name_id != _string_id_empty_string)
   {
-    s_scenery_object *scenery = (s_scenery_object *)object_get(scenery_index);
+    _scenery_datum *scenery = (_scenery_datum *)object_get(scenery_index);
     unsigned long animation_manager_offset = (unsigned short)scenery->object.animation.offset;
     if (animation_manager_offset != 0xffff)
     {
       c_animation_manager *manager =
           (c_animation_manager *)((char *)scenery + (short)(unsigned short)scenery_get(scenery_index)->object.animation.offset);
-      const s_scenery_definition *definition =
-          (const s_scenery_definition *)tag_get(0, scenery->object.definition_index);
-      if (scenery_get_graph_tag_index(manager) == graph_index || ((c_animation_manager *)manager)->reset_graph(graph_index, definition->model.index, true))
+      const scenery_definition *definition =
+          (const scenery_definition *)tag_get(0, scenery->object.definition_index);
+      if (scenery_get_graph_tag_index(manager) == animation_graph_index || ((c_animation_manager *)manager)->reset_graph(animation_graph_index, definition->model.index, true))
       {
-        c_animation_id animation = scenery_get_graph(manager)->find_animation(animation_name);
+        c_animation_id animation = scenery_get_graph(manager)->find_animation(animation_name_id);
         if (scenery_animation_id_valid(&animation))
         {
-          long goal_flags = repeat ? 0x4001 : 31;
-          if (interpolate)
-            goal_flags |= 2;
+          long goal_flags = custom_animation ? 0x4001 : 31;
+          if (enable_looping)
+            goal_flags |= FLAG(_animation_playback_loop_bit);
           else
-            goal_flags &= ~2;
+            goal_flags &= ~FLAG(_animation_playback_loop_bit);
           if (((c_animation_manager *)manager)->set_custom_goal(animation, goal_flags))
           {
             success = true;
             scenery_set_state_position(manager, frame_index);
-            scenery->flags &= ~1;
+            scenery->flags &= ~FLAG(_scenery_self_animated_idle_bit);
             object_wake(scenery_index);
-            scenery->linked_object_index = linked_object_index;
-            if (linked_object_index != -1)
+            scenery->animation_relative_object_index = relative_object_index;
+            if (relative_object_index != -1)
             {
               if (scenery->object.parent_object_index != -1)
                 object_detach(scenery_index);
-              if ((bool)(_rotl(scenery->object.physics_flags, 25) & 1))
+              if ((bool)(_rotl(scenery->object.physics_flags, 32 - _object_connected_to_physics_bit) & 1))
                 object_disconnect_from_physics(scenery_index);
               ::object_set_position_direct(scenery_index, global_origin3d,
                   global_forward3d, global_up3d, 0, false);

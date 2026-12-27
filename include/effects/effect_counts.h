@@ -3,9 +3,9 @@
 
 struct s_effect_counts
 {
-    long effect_count;
-    long event_count;
-    long location_count;
+    long allocated_effects;
+    long allocated_events;
+    long allocated_locations;
 };
 
 extern "C" { extern __declspec(thread) s_effect_counts *g_effect_counts; }

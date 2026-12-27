@@ -98,7 +98,7 @@ static void bot_squad_update(long now)
         unit_datum *unit = units.get_datum();
         if (!bot_unit_alive(unit) || unit->unit.player_index != NONE || unit->object.parent_object_index != NONE)
             continue;
-        if (bot_is_enemy_team(leader->unit->unit.team, unit->unit.team)) {
+        if (bot_is_enemy_team(leader->unit->unit.team_index, unit->unit.team_index)) {
             if (enemy_count < 32 && dist3(bot_at(unit), bot_at(leader->unit)) < 60.0f) {
                 enemies[enemy_count].unit_index = units.get_index();
                 enemies[enemy_count++].unit = unit;
@@ -117,7 +117,7 @@ static void bot_squad_update(long now)
         bool firing = false;
         const long target_index = bot_ai_target(unit, &firing);
         const unit_datum *target = firing ? bot_unit(target_index) : 0;
-        if (bot_unit_alive(target) && bot_is_enemy_team(unit->unit.team, target->unit.team))
+        if (bot_unit_alive(target) && bot_is_enemy_team(unit->unit.team_index, target->unit.team_index))
             bot_sighting_note(target_index, bot_at(target), now, true);
     }
     if (g_squad.ally_count) {
@@ -140,7 +140,7 @@ static void bot_squad_update(long now)
         float best = 1e30f;
         const s_squad_enemy *found = 0;
         for (int e = 0; e < enemy_count; e++) {
-            const real_point3d &c = enemies[e].unit->object.bounding_center;
+            const real_point3d &c = enemies[e].unit->object.bounding_sphere_center;
             const float d = dist3(eye, c);
             bool shooting = false;
             const bool after = hurt && bot_unit_after(enemies[e].unit, person.unit_index, &shooting) && shooting;

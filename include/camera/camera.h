@@ -6,7 +6,7 @@
 
 // Functions defined in tu/blamlibxbox/camera.cpp that other units call.
 
-extern "C" void camera_input_inhibited(void);
-unsigned char camera_responding_gate(e_controller_index controller_index);
+extern "C" void start_menu_screen_widget_close_start_menu(void);
+unsigned char camera_input_inhibited(e_controller_index controller_index);
 
 #endif // CAMERA_CAMERA_H

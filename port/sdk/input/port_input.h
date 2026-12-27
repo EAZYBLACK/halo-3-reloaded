@@ -26,7 +26,7 @@
 // in its new role until it is let go.
 //
 // Mouse look ([input] in halo3.ini, port/sdk/runtime/port_config.h, live from the Guide): raw_mouse (HALO3_RAW_MOUSE,
-// default 1) makes the game read mouse motion as an angle through its own raw-look path (s_game_input_state::raw_look:
+// default 1) makes the game read mouse motion as an angle through its own raw-look path (s_game_input_state::aim_instantaneously:
 // no dead zone, no response curve, no turn acceleration, no rate cap), one turn per main-loop frame; mouse_sensitivity
 // (HALO3_MOUSE_SENS, default 1.0) scales it: 0.022 degrees per count at 1.0, the Quake/Source m_yaw scale, so a
 // sensitivity carries over from those games. The profile's look sensitivity does not change it; the game's zoom

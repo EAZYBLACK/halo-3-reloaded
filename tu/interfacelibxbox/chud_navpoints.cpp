@@ -1,7 +1,7 @@
 // interfacelibxbox/chud_navpoints.obj: from the records 0x132cd0 0x133240 0x133368 0x2902a0 0x2f2908 0x491a20 0x49de08 0x132640 0x132de8
 // @flags /TP /O2
 #include "camera/observer_globals_types.h"
-// @address 0x12020cc ?g_observer_globals@@3PAUs_player_globals@@A
+// @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 #include "text/font_cache_types.h"
 #include "game/player_mapping_types.h"
 #include "units/unit_types.h"
@@ -52,17 +52,18 @@
 #include "game/game_engine_infection_types.h"
 #include "text/font_character_types.h"
 #include "interface/chud/chud_draw_string.h"
-#include "interface/chud/chud_navpoints_runtime.h"
+#include "interface/chud/chud_persistent_global_data.h"
 struct biped_datum;
 
 #include "game/player_mapping_inlines.h"
+#include "rasterizer/rasterizer.h"
 
 void c_chud_navpoint_manager::submit_scripted_navpoints(long user_index)
 {
     long player_index = player_index_from_user_index_render(user_index);
     if (player_index != -1) {
         for (long scripted_navpoint_index = 0; scripted_navpoint_index < scripted_navpoint_count; scripted_navpoint_index++) {
-            long cutscene_flag_index = scripted_navpoint_cutscene_flag_indices[scripted_navpoint_index];
+            long cutscene_flag_index = m_scripted_navpoints[scripted_navpoint_index];
             if (cutscene_flag_index != -1) {
                 const scenario_cutscene_flag *cutscene_flag =
                     &global_scenario->cutscene_flags[cutscene_flag_index];
@@ -70,14 +71,14 @@ void c_chud_navpoint_manager::submit_scripted_navpoints(long user_index)
 
                 s_chud_navpoint navpoint;
                 const real_vector3d up = { 0.0f, 0.0f, 1.0f };
-                point_from_line3d(position, &up, scripted_navpoint_offsets[scripted_navpoint_index], &navpoint.position);
-                navpoint.object_index = scripted_navpoint_index;
-                navpoint.type = 2;
-                navpoint.icon = -1;
-                navpoint.state = 0;
-                navpoint.flags = 193;
-                navpoint.scale = 1.0f;
-                navpoint.name[0] = 0;
+                point_from_line3d(position, &up, m_scripted_navpoint_vertical_offsets[scripted_navpoint_index], &navpoint.position_worldspace);
+                navpoint.navpoint_identifier = scripted_navpoint_index;
+                navpoint.arrow_type = _chud_navpoint_arrow_type_objective;
+                navpoint.icon_type = -1;
+                navpoint.color_type = _chud_navpoint_color_type_normal;
+                navpoint.flags = (FLAG(_chud_navpoint_draw_offscreen_bit) | FLAG(_chud_navpoint_show_on_motion_sensor_bit) | FLAG(_chud_navpoint_can_display_distance_bit));
+                navpoint.alpha = 1.0f;
+                navpoint.navpoint_text[0] = 0;
 
                 submit_navpoint(&navpoint);
             }
@@ -97,10 +98,10 @@ void c_chud_navpoint_manager::submit_navpoint(s_chud_navpoint *navpoint)
   c_chud_navpoint_manager::s_managed_navpoint *entry;
 
   for (entryIndex = 0; entryIndex < 20; entryIndex++) {
-    if (manager->navpoints[entryIndex].valid && manager->navpoints[entryIndex].id == navpoint->object_index) {
+    if (manager->m_managed_navpoints[entryIndex].valid && manager->m_managed_navpoints[entryIndex].navpoint_identifier == navpoint->navpoint_identifier) {
       if (entryIndex != -1) {
-        memcpy(&manager->navpoints[entryIndex], navpoint, sizeof(*navpoint));
-        manager->navpoints[entryIndex].time = tls_game_time_globals()->time;
+        memcpy(&manager->m_managed_navpoints[entryIndex], navpoint, sizeof(*navpoint));
+        manager->m_managed_navpoints[entryIndex].last_valid_tick = tls_game_time_globals()->time;
         return;
       }
       break;
@@ -111,28 +112,28 @@ void c_chud_navpoint_manager::submit_navpoint(s_chud_navpoint *navpoint)
   oldestTime = timeGlobals->time;
   int newIndex = -1;
   for (entryIndex = 0; entryIndex < 20; entryIndex++) {
-    if (!manager->navpoints[entryIndex].valid) {
+    if (!manager->m_managed_navpoints[entryIndex].valid) {
       newIndex = entryIndex;
       break;
     }
-    if (manager->navpoints[entryIndex].time < oldestTime) {
-      oldestTime = manager->navpoints[entryIndex].time;
+    if (manager->m_managed_navpoints[entryIndex].last_valid_tick < oldestTime) {
+      oldestTime = manager->m_managed_navpoints[entryIndex].last_valid_tick;
       oldestIndex = entryIndex;
     }
   }
   if (newIndex == -1) {
     newIndex = oldestIndex;
-    if (newIndex == manager->selected_index) {
-      manager->selected_player_index = -1;
-      manager->selected_index = -1;
+    if (newIndex == manager->named_player_managed_navpoint_index) {
+      manager->named_player_index = -1;
+      manager->named_player_managed_navpoint_index = -1;
     }
   }
-  entry = &manager->navpoints[newIndex];
+  entry = &manager->m_managed_navpoints[newIndex];
   memcpy(entry, navpoint, sizeof(*navpoint));
-  entry->state = -1;
+  entry->flash_type = -1;
   entry->valid = true;
-  entry->count = 0;
-  entry->time = timeGlobals->time;
+  entry->flash_timer = 0;
+  entry->last_valid_tick = timeGlobals->time;
 }
 
 
@@ -144,10 +145,10 @@ long c_chud_navpoint_manager::determine_distanced_navpoint(long user_index)
     long closestIndex = -1;
     float closestAngle = maximumAngle;
     for (long index = 0; index < 20; index++) {
-        c_chud_navpoint_manager::s_managed_navpoint *entry = &navpoints[index];
-        if (entry->valid && ((long)entry->flags & 128) != 0) {
+        c_chud_navpoint_manager::s_managed_navpoint *entry = &m_managed_navpoints[index];
+        if (entry->valid && ((long)entry->flags & FLAG(_chud_navpoint_can_display_distance_bit)) != 0) {
             real_vector3d direction;
-            vector_from_points3d(&cameraPosition, &entry->position, &direction);
+            vector_from_points3d(&cameraPosition, &entry->position_worldspace, &direction);
             normalize3d(&direction);
             float angle = angle_between_vectors3d(&direction, &cameraForward);
             if (angle < closestAngle) {
@@ -167,24 +168,24 @@ extern "C" {
 
 }
 
-void c_infection_engine::submit_nav_points(long user_index, long target_player_index) const
+void c_infection_engine::submit_nav_points(long user_index, long named_player_index) const
 {
     long player_index = player_index_from_user_index_render(user_index);
-    c_game_engine::submit_nav_points(user_index, target_player_index);
+    c_game_engine::submit_nav_points(user_index, named_player_index);
     if (!player_is_zombie(player_index))
     {
         c_area *selected_area = ((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection.safe_havens.find_selected_area();
         if (selected_area)
         {
             s_chud_navpoint navpoint;
-            navpoint.flags = 1;
-            navpoint.object_index = 0;
-            navpoint.type = 2;
-            navpoint.icon = 4;
-            navpoint.state = 0;
-            navpoint.scale = 1.0f;
-            navpoint.name[0] = 0;
-            selected_area->get_center(&navpoint.position);
+            navpoint.flags = FLAG(_chud_navpoint_draw_offscreen_bit);
+            navpoint.navpoint_identifier = 0;
+            navpoint.arrow_type = _chud_navpoint_arrow_type_objective;
+            navpoint.icon_type = _chud_navpoint_icon_type_destination;
+            navpoint.color_type = _chud_navpoint_color_type_normal;
+            navpoint.alpha = 1.0f;
+            navpoint.navpoint_text[0] = 0;
+            selected_area->get_center(&navpoint.position_worldspace);
             if (user_index >= 0 && user_index < 4)
                 chud_persistent_user_data()[user_index].m_navpoint_manager.submit_navpoint(&navpoint);
         }
@@ -194,18 +195,18 @@ void c_infection_engine::submit_nav_points(long user_index, long target_player_i
 // Removes the navpoint with this id from every user's list (the lists are kept packed: the last entry moves into the hole).
 
 
-// @address 0x4a8c98 chud_navpoints_delete_navpoint
-extern "C" void chud_navpoints_delete_navpoint(short user_index, short navpoint_id)
+// @address 0x4a8c98 chud_deactivate_team_nav_point_with_flag
+extern "C" void chud_deactivate_team_nav_point_with_flag(short team_index, short flag_index)
 {
   for (long list_index = 0; list_index < 4; list_index++) {
     c_chud_navpoint_manager *list = &chud_persistent_user_data()[list_index].m_navpoint_manager;
-    if (user_index != -1) {
-      if (navpoint_id != -1) {
+    if (team_index != -1) {
+      if (flag_index != -1) {
         for (long index = 0; index < list->scripted_navpoint_count; index++) {
-          if ((short)list->scripted_navpoint_cutscene_flag_indices[index] == navpoint_id) {
+          if ((short)list->m_scripted_navpoints[index] == flag_index) {
             if (index + 1 < list->scripted_navpoint_count) {
-              list->scripted_navpoint_cutscene_flag_indices[index] = list->scripted_navpoint_cutscene_flag_indices[list->scripted_navpoint_count - 1];
-              list->scripted_navpoint_offsets[index] = list->scripted_navpoint_offsets[list->scripted_navpoint_count - 1];
+              list->m_scripted_navpoints[index] = list->m_scripted_navpoints[list->scripted_navpoint_count - 1];
+              list->m_scripted_navpoint_vertical_offsets[index] = list->m_scripted_navpoint_vertical_offsets[list->scripted_navpoint_count - 1];
             }
             list->scripted_navpoint_count = list->scripted_navpoint_count - 1;
           }
@@ -217,56 +218,56 @@ extern "C" void chud_navpoints_delete_navpoint(short user_index, short navpoint_
 // 0x49de08 chud_build_text_geometry: measures a string into a widget geometry.
 extern "C" {
 }
-// @address 0x7dc538 g_rasterizer_text_glyph_cache
+// @address 0x7dc538 hardware_character_cache_globals
 typedef char navpoints_draw_string_size[(sizeof(void *) != 4 || ((sizeof(c_draw_string) == 0x100))) ? 1 : -1];
 
-// @address 0x4b5100 chud_compute_text_geometry
-extern "C" bool chud_compute_text_geometry(chud_navpoints_widget_geometry *geometry, const wchar_t *string, long font_index,
-    unsigned char centered, float scale, const real_rectangle2d *clip)
+// @address 0x4b5100 chud_build_text_geometry
+extern "C" bool chud_build_text_geometry(s_widget_geometry *result_geometry, const wchar_t *text, long text_widget_font,
+    unsigned char center, float character_scale, const real_rectangle2d *pixel_clip)
 {
-    geometry->character_count = 0;
+    result_geometry->quad_count = 0;
     bool result = false;
     c_chud_draw_string draw;
-    c_font_cache cache;
+    c_font_cache_base cache;
     rectangle2d bounds;
     bounds.x0 = 0;
     bounds.y0 = 0;
     bounds.x1 = 1000;
     bounds.y1 = 1000;
-    long font = (font_index > 0 ? font_index : 0) < 10 ? (font_index > 0 ? font_index : 0) : 10;
+    long font = (text_widget_font > _terminal_font ? text_widget_font : _terminal_font) < _main_menu_font ? (text_widget_font > _terminal_font ? text_widget_font : _terminal_font) : _main_menu_font;
     draw.m_font_id = (e_font_id)font;
-    draw.m_font_header = font_get_header(font);
-    draw.m_style = _text_style_none;
-    draw.m_justification = centered ? _text_justification_center : _text_justification_left;
-    draw.m_geometry = geometry;
+    draw.m_styled_font_header = font_get_header(font);
+    draw.m_style = _text_style_plain;
+    draw.m_justification = center ? _text_justification_center : _text_justification_left;
+    draw.m_widget_geometry = result_geometry;
     draw.set_bounds(&bounds);
-    draw.m_scale = scale;
-    if (clip != 0) {
-        draw.m_clip = *clip;
+    draw.m_character_scale = character_scale;
+    if (pixel_clip != 0) {
+        draw.m_pixel_clip = *pixel_clip;
     }
-    if (draw.precache_wchar_string_for_font(&cache, string, (e_font_id)font_index)) {
+    if (draw.precache_wchar_string_for_font(&cache, text, (e_font_id)text_widget_font)) {
         rectangle2d text_bounds;
 #if !defined(_XBOX) || defined(__clang__)
         draw.m_flags.set(c_draw_string::_text_flag_hud_line_bounds, true);
 #endif
-        draw.compute_wchar_string_bounds(&cache, string, &bounds, &text_bounds);
-        draw.c_draw_string::draw(&cache, string);
-        geometry->bounds.x0 = (float)(double)bounds.x0;
-        geometry->bounds.x1 = (float)(double)bounds.x1;
-        geometry->bounds.y0 = (float)(double)bounds.y0;
-        geometry->bounds.y1 = (float)(double)bounds.y1;
+        draw.compute_wchar_string_bounds(&cache, text, &bounds, &text_bounds);
+        draw.c_draw_string::draw(&cache, text);
+        result_geometry->bounds.x0 = (float)(double)bounds.x0;
+        result_geometry->bounds.x1 = (float)(double)bounds.x1;
+        result_geometry->bounds.y0 = (float)(double)bounds.y0;
+        result_geometry->bounds.y1 = (float)(double)bounds.y1;
         long invalid_texture;
         const long *active_font;
-        const s_hardware_character_cache_globals *glyph_globals = &g_rasterizer_text_glyph_cache;
+        const s_hardware_character_cache_globals *glyph_globals = &hardware_character_cache_globals;
         if (glyph_globals->initialized)
-            active_font = &glyph_globals->handle;
+            active_font = &glyph_globals->hardware_format;
         else {
             invalid_texture = -1;
             active_font = &invalid_texture;
         }
         long texture_handle = *active_font;
-        geometry->render_type = 3;
-        geometry->texture_handle = texture_handle;
+        result_geometry->texture_address_mode = c_rasterizer::_sampler_address_border;
+        result_geometry->texture_reference = texture_handle;
         result = true;
     }
 
@@ -278,32 +279,32 @@ extern "C" {
 long g_chud_navpoint_companion_search_timer;
 }
 
-// @address 0x142d58 chud_navpoint_manager_submit_player_navpoints
-extern "C" void chud_navpoint_manager_submit_player_navpoints(c_chud_navpoint_manager *manager, long user_index, long target_player_index)
+// @address 0x142d58 chud_navpoint_manager_submit_campaign_navpoints
+extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_manager *manager, long user_index, long named_player_index)
 {
     long player_index = player_index_from_user_index_render(user_index);
-    if (tls_game_globals()->options.game_mode == 1 && !game_campaign_is_multiplayer() && manager->campaign_navpoints_enabled) {
-        long object_index = manager->campaign_object_index;
-        if (object_index == -1 || !object_try_and_get_and_verify_type(object_index, 0x1003) || !players_is_object_campaign_companion(object_index))
-            manager->campaign_object_index = -1;
-        if (manager->campaign_object_index == -1) {
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign && !game_is_cooperative() && manager->show_arbiter_ai_navpoint) {
+        long object_index = manager->cached_arbiter_unit_index;
+        if (object_index == -1 || !object_try_and_get_and_verify_type(object_index, _object_mask_unit) || !unit_is_arbiter(object_index))
+            manager->cached_arbiter_unit_index = -1;
+        if (manager->cached_arbiter_unit_index == -1) {
             if (!g_chud_navpoint_companion_search_timer) {
                 c_object_iterator<biped_datum> objects;
-                objects.begin(1, 1);
+                objects.begin(_object_mask_biped, FLAG(_object_header_active_bit));
                 while (objects.next()) {
                     long candidate = objects.get_index();
-                    if (players_is_object_campaign_companion(candidate)) {
-                        manager->campaign_object_index = candidate;
+                    if (unit_is_arbiter(candidate)) {
+                        manager->cached_arbiter_unit_index = candidate;
                         break;
                     }
                 }
-                g_chud_navpoint_companion_search_timer = tls_game_time_globals()->ticks_per_second;
+                g_chud_navpoint_companion_search_timer = tls_game_time_globals()->tick_rate;
             } else {
                 --g_chud_navpoint_companion_search_timer;
             }
         }
     } else {
-        manager->campaign_object_index = -1;
+        manager->cached_arbiter_unit_index = -1;
     }
     if (player_index != -1) {
         c_player_in_game_iterator players;
@@ -311,69 +312,69 @@ extern "C" void chud_navpoint_manager_submit_player_navpoints(c_chud_navpoint_ma
         long team = (*datum_get<player_datum>(tls_player_data(), player_index)).configuration.host.team_index;
         long waypoint_index = 0;
         while (players.next()) {
-            long other_player_index = players.m_iterator.m_iterator.index;
+            long other_player_index = players.m_player_iterator.m_iterator.index;
             if (other_player_index != player_index) {
-                player_datum *player = players.m_iterator.m_datum;
+                player_datum *player = players.m_player_iterator.m_datum;
                 if (team == player->configuration.host.team_index) {
                     bool valid = false;
                     s_chud_navpoint navpoint;
-                    navpoint.scale = 1.0f;
-                    navpoint.object_index = other_player_index;
-                    navpoint.type = 0;
-                    navpoint.icon = -1;
-                    navpoint.state = 0;
-                    navpoint.name[0] = 0;
-                    s_game_engine_player_waypoint *waypoint = &chud_navpoint_globals()->waypoints[waypoint_index];
+                    navpoint.alpha = 1.0f;
+                    navpoint.navpoint_identifier = other_player_index;
+                    navpoint.arrow_type = _chud_navpoint_arrow_type_player;
+                    navpoint.icon_type = -1;
+                    navpoint.color_type = _chud_navpoint_color_type_normal;
+                    navpoint.navpoint_text[0] = 0;
+                    s_player_navpoint_data *waypoint = &c_chud_manager::x_persistent_global_data->m_campaign_player_navpoint_data[waypoint_index];
                     c_static_wchar_string<4> name;
-                    navpoint.flags = (other_player_index == target_player_index) ? 32 : 0;
+                    navpoint.flags = (other_player_index == named_player_index) ? 32 : 0;
                     ustrnzcpy_inline(name.get_buffer(), player->configuration.client.appearance.service_tag, 4);
-                    ustrnzcpy(navpoint.name, name.get_string(), 4);
+                    ustrnzcpy(navpoint.navpoint_text, name.get_string(), 4);
                     if (player->unit_index != -1) {
-                        unit_get_head_position(player->unit_index, &navpoint.position);
+                        unit_get_head_position(player->unit_index, &navpoint.position_worldspace);
                         const real_vector3d up = { 0.0f, 0.0f, 1.0f };
-            point_from_line3d(&navpoint.position, &up, 0.075f, &navpoint.position);
+            point_from_line3d(&navpoint.position_worldspace, &up, 0.075f, &navpoint.position_worldspace);
                         valid = true;
                         if (voice_lifecycle_in_game() && voice_player_is_talking((unsigned short)other_player_index)) {
-                            navpoint.flags |= 16;
+                            navpoint.flags |= FLAG(_chud_navpoint_speaking_bit);
                         } else {
-                            switch ((signed char)waypoint->state) {
-                            case 1: navpoint.flags |= 4; break;
-                            case 2: navpoint.flags |= 16; break;
-                            case 3: navpoint.flags |= 8; break;
+                            switch (waypoint->current_navpoint_action) {
+                            case _player_navpoint_action_firing: navpoint.flags |= FLAG(_chud_navpoint_firing_bit); break;
+                            case _player_navpoint_action_talking: navpoint.flags |= FLAG(_chud_navpoint_speaking_bit); break;
+                            case _player_navpoint_action_taking_damage: navpoint.flags |= FLAG(_chud_navpoint_taking_damage_bit); break;
                             }
                         }
                     } else {
-                        if (waypoint->active && waypoint->ticks) {
-                            navpoint.position = waypoint->position;
+                        if (waypoint->last_living_location_valid && waypoint->total_time_to_respawn_in_ticks) {
+                            navpoint.position_worldspace = waypoint->last_living_location;
                             valid = true;
                         } else if (player->dead_unit_index != -1 &&
-                            game_time_get() - ((unit_datum *)object_get(player->dead_unit_index))->unit.last_active_time < game_seconds_to_ticks_integer(3))
+                            game_time_get() - ((unit_datum *)object_get(player->dead_unit_index))->unit.time_of_death < game_seconds_to_ticks_integer(3))
                             {
-                            unit_get_head_position(player->dead_unit_index, &navpoint.position);
+                            unit_get_head_position(player->dead_unit_index, &navpoint.position_worldspace);
                             const real_vector3d up = { 0.0f, 0.0f, 1.0f };
-                            point_from_line3d(&navpoint.position, &up, 0.075f, &navpoint.position);
+                            point_from_line3d(&navpoint.position_worldspace, &up, 0.075f, &navpoint.position_worldspace);
                             valid = true;
                         }
-                        navpoint.icon = 1;
-                        navpoint.state = 3;
+                        navpoint.icon_type = _chud_navpoint_icon_type_dead_teammate;
+                        navpoint.color_type = _chud_navpoint_color_type_dead;
                     }
                     if (valid) manager->submit_navpoint(&navpoint);
                 }
             }
             ++waypoint_index;
         }
-        if (manager->campaign_object_index != -1) {
+        if (manager->cached_arbiter_unit_index != -1) {
             s_chud_navpoint navpoint;
-            navpoint.scale = 1.0f;
-            navpoint.object_index = manager->campaign_object_index;
-            navpoint.type = 0;
-            navpoint.icon = -1;
-            navpoint.state = 0;
+            navpoint.alpha = 1.0f;
+            navpoint.navpoint_identifier = manager->cached_arbiter_unit_index;
+            navpoint.arrow_type = _chud_navpoint_arrow_type_player;
+            navpoint.icon_type = -1;
+            navpoint.color_type = _chud_navpoint_color_type_normal;
             navpoint.flags = 0;
-            navpoint.name[0] = 0;
-            unit_get_head_position(manager->campaign_object_index, &navpoint.position);
+            navpoint.navpoint_text[0] = 0;
+            unit_get_head_position(manager->cached_arbiter_unit_index, &navpoint.position_worldspace);
             const real_vector3d up = { 0.0f, 0.0f, 1.0f };
-                        point_from_line3d(&navpoint.position, &up, 0.075f, &navpoint.position);
+                        point_from_line3d(&navpoint.position_worldspace, &up, 0.075f, &navpoint.position_worldspace);
             manager->submit_navpoint(&navpoint);
         }
     }
@@ -400,8 +401,8 @@ void c_chud_navpoint_manager::update(long user_index)
         long object_index = (*datum_get<player_datum>(tls_player_data(), player_index)).unit_index;
         if (object_index != -1) {
             unit_datum *object = (unit_datum *)object_get(object_index);
-            if (object->unit.targeting.target_object_index != -1) {
-                long candidate = object->unit.targeting.target_player_index;
+            if (object->unit.aim_assist_data.object_index != -1) {
+                long candidate = object->unit.aim_assist_data.player_index;
                 if (candidate != -1) {
                     target = candidate;
                 }
@@ -414,21 +415,21 @@ void c_chud_navpoint_manager::update(long user_index)
     int invalid_engine_index = 0;
     if (engine_index < 1)
         invalid_engine_index = 1;
-    else if (engine_index > 10)
+    else if (engine_index > _game_engine_type_infection)
         invalid_engine_index = 1;
     if (!invalid_engine_index && game_engines[engine_index] &&
         player_index_from_user_index_render(user_index) != -1)
         current_game_engine()->submit_nav_points(user_index, target);
     submit_scripted_navpoints(user_index);
-    if (tls_game_globals()->options.game_mode == 1)
-        chud_navpoint_manager_submit_player_navpoints(this, user_index, target);
+    if (tls_game_globals()->options.game_mode == _game_mode_campaign)
+        chud_navpoint_manager_submit_campaign_navpoints(this, user_index, target);
     long distanced = determine_distanced_navpoint(user_index);
     long first = -1;
     if (target != -1) {
         long scan_index = 0;
-        c_chud_navpoint_manager::s_managed_navpoint *scan = navpoints;
+        c_chud_navpoint_manager::s_managed_navpoint *scan = m_managed_navpoints;
         do {
-            if (scan->valid && ((long)scan->flags & 0x20) != 0) {
+            if (scan->valid && ((long)scan->flags & FLAG(_chud_navpoint_name_bit)) != 0) {
                 first = scan_index;
                 break;
             }
@@ -442,116 +443,116 @@ void c_chud_navpoint_manager::update(long user_index)
     float label_fade_out_fast_time = 0.5f;
     float label_fade_out_slow_time = 0.25f;
     for (long i = 0; i < 20; i++) {
-        c_chud_navpoint_manager::s_managed_navpoint *entry = &navpoints[i];
-        const float &entry_z = entry->position.z;
+        c_chud_navpoint_manager::s_managed_navpoint *entry = &m_managed_navpoints[i];
+        const float &entry_z = entry->position_worldspace.z;
         if (entry->valid) {
-            bool fresh = game_time - entry->time <= 0;
+            bool fresh = game_time - entry->last_valid_tick <= 0;
             if (!fresh) {
                 float tick = game_tick_length();
-                entry->progress = entry->progress - tick / fade_out_time;
-                if (entry->progress <= 0.0f) {
+                entry->fade_alpha = entry->fade_alpha - tick / fade_out_time;
+                if (entry->fade_alpha <= 0.0f) {
                     entry->valid = false;
-                    if (i == selected_index) {
-                        selected_player_index = -1;
-                        selected_index = -1;
+                    if (i == named_player_managed_navpoint_index) {
+                        named_player_index = -1;
+                        named_player_managed_navpoint_index = -1;
                     }
                 }
             } else {
-                entry->progress = 1.0f;
+                entry->fade_alpha = 1.0f;
             }
         }
         if (entry->valid) {
-            if (target != -1 && i == first && selected_index == -1) {
+            if (target != -1 && i == first && named_player_managed_navpoint_index == -1) {
                 unsigned short sort = entry->text[0];
                 player_datum *player = datum_get<player_datum>(tls_player_data(), target);
                 const wchar_t *alt = sort == 0 ? L"" : k_minus_sign_string;
-                usnzprintf(text, 17, k_two_string_format, player->configuration.host.name, alt);
-                float width = chud_draw_get_string_width(6, text);
-                text_width = width;
+                usnzprintf(named_player_name, 17, k_two_string_format, player->configuration.host.name, alt);
+                float width = chud_get_string_width(6, named_player_name);
+                named_player_name_width = width;
                 if (width > 0.0f) {
-                    text_progress = 0.0f;
-                    selected_player_index = target;
-                    selected_index = i;
+                    name_theta = 0.0f;
+                    named_player_index = target;
+                    named_player_managed_navpoint_index = i;
                 }
             }
-            if (i == selected_index) {
+            if (i == named_player_managed_navpoint_index) {
                 if (first == i) {
                     if (entry->text[0] == 0)
-                        text_progress += game_tick_length() / label_fade_in_slow_time;
+                        name_theta += game_tick_length() / label_fade_in_slow_time;
                     else
-                        text_progress += game_tick_length() / label_fade_in_fast_time;
+                        name_theta += game_tick_length() / label_fade_in_fast_time;
                 } else if (first == -1) {
-                    text_progress -= game_tick_length() / label_fade_out_fast_time;
+                    name_theta -= game_tick_length() / label_fade_out_fast_time;
                 } else {
-                    text_progress -= game_tick_length() / label_fade_out_slow_time;
+                    name_theta -= game_tick_length() / label_fade_out_slow_time;
                 }
-                text_progress = PIN(text_progress, 0.0f, 1.0f);
-                if (text_progress == 0.0f) {
-                    selected_player_index = -1;
-                    selected_index = -1;
+                name_theta = PIN(name_theta, 0.0f, 1.0f);
+                if (name_theta == 0.0f) {
+                    named_player_index = -1;
+                    named_player_managed_navpoint_index = -1;
                 }
             }
         }
         if (entry->valid) {
-            if (i == distanced && distance_index == -1.0f) {
-                distance_progress = 0.0f;
-                distance_index = (float)i;
+            if (i == distanced && distanced_managed_navpoint_index == -1.0f) {
+                distanced_theta = 0.0f;
+                distanced_managed_navpoint_index = (float)i;
             }
-            if ((float)i == distance_index) {
+            if ((float)i == distanced_managed_navpoint_index) {
                 if (distanced == i) {
                     if (entry->text[0] == 0)
-                        distance_progress += game_tick_length() / label_fade_in_slow_time;
+                        distanced_theta += game_tick_length() / label_fade_in_slow_time;
                     else
-                        distance_progress += game_tick_length() / label_fade_in_fast_time;
+                        distanced_theta += game_tick_length() / label_fade_in_fast_time;
                 } else if (distanced == -1) {
-                    distance_progress -= game_tick_length() / label_fade_out_fast_time;
+                    distanced_theta -= game_tick_length() / label_fade_out_fast_time;
                 } else {
-                    distance_progress -= game_tick_length() / label_fade_out_slow_time;
+                    distanced_theta -= game_tick_length() / label_fade_out_slow_time;
                 }
-                distance_progress = PIN(distance_progress, 0.0f, 1.0f);
+                distanced_theta = PIN(distanced_theta, 0.0f, 1.0f);
                 {
-                    const real_point3d *camera = &g_observer_globals->blocks[user_index].result.position;
-                    float dy = camera->y - entry->position.y;
-                    float dx = camera->x - entry->position.x;
+                    const real_point3d *camera = &g_observer_globals->observers[user_index].result.position;
+                    float dy = camera->y - entry->position_worldspace.y;
+                    float dx = camera->x - entry->position_worldspace.x;
                     float dz = camera->z - entry_z;
                     double dist_feet = (double)(__fsqrts(dx * dx + dz * dz + dy * dy) * 3.048f);
-                    usnzprintf(distance_text, 10, L"%.1fm", dist_feet);
-                    float width = chud_draw_get_string_width(6, distance_text);
-                    distance_width = width;
-                    if (distance_progress == 0.0f)
-                        distance_index = -1.0f;
+                    usnzprintf(m_distanced_text, 10, L"%.1fm", dist_feet);
+                    float width = chud_get_string_width(6, m_distanced_text);
+                    m_distanced_text_width = width;
+                    if (distanced_theta == 0.0f)
+                        distanced_managed_navpoint_index = -1.0f;
                 }
             }
         }
         if (entry->valid) {
-            const chud_table_row &limits = chud_globals->rows[chud_get_user_skin_index(user_index)];
-            float dist = distance3d(&g_observer_globals->blocks[user_index].result.position, &entry->position);
-            float min_scale = limits.navpoint_minimum_scale;
-            float max_scale = limits.navpoint_maximum_scale;
+            const s_chud_skin_info &limits = chud_globals->skins[chud_get_active_skin_index(user_index)];
+            float dist = distance3d(&g_observer_globals->observers[user_index].result.position, &entry->position_worldspace);
+            float min_scale = limits.waypoint_minimum_distance_scale;
+            float max_scale = limits.waypoint_maximum_distance_scale;
             if (dist > 0.0001f)
                 entry->scale = PIN(20.0f / dist, min_scale, max_scale);
             else
                 entry->scale = max_scale;
             long flags = (long)entry->flags;
             long icon;
-            if ((flags & 0x10) != 0)
+            if ((flags & FLAG(_chud_navpoint_speaking_bit)) != 0)
                 icon = 4;
-            else if ((flags & 4) != 0)
+            else if ((flags & FLAG(_chud_navpoint_firing_bit)) != 0)
                 icon = 2;
-            else if ((flags & 8) != 0)
+            else if ((flags & FLAG(_chud_navpoint_taking_damage_bit)) != 0)
                 icon = 3;
-            else if ((flags & 2) != 0)
+            else if ((flags & FLAG(_chud_navpoint_standing_by_bit)) != 0)
                 icon = 1;
             else
                 icon = -1;
             if (icon != -1) {
-                entry->state = icon;
-                entry->count = tls_game_time_globals()->ticks_per_second / 2;
+                entry->flash_type = icon;
+                entry->flash_timer = tls_game_time_globals()->tick_rate / 2;
             }
-            else if (entry->count > 0 && --entry->count == 0)
-                entry->state = -1;
-            if (entry->state == 4 && entry->icon_index == -1)
-                entry->icon_index = 0;
+            else if (entry->flash_timer > 0 && --entry->flash_timer == 0)
+                entry->flash_type = -1;
+            if (entry->flash_type == 4 && entry->icon_type == -1)
+                entry->icon_type = 0;
         }
     }
 }

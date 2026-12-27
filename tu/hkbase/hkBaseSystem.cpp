@@ -226,7 +226,7 @@ void phys_system::init_singletons()
           n = n->m_next;
           continue;
         }
-        if (pending_init_nodes.m_size == (pending_init_nodes.m_capacity_and_flags & 0x3fffffff)) {
+        if (pending_init_nodes.m_size == (pending_init_nodes.m_capacity_and_flags & PHYS_ARRAY_CAPACITY_MASK)) {
           phys_array_util::grow_array_storage(&pending_init_nodes, (int)sizeof(pending_init_nodes.m_data[0]));
         }
         pending_init_nodes.m_data[pending_init_nodes.m_size] = n;

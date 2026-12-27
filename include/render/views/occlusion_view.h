@@ -8,11 +8,12 @@
 class c_occlusion_view : public c_lightmap_shadows_view
 {
 public:
+    static __declspec(align(8)) s_oriented_bounding_box x_projection_bounds;
     __forceinline c_occlusion_view() {}
     virtual void render_setup();
     virtual void render_submit_visibility();
-    virtual void render(const real_point3d *point);
-    virtual void compute_visibility(const real_point3d *point);
+    virtual void render(const real_point3d *main_camera_position);
+    virtual void compute_visibility(const real_point3d *main_camera_position);
 };
 
 typedef char occlusion_view_size[(sizeof(void *) != 4 || ((sizeof(c_occlusion_view) == 0x2d8))) ? 1 : -1];

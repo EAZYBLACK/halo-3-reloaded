@@ -137,12 +137,12 @@ void record_runtime()
     const int recording = hit_evidence::port_diagnostic_epoch();
     const auto *world = (const c_simulation_world *)g_simulation_globals.world;
     if ((!recording && !port_diag_enabled()) || !g_simulation_globals.initialized || !world ||
-        g_simulation_globals.aborted || !world->is_active() || !tls_game_globals() || !game_time_globals) {
+        g_simulation_globals.simulation_aborted || !world->is_active() || !tls_game_globals() || !game_time_globals) {
         w.active = false;
         return;
     }
     const auto &options = tls_game_globals()->options;
-    const int epoch = options.game_mode == 2 ? recording : 0;
+    const int epoch = options.game_mode == _game_mode_multiplayer ? recording : 0;
     if (!epoch && !port_diag_enabled()) {
         w.active = false;
         return;
@@ -186,18 +186,18 @@ void record_runtime()
         while (world->iterator_next(&it, &view)) {
             long i = view->get_observer_channel();
             if (i < 0 || i >= 32) continue;
-            auto *ch = g_network_observer->get_observer((e_network_observer_owner)0, i);
+            auto *ch = g_network_observer->get_observer(_network_observer_owner_first_session, i);
             if (!ch || !ch->is_established()) continue;
             ++r.peers;
-            if (r.ping_ms < ch->latency_average) r.ping_ms = ch->latency_average;
-            if (r.jitter_ms < ch->latency_deviation) r.jitter_ms = ch->latency_deviation;
-            if (ch->receive_window.window_size()) {
-                int loss = (int)(ch->receive_window.average_values_in_window() * 1000.0f + 0.5f);
+            if (r.ping_ms < ch->average_rtt_msec) r.ping_ms = ch->average_rtt_msec;
+            if (r.jitter_ms < ch->average_rtt_fast_deviation_msec) r.jitter_ms = ch->average_rtt_fast_deviation_msec;
+            if (ch->packet_loss_statistics.window_size()) {
+                int loss = (int)(ch->packet_loss_statistics.average_values_in_window() * 1000.0f + 0.5f);
                 if (loss > r.loss_permille) r.loss_permille = loss;
             }
-            r.saturated += ch->stream_saturated ? 1 : 0;
-            if (ch->backoff_level > r.backoff) r.backoff = ch->backoff_level;
-            r.throttles += ch->throttle_count;
+            r.saturated += ch->stream.period_bandwidth_restricted ? 1 : 0;
+            if (ch->stream.maximum_bandwidth_find_duplicate_count > r.backoff) r.backoff = ch->stream.maximum_bandwidth_find_duplicate_count;
+            r.throttles += ch->stream.consecutive_congested_bandwidth_throttles;
         }
     }
     if (r.peers) {
@@ -209,7 +209,7 @@ void record_runtime()
         PD_EVENT(PD_SYNC, r.saturated, r.backoff, r.throttles, r.warps);
     }
     PD_EVENT(PD_TICK, r.worst_ms, r.frames, r.over50, r.elapsed_ms);
-    PD_EVENT(PD_CLOCK, game_time_get(), world->next_update_number, w.mode, w.map);
+    PD_EVENT(PD_CLOCK, game_time_get(), world->m_next_update_number, w.mode, w.map);
     if (epoch) hit_evidence::record(11, game_time_get(), -1, -1, r);
     w.start = now;
     r = {};
@@ -224,12 +224,12 @@ float point_distance(const real_point3d *a, const real_point3d *b)
 // The world of a networked game that is being played, or nothing.
 const c_simulation_world *netstats_world()
 {
-    if (!g_simulation_globals.initialized || g_simulation_globals.aborted || !g_simulation_globals.world)
+    if (!g_simulation_globals.initialized || g_simulation_globals.simulation_aborted || !g_simulation_globals.world)
         return 0;
     const c_simulation_world *world = (const c_simulation_world *)g_simulation_globals.world;
-    if (world->m_world_type == 0 || world->is_local() || !world->is_active())
+    if (world->m_world_type == _simulation_world_type_none || world->is_local() || !world->is_active())
         return 0;
-    if (tls_game_globals()->options.game_mode != 1) // campaign co-op only
+    if (tls_game_globals()->options.game_mode != _game_mode_campaign) // campaign co-op only
         return 0;
     return world;
 }
@@ -237,7 +237,7 @@ const c_simulation_world *netstats_world()
 const char *object_kind(long object_index)
 {
     long type = object_get_type(object_index);
-    return type == 0 ? "biped" : type == 1 ? "vehicle" : "object";
+    return type == _object_type_biped ? "biped" : type == _object_type_vehicle ? "vehicle" : "object";
 }
 
 void add_corrections(s_corrections *to, const s_corrections *from)
@@ -265,11 +265,11 @@ void clock_text(char *text, long size)
 void peer_name(long observer_index, char *name, long size)
 {
     c_network_session *session = 0;
-    if (network_life_cycle_in_squad_session(&session) && session) {
+    if (network_life_cycle_in_squad_session_inline(&session) && session) {
         const c_network_session_membership *membership = session->get_session_membership();
         long peer_index = membership->get_peer_from_observer_channel(observer_index);
         if (peer_index != -1) {
-            const wchar_t *wide = membership->get_peer(peer_index)->properties.name;
+            const wchar_t *wide = membership->get_peer(peer_index)->properties.peer_name;
             long n = 0;
             for (; n < size - 1 && n < 16 && wide[n]; ++n)
                 name[n] = wide[n] >= 0x20 && wide[n] < 0x7f && wide[n] != ' ' ? (char)wide[n] : '_';
@@ -315,39 +315,39 @@ void sample_peers(const c_simulation_world *world)
         if (observer_index < 0 || observer_index >= 32)
             continue;
         c_network_observer::s_channel_observer *channel =
-            g_network_observer->get_observer((e_network_observer_owner)0, observer_index);
+            g_network_observer->get_observer(_network_observer_owner_first_session, observer_index);
         if (!channel->is_established())
             continue;
         s_peer *peer = peer_for(observer_index);
         if (!peer)
             continue;
         peer->seen = true;
-        long ping = channel->latency_average;
-        float loss = channel->receive_window.window_size() ? channel->receive_window.average_values_in_window() * 100.0f : 0.0f;
+        long ping = channel->average_rtt_msec;
+        float loss = channel->packet_loss_statistics.window_size() ? channel->packet_loss_statistics.average_values_in_window() * 100.0f : 0.0f;
         if (!peer->counted) {
             peer->counted = true;
-            peer->in_bytes = channel->packet_statistics.total_values();
-            peer->in_packets = channel->packet_statistics.total_events();
-            peer->out_bytes = channel->acknowledged_statistics.total_values();
+            peer->in_bytes = channel->received_bytes_statistics.total_values();
+            peer->in_packets = channel->received_bytes_statistics.total_events();
+            peer->out_bytes = channel->acknowledged_bytes_statistics.total_values();
         }
         peer->ping_last = ping;
         peer->loss_last = loss;
-        peer->jitter_last = channel->latency_deviation;
+        peer->jitter_last = channel->average_rtt_fast_deviation_msec;
         if (peer->jitter_last > peer->game_jitter_worst) peer->game_jitter_worst = peer->jitter_last;
         if (loss >= 5.0f) peer->high_loss_samples++;
         peer->loss_sum += loss;
         peer->loss_samples++;
         if (ping > peer->ping_worst) peer->ping_worst = ping;
-        if (channel->latency_deviation > peer->jitter_worst) peer->jitter_worst = channel->latency_deviation;
+        if (channel->average_rtt_fast_deviation_msec > peer->jitter_worst) peer->jitter_worst = channel->average_rtt_fast_deviation_msec;
         if (loss > peer->loss_worst) peer->loss_worst = loss;
         if (ping > peer->game_ping_worst) peer->game_ping_worst = ping;
         if (loss > peer->game_loss_worst) peer->game_loss_worst = loss;
         peer->ping_total += ping;
         peer->loss_total += loss;
         peer->ping_samples++;
-        peer->saturated = peer->saturated || channel->stream_saturated;
-        peer->backoff = channel->backoff_level;
-        peer->throttles = channel->throttle_count;
+        peer->saturated = peer->saturated || channel->stream.period_bandwidth_restricted;
+        peer->backoff = channel->stream.maximum_bandwidth_find_duplicate_count;
+        peer->throttles = channel->stream.consecutive_congested_bandwidth_throttles;
     }
 }
 
@@ -378,7 +378,7 @@ void netstats_start(const c_simulation_world *world, unsigned long now)
     char text[400];
     csnzprintf(text, sizeof(text), "net game: Campaign %s, %s netcode, this machine is the %s, difficulty %d, %ld ticks/s; with",
         map, g_netstats.predicted ? "predicted" : "lockstep",
-        g_netstats.authority ? "host" : "client", (int)options.campaign_difficulty, (long)game_time_globals->ticks_per_second);
+        g_netstats.authority ? "host" : "client", (int)options.campaign_difficulty, (long)game_time_globals->tick_rate);
     long others = 0;
     for (long i = 0; i < k_peer_count; ++i) {
         if (!g_netstats.peers[i].used)
@@ -453,11 +453,11 @@ void report(unsigned long now)
         // What went each way this period, from the connection's own totals: received, and sent and acknowledged.
         long in_kbps = 0, out_kbps = 0, in_packets = 0;
         c_network_observer::s_channel_observer *channel =
-            g_network_observer ? g_network_observer->get_observer((e_network_observer_owner)0, peer.observer_index) : 0;
+            g_network_observer ? g_network_observer->get_observer(_network_observer_owner_first_session, peer.observer_index) : 0;
         if (channel && channel->is_established() && peer.counted && elapsed_msec > 0) {
-            unsigned __int64 in_bytes = channel->packet_statistics.total_values();
-            unsigned __int64 packets = channel->packet_statistics.total_events();
-            unsigned __int64 out_bytes = channel->acknowledged_statistics.total_values();
+            unsigned __int64 in_bytes = channel->received_bytes_statistics.total_values();
+            unsigned __int64 packets = channel->received_bytes_statistics.total_events();
+            unsigned __int64 out_bytes = channel->acknowledged_bytes_statistics.total_values();
             if (in_bytes >= peer.in_bytes && out_bytes >= peer.out_bytes && packets >= peer.in_packets) {
                 in_kbps = (long)((in_bytes - peer.in_bytes) * 8 / (unsigned __int64)elapsed_msec);
                 out_kbps = (long)((out_bytes - peer.out_bytes) * 8 / (unsigned __int64)elapsed_msec);
@@ -629,10 +629,10 @@ void simulation_netstats_update()
     const c_simulation_world *world = netstats_world();
     if (!world) {
         // A game that stops without its map being disposed of (the connection was lost) still gets its summary.
-        if (g_netstats.active && (!g_simulation_globals.initialized || g_simulation_globals.aborted)) {
-            long reason = g_simulation_globals.aborted ? g_simulation_globals.abort_reason : -1;
-            netstats_end(reason == -1 ? "stopped" : reason == 0 ? "game ended" : reason == 1 ? "left the game" :
-                reason == 5 ? "error" : reason == 6 ? "connection lost" : "stopped");
+        if (g_netstats.active && (!g_simulation_globals.initialized || g_simulation_globals.simulation_aborted)) {
+            long reason = g_simulation_globals.simulation_aborted ? g_simulation_globals.simulation_aborted_reason : -1;
+            netstats_end(reason == -1 ? "stopped" : reason == _simulation_abort_reason_exiting_in_game ? "game ended" : reason == _simulation_abort_reason_exiting_in_match ? "left the game" :
+                reason == _simulation_abort_reason_fatal_error ? "error" : reason == _simulation_abort_reason_lost_connection ? "connection lost" : "stopped");
         }
         return;
     }
@@ -669,16 +669,16 @@ void simulation_netstats_update()
     }
     if (frame_msec >= k_hitch_msec)
         record_hitch(frame_msec, tick_delta, stalled, now);
-    if (g_netstats.gap.update(frame_msec, tick_delta, !world->m_time_running || game_time_is_paused()) &&
+    if (g_netstats.gap.update(frame_msec, tick_delta, !world->m_time_running || game_time_get_paused()) &&
         ++period.gaps <= k_hitch_lines) {
         char clock[16], text[192];
         clock_text(clock, sizeof(clock));
         csnzprintf(text, sizeof(text), "net tick gap %s: %s, no progress for %ld ms, next update %ld",
-            clock, g_netstats.authority ? "host" : "client", g_netstats.gap.duration, world->next_update_number);
+            clock, g_netstats.authority ? "host" : "client", g_netstats.gap.duration, world->m_next_update_number);
         if (!g_netstats.predicted && !g_netstats.authority)
-            csnzappendf(text, sizeof(text), ", queued updates %d", world->update_queue_length);
+            csnzappendf(text, sizeof(text), ", queued updates %d", world->m_update_queue_length);
         if (!g_netstats.predicted && g_netstats.authority)
-            csnzappendf(text, sizeof(text), ", handoff state %ld, maximum updates %ld", world->m_handoff_state, world->m_maximum_updates);
+            csnzappendf(text, sizeof(text), ", handoff state %ld, maximum updates %ld", world->m_update_queue_state, world->m_maximum_queued_updates);
         port_net_note(text);
     }
     g_netstats.timing.reset(now);
@@ -696,13 +696,13 @@ void simulation_netstats_position_update(long object_index, long context, long r
 {
     if (g_window.active && !attached) {
         ++g_window.sample.corrections;
-        if (result == _simulation_game_position_update_result_warp ||
-            result == _simulation_game_position_update_result_warp_position) ++g_window.sample.warps;
+        if (result == _position_update_result_warp ||
+            result == _position_update_result_warp_preserve_facing) ++g_window.sample.warps;
     }
     if (port_diag_enabled() && !attached) {
         PD_ADD(PM_POSITION_UPDATES, 1);
-        if (result == _simulation_game_position_update_result_warp ||
-            result == _simulation_game_position_update_result_warp_position) PD_ADD(PM_WARPS, 1);
+        if (result == _position_update_result_warp ||
+            result == _position_update_result_warp_preserve_facing) PD_ADD(PM_WARPS, 1);
         PD_EVENT(PD_CORRECTION, context, result, position != 0, g_netstats.predicted);
     }
     if (!g_netstats.active || !g_netstats.predicted || attached)
@@ -714,9 +714,9 @@ void simulation_netstats_position_update(long object_index, long context, long r
         distance = point_distance(&origin, position);
     }
     s_corrections &c = g_netstats.period.corrections;
-    bool moved = result == _simulation_game_position_update_result_warp || result == _simulation_game_position_update_result_warp_position;
+    bool moved = result == _position_update_result_warp || result == _position_update_result_warp_preserve_facing;
     switch (context) {
-    case _simulation_game_position_update_context_predicted:
+    case _position_update_context_correction:
         if (moved && position) {
             c.snaps++;
             if (distance > c.snap_worst) c.snap_worst = distance;
@@ -729,16 +729,16 @@ void simulation_netstats_position_update(long object_index, long context, long r
             }
         }
         break;
-    case _simulation_game_position_update_context_authority:
+    case _position_update_context_authoritative:
         if (moved && position) {
             c.pops++;
             if (distance > c.pop_worst) c.pop_worst = distance;
-        } else if (result == _simulation_game_position_update_result_adjust_velocity) {
+        } else if (result == _position_update_result_velocity_adjustment) {
             c.nudges++;
         }
         break;
-    case _simulation_game_position_update_context_client_prediction:
-        if (result == _simulation_game_position_update_result_none && position) {
+    case _position_update_context_predicted:
+        if (result == _position_update_result_ignore && position) {
             c.rejected++;
             if (distance > c.rejected_worst) c.rejected_worst = distance;
         } else if (moved) {

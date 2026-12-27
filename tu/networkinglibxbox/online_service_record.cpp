@@ -13,5 +13,5 @@ c_online_service_record_manager g_online_service_record_manager;
 
 extern "C" void online_service_record_dispose_downloader(void)
 {
-    g_network_configuration_state.download.m_downloader.c_http_buffer_downloader::~c_http_buffer_downloader();
+    g_network_configuration_globals.downloader.~c_http_blf_simple_downloader();
 }

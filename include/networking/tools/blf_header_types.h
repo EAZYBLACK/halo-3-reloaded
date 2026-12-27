@@ -6,15 +6,15 @@ struct s_blf_header
 {
     long chunk_type;
     long chunk_size;
-    short major_version;
-    short minor_version;
+    short version_major;
+    short version_minor;
 
     __forceinline void setup(long type, long size, long major, long minor)
     {
         chunk_type = type;
         chunk_size = size;
-        major_version = (short)major;
-        minor_version = (short)minor;
+        version_major = (short)major;
+        version_minor = (short)minor;
     }
 };
 #pragma pack(pop)

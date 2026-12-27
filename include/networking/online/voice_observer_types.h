@@ -12,12 +12,12 @@ struct s_remote_player_voice_destination;
 
 class c_voice_observer;
 extern "C" unsigned long voice_observer_get_team_chat_mask(void *observer, long player_index);
-extern "C" void voice_observer_update_local_player_in_game_masks(c_voice_observer *observer);
+extern "C" void voice_observer_update_local_player_campaign_masks(c_voice_observer *observer);
 
 class c_voice_observer
 {
     friend unsigned long voice_observer_get_team_chat_mask(void *observer, long player_index);
-    friend void voice_observer_update_local_player_in_game_masks(c_voice_observer *observer);
+    friend void voice_observer_update_local_player_campaign_masks(c_voice_observer *observer);
 public:
     __forceinline unsigned long get_player_incoming_voice_to_speakers_mask(long player_index)
     {

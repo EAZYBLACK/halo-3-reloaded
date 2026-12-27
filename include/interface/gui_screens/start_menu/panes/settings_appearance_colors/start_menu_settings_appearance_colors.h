@@ -5,6 +5,7 @@
 
 #include "interface/gui_screens/start_menu/start_menu_pane_screen_widget.h"
 #include "interface/c_gui_list_item_widget.h"
+#include "tag_files/string_ids.h"
 
 class c_start_menu_settings_appearance_colors : public c_start_menu_pane_screen_widget
 {
@@ -25,24 +26,14 @@ private:
     void update_color_picker_enabled_state();
 };
 
-enum e_appearance_color_selector
-{
-    _appearance_color_primary = 0x10129,
-    _appearance_color_secondary = 0x1012a,
-    _appearance_color_tertiary = 0x1012b,
-    _appearance_color_emblem_primary = 0x1012c,
-    _appearance_color_emblem_secondary = 0x1012d,
-    _appearance_color_emblem_background = 0x1012e,
-};
-
-extern "C" bool start_menu_settings_appearance_colors_get_primary(void *context, wchar_t *buffer, long count);
-extern "C" bool start_menu_settings_appearance_colors_get_secondary(void *context, wchar_t *buffer, long count);
-extern "C" bool start_menu_settings_appearance_colors_get_tertiary(void *context, wchar_t *buffer, long count);
-extern "C" bool start_menu_settings_appearance_colors_get_emblem_primary(void *context, wchar_t *buffer, long count);
-extern "C" bool start_menu_settings_appearance_colors_get_emblem_secondary(void *context, wchar_t *buffer, long count);
-extern "C" bool start_menu_settings_appearance_colors_get_emblem_background(void *context, wchar_t *buffer, long count);
-extern "C" bool start_menu_settings_appearance_colors_get_focused_color_text(void *context, wchar_t *buffer, long count, int widget_name);
-extern "C" bool start_menu_settings_appearance_colors_get_focused_item_text(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_armor1(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_armor2(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_armor3(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_emblem1(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_emblem2(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_emblem3(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_color(void *screen_widget, wchar_t *buffer, long buffer_length, int list_name);
+extern "C" bool parse_xml_camera_setting_description(void *context, wchar_t *buffer, long buffer_length);
 
 // Game tag registered by the focused-item text parser.
 extern "C" {

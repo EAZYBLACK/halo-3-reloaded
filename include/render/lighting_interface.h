@@ -10,7 +10,6 @@ union real_rgb_color;
 union real_vector3d;
 
 extern "C" {
-extern long g_lighting_debug_mode;
 }
 
 enum e_lighting_debug_mode
@@ -38,15 +37,18 @@ enum e_lighting_debug_mode
 class c_lighting_interface
 {
 private:
-    static void calculate_and_set_ravi_constants_internal(const float *red, const float *green, const float *blue, float scale);
+    static void calculate_and_set_ravi_constants_internal(const float *sh_r, const float *sh_g, const float *sh_b, float scale);
 
 public:
-    static void calculate_and_set_ravi_constants(const float *red, const float *green, const float *blue, float scale);
+    static real_vector4d m_dominant_light_dir;
+    static real_rgb_color m_dominant_light_intensity;
+    static long m_render_debug_lightprobes;
+    static void calculate_and_set_ravi_constants(const float *sh_r, const float *sh_g, const float *sh_b, float scale);
     static void set_object_dominant_light_direction_and_intensity(const real_vector3d *direction, const real_rgb_color *intensity);
     static void setup_default_lighting();
 };
 
 #include "math/real_math_types.h"
-extern "C" unsigned char lighting_interface_get_visible_sky_lighting(long *dst0, long *dst1, long *dst2, real_vector3d *dir, real_rgb_color *intensity);
+extern "C" unsigned char lighting_interface_get_default_sky_lightprobe(long *dst0, long *dst1, long *dst2, real_vector3d *dominant_light_dir, real_rgb_color *dominant_light_intensity);
 
 #endif // RENDER_LIGHTING_INTERFACE_H

@@ -9,7 +9,7 @@ struct D3DDevice;
 #include "rasterizer/rasterizer_main_globals.h"
 class c_window_manager;
 #include "game/game_globals_storage.h"
-struct s_user_globals;
+struct s_player_mapping_globals;
 #include "interface/chud/chud_user_data_types.h"
 #include "items/equipment_globals.h"
 struct s_object_render_thread_message;

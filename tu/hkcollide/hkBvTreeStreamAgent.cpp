@@ -48,7 +48,7 @@ void phys_bvh_stream_agent::gather_memory_stats(phys_statistics_collector *colle
 {
     collector->begin_stats_object("BvTreeAgt3", phys_statistics_collector::stat_category_runtime, this);
     const phys_batch_agent_track &track = m_agent_track;
-    if ((track.m_track_sectors.m_capacity_and_flags & (int)0x80000000) == 0)
+    if ((track.m_track_sectors.m_capacity_and_flags & (int)PHYS_ARRAY_DONT_DEALLOCATE_FLAG) == 0)
         collector->add_chunk_stats("SectorPtrs", phys_statistics_collector::stat_category_runtime, track.m_track_sectors.m_data,
             track.m_track_sectors.m_size << 2,
             track.m_track_sectors.m_capacity_and_flags << 2);
@@ -471,7 +471,7 @@ void phys_bvh_stream_agent::process_collision(const phys_collision_proxy &agent_
     if (prepare_ok == PHYS_SUCCESS) {
         int bvh_hit_count = hit_key_list.getSize();
         int sector_count = m_agent_track.m_track_sectors.m_size;
-        if (((bvh_hit_count / 4) + 1 - sector_count) * 512 > havok_get_available_memory()) {
+        if (((bvh_hit_count / 4) + 1 - sector_count) * 512 > havok_available_memory_get()) {
             phys_memory::get_singleton_instance().m_memory_state = phys_memory::MEMORY_STATE_EXHAUSTED;
         } else {
             phys_algorithm::quick_sort(hit_key_list.begin(), hit_key_list.getSize());

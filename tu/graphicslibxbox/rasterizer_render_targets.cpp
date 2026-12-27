@@ -9,6 +9,7 @@
 #include "rasterizer/xenon/rasterizer_d3d_calls.h"
 #include "rasterizer/rasterizer_main_globals.h"
 #include "rasterizer/rasterizer_render_targets.h"
+#include "rasterizer/rasterizer.h"
 // @address 0x15c988 ?get_specialized_surface@c_render_surface_group@@QAAPAVc_render_surface@@W4e_surface@c_rasterizer@@@Z
 // @address 0x466ea8 ?release@c_render_surface_group@@QAAJXZ
 // @address 0x466f80 ?create_resolve_resources@c_render_surface@@QAAXABUs_surface_description@@@Z
@@ -31,13 +32,14 @@ class c_rasterizer_texture_ref;
 #if !defined(_XBOX) || defined(__clang__)
 #include "rasterizer/rasterizer_device_globals.h"
 #endif
+#include "main/screenshot_render_engine.h"
 extern "C" {
 // @address 0x8e6714 g_antialiasing_mode
 int g_antialiasing_mode;
-// @address 0x74cd3a g_rasterizer_using_albedo_sampler
-bool g_rasterizer_using_albedo_sampler = true;
+// @address 0x74cd3a g_using_albedo_sampler
+bool g_using_albedo_sampler = true;
 // @address 0x8545f0 g_rasterizer_surface_groups
-c_render_surface_group g_rasterizer_surface_groups[68];
+c_render_surface_group g_rasterizer_surface_groups[c_rasterizer::k_number_of_surfaces];
 }
 
 
@@ -88,49 +90,49 @@ void c_rasterizer::set_render_target(long index, e_surface surface)
     long result = c_rasterizer::get_device()->SetRenderTarget(index, d3d_surface);
 }
 
-c_render_surface *c_render_surface_group::get_specialized_surface(c_rasterizer::e_surface mode)
+c_render_surface *c_render_surface_group::get_specialized_surface(c_rasterizer::e_surface surface_context)
 {
     c_render_surface_group *slot = this;
     int index = 0;
-    if (slot->description.flags & 1)
+    if (slot->m_group_desc.specialization_flags & _specialization_screen_res)
         index = c_rasterizer::g_screen_resolution;
-    if (slot->description.flags & 2) {
+    if (slot->m_group_desc.specialization_flags & _specialization_tiled_surface) {
         int variant = c_rasterizer::g_tiling_configuration;
-        if (!(D3DDevice_GetDeviceState(c_rasterizer::get_device()) & 1) && (variant == 1 || variant == 2))
-            variant = 0;
+        if (!(D3DDevice_GetDeviceState(c_rasterizer::get_device()) & 1) && (variant == c_rasterizer::_tiling_config_1152x640_2xmsaa_2_tiles || variant == c_rasterizer::_tiling_config_1152x640_4xmsaa_4_tiles))
+            variant = c_rasterizer::_tiling_config_1152x640_nomsaa;
         switch (g_antialiasing_mode) {
         case 1:
-            variant = 3;
+            variant = c_rasterizer::_tiling_config_1152x320_2xmsaa;
             break;
         case 2:
-            variant = 4;
+            variant = c_rasterizer::_tiling_config_576x320_4xmsaa;
             break;
         case 3:
-            variant = 5;
+            variant = c_rasterizer::_tiling_config_864x320_2xmsaa;
             break;
         }
         index = index * 6 + variant;
     }
-    if (slot->description.flags & 8) {
+    if (slot->m_group_desc.specialization_flags & _specialization_HDRformat) {
         index *= 4;
-        switch (mode) {
+        switch (surface_context) {
         case c_rasterizer::_surface_accum_HDR:
-        case c_rasterizer::_surface_accum_HDR_secondary:
-            if (c_rasterizer::g_HDR_alpha_blend && c_rasterizer::g_HDR_render_mode == 2)
+        case c_rasterizer::_surface_post_HDR:
+            if (c_rasterizer::g_HDR_alpha_blend && c_rasterizer::g_HDR_render_mode == c_rasterizer::_render_mode_gamma2)
                 index += 3;
             else
                 index += c_rasterizer::g_HDR_render_mode;
             break;
         case c_rasterizer::_surface_accum_LDR:
-        case c_rasterizer::_surface_accum_LDR_secondary:
-            if (c_rasterizer::g_HDR_alpha_blend && c_rasterizer::g_LDR_render_mode == 2)
+        case c_rasterizer::_surface_post_LDR:
+            if (c_rasterizer::g_HDR_alpha_blend && c_rasterizer::g_LDR_render_mode == c_rasterizer::_render_mode_gamma2)
                 index += 3;
             else
                 index += c_rasterizer::g_LDR_render_mode;
             break;
         }
     }
-    if (slot->description.flags & 0x20)
+    if (slot->m_group_desc.specialization_flags & _specialization_splitscreen_res)
         index = index * 4 + g_antialiasing_mode;
     return &slot->surfaces[index];
 }
@@ -146,10 +148,10 @@ void c_rasterizer::set_depth_stencil_surface(e_surface surface)
     if (g_color_surfaces[0] != _surface_none && depth_surface) {
         c_render_surface *color_surface = c_render_surfaces_interface::get_render_surface(g_color_surfaces[0]);
         result = Direct3D_CheckDepthStencilMatch(0, 1, 0x28280186,
-            color_surface->get_surface_description().resolve_format,
-            depth_surface->get_surface_description().resolve_format);
+            color_surface->get_surface_description().m_surface_format,
+            depth_surface->get_surface_description().m_surface_format);
     }
-    if (depth_surface && depth_surface->get_surface_description().resolve_format == 0x1a220197)
+    if (depth_surface && depth_surface->get_surface_description().m_surface_format == 0x1a220197)
         c_rasterizer::m_use_floating_point_z_buffer = true;
     else
         c_rasterizer::m_use_floating_point_z_buffer = false;
@@ -173,35 +175,35 @@ bool c_rasterizer::lock_surface_as_texture(e_surface surface, unsigned long flag
     return result == 0;
 }
 
-// @address 0x17cd98 rasterizer_set_default_render_targets
-extern "C" void rasterizer_set_default_render_targets(void)
+// @address 0x17cd98 rasterizer_setup_targets_simple
+extern "C" void rasterizer_setup_targets_simple(void)
 {
-    c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
-    c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)13);
-    c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
-    c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)0);
-    c_rasterizer::set_render_target(3, (c_rasterizer::e_surface)0);
+    c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_depth_stencil);
+    c_rasterizer::set_render_target(0, c_rasterizer::_surface_accum_LDR);
+    c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
+    c_rasterizer::set_render_target(2, c_rasterizer::_surface_none);
+    c_rasterizer::set_render_target(3, c_rasterizer::_surface_none);
 }
 
 // @address 0x17d2b0 ?get_surface_height@c_rasterizer@@SAJW4e_surface@1@@Z
 long c_rasterizer::get_surface_height(e_surface surface)
 {
     c_render_surface *render_surface = c_render_surfaces_interface::get_render_surface(surface);
-    return render_surface->get_surface_description().width;
+    return render_surface->get_surface_description().m_texture_width;
 }
 
 // @address 0x17d2f0 ?get_surface_width@c_rasterizer@@SAJW4e_surface@1@@Z
 long c_rasterizer::get_surface_width(e_surface surface)
 {
     c_render_surface *render_surface = c_render_surfaces_interface::get_render_surface(surface);
-    return render_surface->get_surface_description().height;
+    return render_surface->get_surface_description().m_texture_height;
 }
 
 // @address 0x17f008 ?get_render_target_alpha_multiplier@c_rasterizer@@SAMJ@Z
-float c_rasterizer::get_render_target_alpha_multiplier(long render_target)
+float c_rasterizer::get_render_target_alpha_multiplier(long surface_index)
 {
-    c_render_surface *render_surface = c_render_surfaces_interface::get_render_surface(g_color_surfaces[render_target]);
-    return 1.0f / (float)(1 << render_surface->get_surface_description().color_exponent_bias);
+    c_render_surface *render_surface = c_render_surfaces_interface::get_render_surface(g_color_surfaces[surface_index]);
+    return 1.0f / (float)(1 << render_surface->get_surface_description().surface_exp_bias);
 }
 
 extern "C" {
@@ -220,7 +222,7 @@ void c_rasterizer::resolve_surface(e_surface slot_index, long target, const rect
     long resolve_target = target;
     if (target == 4)
         resolve_target = 20;
-    unsigned long flags = (handle->description.resolve_exponent_bias << 26) | resolve_target;
+    unsigned long flags = (handle->description.m_resolve_exp_bias << 26) | resolve_target;
     s_resolve_rect rect;
     s_resolve_rect *source = 0;
     if (bounds) {
@@ -250,13 +252,13 @@ void rasterizer_mark_surface_resolved(c_render_surface *surface)
 // @address 0x1888d8 ?set_using_albedo_sampler@c_rasterizer@@SAX_N@Z
 void c_rasterizer::set_using_albedo_sampler(bool using_albedo_sampler)
 {
-    g_rasterizer_using_albedo_sampler = using_albedo_sampler;
+    g_using_albedo_sampler = using_albedo_sampler;
     int sampler_value = !using_albedo_sampler;
     set_pixel_shader_constant_bool(0, 1, &sampler_value);
 }
 
-// @address 0x18f978 rasterizer_is_surface_resolved
-extern "C" bool rasterizer_is_surface_resolved(c_rasterizer::e_surface surface)
+// @address 0x18f978 ?surface_valid@c_rasterizer@@SA_NW4e_surface@1@@Z
+bool c_rasterizer::surface_valid(c_rasterizer::e_surface surface)
 {
     c_render_surface *handle = c_render_surfaces_interface::get_render_surface(surface);
     long index = handle->index;
@@ -270,12 +272,12 @@ void c_rasterizer::set_aliased_surface_as_texture(long sampler_index, e_surface 
     c_render_surface *render_surface = c_render_surfaces_interface::get_render_surface(surface);
     c_rasterizer::get_device()->SetTexture(sampler_index, render_surface->get_d3d_texture());
 }
-// @address 0x2b6008 rasterizer_clear_postprocess_target
-extern "C" void rasterizer_clear_postprocess_target(unsigned long color)
+// @address 0x2b6008 ?init_bloom_accumulate@c_screenshot_render_engine@@CAXK@Z
+void c_screenshot_render_engine::init_bloom_accumulate(unsigned long color)
 {
-    c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)30);
-    c_rasterizer::clear(15, color, 1.0f, 0);
-    c_rasterizer::resolve_surface((c_rasterizer::e_surface)30, 0, 0, 0, 0);
+    c_rasterizer::set_render_target(0, c_rasterizer::_surface_aux_small);
+    c_rasterizer::clear(c_rasterizer::_clear_target, color, 1.0f, 0);
+    c_rasterizer::resolve_surface(c_rasterizer::_surface_aux_small, 0, 0, 0, 0);
 }
 
 long c_render_surface_group::release()
@@ -285,7 +287,7 @@ long c_render_surface_group::release()
   c_render_surface *surface;
 
   surface_index = 0;
-  if (0 < count) {
+  if (0 < m_count_specializations) {
     do {
       // match: 0x466ea8: retain the member-reference boundary for commutative add ordering.
       c_render_surface *const &surface_array = surfaces;
@@ -293,7 +295,7 @@ long c_render_surface_group::release()
       resource = (unsigned int *)surface->resource;
       if (resource != 0) {
         if ((*resource & 0x100000) == 0) {
-          if (surface->description.alias_surface == 0) {
+          if (surface->description.m_texture_alias_surface == c_rasterizer::_surface_none) {
             XPhysicalFree((void *)(size_t)(resource[8] & 0xfffff000));
           }
           RtlFreeHeap(GetProcessHeap(),0,resource);
@@ -314,7 +316,7 @@ long c_render_surface_group::release()
         surface->surface = 0;
       }
       surface_index = surface_index + 1;
-    } while (surface_index < count);
+    } while (surface_index < m_count_specializations);
   }
   return 0;
 }
@@ -323,10 +325,10 @@ void c_render_surface::create_resolve_resources(const s_surface_description &des
 {
     c_render_surface *self = this;
     if (self->resource && (self->resource->words[8] & 0xfffff000)) {
-        int format = description.format;
-        if (description.srgb)
+        int format = description.m_texture_format;
+        if (description.m_surface_srgb)
             format |= 0x7e00;
-        XGSetTextureHeader(description.width, description.height, 1, 1, format,
+        XGSetTextureHeader(description.m_texture_width, description.m_texture_height, 1, 1, format,
                       0, 0, 0, 0, &self->texture, 0, 0);
         self->texture.words[8] = (self->texture.words[8] & 0xfff) |
                                 (self->resource->words[8] & 0xfffff000);
@@ -338,18 +340,18 @@ void c_render_surface::create_resolve_resources(const s_surface_description &des
         memset(&self->texture, 0, sizeof(self->texture));
     }
     if (self->surface) {
-        int format = description.resolve_format;
-        if (description.srgb)
+        int format = description.m_surface_format;
+        if (description.m_surface_srgb)
             format |= 0x7e00;
         if (format == 0x1a2201bf) {
             s_surface_parameters parameters;
-            parameters.base = description.base;
+            parameters.base = description.m_base_EDRAM_tile_offset;
             parameters.flags = 0;
-            parameters.hierarchical_z = description.hierarchical_z;
-            int resolve_format = description.format == 0x28280136 ?
+            parameters.hierarchical_z = description.m_base_hierarchical_z_EDRAM_tile_offset;
+            int resolve_format = description.m_texture_format == 0x28280136 ?
                                  0x1a2001b6 : 0x1a2201bf;
-            c_d3d_resource_allocator::create_render_target(description.resolve_width, description.resolve_height,
-                          (D3DFORMAT)resolve_format, (D3DMULTISAMPLE_TYPE)description.multisample, 0, 0,
+            c_d3d_resource_allocator::create_render_target(description.surface_width, description.surface_height,
+                          (D3DFORMAT)resolve_format, (D3DMULTISAMPLE_TYPE)description.m_multisample_type, 0, 0,
                           &self->resolve, &parameters);
         } else {
             self->resolve = self->surface;
@@ -370,8 +372,8 @@ extern "C" void rasterizer_set_depth_stencil_surface_direct(D3DSurface *surface)
 // @address 0x467370 rasterizer_set_back_buffer_render_target
 extern "C" void rasterizer_set_back_buffer_render_target(long, long)
 {
-    c_rasterizer::g_color_surfaces[0] = (c_rasterizer::e_surface)1;
-    c_render_surface *render_surface = c_render_surfaces_interface::get_render_surface((c_rasterizer::e_surface)1);
+    c_rasterizer::g_color_surfaces[0] = c_rasterizer::_surface_display;
+    c_render_surface *render_surface = c_render_surfaces_interface::get_render_surface(c_rasterizer::_surface_display);
     D3DSurface *resolve_surface = render_surface->resolve;
     if (resolve_surface)
         c_rasterizer::get_device()->SetRenderTarget(0, resolve_surface);
@@ -389,18 +391,18 @@ inline unsigned long c_rasterizer_texture_ref::get_d3d_format()
 }
 
 // @address 0x4673c8 ?resolve_entire_surface@c_rasterizer@@SAXVc_rasterizer_texture_ref@@J@Z
-void c_rasterizer::resolve_entire_surface(c_rasterizer_texture_ref texture, long source_target)
+void c_rasterizer::resolve_entire_surface(c_rasterizer_texture_ref surface, long source_render_target)
 {
-    unsigned long flags = source_target;
-    unsigned long format = texture.get_d3d_format();
+    unsigned long flags = source_render_target;
+    unsigned long format = surface.get_d3d_format();
     if (format == 0x1a20015a || format == 0x2d22ab9f)
         flags |= 0xec000000;
-    D3DDevice_Resolve(c_rasterizer::get_device(), flags, 0, texture.get_d3d_texture(), 0, 0, 0, 0, 1.0f, 0, 0);
+    D3DDevice_Resolve(c_rasterizer::get_device(), flags, 0, surface.get_d3d_texture(), 0, 0, 0, 0, 1.0f, 0, 0);
 }
 
-__forceinline void c_rasterizer::set_pixel_shader_constant_bool(long start, long count, const int *values)
+__forceinline void c_rasterizer::set_pixel_shader_constant_bool(long constant_index, long count, const int *values)
 {
-    D3DDevice_SetPixelShaderConstantB(c_rasterizer::get_device(), start, values, count);
+    D3DDevice_SetPixelShaderConstantB(c_rasterizer::get_device(), constant_index, values, count);
 }
 
 extern "C" {
@@ -443,19 +445,19 @@ long c_render_surface::create(const s_surface_description &description, long sur
     const s_surface_description *source = &description;
     memcpy(&this->description, source, sizeof(description));
     long result = 0;
-    if (description.width > 0 && description.height > 0) {
-        int format = description.format;
+    if (description.m_texture_width > 0 && description.m_texture_height > 0) {
+        int format = description.m_texture_format;
         unsigned long flags = 0;
         void *data = 0;
         if (description.texture_srgb)
             format = rasterizer_render_targets_srgb_format(format);
-        if (description.alias_surface) {
+        if (description.m_texture_alias_surface) {
             flags = 3;
-            c_render_surface *alias = (c_render_surface *)g_rasterizer_surface_groups[description.alias_surface].surfaces;
-            data = (void *)(size_t)((alias->resource->words[8] & 0xfffff000) + description.alias_offset);
+            c_render_surface *alias = (c_render_surface *)g_rasterizer_surface_groups[description.m_texture_alias_surface].surfaces;
+            data = (void *)(size_t)((alias->resource->words[8] & 0xfffff000) + description.m_texture_alias_byte_offset);
         }
         s_texture_header *created = 0;
-        result = c_d3d_resource_allocator::create_texture(description.width, description.height, 1, 1, (D3DFORMAT)format, 0,
+        result = c_d3d_resource_allocator::create_texture(description.m_texture_width, description.m_texture_height, 1, 1, (D3DFORMAT)format, 0,
                              (D3DTexture **)&created, 0, (unsigned char *)data, flags);
 #if !defined(_XBOX) || defined(__clang__)
         // PC: create_texture reports success when its memory could not be allocated (the 360's never failed) and
@@ -466,26 +468,26 @@ long c_render_surface::create(const s_surface_description &description, long sur
         }
 #endif
         if (result >= 0) {
-            // match: 0x4670e8: restrict on d keeps exponent_bias in r9 with the exp_adjust destination in r10 across the rlwimi insert
-            const s_surface_description *__restrict d = &description; created->exp_adjust = d->exponent_bias;
+            // match: 0x4670e8: restrict on d keeps m_texture_exp_bias in r9 with the exp_adjust destination in r10 across the rlwimi insert
+            const s_surface_description *__restrict d = &description; created->exp_adjust = d->m_texture_exp_bias;
             resource = created;
         } else {
             resource = 0;
             return result;
         }
     }
-    if ((int)description.resolve_width > 0 && (int)description.resolve_height > 0) {
-        int format = description.resolve_format;
-        if (description.srgb)
+    if ((int)description.surface_width > 0 && (int)description.surface_height > 0) {
+        int format = description.m_surface_format;
+        if (description.m_surface_srgb)
             format |= 0x7e00;
         s_surface_parameters parameters;
-        parameters.base = description.base;
-        parameters.flags = description.color_exponent_bias;
-        parameters.hierarchical_z = description.hierarchical_z;
-        if (description.depth_stencil) {
+        parameters.base = description.m_base_EDRAM_tile_offset;
+        parameters.flags = description.surface_exp_bias;
+        parameters.hierarchical_z = description.m_base_hierarchical_z_EDRAM_tile_offset;
+        if (description.m_is_depth_stencil) {
             D3DSurface *created;
-            long status = rasterizer_render_targets_create_depth(description.resolve_width, description.resolve_height,
-                format, description.multisample, &created, &parameters);
+            long status = rasterizer_render_targets_create_depth(description.surface_width, description.surface_height,
+                format, description.m_multisample_type, &created, &parameters);
             result |= status;
             if (status >= 0) {
                 surface = created;
@@ -495,8 +497,8 @@ long c_render_surface::create(const s_surface_description &description, long sur
             }
         } else {
             D3DSurface *created = 0;
-            long status = c_d3d_resource_allocator::create_render_target(description.resolve_width, description.resolve_height,
-                (D3DFORMAT)format, (D3DMULTISAMPLE_TYPE)description.multisample, 0, 1, &created, &parameters);
+            long status = c_d3d_resource_allocator::create_render_target(description.surface_width, description.surface_height,
+                (D3DFORMAT)format, (D3DMULTISAMPLE_TYPE)description.m_multisample_type, 0, 1, &created, &parameters);
             result |= status;
             if (status >= 0)
                 surface = created;
@@ -552,30 +554,30 @@ static __forceinline long rasterizer_render_targets_scale_length(long length, lo
 
 extern "C" void rasterizer_render_targets_update_tiling_settings(void)
 {
-    const long width = c_rasterizer::render_globals.width;
-    const long height = c_rasterizer::render_globals.height;
+    const long width = c_rasterizer::render_globals.k_render_resolution_x;
+    const long height = c_rasterizer::render_globals.k_render_resolution_y;
     for (long configuration = 0; configuration < 6; configuration++)
     {
         const s_rasterizer_tiling_settings *authored = &k_rasterizer_render_targets_tiling_settings[configuration];
         s_rasterizer_tiling_settings *scaled = &g_rasterizer_render_targets_scaled_tiling_settings[configuration];
         *scaled = *authored;
-        scaled->width = rasterizer_render_targets_scale_length(authored->width, width, 1152);
-        scaled->height = rasterizer_render_targets_scale_length(authored->height, height, 640);
-        scaled->resolve_width = rasterizer_render_targets_scale_length(authored->resolve_width, width, 1152);
-        scaled->resolve_height = rasterizer_render_targets_scale_length(authored->resolve_height, height, 640);
-        for (long tile = 0; tile < (long)NUMBEROF(scaled->tile_rects); tile++)
+        scaled->k_render_resolution_x = rasterizer_render_targets_scale_length(authored->k_render_resolution_x, width, 1152);
+        scaled->k_render_resolution_y = rasterizer_render_targets_scale_length(authored->k_render_resolution_y, height, 640);
+        scaled->k_tiling_resolution_x = rasterizer_render_targets_scale_length(authored->k_tiling_resolution_x, width, 1152);
+        scaled->k_tiling_resolution_y = rasterizer_render_targets_scale_length(authored->k_tiling_resolution_y, height, 640);
+        for (long tile = 0; tile < (long)NUMBEROF(scaled->k_tiling_rectangles); tile++)
         {
-            D3DRECT *rect = &scaled->tile_rects[tile];
-            rect->x1 = rasterizer_render_targets_scale_length(authored->tile_rects[tile].x1, width, 1152);
-            rect->y1 = rasterizer_render_targets_scale_length(authored->tile_rects[tile].y1, height, 640);
-            rect->x2 = rasterizer_render_targets_scale_length(authored->tile_rects[tile].x2, width, 1152);
-            rect->y2 = rasterizer_render_targets_scale_length(authored->tile_rects[tile].y2, height, 640);
-            if (tile < scaled->tile_count)
+            D3DRECT *rect = &scaled->k_tiling_rectangles[tile];
+            rect->x1 = rasterizer_render_targets_scale_length(authored->k_tiling_rectangles[tile].x1, width, 1152);
+            rect->y1 = rasterizer_render_targets_scale_length(authored->k_tiling_rectangles[tile].y1, height, 640);
+            rect->x2 = rasterizer_render_targets_scale_length(authored->k_tiling_rectangles[tile].x2, width, 1152);
+            rect->y2 = rasterizer_render_targets_scale_length(authored->k_tiling_rectangles[tile].y2, height, 640);
+            if (tile < scaled->k_tile_count)
             {
-                if (rect->x2 - rect->x1 > scaled->resolve_width)
-                    scaled->resolve_width = rect->x2 - rect->x1;
-                if (rect->y2 - rect->y1 > scaled->resolve_height)
-                    scaled->resolve_height = rect->y2 - rect->y1;
+                if (rect->x2 - rect->x1 > scaled->k_tiling_resolution_x)
+                    scaled->k_tiling_resolution_x = rect->x2 - rect->x1;
+                if (rect->y2 - rect->y1 > scaled->k_tiling_resolution_y)
+                    scaled->k_tiling_resolution_y = rect->y2 - rect->y1;
             }
         }
     }
@@ -604,48 +606,49 @@ static __forceinline long rasterizer_render_targets_scaled_size(float scale, flo
 static __forceinline void rasterizer_render_targets_create_tiling_surface_desc(s_surface_description *description, long tiling_configuration)
 {
     const s_rasterizer_tiling_settings *tiling_settings = &k_rasterizer_render_targets_tiling_settings[tiling_configuration];
-    description->resolve_width = tiling_settings->resolve_width;
-    description->resolve_height = tiling_settings->resolve_height;
-    description->width = tiling_settings->width;
-    description->height = tiling_settings->height;
-    description->multisample = tiling_settings->multisample;
+    description->surface_width = tiling_settings->k_tiling_resolution_x;
+    description->surface_height = tiling_settings->k_tiling_resolution_y;
+    description->m_texture_width = tiling_settings->k_render_resolution_x;
+    description->m_texture_height = tiling_settings->k_render_resolution_y;
+    description->m_multisample_type = tiling_settings->k_multisample_type;
 }
 #endif
 
 #if !defined(_XBOX) || defined(__clang__)
-// The full-screen view's depth-of-field source (render_player_view.cpp, player_view_resolve_depth_of_field_source): the
+// The full-screen view's depth-of-field source (render_player_view.cpp, tron_effect_resolve_and_process_z_camera): the
 // size of the 32-pixel aligned depth region it resolves and of the region the scene texture is copied from.
 extern "C" void player_view_depth_of_field_source_extents(const rectangle2d *window_bounds, const rectangle2d *title_safe_bounds,
     long *resolve_width, long *resolve_height, long *width, long *height);
 
-// PC (port/GAME-CHANGES.md, "Custom resolutions"): the surfaces k_render_surface_group_descriptions gives in pixels of
+// PC (port/GAME-CHANGES.md, "Custom resolutions"): the surfaces g_surface_group_descriptions gives in pixels of
 // the 360's 1152x640 frame although they are the screen's, at the size the game renders at (the same sizes at 1152x640):
-//   5, 6     the scene depth's 4x multisampled views (576x320, 432x320) over the 1x depth buffer's logical target: a 4x pixel is
-//            2x2 samples, so half of 1152x640 (and 3/8 x 1/2) of the render size;
-//   53, 54   the depth the scope screens' scene texture is resolved through (and its A8R8G8B8 header), 320x192: the
-//            full-screen view's depth-of-field region (half its quarter-screen centre, cropped to 9:5) 32-pixel aligned;
-//   55       that scene texture, 288x160: the region itself.
-// The shadow map (2) and the water ripple surfaces (56, 57: 800x800) are not the screen's.
+//   depth_stencil_tron_edram(_8x3)  the scene depth's 4x multisampled views (576x320, 432x320) over the 1x depth buffer's
+//            logical target: a 4x pixel is 2x2 samples, so half of 1152x640 (and 3/8 x 1/2) of the render size;
+//   depth_camera_depth, _stencil    the depth the scope screens' texture is resolved through (and its A8R8G8B8 header),
+//            320x192: the full-screen view's depth-of-field region (half its quarter-screen centre, cropped to 9:5)
+//            32-pixel aligned;
+//   depth_camera                    that texture, 288x160: the region itself.
+// The shadow map and the water ripple surfaces (800x800) are not the screen's.
 static __forceinline void rasterizer_render_targets_screen_size(long surface, s_surface_description *description)
 {
-    const long width = c_rasterizer::render_globals.width;
-    const long height = c_rasterizer::render_globals.height;
+    const long width = c_rasterizer::render_globals.k_render_resolution_x;
+    const long height = c_rasterizer::render_globals.k_render_resolution_y;
     switch (surface)
     {
-    case 2:
-        description->width = description->height = description->resolve_width = description->resolve_height =
-            c_rasterizer::render_globals.shadow_size;
+    case c_rasterizer::_surface_shadow_1:
+        description->m_texture_width = description->m_texture_height = description->surface_width = description->surface_height =
+            c_rasterizer::render_globals.k_shadow_resolution;
         break;
-    case 5:
-    case 6:
-        description->width = rasterizer_render_targets_scale_length(description->width, width, 1152);
-        description->height = rasterizer_render_targets_scale_length(description->height, height, 640);
-        description->resolve_width = rasterizer_render_targets_scale_length(description->resolve_width, width, 1152);
-        description->resolve_height = rasterizer_render_targets_scale_length(description->resolve_height, height, 640);
+    case c_rasterizer::_surface_depth_stencil_tron_edram:
+    case c_rasterizer::_surface_depth_stencil_tron_edram_8x3:
+        description->m_texture_width = rasterizer_render_targets_scale_length(description->m_texture_width, width, 1152);
+        description->m_texture_height = rasterizer_render_targets_scale_length(description->m_texture_height, height, 640);
+        description->surface_width = rasterizer_render_targets_scale_length(description->surface_width, width, 1152);
+        description->surface_height = rasterizer_render_targets_scale_length(description->surface_height, height, 640);
         break;
-    case 53:
-    case 54:
-    case 55:
+    case c_rasterizer::_surface_depth_camera_depth:
+    case c_rasterizer::_surface_depth_camera_stencil:
+    case c_rasterizer::_surface_depth_camera:
     {
         rectangle2d window_bounds;
         window_bounds.x0 = 0;
@@ -657,8 +660,8 @@ static __forceinline void rasterizer_render_targets_screen_size(long surface, s_
         long resolve_width, resolve_height, region_width, region_height;
         player_view_depth_of_field_source_extents(&window_bounds, &title_safe_bounds, &resolve_width, &resolve_height,
             &region_width, &region_height);
-        description->width = description->resolve_width = surface == 55 ? region_width : resolve_width;
-        description->height = description->resolve_height = surface == 55 ? region_height : resolve_height;
+        description->m_texture_width = description->surface_width = surface == c_rasterizer::_surface_depth_camera ? region_width : resolve_width;
+        description->m_texture_height = description->surface_height = surface == c_rasterizer::_surface_depth_camera ? region_height : resolve_height;
         break;
     }
     }
@@ -669,53 +672,53 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
     long surface, long surface_index, s_surface_description *description)
 {
     memset(description, 0, sizeof(*description));
-    description->depth_stencil = group_description->depth_stencil;
-    description->width = (long)group_description->width;
-    description->height = (long)group_description->height;
-    description->format = group_description->format;
+    description->m_is_depth_stencil = group_description->m_is_depth_stencil;
+    description->m_texture_width = (long)group_description->m_texture_width_param;
+    description->m_texture_height = (long)group_description->m_texture_height_param;
+    description->m_texture_format = group_description->m_texture_format;
     description->texture_srgb = group_description->texture_srgb;
-    description->exponent_bias = group_description->exponent_bias;
-    description->resolve_width = (long)group_description->resolve_width;
-    description->resolve_height = (long)group_description->resolve_height;
-    description->resolve_format = group_description->resolve_format;
-    description->srgb = group_description->srgb;
-    description->color_exponent_bias = group_description->color_exponent_bias;
-    description->resolve_exponent_bias = group_description->resolve_exponent_bias;
-    description->multisample = group_description->multisample;
-    description->alias_surface = (!(group_description->flags & 32) && surface_index > 0) ? surface : group_description->alias_surface;
-    description->alias_offset = 0;
-    description->base = group_description->base;
-    description->hierarchical_z = group_description->hierarchical_z;
+    description->m_texture_exp_bias = group_description->m_texture_exp_bias;
+    description->surface_width = (long)group_description->surface_width_param;
+    description->surface_height = (long)group_description->surface_height_param;
+    description->m_surface_format = group_description->surface_format;
+    description->m_surface_srgb = group_description->m_surface_srgb;
+    description->surface_exp_bias = group_description->surface_exp_bias;
+    description->m_resolve_exp_bias = group_description->m_resolve_exp_bias;
+    description->m_multisample_type = group_description->surface_msaa;
+    description->m_texture_alias_surface = (!(group_description->specialization_flags & _specialization_splitscreen_res) && surface_index > 0) ? surface : group_description->m_texture_alias_surface;
+    description->m_texture_alias_byte_offset = 0;
+    description->m_base_EDRAM_tile_offset = group_description->surface_EDRAM_offset;
+    description->m_base_hierarchical_z_EDRAM_tile_offset = group_description->surface_HiZ_offset;
     long index = surface_index;
     long view = 0;
-    long tiling_configuration = 0;
+    long tiling_configuration = c_rasterizer::_tiling_config_1152x640_nomsaa;
     long level = 0;
-    const long flags = group_description->flags;
-    if (flags & 32)
+    const long flags = group_description->specialization_flags;
+    if (flags & _specialization_splitscreen_res)
     {
         level = surface_index % 4;
         index = surface_index / 4;
     }
-    if (flags & 8)
+    if (flags & _specialization_HDRformat)
     {
         view = surface_index % 4;
         index = surface_index / 4;
     }
-    if (flags & 2)
+    if (flags & _specialization_tiled_surface)
     {
         tiling_configuration = index % 6;
         index = index / 6;
     }
-    if (flags & 1)
+    if (flags & _specialization_screen_res)
     {
 #if !defined(_XBOX) || defined(__clang__)
-        float screen_width = (float)c_rasterizer::render_globals.width;
-        float screen_height = (float)c_rasterizer::render_globals.height;
-        if (surface >= 30 && surface <= 41 && screen_height > 640.0f)
+        float screen_width = (float)c_rasterizer::render_globals.k_render_resolution_x;
+        float screen_height = (float)c_rasterizer::render_globals.k_render_resolution_y;
+        if (surface >= c_rasterizer::_surface_aux_small && surface <= c_rasterizer::_surface_aux_mini_8_x_3_half_height && screen_height > 640.0f)
         {
-            // PC port (from Summer's halo-3 v0.11.3): the bloom and auto-exposure pyramid (30..41) stays at the
+            // PC port (from Summer's halo-3 v0.11.3): the bloom and auto-exposure pyramid (small to mini) stays at the
             // Xbox 360's 640p height (the aspect kept), so bloom spread and the exposure metering match retail at any
-            // resolution. 26..29 stay at the full W/4 x H/4 for the anti-aliased bloom extraction.
+            // resolution. The star ones stay at the full W/4 x H/4 for the anti-aliased bloom extraction.
             screen_width = screen_width * (640.0f / screen_height);
             screen_height = 640.0f;
         }
@@ -723,85 +726,85 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
         const float screen_width = (float)c_rasterizer::render_globals.width;
         const float screen_height = (float)c_rasterizer::render_globals.height;
 #endif
-        description->resolve_width = rasterizer_render_targets_scaled_size(group_description->resolve_width, screen_width);
-        description->resolve_height = rasterizer_render_targets_scaled_size(group_description->resolve_height, screen_height);
-        description->width = rasterizer_render_targets_scaled_size(group_description->width, screen_width);
-        description->height = rasterizer_render_targets_scaled_size(group_description->height, screen_height);
+        description->surface_width = rasterizer_render_targets_scaled_size(group_description->surface_width_param, screen_width);
+        description->surface_height = rasterizer_render_targets_scaled_size(group_description->surface_height_param, screen_height);
+        description->m_texture_width = rasterizer_render_targets_scaled_size(group_description->m_texture_width_param, screen_width);
+        description->m_texture_height = rasterizer_render_targets_scaled_size(group_description->m_texture_height_param, screen_height);
     }
     else
     {
         rasterizer_render_targets_screen_size(surface, description);
     }
-    if (surface == 4 || surface == 52)
+    if (surface == c_rasterizer::_surface_depth_stencil_multisample || surface == c_rasterizer::_surface_distortion)
     {
         switch (level)
         {
         case 1:
         case 3:
-            description->resolve_height *= 2;
-            description->height *= 2;
+            description->surface_height *= 2;
+            description->m_texture_height *= 2;
             break;
         case 2:
-            description->resolve_width *= 2;
-            description->resolve_height *= 2;
-            description->width *= 2;
-            description->height *= 2;
+            description->surface_width *= 2;
+            description->surface_height *= 2;
+            description->m_texture_width *= 2;
+            description->m_texture_height *= 2;
             break;
         }
     }
-    if (flags & 32)
+    if (flags & _specialization_splitscreen_res)
     {
         switch (level)
         {
         case 1:
-            description->resolve_height = (long)description->resolve_height / 2;
-            description->height = description->height / 2;
+            description->surface_height = (long)description->surface_height / 2;
+            description->m_texture_height = description->m_texture_height / 2;
             break;
         case 2:
-            description->resolve_width = (long)description->resolve_width / 2;
-            description->resolve_height = (long)description->resolve_height / 2;
-            description->width = description->width / 2;
-            description->height = description->height / 2;
+            description->surface_width = (long)description->surface_width / 2;
+            description->surface_height = (long)description->surface_height / 2;
+            description->m_texture_width = description->m_texture_width / 2;
+            description->m_texture_height = description->m_texture_height / 2;
             break;
         case 3:
-            description->resolve_width = (long)(description->resolve_width * 3) / 4;
-            description->resolve_height = (long)description->resolve_height / 2;
-            description->width = description->width * 3 / 4;
-            description->height = description->height / 2;
+            description->surface_width = (long)(description->surface_width * 3) / 4;
+            description->surface_height = (long)description->surface_height / 2;
+            description->m_texture_width = description->m_texture_width * 3 / 4;
+            description->m_texture_height = description->m_texture_height / 2;
             break;
         }
     }
-    if (flags & 8)
+    if (flags & _specialization_HDRformat)
     {
         // retail's switch: every view 0x18280186, unbiased, sRGB but view 2
-        description->resolve_format = 0x18280186;
-        description->format = 0x18280186;
-        description->color_exponent_bias = 0;
-        description->resolve_exponent_bias = 0;
-        description->exponent_bias = 0;
-        description->srgb = view != 2;
+        description->m_surface_format = 0x18280186;
+        description->m_texture_format = 0x18280186;
+        description->surface_exp_bias = 0;
+        description->m_resolve_exp_bias = 0;
+        description->m_texture_exp_bias = 0;
+        description->m_surface_srgb = view != 2;
         description->texture_srgb = view != 2;
     }
-    if (flags & 2)
+    if (flags & _specialization_tiled_surface)
     {
-        const s_rasterizer_tiling_settings *tiling_settings = rasterizer_xenon_main_get_tiling_settings(0, tiling_configuration);
-        description->resolve_width = tiling_settings->resolve_width;
-        description->resolve_height = tiling_settings->resolve_height;
-        description->width = tiling_settings->width;
-        description->height = tiling_settings->height;
-        description->multisample = tiling_settings->multisample;
-        if (!(flags & 4))
+        const s_rasterizer_tiling_settings *tiling_settings = rasterizer_xenon_main_get_tiling_settings(c_rasterizer::_screen_resolution_1152x640, tiling_configuration);
+        description->surface_width = tiling_settings->k_tiling_resolution_x;
+        description->surface_height = tiling_settings->k_tiling_resolution_y;
+        description->m_texture_width = tiling_settings->k_render_resolution_x;
+        description->m_texture_height = tiling_settings->k_render_resolution_y;
+        description->m_multisample_type = tiling_settings->k_multisample_type;
+        if (!(flags & _specialization_screen_sized_texture))
         {
-            description->width = description->resolve_width;
-            description->height = description->resolve_height;
+            description->m_texture_width = description->surface_width;
+            description->m_texture_height = description->surface_height;
         }
     }
-    if (flags & 16)
+    if (flags & _specialization_EDRAM_tile_width_aligned)
     {
-        if (description->multisample == 0 || description->multisample == 1)
-            description->resolve_width = (description->resolve_width + 79) / 80 * 80;
-        else if (description->multisample == 2)
-            description->resolve_width = (description->resolve_width + 39) / 40 * 40;
+        if (description->m_multisample_type == 0 || description->m_multisample_type == 1)
+            description->surface_width = (description->surface_width + 79) / 80 * 80;
+        else if (description->m_multisample_type == 2)
+            description->surface_width = (description->surface_width + 39) / 40 * 40;
     }
 }
 #endif
@@ -810,52 +813,52 @@ static void rasterizer_render_targets_surface_description(const s_surface_group_
 long c_render_surface_group::create(const s_surface_group_description &surface_group_description, c_rasterizer::e_surface surface, D3DSurface *d3d_surface)
 {
     c_render_surface_group *group = this;
-    group->count = 1;
-    memcpy(&group->description, &surface_group_description, sizeof(group->description));
-    long group_flags = group->description.flags;
-    if (group_flags & 2)
-        group->count = 6;
-    if (group_flags & 8)
-        group->count *= 4;
-    if (group_flags & 32)
-        group->count *= 4;
+    group->m_count_specializations = 1;
+    memcpy(&group->m_group_desc, &surface_group_description, sizeof(group->m_group_desc));
+    long group_flags = group->m_group_desc.specialization_flags;
+    if (group_flags & _specialization_tiled_surface)
+        group->m_count_specializations = 6;
+    if (group_flags & _specialization_HDRformat)
+        group->m_count_specializations *= 4;
+    if (group_flags & _specialization_splitscreen_res)
+        group->m_count_specializations *= 4;
     group->surfaces = &c_render_surface_group::g_surface_buffer[g_rasterizer_surface_count];
 #if !defined(_XBOX) || defined(__clang__)
     long result = 0;
-    for (long surface_index = 0; surface_index < group->count; surface_index++, g_rasterizer_surface_count++)
+    for (long surface_index = 0; surface_index < group->m_count_specializations; surface_index++, g_rasterizer_surface_count++)
     {
         s_surface_description description;
-        rasterizer_render_targets_surface_description(&group->description, surface, surface_index, &description);
+        rasterizer_render_targets_surface_description(&group->m_group_desc, surface, surface_index, &description);
         result |= group->surfaces[surface_index].create(description, g_rasterizer_surface_count);
     }
     return result;
 #else
     s_surface_description description = { 0 };
-    description.depth_stencil = group->description.depth_stencil;
-    description.width = (long)group->description.width;
-    description.height = (long)group->description.height;
-    description.format = group->description.format;
-    description.texture_srgb = group->description.texture_srgb;
-    description.exponent_bias = group->description.exponent_bias;
-    description.resolve_width = (long)group->description.resolve_width;
-    description.resolve_height = (long)group->description.resolve_height;
-    description.resolve_format = group->description.resolve_format;
-    description.srgb = group->description.srgb;
-    description.color_exponent_bias = group->description.color_exponent_bias;
-    description.resolve_exponent_bias = group->description.resolve_exponent_bias;
-    description.multisample = group->description.multisample;
-    description.alias_surface = group->description.alias_surface;
-    description.alias_offset = 0;
-    description.base = group->description.base;
-    description.hierarchical_z = group->description.hierarchical_z;
+    description.m_is_depth_stencil = group->m_group_desc.m_is_depth_stencil;
+    description.m_texture_width = (long)group->m_group_desc.m_texture_width_param;
+    description.m_texture_height = (long)group->m_group_desc.m_texture_height_param;
+    description.m_texture_format = group->m_group_desc.m_texture_format;
+    description.texture_srgb = group->m_group_desc.texture_srgb;
+    description.m_texture_exp_bias = group->m_group_desc.m_texture_exp_bias;
+    description.surface_width = (long)group->m_group_desc.surface_width_param;
+    description.surface_height = (long)group->m_group_desc.surface_height_param;
+    description.m_surface_format = group->m_group_desc.surface_format;
+    description.m_surface_srgb = group->m_group_desc.m_surface_srgb;
+    description.surface_exp_bias = group->m_group_desc.surface_exp_bias;
+    description.m_resolve_exp_bias = group->m_group_desc.m_resolve_exp_bias;
+    description.m_multisample_type = group->m_group_desc.surface_msaa;
+    description.m_texture_alias_surface = group->m_group_desc.m_texture_alias_surface;
+    description.m_texture_alias_byte_offset = 0;
+    description.m_base_EDRAM_tile_offset = group->m_group_desc.surface_EDRAM_offset;
+    description.m_base_hierarchical_z_EDRAM_tile_offset = group->m_group_desc.surface_HiZ_offset;
     long result = 0;
-    for (long surface_index = 0; surface_index < group->count; surface_index++, g_rasterizer_surface_count++)
+    for (long surface_index = 0; surface_index < group->m_count_specializations; surface_index++, g_rasterizer_surface_count++)
     {
         long index = surface_index;
         long view = 0;
         long tiling_configuration = 0;
         long level = 0;
-        long flags = group->description.flags;
+        long flags = group->m_group_desc.specialization_flags;
         if (flags & 32)
         {
             level = surface_index % 4;
@@ -873,48 +876,48 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
         }
         if (flags & 1)
         {
-            description.resolve_width = rasterizer_render_targets_scaled_size(group->description.resolve_width, 1152.0f);
-            description.resolve_height = rasterizer_render_targets_scaled_size(group->description.resolve_height, 640.0f);
-            description.width = rasterizer_render_targets_scaled_size(group->description.width, 1152.0f);
-            description.height = rasterizer_render_targets_scaled_size(group->description.height, 640.0f);
+            description.surface_width = rasterizer_render_targets_scaled_size(group->m_group_desc.surface_width_param, 1152.0f);
+            description.surface_height = rasterizer_render_targets_scaled_size(group->m_group_desc.surface_height_param, 640.0f);
+            description.m_texture_width = rasterizer_render_targets_scaled_size(group->m_group_desc.m_texture_width_param, 1152.0f);
+            description.m_texture_height = rasterizer_render_targets_scaled_size(group->m_group_desc.m_texture_height_param, 640.0f);
         }
-        if (surface == 4 || surface == 52)
+        if (surface == c_rasterizer::_surface_depth_stencil_multisample || surface == c_rasterizer::_surface_distortion)
         {
             switch (level)
             {
             case 1:
             case 3:
-                description.resolve_height *= 2;
-                description.height *= 2;
+                description.surface_height *= 2;
+                description.m_texture_height *= 2;
                 break;
             case 2:
-                description.resolve_width *= 2;
-                description.resolve_height *= 2;
-                description.width *= 2;
-                description.height *= 2;
+                description.surface_width *= 2;
+                description.surface_height *= 2;
+                description.m_texture_width *= 2;
+                description.m_texture_height *= 2;
                 break;
             }
         }
-        flags = group->description.flags;
+        flags = group->m_group_desc.specialization_flags;
         if (flags & 32)
         {
             switch (level)
             {
             case 1:
-                description.resolve_height = (long)description.resolve_height / 2;
-                description.height = description.height / 2;
+                description.surface_height = (long)description.surface_height / 2;
+                description.m_texture_height = description.m_texture_height / 2;
                 break;
             case 2:
-                description.resolve_width = (long)description.resolve_width / 2;
-                description.resolve_height = (long)description.resolve_height / 2;
-                description.width = description.width / 2;
-                description.height = description.height / 2;
+                description.surface_width = (long)description.surface_width / 2;
+                description.surface_height = (long)description.surface_height / 2;
+                description.m_texture_width = description.m_texture_width / 2;
+                description.m_texture_height = description.m_texture_height / 2;
                 break;
             case 3:
-                description.resolve_width = (long)(description.resolve_width * 3) / 4;
-                description.resolve_height = (long)description.resolve_height / 2;
-                description.width = description.width * 3 / 4;
-                description.height = description.height / 2;
+                description.surface_width = (long)(description.surface_width * 3) / 4;
+                description.surface_height = (long)description.surface_height / 2;
+                description.m_texture_width = description.m_texture_width * 3 / 4;
+                description.m_texture_height = description.m_texture_height / 2;
                 break;
             }
         }
@@ -924,30 +927,30 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
             {
             case 0:
             case 1:
-                description.resolve_format = 0x18280186;
-                description.format = 0x18280186;
-                description.color_exponent_bias = 0;
-                description.resolve_exponent_bias = 0;
-                description.exponent_bias = 0;
-                description.srgb = 1;
+                description.m_surface_format = 0x18280186;
+                description.m_texture_format = 0x18280186;
+                description.surface_exp_bias = 0;
+                description.m_resolve_exp_bias = 0;
+                description.m_texture_exp_bias = 0;
+                description.m_surface_srgb = 1;
                 description.texture_srgb = 1;
                 break;
             case 2:
-                description.resolve_format = 0x18280186;
-                description.format = 0x18280186;
-                description.color_exponent_bias = 0;
-                description.resolve_exponent_bias = 0;
-                description.exponent_bias = 0;
-                description.srgb = 0;
+                description.m_surface_format = 0x18280186;
+                description.m_texture_format = 0x18280186;
+                description.surface_exp_bias = 0;
+                description.m_resolve_exp_bias = 0;
+                description.m_texture_exp_bias = 0;
+                description.m_surface_srgb = 0;
                 description.texture_srgb = 0;
                 break;
             case 3:
-                description.resolve_format = 0x18280186;
-                description.format = 0x18280186;
-                description.color_exponent_bias = 0;
-                description.resolve_exponent_bias = 0;
-                description.exponent_bias = 0;
-                description.srgb = 1;
+                description.m_surface_format = 0x18280186;
+                description.m_texture_format = 0x18280186;
+                description.surface_exp_bias = 0;
+                description.m_resolve_exp_bias = 0;
+                description.m_texture_exp_bias = 0;
+                description.m_surface_srgb = 1;
                 description.texture_srgb = 1;
                 break;
             }
@@ -957,40 +960,40 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
             rasterizer_render_targets_create_tiling_surface_desc(&description, tiling_configuration);
             if (!(flags & 4))
             {
-                description.width = description.resolve_width;
-                description.height = description.resolve_height;
+                description.m_texture_width = description.surface_width;
+                description.m_texture_height = description.surface_height;
             }
         }
         if (flags & 16)
         {
-            switch (description.multisample)
+            switch (description.m_multisample_type)
             {
             case 0:
-                description.resolve_width = (description.resolve_width + 79) / 80 * 80;
+                description.surface_width = (description.surface_width + 79) / 80 * 80;
                 break;
             case 1:
-                description.resolve_width = (description.resolve_width + 79) / 80 * 80;
+                description.surface_width = (description.surface_width + 79) / 80 * 80;
                 break;
             case 2:
-                description.resolve_width = (description.resolve_width + 39) / 40 * 40;
+                description.surface_width = (description.surface_width + 39) / 40 * 40;
                 break;
             }
         }
         if (flags & 64)
         {
             s_render_surface_texture_desc texture_desc;
-            c_render_surface *alias = (c_render_surface *)g_rasterizer_surface_groups[description.alias_surface].surfaces;
+            c_render_surface *alias = (c_render_surface *)g_rasterizer_surface_groups[description.m_texture_alias_surface].surfaces;
             XGGetTextureDesc(alias->resource, 0, &texture_desc);
             unsigned int original_size = 0;
             XGSetTextureHeader(texture_desc.width, texture_desc.height, 1, 0, texture_desc.format, 0, 0, 0, 0, 0, &original_size, 0);
             unsigned int current_size = 0;
-            XGSetTextureHeader(description.width, description.height, 1, 0, description.format, 0, 0, 0, 0, 0, &current_size, 0);
-            description.alias_offset = original_size - current_size;
+            XGSetTextureHeader(description.m_texture_width, description.m_texture_height, 1, 0, description.m_texture_format, 0, 0, 0, 0, 0, &current_size, 0);
+            description.m_texture_alias_byte_offset = original_size - current_size;
         }
         if (surface_index > 0)
         {
-            description.alias_surface = surface;
-            description.alias_offset = 0;
+            description.m_texture_alias_surface = surface;
+            description.m_texture_alias_byte_offset = 0;
         }
         result |= group->surfaces[surface_index].create(description, g_rasterizer_surface_count);
     }
@@ -999,19 +1002,19 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
 }
 
 extern "C" {
-// @tu0-address 0x8c4688 g_rasterizer_viewport_offset
-real_vector2d g_rasterizer_viewport_offset;
+// @tu0-address 0x8c4688 c_rasterizer::g_tiling_viewport_offset
+real_vector2d c_rasterizer::g_tiling_viewport_offset;
 // @address 0x161f60 D3DDevice_SetViewportF
 }
 // @address 0x161e60 ?set_viewport@c_rasterizer@@SAXABTrectangle2d@@MM@Z
-void c_rasterizer::set_viewport(union rectangle2d const &p0, float p1, float p2)
+void c_rasterizer::set_viewport(union rectangle2d const &viewport_bounds, float minz, float maxz)
 {
     long vp[10];
-    short sx1 = p0.x1;
+    short sx1 = viewport_bounds.x1;
     long *cursor = &vp[1];
-    short sx0 = p0.x0;
-    short sy1 = p0.y1;
-    short sy0 = p0.y0;
+    short sx0 = viewport_bounds.x0;
+    short sy1 = viewport_bounds.y1;
+    short sy0 = viewport_bounds.y0;
     int x0 = sx0;
     int y0 = sy0;
     int w = sx1 - x0;
@@ -1027,7 +1030,7 @@ void c_rasterizer::set_viewport(union rectangle2d const &p0, float p1, float p2)
     fvp[5] = 1.0f;
     fvp[2] = (float)(unsigned int)w;
     fvp[3] = (float)(unsigned int)h;
-    fvp[0] = (float)(unsigned int)x0 + g_rasterizer_viewport_offset.i;
-    fvp[1] = (float)(unsigned int)y0 + g_rasterizer_viewport_offset.j;
+    fvp[0] = (float)(unsigned int)x0 + c_rasterizer::g_tiling_viewport_offset.i;
+    fvp[1] = (float)(unsigned int)y0 + c_rasterizer::g_tiling_viewport_offset.j;
     D3DDevice_SetViewportF(c_rasterizer::get_device(), vp);
 }

@@ -2,12 +2,14 @@
 #define NETWORKING_CAMPAIGN_GAMEPLAY_H
 
 #include "game/game_simulation_types.h"
+#include "simulation/game_interface/simulation_game_object_update_flags.h"
+#include "game/game_types.h"
 
 namespace campaign_gameplay {
 
 inline bool lockstep_campaign(long mode, long simulation)
 {
-    return mode == 1 && (simulation == _game_simulation_synchronous_server ||
+    return mode == _game_mode_campaign && (simulation == _game_simulation_synchronous_server ||
                          simulation == _game_simulation_synchronous_client);
 }
 
@@ -85,7 +87,11 @@ inline long pose_score(long overdue, long period)
 // When an exit and its transform arrive together, let the motor detach first.
 inline unsigned long exit_motion(unsigned long mask, bool leaving, bool attached)
 {
-    return (mask & 0x8000) && leaving && attached ? mask & 0x36 : 0;
+    const unsigned long motion = 1ul << _simulation_object_update_position_bit |
+        1ul << _simulation_object_update_forward_and_up_bit |
+        1ul << _simulation_object_update_translational_velocity_bit |
+        1ul << _simulation_object_update_angular_velocity_bit;
+    return (mask & (1ul << _simulation_unit_update_parent_vehicle_bit)) && leaving && attached ? mask & motion : 0;
 }
 
 inline bool needs_refresh(bool detached, bool moving, unsigned long age_ms, bool pending,

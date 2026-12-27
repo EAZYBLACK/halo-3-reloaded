@@ -6,6 +6,8 @@
 #include <string.h>
 #include "sound/sound_xaudio_xenon.h"
 #include "sound/sound_permutation_chunk.h"
+#include "sound/sound_manager_runtime_types.h"
+#include "cseries/cseries.h"
 
 
 class c_platform_source_packet_controller
@@ -30,13 +32,25 @@ struct s_source_status_flags
 
 struct s_platform_sound_status
 {
-    s_source_status_flags source;
-    long count[5];
-    long peak[5];
-    s_source_status_flags voice;
+    s_source_status_flags available_sources;
+    long source_first_indices[5];
+    long source_one_past_last_indices[5];
+    s_source_status_flags available_voices;
 };
 
 class c_xenon_audio_source_manager;
+
+// c_platform_source_datum::state
+enum e_platform_sound_source_state
+{
+    _sound_source_idle = 0,
+    _sound_source_stopping,
+    _sound_source_waiting_for_first_packet,
+    _sound_source_starving,
+    _sound_source_playing,
+    _sound_source_full,
+    k_needs_packet_states = 60
+};
 
 class c_platform_source_datum
 {
@@ -54,13 +68,13 @@ public:
     c_platform_source_packet_controller *controller;
     long pad; // Tail padding in the 0x20-byte Xbox 360 source datum.
 
-    __forceinline bool is_start_pending() const { return ((flags >> 7) & 1) != 0; }
+    __forceinline bool is_start_pending() const { return ((flags >> _platform_sound_source_not_spatialized_yet_bit) & 1) != 0; }
     __forceinline long get_sound_channel_count() const { return sound_channel_count; }
     __forceinline void signal_complete()
     {
-        if (state == 3)
-            state = 1;
-        flags |= 1 << 3;
+        if (state == _sound_source_starving)
+            state = _sound_source_stopping;
+        flags |= 1 << _platform_sound_source_bypass_global_effects_bit;
     }
     __forceinline void dispose()
     {
@@ -86,19 +100,19 @@ public:
 
     __forceinline bool flushing() const
     {
-        return ((flags >> 2) & 1) != 0;
+        return ((flags >> _platform_sound_source_suppress_global_effects_bit) & 1) != 0;
     }
 
     __forceinline bool is_playing() const
     {
-        return (flags & 1) != 0;
+        return (flags & FLAG(_platform_sound_source_suppress_default_output_bit)) != 0;
     }
 
-    __forceinline bool no_more_packets() const { return flags_test_inline(3); }
+    __forceinline bool no_more_packets() const { return flags_test_inline(_platform_sound_source_bypass_global_effects_bit); }
 
     __forceinline void flush()
     {
-        if (state != 0)
+        if (state != _sound_source_idle)
         {
             while (!update_stopped_status(true))
                 ;
@@ -111,7 +125,7 @@ public:
 
     __forceinline void prepare_for_unpause()
     {
-        if (state == 1)
+        if (state == _sound_source_stopping)
         {
             while (!update_stopped_status(true))
                 ;
@@ -121,7 +135,7 @@ public:
 
     __forceinline bool initialize(const XAUDIOSOURCEVOICEINIT *init, c_platform_source_packet_controller *packet_controller, long type, long channels)
     {
-        state = 0;
+        state = _sound_source_idle;
         sample_offset = 0;
         remaining = type;
         controller = packet_controller;
@@ -155,8 +169,8 @@ private:
 class c_xenon_audio_source_manager
 {
 public:
-    long first_source[5];
-    long source_counts[5];
+    long source_first_indices[5];
+    long source_one_past_last_indices[5];
     c_platform_source_datum sources[196];
     long source_count;
     c_platform_source_packet_controller packet_controller;
@@ -176,12 +190,12 @@ public:
         for (long index = 0; index < source_count; index++)
         {
             c_platform_source_datum *source = &sources[index];
-            sound_status->source.set(index, source->state == 0);
+            sound_status->available_sources.set(index, source->state == _sound_source_idle);
         }
         for (long index = 0; index < 5; index++)
         {
-            sound_status->count[index] = first_source[index];
-            sound_status->peak[index] = source_counts[index];
+            sound_status->source_first_indices[index] = source_first_indices[index];
+            sound_status->source_one_past_last_indices[index] = source_one_past_last_indices[index];
         }
     }
     // March 82d1e418/82d1e468: indexed source and the active source count.

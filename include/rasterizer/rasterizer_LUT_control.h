@@ -8,11 +8,11 @@
 struct _D3DGAMMARAMP;
 struct _D3DPWLGAMMA;
 
-enum e_gamma_ramp_type
+enum e_buffer_gamma_mode
 {
-    _gamma_ramp_true_sRGB = 0,
-    _gamma_ramp_piecewise_linear_sRGB,
-    _gamma_ramp_7e3,
+    _buffer_gamma_true_sRGB = 0,
+    _buffer_gamma_piecewise_linear_sRGB,
+    _buffer_gamma_7e3,
 };
 
 enum
@@ -30,12 +30,12 @@ public:
     void compute_LUT(_D3DGAMMARAMP &ramp);
     void compute_LUT(_D3DPWLGAMMA &ramp);
 
-    e_gamma_ramp_type m_type;
-    float m_brightness;
-    float m_gamma;
-    long m_setting;
-    real_rgb_color m_white;
-    real_rgb_color m_black;
+    e_buffer_gamma_mode m_buffer_gamma_curve;
+    float m_buffer_gamma;
+    float m_screen_gamma;
+    long m_display_brightness;
+    real_rgb_color m_color_balance;
+    real_rgb_color m_black_level;
 };
 
 float get_linear_buffer_value_from_true_sRGB(long index, long maximum, float brightness);

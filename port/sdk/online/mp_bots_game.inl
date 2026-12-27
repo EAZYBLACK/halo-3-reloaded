@@ -34,9 +34,9 @@ static void game_sense_tick(long now_tick)
     float k = 0.0f, o = 0.0f;
     bool objective = true;
     switch (engine) {
-    case _game_engine_king: {
+    case _game_engine_type_king: {
         const c_game_engine_king_variant *v = 0;
-        if (base && base->can_be_cast_to(_game_engine_king, (const void **)&v) && v) {
+        if (base && base->can_be_cast_to(_game_engine_type_king, (const void **)&v) && v) {
             k = kills_a_minute * (float)v->m_kill_points;
             o = 60.0f * 0.5f * (float)v->m_inside_hill_points;
         } else {
@@ -44,9 +44,9 @@ static void game_sense_tick(long now_tick)
         }
         break;
     }
-    case _game_engine_oddball: {
+    case _game_engine_type_oddball: {
         const c_game_engine_oddball_variant *v = 0;
-        if (base && base->can_be_cast_to(_game_engine_oddball, (const void **)&v) && v) {
+        if (base && base->can_be_cast_to(_game_engine_type_oddball, (const void **)&v) && v) {
             k = kills_a_minute * (float)v->get_kill_points() + 0.5f * (float)v->get_carrier_kill_points();
             o = 60.0f * 0.3f * (float)v->get_carrying_points();
         } else {
@@ -54,9 +54,9 @@ static void game_sense_tick(long now_tick)
         }
         break;
     }
-    case _game_engine_vip: {
+    case _game_engine_type_vip: {
         const c_game_engine_vip_variant *v = 0;
-        if (base && base->can_be_cast_to(_game_engine_vip, (const void **)&v) && v) {
+        if (base && base->can_be_cast_to(_game_engine_type_vip, (const void **)&v) && v) {
             k = kills_a_minute * (float)v->get_kill_points();
             o = 1.5f * (float)(v->get_takedown_points() + v->get_destination_arrival_points());
         } else {
@@ -64,18 +64,18 @@ static void game_sense_tick(long now_tick)
         }
         break;
     }
-    case _game_engine_ctf:
-    case _game_engine_assault:
-    case _game_engine_territories:
+    case _game_engine_type_ctf:
+    case _game_engine_type_assault:
+    case _game_engine_type_territories:
         o = 1.0f; // (kills score nothing: a capture, a detonation, a territory held is all that does)
         break;
-    case _game_engine_juggernaut:
+    case _game_engine_type_juggernaut:
         // Points come from killing the juggernaut, or from killing as one: the hunt for the juggernaut is the
         // objective (obj_choose_juggernaut), other kills are worth what the variant says.
         o = 1.0f;
         {
             const c_game_engine_juggernaut_variant *v = 0;
-            if (base && base->can_be_cast_to(_game_engine_juggernaut, (const void **)&v) && v)
+            if (base && base->can_be_cast_to(_game_engine_type_juggernaut, (const void **)&v) && v)
                 k = (v->get_kill_points() > 0) ? 2.0f : 0.0f;
         }
         break;
@@ -206,13 +206,13 @@ static void world_unit_motion(long unit_index, real_point3d *pos, real_vector3d 
     if (!o)
         return;
     object_get_origin(unit_index, pos);
-    *vel = o->linear_velocity;
+    *vel = o->translational_velocity;
     if (o->parent_object_index != NONE) {
         long root = object_get_ultimate_parent(unit_index);
         const object_datum *ro = (root != NONE && root != unit_index)
             ? (const object_datum *)object_try_and_get_unsafe_and_verify_type(root, 0xFFFFFFFFul) : 0;
         if (ro)
-            *vel = ro->linear_velocity;
+            *vel = ro->translational_velocity;
     }
 }
 
@@ -256,10 +256,10 @@ static void game_world_tick(long now_tick)
             continue;
         sides_present[s] = true;
         if (game_engine_has_teams() && o.team >= 0 && o.team < 8 && stats) {
-            const s_statborg_team &t = stats->teams[o.team];
-            g_world_live.side_score[s] = t.round_locked ? (long)t.total : (long)t.total + (long)t.pending;
+            const s_game_statborg_team_stats &t = stats->teams[o.team];
+            g_world_live.side_score[s] = t.total_score_is_final_score ? (long)t.stats[_statborg_entry_total_score] : (long)t.stats[_statborg_entry_total_score] + (long)t.stats[_statborg_entry_round_score];
         } else if (!game_engine_has_teams()) {
-            g_world_live.side_score[s] = game_engine_get_player_score(o.handle, true);
+            g_world_live.side_score[s] = game_engine_get_player_score_for_display(o.handle, true);
         }
     }
     for (int s = 0; s < WORLD_SIDES; s++) {
@@ -287,8 +287,8 @@ static void game_world_tick(long now_tick)
     g_world_live.hill = false;
     memset(g_world_live.hill_count, 0, sizeof(g_world_live.hill_count));
     int holder = -1;
-    if (ge->game_engine_index == _game_engine_king) {
-        const c_area *hill = obj_selected_area(ge->king().areas);
+    if (ge->game_engine_index == _game_engine_type_king) {
+        const c_area *hill = obj_selected_area(ge->king().the_hills);
         if (hill) {
             g_world_live.hill = true;
             hill->get_center(&g_world_live.hill_pos);
@@ -313,8 +313,8 @@ static void game_world_tick(long now_tick)
     long count = ge->multiplayer_weapon_count;
     if (count > WORLD_ITEMS)
         count = WORLD_ITEMS;
-    bool has_items = (ge->game_engine_index == _game_engine_ctf || ge->game_engine_index == _game_engine_assault ||
-        ge->game_engine_index == _game_engine_oddball);
+    bool has_items = (ge->game_engine_index == _game_engine_type_ctf || ge->game_engine_index == _game_engine_type_assault ||
+        ge->game_engine_index == _game_engine_type_oddball);
     for (long i = 0; has_items && i < count; i++) {
         const s_multiplayer_weapon_tracker &tr = ge->multiplayer_weapons[i];
         if (tr.weapon_index == NONE)
@@ -322,23 +322,23 @@ static void game_world_tick(long now_tick)
         s_world_item &it = g_world_live.items[g_world_live.item_count];
         memset(&it, 0, sizeof(it));
         it.weapon = tr.weapon_index;
-        it.id = (int)tr.id;
+        it.id = (int)tr.multiplayer_weapon_identifier;
         it.carrier = -1;
         it.carrier_side = -1;
         it.on_object = NONE;
         if (!obj_tracker_pos(tr, &it.pos))
             continue;
-        if (tr.carrier_player_index != NONE) {
+        if (tr.owner_player_index != NONE) {
             it.state = 2;
-            it.carrier = (int)(tr.carrier_player_index & 0xFFFF);
+            it.carrier = (int)(tr.owner_player_index & 0xFFFF);
             if (it.carrier >= 0 && it.carrier < 16)
                 it.carrier_side = g_obj_players[it.carrier].side;
-            if (tr.carrier_unit_index != NONE)
-                world_unit_motion(tr.carrier_unit_index, &it.pos, &it.vel);
+            if (tr.owner_unit_index != NONE)
+                world_unit_motion(tr.owner_unit_index, &it.pos, &it.vel);
         } else {
             // At home (a flag on its stand, a bomb or ball where it started) or dropped: the game's own flags say
             // which for a flag; anything else counts as dropped once it has been carried.
-            bool away = (ge->game_engine_index == _game_engine_ctf && it.id >= 0 && it.id < 9 && (ge->flag_state[it.id] & 1) != 0);
+            bool away = (ge->game_engine_index == _game_engine_type_ctf && it.id >= 0 && it.id < 9 && (ge->ctf.flag_weapon_flags[it.id] & 1) != 0);
             it.state = away ? 1 : 0;
             // What it rests on.
             real_point3d from = { it.pos.x, it.pos.y, it.pos.z + 0.3f };
@@ -353,8 +353,8 @@ static void game_world_tick(long now_tick)
                     it.on_object = hit.object_index;
             }
         }
-        if (ge->game_engine_index == _game_engine_assault && it.id >= 0 && it.id <= 8)
-            it.armed = (ge->bomb_weapon_flags[it.id] & 4) != 0;
+        if (ge->game_engine_index == _game_engine_type_assault && it.id >= 0 && it.id <= 8)
+            it.armed = (ge->assault.bomb_flags[it.id] & 4) != 0;
         g_world_live.item_count++;
     }
 }

@@ -20,17 +20,17 @@
 // The guide's sounds are the game's effects (guide.h's enum guide_sound, by value).
 #define GUIDE_MENU_SAME(guide, game) ((int)(guide) == (int)(game))
 typedef char guide_menu_sound_check[
-    (GUIDE_MENU_SAME(GUIDE_SOUND_ERROR, _ui_sound_error) &&
-     GUIDE_MENU_SAME(GUIDE_SOUND_VERTICAL_NAVIGATION, _ui_sound_vertical_navigation) &&
-     GUIDE_MENU_SAME(GUIDE_SOUND_HORIZONTAL_NAVIGATION, _ui_sound_horizontal_navigation) &&
-     GUIDE_MENU_SAME(GUIDE_SOUND_A_BUTTON, _ui_sound_a_button) && GUIDE_MENU_SAME(GUIDE_SOUND_B_BUTTON, _ui_sound_b_button) &&
-     GUIDE_MENU_SAME(GUIDE_SOUND_START_BUTTON, _ui_sound_start_button) &&
-     GUIDE_MENU_SAME(GUIDE_SOUND_LEFT_BUMPER, _ui_sound_left_bumper) &&
-     GUIDE_MENU_SAME(GUIDE_SOUND_RIGHT_BUMPER, _ui_sound_right_bumper) &&
-     GUIDE_MENU_SAME(GUIDE_SOUND_LEFT_TRIGGER, _ui_sound_left_trigger) &&
-     GUIDE_MENU_SAME(GUIDE_SOUND_RIGHT_TRIGGER, _ui_sound_right_trigger) &&
-     // effect 18 (the header's _ui_sound_screen_in_progress) is what gui_screen_spartan_rank_dialog_initialize plays
-     GUIDE_MENU_SAME(GUIDE_SOUND_RANK_UP, _ui_sound_screen_in_progress) && GUIDE_SOUND_PARTY_UP == 19 && GUIDE_SOUNDS > 0)
+    (GUIDE_MENU_SAME(GUIDE_SOUND_ERROR, _ui_global_sound_effect_failure) &&
+     GUIDE_MENU_SAME(GUIDE_SOUND_VERTICAL_NAVIGATION, _ui_global_sound_effect_cursor_up_down) &&
+     GUIDE_MENU_SAME(GUIDE_SOUND_HORIZONTAL_NAVIGATION, _ui_global_sound_effect_cursor_left_right) &&
+     GUIDE_MENU_SAME(GUIDE_SOUND_A_BUTTON, _ui_global_sound_effect_button_a) && GUIDE_MENU_SAME(GUIDE_SOUND_B_BUTTON, _ui_global_sound_effect_button_b) &&
+     GUIDE_MENU_SAME(GUIDE_SOUND_START_BUTTON, _ui_global_sound_effect_button_start) &&
+     GUIDE_MENU_SAME(GUIDE_SOUND_LEFT_BUMPER, _ui_global_sound_effect_button_left_shoulder) &&
+     GUIDE_MENU_SAME(GUIDE_SOUND_RIGHT_BUMPER, _ui_global_sound_effect_button_right_shoulder) &&
+     GUIDE_MENU_SAME(GUIDE_SOUND_LEFT_TRIGGER, _ui_global_sound_effect_button_left_trigger) &&
+     GUIDE_MENU_SAME(GUIDE_SOUND_RIGHT_TRIGGER, _ui_global_sound_effect_button_right_trigger) &&
+     // effect 18 (the header's _ui_global_sound_effect_rank_up) is what gui_screen_spartan_rank_dialog_initialize plays
+     GUIDE_MENU_SAME(GUIDE_SOUND_RANK_UP, _ui_global_sound_effect_rank_up) && GUIDE_SOUND_PARTY_UP == 19 && GUIDE_SOUNDS > 0)
         ? 1
         : -1];
 #undef GUIDE_MENU_SAME
@@ -42,11 +42,11 @@ extern "C" void guide_menu_update(void)
         return; // no UI globals (between maps): nothing can play; a sound waiting goes stale (guide_sound_take)
     static long s_hold_delay = -1;
     static unsigned long s_repeat_delay, s_repeat_interval;
-    if (globals->hold_delay != s_hold_delay || globals->repeat_delay != s_repeat_delay ||
-        globals->repeat_interval != s_repeat_interval) {
-        s_hold_delay = globals->hold_delay;
-        s_repeat_delay = globals->repeat_delay;
-        s_repeat_interval = globals->repeat_interval;
+    if (globals->navigation_tab_delay != s_hold_delay || globals->navigation_tab_fast_wait != s_repeat_delay ||
+        globals->navigation_tab_fast_delay != s_repeat_interval) {
+        s_hold_delay = globals->navigation_tab_delay;
+        s_repeat_delay = globals->navigation_tab_fast_wait;
+        s_repeat_interval = globals->navigation_tab_fast_delay;
         guide_menu_timing(s_hold_delay > 0 ? (unsigned long)s_hold_delay : 0, s_repeat_delay, s_repeat_interval);
     }
     const unsigned long now = GetTickCount();

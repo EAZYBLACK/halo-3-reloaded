@@ -5,8 +5,8 @@
 
 #include "networking/logic/network_life_cycle_session_helper_templates.h"
 
-static __forceinline bool network_life_cycle_in_squad_session(c_network_session **session)
+static __forceinline bool network_life_cycle_in_squad_session_inline(c_network_session **session)
 {
-  return network_life_cycle_in_squad_session<c_network_session>(session);
+  return network_life_cycle_in_squad_session_inline<c_network_session>(session);
 }
 #endif

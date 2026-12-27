@@ -2,6 +2,9 @@
 #define ITEMS_HIT_REGISTRATION_H
 
 #include "game/game_simulation_types.h"
+#include "game/player_flags.h"
+#include "game/game_types.h"
+#include "items/weapon_fire_types.h"
 
 // PC multiplayer. This is per-query state only, never a tag or a network flag.
 // Bits 1..14 of object_flags select object types. Only a marked projectile
@@ -29,8 +32,8 @@ namespace hit_registration
     {
         // weapon_update has already advanced the host's firing error on this
         // barrel. A client-originated event still needs its first increment.
-        return game_mode == 2 && simulation == _game_simulation_distributed_server && host_live_fire &&
-            prediction_type == 2 && (report == battle_rifle || report == carbine);
+        return game_mode == _game_mode_multiplayer && simulation == _game_simulation_distributed_server && host_live_fire &&
+            prediction_type == _barrel_prediction_type_instant && (report == battle_rifle || report == carbine);
     }
 
     inline bool can_check_entry(unsigned char report, float travelled, bool collided, bool player_shot,
@@ -44,7 +47,7 @@ namespace hit_registration
     {
         // game_engine_update_player starts at zero on a new life. The
         // teleporter sets bit 9 until the player clears its receiving area.
-        return object_index == current_unit && ticks_with_unit > 0 && !(player_flags & (1UL << 9));
+        return object_index == current_unit && ticks_with_unit > 0 && !(player_flags & (1UL << _player_standing_in_teleporter_teleported_bit));
     }
 }
 

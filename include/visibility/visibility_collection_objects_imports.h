@@ -10,12 +10,9 @@ struct cluster_partition;
 
 // match: 0x16c1f0: noalias keeps the center words on r9 with the inside stb above the shape compare; without it the loads split and the stb sinks.
 __declspec(noalias) bool visibility_region_test_sphere(
-    const s_visibility_region *region, long cluster_index, const real_point3d *center, float radius, bool *inside_out);
+    const s_visibility_region *region, long region_cluster_index, const real_point3d *bounding_center, float bounding_radius, bool *fully_contained);
 // match: 0x168dd0: noalias keeps the 18-GPR frame with iterator/payload spills at 80/84; without it the frame grows to __savegprlr_20 and recolors.
 __declspec(noalias) long cluster_partition_get_first_datum_and_payload(
-    const cluster_partition *partition, long *iterator, s_cluster_reference cluster, long payload_size, const void **payload);
-extern "C" long render_objects_add_visible_hierarchy(long object_index, const real_point3d *origin, float radius,
-    long view_index, bool lit, bool shadow, bool fully_contained, long index,
-    render_objects_static_lighting_hierarchy_levels alphas, bool compute_distances, bool exclude_first_person, long player_index);
+    const cluster_partition *partition, long *reference_index, s_cluster_reference cluster_reference, long payload_size, const void **payload);
 
 #endif

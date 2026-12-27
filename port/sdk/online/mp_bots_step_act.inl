@@ -74,10 +74,10 @@ void s_bot_now::act()
                 // The crosshair goes red when the lunge is on, and that is what a player swings on: a swing from
                 // further off is a swing at the air, and whoever it was meant for walks in and answers it. Without
                 // the red, only at arm's length, where the blade reaches anyway.
-                strike = (action->action_context.melee_target_unit == best_enemy_unit_index)
+                strike = (action->action_context.melee_target_unit_index == best_enemy_unit_index)
                     ? best_enemy_dist + 0.1f : 1.05f * brain.melee_judge;
             } else if (holding_melee_only && wep_use.melee_class == _bot_melee_sword &&
-                action->action_context.melee_target_unit == best_enemy_unit_index && best_enemy_dist < 2.6f)
+                action->action_context.melee_target_unit_index == best_enemy_unit_index && best_enemy_dist < 2.6f)
             {
                 strike = best_enemy_dist + 0.1f;
             }
@@ -117,7 +117,7 @@ void s_bot_now::act()
                     brain.melee_press_tick = blade_sense ? now_tick + 3 + (long)(bot_rand() % 3u)
                         : brain.melee_cooldown_tick + (long)(bot_rand() % 4u);
                     tele_event(now_tick, player_absolute_index, "melee", (long)(best_enemy_dist * 100.0f),
-                        back_smack_ready ? 3 : (action->action_context.melee_target_unit == best_enemy_unit_index ? 1 : 2));
+                        back_smack_ready ? 3 : (action->action_context.melee_target_unit_index == best_enemy_unit_index ? 1 : 2));
                 }
             } else if (brain.melee_since_tick != 0 && now_tick - brain.melee_seen_tick > 15) {
                 // They got away, or it is over: the next time is judged afresh. The better the player, the
@@ -281,7 +281,7 @@ void s_bot_now::act()
             (reaction_ready || !bot_reflex_on(player_absolute_index))) {
             short z1 = unit_rotate_zoom_level(me->unit_index, -1);
             if (z1 >= 0) {
-                if (my_unit->unit.zoom_level < 0)
+                if (my_unit->unit.current_zoom_level < 0)
                     sense_late((int)player_absolute_index, _late_zoom,
                         now_tick - g_sense_faces[player_absolute_index & 15][best_enemy_handle & 15].since, now_tick);
                 desired_zoom = z1;
@@ -435,7 +435,7 @@ void s_bot_now::act()
                     eq_seen = (eq_logged[i] == eq_obj->definition_index);
                 if (!eq_seen && eq_logged_count < 32) {
                     eq_logged[eq_logged_count++] = eq_obj->definition_index;
-                    const s_equipment_definition *ed_log = (const s_equipment_definition *)tag_get(0, eq_obj->definition_index);
+                    const equipment_definition *ed_log = (const equipment_definition *)tag_get(0, eq_obj->definition_index);
                     unsigned int tmask = 0;
                     if (ed_log) {
                         for (int ti = 0; ti < k_equipment_type_count; ti++)
@@ -445,7 +445,7 @@ void s_bot_now::act()
                     csnzprintf(line, sizeof(line), "botsim EQ def=%ld kind=%d pwr=%d off=%d r=%d td=%d aif=%d tm=%x\n",
                         eq_obj->definition_index & 0xFFFF, eq_info.kind, eq_info.is_powerup ? 1 : 0,
                         eq_info.offensive_throw ? 1 : 0, (int)(eq_info.radius * 100.0f),
-                        (int)(eq_info.throw_dist * 100.0f), ed_log ? (int)ed_log->ai_flags : -1, tmask);
+                        (int)(eq_info.throw_dist * 100.0f), ed_log ? (int)ed_log->flags : -1, tmask);
                     bot_tele_out(line);
                 }
             }
@@ -569,9 +569,9 @@ void s_bot_now::act()
 
     // (Without melee sense: a lunge at whoever the bot is fighting, whatever the game made of the distance.)
     if (!melee_sense && (flags & ((1UL << 5) | (1UL << 6))) != 0 && best_enemy_unit_index != NONE &&
-        action->action_context.melee_target_unit == NONE)
+        action->action_context.melee_target_unit_index == NONE)
     {
-        action->action_context.melee_target_unit = best_enemy_unit_index;
+        action->action_context.melee_target_unit_index = best_enemy_unit_index;
     }
     // The action prompt in reach. A person reads it before pressing: nothing is pressed for it until the bot has
     // had a reaction time to take it in (mp_bots_reflex.inl).
@@ -595,7 +595,7 @@ void s_bot_now::act()
             {
                 button_flags |= (1 << 1); // Hold Action to pick up deployable equipment
                 brain.pickup_cooldown_tick = now_tick + 60;
-                bot_control_note_pickup(my_side_p, eqo->position, eqo->definition_index, now_tick);
+                bot_control_note_pickup(my_side_p, eqo->relative_position, eqo->definition_index, now_tick);
             }
         } else {
             const object_datum *wpo = (const object_datum *)object_try_and_get_unsafe_and_verify_type(
@@ -604,7 +604,7 @@ void s_bot_now::act()
             {
                 button_flags |= (1 << 1); // Hold Action to swap/pick up nearby weapon
                 brain.pickup_cooldown_tick = now_tick + 60;
-                bot_control_note_pickup(my_side_p, wpo->position, wpo->definition_index, now_tick);
+                bot_control_note_pickup(my_side_p, wpo->relative_position, wpo->definition_index, now_tick);
             }
         }
     }
@@ -654,7 +654,7 @@ void s_bot_now::act()
     // Objective Craft intentionally triggers a CTF Flag Juggle or an Oddball Drop-to-Fight!
     if (carried) {
         bool want_drop_carried = false;
-        if (!spawn_exit && !in_vehicle && g_game.engine == _game_engine_ctf && task.kind == _bot_task_carry) {
+        if (!spawn_exit && !in_vehicle && g_game.engine == _game_engine_type_ctf && task.kind == _bot_task_carry) {
             bool juggle_jump = false, juggle_drop = false;
             bool enemy_close_j = (best_enemy_unit != 0 && best_enemy_dist < 14.0f);
             bot_ctf_juggle_tick(brain, player_absolute_index, now_tick, me->unit_index, my_pos, task.pos,
@@ -666,7 +666,7 @@ void s_bot_now::act()
             }
             if (juggle_drop)
                 want_drop_carried = true;
-        } else if (!in_vehicle && g_game.engine == _game_engine_oddball && best_enemy_unit != 0) {
+        } else if (!in_vehicle && g_game.engine == _game_engine_type_oddball && best_enemy_unit != 0) {
             int my_side_ob = g_obj_players[player_absolute_index & 15].side;
             bool mate_closer = false;
             for (int mp = 0; mp < 16; mp++) {
@@ -715,7 +715,7 @@ void s_bot_now::act()
         real_euler_angles2d facing;
         facing.yaw = brain.yaw;
         facing.pitch = brain.pitch;
-        bot_aim_assist(my_player_index, me, &facing, (short)my_unit->unit.zoom_level, best_enemy_unit_index,
-            &action->aim_assist);
+        bot_aim_assist(my_player_index, me, &facing, (short)my_unit->unit.current_zoom_level, best_enemy_unit_index,
+            &action->aim_assist_data);
     }
 }

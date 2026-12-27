@@ -37,7 +37,7 @@ static real_euler_angles2d g_editor_saved_angles;
 // @address 0x2a6588 ??0c_editor_director@@QAA@J@Z
 c_editor_director::c_editor_director(long user_index) : c_director(user_index)
 {
-    set_camera_mode(_camera_mode_flying, 0.0f, 0);
+    set_camera_mode(_camera_mode_flying, 0.0f);
     c_flying_camera *camera = static_cast<c_flying_camera *>(get_camera());
     real_vector3d forward = *global_forward3d;
     long current_user_index = m_user_index;
@@ -45,8 +45,8 @@ c_editor_director::c_editor_director(long user_index) : c_director(user_index)
         vector3d_from_euler_angles2d(&forward, &g_editor_saved_angles);
         camera->set_position(&g_editor_saved_position);
         g_editor_saved_camera_valid = false;
-    } else if (global_scenario->player_starting_locations.count != 0 && global_scenario->player_starting_locations.address != 0) {
-        s_scenario_player_starting_location *location = (s_scenario_player_starting_location *)global_scenario->player_starting_locations.address;
+    } else if (global_scenario->players.count != 0 && global_scenario->players.address != 0) {
+        scenario_player *location = (scenario_player *)global_scenario->players.address;
         vector3d_from_angle(&forward, location->facing);
         camera->set_position(&location->position);
     }
@@ -54,7 +54,7 @@ c_editor_director::c_editor_director(long user_index) : c_director(user_index)
     camera->set_lock_in_xy_plane(true);
     camera->set_collision(false);
     m_unit_focus = -1;
-    m_scripted = false;
+    m_is_scripted = false;
     m_use_roll = false;
 }
 

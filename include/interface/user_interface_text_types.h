@@ -1,8 +1,12 @@
 #ifndef INTERFACE_USER_INTERFACE_TEXT_TYPES_H
 #define INTERFACE_USER_INTERFACE_TEXT_TYPES_H
 #include "math/real_math_types.h"
+#include "cseries/cseries.h"
+#include "interface/user_interface_text_render.h"
+#include "text/draw_string.h"
+#include "text/font_id_types.h"
 #include <string.h>
-class c_font_cache;
+class c_font_cache_base;
 struct s_user_interface_text_render_data;
 // Shared text layout for bounds and widget rendering, with rotation origin, rotation,
 // scroll/layout origin, and scale.
@@ -26,15 +30,26 @@ struct s_user_interface_text_layout
 class c_user_interface_text : public s_user_interface_text_layout
 {
 public:
+    // bits of s_user_interface_text_layout::m_flags
+    enum
+    {
+        _interface_text_render_uppercase_bit = 0,
+        _align_vertically_bit,
+        _wrap_horizontally_bit,
+        _has_overflowed_bit,
+        _has_special_characters_bit,
+        _string_was_set_bit
+    };
+
     __forceinline c_user_interface_text()
     {
-        m_flags = 4;
+        m_flags = FLAG(_wrap_horizontally_bit);
         m_argb_color = -1;
         m_controller_index = -1;
-        m_font = 0;
-        m_drop_shadow_style = 2;
+        m_font = _terminal_font;
+        m_drop_shadow_style = _shadow_outline;
         m_style = -1;
-        m_justification = 0;
+        m_justification = _text_justification_left;
         memset(m_tabs, 0, sizeof(m_tabs));
         memset(&m_tab_count, 0, sizeof(m_tab_count) + sizeof(m_rotation_origin));
         m_rotation = 0.0f;
@@ -46,26 +61,26 @@ public:
     virtual const wchar_t *get_string() = 0;
     virtual void update(long user_index) = 0;
     __forceinline bool compute_text_bounds(
-        c_font_cache *font_cache, long user, const rectangle2d *bounds, float scale, const rectangle2d *clip, rectangle2d *caret_bounds)
+        c_font_cache_base *font_cache, long user_index, const rectangle2d *text_rect, float depth, const rectangle2d *window_bounds, rectangle2d *out_text_bounds)
     {
         rectangle2d text_bounds;
         long length = wcslen(get_string());
-        return compute_bounds_internal(font_cache, user, bounds, scale, clip, (short)length, &text_bounds, caret_bounds);
+        return compute_bounds_internal(font_cache, user_index, text_rect, depth, window_bounds, (short)length, &text_bounds, out_text_bounds);
     }
     static void render(s_user_interface_text_render_data *, const rectangle2d *);
 protected:
-    bool compute_bounds_internal(c_font_cache *font_cache, long user, const rectangle2d *bounds, float scale, const rectangle2d *clip,
-        short caret, rectangle2d *text_bounds, rectangle2d *caret_bounds);
+    bool compute_bounds_internal(c_font_cache_base *font_cache, long user_index, const rectangle2d *text_rect, float depth, const rectangle2d *window_bounds,
+        short caret_position_characters, rectangle2d *out_caret_bounds, rectangle2d *out_text_bounds);
 public:
-    bool has_overflowed() const { return (m_flags & 8) != 0; }
-    __forceinline void set_render_uppercase(bool value) { if (value) m_flags |= 1; else m_flags &= ~1ul; }
-    __forceinline void set_unknown_flag2(bool value) { if (value) m_flags |= 4; else m_flags &= ~4ul; }
-    __forceinline void set_font(long font) { m_font = font; }
-    __forceinline void set_drop_shadow_style(long style) { m_drop_shadow_style = style; }
-    __forceinline void set_justification(long justification) { m_justification = justification; }
-    __forceinline bool get_render_uppercase() const { return (m_flags & 1) != 0; }
-    __forceinline bool get_wrap_horizontally() const { return (m_flags & 4) != 0; }
-    __forceinline bool get_align_vertically() const { return (m_flags & 2) != 0; }
+    bool has_overflowed() const { return (m_flags & FLAG(_has_overflowed_bit)) != 0; }
+    __forceinline void set_render_uppercase(bool uppercase) { if (uppercase) m_flags |= FLAG(_interface_text_render_uppercase_bit); else m_flags &= ~FLAG(_interface_text_render_uppercase_bit); }
+    __forceinline void set_wrap_horizontally(bool wrap) { if (wrap) m_flags |= FLAG(_wrap_horizontally_bit); else m_flags &= ~FLAG(_wrap_horizontally_bit); }
+    __forceinline void set_font(long new_font) { m_font = new_font; }
+    __forceinline void set_drop_shadow_style(long drop_shadow_style) { m_drop_shadow_style = drop_shadow_style; }
+    __forceinline void set_justification(long new_justification) { m_justification = new_justification; }
+    __forceinline bool get_render_uppercase() const { return (m_flags & FLAG(_interface_text_render_uppercase_bit)) != 0; }
+    __forceinline bool get_wrap_horizontally() const { return (m_flags & FLAG(_wrap_horizontally_bit)) != 0; }
+    __forceinline bool get_align_vertically() const { return (m_flags & FLAG(_align_vertically_bit)) != 0; }
     __forceinline long get_font() const { return m_font; }
     __forceinline long get_style() const { return m_style; }
     __forceinline long get_justification() const { return m_justification; }

@@ -9,7 +9,7 @@ class c_gui_screen_codeless_widget : public c_gui_screen_widget
 public:
     __forceinline c_gui_screen_codeless_widget(long name) : c_gui_screen_widget(name)
     {
-        m_codeless_mode = true;
+        m_running_in_codeless_mode = true;
     }
     virtual void initialize_datasource();
 };

@@ -17,48 +17,49 @@
 #include "networking/session/network_session.h"
 #include "cseries/crt_xdk.h"
 #include "networking/network_time_types.h"
+#include "networking/logic/life_cycle/life_cycle_matchmaking_progress.h"
 
 e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_select_host::update_for_state_transition()
 {
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *group = manager->get_group_session();
     c_network_session *squad = manager->get_active_squad_session();
-    e_life_cycle_state_transition_type result = _life_cycle_state_transition_none;
+    e_life_cycle_state_transition_type result = _life_cycle_state_transition_unhandled;
     switch (group->get_session_parameters()->m_parameters.session_mode.get()) {
     case _network_session_mode_setup:
-        result = _life_cycle_state_transition_continue;
+        result = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_matchmaking_disbanding:
         if (squad->is_host()) {
             squad->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_start);
         }
-        result = _life_cycle_state_transition_continue;
+        result = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_in_game:
     case _network_session_mode_matchmaking_choosing_game:
         manager->request_state_change(_life_cycle_state_matchmaking_prepare_map, 0, 0);
-        result = _life_cycle_state_transition_change;
+        result = _life_cycle_state_transition_change_requested;
         break;
     }
-    if (result == 1) {
-        result = _life_cycle_state_transition_none;
+    if (result == _life_cycle_state_transition_unchanged) {
+        result = _life_cycle_state_transition_unhandled;
         switch (squad->get_session_parameters()->m_parameters.session_mode.get()) {
         case _network_session_mode_matchmaking_slave:
-            result = _life_cycle_state_transition_continue;
+            result = _life_cycle_state_transition_unchanged;
             break;
         case _network_session_mode_matchmaking_start:
-            manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_matchmaking_start_entry_data);
-            result = _life_cycle_state_transition_change;
+            manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_default_matchmaking_start_data);
+            result = _life_cycle_state_transition_change_requested;
             break;
         }
     }
     return result;
 }
 
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 static __forceinline int select_host_system_milliseconds()
 {
-    return g_network_time_globals.enabled ? g_network_time_globals.time : GetTickCount();
+    return network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
 }
 
 void c_life_cycle_state_handler_matchmaking_select_host::exit(c_life_cycle_state_handler *next)
@@ -66,7 +67,7 @@ void c_life_cycle_state_handler_matchmaking_select_host::exit(c_life_cycle_state
     c_life_cycle_state_manager *owner = get_manager();
     c_network_session *context = owner->get_active_squad_session();
     if (context->is_host()) {
-        unsigned long start_time = this->start_time;
+        unsigned long start_time = this->m_select_host_start_time;
         c_matchmaking_quality *state = owner->get_matchmaking_quality();
         state->set_host_selection_time((long)(select_host_system_milliseconds() - start_time) / 1000);
         if (next->get_state() != _life_cycle_state_matchmaking_prepare_map) {
@@ -87,7 +88,7 @@ inline void c_life_cycle_state_handler_matchmaking_select_host::update_progress(
     c_network_session_parameters *parameters = group->get_session_parameters();
     s_replicated_life_cycle_matchmaking_progress progress;
     memset(&progress, 0, sizeof(progress));
-    progress.type = 3;
+    progress.progress_type = _life_cycle_matchmaking_progress_setting_up_match;
     parameters->m_parameters.matchmaking_progress.set(&progress);
 }
 
@@ -98,15 +99,15 @@ void c_life_cycle_state_handler_matchmaking_select_host::update()
     c_network_session *group = state_manager->get_group_session();
     if (group->is_host()) {
         update_progress();
-        if (!(flags & 1) && c_life_cycle_state_handler_start_game::check_host(group, true, &require_random_delegation, &attempted_delegation)) {
+        if (!(flags & FLAG(_matchmaking_select_host_done_picking_bit)) && c_life_cycle_state_handler_start_game::check_host(group, true, &require_random_delegation, &attempted_delegation)) {
             if (group->established() && group->is_host() &&
                 group->get_session_membership()->leader_peer_index() != group->get_session_membership()->local_peer_index())
             {
                 group->get_session_membership_for_update()->set_leader_peer_index(group->get_session_membership()->local_peer_index());
             }
-            flags |= 1;
+            flags |= FLAG(_matchmaking_select_host_done_picking_bit);
         }
-        if ((flags & 1) && group->get_session_membership()->all_peers_established())
+        if ((flags & FLAG(_matchmaking_select_host_done_picking_bit)) && group->get_session_membership()->all_peers_established())
             group->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_choosing_game);
     }
 }
@@ -118,15 +119,15 @@ void c_life_cycle_state_handler_matchmaking_select_host::enter(c_life_cycle_stat
     c_life_cycle_state_handler::enter(previous, 0, 0);
     this->require_random_delegation = group->is_host();
     unsigned long time;
-    if (g_network_time_globals.enabled)
-        time = g_network_time_globals.time;
+    if (network_time_globals.time_locked)
+        time = network_time_globals.time_locked_timestamp;
     else
         time = GetTickCount();
-    this->start_time = time;
+    this->m_select_host_start_time = time;
     this->attempted_delegation = false;
     this->flags = 0;
-    network_group_session_set_disable_host_election(3);
-    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_matchmaking)
+    network_group_session_set_disable_host_election(_network_session_closed_matchmaking);
+    if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_match)
         network_join_flush_join_queue();
-    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_matchmaking;
+    g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_match;
 }

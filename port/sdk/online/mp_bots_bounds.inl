@@ -32,8 +32,8 @@ static bool bot_in_kill_zone(const real_point3d &p)
     const scenario *sc = global_scenario;
     if (!sc)
         return false;
-    long n = sc->kill_trigger_volume_indices.count;
-    const short *idx = (const short *)sc->kill_trigger_volume_indices.address;
+    long n = sc->kill_trigger_volumes.count;
+    const short *idx = (const short *)sc->kill_trigger_volumes.address;
     if (n <= 0 || !idx)
         return false;
     if (n > 64)
@@ -47,23 +47,23 @@ static bool bot_in_kill_zone(const real_point3d &p)
 
 static bool bot_at_soft_barrier(const real_point3d &feet, bool vehicle)
 {
-    static objects_soft_ceiling_results results;
+    static s_soft_ceiling_contact results;
     unsigned long mask = 0;
     real_point3d p = { feet.x, feet.y, feet.z + 0.4f };
     // (0: a person, 1: a vehicle. The sixth and seventh arguments are where the thing is and where its middle is;
     // "on the ground" brings in the surfaces marked for sliding off. Bit 1 of the mask: a surface that kills.)
-    scenario_soft_ceilings_query_triangles_in_sphere(&results, &mask, vehicle ? 1 : 0, false, 0.5f, &p, &p, true,
+    scenario_soft_ceilings_update_object(&results, &mask, vehicle ? 1 : 0, false, 0.5f, &p, &p, true,
         vehicle ? k_bot_barrier_reach_vehicle : k_bot_barrier_reach_foot);
     if ((mask & 2ul) != 0)
         return true;
     // Behind one of them: on the back of its plane, and squarely behind its face (not merely level with it, off
     // to one side of where it ends).
-    long n = results.count;
+    long n = results.contact_point_count;
     if (n > 256)
         n = 256;
     for (long i = 0; i < n; i++) {
-        const objects_soft_ceiling_hit &hit = results.hits[i];
-        if (hit.plane_distance < -0.02f && hit.clearance <= -hit.plane_distance * 1.25f + 0.1f)
+        const s_soft_ceiling_contact::s_contact_point &hit = results.contact_points[i];
+        if (hit.plane_distance < -0.02f && hit.distance <= -hit.plane_distance * 1.25f + 0.1f)
             return true;
     }
     return false;

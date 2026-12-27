@@ -3,10 +3,10 @@
 
 struct s_system_memory_information
 {
-    long available_physical_memory;
-    long total_physical_memory;
-    long tracked_memory;
-    long tracked_allocation_count;
+    long free;
+    long total;
+    long current_tracked_heap_size;
+    long current_tracked_nonheap_size;
 };
 
 #endif // CSERIES_SYSTEM_MEMORY_INFORMATION_TYPES_H

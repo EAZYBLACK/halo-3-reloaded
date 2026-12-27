@@ -3,13 +3,13 @@
 
 enum e_session_network_message
 {
-    _session_network_message_guide_opened = 0,
-    _session_network_message_guide_closed = 1,
-    _session_network_message_transport_startup = 2,
-    _session_network_message_transport_shutdown = 3,
-    _session_network_message_online_connected = 4,
-    _session_network_message_online_duplicate_logon = 5,
-    _session_network_message_online_disconnected = 6,
+    _network_message_network_interface_guide_opened = 0,
+    _network_message_network_interface_guide_closed = 1,
+    _network_message_network_interface_connected = 2,
+    _network_message_network_interface_connection_lost = 3,
+    _network_message_connected_to_live = 4,
+    _network_message_lost_connection_to_live = 5,
+    _network_message_all_players_signed_out = 6,
     k_session_network_message_count
 };
 

@@ -4,12 +4,12 @@
 // Describes a saved film: type, source, file path, display name, owning controller, and length in seconds.
 struct s_saved_film_description
 {
-    long film_type;
+    long category;
     long campaign_id;
     long map_id;
     long difficulty;
-    char file_path[0x100];
-    wchar_t name[128];
+    char film_path[0x100];
+    wchar_t film_name[128];
     long controller_index;
     long length_seconds;
 };

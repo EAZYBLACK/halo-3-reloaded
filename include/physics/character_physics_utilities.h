@@ -6,10 +6,10 @@
 union real_vector3d;
 struct s_character_physics_flying_definition;
 
-// @address 0x7e676c k_flying_angular_velocity_threshold
-extern "C" { extern float k_flying_angular_velocity_threshold; }
+// @address 0x7e676c k_flying_stationary_angular_velocity
+extern "C" { extern float k_flying_stationary_angular_velocity; }
 
-bool character_physics_flying_update_turning(long object_index, const s_character_physics_flying_definition *definition,
-	const real_vector3d *vector, const real_vector3d *vector2, float p4, float *p5);
+bool character_physics_flying_update_turning(long object_index, const s_character_physics_flying_definition *flying,
+	const real_vector3d *desired_facing_vector, const real_vector3d *throttle, float turning_threshold, float *bank);
 
 #endif // PHYSICS_CHARACTER_PHYSICS_UTILITIES_H

@@ -35,12 +35,12 @@ struct s_queued_gpu_buffer : s_queued_gpu_layout<t_layout>
     s_gpu_buffer second;
     long count;
 
-    __forceinline void write_lock()
+    __forceinline void lock_gpu_buffers()
     {
         first.write_lock();
         second.write_lock();
     }
-    __forceinline void unlock()
+    __forceinline void unlock_gpu_buffers()
     {
         first.unlock();
         second.unlock();

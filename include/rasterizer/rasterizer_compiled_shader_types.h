@@ -11,22 +11,22 @@ struct D3DVertexShader;
 class c_rasterizer_compiled_pixel_shader
 {
     char m_shader_data[40];
-    s_entry_table m_constants;
+    c_rasterizer_constant_table_definition m_constants;
     char m_constant_data[20];
     TAG_POINTER(D3DPixelShader) m_d3d_shader;
 public:
-    __forceinline s_entry_table *get_constant_table() { return &m_constants; }
+    __forceinline c_rasterizer_constant_table_definition *get_constant_table() { return &m_constants; }
     __forceinline D3DPixelShader *get_d3d_shader() const { return m_d3d_shader; }
 };
 
 class c_rasterizer_compiled_vertex_shader
 {
     char m_shader_data[40];
-    s_entry_table m_constants;
+    c_rasterizer_constant_table_definition m_constants;
     char m_constant_data[20];
     TAG_POINTER(D3DVertexShader) m_d3d_shader;
 public:
-    __forceinline s_entry_table *get_constant_table() { return &m_constants; }
+    __forceinline c_rasterizer_constant_table_definition *get_constant_table() { return &m_constants; }
     __forceinline D3DVertexShader *get_d3d_shader() const { return m_d3d_shader; }
 };
 

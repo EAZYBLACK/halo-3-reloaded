@@ -19,6 +19,6 @@ bool s_bot_self::take()
         : 0;
     // Who this bot is (mp_bots_character.inl): by its name, or by its seat for a stand-in.
     bot_char_ensure((int)player_absolute_index, port_is_virtual_bot_player_id(&me->player_identifier)
-        ? (long)me->player_identifier.data[4] : 1000 + player_absolute_index, now_tick);
+        ? (long)me->player_identifier.identifier[4] : 1000 + player_absolute_index, now_tick);
     return true;
 }

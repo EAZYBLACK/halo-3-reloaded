@@ -1,5 +1,9 @@
 #ifndef GPU_PARTICLE_GPU_PARTICLE_GLOBALS_H
 #define GPU_PARTICLE_GPU_PARTICLE_GLOBALS_H
+#include "effects/particle_system.h"
+#include "effects/particle_states.h"
+#include "gpu_particle/particle_emitter_gpu.h"
+#include "effects/light_volume_states.h"
 #include "physics/physics_constants_tls.h"
 
 #include "gpu_particle/shared_gpu_storage.h"
@@ -19,31 +23,25 @@
 #include "effects/light_volume_gpu_types.h"
 
 class common_gpu_vertex_buffer;
-struct s_particle_block_contrail_shader_pair;
+struct s_light_volume_update_shader_pair;
 struct s_observer_result;
 struct s_gpu_variant_data;
 struct s_effects_particle_system_list;
 
 extern "C" {
-extern common_gpu_vertex_buffer g_contrail_gpu_vertex_buffer;
-extern s_gpu_global_vertex_shader<c_light_volume_gpu::s_render_vertex_shader_constant_list> g_effect_shader_cache;
-extern common_gpu_vertex_buffer g_particle_gpu_vertex_buffer;
+extern s_gpu_global_vertex_shader<c_light_volume_gpu::s_render_vertex_shader_constant_list> g_light_volume_gpu_render_shader;
 extern unsigned char g_particle_gpu_block_until_idle;
-extern s_particle_block_contrail_shader_pair g_contrail_frame_shader_pair;
-extern unsigned long k_contrail_default_dirty_mask;
-extern unsigned char g_contrail_element_alloc_success[];
+extern s_light_volume_update_shader_pair g_light_volume_gpu_update_shader;
+extern unsigned char g_light_volume_gpu_allocation_succeeded[];
 extern unsigned char g_contrail_row_alloc_success[];
-extern unsigned char g_contrail_link_alloc_success[];
+extern unsigned char g_light_volume_gpu_row_allocation_succeeded[];
 extern unsigned char g_particle_element_alloc_success[];
-extern bool k_particle_block_7slot_required[];
-extern int k_particle_block_7slot_keys[];
-extern const s_observer_result *g_particle_render_camera;
-extern unsigned char g_effect_camera_active;
+extern bool k_light_volume_update_required[];
+extern int k_light_volume_update_keys[];
 extern s_gpu_variant_data g_particle_model_gpu_variant;
 extern s_gpu_variant_data k_particle_default_gpu_variant;
-extern unsigned char g_particle_queue_alloc_success[];
-extern unsigned long g_particle_default_used_states;
-extern const s_observer_result k_default_particle_block_view;
+extern unsigned char x_last_allocation_succeeded[];
+extern const s_observer_result x_default_observer_result;
 extern s_effects_particle_system_list g_particle_system_lists[];
 }
 
@@ -61,10 +59,9 @@ struct particle_block_queue_system;
 extern "C" {
 extern s_particle_spawn_shader_pair g_particle_spawn_shaders;
 extern s_contrail_spawn_shader_pair g_contrail_spawn_shaders;
-extern s_contrail_layout g_contrail_export_layout;
+extern s_contrail_layout g_gpu_particle_export_state;
 #include "effects/effect_lightprobe_memory.h"
 }
-extern unsigned char g_contrail_gpu_block_until_idle;
 
 
 
@@ -72,6 +69,5 @@ extern "C" {
 extern s_gpu_global_vertex_shader<c_contrail_gpu::s_render_vertex_shader_constant_list> g_contrail_render_vertex_shader;
 extern __declspec(thread) void *g_contrail_gpu_buffer_address;
 }
-extern particle_block_queue_system g_particle_block_queue_system;
 
 #endif // GPU_PARTICLE_GPU_PARTICLE_GLOBALS_H

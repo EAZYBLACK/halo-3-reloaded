@@ -14,48 +14,48 @@ static __forceinline float float_sign(float value, float zero, float one, float 
     return value;
 }
 
-void physics_variable_speed_update(float *value, const physics_variable_speed *speed, float input, float delta_time)
+void physics_variable_speed_update(float *speed, const physics_variable_speed *definition, float magnitude, float dt)
 {
-    float magnitude = fabsf(input);
-    float away_step = speed->away_rate * magnitude;
-    away_step *= delta_time;
-    float toward_step = speed->toward_rate * magnitude;
-    toward_step *= delta_time;
-    if (input > 0.0f) {
-        if (*value <= -toward_step)
-            *value += toward_step;
-        else if (*value >= 0.0f)
-            *value += away_step;
+    float absolute_magnitude = fabsf(magnitude);
+    float away_step = definition->acceleration * absolute_magnitude;
+    away_step *= dt;
+    float toward_step = definition->deceleration * absolute_magnitude;
+    toward_step *= dt;
+    if (magnitude > 0.0f) {
+        if (*speed <= -toward_step)
+            *speed += toward_step;
+        else if (*speed >= 0.0f)
+            *speed += away_step;
         else
-            *value = (*value / toward_step + 1.0f) * away_step;
-        *value = (*value > speed->positive_limit) ? speed->positive_limit : *value;
+            *speed = (*speed / toward_step + 1.0f) * away_step;
+        *speed = (*speed > definition->maximum_forward_speed) ? definition->maximum_forward_speed : *speed;
     } else {
-        if (*value >= toward_step)
-            *value -= toward_step;
-        else if (*value <= 0.0f)
-            *value -= away_step;
+        if (*speed >= toward_step)
+            *speed -= toward_step;
+        else if (*speed <= 0.0f)
+            *speed -= away_step;
         else
-            *value = (*value / toward_step - 1.0f) * away_step;
-        *value = (*value > -speed->negative_limit) ? *value : -speed->negative_limit;
+            *speed = (*speed / toward_step - 1.0f) * away_step;
+        *speed = (*speed > -definition->maximum_reverse_speed) ? *speed : -definition->maximum_reverse_speed;
     }
 }
 
-bool physics_variable_position_update_seek(float *value, const physics_variable_position *position, bool unused, float target, float rate, float delta_time)
+bool physics_variable_position_update_seek(float *position, const physics_variable_position *definition, bool cyclical_position, float desired_position, float speed, float dt)
 {
     bool reached_target = true;
     float zero = 0.0f;
-    float delta = target - *value;
+    float delta = desired_position - *position;
     if (delta != zero) {
         float minus_one = -1.0f;
         float one = 1.0f;
         float direction = float_sign(delta, zero, one, minus_one);
-        *value = direction * rate * delta_time + *value;
-        if (*value < position->lower_bound)
-            *value = position->lower_bound;
-        else if (*value > position->upper_bound)
-            *value = position->upper_bound;
-        if (direction != float_sign(target - *value, zero, one, minus_one))
-            *value = target;
+        *position = direction * speed * dt + *position;
+        if (*position < definition->minimum_position)
+            *position = definition->minimum_position;
+        else if (*position > definition->maximum_position)
+            *position = definition->maximum_position;
+        if (direction != float_sign(desired_position - *position, zero, one, minus_one))
+            *position = desired_position;
         else
             reached_target = false;
     }
@@ -64,17 +64,17 @@ bool physics_variable_position_update_seek(float *value, const physics_variable_
 
 
 // @address 0x101000 physics_variable_speed_update_seek
-int physics_variable_speed_update_seek(float *v, const physics_variable_speed *s, float target, float unused, float dt)
+int physics_variable_speed_update_seek(float *speed, const physics_variable_speed *definition, float desired_speed, float magnitude, float dt)
 {
     int result = 1;
-    float current = *v;
-    if (current > target) {
-        physics_variable_speed_update(v, s, -1.0f, dt);
-        if (*v <= target) *v = target;
+    float current = *speed;
+    if (current > desired_speed) {
+        physics_variable_speed_update(speed, definition, -1.0f, dt);
+        if (*speed <= desired_speed) *speed = desired_speed;
         else result = 0;
-    } else if (current < target) {
-        physics_variable_speed_update(v, s, 1.0f, dt);
-        if (*v >= target) *v = target;
+    } else if (current < desired_speed) {
+        physics_variable_speed_update(speed, definition, 1.0f, dt);
+        if (*speed >= desired_speed) *speed = desired_speed;
         else result = 0;
     }
     return result;

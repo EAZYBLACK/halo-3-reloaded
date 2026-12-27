@@ -18,18 +18,18 @@ bool c_platform_source_packet_controller_default::acquire_packet(c_platform_sour
         s_xma2_packet_info info;
         sound_cache_sound_get_xma2_info(permutation, &info);
         long sample_offset = owner->sample_offset;
-        unsigned long first_sample = permutation->first_sample;
-        unsigned long last_sample = permutation->last_sample;
+        unsigned long first_sample = permutation->xma2_source_buffer_sample_start;
+        unsigned long last_sample = permutation->xma2_source_buffer_sample_end;
         out_packet->type = 1;
         out_packet->source_buffer.pBuffer = data;
         out_packet->source_buffer.pContext = context;
         out_packet->source_buffer.BufferSize = size;
         out_packet->source_buffer.LoopCount = 0;
-        out_packet->source_buffer.PlayBegin = info.first_sample +
+        out_packet->source_buffer.PlayBegin = info.block_sample_start +
             (MIN((unsigned long)
                  MAX(sample_offset, 0), last_sample - first_sample - 128) &
                 ~127UL);
-        out_packet->source_buffer.PlayEnd = info.last_sample;
+        out_packet->source_buffer.PlayEnd = info.block_sample_end;
     } else {
         out_packet->type = 0;
         out_packet->packet.pBuffer = data;

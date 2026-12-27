@@ -8,9 +8,9 @@
 class c_gui_button_key_widget : public c_gui_group_widget
 {
 public:
-    __forceinline c_gui_button_key_widget() : c_gui_group_widget(_gui_button_key_widget) {}
+    __forceinline c_gui_button_key_widget() : c_gui_group_widget(_gui_button_key) {}
     virtual ~c_gui_button_key_widget() {}
-    virtual void initialize(const s_button_key_block *definition, bool create_children);
+    virtual void initialize(const s_button_key_block *definition, bool create_and_add_children);
     virtual bool get_string_by_string_id(long string_identifier, c_static_wchar_string<1024> *buffer);
 };
 

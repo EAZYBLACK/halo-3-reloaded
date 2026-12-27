@@ -10,18 +10,18 @@ class c_simulation_view_telemetry_provider;
 
 struct s_simulation_view_player_telemetry_data
 {
-    long player_absolute_index;             // c_simulation_player::get_player_index; compared with an index & 0xffff
-    long entity_index;                      // simulation entity of the player's unit
+    long absolute_player_index;             // c_simulation_player::get_player_index; compared with an index & 0xffff
+    long controlled_entity_index;                      // simulation entity of the player's unit
     real_point3d position;
-    real_vector3d forward;
-    signed char zoom_level;
+    real_vector3d desired_aiming_vector;
+    signed char desired_zoom_level;
 };
 
 struct s_simulation_view_telemetry_data
 {
     c_simulation_view_telemetry_provider *provider;
-    bool view_inactive;                                     // client view that is not active yet
-    unsigned long acknowledged_player_mask;
+    bool joining;                                     // client view that is not active yet
+    unsigned long player_acknowledged_mask;
     long number_of_players;
     s_simulation_view_player_telemetry_data players[4];     // k_number_of_users
 };
@@ -37,7 +37,7 @@ class c_simulation_view_telemetry_provider
 {
 public:
     const void *get_telemetry_for_for_view();
-    void calculate_control_relevance(long control_index, const void *telemetry, float *relevance, long *transmission_period);
+    void calculate_control_relevance(long control_index, const void *telemetry_data, float *relevance, long *transmission_period);
     bool entity_is_active(long entity_index) const;
 
     c_simulation_view *m_view;

@@ -9,7 +9,7 @@
 extern "C" {
 unsigned char ice_cream_flavor_available(int skull)
 {
-    int skulls = tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.primary_skulls : 0;
+    int skulls = tls_game_globals()->options.game_mode == _game_mode_campaign ? tls_game_globals()->options.campaign_active_primary_skulls : 0;
     bool result = false;
     if (!skull_out_of_range(skull, 9))
         result = (((1 << skull) & skulls) != 0);

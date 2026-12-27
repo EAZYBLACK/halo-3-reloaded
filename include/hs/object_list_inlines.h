@@ -9,7 +9,7 @@
 static __forceinline long object_list_get_next(long object_list_index, long *reference_index)
 {
     long result;
-    s_data_array *references = g_list_object_reference_data;
+    s_data_array *references = object_list_data;
     if (*reference_index != -1) {
         s_list_reference *reference = (s_list_reference *)(references->data + (unsigned short)*reference_index * references->size);
         long next_reference = reference->next_index;

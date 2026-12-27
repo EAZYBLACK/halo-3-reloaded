@@ -181,9 +181,9 @@ class phys_convex_piece_shape : public phys_convex_shape, protected phys_shape_c
 
 		virtual const phys_shape_container* get_shape_container() const;
 
-		virtual phys_shape_key get_first_key() const;
+		virtual phys_shape_key getFirstKey() const;
 
-		virtual phys_shape_key get_next_key( phys_shape_key old_key ) const;
+		virtual phys_shape_key getNextKey( phys_shape_key old_key ) const;
 
 		virtual const phys_shape* get_child_shape( phys_shape_key key, phys_shape_buffer& buffer ) const;
 
@@ -393,7 +393,7 @@ void phys_shape_display_builder::build_shape_display(		const phys_shape* shape,
 
 			phys_shape_buffer buffer;
 
-			for (phys_shape_key key = shape_container->get_first_key(); key != PHYS_INVALID_SHAPE_KEY; key = shape_container->get_next_key( key ) )
+			for (phys_shape_key key = shape_container->getFirstKey(); key != PHYS_INVALID_SHAPE_KEY; key = shape_container->getNextKey( key ) )
 			{
 				const phys_shape* child = shape_container->get_child_shape(key, buffer );
 				build_shape_display(child, transform, display_geometries);
@@ -412,7 +412,7 @@ void phys_shape_display_builder::build_shape_display(		const phys_shape* shape,
 			
 			phys_shape_buffer buffer;
 
-			for (phys_shape_key key = shape_container->get_first_key(); key != PHYS_INVALID_SHAPE_KEY; key = shape_container->get_next_key( key ) )
+			for (phys_shape_key key = shape_container->getFirstKey(); key != PHYS_INVALID_SHAPE_KEY; key = shape_container->getNextKey( key ) )
 			{
 				const phys_shape* child = shape_container->get_child_shape(key, buffer );
 				build_shape_display(child, transform, display_geometries);

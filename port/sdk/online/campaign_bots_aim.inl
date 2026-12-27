@@ -13,7 +13,7 @@ static void bot_hand_move(s_bot_brain &brain, const s_bot_hand &hand, const real
     float amp = hand.steady;
     if (enemy) {
         const real_vector3d &ev = brain.track_vel[brain.track_head];
-        const real_point3d &c = enemy->object.bounding_center;
+        const real_point3d &c = enemy->object.bounding_sphere_center;
         const real_vector3d line = { c.x - eye.x, c.y - eye.y, c.z - eye.z };
         const float line_len = sqrtf(line.i * line.i + line.j * line.j + line.k * line.k);
         if (line_len > 0.3f) {

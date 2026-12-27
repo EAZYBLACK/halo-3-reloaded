@@ -12,15 +12,15 @@ class c_following_camera : public c_camera
 {
 public:
     c_following_camera() {}
-    c_following_camera(long target)
+    c_following_camera(long unit_index)
     {
-        c_following_camera::set_target(target);
+        c_following_camera::set_target(unit_index);
     }
 
     virtual e_camera_mode get_type() const { return _camera_mode_following; }
     virtual e_director_perspective get_perspective() const { return _director_perspective_third_person; }
     virtual void update(long user_index, float elapsed_time, s_observer_command *command);
-    virtual void set_target(long target);
+    virtual void set_target(long object_index);
 
     // tmp/probe (GAME-CHANGES "High-Hz camera"): the lagging offset update() added to the command's position (world
     // space). update() moves it every main-loop pass, while the rest of the command's position moves only on ticks;
@@ -29,32 +29,32 @@ public:
     const real_vector3d *get_acceleration_offset() const { return &m_acceleration_offset; }
 
 private:
-    float m_yaw_offset;
-    float m_pitch_offset;
-    float m_focus_scale;
+    float m_facing_offset_yaw;
+    float m_facing_offset_pitch;
+    float m_distance_scale;
     real_vector3d m_acceleration_offset;    // following_camera_update_acceleration's lagging offset
     long m_last_unit_index;
-    bool m_spare_flag0;
-    bool m_crouching;
-    bool m_spare_flag1;
-    bool m_tight_camera_track;
-    unsigned short m_spare_flags;
-    short m_last_seat_index;
+    bool m_confined;
+    bool m_crouched;
+    bool m_zoomed;
+    bool m_prefer_tight;
+    unsigned short m_zoom_level;
+    short m_seat_index;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char following_camera_size[(sizeof(void *) != 4 || (sizeof(c_following_camera) == 52)) ? 1 : -1];
 #endif
 
-void following_camera_deterministic(long index, real_point3d *position, real_vector3d *direction);
+void following_camera_deterministic(long unit_index, real_point3d *position, real_vector3d *forward);
 
-float compute_t_from_pitch(const s_unit_camera *camera, float pitch, bool tight);
+float compute_t_from_pitch(const s_unit_camera *camera, float desired_pitch, bool use_secondary_camera_track);
 
 union real_euler_angles3d;
 struct real_matrix4x3;
 union real_vector3d;
 
-extern "C" void following_camera_deterministic(const real_matrix4x3 *matrix, real_euler_angles3d *angles);
+extern "C" void matrix4x3_rotation_to_angles(const real_matrix4x3 *matrix, real_euler_angles3d *angles);
 void camera_track_splut(const s_unit_camera *camera, float time, real_vector3d *forward, real_vector3d *position, bool alternate);
 
 // The field of view range of c_following_camera::update.

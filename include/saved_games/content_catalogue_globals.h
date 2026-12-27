@@ -3,7 +3,7 @@
 
 #include "networking/session/network_session_interface_types.h"
 
-extern long g_content_catalogue_name_counter;
+extern long x_session_unique_number;
 
 
 #endif // SAVED_GAMES_CONTENT_CATALOGUE_GLOBALS_H

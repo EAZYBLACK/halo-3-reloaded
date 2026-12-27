@@ -14,7 +14,7 @@ struct s_item;
 
 class c_gui_widget;
 class c_gui_list_widget;
-enum e_saved_game_file_category;
+enum e_metadata_file_type;
 enum e_saved_game_file_type;
 class c_synchronized_long;
 

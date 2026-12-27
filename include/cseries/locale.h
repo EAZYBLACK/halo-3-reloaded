@@ -11,7 +11,7 @@ enum e_locale
     _locale_chile = 5,
     _locale_china = 6,
     _locale_colombia = 7,
-    _locale_czech_republic = 8,
+    _locale_czechoslovakia = 8,
     _locale_denmark = 9,
     _locale_finland = 10,
     _locale_france = 11,
@@ -25,13 +25,13 @@ enum e_locale
     _locale_japan = 19,
     _locale_korea = 20,
     _locale_mexico = 21,
-    _locale_netherlands = 22,
+    _local_netherlands = 22,
     _locale_new_zealand = 23,
     _locale_norway = 24,
     _locale_poland = 25,
     _locale_portugal = 26,
     _locale_singapore = 27,
-    _locale_slovak_republic = 28,
+    _locale_slovakia = 28,
     _locale_south_africa = 29,
     _locale_spain = 30,
     _locale_sweden = 31,
@@ -39,7 +39,7 @@ enum e_locale
     _locale_taiwan = 33,
     _locale_great_britain = 34,
     _locale_united_states = 35,
-    _locale_default = _locale_united_states
+    k_locale_default = _locale_united_states
 };
 
 #endif // CSERIES_LOCALE_H

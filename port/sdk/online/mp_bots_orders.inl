@@ -100,11 +100,11 @@ static bool order_teammate_bot(int b, int issuer)
 // The local user (0..3) whose player `abs` is, or -1.
 static int order_local_user(int abs)
 {
-    s_user_globals *users = player_mapping_globals;
+    s_player_mapping_globals *users = player_mapping_globals;
     if (!users || abs < 0)
         return -1;
     for (int u = 0; u < 4; u++) {
-        long handle = users->player_indices[u];
+        long handle = users->output_user_player_mapping[u];
         if (handle != NONE && (int)(handle & 0xFFFF) == abs)
             return u;
     }
@@ -114,11 +114,11 @@ static int order_local_user(int abs)
 // The first of this machine's players in the game: who the microphone and the test script speak for.
 static int order_local_speaker(void)
 {
-    s_user_globals *users = player_mapping_globals;
+    s_player_mapping_globals *users = player_mapping_globals;
     if (!users)
         return -1;
     for (int u = 0; u < 4; u++) {
-        long handle = users->player_indices[u];
+        long handle = users->output_user_player_mapping[u];
         int abs = (handle != NONE) ? (int)(handle & 0xFFFF) : -1;
         if (abs >= 0 && abs < 16 && g_obj_players[abs].present)
             return abs;
@@ -802,7 +802,7 @@ static void bot_order_apply(int abs, long now_tick, long my_unit, const real_poi
         }
         // Behind the speaker and off to one side (bots on alternate sides), on their side of any wall.
         const unit_datum *lu = (const unit_datum *)object_try_and_get_unsafe_and_verify_type(lead.unit, _object_mask_unit);
-        float fx = lu ? lu->unit.facing_vector.i : 1.0f, fy = lu ? lu->unit.facing_vector.j : 0.0f;
+        float fx = lu ? lu->unit.desired_facing_vector.i : 1.0f, fy = lu ? lu->unit.desired_facing_vector.j : 0.0f;
         float fl = sqrtf(fx * fx + fy * fy);
         if (fl < 0.1f) {
             fx = 1.0f;

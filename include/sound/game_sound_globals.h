@@ -22,19 +22,19 @@ struct game_sound_environment_parameters
     float timeline_duck;
 };
 
-struct game_sound_globals
+struct s_game_sound_globals
 {
     c_static_array<s_game_sound_listener, 4> listeners;
     // game time at which the latest scripted-speech impulse ends
     long scripted_speech_timer;
-    long scripted_dialog_timer;
-    c_static_array<unsigned short, 128> occlusion;
-    game_sound_environment_parameters environment;
+    long dialog_ducker_stop_tick;
+    c_static_array<unsigned short, 128> portal_occlusions;
+    game_sound_environment_parameters global_environment_parameters;
 };
 
 typedef char game_sound_environment_size[(sizeof(game_sound_environment_parameters) == 32) ? 1 : -1];
 typedef char game_sound_listener_size[(sizeof(s_game_sound_listener) == 12) ? 1 : -1];
-typedef char game_sound_globals_size[(sizeof(game_sound_globals) == 344) ? 1 : -1];
-extern "C" { extern __declspec(thread) game_sound_globals *g_game_sound_globals; }
+typedef char game_sound_globals_size[(sizeof(s_game_sound_globals) == 344) ? 1 : -1];
+extern "C" { extern __declspec(thread) s_game_sound_globals *g_game_sound_globals; }
 
 #endif

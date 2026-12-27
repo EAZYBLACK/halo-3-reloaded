@@ -65,13 +65,13 @@ bool input_xinput_update_gamepad(unsigned long user_index, unsigned long millise
     if (status == 0) {
         gamepad_state *state = out_state;
         for (short trigger = 0; trigger < 2; trigger++) {
-            state->trigger[trigger] = trigger ? input.right_trigger : input.left_trigger;
-            bool down = state->trigger[trigger] > state->trigger_threshold[trigger];
-            input_xinput_update_button(&state->button_frames[trigger], &state->button_milliseconds[trigger], down, (long)milliseconds);
-            input_xinput_update_trigger(&state->trigger_threshold[trigger], down, state->trigger[trigger]);
+            state->analog_buttons[trigger] = trigger ? input.right_trigger : input.left_trigger;
+            bool down = state->analog_buttons[trigger] > state->analog_button_thresholds[trigger];
+            input_xinput_update_button(&state->button_frames[trigger], &state->button_msec[trigger], down, (long)milliseconds);
+            input_xinput_update_trigger(&state->analog_button_thresholds[trigger], down, state->analog_buttons[trigger]);
         }
         for (short button = 0; button < 14; button++) {
-            input_xinput_update_button(&state->button_frames[button + 2], &state->button_milliseconds[button + 2],
+            input_xinput_update_button(&state->button_frames[button + 2], &state->button_msec[button + 2],
                 (input.buttons & k_xinput_button_masks[button]) > 0, (long)milliseconds);
         }
         udpate_game_stick(true, &state->sticks[0], input.left_x, input.left_y);

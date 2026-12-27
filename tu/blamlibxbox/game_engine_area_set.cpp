@@ -12,6 +12,7 @@
 #include "objects/object_header.h"
 #include "game/game_engine_area_types.h"
 #include "objects/object_multiplayer_access.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 
 void c_area::set_selected(bool selected)
 {
@@ -20,8 +21,8 @@ void c_area::set_selected(bool selected)
         s_multiplayer_object_properties *multiplayer = object_try_and_get_multiplayer(m_object_index);
         if (multiplayer)
         {
-            multiplayer->flags.set(_multiplayer_object_data_flag_selected, selected);
-            simulation_action_object_update(m_object_index, 4096);
+            multiplayer->flags.set(_active_goal_area_bit, selected);
+            simulation_action_object_update(m_object_index, FLAG(_simulation_object_update_multiplayer_properties_bit));
         }
     }
 }
@@ -32,7 +33,7 @@ bool c_area::is_selected() const
     if (m_object_index != NONE)
     {
         s_multiplayer_object_properties *multiplayer = object_try_and_get_multiplayer(m_object_index);
-        selected = multiplayer != 0 && (_rotl((unsigned short)multiplayer->flags.get(), 24) & 1) != 0;
+        selected = multiplayer != 0 && (_rotl((unsigned short)multiplayer->flags.get(), 32 - _active_goal_area_bit) & 1) != 0;
     }
     return selected;
 }
@@ -41,8 +42,8 @@ bool c_area::is_selected() const
 static __forceinline signed char game_engine_area_set_key_byte(const object_datum *object)
 {
     const s_multiplayer_object_properties *multiplayer = (const s_multiplayer_object_properties *)
-        object_header_block_get(object, &object->multiplayer_properties);
-    return multiplayer->spawn_sequence;
+        object_header_block_get(object, &object->multiplayer);
+    return multiplayer->spawn_order;
 }
 
 // @address 0x3148c8 ?c_area_set_compare_by_order_index@@YAHPBX0@Z

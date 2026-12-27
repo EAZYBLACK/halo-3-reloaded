@@ -408,7 +408,7 @@ void s_bot_now::weigh_everything()
     bool emg_interrupt = (running_to_cover || rush_big || (best_enemy_unit && best_enemy_dist < 5.5f) ||
         (cur_shield <= 0.25f && recently_hit) || (primary_empty && want_pickup) || in_vehicle);
     if (bot_intent_decide((int)player_absolute_index, me->unit_index, now_tick, my_pos,
-            my_unit->object.linear_velocity, carried != 0, task.kind, just_stuck, emg_interrupt,
+            my_unit->object.translational_velocity, carried != 0, task.kind, just_stuck, emg_interrupt,
             cands, cand_count, &win, reasoning==1?evaluated:nullptr))
     {
         nav_target = win.target;

@@ -8,27 +8,27 @@ extern "C" int __cdecl port_config_extended_colors(void) { return 0; }
 static void check_relay()
 {
     s_player_appearance player = {};
-    player.primary_color = k_mode_black;
-    player.secondary_color = k_zombie;
+    player.change_color_index[0] = k_mode_black;
+    player.change_color_index[1] = k_zombie;
     player.model_permutations[0][2] = 7;
     s_player_appearance legacy_host = player;
     player_colors_to_wire(legacy_host, true);
-    assert(legacy_host.primary_color == k_player_black && legacy_host.secondary_color == 2);
+    assert(legacy_host.change_color_index[0] == k_player_black && legacy_host.change_color_index[1] == 2);
 
     s_player_appearance new_host = legacy_host;
     player_colors_from_wire(new_host);
-    assert(new_host.primary_color == k_mode_black && new_host.secondary_color == k_zombie);
+    assert(new_host.change_color_index[0] == k_mode_black && new_host.change_color_index[1] == k_zombie);
     s_player_appearance rejoin = new_host;
     player_colors_to_wire(rejoin, true);
     assert(!memcmp(&legacy_host, &rejoin, sizeof(rejoin)));
     player_colors_from_wire(rejoin);
-    assert(rejoin.model_permutations[0][2] == 7 && rejoin.secondary_color == k_zombie);
+    assert(rejoin.model_permutations[0][2] == 7 && rejoin.change_color_index[1] == k_zombie);
 
-    rejoin.primary_color = k_player_black;
-    rejoin.secondary_color = 2;
+    rejoin.change_color_index[0] = k_player_black;
+    rejoin.change_color_index[1] = 2;
     player_colors_to_wire(rejoin, true);
     player_colors_from_wire(rejoin);
-    assert(rejoin.primary_color == k_player_black && rejoin.secondary_color == 2);
+    assert(rejoin.change_color_index[0] == k_player_black && rejoin.change_color_index[1] == 2);
 }
 
 int main()
@@ -72,10 +72,10 @@ int main()
         }
     }
     s_player_appearance invalid = {};
-    invalid.primary_color = k_zombie;
-    invalid.secondary_color = k_mode_black;
+    invalid.change_color_index[0] = k_zombie;
+    invalid.change_color_index[1] = k_mode_black;
     player_colors_to_wire(invalid, true);
-    invalid.secondary_color = 8;
+    invalid.change_color_index[1] = 8;
     player_colors_from_wire(invalid);
-    assert(invalid.primary_color == 2 && invalid.secondary_color == 8);
+    assert(invalid.change_color_index[0] == 2 && invalid.change_color_index[1] == 8);
 }

@@ -26,23 +26,23 @@ struct s_layout_field
 // no constructors or synchronization operations belong to this plain layout.
 struct s_layout_mirror_slot
 {
-    volatile long readers;
     volatile long valid;
-    volatile long locked;
-    c_restricted_section *section;
+    volatile long readable_flag;
+    volatile long writable_flag;
+    c_restricted_section *restricted_section;
 };
 
 struct s_field_layout
 {
-    volatile long primary_locked;
-    volatile long mirror_locked;
+    volatile long mirror_read_in_progress;
+    volatile long mirror_write_in_progress;
     s_layout_mirror_slot mirrors[4];
-    volatile long primary_readers;
-    volatile long mirror_readers;
-    volatile long primary_valid;
-    volatile long mirror_valid;               // also used as the alias count
+    volatile long mirror_write_position;
+    volatile long mirror_read_position;
+    volatile long alias_allowed;
+    volatile long alias_count;
     c_restricted_section *primary_section;
-    unsigned long flags;                      // (threads_unlock_restricted_region)
+    unsigned long flags;                      // (c_restricted_memory::handle_crash_of_current_thread)
     unsigned long pad;                        // matches c_restricted_memory::m_pad
     unsigned int subsection_size;
     unsigned int reserved_size;

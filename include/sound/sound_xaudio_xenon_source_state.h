@@ -5,32 +5,38 @@
 #include "sound/sound_xaudio_xenon_3d_voice_types.h"
 
 enum e_xaudio_output_speaker {
-    _xaudio_output_speaker_front_left,
-    _xaudio_output_speaker_front_right,
-    _xaudio_output_speaker_front_center,
-    _xaudio_output_speaker_low_frequency,
-    _xaudio_output_speaker_back_left,
-    _xaudio_output_speaker_back_right
+    _xaudio_output_front_left,
+    _xaudio_output_front_right,
+    _xaudio_output_center,
+    _xaudio_output_lfe,
+    _xaudio_output_back_left,
+    _xaudio_output_back_right
+};
+
+// bits of s_xaudio_source_state::xaudio2_flags
+enum e_sound_xaudio2_source_state_bit
+{
+    _sound_xaudio2_source_state_using_3d_bit = 0
 };
 
 struct s_xaudio_source_state {
     unsigned short flags;
-    unsigned short status;
-    unsigned long mask;
-    long effect;
+    unsigned short xaudio2_flags;
+    unsigned long headset_output_mask;           // one bit for each controller's headset
+    long speaker_encoding;
     long samples_per_second;
     float pitch;
-    float gain;
-    s_sound_transmission_transform transform;
-    union { long c; real_decibel volume; };
-    union { long g; real_decibel unspatialized_gain; };
-    union { long j; real_decibel spatialized_gain; };
-    union { long e; real_decibel speaker_gain; };
-    union { long f; real_decibel reverb; };
-    union { long h; real_decibel left_pan; };
-    union { long i; real_decibel right_pan; };
-    long channel;
-    real_decibel_volumes outputs;
+    float cone_rolloff_factor;
+    s_sound_transmission_transform transmission;
+    union { long c; real_decibel gain_db; };
+    union { long g; real_decibel first_person_gain_db; };
+    union { long j; real_decibel spatial_gain_db; };
+    union { long e; real_decibel direct_path_gain_db; };
+    union { long f; real_decibel reverb_gain_db; };
+    union { long h; real_decibel left_stereo_db; };
+    union { long i; real_decibel right_stereo_db; };
+    long radio_channel;
+    real_decibel_volumes override_speaker_gain_db;
 };
 typedef char xaudio_source_state_size[(sizeof(s_xaudio_source_state) == 0x58) ? 1 : -1];
 

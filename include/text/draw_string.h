@@ -18,7 +18,7 @@ enum e_text_justification
 
 const s_font_header *font_get_header(long font_id);
 short font_get_kerning_pair_offset(const s_font_header *header, unsigned long first_character, unsigned long second_character);
-void ascii_parse_set_color_sequence(const char *in_src, const char **out_src, utf32 *result, long result_max_length, long *result_length);
-void wchar_parse_set_color_sequence(const wchar_t *source, const wchar_t **end, utf32 *output, long maximum_length, long *length);
+void ascii_parse_set_color_sequence(const char *in_src, const char **out_next, utf32 *result_buffer, long result_max_length, long *out_characters_produced);
+void wchar_parse_set_color_sequence(const wchar_t *in_src, const wchar_t **out_next, utf32 *result_buffer, long result_max_length, long *out_characters_produced);
 
 #endif // TEXT_DRAW_STRING_H

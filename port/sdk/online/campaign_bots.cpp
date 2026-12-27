@@ -203,7 +203,7 @@ extern "C" bool port_campaign_bot_user(long user_index)
         return false;
     // A user whose controller a bot holds (the Campaign Bots setting).
     for (unsigned int controller = 0; controller < 4; controller++)
-        if (g_controller_globals.controllers[controller].get_user_index() == user_index)
+        if (g_controller_globals.controller[controller].get_user_index() == user_index)
             return port_xam_controller_is_bot(controller) != 0;
     return false;
 }
@@ -243,7 +243,7 @@ static bool bots_before_a_person(void)
 {
     long first_bot = 4, last_person = -1;
     for (unsigned int controller = 0; controller < 4; controller++) {
-        const long user = g_controller_globals.controllers[controller].get_user_index();
+        const long user = g_controller_globals.controller[controller].get_user_index();
         if (user < 0 || user >= 4)
             continue;
         if (port_xam_controller_is_bot(controller)) {
@@ -265,14 +265,14 @@ static void bots_publish_names(void)
     for (unsigned int controller = 1; controller < 4; controller++) {
         if (!port_xam_controller_is_bot(controller))
             continue;
-        c_controller_interface *record = &g_controller_globals.controllers[controller];
+        c_controller_interface *record = &g_controller_globals.controller[controller];
         const long user = record->get_user_index();
         if (user < 0 || user >= 4 || record->get_display_name()[0] == 0)
             continue;
         s_player_configuration configuration;
         if (!network_session_interface_get_local_user_properties(user, 0, &configuration, 0))
             continue;
-        if (wcsncmp(configuration.client.name, record->get_display_name(), 16) != 0)
+        if (wcsncmp(configuration.client.desired_name, record->get_display_name(), 16) != 0)
             user_interface_controller_update_network_properties((e_controller_index)controller);
     }
 }
@@ -288,7 +288,7 @@ extern "C" void port_campaign_bots_tick(void)
     const long requested = port_config_campaign_bots();
     if (!bots && !requested)
         return;
-    s_life_cycle_globals *life_cycle = network_life_cycle_globals_get();
+    s_network_life_cycle_globals *life_cycle = network_life_cycle_globals_get();
     const long state = life_cycle->initialized ? (long)life_cycle->manager.m_current_state : (long)_life_cycle_state_none;
     if (state != _life_cycle_state_pre_game) {
         // Out of any party (the main menu): the bots go. A game starting, playing or over keeps the squad it has.
@@ -297,10 +297,10 @@ extern "C" void port_campaign_bots_tick(void)
         return;
     }
     c_network_session *squad = 0;
-    if (!network_life_cycle_try_and_get_squad_session(&squad) || squad == 0 || !squad->established())
+    if (!network_life_cycle_in_squad_session(&squad) || squad == 0 || !squad->established())
         return;
     const e_network_session_class session = squad->session_class();
-    if (!requested || !squad->is_host() || network_life_cycle_squad_session_get_ui_game_mode() != _gui_game_mode_campaign ||
+    if (!requested || !squad->is_host() || network_life_cycle_squad_session_get_ui_game_mode() != _gui_game_setup_mode_campaign ||
         !network_life_cycle_squad_local_peer_is_leader() ||
         (session != _network_session_class_offline && session != _network_session_class_system_link &&
             session != _network_session_class_xbox_live)) {
@@ -385,8 +385,8 @@ static void bot_weapon_read(long definition_index, s_bot_weapon *out)
     if (!wd)
         return;
     out->valid = true;
-    float falloff = clampf(wd->autoaim_falloff_range, 1.5f, 60.0f);
-    float range = clampf(wd->autoaim_range, falloff, 80.0f);
+    float falloff = clampf(wd->primary_autoaim_falloff_distance, 1.5f, 60.0f);
+    float range = clampf(wd->primary_autoaim_distance, falloff, 80.0f);
     float zoom = (wd->zoom_level_count >= 1) ? clampf(wd->zoom_magnification_maximum, 1.0f, 10.0f) : 1.0f;
     out->zoomed = zoom > 1.5f;
     out->full = clampf(falloff * zoom, falloff, 45.0f);
@@ -396,10 +396,10 @@ static void bot_weapon_read(long definition_index, s_bot_weapon *out)
     if (wd->trigger_count > 0 && wd->triggers)
         behavior = wd->triggers[0].behavior;
     if (wd->barrel_count > 0 && wd->barrels) {
-        const s_weapon_barrel_definition &b = wd->barrels[0];
-        float rate = b.rounds_per_second_upper;
+        const weapon_barrel_definition &b = wd->barrels[0];
+        float rate = b.final_rate_of_fire;
         if (rate < 0.5f)
-            rate = (b.recovery_time > 0.15f && b.recovery_time < 4.0f) ? 1.0f / b.recovery_time : 2.5f;
+            rate = (b.fire_recovery_time > 0.15f && b.fire_recovery_time < 4.0f) ? 1.0f / b.fire_recovery_time : 2.5f;
         out->rate = rate;
         if (b.projectile_index != NONE) {
             // A slow shot (a needle, a fuel rod) only reaches as far as it gets before the target has moved.
@@ -424,7 +424,7 @@ static void bot_weapon_read(long definition_index, s_bot_weapon *out)
     }
     out->automatic = behavior >= 0 ? (behavior == 0) : (out->rate >= 5.0f);
     if (wd->magazines.count() > 0) {
-        const s_weapon_magazine_definition *magazine = wd->magazines.begin();
+        const weapon_magazine_definition *magazine = wd->magazines.begin();
         if (magazine)
             out->magazine_max = magazine->rounds_loaded_maximum;
     }
@@ -438,7 +438,7 @@ static bool bot_clear_line(const real_point3d &from, const real_point3d &to, lon
     real_vector3d delta = { to.x - from.x, to.y - from.y, to.z - from.z };
     collision_result hit;
     memset(&hit, 0, sizeof(hit));
-    return !collision_test_vector(k_ai_line_of_sight_default_flags, false, &from, &delta, ignore_a, ignore_b, NONE, &hit);
+    return !collision_test_vector(k_perception_collision_flags, false, &from, &delta, ignore_a, ignore_b, NONE, &hit);
 }
 
 // An object a remembered handle still names (null once it is gone; object_get does not check).
@@ -452,20 +452,20 @@ static unit_datum *bot_unit(long unit_index)
     object_datum *object = bot_object(unit_index);
     if (!object)
         return 0;
-    if (((1ul << object->object_type) & _object_mask_unit) == 0)
+    if (((1ul << object->type) & _object_mask_unit) == 0)
         return 0;
     return (unit_datum *)object;
 }
 
 static bool bot_unit_alive(const unit_datum *unit)
 {
-    return unit && !unit->object.m_damage_flags.test(_object_damage_body_depleted_bit);
+    return unit && !unit->object.m_damage_flags.test(_object_dead_bit);
 }
 
 // Where a unit is in the world. (Its own `position` is measured from the vehicle it rides in, once aboard one.)
 static const real_point3d &bot_at(const unit_datum *unit)
 {
-    return unit->object.parent_object_index == NONE ? unit->object.position : unit->object.bounding_center;
+    return unit->object.parent_object_index == NONE ? unit->object.relative_position : unit->object.bounding_sphere_center;
 }
 
 // An enemy's team: a real team the game says is hostile. An empty vehicle has none (-1), and is no threat.
@@ -509,7 +509,7 @@ static bool bot_unit_after(const unit_datum *unit, long my_unit, bool *firing)
     const long target = bot_ai_target(unit, &fires);
     bool after = target != NONE && bot_root(target) == bot_root(my_unit);
     *firing = after && fires;
-    if (unit->object.object_type != _object_type_vehicle)
+    if (unit->object.type != _object_type_vehicle)
         return after;
     for (long child = unit->object.first_child_object_index; child != NONE;) {
         const object_datum *object = bot_object(child);
@@ -537,9 +537,9 @@ static bool bot_ground_sector(const real_point3d &position, c_ai_point3d *point,
     real_vector3d up = { 0.0f, 0.0f, 1.0f };
     collision_result collision;
     memset(&collision, 0, sizeof(collision));
-    collision.global_material.m_index = -1;
-    *sector = pathfinding_find_ground_sector(&position, &up, point, &collision, 0.5f);
-    return sector->sector_index != 0xffff && sector->structure_bsp_index != -1;
+    collision.global_material_type.m_index = -1;
+    *sector = sector_from_point(&position, &up, point, &collision, 0.5f);
+    return sector->sector_index != 0xffff && sector->m_bsp_index != -1;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -743,7 +743,7 @@ static void bot_character_make(long user_index, s_bot_character *character)
     unsigned long h = 2166136261u;
     bool named = false;
     for (unsigned int controller = 0; controller < 4; controller++) {
-        c_controller_interface *record = &g_controller_globals.controllers[controller];
+        c_controller_interface *record = &g_controller_globals.controller[controller];
         if (record->get_user_index() != user_index)
             continue;
         for (const wchar_t *c = record->get_display_name(); c && *c; c++) {
@@ -831,8 +831,8 @@ static void bot_brain_reset(s_bot_brain &brain, long user_index, long unit_index
 
 static bool bot_player_is_bot(const player_datum *player)
 {
-    s_players_globals *globals = players_globals;
-    return globals && player->machine_index == globals->local_machine_index && port_campaign_bot_user(player->user_index);
+    players_global_data *globals = players_globals;
+    return globals && player->machine_index == globals->local_machine_index && port_campaign_bot_user(player->machine_user_index);
 }
 
 // Whether someone on our side stands in the line of fire, nearer than the target.
@@ -853,7 +853,7 @@ static bool bot_friend_in_line(long my_unit, const real_point3d &eye, const real
             continue;
         if (bot_root(player->unit_index) == bot_root(my_unit))
             continue; // aboard the same vehicle: a gunner fires over the driver
-        const real_point3d &p = unit->object.bounding_center;
+        const real_point3d &p = unit->object.bounding_sphere_center;
         real_vector3d to = { p.x - eye.x, p.y - eye.y, p.z - eye.z };
         float along = (to.i * line.i + to.j * line.j + to.k * line.k) / len;
         if (along < 0.0f || along > target_dist)
@@ -895,7 +895,7 @@ static bool bot_nearest_enemy(long my_unit_index, const unit_datum *me, real_poi
     while (iterator.next()) {
         unit_datum *unit = iterator.get_datum();
         if (iterator.get_index() == my_unit_index || !bot_unit_alive(unit) || unit->unit.player_index != NONE ||
-            unit->object.parent_object_index != NONE || !bot_is_enemy_team(me->unit.team, unit->unit.team))
+            unit->object.parent_object_index != NONE || !bot_is_enemy_team(me->unit.team_index, unit->unit.team_index))
             continue;
         float d = dist3(bot_at(me), bot_at(unit));
         if (d >= best)
@@ -933,11 +933,11 @@ static int bot_others_on(long user_index, long unit_index)
 static long bot_pick_target(long user_index, s_bot_brain &brain, long my_unit_index, long mount, const unit_datum *me,
     const real_point3d &eye, long now, float *tracker_yaw)
 {
-    const e_game_team my_team = me->unit.team;
+    const e_game_team my_team = me->unit.team_index;
     // Aboard someone else's vehicle: who drives it.
     const unit_datum *vehicle = mount != NONE ? bot_unit(mount) : 0;
-    const unit_datum *driver = vehicle && vehicle->unit.driver_object_index != my_unit_index ?
-        bot_unit(vehicle->unit.driver_object_index) : 0;
+    const unit_datum *driver = vehicle && vehicle->unit.motion_control_unit_index != my_unit_index ?
+        bot_unit(vehicle->unit.motion_control_unit_index) : 0;
     s_bot_candidate list[8];
     long list_count = 0;
     float tracker_best = 1e30f;
@@ -953,9 +953,9 @@ static long bot_pick_target(long user_index, s_bot_brain &brain, long my_unit_in
             continue; // players are never enemies in Campaign
         if (unit->object.parent_object_index != NONE)
             continue; // a driver or gunner: the vehicle is the target
-        if (!bot_is_enemy_team(my_team, unit->unit.team))
+        if (!bot_is_enemy_team(my_team, unit->unit.team_index))
             continue;
-        const real_point3d &c = unit->object.bounding_center;
+        const real_point3d &c = unit->object.bounding_sphere_center;
         float d = dist3(eye, c);
         // The motion tracker: anyone moving (or firing) within its range shows.
         const real_vector3d &v = unit->object.translational_velocity;
@@ -1019,7 +1019,7 @@ static long bot_pick_target(long user_index, s_bot_brain &brain, long my_unit_in
         long index = list[pick].unit_index;
         list[pick].unit_index = NONE;
         unit_datum *unit = bot_unit(index);
-        if (bot_clear_line(eye, unit->object.bounding_center, mount != NONE ? mount : my_unit_index, index)) {
+        if (bot_clear_line(eye, unit->object.bounding_sphere_center, mount != NONE ? mount : my_unit_index, index)) {
             bot_sighting_note(index, bot_at(unit), now, true);
             if (best == NONE)
                 best = index;
@@ -1036,7 +1036,7 @@ static int bot_threats_gather(const s_bot_brain &brain, const real_point3d &arou
     int count = 0;
     unit_datum *target = bot_unit(brain.target_unit);
     if (target && bot_unit_alive(target)) {
-        threats[count].head = target->object.bounding_center;
+        threats[count].head = target->object.bounding_sphere_center;
         threats[count].head.z += 0.4f;
         threats[count].unit_index = brain.target_unit;
         count++;
@@ -1060,7 +1060,7 @@ static int bot_threats_gather(const s_bot_brain &brain, const real_point3d &arou
             break;
         // Where it is now if it was in sight just now, otherwise where it was.
         unit_datum *unit = bot_unit(best->unit_index);
-        threats[count].head = (unit && now - best->tick < 60) ? unit->object.bounding_center : best->pos;
+        threats[count].head = (unit && now - best->tick < 60) ? unit->object.bounding_sphere_center : best->pos;
         threats[count].head.z += (unit && now - best->tick < 60) ? 0.4f : 1.0f;
         threats[count].unit_index = best->unit_index;
         count++;
@@ -1296,11 +1296,11 @@ static void bot_think(long user_index, long player_index, player_action *action)
         brain.target_unit = NONE;
     }
     unit_datum *enemy = (target != NONE) ? bot_unit(target) : 0;
-    float enemy_dist = enemy ? dist3(eye, enemy->object.bounding_center) : 999.0f;
+    float enemy_dist = enemy ? dist3(eye, enemy->object.bounding_sphere_center) : 999.0f;
     if (enemy) {
         brain.target_last_pos = bot_at(enemy);
         brain.track_head = (brain.track_head + 1) % BOT_TRACK_HISTORY;
-        brain.track_pos[brain.track_head] = enemy->object.bounding_center;
+        brain.track_pos[brain.track_head] = enemy->object.bounding_sphere_center;
         brain.track_vel[brain.track_head] = enemy->object.translational_velocity;
         if (brain.track_count < BOT_TRACK_HISTORY)
             brain.track_count++;
@@ -1342,7 +1342,7 @@ static void bot_think(long user_index, long player_index, player_action *action)
     if (in_vehicle) {
         campaign_ride(brain, my_unit, my_unit_index, leader_unit, ready ? enemy : 0, enemy && !ready, eye, tracker_yaw,
             marked ? &objective : 0, action, now, dt);
-        bot_aim_assist(user_index, player_index, action->facing.yaw, action->facing.pitch, action->zoom, &action->aim_assist);
+        bot_aim_assist(user_index, player_index, action->desired_facing_angles.yaw, action->desired_facing_angles.pitch, action->desired_zoom_level, &action->aim_assist_data);
         return;
     }
     const int flank = campaign_flank(user_index, brain, now);
@@ -1881,7 +1881,7 @@ static void bot_think(long user_index, long player_index, player_action *action)
             short slot = bot_pick_grenade(my_unit, big, &info);
             if (slot >= 0 && d > info.radius + 1.5f && d < 16.0f && bot_grenade_safe(land, info.radius)) {
                 float chance = 0.0f;
-                int crowd = bot_enemies_near(land, info.radius, my_unit->unit.team);
+                int crowd = bot_enemies_near(land, info.radius, my_unit->unit.team_index);
                 const char *why = "";
                 if (crowd >= 2) {
                     chance = 0.45f;
@@ -1961,7 +1961,7 @@ static void bot_think(long user_index, long player_index, player_action *action)
         float radius = 0.35f;
         float cone = atan2f(radius, enemy_dist > 0.5f ? enemy_dist : 0.5f) * 1.3f + 0.015f;
         bool in_reach = enemy_dist <= use.reach;
-        bool clear = !bot_friend_in_line(my_unit_index, eye, enemy->object.bounding_center, enemy_dist);
+        bool clear = !bot_friend_in_line(my_unit_index, eye, enemy->object.bounding_sphere_center, enemy_dist);
         // A blast weapon is not fired at someone in its own blast, nor into a wall at its face.
         bool blast_ok = !use.explosive || enemy_dist > use.blast + 0.5f;
         firing_wanted = in_reach && clear && blast_ok;
@@ -1998,7 +1998,7 @@ static void bot_think(long user_index, long player_index, player_action *action)
         flags |= 1ul << 18;
     }
     // Melee: someone in lunge reach (the game's own pick, the action context's melee target).
-    if (enemy && ready && action->action_context.melee_target_unit == target && enemy_dist < 1.6f &&
+    if (enemy && ready && action->action_context.melee_target_unit_index == target && enemy_dist < 1.6f &&
         now >= brain.melee_cooldown_tick)
     {
         flags |= 1ul << 5;
@@ -2106,7 +2106,7 @@ static void bot_think(long user_index, long player_index, player_action *action)
     {
         // Walked over it and it is still there (full up already): leave it be.
         object_datum *item = bot_object(brain.item_object);
-        if (item && item->parent_object_index == NONE && dist3(item->position, brain.item_pos) < 0.5f)
+        if (item && item->parent_object_index == NONE && dist3(item->relative_position, brain.item_pos) < 0.5f)
             bot_item_skip(brain);
         else
             brain.item_object = NONE;
@@ -2143,7 +2143,7 @@ static void bot_think(long user_index, long player_index, player_action *action)
     if (can_interact) {
         const s_player_interaction &prompt = action->action_context.interaction;
         const unit_datum *board_target = prompt.type == 8 ? bot_unit(prompt.object_index) : 0;
-        if (board_target && shield > 0.4f && bot_is_enemy_team(my_unit->unit.team, board_target->unit.team))
+        if (board_target && shield > 0.4f && bot_is_enemy_team(my_unit->unit.team_index, board_target->unit.team_index))
             buttons |= 1u << 1;
         else if (!enemy && prompt.type == 10 && orders.vehicle != NONE && prompt.object_index == orders.vehicle &&
             now % 30 == 0)
@@ -2168,8 +2168,8 @@ static void bot_think(long user_index, long player_index, player_action *action)
             user_index, my_pos.x, my_pos.y, my_pos.z, k_bot_mode_names[brain.mode], k_bot_goal_names[goal_kind],
             dist3(my_pos, goal), leader_dist, brain.leader_walk, move_speed, brain.route_step, brain.route_count,
             person_fights ? "fights" : (g_squad.leader_moving ? "moves" : "still"), now - brain.shot_tick < 75 ? ", has a shot" : "");
-    action->unit_valid = 1;
-    action->unit_flags = (unsigned char)(my_unit->unit.unit_input_flags & 0xFu);
+    action->control_context = 1;
+    action->control_context_identifier = (unsigned char)(my_unit->unit.control_context_identifier & 0xFu);
     // The action's yaw is 0..2pi, as the controller's is: the lockstep packs it for that range, and a value outside
     // it spills into the buttons packed before it (every button down: a cinematic skip, a reload...).
     float yaw = brain.yaw;
@@ -2177,20 +2177,20 @@ static void bot_think(long user_index, long player_index, player_action *action)
         yaw += 2.0f * k_bot_pi;
     while (yaw >= 2.0f * k_bot_pi)
         yaw -= 2.0f * k_bot_pi;
-    action->facing.yaw = yaw;
-    action->facing.pitch = clampf(brain.pitch, -1.48f, 1.48f);
-    action->move.x = clampf(forward, -1.0f, 1.0f);
-    action->move.y = clampf(left, -1.0f, 1.0f);
-    action->primary = primary;
-    action->secondary = 0.0f;
-    action->flags = flags;
+    action->desired_facing_angles.yaw = yaw;
+    action->desired_facing_angles.pitch = clampf(brain.pitch, -1.48f, 1.48f);
+    action->throttle.i = clampf(forward, -1.0f, 1.0f);
+    action->throttle.j = clampf(left, -1.0f, 1.0f);
+    action->primary_trigger = primary;
+    action->secondary_trigger = 0.0f;
+    action->control_flags = flags;
     action->action_flags = buttons;
-    action->weapons = weapons;
+    action->desired_weapon_set = weapons;
     if (desired_grenade >= 0 && desired_grenade < 4 && my_unit->unit.grenade_counts[desired_grenade] > 0)
-        action->grenade = desired_grenade;
-    action->velocity_exceeds_motion_tracker_threshold = move_speed > 0.5f;
+        action->desired_grenade_index = desired_grenade;
+    action->player_velocity_exceeds_motion_sensor_threshold = move_speed > 0.5f;
     // The game's aim assist, for where the bot looks, as any player has it.
-    bot_aim_assist(user_index, player_index, action->facing.yaw, action->facing.pitch, action->zoom, &action->aim_assist);
+    bot_aim_assist(user_index, player_index, action->desired_facing_angles.yaw, action->desired_facing_angles.pitch, action->desired_zoom_level, &action->aim_assist_data);
     (void)firing_wanted;
 }
 
@@ -2198,20 +2198,20 @@ static void bot_think(long user_index, long player_index, player_action *action)
 // aim assist worked out for where it looks.
 static void bot_apply_controls(const player_action &from, player_action *to)
 {
-    to->unit_valid = from.unit_valid;
-    to->unit_flags = from.unit_flags;
-    to->facing = from.facing;
-    to->move = from.move;
-    to->primary = from.primary;
-    to->secondary = from.secondary;
-    to->extra_short = from.extra_short;
-    to->zoom = from.zoom;
-    to->flags = from.flags;
+    to->control_context = from.control_context;
+    to->control_context_identifier = from.control_context_identifier;
+    to->desired_facing_angles = from.desired_facing_angles;
+    to->throttle = from.throttle;
+    to->primary_trigger = from.primary_trigger;
+    to->secondary_trigger = from.secondary_trigger;
+    to->map_editor_data.flags = from.map_editor_data.flags;
+    to->desired_zoom_level = from.desired_zoom_level;
+    to->control_flags = from.control_flags;
     to->action_flags = from.action_flags;
-    to->weapons = from.weapons;
-    to->grenade = from.grenade;
-    to->aim_assist = from.aim_assist;
-    to->velocity_exceeds_motion_tracker_threshold = from.velocity_exceeds_motion_tracker_threshold;
+    to->desired_weapon_set = from.desired_weapon_set;
+    to->desired_grenade_index = from.desired_grenade_index;
+    to->aim_assist_data = from.aim_assist_data;
+    to->player_velocity_exceeds_motion_sensor_threshold = from.player_velocity_exceeds_motion_sensor_threshold;
 }
 
 extern "C" void port_campaign_bot_action(long user_index, long player_index, player_action *action)

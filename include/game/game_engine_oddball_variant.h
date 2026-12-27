@@ -5,10 +5,12 @@
 
 enum e_oddball_variant_flags
 {
-    _oddball_variant_flags_auto_ball_pickup = 0,
-    _oddball_variant_flags_ball_effect_enabled,
-    k_oddball_variant_flags
+    _auto_ball_pickup_bit = 0,
+    _ball_effect_enabled_bit,
+    k_number_of_oddball_variant_flags
 };
+
+struct s_game_engine_oddball_variant_definition;
 
 class c_game_engine_oddball_variant : public c_game_engine_base_variant
 {
@@ -22,13 +24,14 @@ public:
     virtual void decode(c_bitstream *packet);
     virtual bool can_be_cast_to(e_game_engine_type engine_type, const void **variant) const;
     virtual long get_score_to_win_round() const;
-    virtual void custom_team_score_stats(long team_index, long first_value, long last_value) const;
+    virtual void custom_team_score_stats(long team_index, long old_score, long new_score) const;
     void set(const c_game_engine_oddball_variant *variant);
+    void set(const s_game_engine_oddball_variant_definition *definition);
 
-    __forceinline bool get_auto_ball_pickup() const { return m_flags.test(_oddball_variant_flags_auto_ball_pickup); }
-    __forceinline void set_auto_ball_pickup(bool auto_ball_pickup) { m_flags.set(_oddball_variant_flags_auto_ball_pickup, auto_ball_pickup); }
-    __forceinline bool get_ball_effect_enabled() const { return m_flags.test(_oddball_variant_flags_ball_effect_enabled); }
-    __forceinline void set_ball_effect_enabled(bool ball_effect_enabled) { m_flags.set(_oddball_variant_flags_ball_effect_enabled, ball_effect_enabled); }
+    __forceinline bool get_auto_ball_pickup() const { return m_flags.test(_auto_ball_pickup_bit); }
+    __forceinline void set_auto_ball_pickup(bool auto_ball_pickup) { m_flags.set(_auto_ball_pickup_bit, auto_ball_pickup); }
+    __forceinline bool get_ball_effect_enabled() const { return m_flags.test(_ball_effect_enabled_bit); }
+    __forceinline void set_ball_effect_enabled(bool ball_effect_enabled) { m_flags.set(_ball_effect_enabled_bit, ball_effect_enabled); }
 
     __forceinline short get_score_to_win() const { return m_score_to_win; }
     __forceinline void set_score_to_win(short score_to_win)
@@ -99,10 +102,10 @@ public:
         m_ball_inactive_respawn_delay = ball_inactive_respawn_delay;
     }
 
-    __forceinline const c_player_traits *get_carrier_traits() const { return &m_carrier_traits; }
+    __forceinline const c_player_traits *get_carrier_traits() const { return &m_carrier_player_traits; }
     __forceinline void set_carrier_traits(const c_player_traits *traits, bool force)
     {
-        m_carrier_traits.set(traits, force);
+        m_carrier_player_traits.set(traits, force);
     }
 
 #ifdef HALO3_64BIT
@@ -110,7 +113,7 @@ public:
 #else
     char m_base_padding[0x1b0 - sizeof(c_game_engine_base_variant)];
 #endif
-    c_flags_no_init<e_oddball_variant_flags, unsigned long, k_oddball_variant_flags> m_flags;
+    c_flags_no_init<e_oddball_variant_flags, unsigned long, k_number_of_oddball_variant_flags> m_flags;
     short m_score_to_win;
     short m_carrying_points;
     char m_kill_points;
@@ -119,7 +122,7 @@ public:
     char m_ball_count;
     short m_ball_spawn_delay;
     short m_ball_inactive_respawn_delay;
-    c_player_traits m_carrier_traits;
+    c_player_traits m_carrier_player_traits;
 };
 
 #endif

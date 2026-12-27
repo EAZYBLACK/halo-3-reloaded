@@ -1,7 +1,7 @@
 // objectslibxbox/emblems.obj: from the records 0x3672a0 0x452b00
 // @flags /TP /O2 /Oc
 #include "math/real_math_types.h"
-// @address 0x37d188 ?emblem_set_render_constants_for_emblem@@YA_NPIBUemblem_info@@@Z
+// @address 0x37d188 ?emblem_set_render_constants_from_user_interface@@YA_NPIBUs_emblem_info@@@Z
 #define XVIDEO_MODE XDK_XVIDEO_MODE
 #include <xtl.h>
 #undef XVIDEO_MODE
@@ -27,12 +27,12 @@
 
 // Zeroed 8-byte object: the emblem setter writes all 8 bytes; the object and
 // render-method function evaluators read the first 6 back through this object.
-// @address 0x8e649c g_emblem_render_info
-extern "C" { emblem_info g_emblem_render_info; }
+// @address 0x8e649c g_user_interface_emblem_info
+extern "C" { s_emblem_info g_user_interface_emblem_info; }
 struct fRGBA {
-    float red, green, blue, alpha;
+    float r, g, b, a;
     __forceinline fRGBA() {}
-    __forceinline fRGBA(real_rgb_color color, float a) : red(color.red), green(color.green), blue(color.blue), alpha(a) {}
+    __forceinline fRGBA(real_rgb_color color, float a) : r(color.red), g(color.green), b(color.blue), a(a) {}
 };
 
 
@@ -41,26 +41,26 @@ static __forceinline real_rgb_color emblems_player_color(long index) {
     return *player_profile_get_rgb_color(&color, index);
 }
 static __forceinline void emblems_to_vector(const fRGBA *color, real_vector4d *vector) {
-    vector->i = color->red; vector->j = color->green; vector->k = color->blue; vector->w = color->alpha;
+    vector->i = color->r; vector->j = color->g; vector->k = color->b; vector->w = color->a;
 }
 static __forceinline bool emblems_test(const unsigned char *flags, long bit) {
     bool result = (*flags & (1 << bit)) != 0;
     return result;
 }
-// match: 0x37d188: __restrict keeps r9/r10 with flags lbz between ld and std to g_emblem_render_info; without it regs recolor r10/r11 and std hoists above lbz
-bool emblem_set_render_constants_for_emblem(const emblem_info *__restrict info) {
-    g_emblem_render_info = *info;
-    bool background = !emblems_test(&info->flags, 0);
-    bool primary = emblems_test(&info->flags, 1);
-    bool secondary = emblems_test(&info->flags, 2);
+// match: 0x37d188: __restrict keeps r9/r10 with flags lbz between ld and std to g_user_interface_emblem_info; without it regs recolor r10/r11 and std hoists above lbz
+bool emblem_set_render_constants_from_user_interface(const s_emblem_info *__restrict info) {
+    g_user_interface_emblem_info = *info;
+    bool background = !emblems_test(&info->emblem_info_flags, _emblem_info_flag_alternate_foreground_channel_off);
+    bool primary = emblems_test(&info->emblem_info_flags, _emblem_info_flag_flip_foreground);
+    bool secondary = emblems_test(&info->emblem_info_flags, _emblem_info_flag_flip_background);
     fRGBA color;
-    color = fRGBA(emblems_player_color(info->background_color), background ? 1.0f : 0.0f);
+    color = fRGBA(emblems_player_color(info->background_color_index), background ? 1.0f : 0.0f);
     real_vector4d background_constant;
     emblems_to_vector(&color, &background_constant);
-    color = fRGBA(emblems_player_color(info->primary_color), primary ? 1.0f : 0.0f);
+    color = fRGBA(emblems_player_color(info->primary_color_index), primary ? 1.0f : 0.0f);
     real_vector4d primary_constant;
     emblems_to_vector(&color, &primary_constant);
-    color = fRGBA(emblems_player_color(info->secondary_color), secondary ? 1.0f : 0.0f);
+    color = fRGBA(emblems_player_color(info->secondary_color_index), secondary ? 1.0f : 0.0f);
     real_vector4d secondary_constant;
     emblems_to_vector(&color, &secondary_constant);
     c_rasterizer::get_device()->SetPixelShaderConstantF(55, background_constant.n, 1);
@@ -74,10 +74,10 @@ bool emblem_set_render_constants_for_emblem(const emblem_info *__restrict info) 
 extern "C" void emblem_draw_screen_quad(void *loading_screen, const real_point2d *position, const real_point2d *anchor, D3DTexture *texture, float scale)
 {
     c_rasterizer::get_device()->SetTexture(0, texture);
-    if (g_rasterizer_sampler_filter_modes[0] != 2)
+    if (g_rasterizer_sampler_filter_modes[0] != c_rasterizer::_sampler_filter_bilinear)
     {
-        g_rasterizer_sampler_filter_modes[0] = 2;
-        rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, 2, 2);
+        g_rasterizer_sampler_filter_modes[0] = c_rasterizer::_sampler_filter_bilinear;
+        rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), 0, c_rasterizer::_sampler_filter_bilinear, c_rasterizer::_sampler_filter_bilinear);
     }
     c_rasterizer::set_sampler_address_mode(
         0, c_rasterizer::_sampler_address_border, c_rasterizer::_sampler_address_border, c_rasterizer::_sampler_address_clamp);
@@ -102,14 +102,14 @@ extern "C" void emblem_draw_screen_quad(void *loading_screen, const real_point2d
     }
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), D3DCULL_NONE);
     D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(),
-        rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default));
+        rasterizer_get_vertex_declaration(_vertex_type_screen, _transfer_vertex_none, _entry_point_default));
     D3DSURFACE_DESC desc;
     D3DTexture_GetLevelDesc(texture, 0, &desc);
     float width = (float)desc.Width;
     float height = (float)desc.Height;
     float screen_width;
     float screen_height;
-    if (rasterizer_main_get_video_mode()->fIsWideScreen)
+    if (rasterizer_get_is_widescreen()->fIsWideScreen)
     {
         screen_width = 1280.0f;
         screen_height = 720.0f;
@@ -121,7 +121,7 @@ extern "C" void emblem_draw_screen_quad(void *loading_screen, const real_point2d
     }
 #if !defined(_XBOX) || defined(__clang__)
     // Keep the texture aspect and right anchor on custom displays (from Summer's halo-3 port, v0.10.0).
-    screen_width = screen_height * rasterizer_main_get_video_aspect_ratio();
+    screen_width = screen_height * rasterizer_get_aspect_ratio();
 #endif
     float scale_x = width / screen_width * scale;
     float scale_y = height / screen_height * scale;

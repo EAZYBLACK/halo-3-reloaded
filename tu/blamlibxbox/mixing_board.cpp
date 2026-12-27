@@ -1,6 +1,7 @@
 // blamlibxbox/mixing_board.obj: from the records 0xedd58 0x2fd128 0x2fd4f8
 // @flags /TP /O2 /Oc
 
+#include "tag_files/string_ids.h"
 #include "cseries/cseries.h"
 #include "cseries/crt_xdk.h"
 #include "cseries/pointer_utilities.h"
@@ -24,8 +25,12 @@
 // Hosted here: named .rdata lands only from single-@rdata-block TUs and
 // animation_manager.cpp already owns one (0x331f4).
 // @rdata 0x8202b04c..0x8202b070
-// @address 0x2b04c k_facial_emotion_string_ids
-const long k_facial_emotion_string_ids[9] = { 0x3d2, 0x3d3, 0x3d4, 0x3d5, 0x3d6, 0x3d7, 0x3d8, 0x3d9, 0x3da };
+// @address 0x2b04c g_facial_animation_emotion_names
+const long g_facial_animation_emotion_names[9] = {
+    _string_id_global__neutral, _string_id_global__happy, _string_id_global__sad,
+    _string_id_global__angry, _string_id_global__disgusted, _string_id_global__scared,
+    _string_id_global__surprised, _string_id_global__pain, _string_id_global__shout,
+};
 // @rdata-end
 
 // @address 0xfdbb0 mixing_board_get_blend_screen_bounds
@@ -60,43 +65,43 @@ void reset_mixing_board(c_animation_manager *manager, long starting_address, con
         {
             c_mixing_board_slider *slider;
             c_mixing_board_component_iterator<c_mixing_board_slider> iterator;
-            iterator.setup(base, definition, 0);
+            iterator.setup(base, definition, _mixing_board_slider);
             while (iterator.next(&slider))
                 slider->initialize();
         }
         {
             c_animation_channel *channel;
             c_mixing_board_component_iterator<c_animation_channel> iterator;
-            iterator.setup(base, definition, 1);
+            iterator.setup(base, definition, _mixing_board_animation_channel);
             while (iterator.next(&channel))
                 channel->initialize();
         }
         {
             c_auxilary_channel *channel;
             c_mixing_board_component_iterator<c_auxilary_channel> iterator;
-            iterator.setup(base, definition, 2);
+            iterator.setup(base, definition, _mixing_board_auxilary_channel);
             while (iterator.next(&channel))
                 channel->initialize();
         }
         {
             c_aiming_channel *channel;
             c_mixing_board_component_iterator<c_aiming_channel> iterator;
-            iterator.setup(base, definition, 3);
+            iterator.setup(base, definition, _mixing_board_aiming_channel);
             while (iterator.next(&channel))
                 channel->initialize();
         }
         {
             c_facial_animation_channel *channel;
             c_mixing_board_component_iterator<c_facial_animation_channel> iterator;
-            iterator.setup(base, definition, 4);
+            iterator.setup(base, definition, _mixing_board_facial_animation_channel);
             while (iterator.next(&channel))
             {
                 channel->initialize_base();
                 channel->initialize();
             }
         }
-        if (definition && definition->setup_channels)
-            definition->setup_channels(manager);
+        if (definition && definition->setup_function)
+            definition->setup_function(manager);
     }
 }
 
@@ -105,16 +110,16 @@ void c_facial_animation_channel::initialize()
 {
     clear();
     memset(m_emotions, 0, sizeof(m_emotions));
-    m_sound_index = -1;
-    m_lipsync_index = -1;
-    m_frame = 0.0f;
-    m_gesture_frame = 0;
-    m_gesture_duration = 0;
-    m_lipsync_frames_remaining = 0;
+    m_sound_definition_index = -1;
+    m_permutation_info_index = -1;
+    m_time_position = 0.0f;
+    m_blink_countdown = 0;
+    m_blink_countdown_limit = 0;
+    m_blink_weight = 0;
     m_state_flags.clear();
     m_settings_flags.clear();
     m_animation_ids[0].clear();
     m_animation_ids[1].clear();
-    m_blend = 0.0f;
-    m_scale = 1.0f;
+    m_speaking_scale = 0.0f;
+    m_cinematic_scale = 1.0f;
 }

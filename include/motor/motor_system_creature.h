@@ -7,7 +7,7 @@ struct s_character_physics_move_output_datum;
 struct s_character_physics_update_input_datum;
 struct s_character_physics_update_output_datum;
 
-bool motor_system_creature_physics_update(long object_index, s_character_physics_update_input_datum *input, s_character_physics_update_output_datum *output);
-bool motor_system_creature_move(long object_index,s_character_physics_move_output_datum *character_physics_move_output_datum);
+bool motor_system_creature_physics_update(long creature_index, s_character_physics_update_input_datum *physics_input, s_character_physics_update_output_datum *physics_output);
+bool motor_system_creature_move(long creature_index,s_character_physics_move_output_datum *physics_output);
 
 #endif // MOTOR_MOTOR_SYSTEM_CREATURE_H

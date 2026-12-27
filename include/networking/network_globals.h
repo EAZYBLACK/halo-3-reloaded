@@ -13,7 +13,7 @@ struct s_transport_security_globals;
 extern "C" s_transport_security_globals g_transport_security_globals;
 
 // The message registry pointer stored by network_globals.cpp at 0x828c4450.
-extern "C" c_network_message_type_collection *g_network_message_type_collection;
+extern "C" c_network_message_type_collection *g_network_message_types;
 
 void network_receive(void);
 void network_send(void);
@@ -25,7 +25,7 @@ class c_network_message_gateway;
 
 void network_startup_transport(void *);
 void network_shutdown_transport(void *);
-extern "C" void network_update_transport(void);
+extern "C" void transport_global_update(void);
 extern "C" void network_update_online_users(void);
 c_network_message_gateway *&network_globals_gateway_storage();
 void network_initialize();

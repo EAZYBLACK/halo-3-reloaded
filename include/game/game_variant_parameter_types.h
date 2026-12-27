@@ -4,7 +4,7 @@
 // Editable game settings.
 enum e_game_variant_parameter
 {
-    _game_variant_parameter_none = -1,
+    k_invalid_parameter = -1,
     _game_variant_base_miscellaneous_teams = 0,
     _game_variant_base_miscellaneous_round_reset_map = 1,
     _game_variant_base_miscellaneous_round_time_limit = 2,
@@ -626,7 +626,7 @@ enum e_game_variant_parameter
     _template_active_camo = 618,
     _template_visual = 619,
     _template_forced_change_colors = 620,
-    k_game_variant_parameter_count = 621
+    k_number_of_editable_game_variant_parameters = 621
 };
 
 #endif // GAME_GAME_VARIANT_PARAMETER_TYPES_H

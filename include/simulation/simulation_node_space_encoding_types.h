@@ -3,8 +3,8 @@
 
 enum e_simulation_node_space_encoding_type
 {
-    _simulation_node_space_encoding_type_world = 0,
-    _simulation_node_space_encoding_type_object,
+    _simulation_node_space_encoding_default = 0,
+    _simulation_node_space_encoding_biped,
 
     k_simulation_node_space_encoding_type_count
 };

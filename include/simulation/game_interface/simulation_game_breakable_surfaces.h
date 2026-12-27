@@ -31,29 +31,29 @@ public:
     virtual unsigned long initial_update_mask();
     virtual bool entity_replication_required_for_view_activation(const s_simulation_entity *entity);
     virtual bool entity_type_is_gameworld_object();
-    virtual bool entity_can_be_created(const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry);
-    virtual long creation_minimum_required_bits(const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry);
-    virtual long update_minimum_required_bits(const s_simulation_entity *entity, const s_entity_update_data *update);
-    virtual bool entity_state_lossy_compare(void *first, void *second, long size);
-    virtual bool entity_creation_lossy_compare(void *first, void *second, long size);
-    virtual bool build_updated_state_data(const s_simulation_entity *entity, unsigned long *update_mask, long size, void *state);
+    virtual bool entity_can_be_created(const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual long creation_minimum_required_bits(const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual long update_minimum_required_bits(const s_simulation_entity *entity, const s_entity_update_data *update_data);
+    virtual bool entity_state_lossy_compare(void *state_data_a, void *state_data_b, long state_data_size);
+    virtual bool entity_creation_lossy_compare(void *creation_data_a, void *creation_data_b, long creation_data_size);
+    virtual bool build_updated_state_data(const s_simulation_entity *entity, unsigned long *update_mask, long update_state_data_size, void *update_state_data);
     virtual void rotate_entity_indices(const s_simulation_entity *entity);
-    virtual void prepare_creation_data_for_gameworld(long size, void *creation_data);
-    virtual void prepare_state_data_for_gameworld(unsigned long update_mask, long size, void *state);
+    virtual void prepare_creation_data_for_gameworld(long creation_data_size, void *creation_data);
+    virtual void prepare_state_data_for_gameworld(unsigned long update_mask, long state_data_size, void *state_data);
 };
 
-// map_info (+0x78) contains m_simulation_indices at +0xdf4c.
+// runtime_map_variant (+0x78) contains m_gamestate_indices at +0xdf4c.
 typedef char breakable_surface_gamestate_indices_offset[
-    (offsetof(s_game_engine_globals, map_info) + offsetof(c_map_variant, m_simulation_indices) == 0xdfc4) ? 1 : -1];
+    (offsetof(s_game_engine_globals, runtime_map_variant) + offsetof(c_map_variant, m_gamestate_indices) == 0xdfc4) ? 1 : -1];
 
 static __forceinline long breakable_surface_group_get_gamestate_index(long group_index)
 {
-    return tls_game_engine_globals()->map_info.m_simulation_indices[group_index];
+    return tls_game_engine_globals()->runtime_map_variant.m_gamestate_indices[group_index];
 }
 
 static __forceinline void breakable_surface_group_set_gamestate_index(long group_index, long gamestate_index)
 {
-    tls_game_engine_globals()->map_info.m_simulation_indices[group_index] = gamestate_index;
+    tls_game_engine_globals()->runtime_map_variant.m_gamestate_indices[group_index] = gamestate_index;
 }
 
 #endif

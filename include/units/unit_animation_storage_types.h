@@ -2,15 +2,12 @@
 #define UNITS_UNIT_ANIMATION_STORAGE_TYPES_H
 #include <stddef.h>
 #include "cseries/cseries_wrapped.h"
-enum e_motor_animation_unit_flag_bits {
-    _motor_animation_unit_flag_overlay = 9,
-    _motor_animation_unit_flag_custom = 10,
-};
+#include "units/unit_animation_types.h"
 // Shared block read by motor_animation and the custom-animation motor program.
 struct s_unit_animation_storage {
     union {
         unsigned short flags;
-        c_flags_no_init<e_motor_animation_unit_flag_bits, unsigned short, 16> flag_bits;
+        c_flags_no_init<e_unit_animation_flags, unsigned short, 16> flag_bits;
     };
     // Middle bytes mirror the s_unit_animation view of this block (aim/look bounds).
     short pad2;

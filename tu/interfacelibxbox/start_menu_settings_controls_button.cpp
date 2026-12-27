@@ -10,6 +10,7 @@
 #include "interface/controller_inline.h"
 #include "interface/user_interface_messages.h"
 #include "interface/c_gui_widget.h"
+#include "tag_files/string_ids.h"
 
 
 // @address 0x4d1a18 ?post_initialize@c_start_menu_settings_controls_button@@UAAXXZ
@@ -17,11 +18,11 @@ void c_start_menu_settings_controls_button::post_initialize()
 {
     c_gui_screen_widget *screen = this;
     unsigned long controller = (long)screen->get_any_responding_controller();
-    if (controller <= 3 && controller_get((e_controller_index)controller)->in_use()) {
-        c_gui_list_widget *list = (c_gui_list_widget *)screen->get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
+    if (controller <= _controller3 && controller_get((e_controller_index)controller)->in_use()) {
+        c_gui_list_widget *list = (c_gui_list_widget *)screen->get_child_widget(_gui_list, _string_id_gui__sidebar);
         if (list)
             list->set_focused_datasource_element_from_value(
-                0x10a, controller_get((e_controller_index)controller)->get_player_profile_interface()->get_button_preset(), false);
+                _string_id_global__value, controller_get((e_controller_index)controller)->get_player_profile_interface()->get_button_preset(), false);
     }
     c_gui_screen_widget::post_initialize();
 }
@@ -34,8 +35,8 @@ bool c_start_menu_settings_controls_button::handle_controller_input_message(cons
     bool handled = false;
     c_gui_list_widget *list;
     c_gui_data *data;
-    if (!screen->m_suppress_focus && screen->m_focused_widget && screen->m_focused_widget->m_type == 5) {
-        list = gui_widget_get_parent_list_widget(screen->m_focused_widget);
+    if (!screen->m_suppress_focus && screen->m_current_focused_widget && screen->m_current_focused_widget->m_type == _gui_list_item) {
+        list = gui_widget_get_parent_list(screen->m_current_focused_widget);
         data = list ? list->get_data() : 0;
     } else {
         list = 0;
@@ -44,11 +45,11 @@ bool c_start_menu_settings_controls_button::handle_controller_input_message(cons
     unsigned long controller = event->m_controller;
     long type = event->m_event_type;
     long value = event->m_component;
-    if (controller <= 3 && controller_get((e_controller_index)controller)->in_use() && list && data &&
-        type == 13 && value == 0) {
+    if (controller <= _controller3 && controller_get((e_controller_index)controller)->in_use() && list && data &&
+        type == _event_type_button_press && value == _controller_component_button_a) {
         long element = -1;
-        if (data->get_integer_value(list->get_focused_element_handle(), 266, &element) &&
-            list->m_name == _start_menu_string_start_menu_items) {
+        if (data->get_integer_value(list->get_focused_element_handle(), _string_id_global__value, &element) &&
+            list->m_name == _string_id_gui__sidebar) {
             if (element >= 0)
                 controller_get((e_controller_index)controller)->get_player_profile_interface()->set_button_preset((e_button_presets)element, true);
             close_current_subpane();

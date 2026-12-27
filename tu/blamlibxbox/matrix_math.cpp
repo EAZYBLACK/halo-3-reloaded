@@ -4,7 +4,7 @@
 // @address 0x11acd8 ?matrix4x3_from_point_and_nonaxial_forward_and_left@@YAXPAUreal_matrix4x3@@PBTreal_point3d@@PBTreal_vector3d@@2@Z
 // @address 0x11af80 ?matrix4x3_from_point_and_nonaxial_vectors@@YAXPAUreal_matrix4x3@@PBTreal_point3d@@PBTreal_vector3d@@2@Z
 // @address 0x1fd198 ?matrix4x3_from_point_and_nonaxial_vectors_using_up@@YAXPAUreal_matrix4x3@@PBTreal_point3d@@PBTreal_vector3d@@2@Z
-// @address 0xacf80 matrix4x3_compute_product
+// @address 0xacf80 matrix4x3_multiply
 // @address 0xaf8f0 ?matrix4x3_inverse_transform_point@@YAPATreal_point3d@@PBUreal_matrix4x3@@PBT1@PAT1@@Z
 // @address 0xaf9d0 ?matrix4x3_inverse_transform_vector@@YAPATreal_vector3d@@PBUreal_matrix4x3@@PBT1@PAT1@@Z
 // @address 0xbdc38 ?matrix4x3_transform_point@@YAPATreal_point3d@@PBUreal_matrix4x3@@PBT1@PAT1@@Z
@@ -19,7 +19,7 @@
 // @address 0x126420 ?matrix4x3_rotation_from_angles@@YAXPAUreal_matrix4x3@@MMM@Z
 // @address 0x13be38 ?matrix3x3_from_axis_and_angle@@YAPAUreal_matrix3x3@@PAU1@PBTreal_vector3d@@MM@Z
 // @address 0x13c498 ?matrix4x3_rotation_from_axis_and_angle@@YAXPAUreal_matrix4x3@@PBTreal_vector3d@@MM@Z
-// @address 0x1ae160 matrix4x3_rotation_to_angles
+// @address 0x1ae160 quaternion_to_euler_angles
 // @address 0x1fd068 ?matrix3x3_normalize@@YA_NPAUreal_matrix3x3@@@Z
 // @address 0x1fd220 ?matrix4x3_inverse_transform_plane@@YAPAUreal_plane3d@@PBUreal_matrix4x3@@PBU1@PAU1@@Z
 // @address 0x1fd310 ?matrix3x3_inverse@@YAPAUreal_matrix3x3@@PBU1@MPAU1@@Z
@@ -29,7 +29,6 @@
 #include "math/real_math_globals.h"
 #include "math/real_math.h"
 #include <vectorintrinsics.h>
-#include "math/matrix_math_constants.h"
 #include "math/real_math_trigonometry.h"
 // @address 0x12a600 ?XMVectorSinCos@@YAXPAU__vector4@@0U1@@Z
 
@@ -93,7 +92,7 @@ real_matrix3x3 *matrix3x3_rotation_from_quaternion(real_matrix3x3 *matrix, const
 }
 
 // matrix4x3_multiply
-extern "C" void matrix4x3_compute_product(const real_matrix4x3 *matrix1, const real_matrix4x3 *matrix2, real_matrix4x3 *result)
+extern "C" void matrix4x3_multiply(const real_matrix4x3 *matrix1, const real_matrix4x3 *matrix2, real_matrix4x3 *result)
 {
     __vector4 permute_forward = __lvx(matrix_math_product_permutes[0], 0);
     __vector4 permute_left = __lvx(matrix_math_product_permutes[1], 0);
@@ -101,12 +100,12 @@ extern "C" void matrix4x3_compute_product(const real_matrix4x3 *matrix1, const r
 
     __vector4 m1_scale_forward = __loadunalignedvector(&matrix1->scale);
     __vector4 m2_scale_forward = __loadunalignedvector(&matrix2->scale);
-    __vector4 m2_left = __loadunalignedvector(&matrix2->rotation.left);
-    __vector4 m1_left = __loadunalignedvector(&matrix1->rotation.left);
-    __vector4 m2_up = __loadunalignedvector(&matrix2->rotation.up);
-    __vector4 m1_up = __loadunalignedvector(&matrix1->rotation.up);
-    __vector4 m2_position = __loadunalignedvector(&matrix2->rotation.up.k);
-    __vector4 m1_position = __loadunalignedvector(&matrix1->rotation.up.k);
+    __vector4 m2_left = __loadunalignedvector(&matrix2->matrix3x3.left);
+    __vector4 m1_left = __loadunalignedvector(&matrix1->matrix3x3.left);
+    __vector4 m2_up = __loadunalignedvector(&matrix2->matrix3x3.up);
+    __vector4 m1_up = __loadunalignedvector(&matrix1->matrix3x3.up);
+    __vector4 m2_position = __loadunalignedvector(&matrix2->matrix3x3.up.k);
+    __vector4 m1_position = __loadunalignedvector(&matrix1->matrix3x3.up.k);
 
     __vector4 m1_forward = __vpermwi(m1_scale_forward, VPERMWI_CONST(1, 2, 3, 0));
     m1_position = __vpermwi(m1_position, VPERMWI_CONST(1, 2, 3, 0));
@@ -127,9 +126,9 @@ extern "C" void matrix4x3_compute_product(const real_matrix4x3 *matrix1, const r
     __vector4 out_left = __vperm(left, up, permute_left);
     __vector4 out_up = __vperm(up, position, permute_up);
     __stvewx(scale, &result->scale, 0);
-    __storeunalignedvector(out_forward, &result->rotation.forward);
-    __storeunalignedvector(out_left, &result->rotation.left.j);
-    __storeunalignedvector(out_up, &result->rotation.up.k);
+    __storeunalignedvector(out_forward, &result->matrix3x3.forward);
+    __storeunalignedvector(out_left, &result->matrix3x3.left.j);
+    __storeunalignedvector(out_up, &result->matrix3x3.up.k);
 }
 
 real_point3d *matrix4x3_inverse_transform_point(const real_matrix4x3 *matrix, const real_point3d *point, real_point3d *result)
@@ -139,15 +138,15 @@ real_point3d *matrix4x3_inverse_transform_point(const real_matrix4x3 *matrix, co
     float z = point->z - matrix->position.z;
     if (matrix->scale != 1.0f) {
         float inverse_scale = 1.0f / (matrix->scale >= 0.0f ? MAX(matrix->scale, k_real_epsilon) :
-            (matrix->scale > rasterizer_states_mode_7_depth_bias ?
-                rasterizer_states_mode_7_depth_bias : matrix->scale));
+            (matrix->scale > -0.0001f ?
+                -0.0001f : matrix->scale));
         x *= inverse_scale;
         y *= inverse_scale;
         z *= inverse_scale;
     }
-    result->x = x * matrix->rotation.forward.i + y * matrix->rotation.forward.j + z * matrix->rotation.forward.k;
-    result->y = x * matrix->rotation.left.i + y * matrix->rotation.left.j + z * matrix->rotation.left.k;
-    result->z = x * matrix->rotation.up.i + y * matrix->rotation.up.j + z * matrix->rotation.up.k;
+    result->x = x * matrix->matrix3x3.forward.i + y * matrix->matrix3x3.forward.j + z * matrix->matrix3x3.forward.k;
+    result->y = x * matrix->matrix3x3.left.i + y * matrix->matrix3x3.left.j + z * matrix->matrix3x3.left.k;
+    result->z = x * matrix->matrix3x3.up.i + y * matrix->matrix3x3.up.j + z * matrix->matrix3x3.up.k;
     return result;
 }
 
@@ -158,15 +157,15 @@ real_vector3d *matrix4x3_inverse_transform_vector(const real_matrix4x3 *matrix, 
     float k = vector->k;
     if (matrix->scale != 1.0f) {
         float inverse_scale = 1.0f / (matrix->scale >= 0.0f ? MAX(matrix->scale, k_real_epsilon) :
-            (matrix->scale > rasterizer_states_mode_7_depth_bias ?
-                rasterizer_states_mode_7_depth_bias : matrix->scale));
+            (matrix->scale > -0.0001f ?
+                -0.0001f : matrix->scale));
         i *= inverse_scale;
         j *= inverse_scale;
         k *= inverse_scale;
     }
-    result->i = i * matrix->rotation.forward.i + j * matrix->rotation.forward.j + k * matrix->rotation.forward.k;
-    result->j = i * matrix->rotation.left.i + j * matrix->rotation.left.j + k * matrix->rotation.left.k;
-    result->k = i * matrix->rotation.up.i + j * matrix->rotation.up.j + k * matrix->rotation.up.k;
+    result->i = i * matrix->matrix3x3.forward.i + j * matrix->matrix3x3.forward.j + k * matrix->matrix3x3.forward.k;
+    result->j = i * matrix->matrix3x3.left.i + j * matrix->matrix3x3.left.j + k * matrix->matrix3x3.left.k;
+    result->k = i * matrix->matrix3x3.up.i + j * matrix->matrix3x3.up.j + k * matrix->matrix3x3.up.k;
     return result;
 }
 
@@ -178,9 +177,9 @@ real_point3d *matrix4x3_transform_point(const real_matrix4x3 *matrix, const real
     x *= matrix->scale;
     y *= matrix->scale;
     z *= matrix->scale;
-    result->x = x * matrix->rotation.forward.i + y * matrix->rotation.left.i + z * matrix->rotation.up.i + matrix->position.x;
-    result->y = x * matrix->rotation.forward.j + y * matrix->rotation.left.j + z * matrix->rotation.up.j + matrix->position.y;
-    result->z = x * matrix->rotation.forward.k + y * matrix->rotation.left.k + z * matrix->rotation.up.k + matrix->position.z;
+    result->x = x * matrix->matrix3x3.forward.i + y * matrix->matrix3x3.left.i + z * matrix->matrix3x3.up.i + matrix->position.x;
+    result->y = x * matrix->matrix3x3.forward.j + y * matrix->matrix3x3.left.j + z * matrix->matrix3x3.up.j + matrix->position.y;
+    result->z = x * matrix->matrix3x3.forward.k + y * matrix->matrix3x3.left.k + z * matrix->matrix3x3.up.k + matrix->position.z;
     return result;
 }
 
@@ -190,9 +189,9 @@ real_plane3d *matrix4x3_transform_plane(const real_matrix4x3 *matrix, const real
   float i = plane->normal.i;
   float j = plane->normal.j;
   float k = plane->normal.k;
-  result->normal.i = i * matrix->rotation.forward.i + j * matrix->rotation.left.i + k * matrix->rotation.up.i;
-  result->normal.j = i * matrix->rotation.forward.j + j * matrix->rotation.left.j + k * matrix->rotation.up.j;
-  result->normal.k = i * matrix->rotation.forward.k + j * matrix->rotation.left.k + k * matrix->rotation.up.k;
+  result->normal.i = i * matrix->matrix3x3.forward.i + j * matrix->matrix3x3.left.i + k * matrix->matrix3x3.up.i;
+  result->normal.j = i * matrix->matrix3x3.forward.j + j * matrix->matrix3x3.left.j + k * matrix->matrix3x3.up.j;
+  result->normal.k = i * matrix->matrix3x3.forward.k + j * matrix->matrix3x3.left.k + k * matrix->matrix3x3.up.k;
   result->distance = plane->distance * matrix->scale +
       result->normal.i * matrix->position.x +
       result->normal.j * matrix->position.y +
@@ -202,7 +201,7 @@ real_plane3d *matrix4x3_transform_plane(const real_matrix4x3 *matrix, const real
 
 void matrix4x3_to_orientation(const real_matrix4x3 *matrix, real_orientation *orientation)
 {
-  matrix3x3_rotation_to_quaternion(&matrix->rotation, &orientation->rotation);
+  matrix3x3_rotation_to_quaternion(&matrix->matrix3x3, &orientation->rotation);
   orientation->translation = matrix->position;
   orientation->scale = matrix->scale;
 }
@@ -210,12 +209,12 @@ void matrix4x3_to_orientation(const real_matrix4x3 *matrix, real_orientation *or
 // match: 0xeb460: pins the trace-compare chain to fr9/fr10; removal swaps the colors and flips an fmuls operand pair.
 real_quaternion *matrix3x3_rotation_to_quaternion(const real_matrix3x3 *matrix, real_quaternion * __restrict quaternion)
 {
-  float trace = matrix->m[0][0] + matrix->m[1][1] + matrix->m[2][2];
+  float trace = matrix->n[0][0] + matrix->n[1][1] + matrix->n[2][2];
   if (trace > k_real_zero) {
     trace = trace + k_real_one;
-    float di = matrix->m[1][2] - matrix->m[2][1];
-    float dj = matrix->m[2][0] - matrix->m[0][2];
-    float dk = matrix->m[0][1] - matrix->m[1][0];
+    float di = matrix->n[1][2] - matrix->n[2][1];
+    float dj = matrix->n[2][0] - matrix->n[0][2];
+    float dk = matrix->n[0][1] - matrix->n[1][0];
     float s = sqrtf(trace) * k_real_half;
     float t = 0.25f / s;
     quaternion->w = s;
@@ -224,17 +223,17 @@ real_quaternion *matrix3x3_rotation_to_quaternion(const real_matrix3x3 *matrix, 
     quaternion->v.n[2] = dk * t;
   } else {
     int i = 0;
-    if (matrix->m[1][1] > matrix->m[0][0])
+    if (matrix->n[1][1] > matrix->n[0][0])
       i = 1;
-    if (matrix->m[2][2] > matrix->m[i][i])
+    if (matrix->n[2][2] > matrix->n[i][i])
       i = 2;
     int j = (i + 1) % 3;
     int k = (i + 2) % 3;
-    float d = matrix->m[i][i] - matrix->m[j][j] - matrix->m[k][k] + k_real_one;
-    float sj = matrix->m[i][j] + matrix->m[j][i];
-    float sk = matrix->m[i][k] + matrix->m[k][i];
+    float d = matrix->n[i][i] - matrix->n[j][j] - matrix->n[k][k] + k_real_one;
+    float sj = matrix->n[i][j] + matrix->n[j][i];
+    float sk = matrix->n[i][k] + matrix->n[k][i];
     float s = sqrtf(d) * k_real_half;
-    float dw = matrix->m[j][k] - matrix->m[k][j];
+    float dw = matrix->n[j][k] - matrix->n[k][j];
     quaternion->v.n[i] = s;
     float t = 0.25f / s;
     quaternion->w = dw * t;
@@ -253,7 +252,7 @@ real_quaternion *matrix3x3_rotation_to_quaternion(const real_matrix3x3 *matrix, 
 // @address 0xeb978 ?matrix4x3_from_orientation@@YAXPAUreal_matrix4x3@@PBUreal_orientation@@@Z
 void matrix4x3_from_orientation(real_matrix4x3 *matrix, const real_orientation *orientation)
 {
-    matrix3x3_rotation_from_quaternion(&matrix->rotation, &orientation->rotation);
+    matrix3x3_rotation_from_quaternion(&matrix->matrix3x3, &orientation->rotation);
     matrix->position = orientation->translation;
     matrix->scale = orientation->scale;
 }
@@ -269,18 +268,18 @@ real_vector3d *matrix4x3_transform_vector(const real_matrix4x3 *matrix, const re
         y = y * matrix->scale;
         z = z * matrix->scale;
     }
-    result->i = x * matrix->rotation.forward.i + y * matrix->rotation.left.i + z * matrix->rotation.up.i;
-    result->j = x * matrix->rotation.forward.j + y * matrix->rotation.left.j + z * matrix->rotation.up.j;
-    result->k = x * matrix->rotation.forward.k + y * matrix->rotation.left.k + z * matrix->rotation.up.k;
+    result->i = x * matrix->matrix3x3.forward.i + y * matrix->matrix3x3.left.i + z * matrix->matrix3x3.up.i;
+    result->j = x * matrix->matrix3x3.forward.j + y * matrix->matrix3x3.left.j + z * matrix->matrix3x3.up.j;
+    result->k = x * matrix->matrix3x3.forward.k + y * matrix->matrix3x3.left.k + z * matrix->matrix3x3.up.k;
     return result;
 }
 
 void matrix4x3_rotation_from_vectors(real_matrix4x3 *matrix, const real_vector3d *forward, const real_vector3d *up)
 {
     matrix->scale = k_literal_f3f800000;
-    matrix->rotation.forward = *forward;
-    cross_product3d(up, forward, &matrix->rotation.left);
-    matrix->rotation.up = *up;
+    matrix->matrix3x3.forward = *forward;
+    cross_product3d(up, forward, &matrix->matrix3x3.left);
+    matrix->matrix3x3.up = *up;
     set_real_point3d(&matrix->position, k_literal_f00000000, k_literal_f00000000, k_literal_f00000000);
 }
 
@@ -292,8 +291,8 @@ void matrix4x3_inverse(const real_matrix4x3 *matrix, real_matrix4x3 *result)
     inverse_position.k = -matrix->position.z;
     if (matrix->scale != 1.0f) {
         result->scale = 1.0f / (matrix->scale >= 0.0f ? MAX(matrix->scale, k_real_epsilon) :
-            (matrix->scale > rasterizer_states_mode_7_depth_bias ?
-                rasterizer_states_mode_7_depth_bias : matrix->scale));
+            (matrix->scale > -0.0001f ?
+                -0.0001f : matrix->scale));
         inverse_position.i *= result->scale;
         inverse_position.j *= result->scale;
         inverse_position.k *= result->scale;
@@ -301,47 +300,47 @@ void matrix4x3_inverse(const real_matrix4x3 *matrix, real_matrix4x3 *result)
         result->scale = 1.0f;
     }
     float temp;
-    result->rotation.forward.i = matrix->rotation.forward.i;
-    result->rotation.left.j = matrix->rotation.left.j;
-    result->rotation.up.k = matrix->rotation.up.k;
-    temp = matrix->rotation.left.i;
-    result->rotation.left.i = matrix->rotation.forward.j;
-    result->rotation.forward.j = temp;
-    temp = matrix->rotation.up.i;
-    result->rotation.up.i = matrix->rotation.forward.k;
-    result->rotation.forward.k = temp;
-    temp = matrix->rotation.up.j;
-    result->rotation.up.j = matrix->rotation.left.k;
-    result->rotation.left.k = temp;
-    result->position.x = inverse_position.i * result->rotation.forward.i + inverse_position.j * result->rotation.left.i +
-        inverse_position.k * result->rotation.up.i;
-    result->position.y = inverse_position.i * result->rotation.forward.j + inverse_position.j * result->rotation.left.j +
-        inverse_position.k * result->rotation.up.j;
-    result->position.z = inverse_position.i * result->rotation.forward.k + inverse_position.j * result->rotation.left.k +
-        inverse_position.k * result->rotation.up.k;
+    result->matrix3x3.forward.i = matrix->matrix3x3.forward.i;
+    result->matrix3x3.left.j = matrix->matrix3x3.left.j;
+    result->matrix3x3.up.k = matrix->matrix3x3.up.k;
+    temp = matrix->matrix3x3.left.i;
+    result->matrix3x3.left.i = matrix->matrix3x3.forward.j;
+    result->matrix3x3.forward.j = temp;
+    temp = matrix->matrix3x3.up.i;
+    result->matrix3x3.up.i = matrix->matrix3x3.forward.k;
+    result->matrix3x3.forward.k = temp;
+    temp = matrix->matrix3x3.up.j;
+    result->matrix3x3.up.j = matrix->matrix3x3.left.k;
+    result->matrix3x3.left.k = temp;
+    result->position.x = inverse_position.i * result->matrix3x3.forward.i + inverse_position.j * result->matrix3x3.left.i +
+        inverse_position.k * result->matrix3x3.up.i;
+    result->position.y = inverse_position.i * result->matrix3x3.forward.j + inverse_position.j * result->matrix3x3.left.j +
+        inverse_position.k * result->matrix3x3.up.j;
+    result->position.z = inverse_position.i * result->matrix3x3.forward.k + inverse_position.j * result->matrix3x3.left.k +
+        inverse_position.k * result->matrix3x3.up.k;
 }
 
-real_matrix3x3 *matrix3x3_multiply(const real_matrix3x3 *a, const real_matrix3x3 *b, real_matrix3x3 *out)
+real_matrix3x3 *matrix3x3_multiply(const real_matrix3x3 *a, const real_matrix3x3 *b, real_matrix3x3 *result)
 {
     real_matrix3x3 temp;
-    if (a == out) {
+    if (a == result) {
         temp = *a;
         a = &temp;
     }
-    if (b == out) {
+    if (b == result) {
         temp = *b;
         b = &temp;
     }
-    out->forward.i = a->forward.i * b->forward.i + a->left.i * b->forward.j + a->up.i * b->forward.k;
-    out->forward.j = a->forward.j * b->forward.i + a->left.j * b->forward.j + a->up.j * b->forward.k;
-    out->forward.k = a->forward.k * b->forward.i + a->left.k * b->forward.j + a->up.k * b->forward.k;
-    out->left.i = a->forward.i * b->left.i + a->left.i * b->left.j + a->up.i * b->left.k;
-    out->left.j = a->forward.j * b->left.i + a->left.j * b->left.j + a->up.j * b->left.k;
-    out->left.k = a->forward.k * b->left.i + a->left.k * b->left.j + a->up.k * b->left.k;
-    out->up.i = a->forward.i * b->up.i + a->left.i * b->up.j + a->up.i * b->up.k;
-    out->up.j = a->forward.j * b->up.i + a->left.j * b->up.j + a->up.j * b->up.k;
-    out->up.k = a->forward.k * b->up.i + a->left.k * b->up.j + a->up.k * b->up.k;
-    return out;
+    result->forward.i = a->forward.i * b->forward.i + a->left.i * b->forward.j + a->up.i * b->forward.k;
+    result->forward.j = a->forward.j * b->forward.i + a->left.j * b->forward.j + a->up.j * b->forward.k;
+    result->forward.k = a->forward.k * b->forward.i + a->left.k * b->forward.j + a->up.k * b->forward.k;
+    result->left.i = a->forward.i * b->left.i + a->left.i * b->left.j + a->up.i * b->left.k;
+    result->left.j = a->forward.j * b->left.i + a->left.j * b->left.j + a->up.j * b->left.k;
+    result->left.k = a->forward.k * b->left.i + a->left.k * b->left.j + a->up.k * b->left.k;
+    result->up.i = a->forward.i * b->up.i + a->left.i * b->up.j + a->up.i * b->up.k;
+    result->up.j = a->forward.j * b->up.i + a->left.j * b->up.j + a->up.j * b->up.k;
+    result->up.k = a->forward.k * b->up.i + a->left.k * b->up.j + a->up.k * b->up.k;
+    return result;
 }
 
 real_matrix3x3 *matrix3x3_transpose(const real_matrix3x3 *matrix, real_matrix3x3 *result)
@@ -387,7 +386,7 @@ static __forceinline void matrix4x3_rotation_from_nonaxial_forward_and_left(real
 {
     matrix->scale = 1.0f;
     set_real_point3d(&matrix->position, 0.0f, 0.0f, 0.0f);
-    real_vector3d_build_axes_from_forward_and_left(forward, left, &matrix->rotation.forward, &matrix->rotation.left, &matrix->rotation.up);
+    real_vector3d_build_axes_from_forward_and_left(forward, left, &matrix->matrix3x3.forward, &matrix->matrix3x3.left, &matrix->matrix3x3.up);
 }
 
 void matrix4x3_from_point_and_nonaxial_forward_and_left(
@@ -401,7 +400,7 @@ static __forceinline void matrix4x3_rotation_from_nonaxial_vectors(real_matrix4x
 {
     matrix->scale = 1.0f;
     set_real_point3d(&matrix->position, 0.0f, 0.0f, 0.0f);
-    real_vector3d_build_axes_from_vectors(forward, up, &matrix->rotation.forward, &matrix->rotation.left, &matrix->rotation.up);
+    real_vector3d_build_axes_from_vectors(forward, up, &matrix->matrix3x3.forward, &matrix->matrix3x3.left, &matrix->matrix3x3.up);
 }
 
 void matrix4x3_from_point_and_nonaxial_vectors(real_matrix4x3 *matrix, const real_point3d *point, const real_vector3d *forward, const real_vector3d *up)
@@ -412,26 +411,26 @@ void matrix4x3_from_point_and_nonaxial_vectors(real_matrix4x3 *matrix, const rea
 
 
 // Rotation matrix from three Euler angles, applied in the order z, then y, then x.
-void matrix4x3_rotation_from_angles(real_matrix4x3 *matrix, float x_angle, float y_angle, float z_angle)
+void matrix4x3_rotation_from_angles(real_matrix4x3 *matrix, float yaw, float pitch, float roll)
 {
-    float cos_z = cosine(z_angle);
-    float sin_z = sine(z_angle);
-    float cos_y = cosine(y_angle);
-    float sin_y = sine(y_angle);
-    float cos_x = cosine(x_angle);
-    float sin_x = sine(x_angle);
+    float cos_z = cosine(roll);
+    float sin_z = sine(roll);
+    float cos_y = cosine(pitch);
+    float sin_y = sine(pitch);
+    float cos_x = cosine(yaw);
+    float sin_x = sine(yaw);
     float cos_z_sin_y = cos_z * sin_y;
     float sin_z_sin_y = sin_z * sin_y;
     matrix->scale = 1.0f;
-    matrix->rotation.m[0][0] = cos_y * cos_x;
-    matrix->rotation.m[0][1] = -sin_z_sin_y * cos_x + cos_z * sin_x;
-    matrix->rotation.m[0][2] = cos_z_sin_y * cos_x + sin_z * sin_x;
-    matrix->rotation.m[1][0] = -cos_y * sin_x;
-    matrix->rotation.m[1][1] = sin_z_sin_y * sin_x + cos_z * cos_x;
-    matrix->rotation.m[1][2] = -cos_z_sin_y * sin_x + sin_z * cos_x;
-    matrix->rotation.m[2][0] = -sin_y;
-    matrix->rotation.m[2][1] = -sin_z * cos_y;
-    matrix->rotation.m[2][2] = cos_z * cos_y;
+    matrix->matrix3x3.n[0][0] = cos_y * cos_x;
+    matrix->matrix3x3.n[0][1] = -sin_z_sin_y * cos_x + cos_z * sin_x;
+    matrix->matrix3x3.n[0][2] = cos_z_sin_y * cos_x + sin_z * sin_x;
+    matrix->matrix3x3.n[1][0] = -cos_y * sin_x;
+    matrix->matrix3x3.n[1][1] = sin_z_sin_y * sin_x + cos_z * cos_x;
+    matrix->matrix3x3.n[1][2] = -cos_z_sin_y * sin_x + sin_z * cos_x;
+    matrix->matrix3x3.n[2][0] = -sin_y;
+    matrix->matrix3x3.n[2][1] = -sin_z * cos_y;
+    matrix->matrix3x3.n[2][2] = cos_z * cos_y;
     matrix->position.x = 0.0f;
     matrix->position.y = 0.0f;
     matrix->position.z = 0.0f;
@@ -446,21 +445,21 @@ real_matrix3x3 *matrix3x3_from_axis_and_angle(real_matrix3x3 *matrix, const real
     float sx = sine * axis->i;
     float sy = sine * axis->j;
     float sz = sine * axis->k;
-    matrix->m[0][0] = xx + cosine * (1.0f - xx);
-    matrix->m[0][1] = axis->i * axis->j * (1.0f - cosine);
-    matrix->m[1][0] = matrix->m[0][1];
-    matrix->m[1][0] = matrix->m[1][0] - sz;
-    matrix->m[0][1] = matrix->m[0][1] + sz;
-    matrix->m[1][1] = yy + cosine * (1.0f - yy);
-    matrix->m[0][2] = axis->k * axis->i * (1.0f - cosine);
-    matrix->m[2][0] = matrix->m[0][2];
-    matrix->m[2][0] = matrix->m[2][0] + sy;
-    matrix->m[0][2] = matrix->m[0][2] - sy;
-    matrix->m[2][2] = zz + cosine * (1.0f - zz);
-    matrix->m[1][2] = axis->j * axis->k * (1.0f - cosine);
-    matrix->m[2][1] = matrix->m[1][2];
-    matrix->m[2][1] = matrix->m[2][1] - sx;
-    matrix->m[1][2] = matrix->m[1][2] + sx;
+    matrix->n[0][0] = xx + cosine * (1.0f - xx);
+    matrix->n[0][1] = axis->i * axis->j * (1.0f - cosine);
+    matrix->n[1][0] = matrix->n[0][1];
+    matrix->n[1][0] = matrix->n[1][0] - sz;
+    matrix->n[0][1] = matrix->n[0][1] + sz;
+    matrix->n[1][1] = yy + cosine * (1.0f - yy);
+    matrix->n[0][2] = axis->k * axis->i * (1.0f - cosine);
+    matrix->n[2][0] = matrix->n[0][2];
+    matrix->n[2][0] = matrix->n[2][0] + sy;
+    matrix->n[0][2] = matrix->n[0][2] - sy;
+    matrix->n[2][2] = zz + cosine * (1.0f - zz);
+    matrix->n[1][2] = axis->j * axis->k * (1.0f - cosine);
+    matrix->n[2][1] = matrix->n[1][2];
+    matrix->n[2][1] = matrix->n[2][1] - sx;
+    matrix->n[1][2] = matrix->n[1][2] + sx;
     return matrix;
 }
 
@@ -474,21 +473,21 @@ void matrix4x3_rotation_from_axis_and_angle(real_matrix4x3 *matrix, const real_v
     float sy = sine * axis->j;
     float sz = sine * axis->k;
     matrix->scale = 1.0f;
-    matrix->rotation.m[0][0] = xx + cosine * (1.0f - xx);
-    matrix->rotation.m[0][1] = axis->i * axis->j * (1.0f - cosine);
-    matrix->rotation.m[1][0] = matrix->rotation.m[0][1];
-    matrix->rotation.m[1][0] = matrix->rotation.m[1][0] - sz;
-    matrix->rotation.m[0][1] = matrix->rotation.m[0][1] + sz;
-    matrix->rotation.m[1][1] = yy + cosine * (1.0f - yy);
-    matrix->rotation.m[0][2] = axis->k * axis->i * (1.0f - cosine);
-    matrix->rotation.m[2][0] = matrix->rotation.m[0][2];
-    matrix->rotation.m[2][0] = matrix->rotation.m[2][0] + sy;
-    matrix->rotation.m[0][2] = matrix->rotation.m[0][2] - sy;
-    matrix->rotation.m[2][2] = zz + cosine * (1.0f - zz);
-    matrix->rotation.m[1][2] = axis->j * axis->k * (1.0f - cosine);
-    matrix->rotation.m[2][1] = matrix->rotation.m[1][2];
-    matrix->rotation.m[2][1] = matrix->rotation.m[2][1] - sx;
-    matrix->rotation.m[1][2] = matrix->rotation.m[1][2] + sx;
+    matrix->matrix3x3.n[0][0] = xx + cosine * (1.0f - xx);
+    matrix->matrix3x3.n[0][1] = axis->i * axis->j * (1.0f - cosine);
+    matrix->matrix3x3.n[1][0] = matrix->matrix3x3.n[0][1];
+    matrix->matrix3x3.n[1][0] = matrix->matrix3x3.n[1][0] - sz;
+    matrix->matrix3x3.n[0][1] = matrix->matrix3x3.n[0][1] + sz;
+    matrix->matrix3x3.n[1][1] = yy + cosine * (1.0f - yy);
+    matrix->matrix3x3.n[0][2] = axis->k * axis->i * (1.0f - cosine);
+    matrix->matrix3x3.n[2][0] = matrix->matrix3x3.n[0][2];
+    matrix->matrix3x3.n[2][0] = matrix->matrix3x3.n[2][0] + sy;
+    matrix->matrix3x3.n[0][2] = matrix->matrix3x3.n[0][2] - sy;
+    matrix->matrix3x3.n[2][2] = zz + cosine * (1.0f - zz);
+    matrix->matrix3x3.n[1][2] = axis->j * axis->k * (1.0f - cosine);
+    matrix->matrix3x3.n[2][1] = matrix->matrix3x3.n[1][2];
+    matrix->matrix3x3.n[2][1] = matrix->matrix3x3.n[2][1] - sx;
+    matrix->matrix3x3.n[1][2] = matrix->matrix3x3.n[1][2] + sx;
     matrix->position.z = 0.0f;
     matrix->position.y = 0.0f;
     matrix->position.x = 0.0f;
@@ -516,28 +515,28 @@ static __forceinline void store_point_vector(real_point3d *point, __vector4 valu
 }
 // @address 0x164630 ?matrix4x3_transform_points@@YAXPBUreal_matrix4x3@@JQBTreal_point3d@@QAT2@@Z
 void matrix4x3_transform_points(const real_matrix4x3 *matrix, long point_count,
-    const real_point3d points[], real_point3d transformed_points[])
+    const real_point3d points[], real_point3d results[])
 {
     __vector4 scale_and_forward = __loadunalignedvector(&matrix->scale);
     __vector4 scale = __vspltw(scale_and_forward, 0);
     __vector4 forward = __vpermwi(scale_and_forward, VPERMWI_CONST(1, 2, 3, 0));
-    __vector4 left = __loadunalignedvector(&matrix->rotation.left);
-    __vector4 up = __loadunalignedvector(&matrix->rotation.up);
-    __vector4 position = __vpermwi(__loadunalignedvector(&matrix->rotation.up.k), VPERMWI_CONST(1, 2, 3, 0));
+    __vector4 left = __loadunalignedvector(&matrix->matrix3x3.left);
+    __vector4 up = __loadunalignedvector(&matrix->matrix3x3.up);
+    __vector4 position = __vpermwi(__loadunalignedvector(&matrix->matrix3x3.up.k), VPERMWI_CONST(1, 2, 3, 0));
     long batch_count = point_count >> 2;
     for (long batch_index = 0; batch_index < batch_count; ++batch_index) {
         __vector4 point0 = transform_point_vector(__loadunalignedvector(&points[batch_index * 4]), scale, forward, left, up, position);
         __vector4 point1 = transform_point_vector(__loadunalignedvector(&points[batch_index * 4 + 1]), scale, forward, left, up, position);
         __vector4 point2 = transform_point_vector(__loadunalignedvector(&points[batch_index * 4 + 2]), scale, forward, left, up, position);
         __vector4 point3 = transform_point_vector(__loadunalignedvector(&points[batch_index * 4 + 3]), scale, forward, left, up, position);
-        store_point_vector(&transformed_points[batch_index * 4], point0);
-        store_point_vector(&transformed_points[batch_index * 4 + 1], point1);
-        store_point_vector(&transformed_points[batch_index * 4 + 2], point2);
-        store_point_vector(&transformed_points[batch_index * 4 + 3], point3);
+        store_point_vector(&results[batch_index * 4], point0);
+        store_point_vector(&results[batch_index * 4 + 1], point1);
+        store_point_vector(&results[batch_index * 4 + 2], point2);
+        store_point_vector(&results[batch_index * 4 + 3], point3);
     }
     for (long point_index = batch_count * 4; point_index < point_count; ++point_index) {
         __vector4 point = transform_point_vector(__loadunalignedvector(&points[point_index]), scale, forward, left, up, position);
-        store_point_vector(&transformed_points[point_index], point);
+        store_point_vector(&results[point_index], point);
     }
 }
 
@@ -545,27 +544,27 @@ void matrix4x3_transform_points(const real_matrix4x3 *matrix, long point_count,
 
 // quaternion_to_euler_angles: yaw, pitch and roll of a quaternion (roll comes from the asin term, zero for a null quaternion).
 // match: 0x1ae160: keeps the yaw/pitch stores below the quaternion loads; removal hoists the stores above the loads and recolors the chain through fr0/fr13.
-extern "C" void matrix4x3_rotation_to_angles(const real_quaternion *quaternion, real_euler_angles3d *__restrict angles)
+extern "C" void quaternion_to_euler_angles(const real_quaternion *quaternion, real_euler_angles3d *__restrict euler)
 {
     float w2 = quaternion->w * quaternion->w;
     float i2 = quaternion->v.n[0] * quaternion->v.n[0];
     float j2 = quaternion->v.n[1] * quaternion->v.n[1];
     float k2 = quaternion->v.n[2] * quaternion->v.n[2];
-    angles->yaw = arctangent(2.0f * (quaternion->v.n[2] * quaternion->w) + 2.0f * (quaternion->v.n[1] * quaternion->v.n[0]), i2 - j2 - k2 + w2);
-    angles->pitch = arctangent(2.0f * (quaternion->v.n[0] * quaternion->w) + 2.0f * (quaternion->v.n[2] * quaternion->v.n[1]), k2 - (j2 + i2) + w2);
+    euler->yaw = arctangent(2.0f * (quaternion->v.n[2] * quaternion->w) + 2.0f * (quaternion->v.n[1] * quaternion->v.n[0]), i2 - j2 - k2 + w2);
+    euler->pitch = arctangent(2.0f * (quaternion->v.n[0] * quaternion->w) + 2.0f * (quaternion->v.n[2] * quaternion->v.n[1]), k2 - (j2 + i2) + w2);
     float sine = (quaternion->v.n[2] * quaternion->v.n[0] - quaternion->v.n[1] * quaternion->w) * -2.0f;
-    angles->roll = 0.0f;
+    euler->roll = 0.0f;
     float norm = k2 + j2 + i2 + w2;
     if (norm != 0.0f) {
-        angles->roll = (float)asin((double)MIN((-1.0f >= sine / norm ? -1.0f : sine / norm), 1.0f));
+        euler->roll = (float)asin((double)MIN((-1.0f >= sine / norm ? -1.0f : sine / norm), 1.0f));
     }
 }
 
 // Rotation taking unit vector `from` onto unit vector `to`, applied to the identity basis; a degenerate basis is repaired.
 // @address 0x1fcd60 ?matrix4x3_rotation_between_vectors@@YAXPAUreal_matrix4x3@@PBTreal_vector3d@@1@Z
-void matrix4x3_rotation_between_vectors(real_matrix4x3 *matrix, const real_vector3d *from, const real_vector3d *to)
+void matrix4x3_rotation_between_vectors(real_matrix4x3 *matrix, const real_vector3d *from_vector, const real_vector3d *to_vector)
 {
-    float cosine = from->j * to->j + to->i * from->i + from->k * to->k;
+    float cosine = from_vector->j * to_vector->j + to_vector->i * from_vector->i + from_vector->k * to_vector->k;
     cosine = (cosine > -1.0f ? cosine : -1.0f) < 1.0f ? (cosine > -1.0f ? cosine : -1.0f) : 1.0f;
     float half_cosine = sqrtf(0.5f * (1.0f + cosine));
     float half_sine = sqrtf(0.5f * (1.0f - cosine));
@@ -573,13 +572,13 @@ void matrix4x3_rotation_between_vectors(real_matrix4x3 *matrix, const real_vecto
     real_quaternion rotation;
     if (sine != 0.0f)
     {
-        cross_product3d(from, to, &rotation.v);
+        cross_product3d(from_vector, to_vector, &rotation.v);
         scale_vector3d(&rotation.v, half_sine / sine, &rotation.v);
         rotation.w = half_cosine;
     }
     else if (cosine < 0.0f)
     {
-        perpendicular3d(from, &rotation.v);
+        perpendicular3d(from_vector, &rotation.v);
         rotation.w = 0.0f;
     }
     else
@@ -587,32 +586,32 @@ void matrix4x3_rotation_between_vectors(real_matrix4x3 *matrix, const real_vecto
         rotation = *global_identity_quaternion;
     }
     memcpy(matrix, global_identity4x3, sizeof(*matrix));
-    quaternion_transform_point(&rotation, &matrix->rotation.forward_as_point, &matrix->rotation.forward_as_point);
-    quaternion_transform_point(&rotation, &matrix->rotation.up_as_point, &matrix->rotation.up_as_point);
-    quaternion_transform_point(&rotation, &matrix->rotation.left_as_point, &matrix->rotation.left_as_point);
-    if (!valid_real_vector3d_axes3(&matrix->rotation.forward, &matrix->rotation.left, &matrix->rotation.up))
+    quaternion_transform_point(&rotation, &matrix->matrix3x3.forward_as_point, &matrix->matrix3x3.forward_as_point);
+    quaternion_transform_point(&rotation, &matrix->matrix3x3.up_as_point, &matrix->matrix3x3.up_as_point);
+    quaternion_transform_point(&rotation, &matrix->matrix3x3.left_as_point, &matrix->matrix3x3.left_as_point);
+    if (!valid_real_vector3d_axes3(&matrix->matrix3x3.forward, &matrix->matrix3x3.left, &matrix->matrix3x3.up))
     {
-        normalize3d(&matrix->rotation.up);
-        cross_product3d(&matrix->rotation.up, &matrix->rotation.forward, &matrix->rotation.left);
-        normalize3d(&matrix->rotation.left);
-        cross_product3d(&matrix->rotation.left, &matrix->rotation.up, &matrix->rotation.forward);
+        normalize3d(&matrix->matrix3x3.up);
+        cross_product3d(&matrix->matrix3x3.up, &matrix->matrix3x3.forward, &matrix->matrix3x3.left);
+        normalize3d(&matrix->matrix3x3.left);
+        cross_product3d(&matrix->matrix3x3.left, &matrix->matrix3x3.up, &matrix->matrix3x3.forward);
     }
 }
 
 
 // Orthonormalize a matrix's rows: forward, then up made perpendicular to forward, then left from their cross product.
-bool matrix3x3_normalize(real_matrix3x3 *matrix3x3)
+bool matrix3x3_normalize(real_matrix3x3 *matrix)
 {
     bool failed = false;
-    failed |= normalize3d(&matrix3x3->forward) == 0.0f;
-    normalize3d(&matrix3x3->up);
-    float projection = dot_product3d(&matrix3x3->up, &matrix3x3->forward);
+    failed |= normalize3d(&matrix->forward) == 0.0f;
+    normalize3d(&matrix->up);
+    float projection = dot_product3d(&matrix->up, &matrix->forward);
     real_vector3d scaled;
-    scale_vector3d(&matrix3x3->forward, projection, &scaled);
-    subtract_vectors3d(&matrix3x3->up, &scaled, &matrix3x3->up);
-    failed |= normalize3d(&matrix3x3->up) == 0.0f;
-    cross_product3d(&matrix3x3->up, &matrix3x3->forward, &matrix3x3->left);
-    failed |= normalize3d(&matrix3x3->left) == 0.0f;
+    scale_vector3d(&matrix->forward, projection, &scaled);
+    subtract_vectors3d(&matrix->up, &scaled, &matrix->up);
+    failed |= normalize3d(&matrix->up) == 0.0f;
+    cross_product3d(&matrix->up, &matrix->forward, &matrix->left);
+    failed |= normalize3d(&matrix->left) == 0.0f;
     return !failed;
 }
 
@@ -620,7 +619,7 @@ static __forceinline void matrix4x3_rotation_from_nonaxial_vectors_using_up(real
 {
     matrix->scale = 1.0f;
     set_real_point3d(&matrix->position, 0.0f, 0.0f, 0.0f);
-    real_vector3d_build_axes_from_vectors_using_up(forward, up, &matrix->rotation.forward, &matrix->rotation.left, &matrix->rotation.up);
+    real_vector3d_build_axes_from_vectors_using_up(forward, up, &matrix->matrix3x3.forward, &matrix->matrix3x3.left, &matrix->matrix3x3.up);
 }
 
 void matrix4x3_from_point_and_nonaxial_vectors_using_up(
@@ -636,26 +635,26 @@ real_plane3d *matrix4x3_inverse_transform_plane(const real_matrix4x3 *matrix, co
     result->distance = plane->distance - dot_product3d(&plane->normal, &matrix->position);
     if (matrix->scale != 1.0f) {
         result->distance /= (matrix->scale >= 0.0f ? MAX(matrix->scale, k_real_epsilon) :
-            (matrix->scale > rasterizer_states_mode_7_depth_bias ?
-                rasterizer_states_mode_7_depth_bias : matrix->scale));
+            (matrix->scale > -0.0001f ?
+                -0.0001f : matrix->scale));
     }
     float i = plane->normal.i;
     float j = plane->normal.j;
     float k = plane->normal.k;
-    result->normal.i = i * matrix->rotation.forward.i + j * matrix->rotation.forward.j + k * matrix->rotation.forward.k;
-    result->normal.j = i * matrix->rotation.left.i + j * matrix->rotation.left.j + k * matrix->rotation.left.k;
-    result->normal.k = i * matrix->rotation.up.i + j * matrix->rotation.up.j + k * matrix->rotation.up.k;
+    result->normal.i = i * matrix->matrix3x3.forward.i + j * matrix->matrix3x3.forward.j + k * matrix->matrix3x3.forward.k;
+    result->normal.j = i * matrix->matrix3x3.left.i + j * matrix->matrix3x3.left.j + k * matrix->matrix3x3.left.k;
+    result->normal.k = i * matrix->matrix3x3.up.i + j * matrix->matrix3x3.up.j + k * matrix->matrix3x3.up.k;
     return result;
 }
 
 // Inverse of a matrix whose determinant the caller supplies.
-real_matrix3x3 *matrix3x3_inverse(const real_matrix3x3 *matrix3x3, float determinant, real_matrix3x3 *result)
+real_matrix3x3 *matrix3x3_inverse(const real_matrix3x3 *matrix, float determinant, real_matrix3x3 *result)
 {
     real_matrix3x3 copy;
-    if (matrix3x3 == result)
+    if (matrix == result)
     {
-        copy = *matrix3x3;
-        matrix3x3 = &copy;
+        copy = *matrix;
+        matrix = &copy;
     }
     float oodeterminant = 1.0f / determinant;
     for (short row = 0; row < 3; row++)
@@ -666,9 +665,9 @@ real_matrix3x3 *matrix3x3_inverse(const real_matrix3x3 *matrix3x3, float determi
             short previous_row = row > 0 ? row - 1 : 2;
             short next_column = column < 2 ? column + 1 : 0;
             short previous_column = column > 0 ? column - 1 : 2;
-            result->m[column][row] = oodeterminant *
-                (matrix3x3->m[next_row][next_column] * matrix3x3->m[previous_row][previous_column] -
-                    matrix3x3->m[next_row][previous_column] * matrix3x3->m[previous_row][next_column]);
+            result->n[column][row] = oodeterminant *
+                (matrix->n[next_row][next_column] * matrix->n[previous_row][previous_column] -
+                    matrix->n[next_row][previous_column] * matrix->n[previous_row][next_column]);
         }
     }
     return result;
@@ -714,11 +713,11 @@ extern "C" void matrix4x3_multiply_to_matrix3x4(const real_matrix4x3 *matrix1, c
 {
     __vector4 m1_scale_forward = __loadunalignedvector(&matrix1->scale);
     __vector4 m2_scale_forward = __loadunalignedvector(&matrix2->scale);
-    __vector4 m1_left = __loadunalignedvector(&matrix1->rotation.left);
-    __vector4 m1_up = __loadunalignedvector(&matrix1->rotation.up);
-    __vector4 m2_position = __loadunalignedvector(&matrix2->rotation.up.k);
-    __vector4 m2_left = __loadunalignedvector(&matrix2->rotation.left);
-    __vector4 m2_up = __loadunalignedvector(&matrix2->rotation.up);
+    __vector4 m1_left = __loadunalignedvector(&matrix1->matrix3x3.left);
+    __vector4 m1_up = __loadunalignedvector(&matrix1->matrix3x3.up);
+    __vector4 m2_position = __loadunalignedvector(&matrix2->matrix3x3.up.k);
+    __vector4 m2_left = __loadunalignedvector(&matrix2->matrix3x3.left);
+    __vector4 m2_up = __loadunalignedvector(&matrix2->matrix3x3.up);
 
     __vector4 m1_forward = __vpermwi(m1_scale_forward, VPERMWI_CONST(1, 2, 3, 0));
     __vector4 m1_scale = __vspltw(m1_scale_forward, 0);
@@ -733,7 +732,7 @@ extern "C" void matrix4x3_multiply_to_matrix3x4(const real_matrix4x3 *matrix1, c
     forward = __vmulfp(forward, scale);
     left = __vmulfp(left, scale);
     up = __vmulfp(up, scale);
-    __vector4 m1_position = __vpermwi(__loadunalignedvector(&matrix1->rotation.up.k), VPERMWI_CONST(1, 2, 3, 0));
+    __vector4 m1_position = __vpermwi(__loadunalignedvector(&matrix1->matrix3x3.up.k), VPERMWI_CONST(1, 2, 3, 0));
     position = __vmaddfp(position, m1_scale, m1_position);
 
     __vector4 forward_up_high = __vmrghw(forward, up);
@@ -759,8 +758,8 @@ static __forceinline void matrix_math_store_rotation(real_matrix3x3 *matrix, __v
     __stvewx(__vspltw(up, 2), matrix, 32);
 }
 
-// @address 0x12a4c0 matrix3x3_rotation_from_angles
-extern "C" void matrix3x3_rotation_from_angles(real_matrix3x3 *matrix, float yaw, float pitch, float roll)
+// @address 0x12a4c0 matrix3x3_from_angles
+extern "C" void matrix3x3_from_angles(real_matrix3x3 *matrix, float yaw, float pitch, float roll)
 {
     __vector4 cosines;
     cosines.v[0] = roll;
@@ -788,8 +787,8 @@ extern "C" void matrix3x3_rotation_from_angles(real_matrix3x3 *matrix, float yaw
     matrix_math_store_rotation(matrix, forward, left, up);
 }
 
-// @address 0x117ca0 matrix4x3_multiply_by_orientation
-extern "C" void matrix4x3_multiply_by_orientation(const real_matrix4x3 *matrix, const real_orientation *orientation, real_matrix4x3 *result)
+// @address 0x117ca0 matrix4x3_apply_orientation
+extern "C" void matrix4x3_apply_orientation(const real_matrix4x3 *matrix, const real_orientation *orientation, real_matrix4x3 *result)
 {
     __vector4 quaternion = __lvx(&orientation->rotation, 0);
     __vector4 norm = __vmsum4fp(quaternion, quaternion);
@@ -798,8 +797,8 @@ extern "C" void matrix4x3_multiply_by_orientation(const real_matrix4x3 *matrix, 
     __vector4 permuted_quaternion = __vpermwi(quaternion, VPERMWI_CONST(0, 0, 1, 1));
     __vector4 quaternion_w = __vspltw(quaternion, 3);
     __vector4 scale_forward = __loadunalignedvector(&matrix->scale);
-    __vector4 matrix_left = __loadunalignedvector(&matrix->rotation.left);
-    __vector4 matrix_up = __loadunalignedvector(&matrix->rotation.up);
+    __vector4 matrix_left = __loadunalignedvector(&matrix->matrix3x3.left);
+    __vector4 matrix_up = __loadunalignedvector(&matrix->matrix3x3.up);
     __vector4 translation_scale = __lvx(&orientation->translation, 0);
     __vector4 matrix_scale = __vspltw(scale_forward, 0);
     scale_forward = __vpermwi(scale_forward, VPERMWI_CONST(1, 2, 3, 0));
@@ -835,12 +834,12 @@ extern "C" void matrix4x3_multiply_by_orientation(const real_matrix4x3 *matrix, 
     __vector4 position = __vmaddfp(matrix_up, __vspltw(translation_scale, 2),
         __vmaddfp(matrix_left, __vspltw(translation_scale, 1),
         __vmulfp(scale_forward, __vspltw(translation_scale, 0))));
-    __vector4 matrix_position = __vpermwi(__loadunalignedvector(&matrix->rotation.up.k), VPERMWI_CONST(1, 2, 3, 0));
+    __vector4 matrix_position = __vpermwi(__loadunalignedvector(&matrix->matrix3x3.up.k), VPERMWI_CONST(1, 2, 3, 0));
     position = __vmaddfp(position, matrix_scale, matrix_position);
     __vector4 out_up = __vperm(up, position, __lvx(matrix_math_product_permutes[2], 0));
-    __storeunalignedvector(out_forward, &result->rotation.forward);
-    __storeunalignedvector(out_left, &result->rotation.left.j);
-    __storeunalignedvector(out_up, &result->rotation.up.k);
+    __storeunalignedvector(out_forward, &result->matrix3x3.forward);
+    __storeunalignedvector(out_left, &result->matrix3x3.left.j);
+    __storeunalignedvector(out_up, &result->matrix3x3.up.k);
 }
 
 void matrix4x3_identity(real_matrix4x3 *matrix)

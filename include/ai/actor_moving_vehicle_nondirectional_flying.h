@@ -7,8 +7,8 @@
 
 union real_vector3d;
 
-void steering_control(long actor_index, long object_index, real_vector3d *input, float scale, real_vector3d *forward, real_vector3d *result);
-e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor_index, long object_index, const real_vector3d *movement,
-    real_vector3d *desired_facing, real_vector3d *desired_throttle, short iteration);
+void steering_control(long actor_index, long unit_index, real_vector3d *desired_facing, float urgency, real_vector3d *current_facing, real_vector3d *output_facing);
+e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor_index, long unit_index, const real_vector3d *desired_movement_vector,
+    real_vector3d *desired_facing_vector, real_vector3d *desired_throttle, short iteration_index);
 
 #endif // AI_ACTOR_MOVING_VEHICLE_NONDIRECTIONAL_FLYING_H

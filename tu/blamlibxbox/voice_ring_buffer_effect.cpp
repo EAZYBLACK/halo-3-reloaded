@@ -19,13 +19,13 @@ long c_voice_headset_ring_buffer_effect::Process(IXAudioFrameBuffer *input, IXAu
     XAudioFrameBuffer_GetProcessingData(input, &data);
     if (m_ring)
     {
-        if (m_value == 0)
+        if (m_value == _voice_headset_mixbin)
         {
             for (long channel = 0; channel < data.Format.ChannelCount; ++channel)
                 m_ring->accumulate_current_frame_output(channel, make_wrapped_array(data.pSampleBuffer + channel * sample_count, sample_count));
             XAudioFrameBuffer_Unprepare(input);
         }
-        else if (m_value == 1)
+        else if (m_value == _voice_headset_output)
         {
             for (long channel = 0; channel < data.Format.ChannelCount; ++channel)
             {
@@ -51,10 +51,10 @@ long c_voice_headset_ring_buffer_effect::GetInfo(XAUDIOFXINFO *info)
 {
     int value = m_value;
     int result;
-    if (value == 0)
+    if (value == _voice_headset_mixbin)
         result = 2;
     else
-        result = (value != 1) + 1;
+        result = (value != _voice_headset_output) + 1;
     info->DataFlow = (unsigned char)result;
     info->TrailFrames = 0;
     return 0;

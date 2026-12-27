@@ -8,12 +8,12 @@ struct s_network_broadcast_search_globals {
     bool initialized;
     c_network_link *link;
     c_network_message_gateway *message_gateway;
-    bool searching;
-    bool changed;
-    unsigned long last_search_time;
+    bool search_active;
+    bool sessions_updated;
+    unsigned long last_broadcast_message_sent;
     unsigned __int64 search_nonce;
-    long session_count;
-    s_available_session *sessions;
+    long maximum_session_count;
+    s_available_session *session_storage;
 };
 extern "C" s_network_broadcast_search_globals g_broadcast_search_globals;
 #endif

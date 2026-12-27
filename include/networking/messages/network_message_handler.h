@@ -20,16 +20,16 @@ class c_network_message_handler
 {
 public:
     c_network_message_handler() : m_initialized(false) {}
-    void handle_out_of_band_message(const transport_address *address, e_network_message_type message_type, long message_size, const void *message);
-    void handle_channel_message(c_network_channel *channel, e_network_message_type message_type, long message_size, const void *message);
+    void handle_out_of_band_message(const transport_address *incoming_address, e_network_message_type message_type, long message_size, const void *message);
+    void handle_channel_message(c_network_channel *incoming_channel, e_network_message_type message_type, long message_size, const void *message);
 
 private:
-    void handle_join_abort(const transport_address *address, const s_network_message_join_abort *message);
-    void handle_join_refuse(const transport_address *address, const s_network_message_join_refuse *message);
-    void handle_leave_session(const transport_address *address, const s_network_message_leave_session *message);
-    void handle_election(const transport_address *address, const s_network_message_election *message);
-    void handle_parameters_request(c_network_channel *channel, const s_network_message_parameters_request *message);
-    void handle_broadcast_search(const transport_address *address, const s_network_message_broadcast_search *message);
+    void handle_join_abort(const transport_address *incoming_address, const s_network_message_join_abort *message);
+    void handle_join_refuse(const transport_address *incoming_address, const s_network_message_join_refuse *message);
+    void handle_leave_session(const transport_address *incoming_address, const s_network_message_leave_session *message);
+    void handle_election(const transport_address *incoming_address, const s_network_message_election *message);
+    void handle_parameters_request(c_network_channel *incoming_channel, const s_network_message_parameters_request *message);
+    void handle_broadcast_search(const transport_address *incoming_address, const s_network_message_broadcast_search *message);
 
 public: // Initialization and disposal also access this state in network_globals.cpp.
     // March initialize_handler: initialized at 0, link at 4, message types at 8.

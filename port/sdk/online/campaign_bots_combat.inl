@@ -29,7 +29,7 @@ static s_bot_grenade_info bot_grenade_info(short slot)
     info.radius = 2.6f;
     if (slot < 0 || slot >= 4 || !global_game_globals || slot >= global_game_globals->grenades.count())
         return info;
-    const s_grenade_definition *grenade = &((const s_grenade_definition *)global_game_globals->grenades.address)[slot];
+    const s_game_globals_grenade *grenade = &((const s_game_globals_grenade *)global_game_globals->grenades.address)[slot];
     if (grenade->projectile.index == NONE)
         return info;
     const projectile_definition *projectile = (const projectile_definition *)tag_get('proj', grenade->projectile.index);
@@ -38,7 +38,7 @@ static s_bot_grenade_info bot_grenade_info(short slot)
     info.valid = true;
     float speed = projectile->initial_velocity;
     if (!(speed > 0.5f && speed < 100.0f))
-        speed = projectile->single_player_velocity;
+        speed = projectile->ai_velocity_scale_normal;
     info.speed = clampf(speed > 0.5f && speed < 100.0f ? speed : 8.2f, 5.5f, 14.0f);
     info.gravity_scale = (projectile->air_gravity_scale > 0.05f && projectile->air_gravity_scale < 5.0f)
         ? projectile->air_gravity_scale : 1.0f;
@@ -49,13 +49,13 @@ static s_bot_grenade_info bot_grenade_info(short slot)
             info.radius = damage->radius.upper;
     }
     // A plasma grenade sticks (its material responses attach it: response 3).
-    if (projectile->responses.count > 0 && projectile->responses.address) {
-        long count = projectile->responses.count < 128 ? projectile->responses.count : 128;
-        const unsigned char *base = (const unsigned char *)projectile->responses.address;
+    if (projectile->material_responses.count > 0 && projectile->material_responses.address) {
+        long count = projectile->material_responses.count < 128 ? projectile->material_responses.count : 128;
+        const unsigned char *base = (const unsigned char *)projectile->material_responses.address;
         for (long i = 0; i < count; i++) {
             const s_projectile_material_response_definition *response =
                 (const s_projectile_material_response_definition *)(base + i * 64);
-            if (response->response == 3 || response->potential_response == 3)
+            if (response->default_response == 3 || response->possible_response == 3)
                 info.sticky = true;
         }
     }
@@ -130,7 +130,7 @@ static int bot_enemies_near(const real_point3d &point, float radius, e_game_team
     while (iterator.next()) {
         unit_datum *unit = iterator.get_datum();
         if (!bot_unit_alive(unit) || unit->unit.player_index != NONE || unit->object.parent_object_index != NONE ||
-            !bot_is_enemy_team(my_team, unit->unit.team))
+            !bot_is_enemy_team(my_team, unit->unit.team_index))
             continue;
         if (dist3(bot_at(unit), point) < radius)
             count++;
@@ -155,7 +155,7 @@ static bool bot_grenade_safe(const real_point3d &land, float radius)
 // A big one: worth a sticky (a Brute chieftain, a Hunter, anything with that much to it, or a vehicle).
 static bool bot_unit_is_big(const unit_datum *unit)
 {
-    if (unit->object.object_type == _object_type_vehicle)
+    if (unit->object.type == _object_type_vehicle)
         return true;
     return unit->object.maximum_body_vitality + unit->object.maximum_shield_vitality >= 300.0f;
 }
@@ -169,7 +169,7 @@ static float bot_weapon_fullness(const weapon_datum *weapon)
     if (!wd)
         return 0.0f;
     if (wd->magazines.count() > 0) {
-        const s_weapon_magazine_definition *magazine = wd->magazines.begin();
+        const weapon_magazine_definition *magazine = wd->magazines.begin();
         float most = (float)(magazine->rounds_loaded_maximum + magazine->rounds_inventory_maximum);
         if (most < 1.0f)
             return 1.0f;
@@ -243,5 +243,5 @@ static void bot_aim_assist(long user_index, long player_index, float yaw, float 
     c_aim_assist_flags flags;
     flags.clear();
     real_euler_angles2d angles[2]; // (the stick's pull toward the target, which a bot's hand stands in for)
-    aim_assist_compute_control(user_index, flags, &aiming, zoom, angles, out);
+    player_aim_assist(user_index, flags, &aiming, zoom, angles, out);
 }

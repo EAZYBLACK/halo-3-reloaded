@@ -9,8 +9,8 @@ bool s_bot_now::begin()
             // note who did it. The body the game leaves behind still says.)
             if (me->dead_unit_index != NONE) {
                 unit_datum *body = (unit_datum *)object_try_and_get_unsafe_and_verify_type(me->dead_unit_index, _object_mask_unit);
-                if (body && body->object.damage_owner.player_index != NONE) {
-                    long owner_abs = body->object.damage_owner.player_index & 0xFFFF;
+                if (body && body->object.damage_owner.damage_owner_player_index != NONE) {
+                    long owner_abs = body->object.damage_owner.damage_owner_player_index & 0xFFFF;
                     player_datum *by = (owner_abs < 16) ? (player_datum *)datum_try_and_get_absolute(players, owner_abs) : 0;
                     if (by && by != me && (!game_engine_has_teams() ||
                         by->configuration.host.team_index != me->configuration.host.team_index))
@@ -132,14 +132,14 @@ bool s_bot_now::begin()
         brain.strafe_dir = (bot_rand() & 1) ? 1 : -1;
         brain.strafe_active = true;
         brain.strafe_style = (int)(bot_rand() % 3u);
-        brain.stuck_check_pos = my_unit->object.position;
+        brain.stuck_check_pos = my_unit->object.relative_position;
         brain.stuck_check_tick = now_tick;
-        brain.tele_last_pos = my_unit->object.position;
+        brain.tele_last_pos = my_unit->object.relative_position;
         brain.last_shield = my_unit->object.shield_vitality;
         brain.last_body = my_unit->object.body_vitality;
         // Each bot keeps its own taste for taking and holding positions (0.25 roamer .. 0.9 position player).
         long style_seed = port_is_virtual_bot_player_id(&me->player_identifier)
-            ? (long)me->player_identifier.data[4] : player_absolute_index;
+            ? (long)me->player_identifier.identifier[4] : player_absolute_index;
         brain.positional = 0.25f + 0.65f * (float)((style_seed * 37 + 11) % 100) / 100.0f;
         brain.lone = (float)((style_seed * 53 + 29) % 100) / 100.0f;
         if (!bot_ab_off(player_absolute_index, k_bot_ab_character)) {
@@ -174,13 +174,13 @@ bool s_bot_now::begin()
     brain.last_tick = now_tick;
     brain.skill_tier = resolve_bot_skill_tier(player_absolute_index, me->player_identifier);
     if (now_tick < brain.wake_tick) {
-        action->unit_valid = 1;
-        action->unit_flags = (unsigned long)(my_unit->unit.unit_input_flags & 0xFu);
-        action->facing.yaw = brain.yaw;
-        action->facing.pitch = brain.pitch;
-        action->weapons = my_unit->unit.desired_weapon_set;
-        action->grenade = my_unit->unit.desired_grenade_index;
-        action->zoom = -1;
+        action->control_context = 1;
+        action->control_context_identifier = (unsigned long)(my_unit->unit.control_context_identifier & 0xFu);
+        action->desired_facing_angles.yaw = brain.yaw;
+        action->desired_facing_angles.pitch = brain.pitch;
+        action->desired_weapon_set = my_unit->unit.desired_weapon_set;
+        action->desired_grenade_index = my_unit->unit.desired_grenade_index;
+        action->desired_zoom_level = -1;
         return over(true);
     }
     // Its leanings as they stand this tick (all zero with the experiment off).
@@ -195,7 +195,7 @@ bool s_bot_now::begin()
     skill.crouch_strafe_chance = clampf(skill.crouch_strafe_chance * (1.0f + 0.40f * temper.flair), 0.0f, 1.0f);
     skill.grenade_chance = clampf(skill.grenade_chance * (1.0f + 0.25f * temper.bold), 0.0f, 1.0f);
 
-    my_pos = my_unit->object.position;
+    my_pos = my_unit->object.relative_position;
     in_vehicle = (my_unit->object.parent_object_index != NONE && my_unit->unit.parent_seat_index != NONE);
     // (Riding in something, the unit's own position is measured from the seat: where it is in the world is asked for.)
     if (my_unit->object.parent_object_index != NONE)
@@ -227,7 +227,7 @@ bool s_bot_now::begin()
     grenade_sense = !bot_ab_off(player_absolute_index, _bot_ab_grenade_sense);
     melee_sense = !bot_ab_off(player_absolute_index, _bot_ab_melee_sense);
     bot_weapon_use(primary_def_index, holding_melee_only, &wep_use);
-    // The sword's lunge as the game gives it (biped_is_melee_target_in_range): 1.6 wu between the two players'
+    // The sword's lunge as the game gives it (biped_melee_target_parameters_in_range): 1.6 wu between the two players'
     // edges, which is a little under 2 between their middles, and the target close to the crosshair at that
     // distance (within 4 degrees at the far end, 20 at 1 wu). The tag's aim-assist range, 2.5, is not it.
     blade_sense = (holding_melee_only && wep_use.melee_class == _bot_melee_sword &&
@@ -284,9 +284,9 @@ bool s_bot_now::begin()
                 char line[448];
                 csnzprintf(line, sizeof(line), "botsim W def=%ld zooms=%d mag=%d..%d aa_angle=%d aa_range=%d aa_fall=%d mg_range=%d dev=%d melee=%d\n",
                     def_index & 0xFFFF, (int)wd->zoom_level_count, (int)(wd->zoom_magnification_minimum * 100.0f),
-                    (int)(wd->zoom_magnification_maximum * 100.0f), (int)(wd->autoaim_angle * 10000.0f),
-                    (int)(wd->autoaim_range * 100.0f), (int)(wd->autoaim_falloff_range * 100.0f),
-                    (int)(wd->magnetism_range * 100.0f), (int)(wd->deviation_angle * 10000.0f), holding_melee_only ? 1 : 0);
+                    (int)(wd->zoom_magnification_maximum * 100.0f), (int)(wd->primary_autoaim_angle * 10000.0f),
+                    (int)(wd->primary_autoaim_distance * 100.0f), (int)(wd->primary_autoaim_falloff_distance * 100.0f),
+                    (int)(wd->magnetism_distance * 100.0f), (int)(wd->deviation_angle * 10000.0f), holding_melee_only ? 1 : 0);
                 bot_tele_out(line);
                 csnzprintf(line, sizeof(line), "botsim WU def=%ld full=%d reach=%d bare=%d ideal=%d power=%d value=%d dmg=%d rate=%d speed=%d auto=%d hs=%d expl=%d chg=%d mcls=%d scare=%d\n",
                     def_index & 0xFFFF, (int)(wep_use.full * 100.0f), (int)(wep_use.reach * 100.0f),
@@ -306,7 +306,7 @@ bool s_bot_now::begin()
     cur_shield = my_unit->object.shield_vitality;
     // Applied traits can change mid-life. A zero reading alone says nothing about
     // whether waiting in cover can restore it.
-    const auto *vitality = me->traits.get_shield_vitality_traits();
+    const auto *vitality = me->player_traits.get_shield_vitality_traits();
     can_recharge = vitality->get_maximum_shield_vitality() > 0.0f &&
         vitality->get_shield_recharge_rate_percentage() > 0.0f;
     cur_body = my_unit->object.body_vitality;
@@ -323,8 +323,8 @@ bool s_bot_now::begin()
     if (took_damage) {
         brain.last_damage_tick = now_tick;
         long attacker_abs = NONE;
-        if (my_unit->object.damage_owner.player_index != NONE) {
-            long owner_abs = my_unit->object.damage_owner.player_index & 0xFFFF;
+        if (my_unit->object.damage_owner.damage_owner_player_index != NONE) {
+            long owner_abs = my_unit->object.damage_owner.damage_owner_player_index & 0xFFFF;
             player_datum *attacker = (player_datum *)datum_try_and_get_absolute(players, owner_abs);
             // (A teammate's stray shot or grenade is an accident: nothing to turn on, run from or hunt down.)
             if (attacker && attacker != me && (!game_engine_has_teams() ||
@@ -340,7 +340,7 @@ bool s_bot_now::begin()
                     // Fair directional damage indicator (matching Halo 3's HUD red wedge): approximate bearing with
                     // angular jitter + brief human reaction delay; NEVER snaps exact hidden 3D coordinates through
                     // walls or across the map into last_known_enemy_pos / chase_pos!
-                    float raw_yaw = atan2f(au->position.y - my_pos.y, au->position.x - my_pos.x);
+                    float raw_yaw = atan2f(au->relative_position.y - my_pos.y, au->relative_position.x - my_pos.x);
                     float jitter = bot_rand_signed() * (0.26f + 0.12f * (float)(3 - brain.skill_tier));
                     const float wedge = wrap_yaw(raw_yaw + jitter);
                     if (hurt_sense && hurt_same_way(brain.hurt_yaw, wedge, brain.hurt_turn_until_tick, now_tick)) {

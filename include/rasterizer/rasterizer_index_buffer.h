@@ -22,7 +22,7 @@ public:
         _primitive_type_triangle_fan,
         _primitive_type_triangle_strip,
         _primitive_type_quad_list,
-        _primitive_type_count
+        k_number_of_primitive_types
     };
 
     e_primitive_type get_primitive_type() const { return static_cast<e_primitive_type>(m_primitive_type); }
@@ -32,7 +32,7 @@ public:
     void setup(unsigned char primitive_type, long index_count)
     {
         m_primitive_type = primitive_type;
-        m_index_count = (unsigned short)index_count;
+        m_count = (unsigned short)index_count;
     }
 
     // March 82ca8f70: the index count occupies the halfword at +2.
@@ -40,13 +40,13 @@ public:
     {
         m_d3d_buffer = buffer;
         m_primitive_type = (unsigned char)primitive_type;
-        m_index_count = (unsigned short)index_count;
+        m_count = (unsigned short)index_count;
     }
 
 private:
     friend class c_rasterizer_index_buffer_factory_interface;
     unsigned char m_primitive_type;
-    unsigned short m_index_count;
+    unsigned short m_count;
     TAG_POINTER(D3DIndexBuffer) m_d3d_buffer;
 };
 

@@ -13,19 +13,19 @@ struct s_matchmaking_hopper_statistics
     long hopper_population;
 };
 
-void matchmaking_hopper_statistics_encode_function(c_bitstream *packet, const void *data, long data_size)
+void matchmaking_hopper_statistics_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size)
 {
-    const s_matchmaking_hopper_statistics *statistics = (const s_matchmaking_hopper_statistics *)data;
-    packet->write_integer("total_population", statistics->total_population + 1, 32);
-    packet->write_integer("hopper_population", statistics->hopper_population + 1, 32);
+    const s_matchmaking_hopper_statistics *statistics = (const s_matchmaking_hopper_statistics *)update_message;
+    bitstream->write_integer("total_population", statistics->total_population + 1, 32);
+    bitstream->write_integer("hopper_population", statistics->hopper_population + 1, 32);
 }
 
-bool matchmaking_hopper_statistics_decode_function(c_bitstream *packet, void *data, long data_size)
+bool matchmaking_hopper_statistics_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size)
 {
     bool success = true;
-    s_matchmaking_hopper_statistics *statistics = (s_matchmaking_hopper_statistics *)data;
-    statistics->total_population = packet->read_integer("total_population", 32) - 1;
-    statistics->hopper_population = packet->read_integer("hopper_population", 32) - 1;
-    success = success && !packet->error_occurred();
+    s_matchmaking_hopper_statistics *statistics = (s_matchmaking_hopper_statistics *)update_message;
+    statistics->total_population = bitstream->read_integer("total_population", 32) - 1;
+    statistics->hopper_population = bitstream->read_integer("hopper_population", 32) - 1;
+    success = success && !bitstream->error_occurred();
     return success;
 }

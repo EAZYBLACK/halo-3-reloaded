@@ -9,7 +9,7 @@
 
 #include "cache/geometry_globals.h"
 #include "cache/cache_file_tag_resource_runtime_interface.h"
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 
 
 #include "memory/game_state_globals.h"
@@ -22,7 +22,7 @@ bool xenon_minidump_get_game_state_region(s_xenon_minidump_memory_region *region
     {
         lock = ::_internal_halt_render_thread_and_lock_resources("..\\cseries\\xenon_minidump.cpp", 260);
         region->size = 0xfe0000;
-        region->base_address = game_state_globals.base_address;
+        region->base_address = (size_t)game_state_globals.base_address;
     }
     __finally
     {
@@ -38,11 +38,11 @@ bool xenon_minidump_get_geometry_data(xenon_minidump_geometry_buffer *out)
     bool has_data = false;
     c_basic_buffer<void> data(c_basic_buffer<void>::_uninitialized);
 
-    c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
+    c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
     if (manager != NULL)
     {
         has_data = true;
-        data = manager->m_listener_storage.m_second;
+        data = manager->m_cache_file_resource_allocation.m_allocated_region;
         out->address = data.m_address;
         out->size = data.m_size;
     }

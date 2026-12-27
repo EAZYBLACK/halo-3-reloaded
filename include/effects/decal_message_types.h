@@ -4,12 +4,12 @@
 #include "objects/cluster_reference.h"
 
 // Render-thread decal message: type 0 adds the cluster to the decal PVS, 1 removes it.
-class c_decal_message_union {
+class s_decal_message {
 public:
     unsigned long type;
-    s_cluster_reference cluster_reference;
+    s_cluster_reference cluster_ref;
 };
 
-typedef char decal_message_union_size[(sizeof(c_decal_message_union) == 8) ? 1 : -1];
+typedef char decal_message_union_size[(sizeof(s_decal_message) == 8) ? 1 : -1];
 
 #endif

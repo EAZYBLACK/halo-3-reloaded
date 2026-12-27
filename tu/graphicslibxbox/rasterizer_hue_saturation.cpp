@@ -28,18 +28,18 @@ void zrotatemat(XMMATRIX *m, float sine, float cosine)
     m->_31=0.0f; m->_32=0.0f; m->_33=1.0f; m->_34=0.0f;
     m->_41=0.0f; m->_42=0.0f; m->_43=0.0f; m->_44=1.0f;
 }
-void zshearmat(XMMATRIX *m, float x, float y)
+void zshearmat(XMMATRIX *m, float dx, float dy)
 {
-    m->_11=1.0f; m->_12=0.0f; m->_13=x; m->_14=0.0f;
-    m->_21=0.0f; m->_22=1.0f; m->_23=y; m->_24=0.0f;
+    m->_11=1.0f; m->_12=0.0f; m->_13=dx; m->_14=0.0f;
+    m->_21=0.0f; m->_22=1.0f; m->_23=dy; m->_24=0.0f;
     m->_31=0.0f; m->_32=0.0f; m->_33=1.0f; m->_34=0.0f;
     m->_41=0.0f; m->_42=0.0f; m->_43=0.0f; m->_44=1.0f;
 }
-void xformpnt(const XMMATRIX *m, float x, float y, float z, float *out_x, float *out_y, float *out_z)
+void xformpnt(const XMMATRIX *matrix, float x, float y, float z, float *out_x, float *out_y, float *out_z)
 {
-    *out_x = m->_11*x + m->_21*y + m->_31*z + m->_41;
-    *out_y = m->_12*x + m->_22*y + m->_32*z + m->_42;
-    *out_z = m->_13*x + m->_23*y + m->_33*z + m->_43;
+    *out_x = matrix->_11*x + matrix->_21*y + matrix->_31*z + matrix->_41;
+    *out_y = matrix->_12*x + matrix->_22*y + matrix->_32*z + matrix->_42;
+    *out_z = matrix->_13*x + matrix->_23*y + matrix->_33*z + matrix->_43;
 }
 
 static __forceinline XMMATRIX rasterizer_hue_multiply(XMMATRIX a, XMMATRIX b)
@@ -73,7 +73,7 @@ static __forceinline XMMATRIX rasterizer_hue_multiply(XMMATRIX a, XMMATRIX b)
 }
 
 // @address 0x194ed8 ?build_hue_matrix@@YAXMPAU_XMMATRIX@@@Z
-void build_hue_matrix(float angle, _XMMATRIX *result)
+void build_hue_matrix(float hue, _XMMATRIX *hue_matrix)
 {
     XMMATRIX temporary, matrix;
     float root = sqrtf(2.0f);
@@ -91,8 +91,8 @@ void build_hue_matrix(float angle, _XMMATRIX *result)
     float shear_y = y/z;
     zshearmat(&temporary, shear_x, shear_y);
     matrix = rasterizer_hue_multiply(matrix, temporary);
-    float sine = sin(angle * 0.017453292f);
-    float cosine = cos(angle * 0.017453292f);
+    float sine = sin(hue * 0.017453292f);
+    float cosine = cos(hue * 0.017453292f);
     zrotatemat(&temporary, sine, cosine);
     matrix = rasterizer_hue_multiply(matrix, temporary);
     zshearmat(&temporary, -shear_x, -shear_y);
@@ -101,13 +101,13 @@ void build_hue_matrix(float angle, _XMMATRIX *result)
     matrix = rasterizer_hue_multiply(matrix, temporary);
     xrotatemat(&temporary, -x_sine, x_cosine);
     matrix = rasterizer_hue_multiply(matrix, temporary);
-    *result = matrix;
+    *hue_matrix = matrix;
 }
 
 #define RASTERIZER_HUE_SATURATION_PIN(v, lo, hi) ((((v) > (lo)) ? (v) : (lo)) < (hi) ? (((v) > (lo)) ? (v) : (lo)) : (hi))
 
 
-static __forceinline void build_saturation_matrix(float saturation, XMMATRIX *matrix)
+static __forceinline void build_saturation_matrix(float saturation, XMMATRIX *saturation_matrix)
 {
     float red_red = (float)((1.0 - saturation) * 0.212656f + saturation);
     float red_green = (float)((1.0 - saturation) * 0.212656f);
@@ -118,34 +118,34 @@ static __forceinline void build_saturation_matrix(float saturation, XMMATRIX *ma
     float blue_red = (float)((1.0 - saturation) * 0.0721856f);
     float blue_green = (float)((1.0 - saturation) * 0.0721856f);
     float blue_blue = (float)((1.0 - saturation) * 0.0721856f + saturation);
-    matrix->_11 = red_red; matrix->_12 = red_green; matrix->_13 = red_blue; matrix->_14 = 0.0f;
-    matrix->_21 = green_red; matrix->_22 = green_green; matrix->_23 = green_blue; matrix->_24 = 0.0f;
-    matrix->_31 = blue_red; matrix->_32 = blue_green; matrix->_33 = blue_blue; matrix->_34 = 0.0f;
-    matrix->_41 = 0.0f; matrix->_42 = 0.0f; matrix->_43 = 0.0f; matrix->_44 = 1.0f;
+    saturation_matrix->_11 = red_red; saturation_matrix->_12 = red_green; saturation_matrix->_13 = red_blue; saturation_matrix->_14 = 0.0f;
+    saturation_matrix->_21 = green_red; saturation_matrix->_22 = green_green; saturation_matrix->_23 = green_blue; saturation_matrix->_24 = 0.0f;
+    saturation_matrix->_31 = blue_red; saturation_matrix->_32 = blue_green; saturation_matrix->_33 = blue_blue; saturation_matrix->_34 = 0.0f;
+    saturation_matrix->_41 = 0.0f; saturation_matrix->_42 = 0.0f; saturation_matrix->_43 = 0.0f; saturation_matrix->_44 = 1.0f;
 }
 
-// @address 0x194a60 rasterizer_set_hue_saturation_constants
-extern "C" void rasterizer_set_hue_saturation_constants(
-    const s_render_postprocess_color_tweaking *parameters, float hue_delta, float saturation_delta,
-    float brightness, const real_rgb_color *filter, const real_rgb_color *offset)
+// @address 0x194a60 hue_saturation_control_set_hue_saturaton_and_color_filters
+extern "C" void hue_saturation_control_set_hue_saturaton_and_color_filters(
+    const c_hue_saturation_control *parameters, float hue_bias, float saturation_bias,
+    float contrast_enhance, const real_rgb_color *color_scale, const real_rgb_color *color_offset)
 {
-    float hue = (float)fmod((double)(parameters->hue_shift + hue_delta), 360.0);
+    float hue = (float)fmod((double)(parameters->m_current_hue + hue_bias), 360.0);
     if (hue < 0.0f)
         hue += 360.0f;
-    float saturation = RASTERIZER_HUE_SATURATION_PIN(parameters->saturation + saturation_delta, -10.0f, 10.0f);
-    float red = filter->red * RASTERIZER_HUE_SATURATION_PIN(parameters->color_filter.red, 0.0f, 1.0f);
-    float green = filter->green * RASTERIZER_HUE_SATURATION_PIN(parameters->color_filter.green, 0.0f, 1.0f);
-    float blue = filter->blue * RASTERIZER_HUE_SATURATION_PIN(parameters->color_filter.blue, 0.0f, 1.0f);
-    float brightness_squared = brightness * brightness;
+    float saturation = RASTERIZER_HUE_SATURATION_PIN(parameters->m_current_saturation + saturation_bias, -10.0f, 10.0f);
+    float red = color_scale->red * RASTERIZER_HUE_SATURATION_PIN(parameters->m_current_filter_red, 0.0f, 1.0f);
+    float green = color_scale->green * RASTERIZER_HUE_SATURATION_PIN(parameters->m_current_filter_green, 0.0f, 1.0f);
+    float blue = color_scale->blue * RASTERIZER_HUE_SATURATION_PIN(parameters->m_current_filter_blue, 0.0f, 1.0f);
+    float brightness_squared = contrast_enhance * contrast_enhance;
     float scale = brightness_squared * 10.0f + 1.0f;
     XMMATRIX filter_matrix;
     filter_matrix = XMMatrixIdentity();
     filter_matrix._11 = scale * red;
     filter_matrix._22 = scale * green;
     filter_matrix._33 = blue * scale;
-    filter_matrix._41 = -offset->red - brightness_squared;
-    filter_matrix._42 = -offset->green - brightness_squared;
-    filter_matrix._43 = -offset->blue - brightness_squared;
+    filter_matrix._41 = -color_offset->red - brightness_squared;
+    filter_matrix._42 = -color_offset->green - brightness_squared;
+    filter_matrix._43 = -color_offset->blue - brightness_squared;
     XMMATRIX hue_matrix;
     build_hue_matrix(hue, &hue_matrix);
     XMMATRIX saturation_matrix;
@@ -154,8 +154,8 @@ extern "C" void rasterizer_set_hue_saturation_constants(
     c_rasterizer::get_device()->SetPixelShaderConstantF(229, &matrix._11, 3);
 }
 
-// @address 0x75a194 g_default_hue_saturation_parameters
-s_render_postprocess_color_tweaking g_default_hue_saturation_parameters = { 0.0f, 1.0f, { 1.0f, 1.0f, 1.0f } };
-// @address 0x1152620 g_render_postprocess_color_tweaking
-s_render_postprocess_color_tweaking g_render_postprocess_color_tweaking = g_default_hue_saturation_parameters;
+// @address 0x75a194 c_hue_saturation_control::x_default
+c_hue_saturation_control c_hue_saturation_control::x_default = { 0.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+// @address 0x1152620 c_hue_saturation_control::x_exposed_to_hs
+c_hue_saturation_control c_hue_saturation_control::x_exposed_to_hs = c_hue_saturation_control::x_default;
 

@@ -11,22 +11,22 @@ class c_gui_data;
 class c_active_transfers_datasource : public c_gui_ordered_data
 {
 public:
-    __forceinline c_active_transfers_datasource() : m_transfer_count(0) {}
+    __forceinline c_active_transfers_datasource() : m_transfer_status_count(0) {}
     virtual void update();
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
     virtual bool get_qword_value(long element_handle, long value_name, unsigned __int64 *value);
     virtual bool get_real_value(long element_handle, long value_name, float *value);
-    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
-    s_queued_work_item_status m_transfers[16];
-    long m_transfer_count;
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
+    s_queued_work_item_status m_transfer_status[16];
+    long m_transfer_status_count;
 protected:
     virtual long get_current_item_count_internal();
 };
 
 typedef char active_transfers_datasource_size[(sizeof(void *) != 4 || ((sizeof(c_active_transfers_datasource) == 0x1398))) ? 1 : -1];
-extern "C" unsigned char online_files_is_transfer_ready(char *manager);
+extern "C" unsigned char online_file_manager_is_running(char *manager);
 
 // The headquarters transfers pane: lists the active online file transfers.
 class c_gui_start_menu_hq_transfers : public c_start_menu_pane_screen_widget
@@ -34,8 +34,8 @@ class c_gui_start_menu_hq_transfers : public c_start_menu_pane_screen_widget
 public:
     __forceinline c_gui_start_menu_hq_transfers(long name) : c_start_menu_pane_screen_widget(name)
     {
-        m_translation = 0.0f;
-        m_rotation = 0.0f;
+        m_appearance_camera_zoom = 0.0f;
+        m_appearance_camera_yaw = 0.0f;
         m_automatic_button_key = NONE;
     }
     virtual ~c_gui_start_menu_hq_transfers() {}

@@ -4,8 +4,8 @@
 
 struct object_sample {
     int definition_index;
-    struct point { float x, y, z; } position;
-    struct vector { float i, j, k; } linear_velocity, forward;
+    struct point { float x, y, z; } relative_position;
+    struct vector { float i, j, k; } translational_velocity, forward;
     float body_vitality, shield_vitality;
 };
 
@@ -22,11 +22,11 @@ int main()
     damaged.observe(copy); damaged.observe(b);
     assert(host.motion == damaged.motion && host.vitality != damaged.vitality);
     copy = a;
-    copy.linear_velocity.k = -.5f;
+    copy.translational_velocity.k = -.5f;
     moving.observe(copy); moving.observe(b);
     assert(host.motion != moving.motion && host.vitality == moving.vitality);
     copy = b;
-    copy.position.x += .005f;
+    copy.relative_position.x += .005f;
     displaced.observe(a); displaced.observe(copy);
     assert(host.motion != displaced.motion && host.vitality != displaced.vitality);
     added.observe(a); added.observe(a); added.observe(b);

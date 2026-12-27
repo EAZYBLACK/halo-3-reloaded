@@ -1,5 +1,6 @@
 """Vary only remote BR application ticks, with a fixed 30 Hz world timeline."""
 import argparse
+from contextlib import contextmanager
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -25,16 +26,32 @@ def compare(config, fire, flight, damage, verbose):
     windows = subprocess.check_output([fire, "--cutoff"], text=True).splitlines()
     checked(windows == ["024", "024", "025", "025"], "unexpected queue transfers")
     print("Queue snapshots (regular, earlier insertion, later insertion, earlier snapshot)", *windows)
+    # The original timing controls are relative to world tick 2.
+    schedules = [tuple(2 + int(t) for t in s) for s in SCHEDULES]
+    results = replay(config, fire, flight, damage, verbose, predictions(config, fire, flight),
+                     schedules, SCENES, (1, 0))
+    print("First contact per round (T target, C cover, - clear)")
+    print("scene   hint", *SCHEDULES)
+    for name, _ in SCENES:
+        for hint in (1, 0):
+            print(f"{name:7} {hint:4}", *(results[name, hint, s] for s in schedules))
+
+
+def predictions(config, fire, flight):
     rays = br_trace.run(fire, config).splitlines()
     checked(len(rays) == 3, "expected three predicted rounds")
     # Even the closest wall edge leaves all predicted impacts unobstructed.
     contacts = lines(flight, [f"1 {701+i} {2*i} {ray} 0 .032" for i, ray in enumerate(rays)])
+    return rays, contacts
+
+
+def replay(config, fire, flight, damage, verbose, predicted, schedules, scenes, hints):
+    rays, contacts = predicted
     cases, requests = [], []
-    for name, edge in SCENES:
-        for hint in (1, 0):
-            for schedule in SCHEDULES:
-                for i, offset in enumerate(schedule):
-                    tick = 2 + int(offset)
+    for name, edge in scenes:
+        for hint in hints:
+            for schedule in schedules:
+                for i, tick in enumerate(schedule):
                     centre = 0 if name == "still" else .08 * max(0, tick-4)
                     cases.append((name, edge, hint, schedule, i, tick, centre))
                     requests.append(f"{tick} {hint} {centre} {contacts[i]}")
@@ -45,7 +62,7 @@ def compare(config, fire, flight, damage, verbose):
     for case, line in zip(cases, host[3:]):
         name, edge, hint, schedule, i, tick, centre = case
         x, y, z, idle, used, seed, cone = line.split()
-        previous = 2 + int(schedule[i-1]) if i else 0
+        previous = schedule[i-1] if i else 0
         checked(int(idle) == tick-previous and int(used) == hint, "update or hint mismatch")
         checked(seed == seeds.setdefault(i, seed) and abs(float(cone)-.20833333) < .00001,
                 "changed random stream or spread")
@@ -71,11 +88,21 @@ def compare(config, fire, flight, damage, verbose):
             x, y, z, idle, used, seed, cone = launch.split()
             print(name, schedule, i+1, "tick", tick, "idle", idle, "hint", used, "cone", cone,
                   "centre", centre, "ray_y_at_wall", round(4*float(y)/float(x), 6), contact, "shield_loss", delta)
-    print("First contact per round (T target, C cover, - clear)")
-    print("scene   hint", *SCHEDULES)
-    for name, _ in SCENES:
-        for hint in (1, 0):
-            print(f"{name:7} {hint:4}", *(results[name, hint, s] for s in SCHEDULES))
+    return results
+
+
+@contextmanager
+def executables():
+    stages = trigger_score.stages()
+    with TemporaryDirectory() as tmp, TemporaryDirectory() as air, TemporaryDirectory() as life:
+        br_trace.prepare(Path(tmp))
+        transfer = {"networkinglibxbox/simulation_world.cpp": (
+            "c_simulation_queue::transfer_elements", "simulation_world_build_move_queue")}
+        (Path(tmp) / "cutoff.inc").write_text("\n".join(source(transfer)), encoding="utf-8")
+        fire = weapon_replay.compile_weapon(Path(tmp), next(stages)[1], "br_timing.cpp")
+        flight = compile_fixture("br_timing.cpp", Path(air), next(stages)[1], ("-DCHAIN_FLIGHT", "-I", str(HERE)))
+        damage = compile_fixture("br_timing.cpp", Path(life), next(stages)[1], ("-DCHAIN_DAMAGE", "-I", str(HERE)))
+        yield fire, flight, damage
 
 
 def main():
@@ -84,15 +111,7 @@ def main():
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     config = br_trace.profile(args.maps)
-    stages = trigger_score.stages()
-    with TemporaryDirectory() as tmp, TemporaryDirectory() as air, TemporaryDirectory() as life:
-        br_trace.prepare(Path(tmp))
-        transfer = {"networkinglibxbox/simulation_world.cpp": (
-            "c_simulation_world::build_player_actions", "simulation_world_build_move_queue")}
-        (Path(tmp) / "cutoff.inc").write_text("\n".join(source(transfer)), encoding="utf-8")
-        fire = weapon_replay.compile_weapon(Path(tmp), next(stages)[1], "br_timing.cpp")
-        flight = compile_fixture("br_timing.cpp", Path(air), next(stages)[1], ("-DCHAIN_FLIGHT", "-I", str(HERE)))
-        damage = compile_fixture("br_timing.cpp", Path(life), next(stages)[1], ("-DCHAIN_DAMAGE", "-I", str(HERE)))
+    with executables() as (fire, flight, damage):
         compare(config, fire, flight, damage, args.verbose)
 
 

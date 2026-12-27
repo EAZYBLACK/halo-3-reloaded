@@ -3,6 +3,6 @@
 
 #include "networking/online/online_user_state.h"
 
-extern "C" online_xenon_user_state g_online_cached_users[4];
+extern "C" s_online_user_globals g_online_cached_users[4];
 
 #endif

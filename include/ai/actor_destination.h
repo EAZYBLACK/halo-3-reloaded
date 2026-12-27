@@ -3,6 +3,6 @@
 
 #include "math/real_math_types.h"
 
-extern "C" void actor_get_destination(long actor_index, real_point3d *result);
+extern "C" void actor_get_destination(long actor_index, real_point3d *position);
 
 #endif // AI_ACTOR_DESTINATION_H

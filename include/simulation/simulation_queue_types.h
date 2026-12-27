@@ -13,11 +13,11 @@ enum e_simulation_queue_element_type
     _simulation_queue_element_type_entity_deletion = 4,
     _simulation_queue_element_type_entity_promotion = 5,
     _simulation_queue_element_type_game_global_event = 6,
-    _simulation_queue_element_type_game_simulation = 7,
+    _simulation_queue_element_type_game_global_bookkeeping_event = 7,
     _simulation_queue_element_type_player_event = 8,
     _simulation_queue_element_type_player_update = 9,
     _simulation_queue_element_type_gamestates_delete = 10,
-    _simulation_queue_element_type_editor_action = 11
+    _simulation_queue_element_type_sandbox_event = 11
 };
 
 // One allocation holds this header followed by its encoded data buffer.

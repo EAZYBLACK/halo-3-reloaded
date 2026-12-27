@@ -21,7 +21,7 @@
 // @address 0xf2a78 ?object_wake@@YAXJ@Z
 // @address 0xab0e0 ?normalize3d@@YAMPATreal_vector3d@@@Z
 // @address 0x36aab8 unit_handle_message_from_weapon
-// @address 0x5266c8 action_submit_initial_animation
+// @address 0x5266c8 ai_scripting_biped_morph
 #include <string.h>
 #include "motor/action_system.h"
 #include "objects/objects.h"
@@ -44,90 +44,90 @@
 // @address 0x75cda0 ?g_action_usage_definitions@@3PAUs_action_usage@@A
 s_action_usage g_action_usage_definitions[k_action_count] =
 {
-    { "_action_death_ping", 25, 0x9 },
-    { "_action_custom_animation", 20, 0x9 },
-    { "_action_stop_custom_animation", 20, 0x0 },
-    { "_action_get_infected", 19, 0x8 },
-    { "_action_hostile_morph", 19, 0x8 },
-    { "_action_resurrect", 19, 0x8 },
-    { "_action_hard_ping", 18, 0x9 },
-    { "_action_ping", 18, 0x1 },
-    { "_action_morph", 17, 0x8 },
-    { "_action_morph_arrival", 17, 0x8 },
-    { "_action_infect", 15, 0x8 },
-    { "_action_posture", 12, 0x8 },
-    { "_action_posture_exit", 12, 0x8 },
-    { "_action_vehicle_exit", 10, 0x8 },
-    { "_action_vehicle_exit_and_detach", 10, 0x8 },
-    { "_action_vehicle_ejection", 10, 0x8 },
-    { "_action_vehicle_board", 10, 0x8 },
-    { "_action_vehicle_enter", 8, 0x8 },
-    { "_action_open", 6, 0x9 },
-    { "_action_close", 6, 0x9 },
-    { "_action_vehicle_exit_immediate", 6, 0x8 },
-    { "_action_vehicle_flip", 6, 0x8 },
-    { "_action_climb_attach", 6, 0x8 },
-    { "_action_climb_detach", 6, 0x8 },
-    { "_action_wall_lean", 6, 0x8 },
-    { "_action_wall_lean_open", 6, 0x8 },
-    { "action_token", 6, 0x8 },
-    { "_action_takeoff", 6, 0x8 },
-    { "_action_perch", 6, 0x8 },
-    { "_action_perch_jump", 6, 0x8 },
-    { "_action_land", 6, 0x8 },
-    { "_action_jump", 6, 0x8 },
-    { "_action_leap_anticipation", 6, 0x8 },
-    { "_action_leap", 6, 0x8 },
-    { "_action_leap_recovery", 6, 0x8 },
-    { "_action_emit_ai", 6, 0x8 },
-    { "_action_berserk", 6, 0x8 },
-    { "_action_flurry", 6, 0x8 },
-    { "_action_deploy_turret", 6, 0x8 },
-    { "_action_smash", 6, 0x8 },
-    { "_action_vault", 6, 0x8 },
-    { "_action_hoist", 6, 0x8 },
-    { "_action_ai_impulse", 6, 0x8 },
-    { "_action_melee_ai", 6, 0x8 },
-    { "_action_weapon_pickup", 6, 0x8 },
-    { "_action_weapon_trade", 6, 0x8 },
-    { "_action_primary_weapon_drop", 6, 0x0 },
-    { "_action_secondary_weapon_drop", 6, 0x0 },
-    { "_action_surge", 6, 0x8 },
-    { "_action_phase", 6, 0x8 },
-    { "_action_stow", 6, 0x8 },
-    { "_action_draw", 6, 0x8 },
-    { "_action_infection_spew", 6, 0x8 },
-    { "_action_kamikaze", 5, 0xc },
-    { "_action_primary_weapon_switch", 5, 0x8 },
-    { "_action_secondary_weapon_switch", 5, 0x8 },
-    { "_action_grenade", 4, 0xc },
-    { "_action_equipment", 4, 0xc },
-    { "_action_equipment_pickup", 4, 0x8 },
-    { "_action_equipment_drop", 4, 0x8 },
-    { "_action_melee_player", 3, 0x1f },
-    { "_action_primary_weapon_primary_reload", 3, 0x1d },
-    { "_action_primary_weapon_secondary_reload", 3, 0x1d },
-    { "_action_secondary_weapon_primary_reload", 3, 0x1d },
-    { "_action_secondary_weapon_secondary_reload", 3, 0x1d },
-    { "_action_soft_ping", 2, 0x1 },
-    { "_action_primary_weapon_primary_recoil", 2, 0x0 },
-    { "_action_primary_weapon_secondary_recoil", 2, 0x0 },
-    { "_action_primary_weapon_primary_chamber", 2, 0x0 },
-    { "_action_primary_weapon_secondary_chamber", 2, 0x0 },
-    { "_action_primary_weapon_primary_charged", 2, 0x0 },
-    { "_action_primary_weapon_secondary_charged", 2, 0x0 },
-    { "_action_secondary_weapon_primary_recoil", 2, 0x0 },
-    { "_action_secondary_weapon_secondary_recoil", 2, 0x0 },
-    { "_action_secondary_weapon_primary_chamber", 2, 0x0 },
-    { "_action_secondary_weapon_secondary_chamber", 2, 0x0 },
-    { "_action_secondary_weapon_primary_charged", 2, 0x0 },
-    { "_action_secondary_weapon_secondary_charged", 2, 0x0 },
-    { "_action_primary_weapon_overheat_enter", 2, 0x0 },
-    { "_action_primary_weapon_overheat_loop", 2, 0x0 },
-    { "_action_primary_weapon_overheat_exit", 2, 0x0 },
-    { "_action_secondary_weapon_overheat_enter", 2, 0x0 },
-    { "_action_secondary_weapon_overheat_loop", 2, 0x0 },
-    { "_action_secondary_weapon_overheat_exit", 2, 0x0 },
+    { "_action_death_ping", 25, FLAG(_action_usage_interrupts_same_priority_bit) | FLAG(_action_usage_busy_bit) },
+    { "_action_custom_animation", 20, FLAG(_action_usage_interrupts_same_priority_bit) | FLAG(_action_usage_busy_bit) },
+    { "_action_stop_custom_animation", 20, 0 },
+    { "_action_get_infected", 19, FLAG(_action_usage_busy_bit) },
+    { "_action_hostile_morph", 19, FLAG(_action_usage_busy_bit) },
+    { "_action_resurrect", 19, FLAG(_action_usage_busy_bit) },
+    { "_action_hard_ping", 18, FLAG(_action_usage_interrupts_same_priority_bit) | FLAG(_action_usage_busy_bit) },
+    { "_action_ping", 18, FLAG(_action_usage_interrupts_same_priority_bit) },
+    { "_action_morph", 17, FLAG(_action_usage_busy_bit) },
+    { "_action_morph_arrival", 17, FLAG(_action_usage_busy_bit) },
+    { "_action_infect", 15, FLAG(_action_usage_busy_bit) },
+    { "_action_posture", 12, FLAG(_action_usage_busy_bit) },
+    { "_action_posture_exit", 12, FLAG(_action_usage_busy_bit) },
+    { "_action_vehicle_exit", 10, FLAG(_action_usage_busy_bit) },
+    { "_action_vehicle_exit_and_detach", 10, FLAG(_action_usage_busy_bit) },
+    { "_action_vehicle_ejection", 10, FLAG(_action_usage_busy_bit) },
+    { "_action_vehicle_board", 10, FLAG(_action_usage_busy_bit) },
+    { "_action_vehicle_enter", 8, FLAG(_action_usage_busy_bit) },
+    { "_action_open", 6, FLAG(_action_usage_interrupts_same_priority_bit) | FLAG(_action_usage_busy_bit) },
+    { "_action_close", 6, FLAG(_action_usage_interrupts_same_priority_bit) | FLAG(_action_usage_busy_bit) },
+    { "_action_vehicle_exit_immediate", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_vehicle_flip", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_climb_attach", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_climb_detach", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_wall_lean", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_wall_lean_open", 6, FLAG(_action_usage_busy_bit) },
+    { "action_token", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_takeoff", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_perch", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_perch_jump", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_land", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_jump", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_leap_anticipation", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_leap", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_leap_recovery", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_emit_ai", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_berserk", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_flurry", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_deploy_turret", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_smash", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_vault", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_hoist", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_ai_impulse", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_melee_ai", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_weapon_pickup", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_weapon_trade", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_primary_weapon_drop", 6, 0 },
+    { "_action_secondary_weapon_drop", 6, 0 },
+    { "_action_surge", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_phase", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_stow", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_draw", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_infection_spew", 6, FLAG(_action_usage_busy_bit) },
+    { "_action_kamikaze", 5, FLAG(_action_usage_any_priority_interrupts_after_keyframe_bit) | FLAG(_action_usage_busy_bit) },
+    { "_action_primary_weapon_switch", 5, FLAG(_action_usage_busy_bit) },
+    { "_action_secondary_weapon_switch", 5, FLAG(_action_usage_busy_bit) },
+    { "_action_grenade", 4, FLAG(_action_usage_any_priority_interrupts_after_keyframe_bit) | FLAG(_action_usage_busy_bit) },
+    { "_action_equipment", 4, FLAG(_action_usage_any_priority_interrupts_after_keyframe_bit) | FLAG(_action_usage_busy_bit) },
+    { "_action_equipment_pickup", 4, FLAG(_action_usage_busy_bit) },
+    { "_action_equipment_drop", 4, FLAG(_action_usage_busy_bit) },
+    { "_action_melee_player", 3, FLAG(_action_usage_interrupts_same_priority_bit) | FLAG(_action_usage_same_priority_only_interrupts_before_damage_keyframe_bit) | FLAG(_action_usage_any_priority_interrupts_after_keyframe_bit) | FLAG(_action_usage_busy_bit) | FLAG(_action_usage_weapon_interrupts_bit) },
+    { "_action_primary_weapon_primary_reload", 3, FLAG(_action_usage_interrupts_same_priority_bit) | FLAG(_action_usage_any_priority_interrupts_after_keyframe_bit) | FLAG(_action_usage_busy_bit) | FLAG(_action_usage_weapon_interrupts_bit) },
+    { "_action_primary_weapon_secondary_reload", 3, FLAG(_action_usage_interrupts_same_priority_bit) | FLAG(_action_usage_any_priority_interrupts_after_keyframe_bit) | FLAG(_action_usage_busy_bit) | FLAG(_action_usage_weapon_interrupts_bit) },
+    { "_action_secondary_weapon_primary_reload", 3, FLAG(_action_usage_interrupts_same_priority_bit) | FLAG(_action_usage_any_priority_interrupts_after_keyframe_bit) | FLAG(_action_usage_busy_bit) | FLAG(_action_usage_weapon_interrupts_bit) },
+    { "_action_secondary_weapon_secondary_reload", 3, FLAG(_action_usage_interrupts_same_priority_bit) | FLAG(_action_usage_any_priority_interrupts_after_keyframe_bit) | FLAG(_action_usage_busy_bit) | FLAG(_action_usage_weapon_interrupts_bit) },
+    { "_action_soft_ping", 2, FLAG(_action_usage_interrupts_same_priority_bit) },
+    { "_action_primary_weapon_primary_recoil", 2, 0 },
+    { "_action_primary_weapon_secondary_recoil", 2, 0 },
+    { "_action_primary_weapon_primary_chamber", 2, 0 },
+    { "_action_primary_weapon_secondary_chamber", 2, 0 },
+    { "_action_primary_weapon_primary_charged", 2, 0 },
+    { "_action_primary_weapon_secondary_charged", 2, 0 },
+    { "_action_secondary_weapon_primary_recoil", 2, 0 },
+    { "_action_secondary_weapon_secondary_recoil", 2, 0 },
+    { "_action_secondary_weapon_primary_chamber", 2, 0 },
+    { "_action_secondary_weapon_secondary_chamber", 2, 0 },
+    { "_action_secondary_weapon_primary_charged", 2, 0 },
+    { "_action_secondary_weapon_secondary_charged", 2, 0 },
+    { "_action_primary_weapon_overheat_enter", 2, 0 },
+    { "_action_primary_weapon_overheat_loop", 2, 0 },
+    { "_action_primary_weapon_overheat_exit", 2, 0 },
+    { "_action_secondary_weapon_overheat_enter", 2, 0 },
+    { "_action_secondary_weapon_overheat_loop", 2, 0 },
+    { "_action_secondary_weapon_overheat_exit", 2, 0 },
 };
 
 static __forceinline c_motor_task *object_get_entry(unit_datum *object, short index)
@@ -135,14 +135,14 @@ static __forceinline c_motor_task *object_get_entry(unit_datum *object, short in
     return (c_motor_task *)((char *)object + object->unit.motor_tasks.offset) + index;
 }
 
-bool action_executing(long object_index, e_action action)
+bool action_executing(long mover_index, e_action action_type)
 {
-    unit_datum *object = (unit_datum *)object_get(object_index);
+    unit_datum *object = (unit_datum *)object_get(mover_index);
     bool result = false;
     for (short action_index = 0; action_index < 4; action_index++)
     {
         c_motor_task *entry = object_get_entry(object, action_index);
-        if (entry && entry->valid() && entry->action == action)
+        if (entry && entry->valid() && entry->action == action_type)
         {
             result = true;
             break;
@@ -157,18 +157,18 @@ static __forceinline c_motor_task *unit_get_motor_task(long object_index, e_moto
     return (c_motor_task *)((char *)object + object->unit.motor_tasks.offset + resource * sizeof(c_motor_task));
 }
 
-bool action_update(long object_index)
+bool action_update(long mover_index)
 {
     bool result = false;
-    for (short resource = 0; resource < 4; resource++)
+    for (short resource = 0; resource < k_motor_resource_count; resource++)
     {
-        c_motor_task *task = unit_get_motor_task(object_index, (e_motor_resource)resource);
+        c_motor_task *task = unit_get_motor_task(mover_index, (e_motor_resource)resource);
         if (task && task->valid() && task->action != _action_none)
         {
             const s_action_definition *definition = action_get_definition(task->action);
             if (definition->update)
             {
-                if (definition->update(object_index, task->action))
+                if (definition->update(mover_index, task->action))
                     result = true;
                 else
                     task->action = _action_none;
@@ -178,20 +178,20 @@ bool action_update(long object_index)
     return result;
 }
 
-bool action_submit(long index, const action_request *request)
+bool action_submit(long mover_index, const action_request *request)
 {
     bool result = true;
     const s_action_definition *handler = action_get_definition((e_action)request->type);
     if (handler && handler->submit) {
-        object_wake(index);
-        result = handler->submit(index, request);
+        object_wake(mover_index);
+        result = handler->submit(mover_index, request);
 #if !defined(_XBOX) || defined(__clang__)
         if (result)
-            simulation_campaign_state_send_action(index, request);
+            simulation_campaign_state_send_action(mover_index, request);
 #endif
-        s_object_header *entry = object_header_get(index);
-        if (((1 << entry->object_type) & _object_mask_unit) != 0) {
-            int owner = ((unit_datum *)entry->object)->unit.player_index;
+        object_header_datum *entry = object_header_get(mover_index);
+        if (((1 << entry->type) & _object_mask_unit) != 0) {
+            int owner = ((unit_datum *)entry->datum)->unit.player_index;
             if (owner != -1) {
                 int type = request->type;
                 unsigned int slot_index =
@@ -208,7 +208,7 @@ bool action_submit(long index, const action_request *request)
                     }
                     s_recent_action *slot = &slots[best];
                     slot->time = tls_game_time_globals()->time;
-                    slot->type = (short)type;
+                    slot->action = (short)type;
                     slot->result = (unsigned char)result;
                 }
             }
@@ -217,28 +217,28 @@ bool action_submit(long index, const action_request *request)
     return result;
 }
 
-static __forceinline void event_new(action_request *event, long type)
+static __forceinline void event_new(action_request *event, e_action type)
 {
     memset(event, 0, sizeof(*event));
     event->type = type;
 }
 
-extern "C" bool action_submit_event(long index, long type)
+bool action_submit(long mover_index, e_action action_type)
 {
     action_request event;
     memset(&event, 0, sizeof(event));
-    event_new(&event, type);
-    return action_submit(index, &event);
+    event_new(&event, action_type);
+    return action_submit(mover_index, &event);
 }
 
-void unit_align_facing(long object_index, const real_vector3d *data)
+void unit_align_facing(long unit_index, const real_vector3d *alignment_vector)
 {
-    if (!mover_has_variable_camera_up(object_index)) {
-        unit_align_facing2d(object_index, &data->xy);
+    if (!mover_has_variable_camera_up(unit_index)) {
+        unit_align_facing2d(unit_index, &alignment_vector->xy);
     } else {
-        unit_datum *unit = (unit_datum *)object_get(object_index);
+        unit_datum *unit = (unit_datum *)object_get(unit_index);
         real_vector3d side;
-        cross_product3d(&unit->object.up, data, &side);
+        cross_product3d(&unit->object.up, alignment_vector, &side);
         real_vector3d new_up;
         cross_product3d(&side, &unit->object.up, &new_up);
         if (normalize3d(&new_up) > 0.0f)
@@ -246,13 +246,13 @@ void unit_align_facing(long object_index, const real_vector3d *data)
     }
 }
 
-void unit_align_facing2d(long unit_index, const real_vector2d *facing)
+void unit_align_facing2d(long unit_index, const real_vector2d *alignment_vector)
 {
     unit_datum *unit = (unit_datum *)object_get(unit_index);
     if (unit->object.parent_object_index == -1)
     {
         float (*normalize)(real_vector2d *) = normalize2d;
-        real_vector2d forward = *facing;
+        real_vector2d forward = *alignment_vector;
         if (normalize(&forward) > 0.0f)
         {
             set_real_vector3d(&unit->object.forward, forward.i, forward.j, 0.0f);
@@ -261,44 +261,44 @@ void unit_align_facing2d(long unit_index, const real_vector2d *facing)
     }
 }
 
-extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_index, long message, long parameter)
+extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_index, long unit_message, long weapon_slot)
 {
-    switch (message) {
-    case 1: case 2: case 3: case 4: {
+    switch (unit_message) {
+    case _unit_message_weapon_primary_fire: case _unit_message_weapon_secondary_fire: case _unit_message_weapon_primary_misfire: case _unit_message_weapon_secondary_misfire: {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        if (parameter == 0)
-            unit->unit.dual_error_ticks[0] = (unsigned char)game_seconds_to_ticks_round(0.3f);
+        if (weapon_slot == 0)
+            unit->unit.primary_fire_timer = (unsigned char)game_seconds_to_ticks_round(0.3f);
         else
-            unit->unit.dual_error_ticks[1] = (unsigned char)game_seconds_to_ticks_round(0.3f);
+            unit->unit.secondary_fire_timer = (unsigned char)game_seconds_to_ticks_round(0.3f);
         break;
     }
-    case _unit_message_overheat_enter:
-        action_submit_event(unit_index,
-            parameter ? _action_secondary_weapon_overheat_enter : _action_primary_weapon_overheat_enter);
+    case _unit_message_weapon_overheating:
+        action_submit(unit_index,
+            weapon_slot ? _action_secondary_weapon_overheat_enter : _action_primary_weapon_overheat_enter);
         break;
-    case _unit_message_overheat_exit:
-        action_submit_event(unit_index,
-            parameter ? _action_secondary_weapon_overheat_exit : _action_primary_weapon_overheat_exit);
+    case _unit_message_weapon_overheated_exit:
+        action_submit(unit_index,
+            weapon_slot ? _action_secondary_weapon_overheat_exit : _action_primary_weapon_overheat_exit);
         break;
     }
-    first_person_weapon_handle_message(unit_index, weapon_index, (e_unit_messages)message, parameter);
+    first_person_weapon_handle_message(unit_index, weapon_index, (e_unit_messages)unit_message, weapon_slot);
 }
 
-extern "C" bool action_submit_initial_animation(long object_index)
+extern "C" bool ai_scripting_biped_morph(long object_index)
 {
     if (object_index != -1) {
-        s_object_header *header = object_header_get(object_index);
-        if (((1 << header->object_type) & _object_mask_biped) != 0) {
-            biped_definition *definition = TAG_GET('bipd', biped_definition, header->object->definition);
+        object_header_datum *header = object_header_get(object_index);
+        if (((1 << header->type) & _object_mask_biped) != 0) {
+            biped_definition *definition = TAG_GET('bipd', biped_definition, header->datum->definition_index);
             if (definition->reanimation_character.index != -1) {
                 action_request request;
                 event_new(&request, _action_hostile_morph);
-                request.initial_animation.animation = definition->reanimation_character.index;
-                request.initial_animation.animation_index = definition->reanimation_morph_muffins.index;
-                request.initial_animation.flag_a = false;
-                request.initial_animation.flag_b = false;
-                request.initial_animation.animation_mode = -1;
-                request.initial_animation.flag_c = true;
+                request.morph.character_definition_index = definition->reanimation_character.index;
+                request.morph.muffin_definition_index = definition->muffin_reference.index;
+                request.morph.propagate = false;
+                request.morph.morph_to_pending = false;
+                request.morph.target_form = -1;
+                request.morph.hostile = true;
                 action_submit(object_index, &request);
             }
         }

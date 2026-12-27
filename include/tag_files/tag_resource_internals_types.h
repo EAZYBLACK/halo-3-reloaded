@@ -12,17 +12,17 @@ class c_tag_interop_verifier;
 
 struct s_tag_resource_fixup_setup
 {
-    c_basic_buffer<void> data_to_fixup;
-    c_basic_buffer<void> cache_data;
-    c_wrapped_array<const s_tag_resource_fixup_location> fixups;
+    c_basic_buffer<void> control_data;
+    c_basic_buffer<void> cache_data_start;
+    c_wrapped_array<const s_tag_resource_fixup_location> control_data_fixups;
 };
 
 enum e_tag_resource_fixup_type
 {
-    _tag_resource_fixup_type_value = 0,
-    _tag_resource_fixup_type_data,
-    _tag_resource_fixup_type_cache_data,
-    _tag_resource_fixup_type_optional_data,
+    _tag_resource_fixup_value = 0,
+    _tag_resource_fixup_control_offset,
+    _tag_resource_fixup_cache_offset,
+    _tag_resource_fixup_optional_offset,
 };
 
 class c_tag_resource_interop_verifier
@@ -31,7 +31,7 @@ public:
     inline c_tag_resource_interop_verifier(...);
 
     c_basic_buffer<void> m_control_data;
-    c_basic_buffer<void> m_cache_data;
+    c_basic_buffer<void> m_pageable_data;
     c_basic_buffer<void> m_optional_data;
 };
 
@@ -46,22 +46,22 @@ class c_tag_resource_fixup_aligned_allocator : public c_aligned_allocator
 {
 public:
     __forceinline c_tag_resource_fixup_aligned_allocator(c_basic_buffer<void> allocation_buffer)
-        : m_allocation_buffer(allocation_buffer), m_allocation_offset(0) {}
+        : m_allocation_buffer(allocation_buffer), m_next_allocation_offset(0) {}
 
     virtual void *allocate(unsigned long size, unsigned long alignment_bits);
-    virtual void deallocate(void *pointer, unsigned long size);
+    virtual void deallocate(void *pointer, unsigned long alignment_bits);
 
     c_basic_buffer<void> m_allocation_buffer;
-    unsigned long m_allocation_offset;
+    unsigned long m_next_allocation_offset;
 };
 
 struct s_tag_resource_interop_fixup_setup
 {
     c_basic_buffer<void> control_data;
-    c_basic_buffer<void> cache_data;
-    c_basic_buffer<void> optional_data;
-    c_basic_buffer<void> interop_data;
-    c_wrapped_array<const s_tag_resource_interop_location> interops;
+    c_basic_buffer<void> cache_data_start;
+    c_basic_buffer<void> optional_data_start;
+    c_basic_buffer<void> interop_data_start;
+    c_wrapped_array<const s_tag_resource_interop_location> interop_locations;
 };
 
 struct s_tag_resource_interop_type
