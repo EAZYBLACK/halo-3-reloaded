@@ -13,6 +13,9 @@
 #include "game/players.h"
 #include "rasterizer/rasterizer_video_mode_types.h"
 #include "../../port/probe/splitscreen_view.h"
+#if !defined(_XBOX) || defined(__clang__)
+#include "render/splitscreen_layout_setting.h"
+#endif
 #include "math/real_math.h"
 #include "rasterizer/rasterizer.h"
 #include "rasterizer/rasterizer_render_globals_types.h"
@@ -117,6 +120,16 @@ void interface_splitscreen_render(void)
         }
         case 3:
         {
+#if !defined(_XBOX) || defined(__clang__)
+            if (splitscreen_side_by_side(player_count))
+            {
+                long half_width = screen_width >> 1;
+                long middle = screen_height >> 1;
+                interface_splitscreen_draw_rectangle(0, (short)(half_width - 1), height, (short)(screen_width - half_width + 1));
+                interface_splitscreen_draw_rectangle((short)(middle - 1), (short)half_width, (short)(screen_height - middle + 1), width);
+                break;
+            }
+#endif
             long half_height = screen_height >> 1;
             interface_splitscreen_draw_rectangle((short)(half_height - 1), 0, (short)(screen_height - half_height + 1), width);
             interface_splitscreen_draw_rectangle(
@@ -125,6 +138,14 @@ void interface_splitscreen_render(void)
         }
         case 2:
         {
+#if !defined(_XBOX) || defined(__clang__)
+            if (splitscreen_side_by_side(player_count))
+            {
+                long half_width = screen_width >> 1;
+                interface_splitscreen_draw_rectangle(0, (short)(half_width - 1), height, (short)(screen_width - half_width + 1));
+                break;
+            }
+#endif
             long half_height = screen_height >> 1;
             interface_splitscreen_draw_rectangle((short)(half_height - 1), 0, (short)(screen_height - half_height + 1), width);
             break;

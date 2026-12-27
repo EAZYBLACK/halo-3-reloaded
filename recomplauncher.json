@@ -216,6 +216,18 @@
       "defaults": { "display/splitscreen_quality": "1" }
     },
     {
+      "id": "splitscreen_layout",
+      "label": "Split-screen layout",
+      "group": "Display",
+      "help": "Two or three players. Side by Side puts player 1 on the left. Auto uses it only on ultrawide displays (21:9 or wider).",
+      "choices": [
+        { "label": "Stacked (Original)", "set": { "display/splitscreen_layout": "stacked" } },
+        { "label": "Auto", "set": { "display/splitscreen_layout": "auto" } },
+        { "label": "Side by side", "set": { "display/splitscreen_layout": "side_by_side" } }
+      ],
+      "defaults": { "display/splitscreen_layout": "stacked" }
+    },
+    {
       "id": "splitscreen_symmetric_hud",
       "label": "Split-screen HUD",
       "group": "Display",
